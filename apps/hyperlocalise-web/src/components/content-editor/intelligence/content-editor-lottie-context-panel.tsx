@@ -25,6 +25,7 @@ import {
   fetchLottieSourceBytes,
   loadLottiePreviewBase,
 } from "@/lib/translation/lottie/lottie-preview-load";
+import { Rows } from "@/components/ui/layout/rows";
 
 import { ContentEditorLottiePlayer } from "./content-editor-lottie-player";
 
@@ -89,7 +90,7 @@ function ContentEditorLottieContextPanelContent({
   const emptyLabel = intl.formatMessage(contentEditorLottieContextPanelMessages.previewUnavailable);
 
   return (
-    <section className="space-y-3">
+    <Rows tagName="section" spacing="1.5u">
       <div>
         <h3 className="text-xs font-medium text-muted-foreground">
           <FormattedMessage {...contentEditorLottieContextPanelMessages.title} />
@@ -99,7 +100,7 @@ function ContentEditorLottieContextPanelContent({
         </p>
       </div>
 
-      <div className="space-y-4">
+      <Rows spacing="2u">
         <figure className="space-y-2">
           <figcaption className="text-xs font-medium text-muted-foreground">
             <FormattedMessage
@@ -127,8 +128,8 @@ function ContentEditorLottieContextPanelContent({
             emptyLabel={emptyLabel}
           />
         </figure>
-      </div>
-    </section>
+      </Rows>
+    </Rows>
   );
 }
 

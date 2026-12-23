@@ -371,7 +371,7 @@ function RunCard({
         className="min-w-0 flex-1 space-y-3 rounded-lg border bg-card p-3"
       >
         <Row tagName="header" spacing="1.5u" alignX="spaceBetween" alignY="center">
-          <p className="min-w-0 truncate text-sm text-muted-foreground">
+          <Text minWidth="0" lineClamp={1} size="small" tone="subtle">
             <FormattedMessage
               {...(showStart ? messages.expandedStart : messages.runStarted)}
               values={{
@@ -389,7 +389,7 @@ function RunCard({
                   : formatRelativeTimestamp(run.startedAt, intl, now),
               }}
             />
-          </p>
+          </Text>
           <Badge
             variant={STAGE_BADGE_VARIANT[run.stage]}
             className={runActive ? "bg-primary-muted text-primary" : undefined}

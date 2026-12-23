@@ -194,14 +194,14 @@ function TargetLocalesField({
               <ComboboxItem key={option.id} value={option}>
                 <span className="flex min-w-0 flex-1 items-center gap-2">
                   <LocaleFlag flag={option.flag} />
-                  <span className="min-w-0 flex-1 truncate">
+                  <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
                     <Text tagName="span" display="block" lineClamp={1} size="inherit">
                       {option.label}
                     </Text>
                     <Text tagName="span" display="block" lineClamp={1} size="xsmall" tone="subtle">
                       {option.id}
                     </Text>
-                  </span>
+                  </Text>
                 </span>
               </ComboboxItem>
             )}

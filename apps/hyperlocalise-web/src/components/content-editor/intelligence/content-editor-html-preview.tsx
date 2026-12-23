@@ -18,6 +18,7 @@ import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
@@ -180,12 +181,12 @@ export const ContentEditorHtmlPreview = observer(function ContentEditorHtmlPrevi
 
       <figure className="overflow-hidden rounded-xl border border-border bg-background">
         <figcaption className="flex items-center gap-2 border-b border-border px-3 py-(--editor-item-py-tight) text-xs text-muted-foreground">
-          <span className="min-w-0 flex-1 truncate">
+          <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
             <FormattedMessage
               {...messages.heading}
               values={{ title: screen.title, viewport: viewportLabel }}
             />
-          </span>
+          </Text>
           <span className="shrink-0">
             <FormattedMessage {...messages.places} values={{ count: activeNodeIds.size }} />
           </span>

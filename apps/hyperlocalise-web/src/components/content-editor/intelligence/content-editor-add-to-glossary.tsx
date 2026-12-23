@@ -379,7 +379,9 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
                 />
               }
             >
-              <span className="min-w-0 truncate">{glossaryName}</span>
+              <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+                {glossaryName}
+              </Text>
               <CaretDownIcon className="size-3" />
             </PopoverTrigger>
             <PopoverContent

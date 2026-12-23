@@ -410,9 +410,9 @@ export function CrowdinJobAssigneesField({
           />
         }
       >
-        <span className="min-w-0 flex-1 text-start text-sm">
+        <Text tagName="span" minWidth="0" flexSize="grow" alignment="start" size="small">
           <JobAssigneeOverflowLabel labels={selectedLabels} emptyLabel={emptyLabel} />
-        </span>
+        </Text>
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent align="start" width="lg" padding="0" sideOffset={4}>
@@ -462,7 +462,13 @@ export function CrowdinJobAssigneesField({
                         )}
                         aria-hidden
                       />
-                      <span className="min-w-0 flex-1 truncate">
+                      <Text
+                        tagName="span"
+                        minWidth="0"
+                        flexSize="grow"
+                        lineClamp={1}
+                        size="inherit"
+                      >
                         <Text tagName="span" display="block" lineClamp={1} size="inherit">
                           {label}
                         </Text>
@@ -487,7 +493,7 @@ export function CrowdinJobAssigneesField({
                             {member.username}
                           </Text>
                         )}
-                      </span>
+                      </Text>
                     </CommandItem>
                   );
                 }}

@@ -16,6 +16,7 @@ import { FormattedMessage } from "react-intl";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { ContentEditorFilesSidebar } from "@/components/content-editor/files/content-editor-files-sidebar";
+import { Box } from "@/components/ui/layout/box";
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress";
 
 import { contentEditorVisualEditorMessages } from "./content-editor-visual-editor.messages";
@@ -41,7 +42,7 @@ export function ContentEditorVisualEditorFilesSidebar({
       onSelectFile={onSelectFile}
       className={className}
       footer={
-        <div className="space-y-3 px-4 py-4">
+        <Box paddingX="2u" paddingY="2u" display="flex" flexDirection="column" spacing="1.5u">
           <div className="space-y-2">
             <h3 className="text-xs font-medium text-muted-foreground">
               <FormattedMessage {...contentEditorVisualEditorMessages.progressTitle} />
@@ -78,7 +79,7 @@ export function ContentEditorVisualEditorFilesSidebar({
               </dd>
             </div>
           </dl>
-        </div>
+        </Box>
       }
     />
   );

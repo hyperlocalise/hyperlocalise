@@ -257,10 +257,10 @@ function LiveSiteSection() {
           <div className="relative mx-auto grid max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
             <div className="overflow-hidden rounded-xl border border-border bg-card text-card-foreground">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/50 px-5 py-4 text-xs">
-                <span className="min-w-0 break-all text-muted-foreground">
+                <Text tagName="span" minWidth="0" breakBehavior="all" tone="subtle" size="inherit">
                   daylight.example.com/{previewLanguages.find((item) => item.id === language)?.path}
                   /journal/a-different-light
-                </span>
+                </Text>
                 <span className="inline-flex items-center gap-2 font-medium text-primary">
                   <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
                   <FormattedMessage {...messages.liveStatus} />

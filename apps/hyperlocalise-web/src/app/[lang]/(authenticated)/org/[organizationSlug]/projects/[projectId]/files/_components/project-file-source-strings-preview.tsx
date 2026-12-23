@@ -16,6 +16,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import type { ProjectSourceStringsPreview } from "@/api/routes/project/project.schema";
 import { ContentEditorMessagePreview } from "@/components/content-editor/editor/content-editor-target-editor";
+import { Rows } from "@/components/ui/layout/rows";
 import {
   Table,
   TableBody,
@@ -50,7 +51,7 @@ function SourceStringsTable({ preview }: { preview: ProjectSourceStringsPreview 
   const intl = useIntl();
 
   return (
-    <div className="space-y-3">
+    <Rows spacing="1.5u">
       <TypographyP size="xsmall" tone="subtle">
         <FormattedMessage
           {...(preview.truncated ? messages.stringCountTruncated : messages.stringCount)}
@@ -94,6 +95,6 @@ function SourceStringsTable({ preview }: { preview: ProjectSourceStringsPreview 
           ))}
         </TableBody>
       </Table>
-    </div>
+    </Rows>
   );
 }

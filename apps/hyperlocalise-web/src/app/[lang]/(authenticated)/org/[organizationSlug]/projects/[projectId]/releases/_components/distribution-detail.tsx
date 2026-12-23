@@ -186,7 +186,15 @@ export function DistributionDetail({
             width="auto"
             minWidth="0"
           >
-            <h2 className="min-w-0 text-lg font-medium break-words">{distribution.name}</h2>
+            <Title
+              tagName="h2"
+              minWidth="0"
+              typographyRole="section-title"
+              weight="medium"
+              breakBehavior="word"
+            >
+              {distribution.name}
+            </Title>
             <DistributionStatusBadge status={status} />
           </Row>
         </Rows>

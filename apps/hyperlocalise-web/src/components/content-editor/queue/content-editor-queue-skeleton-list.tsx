@@ -54,11 +54,11 @@ export function ContentEditorQueueSkeletonList({
             <Box flexSize="fixed" paddingTop="0.25u">
               <Skeleton shape="tile" height={4} width={5} />
             </Box>
-            <div className="min-w-0 flex-1 space-y-2">
+            <Box minWidth="0" flexSize="grow" display="flex" flexDirection="column" spacing="1u">
               <Skeleton shape="round" height={4} width="full" />
               <Skeleton shape="round" height={4} width="4/5" />
               <Skeleton shape="round" height={3} width="2/5" />
-            </div>
+            </Box>
             <Box flexSize="fixed" paddingTop="0.5u">
               <Skeleton shape="round" size={2} />
             </Box>

@@ -27,6 +27,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Text } from "@/components/ui/typography";
@@ -524,7 +525,7 @@ function ImportFileRowItem({
 
   return (
     <ListItem>
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Row spacing="1u" alignX="spaceBetween" alignY="center">
           <span className="flex min-w-0 items-center gap-2">
             <FileTextIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -649,7 +650,7 @@ function ImportFileRowItem({
             />
           </Text>
         ) : null}
-      </div>
+      </Rows>
     </ListItem>
   );
 }

@@ -278,12 +278,12 @@ function WorkflowStep({
       <span className="flex size-4 shrink-0 items-center justify-center text-primary" aria-hidden>
         {active ? "◎" : "✓"}
       </span>
-      <span className="min-w-0 flex-1 font-medium">
+      <Text tagName="span" minWidth="0" flexSize="grow" weight="medium" size="inherit">
         <FormattedMessage {...label} />
-      </span>
-      <span className="shrink-0 text-muted-foreground">
+      </Text>
+      <Text tagName="span" flexSize="fixed" tone="subtle" size="inherit">
         <FormattedMessage {...status} />
-      </span>
+      </Text>
     </div>
   );
 }
@@ -320,7 +320,9 @@ function AccessIllustration() {
             <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[0.6rem] font-semibold text-blue-900">
               {person.initials}
             </span>
-            <span className="min-w-0 flex-1 font-medium">{person.name}</span>
+            <Text tagName="span" minWidth="0" flexSize="grow" weight="medium" size="inherit">
+              {person.name}
+            </Text>
             <span className="shrink-0 text-[0.65rem] text-muted-foreground">
               <FormattedMessage {...person.role} />
             </span>

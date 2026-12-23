@@ -18,6 +18,7 @@ import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Text, TypographyH1, TypographyH2, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
@@ -102,7 +103,7 @@ export function StartupsPage({ locale }: StartupsPageProps) {
       <Box centered maxWidth="page">
         <Box tagName="section" border="top" aria-labelledby="startups-why-heading">
           <div className="px-5 py-20 sm:px-8 sm:py-24 lg:px-10">
-            <div className="max-w-3xl space-y-4">
+            <Box maxWidth="article" display="flex" flexDirection="column" spacing="2u">
               <TypographyH2
                 id="startups-why-heading"
                 className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-5xl"
@@ -112,7 +113,7 @@ export function StartupsPage({ locale }: StartupsPageProps) {
               <TypographyP size="large" tone="subtle">
                 {copy.whySubcopy}
               </TypographyP>
-            </div>
+            </Box>
             <ol className="mt-14 grid gap-4 sm:gap-5 md:grid-cols-3 md:gap-6">
               {copy.benefits.map((benefit, index) => {
                 const meshSrc =
@@ -250,7 +251,7 @@ export function StartupsPage({ locale }: StartupsPageProps) {
           aria-labelledby="startups-program-heading"
         >
           <div className="grid gap-12 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-start lg:gap-16 lg:px-10">
-            <div className="space-y-5">
+            <Rows spacing="2.5u">
               <TypographyH2
                 id="startups-program-heading"
                 className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-5xl"
@@ -268,7 +269,7 @@ export function StartupsPage({ locale }: StartupsPageProps) {
                   {copy.applyCta}
                 </Button>
               </Box>
-            </div>
+            </Rows>
             <div className="rounded-2xl border border-border bg-muted/40 px-6 py-8 sm:px-8">
               <h3 className="font-heading text-lg font-semibold tracking-tight text-foreground sm:text-xl">
                 {copy.eligibilityHeading}

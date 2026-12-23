@@ -436,10 +436,10 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
                     <span className="relative flex size-[2.375rem] items-center justify-center rounded-full bg-foreground text-sm font-semibold text-background tabular-nums">
                       {index + 1}
                     </span>
-                    <div className="flex flex-col gap-2 pe-4">
+                    <Box display="flex" flexDirection="column" spacing="1u" paddingEnd="2u">
                       <TypographyP weight="medium">{step.title}</TypographyP>
                       <TypographyMuted size="small">{step.description}</TypographyMuted>
-                    </div>
+                    </Box>
                   </li>
                 ))}
               </ol>

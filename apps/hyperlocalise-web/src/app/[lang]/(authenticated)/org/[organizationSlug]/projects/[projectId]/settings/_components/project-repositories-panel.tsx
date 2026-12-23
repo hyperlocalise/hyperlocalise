@@ -25,6 +25,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -42,7 +43,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -267,9 +268,15 @@ export function ProjectRepositoriesPanel({
                                   provider={repository.provider}
                                   className="size-4"
                                 />
-                                <span className="min-w-0 flex-1 truncate">
+                                <Text
+                                  tagName="span"
+                                  minWidth="0"
+                                  flexSize="grow"
+                                  lineClamp={1}
+                                  size="inherit"
+                                >
                                   {repository.fullName}
-                                </span>
+                                </Text>
                               </CommandItem>
                             )}
                           </CommandItems>
@@ -292,10 +299,10 @@ export function ProjectRepositoriesPanel({
       />
 
       {projectRepositoriesQuery.isLoading ? (
-        <div className="space-y-2">
+        <Rows spacing="1u">
           <Skeleton shape="control" height={16} width="full" />
           <Skeleton shape="control" height={16} width="full" />
-        </div>
+        </Rows>
       ) : projectRepositoriesQuery.isError ? (
         <LoadError
           size="compact"
@@ -339,9 +346,16 @@ export function ProjectRepositoriesPanel({
                     provider={repository.provider}
                     className="size-4 shrink-0"
                   />
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                  <Text
+                    tagName="span"
+                    minWidth="0"
+                    flexSize="grow"
+                    lineClamp={1}
+                    size="small"
+                    weight="medium"
+                  >
                     {repository.fullName}
-                  </span>
+                  </Text>
                   {index === 0 ? (
                     <Badge variant="outline" className="font-normal">
                       <FormattedMessage {...messages.searchedFirst} />

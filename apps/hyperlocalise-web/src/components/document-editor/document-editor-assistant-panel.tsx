@@ -385,9 +385,9 @@ export function DocumentEditorAssistantPanel({
                             {intl.formatMessage(messages.glossaryMissing)}
                           </span>
                         ) : term.forbidden ? (
-                          <span className="shrink-0 text-xs text-muted-foreground">
+                          <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
                             {intl.formatMessage(messages.glossaryForbidden)}
-                          </span>
+                          </Text>
                         ) : null}
                       </li>
                     ))}

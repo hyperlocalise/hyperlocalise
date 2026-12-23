@@ -269,7 +269,16 @@ function AssignProjectPicker({
                         icon={resolveProjectIcon(project.icon, project.id)}
                         size="xs"
                       />
-                      <span className="min-w-0 flex-1 truncate font-medium">{project.name}</span>
+                      <Text
+                        tagName="span"
+                        minWidth="0"
+                        flexSize="grow"
+                        lineClamp={1}
+                        weight="medium"
+                        size="inherit"
+                      >
+                        {project.name}
+                      </Text>
                       <Text tagName="span" size="xsmall" tone="subtle">
                         {intl.formatMessage(messages.localeCount, { count: project.localeCount })}
                       </Text>

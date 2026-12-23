@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { TmsUserConnectionErrorPanel } from "@/components/app-shell/tms-user-connection-prompt";
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { TypographyP } from "@/components/ui/typography";
 import { capturePostHogClientException } from "@/lib/analytics/posthog-client";
@@ -68,7 +69,7 @@ function ProjectFilesPanelFallback({
     <div className={cn("flex min-h-48 flex-col justify-center gap-3 p-4", className)} role="alert">
       <Row spacing="1u" alignY="start" width="auto">
         <WarningCircleIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
-        <div className="space-y-1">
+        <Rows spacing="0.5u">
           <TypographyP tone="critical" size="small" weight="medium">
             {scope === "tree" ? (
               <FormattedMessage {...messages.treeFailed} />
@@ -79,7 +80,7 @@ function ProjectFilesPanelFallback({
           <TypographyP size="small" tone="subtle">
             {errorMessage}
           </TypographyP>
-        </div>
+        </Rows>
       </Row>
       <Button
         type="button"

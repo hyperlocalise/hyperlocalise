@@ -34,6 +34,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -438,14 +439,14 @@ export function ProjectsTable({
             {variant === "native" ? (
               <NativeEmptyState compact={compactEmptyNative} onCreateProject={onCreateProject} />
             ) : (
-              <div className="space-y-2">
+              <Rows spacing="1u">
                 <TypographyP size="small" weight="medium">
                   <FormattedMessage {...projectsTableMessages.emptyTmsTitle} />
                 </TypographyP>
                 <TypographyP size="small" tone="subtle">
                   <FormattedMessage {...projectsTableMessages.emptyTmsDescription} />
                 </TypographyP>
-              </div>
+              </Rows>
             )}
           </TableCell>
         </TableRow>

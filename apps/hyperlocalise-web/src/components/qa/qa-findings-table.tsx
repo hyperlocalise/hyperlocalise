@@ -861,21 +861,31 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                     {leadMessage}
                   </span>
                   {rows.length > 1 ? (
-                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                    <Text
+                      tagName="span"
+                      flexSize="fixed"
+                      size="xsmall"
+                      tone="subtle"
+                      numeric="tabular"
+                    >
                       {intl.formatMessage(originalMessages.moreFindings, {
                         count: rows.length - 1,
                       })}
-                    </span>
+                    </Text>
                   ) : null}
-                  <span
-                    className="min-w-0 truncate text-muted-foreground"
+                  <Text
+                    tagName="span"
+                    minWidth="0"
+                    lineClamp={1}
+                    tone="subtle"
+                    size="inherit"
                     title={`${first.sourceText} → ${first.targetText}`}
                   >
                     {intl.formatMessage(originalMessages.sourceToTarget, {
                       source: qaDisplayText(first.sourceText, first.targetText),
                       target: qaDisplayText(first.targetText, first.sourceText),
                     })}
-                  </span>
+                  </Text>
                 </Box>
                 <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
                   {points > 0 ? (

@@ -17,6 +17,7 @@ import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
@@ -64,7 +65,7 @@ export const ContentEditorEditorImageSourceSection = observer(
 
     return (
       <section className="space-y-3">
-        <div className="space-y-1">
+        <Rows spacing="0.5u">
           {showKey ? (
             <ContentEditorSegmentKeyMeta segmentKey={segment.key} sourcePath={segment.sourcePath} />
           ) : null}
@@ -74,7 +75,7 @@ export const ContentEditorEditorImageSourceSection = observer(
               values={{ locale: segment.sourceLocale }}
             />
           </h3>
-        </div>
+        </Rows>
 
         {isImageMode(segment) || treatAsImage ? (
           <ContentEditorImagePreview

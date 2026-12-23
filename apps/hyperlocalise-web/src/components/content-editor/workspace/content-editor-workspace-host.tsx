@@ -54,6 +54,7 @@ import {
 } from "react-resizable-panels";
 
 import { Button } from "@/components/ui/button";
+import { Title } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { PopoutDocumentContext } from "@/components/ui/popout-document";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -305,9 +306,17 @@ const ContentEditorWorkspaceSidebarHeader = observer(function ContentEditorWorks
   const label = intl.formatMessage(messages.collapsePanel);
   return (
     <div className="flex h-10 shrink-0 items-center gap-1 border-b border-border ps-3 pe-1">
-      <h2 className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+      <Title
+        tagName="h2"
+        minWidth="0"
+        flexSize="grow"
+        lineClamp={1}
+        size="xxsmall"
+        weight="medium"
+        tone="content"
+      >
         <FormattedMessage {...view.title} />
-      </h2>
+      </Title>
       {canCollapse ? (
         <Button
           type="button"

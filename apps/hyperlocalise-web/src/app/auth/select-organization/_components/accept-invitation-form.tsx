@@ -76,7 +76,9 @@ export function AcceptInvitationForm({
     >
       <input type="hidden" name="organizationSlug" value={organizationSlug} />
       <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
-        <span className="min-w-0 truncate text-sm">{organizationName}</span>
+        <Text tagName="span" minWidth="0" lineClamp={1} size="small">
+          {organizationName}
+        </Text>
         <AcceptButton organizationName={organizationName} />
       </Row>
       {state.error ? (

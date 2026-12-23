@@ -681,7 +681,16 @@ export function ContentEditorIcuStructureSummary({
   }
 
   return (
-    <div className="space-y-2 rounded-xl border border-border bg-muted px-3 py-2.5">
+    <Box
+      borderRadius="panel"
+      border="standard"
+      background="muted"
+      paddingX="1.5u"
+      paddingY="1.25u"
+      display="flex"
+      flexDirection="column"
+      spacing="1u"
+    >
       <Text size="xsmall" weight="medium" tone="subtle">
         <FormattedMessage {...contentEditorTargetEditorMessages.icuStructure} />
       </Text>
@@ -719,7 +728,7 @@ export function ContentEditorIcuStructureSummary({
           </li>
         ))}
       </ul>
-    </div>
+    </Box>
   );
 }
 

@@ -17,6 +17,7 @@ import { FormattedMessage } from "react-intl";
 
 import { QueueStatusDot } from "@/components/content-editor/segment/content-editor-segment-status";
 import { cn } from "@/lib/primitives/cn";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -266,10 +267,10 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
               </aside>
               <div className="space-y-4 p-4 sm:p-5">
                 <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
-                  <div className="space-y-1.5">
+                  <Rows spacing="0.75u">
                     <div className="h-3 w-28 rounded bg-gray-1000/80" />
                     <div className="h-2 w-40 rounded bg-gray-200" />
-                  </div>
+                  </Rows>
                   <div className="h-7 w-20 rounded-md bg-success-solid" />
                 </Row>
                 <div className="overflow-hidden rounded-lg border border-gray-200">

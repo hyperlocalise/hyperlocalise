@@ -178,7 +178,9 @@ function LocaleItem({
   return (
     <CommandItem value={locale} onSelect={() => onSelect(locale)} className="gap-3">
       <span className="w-14 shrink-0 font-semibold">{locale}</span>
-      <span className="min-w-0 flex-1 truncate">{getLocaleLabel(locale)}</span>
+      <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+        {getLocaleLabel(locale)}
+      </Text>
       <Text tagName="span" font="mono" size="xsmall" tone="subtle" numeric="tabular">
         {intl.formatNumber(count)}
       </Text>

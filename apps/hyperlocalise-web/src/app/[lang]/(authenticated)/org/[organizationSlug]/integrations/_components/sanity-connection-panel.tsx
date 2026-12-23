@@ -23,6 +23,7 @@ import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import {
@@ -361,7 +362,7 @@ export function SanityConnectionPanel({
               </p>
               {projectsQuery.isPending ? <Skeleton height={4} width={32} /> : null}
               {projects.length > 0 ? (
-                <div className="space-y-1">
+                <Rows spacing="0.5u">
                   <Text size="xsmall" weight="medium" tone="content">
                     <FormattedMessage {...sanityConnectionPanelMessages.projectsLabel} />
                   </Text>
@@ -370,7 +371,7 @@ export function SanityConnectionPanel({
                       <li key={project.id}>{project.displayName}</li>
                     ))}
                   </ul>
-                </div>
+                </Rows>
               ) : projectsQuery.isSuccess ? (
                 <Text size="xsmall" tone="subtle">
                   <FormattedMessage {...sanityConnectionPanelMessages.noProjects} />

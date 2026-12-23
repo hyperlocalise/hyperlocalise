@@ -168,7 +168,9 @@ export function ContentEditorVideoInspector({
                 onClick={() => onSelect(element.id)}
                 aria-pressed={element.id === selectedId}
               >
-                <span className="shrink-0 tabular-nums">{videoTimecode(element.timestamp)}</span>
+                <Text tagName="span" flexSize="fixed" numeric="tabular" size="inherit">
+                  {videoTimecode(element.timestamp)}
+                </Text>
                 <Text tagName="span" lineClamp={1} size="inherit">
                   {element.text || intl.formatMessage(messages.element, { index: index + 1 })}
                 </Text>

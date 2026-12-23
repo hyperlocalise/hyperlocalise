@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
@@ -194,7 +195,7 @@ export function ContentEditorSegmentMaxLengthEditor({
   }
 
   return (
-    <div className="space-y-2">
+    <Rows spacing="1u">
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <Input
           ref={inputRef}
@@ -281,6 +282,6 @@ export function ContentEditorSegmentMaxLengthEditor({
           {error}
         </Text>
       ) : null}
-    </div>
+    </Rows>
   );
 }

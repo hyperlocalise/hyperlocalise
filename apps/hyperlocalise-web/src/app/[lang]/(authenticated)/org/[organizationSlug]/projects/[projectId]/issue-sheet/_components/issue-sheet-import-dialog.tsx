@@ -370,7 +370,7 @@ export function IssueSheetImportDialog({
         ) : null}
 
         {step === "map" ? (
-          <div className="space-y-4">
+          <Rows spacing="2u">
             <Row spacing="1u" wrap="wrap" constrainChildren={false}>
               <Badge variant="secondary">
                 <FormattedMessage {...messages.columnsBadge} values={{ count: headers.length }} />
@@ -493,11 +493,11 @@ export function IssueSheetImportDialog({
                 })}
               </TableBody>
             </Table>
-          </div>
+          </Rows>
         ) : null}
 
         {step === "preview" && previewResult ? (
-          <div className="space-y-4">
+          <Rows spacing="2u">
             <Row spacing="1u" wrap="wrap" constrainChildren={false}>
               <Badge variant="secondary">
                 <FormattedMessage
@@ -574,11 +574,11 @@ export function IssueSheetImportDialog({
                 </div>
               </div>
             ) : null}
-          </div>
+          </Rows>
         ) : null}
 
         {step === "done" && previewResult ? (
-          <div className="space-y-3">
+          <Rows spacing="1.5u">
             <TypographyP size="small">
               {[
                 intl.formatMessage(messages.importSummaryCreated, {
@@ -592,7 +592,7 @@ export function IssueSheetImportDialog({
                 }),
               ].join(" ")}
             </TypographyP>
-          </div>
+          </Rows>
         ) : null}
 
         <DialogFooter align="spaceBetween">

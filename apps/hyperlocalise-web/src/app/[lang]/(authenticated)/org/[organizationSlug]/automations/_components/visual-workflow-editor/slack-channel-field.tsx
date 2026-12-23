@@ -26,6 +26,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -46,7 +47,9 @@ function ChannelName({ channel }: { channel: SlackChannelOption }) {
   const intl = useIntl();
   return (
     <>
-      <span className="min-w-0 truncate">{slackChannelLabel(channel.name)}</span>
+      <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+        {slackChannelLabel(channel.name)}
+      </Text>
       {channel.isPrivate ? (
         <LockSimpleIcon
           className="size-3.5 shrink-0 text-muted-foreground"

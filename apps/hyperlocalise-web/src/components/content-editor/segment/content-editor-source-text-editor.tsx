@@ -16,6 +16,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -162,7 +163,7 @@ export function ContentEditorSourceTextEditor({
   }
 
   return (
-    <div className="space-y-3">
+    <Rows spacing="1.5u">
       <Textarea
         ref={textareaRef}
         value={draft}
@@ -224,6 +225,6 @@ export function ContentEditorSourceTextEditor({
           <FormattedMessage {...messages.cancel} />
         </Button>
       </Row>
-    </div>
+    </Rows>
   );
 }

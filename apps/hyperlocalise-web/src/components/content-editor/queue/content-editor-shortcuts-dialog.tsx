@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/dialog";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Label } from "@/components/ui/label";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -82,7 +83,7 @@ export const ContentEditorShortcutsDialog = observer(function ContentEditorShort
         </DialogHeader>
 
         <ScrollArea className="max-h-[60vh] pe-3">
-          <div className="space-y-5">
+          <Rows spacing="2.5u">
             {CONTENT_EDITOR_SHORTCUT_GROUPS.map((group) => (
               <section key={group}>
                 <h3 className="mb-1 text-xs font-medium text-muted-foreground">
@@ -109,7 +110,7 @@ export const ContentEditorShortcutsDialog = observer(function ContentEditorShort
                 </DescriptionList>
               </section>
             ))}
-          </div>
+          </Rows>
         </ScrollArea>
 
         <Text size="xsmall" tone="subtle">

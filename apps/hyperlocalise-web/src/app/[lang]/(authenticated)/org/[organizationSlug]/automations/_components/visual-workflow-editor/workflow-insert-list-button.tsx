@@ -25,6 +25,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/primitives/cn";
 import { LIST_BLOCK_DEFAULT_LIMIT } from "@/lib/visual-workflows/editor/visual-workflow-upstream-fields";
@@ -110,7 +111,9 @@ export function WorkflowInsertListButton({
                     onMouseEnter={() => onPoint?.(group.list.nodeId)}
                     onMouseLeave={() => onPoint?.(null)}
                   >
-                    <span className="min-w-0 truncate font-mono text-xs">{field}</span>
+                    <Text tagName="span" minWidth="0" lineClamp={1} font="mono" size="xsmall">
+                      {field}
+                    </Text>
                   </CommandItem>
                 ))}
               </CommandGroup>

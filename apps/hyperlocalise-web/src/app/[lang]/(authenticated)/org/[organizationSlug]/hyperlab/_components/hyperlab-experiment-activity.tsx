@@ -109,7 +109,7 @@ export function HyperlabExperimentActivity({
               key={item.id}
               className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3"
             >
-              <TypographyP size="small" breakBehavior="word" className="min-w-0">
+              <TypographyP size="small" breakBehavior="word" minWidth="0">
                 <FormattedMessage
                   {...entryMessage(item)}
                   values={{

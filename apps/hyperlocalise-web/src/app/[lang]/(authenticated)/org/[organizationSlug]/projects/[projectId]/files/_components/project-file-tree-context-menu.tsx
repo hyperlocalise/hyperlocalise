@@ -186,7 +186,9 @@ function MenuItem({
       }}
     >
       {icon}
-      <span className="min-w-0 flex-1 truncate">{children}</span>
+      <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+        {children}
+      </Text>
       {hint ? (
         <Text tagName="span" size="xsmall" weight="regular" tone="subtle">
           {hint}
@@ -382,9 +384,9 @@ export function ProjectFileTreeContextMenu({
                 }}
               >
                 <GearSixIcon />
-                <span className="min-w-0 flex-1 truncate">
+                <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
                   <FormattedMessage {...messages.fileSettings} />
-                </span>
+                </Text>
                 <CaretDownIcon
                   className={cn(
                     "text-muted-foreground transition-transform",

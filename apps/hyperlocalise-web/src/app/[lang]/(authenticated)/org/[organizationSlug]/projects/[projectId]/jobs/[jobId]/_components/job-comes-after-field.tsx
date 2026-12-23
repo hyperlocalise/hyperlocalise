@@ -254,7 +254,13 @@ function JobComesAfterPicker({
                           checked={afterJobId === candidate.id}
                           onSelect={() => choose(candidate.id)}
                         >
-                          <span className="min-w-0 flex-1 truncate">
+                          <Text
+                            tagName="span"
+                            minWidth="0"
+                            flexSize="grow"
+                            lineClamp={1}
+                            size="inherit"
+                          >
                             <Text tagName="span" display="block" lineClamp={1} size="inherit">
                               {label}
                             </Text>
@@ -269,7 +275,7 @@ function JobComesAfterPicker({
                                 {intl.formatList(candidate.targetLocales, { type: "unit" })}
                               </Text>
                             ) : null}
-                          </span>
+                          </Text>
                         </CommandItem>
                       );
                     }}

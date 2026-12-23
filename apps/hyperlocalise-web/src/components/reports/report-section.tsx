@@ -102,9 +102,9 @@ export function ReportLoadFailed({
       className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive-border bg-destructive-muted px-3 py-2 text-sm"
     >
       <WarningCircleIcon aria-hidden className="size-3.5 shrink-0 text-destructive" />
-      <p className="min-w-0 flex-1 text-foreground">
+      <Text minWidth="0" flexSize="grow" tone="content" size="inherit">
         <FormattedMessage {...failureMessage(error, kept)} />
-      </p>
+      </Text>
       <Button size="sm" variant="ghost" onClick={() => void retry()}>
         <FormattedMessage {...messages.retry} />
       </Button>

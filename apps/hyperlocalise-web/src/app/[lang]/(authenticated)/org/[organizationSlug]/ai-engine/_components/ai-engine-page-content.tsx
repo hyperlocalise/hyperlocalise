@@ -143,7 +143,7 @@ export function AiEnginePageContent({
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
                       <ProviderLogo provider={p} large />
                     </span>
-                    <div className="min-w-0 flex-1 text-sm">
+                    <Text tagName="div" minWidth="0" flexSize="grow" size="small">
                       <Text tagName="div" weight="medium" size="inherit">
                         {name}
                       </Text>
@@ -159,7 +159,7 @@ export function AiEnginePageContent({
                               .join(" · ")
                           : t(m.keyHint, { provider: name })}
                       </Text>
-                    </div>
+                    </Text>
                     <span
                       className={
                         connection

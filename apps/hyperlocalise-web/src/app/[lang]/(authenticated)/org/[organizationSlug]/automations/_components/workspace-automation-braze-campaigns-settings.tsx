@@ -28,6 +28,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -136,7 +137,7 @@ export function WorkspaceAutomationBrazeCampaignsSettings({
         campaigns.translations.update, canvas.details, canvas.translations.get, and
         canvas.translations.update. Connect still only checks list access.
       </Text>
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="braze-campaigns-source-locale">Source locale</Label>
         <Select
           value={form.brazeSourceLocale}
@@ -166,7 +167,7 @@ export function WorkspaceAutomationBrazeCampaignsSettings({
             {errors.brazeSourceLocale}
           </Text>
         ) : null}
-      </div>
+      </Rows>
 
       <LibraryPicker
         id="braze-campaigns"
@@ -202,7 +203,7 @@ export function WorkspaceAutomationBrazeCampaignsSettings({
         onToggle={(id) => onChange({ ...form, brazeCanvasIds: toggleId(form.brazeCanvasIds, id) })}
       />
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="braze-campaigns-existing-translation-policy">
           Existing Braze translations
         </Label>
@@ -240,7 +241,7 @@ export function WorkspaceAutomationBrazeCampaignsSettings({
           When Braze already has a locale map, import it into the project. The default never
           overwrites work already in Hyperlocalise.
         </Text>
-      </div>
+      </Rows>
 
       <label className="flex items-center gap-2 text-sm">
         <Checkbox

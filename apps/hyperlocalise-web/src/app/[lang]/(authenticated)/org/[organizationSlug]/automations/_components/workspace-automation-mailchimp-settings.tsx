@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { Label } from "@/components/ui/label";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import {
   Select,
@@ -54,7 +55,7 @@ export function WorkspaceAutomationMailchimpSettings({
   onChange: (next: WorkspaceAutomationFormState) => void;
 }) {
   return (
-    <div className="space-y-4">
+    <Rows spacing="2u">
       <div className="space-y-2">
         <Text tagName="span" size="small" weight="medium">
           Content to translate (optional)
@@ -77,7 +78,7 @@ export function WorkspaceAutomationMailchimpSettings({
         </Text>
       </div>
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="mailchimp-existing-translation-policy">
           Existing Mailchimp translations
         </Label>
@@ -119,7 +120,7 @@ export function WorkspaceAutomationMailchimpSettings({
           On import, prefill target locales from Mailchimp draft copies named{" "}
           <code className="text-xs">{`{source} [locale]`}</code> when they exist.
         </Text>
-      </div>
-    </div>
+      </Rows>
+    </Rows>
   );
 }

@@ -27,6 +27,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -140,8 +141,8 @@ export function WorkspaceAutomationIterableSettings({
   ]);
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
+    <Rows spacing="2u">
+      <Rows spacing="1u">
         <Label htmlFor="iterable-source-locale">Source locale</Label>
         {hasProject ? (
           <Select
@@ -183,7 +184,7 @@ export function WorkspaceAutomationIterableSettings({
             {errors.iterableSourceLocale}
           </Text>
         ) : null}
-      </div>
+      </Rows>
 
       <LibraryPicker
         id="iterable-templates"
@@ -221,7 +222,7 @@ export function WorkspaceAutomationIterableSettings({
         }
       />
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="iterable-existing-translation-policy">Existing Iterable translations</Label>
         <Select
           value={form.iterableExistingTranslationPolicy}
@@ -257,8 +258,8 @@ export function WorkspaceAutomationIterableSettings({
           When a locale-suffixed Iterable copy already exists, import it into the project. The
           default never overwrites work already in Hyperlocalise.
         </Text>
-      </div>
-    </div>
+      </Rows>
+    </Rows>
   );
 }
 
