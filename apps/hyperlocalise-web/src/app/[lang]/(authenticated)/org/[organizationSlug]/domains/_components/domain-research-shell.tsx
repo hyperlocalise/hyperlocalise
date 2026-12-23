@@ -35,7 +35,7 @@ import { getResearchMarket, type DomainResearchNavId } from "@/lib/domains/resea
 import type { LinkedDomainPublic } from "@/lib/linked-domains/types";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
 
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import { linkedDomainsQueryKey } from "../store/domains-page-query-bridge";
 import {
   DomainResearchShellStoreProvider,
@@ -112,29 +112,29 @@ const DomainResearchShellView = observer(function DomainResearchShellView({
 
   if (store.loadStatus === "loading") {
     return (
-      <WorkspacePageShell>
+      <PageShell>
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.loading} />
         </TypographyP>
-      </WorkspacePageShell>
+      </PageShell>
     );
   }
 
   if (store.loadStatus === "error") {
     return (
-      <WorkspacePageShell>
+      <PageShell>
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.loadError} />
         </TypographyP>
-      </WorkspacePageShell>
+      </PageShell>
     );
   }
 
   if (!domain) {
     return (
-      <WorkspacePageShell>
+      <PageShell>
         <DomainResearchMissingDomain organizationSlug={store.organizationSlug} />
-      </WorkspacePageShell>
+      </PageShell>
     );
   }
 
@@ -164,7 +164,7 @@ const DomainResearchShellView = observer(function DomainResearchShellView({
     canEditLocales && store.linkedDomain?.status === "verified" && Boolean(store.linkedDomain);
 
   return (
-    <WorkspacePageShell className="gap-5">
+    <PageShell spacing="2.5u">
       <div className={styles.header}>
         <PageHeader
           titleVisibility="visible"
@@ -266,6 +266,6 @@ const DomainResearchShellView = observer(function DomainResearchShellView({
           onComplete={handleLocalesSaved}
         />
       ) : null}
-    </WorkspacePageShell>
+    </PageShell>
   );
 });

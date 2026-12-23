@@ -38,12 +38,11 @@ import type {
   AgentRunProposalReviewState,
   AgentRunProposalWarningKind,
 } from "@/lib/providers/agent-runs/agent-run-proposals";
-import { cn } from "@/lib/primitives/cn";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { List, ListItem } from "@/components/ui/list";
 import { SearchField } from "@/components/ui/search-field";
 
-import { toneClass, type Tone } from "../../../../../_components/workspace-resource-shared";
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
 
 import { GlossaryMatchBadges, GlossaryMatchesDetail } from "./job-agent-run-glossary";
 import {
@@ -65,14 +64,14 @@ import {
 } from "./job-agent-run-diff-review-model";
 import { jobAgentRunDiffReviewSectionMessages as messages } from "./job-agent-run-diff-review-section.messages";
 
-function reviewStateTone(state: AgentRunProposalReviewState): Tone {
+function reviewStateTone(state: AgentRunProposalReviewState): SemanticIntent {
   switch (state) {
     case "accepted":
-      return "safe";
+      return "success";
     case "rejected":
-      return "risk";
+      return "destructive";
     default:
-      return "watch";
+      return "warning";
   }
 }
 
@@ -94,7 +93,7 @@ function WarningBadges({ item }: { item: AgentRunProposalItem }) {
   return (
     <Row spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
       {kinds.map((kind) => (
-        <Badge key={kind} variant="outline" className={cn("rounded-full", toneClass("watch"))}>
+        <Badge key={kind} intent="warning" appearance="muted">
           {getWarningLabel(kind, intl)}
         </Badge>
       ))}
@@ -141,11 +140,9 @@ function ProposalDiffRow({
                 {item.locale}
               </Badge>
               <Badge
-                variant="outline"
-                className={cn(
-                  "rounded-full capitalize",
-                  toneClass(reviewStateTone(item.reviewState)),
-                )}
+                intent={reviewStateTone(item.reviewState)}
+                appearance="muted"
+                className="capitalize"
               >
                 {item.reviewState}
               </Badge>
@@ -408,19 +405,19 @@ export function JobAgentRunDiffReviewSection({
           <FormattedMessage {...messages.agentProposalReviewHeading} />
         </TypographyH2>
         <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-          <Badge variant="outline" className={cn("rounded-full", toneClass("watch"))}>
+          <Badge intent="warning" appearance="muted">
             <FormattedMessage
               {...messages.pendingCount}
               values={{ count: reviewSummary.pending }}
             />
           </Badge>
-          <Badge variant="outline" className={cn("rounded-full", toneClass("safe"))}>
+          <Badge intent="success" appearance="muted">
             <FormattedMessage
               {...messages.acceptedCount}
               values={{ count: reviewSummary.accepted }}
             />
           </Badge>
-          <Badge variant="outline" className={cn("rounded-full", toneClass("risk"))}>
+          <Badge intent="destructive" appearance="muted">
             <FormattedMessage
               {...messages.rejectedCount}
               values={{ count: reviewSummary.rejected }}

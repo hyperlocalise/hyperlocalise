@@ -18,7 +18,7 @@ import { FormattedMessage } from "react-intl";
 
 import { Rows } from "@/components/ui/layout/rows";
 import { PageHeader } from "@/components/ui/page-header";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 
 import { hyperlabMessages as messages } from "./hyperlab.messages";
 
@@ -37,7 +37,7 @@ export function HyperlabPageShell({
   children: ReactNode;
 }) {
   return (
-    <WorkspacePageShell data-testid={testId}>
+    <PageShell data-testid={testId}>
       <Rows spacing="3u">
         {/*
           List pages are named by the shell breadcrumb (HyperLab / Experiments). Detail pages
@@ -58,6 +58,6 @@ export function HyperlabPageShell({
         )}
         {children}
       </Rows>
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

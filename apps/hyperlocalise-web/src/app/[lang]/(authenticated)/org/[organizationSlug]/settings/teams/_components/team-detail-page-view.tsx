@@ -62,7 +62,7 @@ import { identityInitials } from "@/lib/primitives/identity-visuals";
 
 import { WorkspacePeopleNav } from "../../../_components/workspace-people-nav";
 import { PageHeader } from "@/components/ui/page-header";
-import { WorkspacePageShell } from "../../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 
 import { AddTeamMemberDialog } from "./add-team-member-dialog";
 import { TeamDialog } from "./team-dialog";
@@ -347,7 +347,7 @@ export function TeamDetailPageView({
   });
 
   return (
-    <WorkspacePageShell>
+    <PageShell>
       <WorkspacePeopleNav organizationSlug={organizationSlug} />
 
       <PageHeader
@@ -649,6 +649,6 @@ export function TeamDetailPageView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

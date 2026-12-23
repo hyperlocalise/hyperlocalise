@@ -16,7 +16,7 @@ import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { PageHeader } from "@/components/ui/page-header";
-import { WorkspacePageShell } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import { AutomationsMockUI } from "@/components/marketing/product/automations-mock-ui";
 import { DomainsMockUI } from "@/components/marketing/product/domains-mock-ui";
 import { GuidelineMockUI } from "@/components/marketing/product/guideline-mock-ui";
@@ -68,7 +68,7 @@ export function FeatureTeaserPage({ feature }: { feature: FeatureTeaserId }) {
   );
 
   return (
-    <WorkspacePageShell>
+    <PageShell>
       <PageHeader
         title={intl.formatMessage(config.pageTitle)}
         statusLabel={intl.formatMessage(featureTeaserMessages.previewBadge)}
@@ -77,6 +77,6 @@ export function FeatureTeaserPage({ feature }: { feature: FeatureTeaserId }) {
       <section aria-label={intl.formatMessage(config.pageTitle)}>
         <FeatureTeaserShowcase feature={feature} aside={ctaPanel} />
       </section>
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

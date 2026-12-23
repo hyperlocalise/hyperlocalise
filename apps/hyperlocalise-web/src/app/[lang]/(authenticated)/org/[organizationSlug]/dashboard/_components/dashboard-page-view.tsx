@@ -57,7 +57,7 @@ import { OverviewDeveloperResources } from "../../_components/overview/overview-
 import { IssuePriorityIcon } from "../../_components/issue-detail/issue-priority-icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import { getJobTargetLocaleIds, type JobRow } from "../../jobs/_components/job-row";
 import { jobDueDate } from "../../jobs/_components/jobs-view-helpers";
 import { PROJECT_OVERVIEW_CALM_MESH_SRC } from "../../projects/[projectId]/_components/project-overview-mesh-stage";
@@ -790,7 +790,7 @@ export function DashboardPageView({
     ) : null;
 
   return (
-    <WorkspacePageShell data-testid="page-dashboard">
+    <PageShell data-testid="page-dashboard">
       <PageHeader
         titleVisibility="visible"
         icon={SquaresFourIcon}
@@ -953,7 +953,7 @@ export function DashboardPageView({
           ) : null}
         </>
       )}
-    </WorkspacePageShell>
+    </PageShell>
   );
 }
 

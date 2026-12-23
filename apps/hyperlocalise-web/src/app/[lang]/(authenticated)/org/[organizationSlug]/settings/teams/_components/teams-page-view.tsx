@@ -55,7 +55,7 @@ import { identityInitials, identityTintClass } from "@/lib/primitives/identity-v
 
 import { WorkspacePeopleNav } from "../../../_components/workspace-people-nav";
 import { PageHeader } from "@/components/ui/page-header";
-import { WorkspacePageShell } from "../../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 
 import { TeamDialog } from "./team-dialog";
 import type { TeamSummaryRow } from "./teams-api";
@@ -227,7 +227,7 @@ export function TeamsPageView({
   const pageState = resolveTeamsListPageState({ teams, canManageTeams });
 
   return (
-    <WorkspacePageShell data-testid="page-teams">
+    <PageShell data-testid="page-teams">
       <WorkspacePeopleNav organizationSlug={organizationSlug} />
 
       <PageHeader
@@ -427,6 +427,6 @@ export function TeamsPageView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

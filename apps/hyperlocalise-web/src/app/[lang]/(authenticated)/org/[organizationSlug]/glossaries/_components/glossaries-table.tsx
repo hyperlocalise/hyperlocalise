@@ -18,7 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { RelativeTime } from "@/components/ui/relative-time";
 import type { WorkspaceGroupedTableColumn } from "../../_components/workspace-grouped-table";
-import { WorkspaceResourceIdentity } from "../../_components/workspace-resource-shared";
+import { ResourceIdentity } from "@/components/project-icon/resource-identity";
 import { providerLabel, type GlossaryListRow } from "./glossary-list";
 import { glossariesTableMessages } from "./glossaries-table.messages";
 
@@ -130,7 +130,7 @@ function GlossaryNameCell({
   );
 
   return (
-    <WorkspaceResourceIdentity
+    <ResourceIdentity
       id={glossary.id}
       kind="glossary"
       name={name}

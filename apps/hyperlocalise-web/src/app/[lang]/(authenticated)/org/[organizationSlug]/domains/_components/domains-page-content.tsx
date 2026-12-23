@@ -31,7 +31,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
 import { cn } from "@/lib/primitives/cn";
 
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import { DomainsPageStoreProvider, useDomainsPageStore } from "../store/domains-store-context";
 import { DomainsPageQueryBridge, linkedDomainsQueryKey } from "../store/domains-page-query-bridge";
 
@@ -103,7 +103,7 @@ const DomainsPageView = observer(function DomainsPageView({
   ) : undefined;
 
   return (
-    <WorkspacePageShell>
+    <PageShell>
       <div className={styles.header}>
         <PageHeader
           titleVisibility="visible"
@@ -241,6 +241,6 @@ const DomainsPageView = observer(function DomainsPageView({
           }}
         />
       ) : null}
-    </WorkspacePageShell>
+    </PageShell>
   );
 });

@@ -60,7 +60,7 @@ import type { VisualWorkflowRecord } from "@/lib/visual-workflows/visual-workflo
 import { PageHeader } from "@/components/ui/page-header";
 import { SearchField } from "@/components/ui/search-field";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { toneClass, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import { AutomationAssistantPrompt } from "./automation-assistant-prompt";
 import { AutomationIconTile } from "./automation-icon-tile";
 import {
@@ -285,8 +285,9 @@ function AutomationProjectCell({
 function AutomationStatusBadge({ status }: { status: AutomationListStatus }) {
   return (
     <Badge
-      variant={status === "active" ? "outline" : "secondary"}
-      className={status === "active" ? toneClass("safe") : undefined}
+      variant="secondary"
+      intent={status === "active" ? "success" : undefined}
+      appearance={status === "active" ? "muted" : undefined}
     >
       <FormattedMessage {...STATUS_MESSAGES[status]} />
     </Badge>
@@ -433,7 +434,7 @@ export function AutomationsPageView({
     filters.query !== EMPTY_FILTERS.query;
 
   return (
-    <WorkspacePageShell data-testid="page-automations">
+    <PageShell data-testid="page-automations">
       <PageHeader
         title={intl.formatMessage(automationsPageViewMessages.pageTitle)}
         actions={renderActionLink({
@@ -648,6 +649,6 @@ export function AutomationsPageView({
           </Box>
         </Rows>
       )}
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

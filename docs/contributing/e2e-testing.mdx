@@ -515,7 +515,7 @@ Do not type the app's labels in a test. A reworded label would break it.
 | Text the test created, such as a project name | The text itself |
 
 - `uiText(message, values)` returns the text the app shows, and fills in values such as `{count}`. Use `uiPattern(message)` when the test does not know a value.
-- Put a page's test ID on its outer element in the loaded state only, not on its loading or error state. `WorkspacePageShell`, `ProjectPageShell` and `SettingsPageBody` take `data-testid`.
+- Put a page's test ID on its outer element in the loaded state only, not on its loading or error state. `PageShell`, `ProjectPageShell` and `SettingsPageBody` take `data-testid`.
 - Only the e2e image keeps `data-testid`. `next.config.ts` removes it from every other build and from the dev server, so app code must not read it.
 - Do not use a message's `id`. It is a hash of the text, so it changes with the label.
 - Do not put a test ID on a button or field. The test would pass even if the control had no accessible name.

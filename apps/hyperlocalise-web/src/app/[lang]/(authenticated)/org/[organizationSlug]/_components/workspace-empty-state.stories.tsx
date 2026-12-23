@@ -17,7 +17,7 @@ import { DictionariesEmptyState } from "../dictionaries/_components/dictionaries
 import { GlossariesEmptyState } from "../glossaries/_components/glossaries-empty-state";
 import { GlossariesEmptyAction } from "../glossaries/_components/glossaries-table";
 import { GuidelinesEmptyState } from "../knowledge/_components/guidelines-empty-state";
-import { WorkspacePageShell } from "./workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 
 const meta = {
   title: "App/Workspace/Empty states",
@@ -29,12 +29,12 @@ type Story = StoryObj<typeof meta>;
 
 export const Glossaries: Story = {
   render: () => (
-    <WorkspacePageShell>
+    <PageShell>
       <GlossariesEmptyState
         onCreate={fn()}
         secondaryAction={<GlossariesEmptyAction organizationSlug="acme" />}
       />
-    </WorkspacePageShell>
+    </PageShell>
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "Create glossary" })).toBeInTheDocument();
@@ -43,9 +43,9 @@ export const Glossaries: Story = {
 
 export const Dictionaries: Story = {
   render: () => (
-    <WorkspacePageShell>
+    <PageShell>
       <DictionariesEmptyState onCreate={fn()} />
-    </WorkspacePageShell>
+    </PageShell>
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "Create dictionary" })).toBeInTheDocument();

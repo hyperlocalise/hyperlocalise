@@ -25,7 +25,7 @@ import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automa
 import { useUndoShortcuts } from "@/lib/undo-stack/use-undo-shortcuts";
 import { useUndoStack } from "@/lib/undo-stack/use-undo-stack";
 
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import {
   automationRunsFixture,
   createContentfulAutomationFormFixture,
@@ -72,7 +72,7 @@ function WorkspaceAutomationEditorStory({
   const [errors, setErrors] = useState(initialErrors);
 
   return (
-    <WorkspacePageShell className="max-w-5xl">
+    <PageShell className="max-w-5xl">
       <WorkspaceAutomationEditor
         actions={actions}
         authorName={mode === "detail" ? "Ada Lovelace" : undefined}
@@ -92,7 +92,7 @@ function WorkspaceAutomationEditorStory({
         runHistory={runHistory}
         runHistoryRefreshing={runHistoryRefreshing}
       />
-    </WorkspacePageShell>
+    </PageShell>
   );
 }
 
@@ -129,7 +129,7 @@ function WorkspaceAutomationUndoStory({
   const { rootRef } = useUndoShortcuts({ onUndo: runUndo, onRedo: runRedo, onSeal: history.seal });
 
   return (
-    <WorkspacePageShell ref={rootRef} className="max-w-5xl">
+    <PageShell ref={rootRef} className="max-w-5xl">
       <WorkspaceAutomationEditor
         actions={
           <AutomationUndoRedoButtons
@@ -151,7 +151,7 @@ function WorkspaceAutomationUndoStory({
         onChange={history.change}
         organizationSlug="acme"
       />
-    </WorkspacePageShell>
+    </PageShell>
   );
 }
 

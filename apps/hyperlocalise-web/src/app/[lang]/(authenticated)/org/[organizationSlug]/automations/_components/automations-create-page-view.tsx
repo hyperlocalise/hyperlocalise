@@ -35,7 +35,7 @@ import { cn } from "@/lib/primitives/cn";
 import type { VisualWorkflowTemplateId } from "@/lib/visual-workflows/templates/visual-workflow-templates";
 
 import { PageHeader } from "@/components/ui/page-header";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import { AutomationAssistantPrompt } from "./automation-assistant-prompt";
 import { AutomationIconTile } from "./automation-icon-tile";
 import {
@@ -249,7 +249,7 @@ export function AutomationsCreatePageView({
     : categoryTemplates.slice(0, COLLAPSED_TEMPLATE_COUNT);
 
   return (
-    <WorkspacePageShell data-testid="page-automations-create">
+    <PageShell data-testid="page-automations-create">
       <PageHeader title={intl.formatMessage(messages.pageTitle)} />
 
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-10">
@@ -403,6 +403,6 @@ export function AutomationsCreatePageView({
           </Rows>
         ) : null}
       </div>
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

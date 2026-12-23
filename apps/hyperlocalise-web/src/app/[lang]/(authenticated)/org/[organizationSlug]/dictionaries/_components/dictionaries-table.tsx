@@ -27,7 +27,7 @@ import {
   type WorkspaceGroupedTableStateContent,
   type WorkspaceGroupedTableQuery,
 } from "../../_components/workspace-grouped-table";
-import { WorkspaceResourceIdentity } from "../../_components/workspace-resource-shared";
+import { ResourceIdentity } from "@/components/project-icon/resource-identity";
 import type { DictionaryListRow } from "./dictionary-list";
 import { DictionaryStatusBadge } from "./dictionary-status";
 import { dictionariesTableMessages } from "./dictionaries-table.messages";
@@ -127,7 +127,7 @@ export function DictionariesTable({
       label: intl.formatMessage(dictionariesTableMessages.nameColumn),
       primary: true,
       cell: (dictionary) => (
-        <WorkspaceResourceIdentity
+        <ResourceIdentity
           id={dictionary.id}
           kind="dictionary"
           name={

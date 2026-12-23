@@ -28,23 +28,22 @@ import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { List, ListItem } from "@/components/ui/list";
 
-import { toneClass } from "../../../../../_components/workspace-resource-shared";
 import { jobAgentRunGlossaryMessages as messages } from "./job-agent-run-glossary.messages";
 
 function matchSourceTone(matchSource: AgentRunGlossaryMatchUsage["matchSource"]) {
-  return matchSource === "synced_database" ? "safe" : "info";
+  return matchSource === "synced_database" ? "success" : "info";
 }
 
 function termStatusTone(match: AgentRunGlossaryMatchUsage) {
   if (match.forbidden) {
-    return "risk";
+    return "destructive";
   }
 
   if (match.preferred) {
-    return "safe";
+    return "success";
   }
 
-  return "watch";
+  return "warning";
 }
 
 export function GlossaryMatchBadges({
@@ -65,8 +64,8 @@ export function GlossaryMatchBadges({
       {matches.map((match, index) => (
         <Badge
           key={`${match.glossaryId}:${match.targetLocale}:${index}`}
-          variant="outline"
-          className={cn("rounded-full", toneClass(matchSourceTone(match.matchSource)))}
+          intent={matchSourceTone(match.matchSource)}
+          appearance="muted"
           title={intl.formatMessage(messages.glossaryMatchTitle, {
             glossaryName: match.glossaryName,
             sourceTerm: match.sourceTerm,
@@ -113,16 +112,10 @@ export function GlossaryMatchesDetail({ matches }: { matches: AgentRunGlossaryMa
                 <Text tagName="span" weight="medium" tone="content" size="inherit">
                   {match.glossaryName}
                 </Text>
-                <Badge
-                  variant="outline"
-                  className={cn("rounded-full", toneClass(matchSourceTone(match.matchSource)))}
-                >
+                <Badge intent={matchSourceTone(match.matchSource)} appearance="muted">
                   {formatGlossaryResourceLabel(match)}
                 </Badge>
-                <Badge
-                  variant="outline"
-                  className={cn("rounded-full", toneClass(termStatusTone(match)))}
-                >
+                <Badge intent={termStatusTone(match)} appearance="muted">
                   {formatGlossaryTermStatusLabel(match)}
                 </Badge>
               </Row>
