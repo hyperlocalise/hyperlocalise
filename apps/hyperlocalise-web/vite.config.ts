@@ -164,6 +164,7 @@ export default defineConfig({
       ...accessibilityRules,
       ...accessibilityRulesOff,
       ...reactRulesOff,
+      "eslint/no-alert": "error",
       "import/no-cycle": "error",
       "react/exhaustive-deps": "error",
       "react/rules-of-hooks": "error",

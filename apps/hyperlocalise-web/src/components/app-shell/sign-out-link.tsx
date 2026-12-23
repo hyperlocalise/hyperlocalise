@@ -37,6 +37,9 @@ export function SignOutLink({ onClick, ...props }: Omit<ComponentProps<typeof Li
           return;
         }
         event.preventDefault();
+        // The browser's own question, as when any page with unsaved work is left. The menu this link
+        // sits in has closed by now, and would take a dialog of ours with it.
+        // oxlint-disable-next-line eslint/no-alert
         void signOut(() => window.confirm(intl.formatMessage(signOutLinkMessages.confirmUnsaved)));
       }}
     />
