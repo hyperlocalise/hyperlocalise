@@ -259,12 +259,11 @@ const TranslationCell = observer(function TranslationCell({
     if (!active && draft && !draft.dirty && !draft.error) drafts.release(cellKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a draft is one object that changes in place
   }, [active, draft?.dirty, draft?.error, drafts]);
-  // `outsideTask` is worked out for the queue's language only; other columns go by the server.
+  // `isLocked` and `outsideTask` are for the queue's language only; other columns go by the server.
   const editable =
     config.canEdit !== false &&
     Boolean(config.onSaveTranslation) &&
-    !segment.isLocked &&
-    !(segment.outsideTask && locale === segment.targetLocale);
+    !((segment.isLocked || segment.outsideTask) && locale === segment.targetLocale);
   const openTranslation = config.onOpenTranslation ?? onOpenTranslation;
   const label = intl.formatMessage(messages.open, {
     key: segment.key,

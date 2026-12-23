@@ -16,6 +16,7 @@ import { and, asc, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
+import { multilingualMessages } from "@/components/content-editor/multilingual/content-editor-multilingual.messages";
 import { contentEditorViewMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/components/content-editor/workspace/content-editor-layout-labels";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
@@ -23,6 +24,7 @@ import { contentEditorLayoutMessages } from "@/components/content-editor/workspa
 import type { ContentEditorLayoutPresetId } from "@/components/content-editor/workspace/views/content-editor-layout-presets";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
 import { db, schema } from "@/lib/database/client";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
 import { getE2ePage, loginAsAdmin } from "../fixtures/browser";
@@ -202,4 +204,19 @@ export async function applyLayoutPreset(page: Page, preset: ContentEditorLayoutP
     .click({ timeout: MENU_TIMEOUT_MS });
   await page.keyboard.press("Escape");
   await displayMenu(page).waitFor({ state: "hidden", timeout: MENU_TIMEOUT_MS });
+}
+
+/** A language's name as the app writes it, such as "French (France)". */
+export function languageName(locale: string) {
+  return formatLocaleDisplayName({ formatMessage: (message) => uiText(message) }, locale);
+}
+
+/** The name of a cell of the All languages table, and of the box it opens. */
+export function multilingualLabel(key: string, locale: string) {
+  return uiText(multilingualMessages.open, { key, language: languageName(locale) });
+}
+
+/** A closed cell of the All languages table: one string in one language. */
+export function multilingualCell(page: Page, key: string, locale: string) {
+  return page.getByRole("button", { name: multilingualLabel(key, locale), exact: true });
 }
