@@ -27,8 +27,8 @@ import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
 import { chatDockMessages } from "./chat-dock.messages";
-import { ChatDockStore } from "./chat-dock-store";
-import { getChatStreamManager } from "./chat-stream-manager";
+import { ChatDockStore } from "./store/chat-dock-store";
+import { getChatStreamController } from "./chat-stream-controllers";
 
 function logChatDockError(error: Error, info: ErrorInfo) {
   // Omit message/stack — render errors can include conversation text or API bodies.
@@ -45,7 +45,7 @@ function recoverFailedTab(
   queryClient: QueryClient,
 ) {
   if (tabId) {
-    getChatStreamManager(organizationSlug, chatDock).stop(tabId);
+    getChatStreamController(organizationSlug, chatDock).stop(tabId);
     chatDock.clearStreamSnapshot(tabId);
     chatDock.setLastError(tabId, null);
     void queryClient.invalidateQueries({

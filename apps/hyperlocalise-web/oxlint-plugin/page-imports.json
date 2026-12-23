@@ -40,9 +40,6 @@
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/reply-composer"
   ],
-  "src/components/app-shell/chat-dock/chat-dock-store.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-api"
-  ],
   "src/components/app-shell/chat-dock/chat-dock-turn-controls.ts": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/chat-turn-controls"
   ],

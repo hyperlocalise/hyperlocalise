@@ -19,7 +19,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { IntlProvider } from "react-intl";
 
 import { ChatDockTabBar } from "./chat-dock-tab-bar";
-import type { ChatDockTab } from "./chat-dock-store";
+import type { ChatDockTab } from "./store/chat-dock-store";
 
 vi.mock("@/lib/billing/use-ai-features-access", () => ({
   useAiFeaturesAccess: () => ({ status: "allowed" }),

@@ -12,8 +12,8 @@
  */
 import type { ChatTurnControls } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/chat-turn-controls";
 
-import type { ChatDockStore } from "./chat-dock-store";
-import type { ChatStreamManager } from "./chat-stream-manager";
+import type { ChatDockStore } from "./store/chat-dock-store";
+import type { ChatStreamController } from "./store/chat-stream-controller";
 
 /**
  * Stop and queue controls for one conversation's running turn, read from the shared dock store
@@ -22,17 +22,17 @@ import type { ChatStreamManager } from "./chat-stream-manager";
 export function buildChatTurnControls(input: {
   conversationId: string;
   store: ChatDockStore;
-  streamManager: ChatStreamManager;
+  streamController: ChatStreamController;
   /** Puts an edited queued message's text back in the composer. */
   onEditText: (text: string) => void;
   onStopFailed: () => void;
 }): ChatTurnControls {
-  const { conversationId, store, streamManager } = input;
+  const { conversationId, store, streamController } = input;
 
   return {
     isStopping: store.isStopping(conversationId),
     onStop: () => {
-      streamManager.cancel(conversationId).catch(input.onStopFailed);
+      streamController.cancel(conversationId).catch(input.onStopFailed);
     },
     queuedMessages: store.getQueuedMessages(conversationId).map((message) => ({
       id: message.id,

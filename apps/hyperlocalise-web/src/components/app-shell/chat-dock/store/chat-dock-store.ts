@@ -13,11 +13,8 @@
 import { makeAutoObservable, observableRef, observableShallow } from "mobx";
 import type { UIMessage } from "ai";
 
-import type { ChatComposerSendOptions } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-api";
-
 import {
   CHAT_DOCK_MAX_CONCURRENT_STREAMS,
-  createEmptyChatDockState,
   readChatDockState,
   writeChatDockState,
   type ChatDockStorage,
@@ -46,6 +43,15 @@ export type ChatDockTab = {
   lastError: string | null;
 };
 
+/** What the composer attaches to a message besides its text and files. */
+export type ChatDockSendOptions = {
+  projectId?: string;
+  repositoryFullName?: string;
+  repositoryProvider?: "github" | "gitlab" | "bitbucket";
+  /** Every selected repository as `provider:fullName`, the main one first. */
+  repositoryKeys?: string[];
+};
+
 /**
  * A message the user sent while the agent was still answering. It is sent when the turn ends,
  * unless the user stopped the turn. Kept in memory only: attached files cannot be persisted.
@@ -54,7 +60,7 @@ export type QueuedChatMessage = {
   id: string;
   text: string;
   files: File[];
-  options?: ChatComposerSendOptions;
+  options?: ChatDockSendOptions;
   /** The string focused when the person sent it, which may not be the one focused when it goes. */
   pageContext?: ChatDockPageContext | null;
 };
@@ -195,9 +201,8 @@ export class ChatDockStore {
   stoppingConversationIds: Record<string, true> = {};
 
   private storage: ChatDockStorage | undefined;
-  private persistEnabled = true;
 
-  constructor(storage?: ChatDockStorage) {
+  constructor({ storage }: { storage?: ChatDockStorage } = {}) {
     this.storage = storage;
     makeAutoObservable(
       this,
@@ -289,10 +294,6 @@ export class ChatDockStore {
     }
     const { [conversationId]: _removed, ...rest } = this.stoppingConversationIds;
     this.stoppingConversationIds = rest;
-  }
-
-  get tabBarVisible() {
-    return this.hasTabs;
   }
 
   setOrganizationSlug(organizationSlug: string) {
@@ -584,18 +585,10 @@ export class ChatDockStore {
   }
 
   private persist() {
-    if (!this.persistEnabled || !this.organizationSlug) {
+    if (!this.organizationSlug) {
       return;
     }
 
     writeChatDockState(this.toPersistedState(), this.storage);
   }
-}
-
-export function createChatDockStore(storage?: ChatDockStorage) {
-  return new ChatDockStore(storage);
-}
-
-export function createEmptyChatDockStoreState(organizationSlug: string) {
-  return createEmptyChatDockState(organizationSlug);
 }

@@ -27,7 +27,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 
 import { chatDockMessages } from "./chat-dock.messages";
-import type { ChatDockPageContext } from "./chat-dock-store";
+import type { ChatDockPageContext } from "./store/chat-dock-store";
 import { createElement } from "react";
 
 type Suggestion = {
