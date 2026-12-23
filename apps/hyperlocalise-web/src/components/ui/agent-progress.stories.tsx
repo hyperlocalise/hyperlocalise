@@ -13,7 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
-import { AgentProgress, AgentLoader } from "./agent-progress";
+import { AgentLoader, AgentProgress, AgentProgressFinish } from "./agent-progress";
 
 const meta = {
   title: "UI/AgentProgress",
@@ -42,6 +42,33 @@ export const Overview: Story = {
     );
     await expect(canvas.getByRole("progressbar", { name: "Preparing" })).not.toHaveAttribute(
       "aria-valuenow",
+    );
+  },
+};
+
+/** What replaces the bar for two seconds when an agent finishes. It stays here so it can be seen. */
+export const Finish: Story = {
+  render: () => (
+    <div className="flex w-28 flex-col gap-6 p-6">
+      {[
+        ["fr-FR", "Fini !"],
+        ["ja-JP", "完成！"],
+        ["is-IS", null],
+      ].map(([locale, word]) => (
+        <AgentProgressFinish
+          key={locale}
+          word={word}
+          lang={locale!}
+          aria-label={locale!}
+          onDone={() => undefined}
+        />
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("progressbar", { name: "fr-FR" })).toHaveAttribute(
+      "aria-valuenow",
+      "100",
     );
   },
 };

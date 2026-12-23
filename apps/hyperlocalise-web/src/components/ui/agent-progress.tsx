@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { CSSProperties } from "react";
+import { useEffect, useEffectEvent, type CSSProperties } from "react";
 import * as SDK from "@ui-sdk/react/progress";
 
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
@@ -116,6 +116,60 @@ export function AgentProgress({
           <TrottingUnicorn />
         </span>
       ) : null}
+    </SDK.Progress>
+  );
+}
+
+/** Long enough to read one word, short enough that a list settles before the next look. */
+const FINISH_MS = 2200;
+
+/**
+ * The end of an `AgentProgress`: the bar goes quiet, and the unicorn hops once at the end of it and
+ * says `word`. Show it only when the agent finished while someone was watching, then call it done.
+ */
+export function AgentProgressFinish({
+  word,
+  lang,
+  onDone,
+  className,
+  ...props
+}: {
+  /** "Done" in the language that was finished. Leave it out and the unicorn only hops. */
+  word?: string | null;
+  lang?: string;
+  /** Time to go back to a plain `Progress`. */
+  onDone: () => void;
+  "aria-label": string;
+  className?: string;
+}) {
+  const finish = useEffectEvent(onDone);
+  useEffect(() => {
+    const timer = window.setTimeout(() => finish(), FINISH_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  return (
+    <SDK.Progress value={100} className={cn("relative block", className)} {...props}>
+      <SDK.ProgressTrack className="block h-1.5 w-full overflow-hidden rounded-full bg-muted">
+        <SDK.ProgressIndicator className="block h-full rounded-full bg-subtle-foreground" />
+      </SDK.ProgressTrack>
+      <span
+        aria-hidden
+        className="pointer-events-none absolute end-0 -top-2 flex h-5 items-center gap-1"
+      >
+        {word ? (
+          <span
+            lang={lang}
+            dir="auto"
+            className="agent-say rounded-lg rounded-ee-xs border border-border bg-background px-1.5 text-xs leading-4.5 font-medium whitespace-nowrap text-foreground"
+          >
+            {word}
+          </span>
+        ) : null}
+        <span className="agent-hop block">
+          <UnicornIcon className="block size-5 -scale-x-100 rtl:scale-x-100" />
+        </span>
+      </span>
     </SDK.Progress>
   );
 }
