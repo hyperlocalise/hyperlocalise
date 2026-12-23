@@ -123,8 +123,8 @@ export type RecordRequest = Message<"billing.v1.RecordRequest"> & {
   organizationId: string;
 
   /**
-   * What was used, for example "ai.translate.tokens" or "mt.lara.words". A
-   * string, not an enum, so a new line item needs no new client. The billing
+   * What was used, for example "ai.translate.tokens" or "mt.lara.characters".
+   * A string, not an enum, so a new line item needs no new client. The billing
    * service refuses an ID it does not know. Required.
    *
    * @generated from field: string line_item_id = 3;
