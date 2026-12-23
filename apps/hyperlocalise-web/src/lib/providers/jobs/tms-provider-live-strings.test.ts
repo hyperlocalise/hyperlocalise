@@ -12,6 +12,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { ok } from "@/lib/primitives/result/results";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
 const { credentialMock, runStringActionMock } = vi.hoisted(() => ({
@@ -64,7 +65,7 @@ describe("tms-provider-live-strings", () => {
         externalResourceId: "101",
         resourceType: "file",
       }),
-    ).resolves.toEqual(translation);
+    ).resolves.toEqual(ok(translation));
     expect(runStringActionMock).toHaveBeenCalledWith("translation", {
       ...connection,
       externalProjectId: "42",
@@ -109,9 +110,11 @@ describe("tms-provider-live-strings", () => {
   it("resolves an issue and hides strings", async () => {
     runStringActionMock.mockResolvedValue({ comment: { externalCommentId: "3" }, updatedCount: 2 });
 
-    await expect(resolveTmsProviderLiveCatComment("org", "42", "3", actor)).resolves.toEqual({
-      externalCommentId: "3",
-    });
+    await expect(resolveTmsProviderLiveCatComment("org", "42", "3", actor)).resolves.toEqual(
+      ok({
+        externalCommentId: "3",
+      }),
+    );
     await expect(
       setTmsProviderLiveCatStringsHidden(
         "org",
@@ -119,7 +122,7 @@ describe("tms-provider-live-strings", () => {
         { externalStringIds: ["1", "2"], isHidden: true },
         actor,
       ),
-    ).resolves.toEqual({ updatedCount: 2, isHidden: true });
+    ).resolves.toEqual(ok({ updatedCount: 2, isHidden: true }));
   });
 
   it("answers a missing file as each caller expects", async () => {
@@ -128,14 +131,16 @@ describe("tms-provider-live-strings", () => {
 
     await expect(
       getTmsProviderLiveCatSegmentTarget("org", "42", "gone.json", "fr", "1"),
-    ).resolves.toBe("not_found");
+    ).resolves.toEqual(ok("not_found"));
     await expect(
       getTmsProviderLiveCatSegmentComments("org", "42", "gone.json", "fr", "1"),
-    ).resolves.toEqual([]);
+    ).resolves.toEqual(ok([]));
     await expect(
       saveTmsProviderLiveCatTranslation("org", "42", "gone.json", save),
-    ).resolves.toBeNull();
-    await expect(saveTmsProviderLiveCatComment("org", "42", "gone.json", save)).resolves.toBeNull();
+    ).resolves.toEqual(ok(null));
+    await expect(saveTmsProviderLiveCatComment("org", "42", "gone.json", save)).resolves.toEqual(
+      ok(null),
+    );
   });
 
   it("keeps go-svc's code and message for the route to answer with", async () => {
@@ -147,18 +152,29 @@ describe("tms-provider-live-strings", () => {
         externalStringId: "1",
         text: "x",
       }),
-    ).rejects.toMatchObject({
-      name: "TmsProviderLiveError",
-      code: "crowdin_translation_update_rejected",
-      message: "Crowdin rejected it.",
+    ).resolves.toMatchObject({
+      ok: false,
+      error: {
+        name: "TmsProviderLiveError",
+        code: "crowdin_translation_update_rejected",
+        message: "Crowdin rejected it.",
+      },
     });
+  });
+
+  it("rethrows a failure it doesn't know", async () => {
+    runStringActionMock.mockRejectedValue(new Error("bug"));
+    await expect(resolveTmsProviderLiveCatComment("org", "42", "3")).rejects.toThrow("bug");
   });
 
   it("refuses when no TMS is connected", async () => {
     credentialMock.mockResolvedValue(null);
 
-    await expect(resolveTmsProviderLiveCatComment("org", "42", "3")).rejects.toMatchObject({
-      code: "no_active_tms_provider",
+    await expect(resolveTmsProviderLiveCatComment("org", "42", "3")).resolves.toMatchObject({
+      ok: false,
+      error: {
+        code: "no_active_tms_provider",
+      },
     });
     expect(runStringActionMock).not.toHaveBeenCalled();
   });

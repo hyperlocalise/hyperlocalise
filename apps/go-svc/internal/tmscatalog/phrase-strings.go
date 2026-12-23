@@ -16,6 +16,19 @@ type phraseTranslation struct {
 	Unverified bool         `json:"unverified"`
 	Excluded   bool         `json:"excluded"`
 	Locale     phraseLocale `json:"locale"`
+	// LocaleName stands in for Locale in some answers.
+	LocaleName string `json:"locale_name"`
+}
+
+func (t phraseTranslation) in(locale phraseLocale) bool {
+	if t.Locale.ID != "" {
+		return t.Locale.ID == locale.ID
+	}
+	name := t.Locale.Name
+	if name == "" {
+		name = strings.TrimSpace(t.LocaleName)
+	}
+	return name == locale.Name
 }
 
 type phraseComment struct {
@@ -90,7 +103,7 @@ func (p *phraseStrings) keyTranslation(ctx context.Context, ref StringRef, local
 		return nil, err
 	}
 	for i := range slices.Backward(translations) {
-		if translations[i].Locale.Name == locale.Name {
+		if translations[i].in(locale) {
 			return &translations[i], nil
 		}
 	}

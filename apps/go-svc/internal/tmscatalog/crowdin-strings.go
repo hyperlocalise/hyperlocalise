@@ -187,16 +187,16 @@ func (c *crowdin) patchTranslations(ctx context.Context, projectPath, text strin
 	if err := c.doJSON(ctx, http.MethodPatch, projectPath+"/translations", operations, &body); err != nil {
 		return crowdinSavedTranslation{}, err
 	}
-	if len(body.Data) == 0 {
-		return crowdinSavedTranslation{}, &ProviderError{Status: http.StatusBadGateway, Message: "Crowdin did not return the saved translation"}
-	}
-	// A replace answers with the removed translation too.
+	// Removing and adding answers with the removed translation too.
 	for _, item := range slices.Backward(body.Data) {
 		if item.Data.Text == text {
 			return item.Data, nil
 		}
 	}
-	return body.Data[len(body.Data)-1].Data, nil
+	if len(operations) == 1 && len(body.Data) == 1 {
+		return body.Data[0].Data, nil
+	}
+	return crowdinSavedTranslation{}, &ProviderError{Status: http.StatusBadGateway, Message: "Crowdin did not return the saved translation"}
 }
 
 func crowdinSaveError(err error) error {

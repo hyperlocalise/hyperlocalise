@@ -12,11 +12,29 @@ import (
 )
 
 type lokaliseStringTranslation struct {
-	ID           int    `json:"translation_id"`
-	LanguageISO  string `json:"language_iso"`
-	Translation  string `json:"translation"`
-	IsReviewed   bool   `json:"is_reviewed"`
-	IsUnverified bool   `json:"is_unverified"`
+	ID           int          `json:"translation_id"`
+	LanguageISO  string       `json:"language_iso"`
+	Translation  lokaliseText `json:"translation"`
+	IsReviewed   bool         `json:"is_reviewed"`
+	IsUnverified bool         `json:"is_unverified"`
+}
+
+// lokaliseText is a translation's text. A plural one can come as an object of
+// its forms, which is kept as JSON.
+type lokaliseText string
+
+func (t *lokaliseText) UnmarshalJSON(raw []byte) error {
+	var text string
+	if json.Unmarshal(raw, &text) == nil {
+		*t = lokaliseText(text)
+		return nil
+	}
+	var forms bytes.Buffer
+	if err := json.Compact(&forms, raw); err != nil {
+		return err
+	}
+	*t = lokaliseText(forms.String())
+	return nil
 }
 
 func (l *lokalise) send(ctx context.Context, method, path string, payload, out any) error {
@@ -78,7 +96,7 @@ func (l *lokalise) keyTranslation(ctx context.Context, projectID string, keyID i
 		return nil, ErrStringNotFound
 	}
 	for i, translation := range body.Keys[0].Translations {
-		if strings.EqualFold(strings.TrimSpace(translation.LanguageISO), languageISO) && !blank(translation.Translation) {
+		if strings.EqualFold(strings.TrimSpace(translation.LanguageISO), languageISO) && !blank(string(translation.Translation)) {
 			return &body.Keys[0].Translations[i], nil
 		}
 	}
@@ -89,7 +107,7 @@ func (t *lokaliseStringTranslation) mapped() *StringTranslation {
 	if t == nil {
 		return nil
 	}
-	return &StringTranslation{Text: t.Translation, ExternalID: optionalID(t.ID), Approved: t.IsReviewed && !t.IsUnverified}
+	return &StringTranslation{Text: string(t.Translation), ExternalID: optionalID(t.ID), Approved: t.IsReviewed && !t.IsUnverified}
 }
 
 func (l *lokalise) StringTranslation(ctx context.Context, ref StringRef) (*StringTranslation, error) {

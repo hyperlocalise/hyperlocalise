@@ -29,6 +29,10 @@ go_library(
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmscatalog",
     visibility = ["//apps/go-svc:__subpackages__"],
+    deps = [
+        "//internal/i18n/translationfileparser",
+        "@org_golang_x_sync//errgroup",
+    ],
 )
 
 go_test(

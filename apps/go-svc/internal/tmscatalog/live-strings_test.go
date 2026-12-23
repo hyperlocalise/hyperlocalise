@@ -164,6 +164,15 @@ func TestCrowdinSaveStringTranslation(t *testing.T) {
 	})
 	_, err := editor.SaveStringTranslation(t.Context(), crowdinRef, "Coucou")
 	requireInputError(t, err, "crowdin_translation_update_rejected")
+
+	// The removed translation alone doesn't show that the new one was saved.
+	editor, _ = stringsTestEditor(t, "crowdin", stringsRoutes{
+		crowdinTranslationsRoute: crowdinTwoTranslations, crowdinApprovalsRoute: crowdinFirstApproved,
+		crowdinTranslationsPatch: `{"data":[{"data":{"id":10,"text":"Bonjour"}}]}`,
+	})
+	if got, err := editor.SaveStringTranslation(t.Context(), crowdinRef, "Coucou"); !providerStatus(err, http.StatusBadGateway) {
+		t.Fatalf("saved, err = %+v, %v", got, err)
+	}
 }
 
 func TestCrowdinStringComments(t *testing.T) {
@@ -248,6 +257,9 @@ func TestLokaliseStrings(t *testing.T) {
 	requireInputError(t, err, "lokalise_target_locale_not_found")
 
 	ref.Locale = "pt_BR"
+	routes["GET /projects/p.1/keys"] = `{"keys":[{"key_id":331223,"translations":[{"translation_id":2,"language_iso":"pt_BR","translation":{"one": "Dia", "other": "Dias"}}]}]}`
+	got, err = editor.StringTranslation(t.Context(), ref)
+	requireTranslation(t, got, err, `{"one":"Dia","other":"Dias"}`, "2", false)
 	routes["PUT /projects/p.1/keys"] = `{"keys":[],"errors":[{"message":"Key is archived","code":400,"key":{"key_id":331223}}]}`
 	_, err = editor.SaveStringTranslation(t.Context(), ref, "Oi")
 	requireInputError(t, err, "lokalise_translation_not_saved")
@@ -279,6 +291,10 @@ func TestPhraseStrings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	routes["GET "+keyPath+"/translations"] = `[{"id":"t1","content":"Hello","locale_name":"english"},{"id":"t2","content":"Hallo","state":"translated","locale_name":"german"}]`
+	got, err = editor.StringTranslation(t.Context(), ref)
+	requireTranslation(t, got, err, "Hallo", "t2", true)
 
 	routes["GET "+keyPath+"/translations"] = `[]`
 	if got, err := editor.StringTranslation(t.Context(), ref); got != nil || err != nil {
