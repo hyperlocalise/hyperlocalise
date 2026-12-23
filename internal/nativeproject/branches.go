@@ -221,6 +221,13 @@ func CreateBranch(ctx context.Context, pool Pool, input CreateBranchInput) (Bran
 	if taken != nil {
 		return BranchRecord{}, branchErr("branch_name_taken")
 	}
+	// Files and strings belong to a branch by name, so the new branch would take over what a merged
+	// branch of that name kept.
+	if kept, err := branchHasContent(ctx, pool, input.ProjectID, name); err != nil {
+		return BranchRecord{}, err
+	} else if kept {
+		return BranchRecord{}, branchErr("branch_name_taken")
+	}
 	base, err := resolveBaseBranch(ctx, pool, input.ProjectID, input.BaseBranchName)
 	if err != nil {
 		return BranchRecord{}, err
@@ -640,6 +647,17 @@ func findActiveByName(ctx context.Context, db DB, projectID, name string) (*bran
 		return nil, err
 	}
 	return &row, nil
+}
+
+// branchHasContent reports whether any file or string is stored under a branch name. Only a branch
+// merged with DeleteAfter false keeps them once it is no longer active.
+func branchHasContent(ctx context.Context, db DB, projectID, name string) (bool, error) {
+	var found bool
+	err := db.QueryRow(ctx, `
+		select exists(select 1 from repository_source_files where project_id = $1 and branch_name = $2)
+			or exists(select 1 from project_translation_keys where project_id = $1 and branch_name = $2)`,
+		projectID, name).Scan(&found)
+	return found, err
 }
 
 func findByID(ctx context.Context, db DB, id string) (*branchRow, error) {
