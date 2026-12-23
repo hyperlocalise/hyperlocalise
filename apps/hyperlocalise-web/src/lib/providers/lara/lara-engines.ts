@@ -16,7 +16,7 @@ import {
 } from "@/lib/providers/shared/model-preferences";
 
 export type LaraEngineId = MachineTranslationChoice["id"];
-/** How long Lara Think reasons. Lara's prices differ about forty times between low and high. */
+/** How long Lara Think reasons. Each effort has its own price, so each has its own line item. */
 export type LaraReasoningEffort = "low" | "medium" | "high";
 
 type LaraEngine = {
