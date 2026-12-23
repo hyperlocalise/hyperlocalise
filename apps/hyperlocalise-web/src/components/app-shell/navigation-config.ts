@@ -69,6 +69,8 @@ export type NavigationItem = {
   icon: NavigationIcon;
   description?: string;
   badge?: string;
+  /** Keys that open the page from anywhere: `"g>i"` is G, then I. */
+  shortcut?: string;
   /** When true, only the exact href is active (not nested paths). */
   exact?: boolean;
   featureFlagKey?:
@@ -179,6 +181,7 @@ export function buildGlobalNavigationGroups(
             description: "Sidebar navigation item to start a new localisation request",
           }),
           href: org("inbox/new"),
+          shortcut: "c",
           exact: true,
           icon: PlusCircleIcon,
           description: intl.formatMessage({
@@ -194,6 +197,7 @@ export function buildGlobalNavigationGroups(
             description: "Sidebar navigation item for the workspace dashboard overview",
           }),
           href: org("dashboard"),
+          shortcut: "g>o",
           icon: SquaresFourIcon,
         },
         {
@@ -203,6 +207,7 @@ export function buildGlobalNavigationGroups(
             description: "Sidebar navigation item for the projects list",
           }),
           href: org("projects"),
+          shortcut: "g>p",
           icon: FolderSimpleIcon,
         },
       ],
@@ -222,6 +227,7 @@ export function buildGlobalNavigationGroups(
             description: "Sidebar navigation item for the workspace inbox",
           }),
           href: org("inbox"),
+          shortcut: "g>i",
           icon: TrayIcon,
         },
         {
@@ -231,6 +237,7 @@ export function buildGlobalNavigationGroups(
             description: "Sidebar navigation item for the current user’s jobs",
           }),
           href: org("my-work"),
+          shortcut: "g>j",
           icon: ListChecksIcon,
         },
         {
@@ -240,6 +247,7 @@ export function buildGlobalNavigationGroups(
             description: "Sidebar navigation item for workspace Queries",
           }),
           href: org("issues"),
+          shortcut: "g>q",
           icon: QuestionIcon,
           featureFlagKey: WORKSPACE_QUERIES_BOARD_FLAG,
         },
@@ -250,6 +258,7 @@ export function buildGlobalNavigationGroups(
             description: "Workspace translation reports",
           }),
           href: org("reports"),
+          shortcut: "g>r",
           icon: ChartBarIcon,
         },
         {
@@ -259,6 +268,7 @@ export function buildGlobalNavigationGroups(
             description: "Sidebar navigation item for workspace translation QA reports",
           }),
           href: org("qa"),
+          shortcut: "g>c",
           icon: SealCheckIcon,
         },
         {
@@ -268,6 +278,7 @@ export function buildGlobalNavigationGroups(
             description: "Sidebar navigation item for workspace automations",
           }),
           href: org("automations"),
+          shortcut: "g>a",
           icon: LightningIcon,
           featureFlagKey: WORKSPACE_AUTOMATIONS_FLAG,
         },
@@ -288,6 +299,7 @@ export function buildGlobalNavigationGroups(
             description: "Sidebar navigation item for glossaries",
           }),
           href: org("glossaries"),
+          shortcut: "g>g",
           icon: BookOpenTextIcon,
         },
         {
@@ -297,6 +309,7 @@ export function buildGlobalNavigationGroups(
             description: "Sidebar navigation item for translation memories",
           }),
           href: org("translation-memories"),
+          shortcut: "g>m",
           icon: DatabaseIcon,
         },
         {
@@ -306,6 +319,7 @@ export function buildGlobalNavigationGroups(
             description: "Sidebar navigation item for spellcheck dictionaries",
           }),
           href: org("dictionaries"),
+          shortcut: "g>d",
           icon: TextAaIcon,
         },
         ...(options.showGuideline === false ? [] : [guideline]),
@@ -320,6 +334,7 @@ export function buildGlobalNavigationGroups(
             description: "Sidebar navigation item for workspace settings",
           }),
           href: org("settings"),
+          shortcut: "g>s",
           icon: GearIcon,
         },
       ],

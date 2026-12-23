@@ -12,11 +12,13 @@
  */
 // @vitest-environment happy-dom
 
-import { act, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent } from "@testing-library/react";
 import { observer } from "mobx-react-lite";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
+import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
+import { shortcutStore } from "@/components/ui/shortcuts/shortcut-store";
 
 import { CONTENT_EDITOR_WORKSPACE_ID } from "./content-editor-workspace-dom";
 import { createCatWorkspace } from "./content-editor-workspace-orchestrator";
@@ -34,7 +36,7 @@ function setup({ docked }: { docked: boolean }) {
   const workspace = createCatWorkspace(createContentEditorWorkspaceState());
   workspace.layout.openFamily("strings");
   workspace.layout.setHostMounted(docked);
-  render(<Hotkeys workspace={workspace} />);
+  renderWithContentEditorProviders(<Hotkeys workspace={workspace} />);
   return workspace;
 }
 
@@ -123,5 +125,16 @@ describe("useContentEditorChromeHotkeys with the dockable workspace", () => {
     press({ key: "Enter", code: "Enter", ctrlKey: true, altKey: true });
     press({ key: "0", code: "Digit0", ctrlKey: true, altKey: true });
     expect(workspace.layout.pendingModel).toBeNull();
+  });
+
+  it("lists the editor's shortcuts under ?, with docking ones only while docked", () => {
+    setup({ docked: true });
+    const ids = () =>
+      shortcutStore.groups.flatMap((group) => group.shortcuts.map((shortcut) => shortcut.id));
+    expect(ids()).toEqual(expect.arrayContaining(["approve", "searchStrings", "resetLayout"]));
+    cleanup();
+    setup({ docked: false });
+    expect(ids()).toContain("approve");
+    expect(ids()).not.toContain("resetLayout");
   });
 });

@@ -99,6 +99,7 @@ function navigationCommands(scope: string, items: readonly NavigationItem[]): Co
       icon: item.icon,
       keywords: item.description ? [item.description] : undefined,
       href: item.href,
+      shortcut: item.shortcut,
     }));
 }
 

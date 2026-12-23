@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { getModKeyLabel } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
+import { joinKeyCaps, shortcutCaps } from "@/components/ui/shortcuts/shortcut-keys";
 
 export type AutomationShortcutId =
   | "save"
@@ -20,13 +20,9 @@ export type AutomationShortcutId =
   | "redo"
   | "addNode"
   | "duplicate"
-  | "fitView"
-  | "shortcuts";
+  | "fitView";
 
 export type AutomationShortcutSurface = "automation" | "visual_workflow";
-
-/** Marks the shortcuts list so `?` can close it while other dialogs stay untouched. */
-export const AUTOMATION_SHORTCUTS_DIALOG_ATTR = "data-automation-shortcuts-dialog";
 
 const AUTOMATION_SHORTCUTS: readonly AutomationShortcutId[] = [
   "save",
@@ -34,7 +30,6 @@ const AUTOMATION_SHORTCUTS: readonly AutomationShortcutId[] = [
   "assistant",
   "undo",
   "redo",
-  "shortcuts",
 ];
 
 const VISUAL_WORKFLOW_SHORTCUTS: readonly AutomationShortcutId[] = [
@@ -46,7 +41,6 @@ const VISUAL_WORKFLOW_SHORTCUTS: readonly AutomationShortcutId[] = [
   "addNode",
   "duplicate",
   "fitView",
-  "shortcuts",
 ];
 
 /** The shortcuts listed for a surface, in the order the dialog shows them. */
@@ -58,61 +52,18 @@ export function listAutomationShortcuts(
   return assistant ? rows : rows.filter((id) => id !== "assistant");
 }
 
-export function getRevealKeyLabel(isMac: boolean): string {
-  return isMac ? "⌥" : "Alt";
-}
-
-export function getAutomationShortcutKeys(
-  isMac: boolean,
-  shortcut: AutomationShortcutId,
-): string[] {
-  const mod = getModKeyLabel(isMac);
-
-  switch (shortcut) {
-    case "save":
-      return [mod, "S"];
-    case "primary":
-      return [mod, isMac ? "↵" : "Enter"];
-    case "assistant":
-      return [mod, "/"];
-    case "undo":
-      return [mod, "Z"];
-    case "redo":
-      return isMac ? [mod, "⇧", "Z"] : [mod, "Shift", "Z"];
-    case "addNode":
-      return ["N"];
-    case "duplicate":
-      return [mod, "D"];
-    case "fitView":
-      return ["F"];
-    case "shortcuts":
-      return ["?"];
-  }
-}
+/** The keys of each shortcut, in the form the shared shortcut components read. */
+export const AUTOMATION_SHORTCUT_KEYS: Record<AutomationShortcutId, string> = {
+  save: "mod+s",
+  primary: "mod+enter",
+  assistant: "mod+i",
+  undo: "mod+z",
+  redo: "mod+shift+z",
+  addNode: "n",
+  duplicate: "mod+d",
+  fitView: "f",
+};
 
 export function getAutomationShortcutText(isMac: boolean, shortcut: AutomationShortcutId): string {
-  const keys = getAutomationShortcutKeys(isMac, shortcut);
-  return isMac ? keys.join("") : keys.join("+");
-}
-
-/** Fields and other editors keep unmodified keys; modifier chords still run. */
-export function isEditableShortcutTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-  const tag = target.tagName;
-  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
-}
-
-/** True when a modal other than the shortcuts list is open. `?` can still close that list. */
-export function hasForeignShortcutModal(root: ParentNode = document): boolean {
-  for (const modal of root.querySelectorAll('[role="dialog"], [role="alertdialog"]')) {
-    if (
-      !(modal instanceof HTMLElement) ||
-      !modal.closest(`[${AUTOMATION_SHORTCUTS_DIALOG_ATTR}]`)
-    ) {
-      return true;
-    }
-  }
-  return false;
+  return joinKeyCaps(shortcutCaps(AUTOMATION_SHORTCUT_KEYS[shortcut], isMac)[0]![0]!, isMac);
 }

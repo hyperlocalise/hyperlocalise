@@ -12,25 +12,25 @@
  */
 // @vitest-environment happy-dom
 
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import {
-  ContentEditorShortcutHint,
-  ContentEditorShortcutHintsProvider,
-  SHORTCUT_HINT_HOLD_MS,
-} from "./content-editor-shortcut-hints";
+import { ShortcutHost, SHORTCUT_HINT_HOLD_MS } from "@/components/ui/shortcuts/shortcut-host";
+import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+
+import { ContentEditorShortcutHint } from "./content-editor-shortcut-hints";
 
 vi.mock("@/hooks/use-is-mac", () => ({ useIsMac: () => false }));
 
 function renderHint() {
-  render(
-    <ContentEditorShortcutHintsProvider>
+  renderWithContentEditorProviders(
+    <>
+      <ShortcutHost />
       <button type="button" className="relative">
         Save
         <ContentEditorShortcutHint shortcut="saveDraft" />
       </button>
-    </ContentEditorShortcutHintsProvider>,
+    </>,
   );
 }
 
@@ -38,7 +38,7 @@ function hintBadge() {
   return document.querySelector("[data-content-editor-shortcut-hint='saveDraft']");
 }
 
-describe("ContentEditorShortcutHintsProvider", () => {
+describe("ContentEditorShortcutHint", () => {
   beforeEach(() => {
     vi.useFakeTimers();
   });

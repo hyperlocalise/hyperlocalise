@@ -217,6 +217,7 @@ function HyperlabLibrary<T extends LibraryItem>({
           />
           <ViewToolbarControls>
             <SearchField
+              pageSearch
               size="compact"
               width="small"
               value={filters.query}

@@ -31,6 +31,10 @@ import { useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Shortcut } from "@/components/ui/shortcuts/shortcut";
+import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
+import { shortcutsMessages } from "@/components/ui/shortcuts/shortcuts.messages";
+import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
@@ -148,11 +152,7 @@ function ViewToolbarTooltipBody({
   return (
     <>
       <span>{label}</span>
-      {shortcut ? (
-        <kbd data-slot="kbd" className="font-sans text-2xs opacity-70">
-          {shortcut}
-        </kbd>
-      ) : null}
+      {shortcut ? <Shortcut keys={shortcut} /> : null}
     </>
   );
 }
@@ -514,26 +514,23 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
     return () => mq.removeEventListener("change", sync);
   }, [ui]);
 
-  useEffect(() => {
-    if (!shortcutKey) return;
-    const normalized = shortcutKey.toLowerCase();
-    function onKeyDown(event: KeyboardEvent) {
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)
-      ) {
-        return;
-      }
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.key.toLowerCase() === normalized) {
-        event.preventDefault();
-        ui.toggleFromShortcut();
-      }
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [shortcutKey, ui]);
+  useShortcutGroup(
+    shortcutKey
+      ? {
+          id: "page",
+          label: intl.formatMessage(shortcutsMessages.thisPage),
+          priority: SHORTCUT_PRIORITY.page,
+          shortcuts: [
+            {
+              id: "filter",
+              label: filterLabel,
+              keys: shortcutKey,
+              run: () => ui.toggleFromShortcut(),
+            },
+          ],
+        }
+      : null,
+  );
 
   const activeCategoryDef = categories.find((cat) => cat.id === activeCategory);
 
@@ -645,7 +642,7 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
           ) : null}
         </TooltipTrigger>
         <TooltipContent side="bottom">
-          <ViewToolbarTooltipBody label={filterLabel} shortcut={shortcutKey?.toUpperCase()} />
+          <ViewToolbarTooltipBody label={filterLabel} shortcut={shortcutKey} />
         </TooltipContent>
       </Tooltip>
       <PopoverContent

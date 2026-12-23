@@ -326,6 +326,7 @@ export function IssueListToolbar({
         />
         <ViewToolbarControls>
           <ExpandingSearchField
+            pageSearch
             triggerVariant="quiet"
             value={searchDraft}
             onValueChange={onSearchDraftChange}

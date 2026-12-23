@@ -60,7 +60,7 @@ export const States: Story = {
       <Demo />
       <Demo value="homepage" />
       <Demo value="homepage" pending />
-      <Demo shortcut={["/"]} />
+      <Demo pageSearch />
       <Demo value="homepage" disabled />
     </Rows>
   ),

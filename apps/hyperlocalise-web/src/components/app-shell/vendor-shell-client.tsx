@@ -59,9 +59,10 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 
+import { AppShellShortcuts } from "./app-shell-shortcuts";
 import { SignOutLink } from "./sign-out-link";
 import { navUserMessages } from "./nav-user.messages";
-import type { NavigationGroup } from "./navigation-config";
+import { parseContentEditorRoute, type NavigationGroup } from "./navigation-config";
 import { AppShellHeaderActions } from "./store/app-shell-header-actions";
 import { AppShellSessionProvider } from "./store/app-shell-session-context";
 import { AppShellStoreProvider } from "./store/app-shell-store-context";
@@ -165,6 +166,10 @@ export function VendorShellClient({
           className="min-h-svh bg-background text-foreground"
         >
           <SidebarStoreBridge />
+          <AppShellShortcuts
+            commandMenuShortcut={null}
+            isContentEditor={Boolean(parseContentEditorRoute(pathname))}
+          />
           <Sidebar variant="sidebar" collapsible="icon">
             <SidebarHeader className="h-(--app-shell-header-height) shrink-0 justify-center border-b border-sidebar-border px-3 py-0 group-data-[collapsible=icon]:items-center">
               <span className="truncate text-sm font-semibold group-data-[collapsible=icon]:hidden">

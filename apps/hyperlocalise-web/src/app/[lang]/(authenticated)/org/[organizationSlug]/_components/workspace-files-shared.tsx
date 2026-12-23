@@ -338,6 +338,7 @@ export function WorkspaceFilesFilterBar({
     <Rows spacing="1.5u">
       <FilesFilterField label={intl.formatMessage(messages.searchLabel)} className="min-w-0 flex-1">
         <SearchField
+          pageSearch
           value={filters.search}
           onValueChange={(search) => update({ search })}
           label={intl.formatMessage(messages.searchLabel)}

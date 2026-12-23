@@ -28,6 +28,7 @@ import { AppShellBreadcrumb } from "./app-shell-breadcrumb";
 import { AppShellCommandMenu } from "./app-shell-command-menu";
 import { AppShellRail } from "./app-shell-rail";
 import { AppShellScopedPanel } from "./app-shell-scoped-panel";
+import { AppShellShortcuts } from "./app-shell-shortcuts";
 import { TmsUserConnectButton } from "./tms-user-connect-button";
 import { TmsUserOAuthErrorToast } from "./tms-user-oauth-error-toast";
 import {
@@ -245,6 +246,11 @@ export function AppShellClient({
               canWriteProjects={canWriteProjects}
               canManageGuidelines={canManageGuidelines}
               currentUser={organizationSlug ? currentUser : undefined}
+            />
+            <AppShellShortcuts
+              navigationGroups={resolvedNavigationGroups}
+              commandMenuShortcut={commandMenuShortcut}
+              isContentEditor={isContentEditorWorkspaceRoute}
             />
             <AppShellCommandMenu
               organizationSlug={organizationSlug}
