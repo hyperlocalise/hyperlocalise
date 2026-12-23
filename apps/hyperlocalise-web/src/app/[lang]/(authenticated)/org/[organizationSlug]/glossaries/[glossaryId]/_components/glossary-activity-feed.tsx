@@ -20,6 +20,8 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -220,7 +222,7 @@ export function GlossaryActivityFeed({
 
   return (
     <Box display="grid" spacing="2.5u" data-testid="glossary-activity">
-      <div>
+      <Box>
         <ViewToolbar className="bg-transparent px-0">
           <SearchField
             size="compact"
@@ -263,7 +265,7 @@ export function GlossaryActivityFeed({
           }}
           className="px-0"
         />
-      </div>
+      </Box>
 
       {(historyQuery.isPending || invalidCursor) && days.length === 0 ? (
         <Box display="grid" spacing="1.5u" aria-busy="true">
@@ -314,7 +316,7 @@ export function GlossaryActivityFeed({
               <Title tagName="h3" size="xxsmall" tone="content">
                 {glossaryDayLabel(day.occurredAt, intl)}
               </Title>
-              <div className="divide-y divide-border">
+              <Rows spacing="0" dividers>
                 {day.events.map((event) => (
                   <ActivityRow
                     key={event.id}
@@ -322,7 +324,7 @@ export function GlossaryActivityFeed({
                     glossaryHref={`/org/${organizationSlug}/glossaries/${glossaryId}`}
                   />
                 ))}
-              </div>
+              </Rows>
             </Box>
           ))}
           {historyQuery.hasNextPage ? (
@@ -361,7 +363,7 @@ function ActivityRow({
 
   return (
     <Box tagName="article" display="grid" spacing="1u" paddingY="1.25u" textSize="small">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <Row spacing="1.5u" spacingY="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
         <Tooltip>
           <TooltipTrigger
             render={
@@ -409,7 +411,7 @@ function ActivityRow({
             </Button>
           ) : null}
         </div>
-      </div>
+      </Row>
       {event.reason ? (
         <p className="text-sm text-muted-foreground sm:ps-28">
           <FormattedMessage {...messages.reason} values={{ reason: event.reason }} />

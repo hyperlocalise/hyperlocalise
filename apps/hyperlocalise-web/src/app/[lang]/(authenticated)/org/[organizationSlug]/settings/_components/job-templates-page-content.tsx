@@ -209,9 +209,9 @@ export function JobTemplatesPageContent({
       />
 
       {templatesQuery.isPending ? (
-        <div className="flex justify-center py-10">
+        <Box display="flex" alignX="center" paddingY="5u">
           <Spinner />
-        </div>
+        </Box>
       ) : templatesQuery.isError ? (
         <LoadError
           title={templatesQuery.error.message}
@@ -268,11 +268,11 @@ export function JobTemplatesPageContent({
                         className="flex flex-wrap items-center gap-1.5 text-sm"
                       >
                         {template.head === "ai_translate" ? (
-                          <li>
+                          <Box tagName="li">
                             <Badge variant="secondary">
                               <FormattedMessage {...messages.aiHeadBadge} />
                             </Badge>
-                          </li>
+                          </Box>
                         ) : null}
                         {template.steps.map((step, index) => (
                           <Row
@@ -287,7 +287,7 @@ export function JobTemplatesPageContent({
                                 →
                               </Text>
                             ) : null}
-                            <span>
+                            <Text tagName="span" size="inherit">
                               {step.title ||
                                 intl.formatMessage(
                                   step.step === "proofread"
@@ -296,7 +296,7 @@ export function JobTemplatesPageContent({
                                       ? messages.stepTranslate
                                       : messages.stepPostEdit,
                                 )}
-                            </span>
+                            </Text>
                           </Row>
                         ))}
                       </ol>

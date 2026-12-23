@@ -14,6 +14,7 @@
  */
 import { useIntl, FormattedMessage, type IntlShape, type MessageDescriptor } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import {
   ViewToolbar,
@@ -112,7 +113,7 @@ export function GlossariesListFilters({
   };
 
   return (
-    <div>
+    <Box>
       <ViewToolbar className="bg-transparent px-0">
         {totalCount === null ? null : (
           <Text tagName="span" role="status" size="xsmall" tone="subtle" numeric="tabular">
@@ -156,6 +157,6 @@ export function GlossariesListFilters({
         onClearAll={onClearAll}
         className="px-0"
       />
-    </div>
+    </Box>
   );
 }

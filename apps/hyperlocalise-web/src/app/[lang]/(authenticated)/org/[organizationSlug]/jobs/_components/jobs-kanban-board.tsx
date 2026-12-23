@@ -438,7 +438,17 @@ function JobBoardCard({
       {failureSummary ? (
         <Tooltip whenTruncated>
           <TooltipTrigger
-            render={<p className="mt-1.5 flex items-start gap-1 text-xs text-destructive" />}
+            render={
+              <Box
+                tagName="p"
+                display="flex"
+                alignY="start"
+                spacing="0.5u"
+                textSize="xsmall"
+                textTone="critical"
+                paddingTop="0.75u"
+              />
+            }
           >
             <WarningIcon className="mt-px size-3.5 shrink-0" weight="fill" />
             <Text tagName="span" lineClamp={2} size="inherit">
@@ -450,7 +460,7 @@ function JobBoardCard({
       ) : null}
 
       {hasMeta ? (
-        <div className="mt-2.5 flex items-center gap-1.5">
+        <Box display="flex" alignY="center" spacing="0.75u" paddingTop="1.25u">
           {localeIds.length > 0 ? <LocaleChips localeIds={localeIds} /> : null}
           {!projectId ? (
             <Text tagName="span" minWidth="0" lineClamp={1} size="xxsmall" tone="subtle">
@@ -462,7 +472,7 @@ function JobBoardCard({
           <Box tagName="span" flexSize="grow" />
           <DueChip job={job} now={now} />
           <JobAssignees job={job} />
-        </div>
+        </Box>
       ) : null}
     </article>
   );

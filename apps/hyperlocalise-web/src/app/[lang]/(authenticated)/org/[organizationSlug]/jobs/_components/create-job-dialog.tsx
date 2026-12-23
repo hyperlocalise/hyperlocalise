@@ -297,9 +297,17 @@ function CreateJobPropertyPicker({
       </PopoverTrigger>
       <PopoverContent align="start" width="lg" padding="0" sideOffset={6}>
         {loadError && items.length > 0 ? (
-          <p role="alert" className="border-b border-border px-3 py-2 text-xs text-destructive">
+          <Box
+            tagName="p"
+            role="alert"
+            border="bottom"
+            paddingX="1.5u"
+            paddingY="1u"
+            textSize="xsmall"
+            textTone="critical"
+          >
             {loadError}
-          </p>
+          </Box>
         ) : null}
         <Command>
           <CommandInput placeholder={searchPlaceholder} />
@@ -1411,7 +1419,9 @@ export function CreateJobDialog({
                         {scopeItems.map((item) => (
                           <SelectItem key={item.value} value={item.value} label={item.label}>
                             <Rows tagName="span" spacing="0">
-                              <span>{item.label}</span>
+                              <Text tagName="span" size="inherit">
+                                {item.label}
+                              </Text>
                               <Text tagName="span" size="xsmall" tone="subtle">
                                 {item.hint}
                               </Text>
@@ -1583,11 +1593,11 @@ export function CreateJobDialog({
               ) : null}
 
               {!isProviderProject && !applyOnly && selectedAssignees.length > 1 ? (
-                <p className="px-1.5 text-xs text-muted-foreground">
+                <Box tagName="p" paddingX="0.75u" textSize="xsmall" textTone="subtle">
                   {intl.formatMessage(createJobDialogMessages.splitHint, {
                     count: selectedAssignees.length,
                   })}
-                </p>
+                </Box>
               ) : null}
             </Box>
           </ScrollArea>

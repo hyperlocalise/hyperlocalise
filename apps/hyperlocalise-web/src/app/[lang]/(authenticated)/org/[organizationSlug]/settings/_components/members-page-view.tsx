@@ -248,7 +248,9 @@ function LastActiveHeader({ lastActive }: { lastActive: MembersLastActive }) {
     <Row spacing="0.5u" alignY="center" width="auto">
       <FormattedMessage {...membersPageContentMessages.columnLastActive} />
       {lastActive.status === "hidden" || lastActive.status === "error" ? (
-        <span aria-hidden>·</span>
+        <Text tagName="span" size="inherit" aria-hidden>
+          ·
+        </Text>
       ) : null}
       {lastActive.status === "hidden" || lastActive.status === "error" ? (
         <Button
@@ -693,14 +695,14 @@ export function MembersPageView({
             </Text>
           </Box>
         ) : members.length === 0 ? (
-          <div className="flex flex-col gap-2 py-10">
+          <Box display="flex" flexDirection="column" spacing="1u" paddingY="5u">
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...membersPageContentMessages.emptyTitle} />
             </Text>
             <Text lineHeight="loose" className="max-w-xl" size="small" tone="subtle">
               <FormattedMessage {...membersPageContentMessages.emptyDescription} />
             </Text>
-          </div>
+          </Box>
         ) : (
           <Rows spacing="3u">
             <div
@@ -708,9 +710,15 @@ export function MembersPageView({
               aria-label={intl.formatMessage(membersPageContentMessages.filterRole)}
               className="flex min-w-0 flex-wrap items-center gap-2 border-b border-border py-3.5"
             >
-              <span className="me-1 text-xs font-medium text-muted-foreground">
+              <Box
+                tagName="span"
+                paddingEnd="0.5u"
+                textSize="xsmall"
+                textWeight="medium"
+                textTone="subtle"
+              >
                 <FormattedMessage {...membersPageContentMessages.filterRole} />
-              </span>
+              </Box>
               <Button
                 type="button"
                 variant="pill"

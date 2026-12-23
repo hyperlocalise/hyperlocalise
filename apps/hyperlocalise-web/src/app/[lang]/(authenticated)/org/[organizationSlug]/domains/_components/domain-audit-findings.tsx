@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { List, ListItem } from "@/components/ui/list";
 import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
 import {
   buildLocalisationAuditCriteria,
@@ -107,35 +108,46 @@ function CheckRow({
   onViewFindings: (creditId: string) => void;
 }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-2.5 last:border-b-0">
-      <Box minWidth="0" flexSize="grow">
-        <TypographyP size="small" weight="medium">
-          {criterion.title}
-        </TypographyP>
-        {stats ? (
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.affectedPages} values={{ count: stats.affectedPages }} />
-            {" · "}
-            <FormattedMessage
-              {...messages.affectedTemplates}
-              values={{ count: stats.affectedTemplates }}
-            />
+    <ListItem>
+      <Row
+        spacing="1.5u"
+        alignX="spaceBetween"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+      >
+        <Box minWidth="0" flexSize="grow">
+          <TypographyP size="small" weight="medium">
+            {criterion.title}
           </TypographyP>
-        ) : null}
-      </Box>
-      <Row spacing="1u" alignY="center" width="auto">
-        {criterion.score != null ? (
-          <Text tagName="span" size="small" numeric="tabular" tone="subtle">
-            {criterion.score}
-          </Text>
-        ) : null}
-        {stats ? (
-          <Button size="sm" variant="ghost" onClick={() => onViewFindings(criterion.id)}>
-            <FormattedMessage {...messages.viewFindings} />
-          </Button>
-        ) : null}
+          {stats ? (
+            <TypographyP size="small" tone="subtle">
+              <FormattedMessage
+                {...messages.affectedPages}
+                values={{ count: stats.affectedPages }}
+              />
+              {" · "}
+              <FormattedMessage
+                {...messages.affectedTemplates}
+                values={{ count: stats.affectedTemplates }}
+              />
+            </TypographyP>
+          ) : null}
+        </Box>
+        <Row spacing="1u" alignY="center" width="auto">
+          {criterion.score != null ? (
+            <Text tagName="span" size="small" numeric="tabular" tone="subtle">
+              {criterion.score}
+            </Text>
+          ) : null}
+          {stats ? (
+            <Button size="sm" variant="ghost" onClick={() => onViewFindings(criterion.id)}>
+              <FormattedMessage {...messages.viewFindings} />
+            </Button>
+          ) : null}
+        </Row>
       </Row>
-    </li>
+    </ListItem>
   );
 }
 
@@ -156,7 +168,7 @@ function CheckGroup({
       <TypographyP size="small" tone="subtle" weight="medium">
         <FormattedMessage {...title} /> ({criteria.length})
       </TypographyP>
-      <ul>
+      <List variant="divided" density="compact">
         {criteria.map((criterion) => (
           <CheckRow
             key={criterion.id}
@@ -165,7 +177,7 @@ function CheckGroup({
             onViewFindings={onViewFindings}
           />
         ))}
-      </ul>
+      </List>
     </Box>
   );
 }
@@ -222,7 +234,11 @@ function FindingItem({ finding }: { finding: LocalisationDeepAuditFindingRow }) 
             {finding.locale}
           </Text>
         ) : null}
-        {finding.location ? <span>{finding.location}</span> : null}
+        {finding.location ? (
+          <Text tagName="span" size="inherit">
+            {finding.location}
+          </Text>
+        ) : null}
       </Row>
       {finding.evidence ? (
         <TypographyP size="small" tone="subtle">

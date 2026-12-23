@@ -76,7 +76,16 @@ function RunCard({
   const intl = useIntl();
   const runName = formatGlossaryInterchangeRunName(run, intl);
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+    <Box
+      display="flex"
+      spacing="1.5u"
+      alignY="center"
+      alignX="spaceBetween"
+      collapseBelow="small"
+      border="standard"
+      borderRadius="panel"
+      padding="2u"
+    >
       <Rows spacing="0.5u" minWidth="0">
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           <Text weight="medium">{runName}</Text>
@@ -108,7 +117,7 @@ function RunCard({
       >
         <FormattedMessage {...messages.viewReport} />
       </Button>
-    </div>
+    </Box>
   );
 }
 
@@ -153,7 +162,16 @@ export function GlossaryInterchangeHistory({
   );
 
   return (
-    <main className="mx-auto grid w-full max-w-5xl gap-6 py-8" data-testid="page-glossary-imports">
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="wide"
+      display="grid"
+      spacing="3u"
+      paddingY="4u"
+      data-testid="page-glossary-imports"
+    >
       <PageHeader
         titleVisibility="visible"
         back={{
@@ -218,6 +236,6 @@ export function GlossaryInterchangeHistory({
           ) : null}
         </Box>
       ) : null}
-    </main>
+    </Box>
   );
 }

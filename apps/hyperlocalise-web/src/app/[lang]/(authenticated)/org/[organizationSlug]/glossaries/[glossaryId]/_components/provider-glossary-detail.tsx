@@ -44,11 +44,20 @@ import { useGlossary } from "./use-glossary";
 
 function ProviderGlossaryDetailSkeleton() {
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6" aria-busy="true">
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="page"
+      display="flex"
+      flexDirection="column"
+      spacing="3u"
+      aria-busy="true"
+    >
       <Skeleton height={12} width={96} maxWidth="full" />
       <Skeleton height={4} width="full" maxWidth={168} />
       <Skeleton shape="control" height={48} width="full" />
-    </main>
+    </Box>
   );
 }
 
@@ -92,14 +101,21 @@ export function ProviderGlossaryDetail({
   }
   if (glossaryLoadFailed) {
     return (
-      <main className="mx-auto w-full max-w-7xl py-8" data-testid="page-provider-glossary">
+      <Box
+        tagName="main"
+        centered
+        width="full"
+        maxWidth="page"
+        paddingY="4u"
+        data-testid="page-provider-glossary"
+      >
         <LoadError
           title={<FormattedMessage {...messages.loadGlossaryFailed} />}
           description={glossaryQuery.error?.message}
           onRetry={() => void glossaryQuery.refetch()}
           retrying={glossaryQuery.isFetching}
         />
-      </main>
+      </Box>
     );
   }
   if (!glossary) {
@@ -111,8 +127,14 @@ export function ProviderGlossaryDetail({
   }
 
   return (
-    <main
-      className="mx-auto flex w-full max-w-7xl flex-col gap-6"
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="page"
+      display="flex"
+      flexDirection="column"
+      spacing="3u"
       data-testid="page-provider-glossary"
     >
       <PageHeader
@@ -149,14 +171,14 @@ export function ProviderGlossaryDetail({
           border="standard"
           padding="2u"
         >
-          <div>
+          <Box>
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...messages.conceptsTitle} />
             </Text>
             <Text size="xsmall" tone="subtle">
               <FormattedMessage {...messages.providerReadOnly} />
             </Text>
-          </div>
+          </Box>
           {conceptsQuery.isError ? (
             <LoadError
               title={<FormattedMessage {...messages.loadConceptsFailed} />}
@@ -217,6 +239,6 @@ export function ProviderGlossaryDetail({
           </Text>
         </Box>
       )}
-    </main>
+    </Box>
   );
 }

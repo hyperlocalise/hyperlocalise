@@ -514,22 +514,22 @@ function ProjectTemplateQualityFields({
             data-testid="project-template-qa-status"
           >
             {values.qaCheckPolicy !== null ? (
-              <p>
+              <Text size="inherit">
                 <FormattedMessage
                   {...messages.qaPolicyCustomChecks}
                   values={{ checks: enabledChecks }}
                 />
-              </p>
+              </Text>
             ) : null}
             {values.qaScoringPolicy !== null ? (
-              <p>
+              <Text size="inherit">
                 <FormattedMessage {...messages.qaPolicyCustomScoring} />
-              </p>
+              </Text>
             ) : null}
             {hasCustomQa ? null : (
-              <p>
+              <Text size="inherit">
                 <FormattedMessage {...messages.qaPolicyDefault} />
-              </p>
+              </Text>
             )}
           </Box>
         </Box>
@@ -614,7 +614,7 @@ function ResourcePicker({
               const position = selected.indexOf(option.id);
               const checkboxId = `${baseId}-${option.id}`;
               return (
-                <div key={option.id} className="flex items-center gap-2 rounded-sm px-1 py-1">
+                <Box key={option.id} display="flex" alignY="center" spacing="1u" padding="0.5u">
                   <Checkbox
                     id={checkboxId}
                     checked={position >= 0}
@@ -632,7 +632,7 @@ function ResourcePicker({
                       {position + 1}
                     </Text>
                   ) : null}
-                </div>
+                </Box>
               );
             })}
           </Box>

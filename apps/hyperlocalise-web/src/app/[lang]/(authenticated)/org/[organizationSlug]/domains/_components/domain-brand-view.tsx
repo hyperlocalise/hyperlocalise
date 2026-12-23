@@ -20,6 +20,8 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Grid } from "@/components/ui/layout/grid";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
@@ -74,7 +76,7 @@ export const DomainBrandView = observer(function DomainBrandView({
         <TypographyH2 className="pb-0" size="xlarge">
           <FormattedMessage {...messages.enginesHeading} />
         </TypographyH2>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Grid columns={{ small: 2, extraLarge: 4, base: 1 }} spacing="1.5u">
           {ENGINES.map((engine) => (
             <Card
               key={engine}
@@ -93,7 +95,7 @@ export const DomainBrandView = observer(function DomainBrandView({
               </CardContent>
             </Card>
           ))}
-        </div>
+        </Grid>
       </Box>
 
       {catalog.competitors.length === 0 ? (
@@ -115,17 +117,17 @@ export const DomainBrandView = observer(function DomainBrandView({
               "border-b border-border bg-muted-faint text-xs font-medium text-muted-foreground",
             )}
           >
-            <span>
+            <Text tagName="span" size="inherit">
               <FormattedMessage {...messages.columnCompetitor} />
-            </span>
+            </Text>
             <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.columnMentions} />
             </Text>
-            <span>
+            <Text tagName="span" size="inherit">
               <FormattedMessage {...messages.columnSentiment} />
-            </span>
+            </Text>
           </div>
-          <div className="divide-y divide-border">
+          <Rows spacing="0" dividers>
             {catalog.competitors.map((row) => (
               <div key={row.id} className={COMPETITOR_GRID}>
                 <Text tagName="span" weight="medium" size="inherit">
@@ -147,7 +149,7 @@ export const DomainBrandView = observer(function DomainBrandView({
                 </Badge>
               </div>
             ))}
-          </div>
+          </Rows>
         </Box>
       )}
 

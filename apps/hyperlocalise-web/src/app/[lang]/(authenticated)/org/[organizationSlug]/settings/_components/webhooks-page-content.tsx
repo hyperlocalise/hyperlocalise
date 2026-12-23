@@ -217,7 +217,7 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
           }
         />
 
-        <section aria-label={intl.formatMessage(messages.sectionAriaLabel)}>
+        <Box tagName="section" aria-label={intl.formatMessage(messages.sectionAriaLabel)}>
           {endpointsQuery.isPending ? (
             <Text size="small" tone="subtle">
               <FormattedMessage {...messages.loading} />
@@ -368,7 +368,7 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
               ))}
             </List>
           )}
-        </section>
+        </Box>
       </Rows>
 
       <CreateEndpointDialog
@@ -491,7 +491,14 @@ function EndpointDeliveries({
       <List spacing="0.5u" size="xsmall">
         {deliveries.map((delivery) => (
           <ListItem key={delivery.id}>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Row
+              spacing="1.5u"
+              spacingY="0.5u"
+              alignY="center"
+              wrap="wrap"
+              constrainChildren={false}
+              width="auto"
+            >
               <Text tagName="span" font="mono" size="inherit">
                 {delivery.eventType}
               </Text>
@@ -541,7 +548,7 @@ function EndpointDeliveries({
                   />
                 </Text>
               )}
-            </div>
+            </Row>
           </ListItem>
         ))}
       </List>

@@ -102,13 +102,13 @@ export function BillingAiUsageCard({
           <Skeleton height={4} width="3/5" />
         </Box>
       ) : usageQuery.isError || from === null ? (
-        <p className="border-t border-border pt-3 text-sm text-muted-foreground">
+        <Box tagName="p" border="top" paddingTop="1.5u" textSize="small" textTone="subtle">
           <FormattedMessage {...messages.aiCreditByFeatureUnavailable} />
-        </p>
+        </Box>
       ) : rows.length === 0 ? (
-        <p className="border-t border-border pt-3 text-sm text-muted-foreground">
+        <Box tagName="p" border="top" paddingTop="1.5u" textSize="small" textTone="subtle">
           <FormattedMessage {...messages.aiCreditByFeatureEmpty} />
-        </p>
+        </Box>
       ) : (
         <Box border="top">
           <List variant="divided" density="compact" size="small">

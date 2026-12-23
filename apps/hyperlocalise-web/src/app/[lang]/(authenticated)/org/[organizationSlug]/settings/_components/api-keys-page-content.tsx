@@ -104,7 +104,9 @@ function PermissionSelector({
             key={row.label}
             className="grid grid-cols-[1fr_4rem_4rem] items-center border-t border-border px-3 py-2.5 text-sm"
           >
-            <span>{intl.formatMessage(apiKeysPageContentMessages[row.label])}</span>
+            <Text tagName="span" size="inherit">
+              {intl.formatMessage(apiKeysPageContentMessages[row.label])}
+            </Text>
             {[row.read, row.write].map((scope, index) =>
               scope ? (
                 <input
@@ -378,7 +380,10 @@ export function ApiKeySettingsPageContent({
           />
         ) : null}
         {view !== "hyperlab" ? (
-          <section aria-label={intl.formatMessage(apiKeysPageContentMessages.sectionAriaLabel)}>
+          <Box
+            tagName="section"
+            aria-label={intl.formatMessage(apiKeysPageContentMessages.sectionAriaLabel)}
+          >
             {apiKeysQuery.isLoading || (view === "all" && hyperlabKeysQuery.isLoading) ? (
               <Text size="small" tone="subtle">
                 <FormattedMessage {...apiKeysPageContentMessages.loading} />
@@ -431,12 +436,12 @@ export function ApiKeySettingsPageContent({
                   onRevoke={(token) => setRevokingKeyId(token.id)}
                   revokePending={revokeKey.isPending}
                 />
-                <p className="mt-2 text-sm leading-5 text-muted-foreground">
+                <Box tagName="p" paddingTop="1u" textSize="small" textTone="subtle">
                   <FormattedMessage {...apiKeysPageContentMessages.tableNote} />
-                </p>
+                </Box>
               </>
             )}
-          </section>
+          </Box>
         ) : null}
       </Rows>
 

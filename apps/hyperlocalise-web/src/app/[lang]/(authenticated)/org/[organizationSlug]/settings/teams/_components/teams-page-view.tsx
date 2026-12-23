@@ -317,9 +317,11 @@ export function TeamsPageView({
                                   </Badge>
                                 ) : null}
                               </Row>
-                              <p className="mt-0.5 truncate text-sm text-muted-foreground md:hidden">
-                                {team.slug}
-                              </p>
+                              <Box paddingTop="0.25u" hideAbove="medium">
+                                <Text tagName="p" size="small" tone="subtle" lineClamp={1}>
+                                  {team.slug}
+                                </Text>
+                              </Box>
                             </>
                           ),
                         })}

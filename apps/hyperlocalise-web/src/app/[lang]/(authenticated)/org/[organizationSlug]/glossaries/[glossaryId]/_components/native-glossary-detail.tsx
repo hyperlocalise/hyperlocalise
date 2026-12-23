@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { PageHeaderTitle } from "@/components/ui/page-header";
 import { toastBulkResult } from "@/components/ui/bulk-result-toast";
 import { OperationProgress } from "@/components/ui/operation-progress";
@@ -162,7 +163,16 @@ function TermStatusSkeleton({ compact = false }: { compact?: boolean }) {
 
 function ConceptListSkeleton() {
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6" aria-busy="true">
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="page"
+      display="flex"
+      flexDirection="column"
+      spacing="3u"
+      aria-busy="true"
+    >
       <Rows tagName="section" spacing="1.5u">
         <Skeleton height={8} width={24} />
         <Row spacing="1u" alignY="center">
@@ -206,7 +216,7 @@ function ConceptListSkeleton() {
           ))}
         </Box>
       </Box>
-    </main>
+    </Box>
   );
 }
 
@@ -741,7 +751,16 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
     ) : null;
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-5" data-testid="page-glossary">
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="page"
+      display="flex"
+      flexDirection="column"
+      spacing="2.5u"
+      data-testid="page-glossary"
+    >
       <Rows tagName="section" spacing="1.5u">
         <Button
           variant="ghost"
@@ -874,9 +893,9 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           </Row>
         </Row>
         <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
-          <span className="me-1 text-xs text-muted-foreground">
+          <Box tagName="span" paddingEnd="0.5u" textSize="xsmall" textTone="subtle">
             <FormattedMessage {...messages.usedInLabel} />
-          </span>
+          </Box>
           {attachedProjects.map((project) => (
             <ProjectChip key={project.projectId} project={project} orgSlug={organizationSlug} />
           ))}
@@ -944,12 +963,12 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             textTone="subtle"
           >
             <LockSimpleIcon className="size-4 shrink-0" />
-            <span>
+            <Text tagName="span" size="inherit">
               <Text tagName="span" weight="semibold" tone="content" size="inherit">
                 <FormattedMessage {...tableMessages.viewOnlyTitle} />
               </Text>{" "}
               <FormattedMessage {...tableMessages.viewOnlyDescription} />
-            </span>
+            </Text>
           </Box>
         ) : null}
       </Rows>
@@ -1006,11 +1025,16 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               onClear={() => store.clearAllConceptFilters()}
             />
             {conceptsRefreshing ? (
-              <span role="status" aria-label={intl.formatMessage(messages.refreshingConcepts)}>
+              <Text
+                tagName="span"
+                size="inherit"
+                role="status"
+                aria-label={intl.formatMessage(messages.refreshingConcepts)}
+              >
                 <Spinner size="sm" tone="subtle" />
-              </span>
+              </Text>
             ) : null}
-            <div className="ms-auto flex items-center gap-1.5">
+            <Row spacing="0.75u" pushToEnd alignY="center" width="auto">
               <ExpandingSearchField
                 pageSearch
                 value={store.conceptSearch}
@@ -1050,7 +1074,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                   ) : null}
                 </Button>
               </ToolbarTool>
-            </div>
+            </Row>
           </Row>
           <Dialog
             open={store.filterDialogOpen}
@@ -1065,7 +1089,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                   <FormattedMessage {...messages.filtersDescription} />
                 </DialogDescription>
               </DialogHeader>
-              <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
+              <Grid columns={{ base: 1, small: 2 }} spacing="1.5u">
                 <EnumFilterSelect
                   id="glossary-filter-locale"
                   label={intl.formatMessage(messages.filterLanguagesLabel)}
@@ -1230,7 +1254,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                     </SelectItem>
                   ))}
                 </EnumFilterSelect>
-              </div>
+              </Grid>
               <DialogFooter>
                 <Button
                   type="button"
@@ -1307,7 +1331,16 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               }}
               footer={
                 conceptsQuery.isSuccess && concepts.length === 0 ? (
-                  <div className="flex flex-col items-center gap-4 border-t border-border px-4 py-10 text-center">
+                  <Box
+                    display="flex"
+                    flexDirection="column"
+                    alignY="center"
+                    spacing="2u"
+                    border="top"
+                    paddingX="2u"
+                    paddingY="5u"
+                    textAlign="center"
+                  >
                     <Text size="small" tone="subtle">
                       <FormattedMessage {...messages.noConcepts} />
                     </Text>
@@ -1341,7 +1374,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                         ) : null}
                       </Row>
                     ) : null}
-                  </div>
+                  </Box>
                 ) : (
                   <GlossaryConceptTableFooter
                     from={pageFrom}
@@ -1503,6 +1536,6 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         pending={deleteGlossary.isPending}
         onConfirm={() => deleteGlossary.mutate()}
       />
-    </main>
+    </Box>
   );
 });

@@ -49,7 +49,7 @@ wrapping. Children with fixed heights should allow height to grow for multiline
 labels, as the integration badges and filters do.
 
 To stack a row on small screens, set `collapseBelow` to `small`, `medium` or `large`
-(as on Columns). Below that breakpoint the children stack and stretch to full width.
+(as on Columns). A Box that lays out a row as a card takes it too. Below that breakpoint the children stack and stretch to full width.
 Use Rows for groups that are always vertical. Its `dividers` prop draws a line between the
 children, for a panel of settings or results that bring their own padding.
 

@@ -158,7 +158,11 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
           description={<FormattedMessage {...messages.pageDescription} />}
         />
 
-        <section className="space-y-4" aria-label={intl.formatMessage(messages.activityListLabel)}>
+        <Rows
+          tagName="section"
+          spacing="2u"
+          aria-label={intl.formatMessage(messages.activityListLabel)}
+        >
           <Row
             spacing="1.5u"
             alignX="spaceBetween"
@@ -171,9 +175,17 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
                 <FormattedMessage {...messages.activityHeading} />
               </Title>
               {activityLogs.length > 0 ? (
-                <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                <Box
+                  tagName="span"
+                  borderRadius="full"
+                  background="muted"
+                  paddingX="1u"
+                  paddingY="0.25u"
+                  textSize="xsmall"
+                  textTone="subtle"
+                >
                   {intl.formatMessage(messages.loadedEvents, { count: activityLogs.length })}
-                </span>
+                </Box>
               ) : null}
             </Row>
             <Box
@@ -298,7 +310,7 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
               density={view}
             />
           )}
-        </section>
+        </Rows>
 
         {activityQuery.hasNextPage ? (
           <Rows spacing="1u" alignX="center">

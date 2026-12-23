@@ -211,9 +211,9 @@ export function ProjectTemplatesPageContent({
       ) : null}
 
       {templatesQuery.isPending ? (
-        <div className="flex justify-center py-10">
+        <Box display="flex" alignX="center" paddingY="5u">
           <Spinner />
-        </div>
+        </Box>
       ) : templatesQuery.isError ? (
         <LoadError
           title={templatesQuery.error.message}

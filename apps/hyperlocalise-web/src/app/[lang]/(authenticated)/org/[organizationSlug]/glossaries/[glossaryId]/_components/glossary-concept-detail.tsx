@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { PageHeader } from "@/components/ui/page-header";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -121,7 +122,16 @@ function TermStatusSkeleton({ compact = false }: { compact?: boolean }) {
 
 function ConceptDetailSkeleton() {
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6" aria-busy="true">
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="page"
+      display="flex"
+      flexDirection="column"
+      spacing="3u"
+      aria-busy="true"
+    >
       <Skeleton shape="round" height={4} width={32} />
       <Box
         tagName="section"
@@ -166,13 +176,13 @@ function ConceptDetailSkeleton() {
                 </Box>
                 <Box display="grid" spacing="1.5u" padding="1.5u">
                   {Array.from({ length: 2 }).map((__, rowIndex) => (
-                    <div key={rowIndex} className="grid grid-cols-5 gap-3">
+                    <Grid key={rowIndex} columns={5} spacing="1.5u">
                       <Skeleton height={7} width="full" />
                       <Skeleton height={7} width="full" />
                       <Skeleton height={7} width="full" />
                       <Skeleton height={7} width="full" />
                       <TermStatusSkeleton />
-                    </div>
+                    </Grid>
                   ))}
                 </Box>
               </Box>
@@ -187,7 +197,7 @@ function ConceptDetailSkeleton() {
           </Row>
         </Box>
       </Box>
-    </main>
+    </Box>
   );
 }
 
@@ -465,8 +475,14 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
   }
 
   return (
-    <main
-      className="mx-auto flex w-full max-w-7xl flex-col gap-6"
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="page"
+      display="flex"
+      flexDirection="column"
+      spacing="3u"
       data-testid="page-glossary-concept"
     >
       <PageHeader
@@ -561,7 +577,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                 <summary className="cursor-pointer text-sm font-medium">
                   <FormattedMessage {...messages.conceptDetails} />
                 </summary>
-                <div className="mt-3 grid gap-3">
+                <Box display="grid" spacing="1.5u" paddingTop="1.5u">
                   <Field density="compact">
                     <FieldLabel>
                       <FormattedMessage {...messages.noteLabel} />
@@ -582,11 +598,18 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                       disabled={!canContribute}
                     />
                   </Field>
-                </div>
+                </Box>
               </details>
             </div>
             <Box minHeight="0" minWidth="0">
-              <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <Box
+                paddingBottom="2u"
+                display="flex"
+                spacing="1u"
+                alignY="center"
+                alignX="spaceBetween"
+                collapseBelow="small"
+              >
                 <Box position="relative" minWidth="0" flexSize="grow">
                   <FunnelIcon className="absolute start-2 top-2.5 size-4 text-muted-foreground" />
                   <Input
@@ -607,7 +630,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                   <PlusIcon />
                   <FormattedMessage {...messages.addTerm} />
                 </Button>
-              </div>
+              </Box>
               {!isCreatingConcept &&
               termsQuery.data &&
               (termsQuery.data.pagination.hasMore || store.termCursor) ? (
@@ -677,7 +700,9 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                             }
                           }}
                         >
-                          <span>{getLocaleLabel(locale)}</span>
+                          <Text tagName="span" size="inherit">
+                            {getLocaleLabel(locale)}
+                          </Text>
                           <Text tagName="span" size="xsmall" tone="subtle">
                             {locale}
                           </Text>
@@ -687,7 +712,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                   </ScrollArea>
                 </DialogContent>
               </Dialog>
-              <div>
+              <Box>
                 <Box display="grid" spacing="2u">
                   {isCreatingConcept && creatingTermGroups.length > 0
                     ? creatingTermGroups.map((group) => {
@@ -700,10 +725,19 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                             border="standard"
                             data-testid={`glossary-concept-locale-${group.locale}`}
                           >
-                            <div
-                              className={`flex items-center justify-between gap-2 border-b border-border px-3 py-2 text-sm font-medium ${isSource ? "bg-success-muted" : "bg-warning-muted"}`}
+                            <Box
+                              display="flex"
+                              alignY="center"
+                              alignX="spaceBetween"
+                              spacing="1u"
+                              border="bottom"
+                              paddingX="1.5u"
+                              paddingY="1u"
+                              textSize="small"
+                              textWeight="medium"
+                              background={isSource ? "positive" : "warn"}
                             >
-                              <span>
+                              <Text tagName="span" size="inherit">
                                 {getLocaleLabel(group.locale)}{" "}
                                 <Text tagName="span" size="xsmall" tone="subtle">
                                   {group.locale}
@@ -716,7 +750,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                     <FormattedMessage {...messages.sourceBadge} />
                                   </Badge>
                                 ) : null}
-                              </span>
+                              </Text>
                               {canContribute ? (
                                 <Button
                                   type="button"
@@ -733,7 +767,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                   <FormattedMessage {...messages.addTerm} />
                                 </Button>
                               ) : null}
-                            </div>
+                            </Box>
 
                             <Table density="compact" minWidth="medium">
                               <TableHeader>
@@ -1008,10 +1042,19 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                         border="standard"
                         data-testid={`glossary-concept-locale-${group.locale}`}
                       >
-                        <div
-                          className={`flex items-center justify-between gap-2 border-b border-border px-3 py-2 text-sm font-medium ${isSource ? "bg-success-muted" : "bg-warning-muted"}`}
+                        <Box
+                          display="flex"
+                          alignY="center"
+                          alignX="spaceBetween"
+                          spacing="1u"
+                          border="bottom"
+                          paddingX="1.5u"
+                          paddingY="1u"
+                          textSize="small"
+                          textWeight="medium"
+                          background={isSource ? "positive" : "warn"}
                         >
-                          <span>
+                          <Text tagName="span" size="inherit">
                             {getLocaleLabel(group.locale)}{" "}
                             <Text tagName="span" size="xsmall" tone="subtle">
                               {group.locale}
@@ -1024,7 +1067,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                 <FormattedMessage {...messages.sourceBadge} />
                               </Badge>
                             ) : null}
-                          </span>
+                          </Text>
                           {canContribute ? (
                             <Button
                               type="button"
@@ -1036,7 +1079,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                               <FormattedMessage {...messages.addTerm} />
                             </Button>
                           ) : null}
-                        </div>
+                        </Box>
 
                         <Table density="compact" minWidth="medium">
                           <TableHeader>
@@ -1523,7 +1566,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                     );
                   })}
                 </Box>
-              </div>
+              </Box>
             </Box>
           </div>
           {showReviewPanel && reviewTerm && reviewDraft ? (
@@ -1546,11 +1589,11 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                 <Text tagName="span" tone="subtle" size="inherit">
                   <FormattedMessage {...messages.usageLabel} />
                 </Text>
-                <span>
+                <Text tagName="span" size="inherit">
                   <TermTypeDisplay value={reviewDraft.termType} />
-                </span>
+                </Text>
               </Box>
-              <div className="mt-1 grid gap-2">
+              <Box display="grid" spacing="1u" paddingTop="0.5u">
                 <Button
                   type="button"
                   variant="outline"
@@ -1567,7 +1610,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                   <CheckIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.approveTerm} />
                 </Button>
-              </div>
+              </Box>
             </aside>
           ) : null}
         </div>
@@ -1610,6 +1653,6 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
       />
 
       {leaveGuardDialog}
-    </main>
+    </Box>
   );
 });

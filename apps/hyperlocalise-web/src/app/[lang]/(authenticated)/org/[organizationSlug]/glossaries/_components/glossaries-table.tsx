@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -72,7 +73,7 @@ export function useGlossariesTableColumns(
         const languages = glossaryLanguagesLabel(glossary);
         return languages ? (
           <Tooltip whenTruncated>
-            <TooltipTrigger render={<span />}>{languages}</TooltipTrigger>
+            <TooltipTrigger render={<Box tagName="span" />}>{languages}</TooltipTrigger>
             <TooltipContent>{languages}</TooltipContent>
           </Tooltip>
         ) : null;
@@ -182,7 +183,7 @@ function GlossaryProjectsCell({
 
   return (
     <Tooltip whenTruncated>
-      <TooltipTrigger render={<span />}>{projects}</TooltipTrigger>
+      <TooltipTrigger render={<Box tagName="span" />}>{projects}</TooltipTrigger>
       <TooltipContent>{projects}</TooltipContent>
     </Tooltip>
   );

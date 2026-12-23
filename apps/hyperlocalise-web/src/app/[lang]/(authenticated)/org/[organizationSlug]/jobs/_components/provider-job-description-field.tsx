@@ -22,6 +22,7 @@ import { MarkdownEditor, MarkdownPreview } from "@/packages/editing-markdown/mar
 import { Button } from "@/components/ui/button";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
@@ -100,7 +101,7 @@ export function ProviderJobDescriptionFieldView({
   }
 
   return (
-    <div className="space-y-3">
+    <Rows spacing="1.5u">
       <MarkdownEditor
         value={draft}
         onChange={(nextDraft) => {
@@ -157,7 +158,7 @@ export function ProviderJobDescriptionFieldView({
           <FormattedMessage {...providerJobDescriptionFieldMessages.cancel} />
         </Button>
       </Row>
-    </div>
+    </Rows>
   );
 }
 

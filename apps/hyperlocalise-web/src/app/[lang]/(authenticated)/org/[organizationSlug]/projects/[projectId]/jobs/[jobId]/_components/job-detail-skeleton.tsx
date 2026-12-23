@@ -34,8 +34,14 @@ export function JobDetailSkeleton() {
   const intl = useIntl();
 
   return (
-    <main
-      className="mx-auto flex w-full max-w-7xl flex-col gap-5"
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="page"
+      display="flex"
+      flexDirection="column"
+      spacing="2.5u"
       aria-busy="true"
       aria-label={intl.formatMessage(messages.loadingJobAriaLabel)}
     >
@@ -103,6 +109,6 @@ export function JobDetailSkeleton() {
           </section>
         </Rows>
       </div>
-    </main>
+    </Box>
   );
 }

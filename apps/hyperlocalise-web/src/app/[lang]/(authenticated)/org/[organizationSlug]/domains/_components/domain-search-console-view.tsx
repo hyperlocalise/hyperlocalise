@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
 import { StatGroup } from "@/components/ui/stat";
 import { useId, type FormEvent } from "react";
 import { observer } from "mobx-react-lite";
@@ -402,13 +403,13 @@ function SearchConsoleTables({
               "border-b border-border bg-muted-faint text-xs font-medium text-muted-foreground",
             )}
           >
-            <span>
+            <Text tagName="span" size="inherit">
               {tab === "pages" ? (
                 <FormattedMessage {...messages.columnPage} />
               ) : (
                 <FormattedMessage {...messages.columnQuery} />
               )}
-            </span>
+            </Text>
             <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.clicks} />
             </Text>
@@ -422,11 +423,11 @@ function SearchConsoleTables({
               <FormattedMessage {...messages.position} />
             </Text>
           </div>
-          <div className="divide-y divide-border">
+          <Rows spacing="0" dividers>
             {tab === "queries"
               ? snapshot.queries.map((row) => <SearchConsoleQueryRow key={row.query} row={row} />)
               : snapshot.pages.map((row) => <SearchConsolePageRow key={row.page} row={row} />)}
-          </div>
+          </Rows>
         </Box>
       )}
     </Box>

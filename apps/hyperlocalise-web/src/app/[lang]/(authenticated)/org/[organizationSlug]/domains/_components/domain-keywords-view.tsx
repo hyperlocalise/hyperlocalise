@@ -303,12 +303,12 @@ const KeywordScreen = observer(function KeywordScreen({
                 {columns
                   .filter((col) => col.field !== "keyword")
                   .map((col) => (
-                    <div key={col.field}>
+                    <Box key={col.field}>
                       <dt className="text-xs text-muted-foreground">{t(col.label)}</dt>
                       <dd className="mt-1 text-sm font-medium tabular-nums">
                         {metric(active, col.field as "volume" | "kd" | "cpc" | "competition")}
                       </dd>
-                    </div>
+                    </Box>
                   ))}
               </dl>
             </section>
