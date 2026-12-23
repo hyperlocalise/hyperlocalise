@@ -567,9 +567,11 @@ func TestEditorCatImageURLTranslationIsMeteredOnce(t *testing.T) {
 			actor := editorCatActor{UserID: scope.UserID, OrganizationID: scope.OrganizationID, Role: "translator"}
 			project := editorCatProject{ID: scope.ProjectID}
 			r := httptest.NewRequest(http.MethodPost, "/", nil)
-			_, usage, err := api.runEditorCatImageLocalise(r, actor, project, "key", "fr-FR", []byte("png"), "image/png", "")
+			output, usage, err := api.runEditorCatImageLocalise(r, actor, project, "key", "fr-FR", []byte("png"), "image/png", "")
 			require.NoError(t, err)
-			api.chargeEditorCatImageURLTranslation(r, actor, project, "fr-FR", usage)
+			// The flag may change while the image is saved.
+			api.ai.usageBilling = fixedUsageBilling(!metered)
+			api.chargeEditorCatImageURLTranslation(r, actor, project, "fr-FR", output.metered, usage)
 			require.Len(t, meter.tokenTracks, want.charges)
 			records := meterTestOutbox(t, tx, scope.OrganizationID)
 			require.Len(t, records, want.records)

@@ -14,7 +14,7 @@ Product code records what was used. A private billing service works out the pric
 <CodeGroup>
 
 ```go Go
-err := meter.Record(ctx, tx, mode, &billingv1.RecordRequest{
+err := meter.Record(ctx, tx, &billingv1.RecordRequest{
 	OperationKey:   operationKey,
 	OrganizationId: organizationID,
 	LineItemId:     "media.image",
@@ -25,7 +25,7 @@ err := meter.Record(ctx, tx, mode, &billingv1.RecordRequest{
 ```
 
 ```ts TypeScript
-const recorded = await recordUsage(tx, mode, {
+const recorded = await recordUsage(tx, {
   operationKey,
   organizationId,
   lineItemId: "media.image",

@@ -532,7 +532,7 @@ func (api *editorCatAPI) regenerateImageUrlTranslation(
 	if err != nil {
 		return nil, 0, err
 	}
-	api.chargeEditorCatImageURLTranslation(r, actor, project, targetLocale, usage)
+	api.chargeEditorCatImageURLTranslation(r, actor, project, targetLocale, output.metered, usage)
 	translationID, status, err := api.upsertImageUrlTranslation(r, actor, project, translationKeyID, targetLocale, assetURL, storedID, metadata)
 	if err != nil {
 		return nil, 0, err
@@ -649,6 +649,8 @@ func (api *editorCatAPI) replaceImageUrlTranslationBytes(
 type editorCatImageOutput struct {
 	bytes       []byte
 	contentType string
+	// metered is whether the new billing was on when the model call was charged.
+	metered bool
 }
 
 const (
@@ -844,10 +846,11 @@ func (api *editorCatAPI) runEditorCatImageLocalise(
 		contentType = "image/png"
 	}
 	usage := out.Usage
-	api.chargeEditorCatImageVariant(r, actor, project, targetLocale, "project_image_variant", usage, map[string]any{
+	metered := api.ai.metered(r.Context(), actor.OrganizationID)
+	api.chargeEditorCatImageVariant(r, actor, project, targetLocale, "project_image_variant", metered, usage, map[string]any{
 		"channel": "project", "project_id": project.ID, "target_locale": targetLocale, "source_path": sourcePath,
 	}, meterForProject(project.ID, "", "", irisGenerationRecords(request, outputs)))
-	return editorCatImageOutput{bytes: out.Bytes, contentType: contentType}, usage, nil
+	return editorCatImageOutput{bytes: out.Bytes, contentType: contentType, metered: metered}, usage, nil
 }
 
 func (api *editorCatAPI) runEditorCatImageEdit(
@@ -890,11 +893,12 @@ func (api *editorCatAPI) runEditorCatImageEdit(
 		contentType = "image/png"
 	}
 	usage := out.Usage
-	api.chargeEditorCatImageVariant(r, actor, project, targetLocale, "project_image_variant", usage, map[string]any{
+	metered := api.ai.metered(r.Context(), actor.OrganizationID)
+	api.chargeEditorCatImageVariant(r, actor, project, targetLocale, "project_image_variant", metered, usage, map[string]any{
 		"channel": "project", "project_id": project.ID, "target_locale": targetLocale,
 		"source_path": sourcePath, "image_edit_kind": request.Kind,
 	}, meterForProject(project.ID, "", "", irisGenerationRecords(generation, outputs)))
-	return editorCatImageOutput{bytes: out.Bytes, contentType: contentType}, usage, nil
+	return editorCatImageOutput{bytes: out.Bytes, contentType: contentType, metered: metered}, usage, nil
 }
 
 func (api *editorCatAPI) persistEditorCatImageVariant(
@@ -1381,12 +1385,13 @@ func editorCatImageOutputExt(contentType string) string {
 
 // chargeEditorCatImageURLTranslation is a second charge for a model call that
 // runEditorCatImageLocalise charged already, as project_image_variant. The usage meter counts the
-// call once, so this charge ends with the new billing.
-func (api *editorCatAPI) chargeEditorCatImageURLTranslation(r *http.Request, actor editorCatActor, project editorCatProject, targetLocale string, usage []irisTokenUsage) {
-	if api.ai.metered(r.Context(), actor.OrganizationID) {
+// call once, so this charge ends with the new billing. metered is what the first charge used: reading
+// the flag again could give another answer, and charge the call both ways.
+func (api *editorCatAPI) chargeEditorCatImageURLTranslation(r *http.Request, actor editorCatActor, project editorCatProject, targetLocale string, metered bool, usage []irisTokenUsage) {
+	if metered {
 		return
 	}
-	api.chargeEditorCatImageVariant(r, actor, project, targetLocale, "project_image_url_translation", usage, map[string]any{
+	api.chargeEditorCatImageVariant(r, actor, project, targetLocale, "project_image_url_translation", metered, usage, map[string]any{
 		"channel": "project", "project_id": project.ID, "target_locale": targetLocale,
 	}, nil)
 }
@@ -1396,6 +1401,7 @@ func (api *editorCatAPI) chargeEditorCatImageVariant(
 	actor editorCatActor,
 	project editorCatProject,
 	targetLocale, source string,
+	metered bool,
 	usage []irisTokenUsage,
 	dimensions map[string]any,
 	records []*billingv1.RecordRequest,
@@ -1404,12 +1410,13 @@ func (api *editorCatAPI) chargeEditorCatImageVariant(
 		return
 	}
 	scope := irisOrgScope{OrganizationID: actor.OrganizationID, UserID: actor.UserID, Role: actor.Role}
+	charger := usageCharger{meter: api.ai.meter, pool: api.ai.pool, metered: metered}
 	if len(usage) > 0 {
 		for i, entry := range usage {
 			if i > 0 {
 				records = nil
 			}
-			api.ai.charge(r.Context(), scope, irisCharge{
+			charger.charge(r.Context(), scope, irisCharge{
 				OperationKey: irisOperationKey("editor-cat-image") + fmt.Sprintf(":%d", i),
 				Source:       source,
 				Track: autumn.TrackTokensRequest{
@@ -1433,7 +1440,7 @@ func (api *editorCatAPI) chargeEditorCatImageVariant(
 	if !ok {
 		return
 	}
-	api.ai.charge(r.Context(), scope, irisCharge{
+	charger.charge(r.Context(), scope, irisCharge{
 		OperationKey: irisOperationKey("editor-cat-image"),
 		Source:       source,
 		Track:        tokens,
