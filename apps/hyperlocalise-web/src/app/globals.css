@@ -1707,6 +1707,136 @@ html {
   }
 }
 
+/* The rainbow that means an agent is working right now (AgentProgress, AgentLoader). Its
+   colours come from the unicorn's mane. Red and green are left out: they mean failed and passed. */
+:root {
+  --agent-rainbow-1: oklch(67% 0.2 5);
+  --agent-rainbow-2: oklch(74% 0.16 52);
+  --agent-rainbow-3: oklch(80% 0.16 90);
+  --agent-rainbow-4: oklch(69% 0.13 235);
+  --agent-rainbow-5: oklch(64% 0.18 298);
+}
+
+.dark {
+  --agent-rainbow-1: oklch(76% 0.14 5);
+  --agent-rainbow-2: oklch(84% 0.1 58);
+  --agent-rainbow-3: oklch(93% 0.14 102);
+  --agent-rainbow-4: oklch(88% 0.07 225);
+  --agent-rainbow-5: oklch(81% 0.11 300);
+}
+
+/* One stretch of rainbow repeats along the bar and slides by exactly its own length. */
+.agent-rainbow {
+  --agent-rainbow-length: 120px;
+  position: relative;
+  overflow: hidden;
+}
+
+[dir="rtl"] .agent-rainbow {
+  --agent-rainbow-length: -120px;
+}
+
+.agent-rainbow::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline: -120px 0;
+  background: repeat-x 0 0 / 120px 100%
+    linear-gradient(
+      90deg,
+      var(--agent-rainbow-1),
+      var(--agent-rainbow-2),
+      var(--agent-rainbow-3),
+      var(--agent-rainbow-4),
+      var(--agent-rainbow-5),
+      var(--agent-rainbow-1)
+    );
+  animation: agent-rainbow 2.4s linear infinite;
+}
+
+@keyframes agent-rainbow {
+  to {
+    transform: translateX(var(--agent-rainbow-length));
+  }
+}
+
+.agent-trail {
+  mask-image: linear-gradient(90deg, transparent, #000 70%);
+}
+
+[dir="rtl"] .agent-trail {
+  mask-image: linear-gradient(-90deg, transparent, #000 70%);
+}
+
+.agent-dots circle {
+  fill: var(--agent-dot-color);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: agent-dot 1.2s ease-in-out infinite both;
+  animation-delay: calc(var(--agent-dot-step) * 110ms);
+}
+
+@keyframes agent-dot {
+  0%,
+  70%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Moves with the bar, which animates its width, so the unicorn stays at the tip. */
+.agent-rider {
+  transition: inset-inline-start var(--duration-progress) var(--ease-out-quint);
+}
+
+.agent-trot {
+  animation: agent-trot 0.42s ease-in-out infinite alternate;
+}
+
+[dir="rtl"] .agent-trot {
+  --agent-trot-tilt: -1;
+}
+
+@keyframes agent-trot {
+  from {
+    transform: translateY(1px) rotate(calc(-4deg * var(--agent-trot-tilt, 1)));
+  }
+  to {
+    transform: translateY(-2px) rotate(calc(5deg * var(--agent-trot-tilt, 1)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-rainbow::before,
+  .agent-trot {
+    animation: none;
+  }
+
+  .agent-rider {
+    transition: none;
+  }
+
+  .agent-dots circle {
+    animation: none;
+  }
+
+  .agent-rainbow,
+  .agent-dots {
+    animation: agent-rest 1.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes agent-rest {
+  from {
+    opacity: 0.55;
+  }
+}
+
 /* A highlight sweeping through muted text while an agent is at work. */
 .agent-shimmer {
   color: transparent;

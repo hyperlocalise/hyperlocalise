@@ -24,6 +24,7 @@ import {
   hasTerminalJobEvent,
   latestWorkItem,
   shouldPollJobEvents,
+  isJobStatusActive,
 } from "./build-job-activity";
 import { JobFailureNotice } from "./job-failure-notice";
 import { JobActivityView } from "./job-activity-view";
@@ -140,7 +141,8 @@ export function JobActivitySection({
         createdByName={resolveActorName(job.createdByUserId)}
         resolveActorName={resolveActorName}
         buildJobHref={(jobId) => buildJobDetailHref(organizationSlug, projectId, jobId)}
-        loadFailed={eventsQuery.isError && !events}
+        // While a run is going, a failed refresh also means its progress is no longer live.
+        loadFailed={eventsQuery.isError && (!events || isJobStatusActive(job.status))}
         now={eventsQuery.dataUpdatedAt || Date.now()}
       />
     </>
