@@ -1,0 +1,165 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
+
+const { credentialMock, runStringActionMock } = vi.hoisted(() => ({
+  credentialMock: vi.fn(),
+  runStringActionMock: vi.fn(),
+}));
+
+vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
+  createGoSvcServerClient: () => ({ tms: { runStringAction: runStringActionMock } }),
+}));
+vi.mock("@/lib/providers/credentials/organization-external-tms-provider-credentials", () => ({
+  getActiveOrganizationExternalTmsProviderCredentialRow: credentialMock,
+}));
+
+import {
+  getTmsProviderLiveCatSegmentComments,
+  getTmsProviderLiveCatSegmentTarget,
+  resolveTmsProviderLiveCatComment,
+  saveTmsProviderLiveCatComment,
+  saveTmsProviderLiveCatTranslation,
+  setTmsProviderLiveCatStringsHidden,
+} from "./tms-provider-live-strings";
+
+const connection = {
+  organizationId: "org",
+  providerKind: "crowdin",
+  credentialId: "cred",
+  actorUserId: "user",
+};
+const actor = { actorUserId: "user" };
+
+function refuse(code: string, message = "No") {
+  runStringActionMock.mockRejectedValue(new GoSvcClientError({ code, message, status: 400 }));
+}
+
+beforeEach(() => {
+  runStringActionMock.mockReset();
+  credentialMock.mockReset();
+  credentialMock.mockResolvedValue({ id: "cred", providerKind: "crowdin" });
+});
+
+describe("tms-provider-live-strings", () => {
+  it("reads a string's translation through go-svc", async () => {
+    const translation = { text: "Bonjour", externalTranslationId: "9", isApproved: true };
+    runStringActionMock.mockResolvedValue({ translation });
+
+    await expect(
+      getTmsProviderLiveCatSegmentTarget("org", "42", "home.json", "fr", "1001", {
+        ...actor,
+        externalResourceId: "101",
+        resourceType: "file",
+      }),
+    ).resolves.toEqual(translation);
+    expect(runStringActionMock).toHaveBeenCalledWith("translation", {
+      ...connection,
+      externalProjectId: "42",
+      sourcePath: "home.json",
+      targetLocale: "fr",
+      externalStringId: "1001",
+      externalResourceId: "101",
+      resourceType: "file",
+    });
+  });
+
+  it("sends an issue with its type", async () => {
+    runStringActionMock.mockResolvedValue({ comment: { externalCommentId: "3" } });
+
+    await saveTmsProviderLiveCatComment(
+      "org",
+      "42",
+      "home.json",
+      {
+        targetLocale: "fr",
+        externalStringId: "1001",
+        externalResourceId: null,
+        text: "Wrong",
+        type: "issue",
+        issueType: "source_mistake",
+      },
+      actor,
+    );
+    expect(runStringActionMock).toHaveBeenCalledWith("add-comment", {
+      ...connection,
+      externalProjectId: "42",
+      sourcePath: "home.json",
+      targetLocale: "fr",
+      externalStringId: "1001",
+      externalResourceId: undefined,
+      text: "Wrong",
+      commentType: "issue",
+      issueType: "source_mistake",
+    });
+  });
+
+  it("resolves an issue and hides strings", async () => {
+    runStringActionMock.mockResolvedValue({ comment: { externalCommentId: "3" }, updatedCount: 2 });
+
+    await expect(resolveTmsProviderLiveCatComment("org", "42", "3", actor)).resolves.toEqual({
+      externalCommentId: "3",
+    });
+    await expect(
+      setTmsProviderLiveCatStringsHidden(
+        "org",
+        "42",
+        { externalStringIds: ["1", "2"], isHidden: true },
+        actor,
+      ),
+    ).resolves.toEqual({ updatedCount: 2, isHidden: true });
+  });
+
+  it("answers a missing file as each caller expects", async () => {
+    refuse("tms_file_not_found");
+    const save = { targetLocale: "fr", externalStringId: "1", text: "x" };
+
+    await expect(
+      getTmsProviderLiveCatSegmentTarget("org", "42", "gone.json", "fr", "1"),
+    ).resolves.toBe("not_found");
+    await expect(
+      getTmsProviderLiveCatSegmentComments("org", "42", "gone.json", "fr", "1"),
+    ).resolves.toEqual([]);
+    await expect(
+      saveTmsProviderLiveCatTranslation("org", "42", "gone.json", save),
+    ).resolves.toBeNull();
+    await expect(saveTmsProviderLiveCatComment("org", "42", "gone.json", save)).resolves.toBeNull();
+  });
+
+  it("keeps go-svc's code and message for the route to answer with", async () => {
+    refuse("crowdin_translation_update_rejected", "Crowdin rejected it.");
+
+    await expect(
+      saveTmsProviderLiveCatTranslation("org", "42", "home.json", {
+        targetLocale: "fr",
+        externalStringId: "1",
+        text: "x",
+      }),
+    ).rejects.toMatchObject({
+      name: "TmsProviderLiveError",
+      code: "crowdin_translation_update_rejected",
+      message: "Crowdin rejected it.",
+    });
+  });
+
+  it("refuses when no TMS is connected", async () => {
+    credentialMock.mockResolvedValue(null);
+
+    await expect(resolveTmsProviderLiveCatComment("org", "42", "3")).rejects.toMatchObject({
+      code: "no_active_tms_provider",
+    });
+    expect(runStringActionMock).not.toHaveBeenCalled();
+  });
+});

@@ -14,12 +14,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import type { TmsProviderLiveFile } from "@/lib/providers/jobs/tms-provider-live";
 
-const saveTranslationsMock = vi.hoisted(() => vi.fn());
-
-vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
-  createGoSvcServerClient: () => ({ tms: { saveTranslations: saveTranslationsMock } }),
-}));
-
 import { SmartlingLiveCatError, smartlingTmsProvider } from "./smartling-provider";
 
 function createSmartlingFile(overrides: Partial<TmsProviderLiveFile> = {}): TmsProviderLiveFile {
@@ -131,104 +125,6 @@ describe("smartling-live-content-editor", () => {
       },
     ]);
     expect(contentEditorFile.canEditTranslations).toBe(true);
-  });
-
-  it("loads a target translation for a segment", async () => {
-    const fetchMock = vi.fn(async (url: string) => {
-      const path = String(url);
-
-      if (path.endsWith("/authenticate")) {
-        return authResponse();
-      }
-
-      if (path.includes("/translations")) {
-        return new Response(
-          JSON.stringify({
-            response: {
-              code: "SUCCESS",
-              data: {
-                items: [
-                  {
-                    hashcode: "hash-1",
-                    translation: "Bonjour",
-                    authorized: true,
-                  },
-                ],
-              },
-            },
-          }),
-          { status: 200 },
-        );
-      }
-
-      return new Response("not found", { status: 404 });
-    });
-
-    globalThis.fetch = fetchMock as typeof fetch;
-
-    const target = await smartlingTmsProvider.getLiveCatSegmentTarget({
-      secretMaterial: "user:secret",
-      externalProjectId: "proj-1",
-      file: createSmartlingFile(),
-      targetLocale: "fr-FR",
-      externalStringId: "hash-1",
-    });
-
-    expect(target).toEqual({
-      text: "Bonjour",
-      externalTranslationId: "hash-1",
-      isApproved: true,
-    });
-  });
-
-  it("saves a translation through go-svc", async () => {
-    saveTranslationsMock.mockResolvedValue({ failures: [] });
-
-    const saved = await smartlingTmsProvider.saveLiveCatTranslation({
-      organizationId: "org-1",
-      credentialId: "cred-1",
-      externalProjectId: "proj-1",
-      file: createSmartlingFile(),
-      targetLocale: "fr-FR",
-      externalStringId: "hash-1",
-      text: "Bonjour",
-    });
-
-    expect(saveTranslationsMock).toHaveBeenCalledWith({
-      providerKind: "smartling",
-      organizationId: "org-1",
-      credentialId: "cred-1",
-      externalProjectId: "proj-1",
-      externalFileId: "messages.json",
-      targetLocale: "fr-FR",
-      translations: [{ externalStringId: "hash-1", text: "Bonjour" }],
-    });
-    expect(saved).toEqual({
-      text: "Bonjour",
-      externalTranslationId: "hash-1",
-      isApproved: false,
-    });
-  });
-
-  it("says why Smartling did not take a translation", async () => {
-    saveTranslationsMock.mockResolvedValue({
-      failures: [{ externalStringId: "hash-1", message: "Placeholder is missing" }],
-    });
-
-    await expect(
-      smartlingTmsProvider.saveLiveCatTranslation({
-        organizationId: "org-1",
-        credentialId: "cred-1",
-        externalProjectId: "proj-1",
-        file: createSmartlingFile(),
-        targetLocale: "fr-FR",
-        externalStringId: "hash-1",
-        text: "Bonjour",
-      }),
-    ).rejects.toMatchObject({
-      code: "smartling_translation_not_saved",
-      message: "Placeholder is missing",
-    });
   });
 
   it("maps Smartling auth failures to smartling_auth_invalid", async () => {

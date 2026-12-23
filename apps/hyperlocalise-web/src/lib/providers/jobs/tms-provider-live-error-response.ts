@@ -57,6 +57,7 @@ export type TmsProviderLiveErrorBody = {
 export function getTmsProviderLiveErrorStatus(code: string): TmsProviderLiveErrorStatus {
   switch (code) {
     case "no_active_tms_provider":
+    case "cat_segment_not_found":
       return 404;
     case "crowdin_auth_invalid":
     case "crowdin_user_auth_invalid":
@@ -65,13 +66,16 @@ export function getTmsProviderLiveErrorStatus(code: string): TmsProviderLiveErro
     case "phrase_auth_invalid":
     case "phrase_user_auth_invalid":
     case "phrase_user_connection_required":
+    case "lokalise_auth_invalid":
     case "lokalise_user_auth_invalid":
     case "lokalise_user_connection_required":
     case "smartling_auth_invalid":
+    case "tms_not_connected":
       return 401;
     case "invalid_encoded_job_id":
     case "invalid_crowdin_project_or_file_id":
     case "invalid_crowdin_project_or_string_id":
+    case "invalid_crowdin_project_or_comment_id":
     case "crowdin_hidden_strings_forbidden":
     case "crowdin_translation_update_rejected":
     case "crowdin_cat_all_files_query_too_large":
@@ -82,6 +86,10 @@ export function getTmsProviderLiveErrorStatus(code: string): TmsProviderLiveErro
     case "smartling_translation_empty":
     case "smartling_translation_not_saved":
     case "phrase_target_locale_not_found":
+    case "invalid_lokalise_key_id":
+    case "lokalise_target_locale_not_found":
+    case "lokalise_translation_not_saved":
+    case "tms_request_failed":
     case "invalid_job_update":
     case "unsupported_job_field_update":
     case "invalid_crowdin_assignee_id":
@@ -93,6 +101,11 @@ export function getTmsProviderLiveErrorStatus(code: string): TmsProviderLiveErro
     case "provider_cat_all_files_unsupported":
       return 501;
     case TMS_PROVIDER_UNAVAILABLE_CODE:
+    // go-svc, or the TMS behind it, gave no answer.
+    case "network_error":
+    case "tms_timeout":
+    case "tms_unavailable":
+    case "tms_unreachable":
       return 503;
     default:
       return 500;

@@ -92,19 +92,21 @@ import {
   getTmsProviderLiveContentEditorAllFiles,
   getTmsProviderLiveCatFile,
   getTmsProviderLiveCatLabels,
-  getTmsProviderLiveCatSegmentComments,
-  getTmsProviderLiveCatSegmentTarget,
   getTmsProviderLiveFileDetail,
   getTmsProviderLiveProject,
   getTmsProviderLiveProjectLocaleReadiness,
   listTmsProviderLiveFileProgress,
   listTmsProviderLiveFilesForProject,
   listTmsProviderLiveHiddenFiles,
-  saveTmsProviderLiveCatTranslation,
-  saveTmsProviderLiveCatComment,
-  setTmsProviderLiveCatStringsHidden,
-  resolveTmsProviderLiveCatComment,
 } from "@/lib/providers/jobs/tms-provider-live";
+import {
+  getTmsProviderLiveCatSegmentComments,
+  getTmsProviderLiveCatSegmentTarget,
+  resolveTmsProviderLiveCatComment,
+  saveTmsProviderLiveCatComment,
+  saveTmsProviderLiveCatTranslation,
+  setTmsProviderLiveCatStringsHidden,
+} from "@/lib/providers/jobs/tms-provider-live-strings";
 import { normalizeProviderLocaleProgress } from "@/lib/projects/locale-progress/provider-locale-progress";
 import { listOrganizationProjects } from "@/lib/projects/organization/organization-project-service";
 import {
@@ -1838,7 +1840,6 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         }
 
         const params = c.req.valid("param");
-        const body = c.req.valid("json");
         const target = await resolveProjectResourceTarget(c.var.auth, params.projectId);
         if (target.kind === "provider_unavailable") {
           return providerProjectUnavailableResponse(c, target);
@@ -1875,16 +1876,9 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           const comment = await resolveTmsProviderLiveCatComment(
             c.var.auth.organization.localOrganizationId,
             target.externalProjectId,
-            body.sourcePath,
-            {
-              externalCommentId: params.commentId,
-              externalResourceId: body.externalResourceId,
-            },
+            params.commentId,
             { actorUserId: c.var.auth.user.localUserId },
           );
-          if (!comment) {
-            return projectNotFoundResponse(c);
-          }
 
           return c.json({ comment }, 200);
         } catch (error) {

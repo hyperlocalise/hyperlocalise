@@ -146,16 +146,20 @@ vi.mock("@/lib/providers/jobs/tms-provider-live", async (importOriginal) => {
     getTmsProviderLiveCatFile: (...args: unknown[]) => getTmsProviderLiveCatFileMock(...args),
     getTmsProviderLiveContentEditorAllFiles: (...args: unknown[]) =>
       getTmsProviderLiveContentEditorAllFilesMock(...args),
-    saveTmsProviderLiveCatTranslation: (...args: unknown[]) =>
-      saveTmsProviderLiveCatTranslationMock(...args),
-    setTmsProviderLiveCatStringsHidden: (...args: unknown[]) =>
-      setTmsProviderLiveCatStringsHiddenMock(...args),
-    saveTmsProviderLiveCatComment: (...args: unknown[]) =>
-      saveTmsProviderLiveCatCommentMock(...args),
-    resolveTmsProviderLiveCatComment: (...args: unknown[]) =>
-      resolveTmsProviderLiveCatCommentMock(...args),
   };
 });
+
+vi.mock("@/lib/providers/jobs/tms-provider-live-strings", () => ({
+  getTmsProviderLiveCatSegmentTarget: vi.fn(),
+  getTmsProviderLiveCatSegmentComments: vi.fn(),
+  saveTmsProviderLiveCatTranslation: (...args: unknown[]) =>
+    saveTmsProviderLiveCatTranslationMock(...args),
+  setTmsProviderLiveCatStringsHidden: (...args: unknown[]) =>
+    setTmsProviderLiveCatStringsHiddenMock(...args),
+  saveTmsProviderLiveCatComment: (...args: unknown[]) => saveTmsProviderLiveCatCommentMock(...args),
+  resolveTmsProviderLiveCatComment: (...args: unknown[]) =>
+    resolveTmsProviderLiveCatCommentMock(...args),
+}));
 
 const { resolveApiAuthContextFromSessionMock } = vi.hoisted(() => ({
   resolveApiAuthContextFromSessionMock: vi.fn(
@@ -1879,11 +1883,7 @@ describe("project file CAT routes", () => {
     expect(resolveTmsProviderLiveCatCommentMock).toHaveBeenCalledWith(
       expect.any(String),
       "42",
-      "crowdin/home.json",
-      {
-        externalCommentId: "5002",
-        externalResourceId: "101",
-      },
+      "5002",
       expect.objectContaining({ actorUserId: expect.any(String) }),
     );
   });

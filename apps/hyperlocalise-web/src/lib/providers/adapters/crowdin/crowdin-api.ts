@@ -1399,26 +1399,6 @@ export class CrowdinApiClient {
     return updated;
   }
 
-  async batchSetSourceStringsHidden(
-    projectId: number,
-    stringIds: number[],
-    isHidden: boolean,
-  ): Promise<CrowdinSourceString[]> {
-    const uniqueIds = [...new Set(stringIds)];
-    if (uniqueIds.length === 0) {
-      return [];
-    }
-
-    return this.batchUpdateSourceStrings(
-      projectId,
-      uniqueIds.map((stringId) => ({
-        op: "replace" as const,
-        path: `/${stringId}/isHidden`,
-        value: isHidden,
-      })),
-    );
-  }
-
   async getSourceStringsByIds(
     projectId: number,
     stringIds: number[],
@@ -1661,18 +1641,6 @@ export class CrowdinApiClient {
     return response.data;
   }
 
-  async editStringComment(
-    projectId: number,
-    commentId: number,
-    operations: CrowdinPatchOperation[],
-  ): Promise<CrowdinStringComment> {
-    const response = await this.patch<CrowdinGetResponse<CrowdinStringComment>>(
-      `/projects/${projectId}/comments/${commentId}`,
-      operations,
-    );
-    return response.data;
-  }
-
   /**
    * Search translation memory concordance for source expressions.
    */
@@ -1807,80 +1775,6 @@ export class CrowdinApiClient {
     }
 
     return translations;
-  }
-
-  async addTranslation(
-    projectId: number,
-    request: {
-      stringId: number;
-      languageId: string;
-      text: string;
-    },
-  ): Promise<CrowdinStringTranslation> {
-    const response = await this.post<CrowdinGetResponse<CrowdinStringTranslation>>(
-      `/projects/${projectId}/translations`,
-      request,
-    );
-    return response.data;
-  }
-
-  async updateTranslation(
-    projectId: number,
-    translationId: number,
-    text: string,
-  ): Promise<CrowdinStringTranslation> {
-    const response = await this.patch<CrowdinListResponse<CrowdinStringTranslation>>(
-      `/projects/${projectId}/translations`,
-      [{ op: "replace", path: `/${translationId}`, value: { text } }],
-    );
-    const updatedTranslation = response.data[0]?.data;
-    if (!updatedTranslation) {
-      throw new CrowdinApiError("Crowdin translation update returned no data", 502, response);
-    }
-
-    return updatedTranslation;
-  }
-
-  async removeTranslation(projectId: number, translationId: number): Promise<void> {
-    await this.delete(`/projects/${projectId}/translations/${translationId}`);
-  }
-
-  async removeTranslationApproval(projectId: number, approvalId: number): Promise<void> {
-    await this.delete(`/projects/${projectId}/approvals/${approvalId}`);
-  }
-
-  async replaceApprovedTranslation(
-    projectId: number,
-    request: {
-      translationId: number;
-      stringId: number;
-      languageId: string;
-      text: string;
-    },
-  ): Promise<CrowdinStringTranslation> {
-    const response = await this.patch<CrowdinListResponse<CrowdinStringTranslation>>(
-      `/projects/${projectId}/translations`,
-      [
-        { op: "remove", path: `/${request.translationId}` },
-        {
-          op: "add",
-          path: "/-",
-          value: {
-            stringId: request.stringId,
-            languageId: request.languageId,
-            text: request.text,
-          },
-        },
-      ],
-    );
-    const replacedTranslation = response.data
-      .map((item) => item.data)
-      .findLast((translation) => translation.text === request.text);
-    if (!replacedTranslation) {
-      throw new CrowdinApiError("Crowdin translation replace returned no data", 502, response);
-    }
-
-    return replacedTranslation;
   }
 
   async getTranslation(

@@ -44,10 +44,8 @@ import {
 } from "@/lib/translation/content-editor-visual-context";
 
 import type {
-  ProjectFileContentEditorComment,
   ProjectFileContentEditorQueueFile,
   ProjectFileContentEditorQueueSegment,
-  ProjectFileContentEditorTranslation,
 } from "@/api/routes/project/project.schema";
 import { legacyProviderContentEditorSegmentLimit } from "@/api/routes/project/project.schema";
 import {
@@ -122,7 +120,6 @@ const MAX_PHRASE_SCREENSHOTS_TO_SCAN = 50;
 const MAX_PHRASE_SCREENSHOTS_PER_SEGMENT = 8;
 const PHRASE_MARKER_FETCH_CONCURRENCY = 5;
 const PHRASE_REVIEW_KEY_COMMENT_CHUNK_SIZE = 10;
-const PHRASE_LIVE_CAT_LOCALE_FETCH_CONCURRENCY = 8;
 const PHRASE_QUEUE_SCAN_PAGE_SIZE = 100;
 const PHRASE_MAX_SCAN_PAGES = 50;
 
@@ -1727,60 +1724,6 @@ export class PhraseTmsProvider extends TmsProvider {
     return buildPhraseLiveCatFile(input);
   }
 
-  /** Loads the current target translation for one CAT segment (delegates to module helper). */
-  async getLiveCatSegmentTarget(input: {
-    secretMaterial: string;
-    region?: string | null;
-    baseUrl?: string | null;
-    externalProjectId: string;
-    file: TmsProviderLiveFile;
-    targetLocale: string;
-    externalStringId: string;
-  }): Promise<ProjectFileContentEditorTranslation | null | "not_found"> {
-    return getPhraseLiveCatSegmentTarget(input);
-  }
-
-  /** Lists key comments for one CAT segment (delegates to module helper). */
-  async getLiveCatSegmentComments(input: {
-    secretMaterial: string;
-    region?: string | null;
-    baseUrl?: string | null;
-    externalProjectId: string;
-    file: TmsProviderLiveFile;
-    targetLocale: string;
-    externalStringId: string;
-  }): Promise<ProjectFileContentEditorComment[]> {
-    return getPhraseLiveCatSegmentComments(input);
-  }
-
-  /** Saves an approved target translation for one CAT segment (delegates to module helper). */
-  async saveLiveCatTranslation(input: {
-    secretMaterial: string;
-    region?: string | null;
-    baseUrl?: string | null;
-    externalProjectId: string;
-    file: TmsProviderLiveFile;
-    targetLocale: string;
-    externalStringId: string;
-    text: string;
-  }): Promise<ProjectFileContentEditorTranslation> {
-    return savePhraseLiveCatTranslation(input);
-  }
-
-  /** Creates a key comment from the live CAT editor (delegates to module helper). */
-  async saveLiveCatComment(input: {
-    secretMaterial: string;
-    region?: string | null;
-    baseUrl?: string | null;
-    externalProjectId: string;
-    file: TmsProviderLiveFile;
-    targetLocale: string;
-    externalStringId: string;
-    text: string;
-  }): Promise<ProjectFileContentEditorComment> {
-    return savePhraseLiveCatComment(input);
-  }
-
   private mapPhraseScreenshot(
     screenshot:
       | Awaited<ReturnType<PhraseApiClient["listScreenshots"]>>[number]
@@ -2628,35 +2571,6 @@ function resolvePhraseLiveCatContext(input: {
   };
 }
 
-function phraseTranslationIsApproved(translation: PhraseTranslation | null | undefined) {
-  if (!translation) {
-    return false;
-  }
-
-  return (
-    mapPhraseTranslationReadiness({
-      content: translation.content,
-      state: translation.state,
-      unverified: translation.unverified,
-      excluded: translation.excluded,
-    }) === "ready"
-  );
-}
-
-function mapPhraseTargetTranslation(
-  translation: PhraseTranslation | null | undefined,
-): ProjectFileContentEditorTranslation | null {
-  if (!translation?.content?.trim()) {
-    return null;
-  }
-
-  return {
-    text: translation.content,
-    externalTranslationId: translation.id,
-    isApproved: phraseTranslationIsApproved(translation),
-  };
-}
-
 function resolvePhraseTargetLocale(targetLocale: string, locales: PhraseLocale[]): PhraseLocale {
   const matched = matchPhraseTargetLocale(targetLocale, locales);
   if (!matched) {
@@ -2669,31 +2583,6 @@ function resolvePhraseTargetLocale(targetLocale: string, locales: PhraseLocale[]
   return matched;
 }
 
-function mapPhraseKeyComment(
-  comment: {
-    id: string;
-    message: string;
-    createdAt: string | null;
-    updatedAt: string | null;
-    user: { username: string | null; name: string | null } | null;
-    locales: Array<{ name: string; code: string | null }>;
-  },
-  targetLocale: string,
-): ProjectFileContentEditorComment {
-  const locale =
-    comment.locales[0]?.code?.trim() || comment.locales[0]?.name?.trim() || targetLocale || null;
-
-  return {
-    externalCommentId: comment.id,
-    type: "comment",
-    status: null,
-    text: comment.message,
-    createdAt: comment.createdAt ?? comment.updatedAt ?? null,
-    locale,
-    author: comment.user?.name ?? comment.user?.username ?? null,
-  };
-}
-
 function segmentMatchesSearch(segment: PhraseQueueSegmentDraft, search: string | undefined) {
   const query = search?.trim().toLowerCase();
   if (!query) {
@@ -2703,48 +2592,6 @@ function segmentMatchesSearch(segment: PhraseQueueSegmentDraft, search: string |
   return (
     segment.key.toLowerCase().includes(query) || segment.sourceText.toLowerCase().includes(query)
   );
-}
-
-async function loadTranslationsByKeyId(input: {
-  client: ReturnType<typeof createPhraseStringsApiClient>;
-  projectId: string;
-  localeNames: Set<string>;
-  branch: string | null;
-  keyIds: string[];
-}) {
-  const translationsByKeyId = new Map<string, Map<string, PhraseTranslation>>();
-  const listOptions = input.branch ? { branch: input.branch } : {};
-  if (input.keyIds.length === 0) {
-    return translationsByKeyId;
-  }
-
-  await mapWithConcurrency(
-    input.keyIds,
-    PHRASE_LIVE_CAT_LOCALE_FETCH_CONCURRENCY,
-    async (keyId) => {
-      try {
-        const translations = await input.client.listKeyTranslations(
-          input.projectId,
-          keyId,
-          listOptions,
-        );
-
-        for (const translation of translations) {
-          if (!translation.localeName || !input.localeNames.has(translation.localeName)) {
-            continue;
-          }
-
-          const byLocale = translationsByKeyId.get(keyId) ?? new Map<string, PhraseTranslation>();
-          byLocale.set(translation.localeName, translation);
-          translationsByKeyId.set(keyId, byLocale);
-        }
-      } catch (error) {
-        mapPhraseApiError(error);
-      }
-    },
-  );
-
-  return translationsByKeyId;
 }
 
 function filterKeysByFileTags(keys: PhraseKey[], tags: string[]) {
@@ -2966,223 +2813,6 @@ export async function buildPhraseLiveCatFile(input: {
     pagination,
     segments,
   };
-}
-
-/** Loads the current target translation for one Phrase CAT segment, or `"not_found"`. */
-export async function getPhraseLiveCatSegmentTarget(input: {
-  secretMaterial: string;
-  region?: string | null;
-  baseUrl?: string | null;
-  externalProjectId: string;
-  file: TmsProviderLiveFile;
-  targetLocale: string;
-  externalStringId: string;
-}): Promise<ProjectFileContentEditorTranslation | null | "not_found"> {
-  const scope = resolvePhraseLiveCatContext({
-    file: input.file,
-    externalProjectId: input.externalProjectId,
-    secretMaterial: input.secretMaterial,
-    region: input.region,
-    baseUrl: input.baseUrl,
-  });
-  const client = createPhraseStringsApiClient({
-    token: scope.token,
-    region: scope.region,
-    baseUrl: scope.baseUrl,
-  });
-  const listOptions = scope.branch ? { branch: scope.branch } : {};
-
-  let locales: PhraseLocale[];
-  try {
-    locales = await client.listLocales(scope.stringsProjectId, listOptions);
-  } catch (error) {
-    mapPhraseApiError(error);
-  }
-
-  const targetLocale = resolvePhraseTargetLocale(input.targetLocale, locales);
-
-  let translationsByKeyId: Map<string, Map<string, PhraseTranslation>>;
-  try {
-    translationsByKeyId = await loadTranslationsByKeyId({
-      client,
-      projectId: scope.stringsProjectId,
-      localeNames: new Set([targetLocale.name]),
-      branch: scope.branch,
-      keyIds: [input.externalStringId],
-    });
-  } catch (error) {
-    if (error instanceof PhraseApiError && error.status === 404) {
-      return "not_found";
-    }
-    mapPhraseApiError(error);
-  }
-
-  if (!translationsByKeyId.has(input.externalStringId)) {
-    return "not_found";
-  }
-
-  const targetTranslation = translationsByKeyId.get(input.externalStringId)?.get(targetLocale.name);
-
-  return mapPhraseTargetTranslation(targetTranslation);
-}
-
-/** Lists key comments for one Phrase CAT segment. */
-export async function getPhraseLiveCatSegmentComments(input: {
-  secretMaterial: string;
-  region?: string | null;
-  baseUrl?: string | null;
-  externalProjectId: string;
-  file: TmsProviderLiveFile;
-  targetLocale: string;
-  externalStringId: string;
-}): Promise<ProjectFileContentEditorComment[]> {
-  const scope = resolvePhraseLiveCatContext({
-    file: input.file,
-    externalProjectId: input.externalProjectId,
-    secretMaterial: input.secretMaterial,
-    region: input.region,
-    baseUrl: input.baseUrl,
-  });
-  const client = createPhraseStringsApiClient({
-    token: scope.token,
-    region: scope.region,
-    baseUrl: scope.baseUrl,
-  });
-  const listOptions = scope.branch ? { branch: scope.branch } : {};
-
-  let key: PhraseKey | null;
-  try {
-    key = await client.getKey(scope.stringsProjectId, input.externalStringId, listOptions);
-  } catch (error) {
-    if (error instanceof PhraseApiError && error.status === 404) {
-      return [];
-    }
-    mapPhraseApiError(error);
-  }
-
-  if (!key) {
-    return [];
-  }
-
-  try {
-    const remoteComments = await client.listKeyComments(
-      scope.stringsProjectId,
-      key.id,
-      listOptions,
-    );
-    return remoteComments.map((comment) => mapPhraseKeyComment(comment, input.targetLocale));
-  } catch (error) {
-    if (error instanceof PhraseApiError && error.status === 404) {
-      return [];
-    }
-    mapPhraseApiError(error);
-  }
-}
-
-/** Saves an approved target translation for one Phrase CAT segment. */
-export async function savePhraseLiveCatTranslation(input: {
-  secretMaterial: string;
-  region?: string | null;
-  baseUrl?: string | null;
-  externalProjectId: string;
-  file: TmsProviderLiveFile;
-  targetLocale: string;
-  externalStringId: string;
-  text: string;
-}): Promise<ProjectFileContentEditorTranslation> {
-  const scope = resolvePhraseLiveCatContext({
-    file: input.file,
-    externalProjectId: input.externalProjectId,
-    secretMaterial: input.secretMaterial,
-    region: input.region,
-    baseUrl: input.baseUrl,
-  });
-  const client = createPhraseStringsApiClient({
-    token: scope.token,
-    region: scope.region,
-    baseUrl: scope.baseUrl,
-  });
-  const listOptions = scope.branch ? { branch: scope.branch } : {};
-
-  let locales: PhraseLocale[];
-  try {
-    locales = await client.listLocales(scope.stringsProjectId, listOptions);
-  } catch (error) {
-    mapPhraseApiError(error);
-  }
-
-  const targetLocale = resolvePhraseTargetLocale(input.targetLocale, locales);
-
-  let saved: PhraseTranslation;
-  try {
-    saved = await client.upsertTranslation(scope.stringsProjectId, {
-      keyId: input.externalStringId,
-      localeName: targetLocale.name,
-      content: input.text,
-      branch: scope.branch,
-      unverified: false,
-    });
-  } catch (error) {
-    mapPhraseApiError(error);
-  }
-
-  return {
-    text: saved.content?.trim() || input.text,
-    externalTranslationId: saved.id,
-    isApproved: phraseTranslationIsApproved(saved),
-  };
-}
-
-/** Creates a key comment from the Phrase live CAT editor. */
-export async function savePhraseLiveCatComment(input: {
-  secretMaterial: string;
-  region?: string | null;
-  baseUrl?: string | null;
-  externalProjectId: string;
-  file: TmsProviderLiveFile;
-  targetLocale: string;
-  externalStringId: string;
-  text: string;
-}): Promise<ProjectFileContentEditorComment> {
-  const scope = resolvePhraseLiveCatContext({
-    file: input.file,
-    externalProjectId: input.externalProjectId,
-    secretMaterial: input.secretMaterial,
-    region: input.region,
-    baseUrl: input.baseUrl,
-  });
-  const client = createPhraseStringsApiClient({
-    token: scope.token,
-    region: scope.region,
-    baseUrl: scope.baseUrl,
-  });
-  const listOptions = scope.branch ? { branch: scope.branch } : {};
-
-  let locales: PhraseLocale[];
-  try {
-    locales = await client.listLocales(scope.stringsProjectId, listOptions);
-  } catch (error) {
-    mapPhraseApiError(error);
-  }
-
-  const resolvedLocale = resolvePhraseTargetLocale(input.targetLocale, locales);
-
-  let created: Awaited<ReturnType<typeof client.createKeyComment>>;
-  try {
-    created = await client.createKeyComment(
-      scope.stringsProjectId,
-      input.externalStringId,
-      {
-        message: input.text,
-        localeName: resolvedLocale.name,
-      },
-      listOptions,
-    );
-  } catch (error) {
-    mapPhraseApiError(error);
-  }
-
-  return mapPhraseKeyComment(created, input.targetLocale);
 }
 
 /** Shared Phrase TMS provider instance registered in the provider registry. */

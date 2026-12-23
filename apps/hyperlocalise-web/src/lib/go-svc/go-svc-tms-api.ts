@@ -54,6 +54,34 @@ export type SaveTmsTranslationsRequest = {
   translations: Array<{ externalStringId: string; text: string }>;
 };
 
+/** What the content editor can do with one string of a connected TMS project. */
+export type TmsStringAction =
+  | "translation"
+  | "save-translation"
+  | "comments"
+  | "add-comment"
+  | "resolve-comment"
+  | "set-hidden";
+
+export type TmsStringActionRequest = {
+  organizationId: string;
+  providerKind: string;
+  credentialId: string;
+  actorUserId?: string;
+  externalProjectId: string;
+  targetLocale?: string;
+  externalStringId?: string;
+  externalStringIds?: string[];
+  externalResourceId?: string;
+  resourceType?: "file" | "key";
+  sourcePath?: string;
+  text?: string;
+  commentType?: "comment" | "issue";
+  issueType?: string;
+  externalCommentId?: string;
+  isHidden?: boolean;
+};
+
 export class GoSvcTmsApi {
   constructor(private readonly request: GoSvcRequest) {}
 
@@ -207,6 +235,19 @@ export class GoSvcTmsApi {
       "/internal/tms/translations",
       { method: "POST", body, ...options },
     );
+  }
+
+  /** Server only: it needs the service token, and the caller checks access. */
+  runStringAction<T>(
+    action: TmsStringAction,
+    body: TmsStringActionRequest,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<T>(`/internal/tms/strings/${action}`, {
+      method: "POST",
+      body,
+      ...options,
+    });
   }
 }
 
