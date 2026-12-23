@@ -31,7 +31,14 @@ const (
 	xlsxSheetSeparator = "!"
 	// xlsxMaxUnzipBytes caps the decompressed workbook to guard against zip bombs.
 	xlsxMaxUnzipBytes = 512 << 20
+	// xlsxMaxBlankCells caps the blank cells and rows before used ones. Excelize fills each of
+	// them in memory, at about 200 bytes, so a small file with text in column A and a stray
+	// value in the last column of every row needs gigabytes.
+	xlsxMaxBlankCells = 5_000_000
 )
+
+// ErrXLSXTooSparse is returned when a workbook's used cells are too far apart to load.
+var ErrXLSXTooSparse = errors.New("xlsx: workbook has too many blank cells between used cells")
 
 // XLSXParser parses Excel workbooks. Without a locale every sheet uses the
 // cell layout; use ParseXLSXLocale to read multilingual columns.
@@ -453,6 +460,7 @@ func openXLSX(content []byte) (*excelize.File, error) {
 func loadXLSXSheets(workbook *excelize.File) ([]xlsxSheet, error) {
 	seenKeys := map[string]struct{}{}
 	var sheets []xlsxSheet
+	blankCells := 0
 	for _, name := range workbook.GetSheetList() {
 		visible, err := workbook.GetSheetVisible(name)
 		if err != nil {
@@ -461,7 +469,7 @@ func loadXLSXSheets(workbook *excelize.File) ([]xlsxSheet, error) {
 		if !visible {
 			continue
 		}
-		rows, err := workbook.GetRows(name, excelize.Options{RawCellValue: true})
+		rows, err := readXLSXRows(workbook, name, &blankCells)
 		if err != nil {
 			if errors.Is(err, excelize.ErrSheetNotExist{SheetName: name}) {
 				continue
@@ -493,6 +501,40 @@ func loadXLSXSheets(workbook *excelize.File) ([]xlsxSheet, error) {
 		sheets = append(sheets, sheet)
 	}
 	return sheets, nil
+}
+
+// readXLSXRows is workbook.GetRows with raw values, which stops when the workbook has more than
+// xlsxMaxBlankCells. blankCells counts them across the workbook's sheets.
+func readXLSXRows(workbook *excelize.File, sheet string, blankCells *int) ([][]string, error) {
+	iterator, err := workbook.Rows(sheet)
+	if err != nil {
+		return nil, err
+	}
+	var rows [][]string
+	used := 0
+	for iterator.Next() {
+		row, err := iterator.Columns(excelize.Options{RawCellValue: true})
+		if err != nil {
+			break
+		}
+		if len(row) == 0 {
+			*blankCells++
+		}
+		for _, value := range row {
+			if value == "" {
+				*blankCells++
+			}
+		}
+		if *blankCells > xlsxMaxBlankCells {
+			_ = iterator.Close()
+			return nil, ErrXLSXTooSparse
+		}
+		rows = append(rows, row)
+		if len(row) > 0 {
+			used = len(rows)
+		}
+	}
+	return rows[:used], iterator.Close()
 }
 
 // xlsxCoord is a zero-based row and column.
@@ -551,6 +593,13 @@ func (s xlsxSheet) metaValue(rowIndex, columnIndex, firstRow int) string {
 	return xlsxRowValue(xlsxRowAt(s.rows, anchor.row), anchor.column)
 }
 
+// isCovered reports whether a merged range hides the cell. Excelize writes such a cell's value
+// to the range's top-left cell, over the text that is shown, so writers leave it alone.
+func (s xlsxSheet) isCovered(rowIndex, columnIndex int) bool {
+	_, covered := s.merged[xlsxCoord{row: rowIndex, column: columnIndex}]
+	return covered
+}
+
 func (s xlsxSheet) cellEntries(workbook *excelize.File) ([]XLSXEntry, error) {
 	var entries []XLSXEntry
 	for rowIndex, row := range s.rows {
@@ -592,7 +641,7 @@ func (s xlsxSheet) marshalCells(workbook *excelize.File, values map[string]strin
 		if err != nil {
 			return err
 		}
-		if !translatable {
+		if !translatable || s.isCovered(row-1, column-1) {
 			continue
 		}
 		if err := workbook.SetCellStr(s.name, cell, value); err != nil {
@@ -687,7 +736,7 @@ func (s xlsxSheet) appendTargetColumn(workbook *excelize.File, sourceColumn, tar
 // writeTargetCell writes value into the target column of a row, leaving formulas in place.
 func (s xlsxSheet) writeTargetCell(workbook *excelize.File, sourceColumn, targetColumn, rowIndex int, value string, appended bool) error {
 	cell, ok := xlsxCellName(targetColumn, rowIndex)
-	if !ok {
+	if !ok || s.isCovered(rowIndex, targetColumn) {
 		return nil
 	}
 	formula, err := workbook.GetCellFormula(s.name, cell)

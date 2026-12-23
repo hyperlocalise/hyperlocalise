@@ -340,7 +340,7 @@ func setExistingKey(node any, key, value string) bool {
 				return true
 			}
 		}
-		for i := 1; i < len(key); i++ {
+		for i := range len(key) {
 			var rest string
 			switch key[i] {
 			case '.':
@@ -351,7 +351,7 @@ func setExistingKey(node any, key, value string) bool {
 				continue
 			}
 			child, ok := typed[key[:i]]
-			if !ok || rest == "" {
+			if !ok {
 				continue
 			}
 			if _, isArray := child.([]any); isArray != (key[i] == '[') {
@@ -395,6 +395,10 @@ func setExistingKey(node any, key, value string) bool {
 
 func setNestedValue(payload map[string]any, dottedKey, value string) {
 	if setExistingKey(payload, dottedKey, value) {
+		return
+	}
+	// The strings of a top-level object with an empty name are read without a prefix.
+	if unnamed, ok := payload[""]; ok && setExistingKey(unnamed, dottedKey, value) {
 		return
 	}
 

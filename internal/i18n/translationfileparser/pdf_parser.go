@@ -355,6 +355,7 @@ func MarshalPDF(template []byte, values map[string]string) ([]byte, []string, er
 			}
 			pageOne := page + 1
 			pageReq := requests.Page{ByIndex: &requests.PageByIndex{Document: doc, Index: page}}
+			changed := false
 			for i, block := range blocks {
 				key := pdfEntryKey(pageOne, i+1)
 				sourceText := strings.TrimSpace(block.text)
@@ -366,6 +367,7 @@ func MarshalPDF(template []byte, values map[string]string) ([]byte, []string, er
 				if err := validatePDFTargetScript(targetText); err != nil {
 					return err
 				}
+				changed = true
 				if err := applyPDFBlockTranslation(instance, doc, pageReq, block, targetText, fonts); err != nil {
 					if errorsIsOverflow(err) {
 						overflow = append(overflow, key)
@@ -373,6 +375,10 @@ func MarshalPDF(template []byte, values map[string]string) ([]byte, []string, er
 					}
 					return err
 				}
+			}
+			// Writing a page takes longer the more pages the file has, so only changed ones are.
+			if !changed {
+				continue
 			}
 			if _, err := instance.FPDFPage_GenerateContent(&requests.FPDFPage_GenerateContent{Page: pageReq}); err != nil {
 				return ErrPDFMalformed
