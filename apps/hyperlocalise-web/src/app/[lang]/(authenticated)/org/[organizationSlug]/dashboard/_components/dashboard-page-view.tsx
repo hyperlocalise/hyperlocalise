@@ -84,7 +84,6 @@ import { formatOverviewJobKind, formatOverviewTitle } from "./overview-titles";
 import type { OverviewAdaptiveState } from "./use-overview-adaptive-state";
 
 const PROGRESS_UNAVAILABLE: OverviewProgressState = { status: "unavailable" };
-const OVERVIEW_LIST_CLASSES = "gap-0 divide-y divide-border rounded-xl border border-border";
 
 const STATUS_INTENTS: Partial<Record<string, SemanticIntent>> = {
   succeeded: "success",
@@ -652,7 +651,7 @@ export function DashboardPageView({
         {...feedStatus(sectionStatus?.activity, overview.activity.length)}
         emptyMessage={intl.formatMessage(dashboardPageViewMessages.activityEmpty)}
       >
-        <ItemGroup className={OVERVIEW_LIST_CLASSES}>
+        <ItemGroup frame="outline">
           {overview.activity.map((item) => (
             <OverviewActivityRow key={item.id} item={item} renderLink={renderLink} />
           ))}
@@ -680,7 +679,7 @@ export function DashboardPageView({
         {...feedStatus(sectionStatus?.projects, overview.projects.length)}
         emptyMessage={intl.formatMessage(dashboardPageViewMessages.projectsEmpty)}
       >
-        <ItemGroup className={OVERVIEW_LIST_CLASSES}>
+        <ItemGroup frame="outline">
           {overview.projects.map((project) => (
             <OverviewProjectRow
               key={project.id}
@@ -748,7 +747,7 @@ export function DashboardPageView({
         {...feedStatus(sectionStatus?.automations, overview.automations.length)}
         emptyMessage={intl.formatMessage(dashboardPageViewMessages.automationsEmpty)}
       >
-        <ItemGroup className={OVERVIEW_LIST_CLASSES}>
+        <ItemGroup frame="outline">
           {overview.automations.map((run) => (
             <OverviewAutomationRow key={run.id} run={run} renderLink={renderLink} />
           ))}
@@ -985,21 +984,15 @@ function OverviewListRow({
   const intl = useIntl();
   const date = timestamp ? new Date(timestamp) : null;
   const item = (
-    <Item className="flex-nowrap gap-2 rounded-none border-0 px-3 py-3">
+    <Item size="xs">
       {avatar ? <ItemMedia>{avatar}</ItemMedia> : null}
-      <ItemContent className="min-w-0">
+      <ItemContent>
         <Tooltip whenTruncated>
-          <TooltipTrigger render={<ItemTitle className="line-clamp-2 w-full wrap-anywhere" />}>
-            {title}
-          </TooltipTrigger>
+          <TooltipTrigger render={<ItemTitle lineClamp={2} />}>{title}</TooltipTrigger>
           <TooltipContent>{title}</TooltipContent>
         </Tooltip>
-        {description ? (
-          <ItemDescription className="wrap-anywhere text-xs">{description}</ItemDescription>
-        ) : null}
-        {secondary ? (
-          <ItemDescription className="wrap-anywhere text-xs">{secondary}</ItemDescription>
-        ) : null}
+        {description ? <ItemDescription size="xsmall">{description}</ItemDescription> : null}
+        {secondary ? <ItemDescription size="xsmall">{secondary}</ItemDescription> : null}
       </ItemContent>
       <Rows spacing="0.5u" alignX="end">
         {badge}

@@ -136,3 +136,36 @@ export const Group: Story = {
     await expect(retry).toHaveFocus();
   },
 };
+
+/** `frame="outline"` puts the items in one box, for a short list beside other lists on a page. */
+export const Framed: Story = {
+  render: () => (
+    <ItemGroup frame="outline">
+      <li>
+        <Item size="xs">
+          <ItemContent>
+            <ItemTitle lineClamp={2}>
+              Translate the autumn campaign landing page, the emails and the push notifications for
+              all European markets
+            </ItemTitle>
+            <ItemDescription size="xsmall">Translation, 12 languages</ItemDescription>
+          </ItemContent>
+          <ItemActions>
+            <Badge variant="secondary">Running</Badge>
+          </ItemActions>
+        </Item>
+      </li>
+      <li>
+        <Item size="xs">
+          <ItemContent>
+            <ItemTitle>Review release notes</ItemTitle>
+            <ItemDescription size="xsmall">Review, French</ItemDescription>
+          </ItemContent>
+          <ItemActions>
+            <Badge variant="secondary">Ready</Badge>
+          </ItemActions>
+        </Item>
+      </li>
+    </ItemGroup>
+  ),
+};
