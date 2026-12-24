@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "adapter.go",
         "http_client.go",
+        "xliff.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/storage/lilt",
     visibility = ["//:__subpackages__"],
@@ -15,7 +16,6 @@ go_test(
     name = "lilt_test",
     srcs = [
         "adapter_test.go",
-        "http_client_test.go",
     ],
     embed = [":lilt"],
     deps = ["//internal/i18n/storage"],

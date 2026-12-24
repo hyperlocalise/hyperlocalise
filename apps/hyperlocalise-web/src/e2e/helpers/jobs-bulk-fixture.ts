@@ -16,10 +16,10 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 
 import { jobsBulkActionBarMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-bulk-action-bar.messages";
-import { jobsGroupedListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-grouped-list.messages";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
+import { jobListMessages } from "@/packages/tracking-jobs/job-list.messages";
 
 import { organizationPath } from "../constants";
 import { openPage, waitForSettledPage } from "../fixtures/browser";
@@ -159,7 +159,7 @@ export async function openJobsList(page: Page, organizationSlug: string) {
 
 export function jobCheckbox(page: Page, task: SeededTask) {
   return page.getByRole("checkbox", {
-    name: uiText(jobsGroupedListMessages.selectJobAria, { name: task.title }),
+    name: uiText(jobListMessages.selectJobAria, { name: task.title }),
     exact: true,
   });
 }

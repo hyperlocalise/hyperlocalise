@@ -12,11 +12,12 @@
  */
 "use client";
 
+import { FailureNotice } from "@/components/ui/failure-notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { EmptyScene } from "@/components/ui/empty-scene";
 import { LoadError } from "@/components/ui/load-error";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useState } from "react";
 import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -347,7 +348,7 @@ export function ProjectTemplatesPageContent({
         }
       />
 
-      <ConfirmDialog
+      <DeleteDialog
         open={deleting !== null}
         onOpenChange={(open) => {
           if (!open) {
@@ -355,14 +356,18 @@ export function ProjectTemplatesPageContent({
             deleteTemplate.reset();
           }
         }}
-        title={<FormattedMessage {...messages.deleteTitle} />}
-        description={intl.formatMessage(messages.deleteDescription, { name: deleting?.name ?? "" })}
-        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        title={<FormattedMessage {...messages.deleteTitle} values={{ name: deleting?.name }} />}
+        description={<FormattedMessage {...messages.deleteDescription} />}
         confirmLabel={<FormattedMessage {...messages.deleteConfirm} />}
-        icon={TrashIcon}
-        destructive
         pending={deleteTemplate.isPending}
-        error={deleteTemplate.error?.message}
+        failure={
+          deleteTemplate.error ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.deleteFailed)}
+              reason={deleteTemplate.error.message}
+            />
+          ) : null
+        }
         onConfirm={() => {
           if (deleting) {
             deleteTemplate.mutate(deleting.id);

@@ -31,8 +31,8 @@ import {
   encodeProviderProjectId,
   parseProviderJobId,
 } from "@/lib/providers/jobs/tms-provider-resource-id";
+import { isClosedJobStatus } from "@/packages/tracking-jobs/job-status";
 
-import { isTerminalBoardStatus } from "../../../../../jobs/_components/jobs-view-helpers";
 import { getProviderPayloadString } from "../../../../../jobs/_components/provider-crowdin-job-display";
 
 import { CrowdinJobDueDateField } from "./crowdin-job-due-date-field";
@@ -174,7 +174,7 @@ export function ProviderLiveJobDetailView({
             organizationSlug={organizationSlug}
             encodedJobId={jobId}
             dueDate={job.externalDueDate}
-            closed={isTerminalBoardStatus(job.status)}
+            closed={isClosedJobStatus(job.status)}
             queryKey={jobQueryKey}
             disabled={isRefreshing || isDeleting}
           />

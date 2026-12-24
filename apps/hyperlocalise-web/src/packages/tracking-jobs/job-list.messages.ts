@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const jobsGroupedListMessages = defineMessages({
+export const jobListMessages = defineMessages({
   loadingAria: {
     defaultMessage: "Loading jobs",
     id: "Hsz2q13V4l",
@@ -42,22 +42,15 @@ export const jobsGroupedListMessages = defineMessages({
     description: "Jobs list label for Previous 7 days",
   },
   older: { defaultMessage: "Older", id: "i7jUi/9j+f", description: "Jobs list label for Older" },
-  lastUpdated: {
-    defaultMessage: "Last updated",
-    id: "ecdsgUhYoz",
-    description: "Jobs list label for Last updated",
+  kindWithTaskId: {
+    defaultMessage: "{kind} · {taskId}",
+    id: "Ckw9uq26zb",
+    description: "Job kind and task identifier shown under the job name",
   },
-  allJobs: {
-    defaultMessage: "All jobs",
-    id: "ieSONIOcEN",
-    description: "Jobs list label for All jobs",
-  },
-  native: { defaultMessage: "Native", id: "2lCtRuTIMe", description: "Jobs list label for Native" },
-  tms: { defaultMessage: "TMS", id: "VooKSBH4cp", description: "Jobs list label for TMS" },
-  source: {
-    defaultMessage: "Job source",
-    id: "iW6B+CGUGY",
-    description: "Jobs list label for Job source",
+  workspaceFallback: {
+    defaultMessage: "Workspace",
+    id: "3n0F65flH2",
+    description: "Fallback label when a job has no project name",
   },
   otherGroup: {
     defaultMessage: "Other",

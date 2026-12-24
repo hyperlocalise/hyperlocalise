@@ -158,6 +158,12 @@ export const contentEditorFileViewMessages = defineMessages({
     id: "VFu590psFB",
     description: "Fallback placeholder for AI prompt in CAT file view generate dialog",
   },
+  generateFailed: {
+    defaultMessage: "Couldn't generate the file",
+    id: "bh/swl5LU5",
+    description:
+      "In the dialog that generates a translated file with AI, when it failed. The reason follows",
+  },
   generateDialogCancel: {
     defaultMessage: "Cancel",
     id: "06WDA4hoab",

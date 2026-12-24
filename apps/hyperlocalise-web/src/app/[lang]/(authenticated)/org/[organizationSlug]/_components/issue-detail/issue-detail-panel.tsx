@@ -12,7 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useFailureNotice } from "@/components/ui/failure-notice";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
 import { LoadError } from "@/components/ui/load-error";
@@ -35,7 +36,6 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
@@ -201,9 +201,12 @@ const IssueDetailPanelView = observer(
     ref,
   ) {
     const intl = useIntl();
-    const { copy: copyIssueId } = useCopy({
-      successToast: intl.formatMessage(messages.copiedIssueId),
-    });
+    const { copy } = useCopy();
+    // Named after the field it stands beside. The title's stands above it, beside the identifier.
+    const done = useDoneMark();
+    const copyIssueId = async (identifier: string) => {
+      if (await copy(identifier)) done.show(intl.formatMessage(messages.copiedIssueId), "title");
+    };
     const emptyValue = intl.formatMessage(sharedMessages.emptyValue);
     const issueQuery = useIssueDetailQuery({
       organizationSlug,
@@ -270,7 +273,7 @@ const IssueDetailPanelView = observer(
       projectId,
       issueId,
       actorUserId,
-      onSaved: () => toast.success(intl.formatMessage(messages.saved)),
+      onSaved: (field) => done.show(intl.formatMessage(messages.saved), field),
       onSaveStarted: failure.clear,
       onSaveFailed: (field, error) =>
         showFailure(field, intl.formatMessage(messages.updateFailed), error),
@@ -531,13 +534,16 @@ const IssueDetailPanelView = observer(
               relationships={relationshipsQuery.data ?? []}
             />
             <Row spacing="1u" alignX="spaceBetween" alignY="center">
-              <button
-                type="button"
-                className="font-mono text-xs text-muted-foreground tabular-nums hover:text-foreground"
-                onClick={() => void copyIssueId(issue.identifier)}
-              >
-                {issue.identifier}
-              </button>
+              <Row spacing="1u" alignY="center" width="auto">
+                <button
+                  type="button"
+                  className="font-mono text-xs text-muted-foreground tabular-nums hover:text-foreground"
+                  onClick={() => void copyIssueId(issue.identifier)}
+                >
+                  {issue.identifier}
+                </button>
+                {done.markAt("title")}
+              </Row>
               <Row spacing="0.5u" alignY="center" width="auto">
                 {canDelete && canEdit ? (
                   <DropdownMenu>
@@ -602,26 +608,37 @@ const IssueDetailPanelView = observer(
             )}
             {failureOf("title") ?? (sidebarOpen ? null : sidebarFailure)}
 
-            <IssueMarkdownField
-              key={`${issue.id}-description`}
-              value={descriptionDraft}
-              onChange={(value) => draftStore.setDescriptionDraft(value)}
-              onCommit={saveDescription}
-              disabled={isSaving}
-              readOnly={!canEdit}
-              placeholder={intl.formatMessage(messages.fieldDescription)}
-              emptyMessage={intl.formatMessage(markdownFieldMessages.emptyDescription)}
-              ariaLabel={intl.formatMessage(messages.fieldDescription)}
-              imageUpload={{ organizationSlug, projectId }}
-            />
+            <Box position="relative">
+              <IssueMarkdownField
+                key={`${issue.id}-description`}
+                value={descriptionDraft}
+                onChange={(value) => draftStore.setDescriptionDraft(value)}
+                onCommit={saveDescription}
+                disabled={isSaving}
+                readOnly={!canEdit}
+                placeholder={intl.formatMessage(messages.fieldDescription)}
+                emptyMessage={intl.formatMessage(markdownFieldMessages.emptyDescription)}
+                ariaLabel={intl.formatMessage(messages.fieldDescription)}
+                imageUpload={{ organizationSlug, projectId }}
+              />
+              {/* In the space under the text, so nothing below it moves. */}
+              {done.markAt("description") ? (
+                <div className="absolute start-0 top-full -mt-1.5">
+                  {done.markAt("description")}
+                </div>
+              ) : null}
+            </Box>
             {failureOf("description")}
 
             {showOwnerNoteField ? (
               <Box paddingTop="1u">
                 <Box tagName="section" display="grid" spacing="1u" border="top" paddingTop="2u">
-                  <TypographyP size="small" weight="medium" tone="content">
-                    <FormattedMessage {...messages.fieldOwnerNote} />
-                  </TypographyP>
+                  <Row spacing="1u" alignY="center" width="auto">
+                    <TypographyP size="small" weight="medium" tone="content">
+                      <FormattedMessage {...messages.fieldOwnerNote} />
+                    </TypographyP>
+                    {done.markAt("owner_note")}
+                  </Row>
                   <IssueMarkdownField
                     key={`${issue.id}-owner-note`}
                     value={ownerNoteDraft}
@@ -647,6 +664,7 @@ const IssueDetailPanelView = observer(
                         <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
                           <IssueColumnIcon iconId={column.icon} className="text-muted-foreground" />
                           {column.label}
+                          {done.markAt(column.key)}
                         </Row>
                       </TypographyP>
                       <IssueCustomColumnField
@@ -766,6 +784,7 @@ const IssueDetailPanelView = observer(
                       />
                     }
                     statusSince={statusSince}
+                    markAt={done.markAt}
                     priority={showPriorityField ? priority : undefined}
                     projectLocales={projectQuery.data?.targetLocales ?? []}
                     shortcutsEnabled={sidebarOpen}
@@ -793,24 +812,28 @@ const IssueDetailPanelView = observer(
                             icon={resolveIssueSheetColumnIcon(column.icon)}
                             label={column.label}
                           >
-                            <IssueCustomColumnField
-                              column={column}
-                              value={issue.values[column.key]}
-                              draft={customColumnDrafts[column.key] ?? ""}
-                              emptyValue={emptyValue}
-                              disabled={isSaving}
-                              readOnly={!canEdit}
-                              variant="sidebar"
-                              members={assignableMembersQuery.data?.members ?? []}
-                              membersLoading={assignableMembersQuery.isLoading}
-                              imageUpload={{ organizationSlug, projectId }}
-                              onDraftChange={(value) =>
-                                draftStore.setCustomColumnDraft(column.key, value)
-                              }
-                              onCommit={() => saveCustomColumnDraft(column.key)}
-                              onChange={(value) => saveCustomColumnValue(column.key, value)}
-                            />
-                            {failureOf(column.key)}
+                            <WithFailureNotice
+                              notice={failureOf(column.key)}
+                              done={done.markAt(column.key)}
+                            >
+                              <IssueCustomColumnField
+                                column={column}
+                                value={issue.values[column.key]}
+                                draft={customColumnDrafts[column.key] ?? ""}
+                                emptyValue={emptyValue}
+                                disabled={isSaving}
+                                readOnly={!canEdit}
+                                variant="sidebar"
+                                members={assignableMembersQuery.data?.members ?? []}
+                                membersLoading={assignableMembersQuery.isLoading}
+                                imageUpload={{ organizationSlug, projectId }}
+                                onDraftChange={(value) =>
+                                  draftStore.setCustomColumnDraft(column.key, value)
+                                }
+                                onCommit={() => saveCustomColumnDraft(column.key)}
+                                onChange={(value) => saveCustomColumnValue(column.key, value)}
+                              />
+                            </WithFailureNotice>
                           </StatusPanelProperty>
                         ))}
                       </StatusPanelProperties>

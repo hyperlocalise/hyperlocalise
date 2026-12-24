@@ -23,8 +23,8 @@ import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[o
 import { jobDetailAssigneeFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
 import { jobDetailTaskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
 import { jobUrgentFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-urgent-field.messages";
-import { urgentBadgeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/urgent-badge.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { urgentBadgeMessages } from "@/packages/tracking-jobs/urgent-badge.messages";
 
 import { waitForDone, waitForDoneOrToast } from "../helpers/done-mark";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";

@@ -41,9 +41,17 @@ import { isUnansweredTask } from "@/lib/projects/jobs/person-task";
 import { DueDate } from "@/components/ui/due-date";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { LanguageList } from "@/components/ui/language";
+import {
+  JOB_STATUS_KINDS,
+  JOB_STATUS_STYLES,
+  type JobStatusKey,
+  isJobStatus,
+} from "@/packages/tracking-jobs/job-status";
+import { useJobContentEditorHref } from "./use-tracked-jobs";
+import type { JobLinkRenderer } from "@/packages/tracking-jobs/tracked-job";
+import { compareUrgentFirst } from "@/packages/tracking-jobs/job-order";
+import { JobUrgentBadge } from "@/packages/tracking-jobs/urgent-badge";
 
-import { JOB_STATUS_KINDS } from "./job-status-kind";
-import { columnStyles, useJobContentEditorHref, type ColumnKey } from "./jobs-kanban-board";
 import type { MyJobsTab } from "./jobs-list-url-state";
 import {
   formatJobKind,
@@ -52,16 +60,9 @@ import {
   JobSourceLabel,
   type JobRow,
   type JobsErrorRenderer,
-  type JobsLinkRenderer,
 } from "./job-row";
 import { getJobDisplayStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
-import {
-  buildJobDetailHref,
-  compareUrgentFirst,
-  isKanbanStatus,
-  jobDueDate,
-} from "./jobs-view-helpers";
-import { JobUrgentBadge } from "./urgent-badge";
+import { buildJobDetailHref, jobDueDate } from "./jobs-view-helpers";
 import {
   buildMyJobsSections,
   countActiveJobs,
@@ -126,18 +127,18 @@ type RowContext = {
   intent: MyJobsIntent;
   now: number;
   organizationSlug: string;
-  renderJobLink: JobsLinkRenderer;
+  renderJobLink: JobLinkRenderer;
   tab: MyJobsTab;
 };
 
-function statusKey(job: JobRow): ColumnKey {
-  return isKanbanStatus(job.status) ? job.status : "other";
+function statusKey(job: JobRow): JobStatusKey {
+  return isJobStatus(job.status) ? job.status : "other";
 }
 
 function JobStatusIcon({ job }: { job: JobRow }) {
   const intl = useIntl();
-  const style = columnStyles[statusKey(job)];
-  const label = isKanbanStatus(job.status)
+  const style = JOB_STATUS_STYLES[statusKey(job)];
+  const label = isJobStatus(job.status)
     ? intl.formatMessage(getJobDisplayStatusMessage(job))
     : job.status;
 
@@ -150,7 +151,7 @@ function JobStatusIcon({ job }: { job: JobRow }) {
 
 function JobStatusText({ job }: { job: JobRow }) {
   const intl = useIntl();
-  if (!isKanbanStatus(job.status)) {
+  if (!isJobStatus(job.status)) {
     return (
       <Badge intent="neutral" appearance="muted" size="xs">
         {job.status}
@@ -557,7 +558,7 @@ type TabPanelProps = {
   now: number;
   organizationSlug: string;
   renderError: JobsErrorRenderer;
-  renderJobLink: JobsLinkRenderer;
+  renderJobLink: JobLinkRenderer;
   tab: MyJobsTab;
 };
 
@@ -820,7 +821,7 @@ export function MyJobsView({
   onTabChange?: (tab: MyJobsTab) => void;
   organizationSlug: string;
   renderError: JobsErrorRenderer;
-  renderJobLink: JobsLinkRenderer;
+  renderJobLink: JobLinkRenderer;
   /** False for a vendor, who has only the Assigned list. */
   showCreatedTab: boolean;
   tab?: MyJobsTab;

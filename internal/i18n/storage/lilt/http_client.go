@@ -1,345 +1,164 @@
 package lilt
 
 import (
-	"archive/zip"
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
-	"mime/multipart"
 	"net/http"
 	"net/url"
-	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
-
-	"github.com/hyperlocalise/hyperlocalise/internal/i18n/storage"
 )
 
 const apiBaseURL = "https://api.lilt.com/v2"
 
+// Client is the part of LILT's API that sync needs. See https://support.lilt.com/developers/introduction.
+type Client interface {
+	Projects(ctx context.Context, ids []string) ([]Project, error)
+	UploadDocument(ctx context.Context, projectID int64, name string, data []byte) (Document, error)
+	DownloadDocument(ctx context.Context, id int64, withSegmentIDs bool) ([]byte, error)
+	UpdateSegment(ctx context.Context, id int64, target string) error
+}
+
+// Project is a LILT project. It has one language pair.
+type Project struct {
+	ID                int64      `json:"id"`
+	SourceLanguage    string     `json:"srclang"`
+	TargetLanguage    string     `json:"trglang"`
+	SourceLanguageTag string     `json:"src_language_tag"`
+	TargetLanguageTag string     `json:"trg_language_tag"`
+	Documents         []Document `json:"document"`
+}
+
+type Document struct {
+	ID                 int64  `json:"id"`
+	Name               string `json:"name"`
+	ImportInProgress   bool   `json:"import_in_progress"`
+	ImportSucceeded    bool   `json:"import_succeeded"`
+	ImportErrorMessage string `json:"import_error_message"`
+	ExportInProgress   bool   `json:"export_in_progress"`
+	IsPretranslating   bool   `json:"is_pretranslating"`
+}
+
+// busy documents can't be downloaded yet.
+func (d Document) busy() bool {
+	return d.ImportInProgress || d.ExportInProgress || d.IsPretranslating
+}
+
+type statusError struct {
+	code    int
+	message string
+}
+
+func (e *statusError) Error() string { return fmt.Sprintf("status %d: %s", e.code, e.message) }
+
+func hasStatus(err error, code int) bool {
+	var status *statusError
+	return errors.As(err, &status) && status.code == code
+}
+
 type HTTPClient struct {
-	baseURL      string
-	http         *http.Client
-	pollInterval time.Duration
-	maxPolls     int
+	baseURL string
+	token   string
+	http    *http.Client
 }
 
 func NewHTTPClient(cfg Config) (*HTTPClient, error) {
-	timeout := time.Duration(cfg.TimeoutSeconds) * time.Second
-	if timeout <= 0 {
-		timeout = 30 * time.Second
-	}
-	poll := time.Duration(cfg.PollIntervalMS) * time.Millisecond
-	if poll <= 0 {
-		poll = time.Second
-	}
-	maxPolls := cfg.MaxPolls
-	if maxPolls <= 0 {
-		maxPolls = 60
-	}
-	return &HTTPClient{baseURL: apiBaseURL, http: &http.Client{Timeout: timeout}, pollInterval: poll, maxPolls: maxPolls}, nil
+	return &HTTPClient{
+		baseURL: apiBaseURL,
+		token:   strings.TrimSpace(cfg.APIToken),
+		http:    &http.Client{Timeout: time.Duration(cfg.TimeoutSeconds) * time.Second},
+	}, nil
 }
 
-type exportStartResponse struct {
-	ID    string `json:"id"`
-	JobID string `json:"job_id"`
-}
-
-type exportStatusResponse struct {
-	Status      string `json:"status"`
-	DownloadURL string `json:"download_url"`
-	Message     string `json:"message"`
-}
-
-type importResponse struct {
-	ID     string `json:"id"`
-	JobID  string `json:"job_id"`
-	Status string `json:"status"`
-}
-
-func (c *HTTPClient) PullTranslations(ctx context.Context, in PullInput) (PullOutput, error) {
-	filesByLocale := map[string][]ExportedFile{}
-	for _, locale := range in.Locales {
-		locale = strings.TrimSpace(locale)
-		if locale == "" {
-			continue
-		}
-		jobID, err := c.startExport(ctx, in, locale)
-		if err != nil {
-			return PullOutput{}, err
-		}
-		downloadURL, err := c.waitForExport(ctx, in, locale, jobID)
-		if err != nil {
-			return PullOutput{}, err
-		}
-		artifact, err := c.downloadArtifact(ctx, in.APIToken, downloadURL)
-		if err != nil {
-			return PullOutput{}, err
-		}
-		files := []ExportedFile{{Name: fmt.Sprintf("%s.json", locale), Data: artifact}}
-		if looksLikeZip(artifact) {
-			files, err = unzipFiles(artifact)
-			if err != nil {
-				return PullOutput{}, fmt.Errorf("pull locale %s: unzip: %w", locale, err)
-			}
-		}
-		filesByLocale[locale] = files
+func (c *HTTPClient) Projects(ctx context.Context, ids []string) ([]Project, error) {
+	var projects []Project
+	query := url.Values{"id": {strings.Join(ids, ",")}}
+	if err := c.doJSON(ctx, http.MethodGet, "/projects?"+query.Encode(), nil, nil, &projects); err != nil {
+		return nil, fmt.Errorf("read projects: %w", err)
 	}
-	revision := time.Now().UTC().Format(time.RFC3339Nano)
-	return PullOutput{FilesByLocale: filesByLocale, Revision: revision}, nil
+	return projects, nil
 }
 
-func (c *HTTPClient) PushTranslations(ctx context.Context, in PushInput) (PushOutput, error) {
-	jobIDs := make([]string, 0, len(in.Files))
-	for _, file := range in.Files {
-		jobID, err := c.uploadFile(ctx, in, file)
-		if err != nil {
-			return PushOutput{}, err
-		}
-		if strings.TrimSpace(jobID) != "" {
-			jobIDs = append(jobIDs, jobID)
-		}
-	}
-	return PushOutput{Revision: time.Now().UTC().Format(time.RFC3339Nano), JobIDs: jobIDs}, nil
-}
-
-func (c *HTTPClient) startExport(ctx context.Context, in PullInput, locale string) (string, error) {
-	payload := map[string]string{"project_id": in.ProjectID, "locale": locale}
-	var resp exportStartResponse
-	if err := c.sendJSON(ctx, http.MethodPost, c.baseURL+"/files/export", in.APIToken, payload, &resp); err != nil {
-		return "", fmt.Errorf("pull locale %s: start export: %w", locale, err)
-	}
-	jobID := strings.TrimSpace(resp.JobID)
-	if jobID == "" {
-		jobID = strings.TrimSpace(resp.ID)
-	}
-	if jobID == "" {
-		return "", fmt.Errorf("pull locale %s: missing export job id", locale)
-	}
-	return jobID, nil
-}
-
-func (c *HTTPClient) waitForExport(ctx context.Context, in PullInput, locale, jobID string) (string, error) {
-	for i := 0; i < c.maxPolls; i++ {
-		var resp exportStatusResponse
-		endpoint := c.baseURL + "/files/export/" + url.PathEscape(jobID)
-		if err := c.sendJSON(ctx, http.MethodGet, endpoint, in.APIToken, nil, &resp); err != nil {
-			return "", fmt.Errorf("pull locale %s: poll export %s: %w", locale, jobID, err)
-		}
-		status := strings.ToLower(strings.TrimSpace(resp.Status))
-		switch status {
-		case "completed", "complete", "success", "succeeded":
-			downloadURL := strings.TrimSpace(resp.DownloadURL)
-			if downloadURL == "" {
-				return "", fmt.Errorf("pull locale %s: export %s missing download URL", locale, jobID)
-			}
-			return downloadURL, nil
-		case "failed", "error", "canceled", "cancelled":
-			return "", fmt.Errorf("pull locale %s: export %s failed: %s", locale, jobID, strings.TrimSpace(resp.Message))
-		}
-		select {
-		case <-ctx.Done():
-			return "", ctx.Err()
-		case <-time.After(c.pollInterval):
-		}
-	}
-	return "", fmt.Errorf("pull locale %s: export %s polling exceeded %d attempts", locale, jobID, c.maxPolls)
-}
-
-func (c *HTTPClient) downloadArtifact(ctx context.Context, token, downloadURL string) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, downloadURL, nil)
+func (c *HTTPClient) UploadDocument(ctx context.Context, projectID int64, name string, data []byte) (Document, error) {
+	settings, err := json.Marshal(map[string]any{
+		"name":       name,
+		"project_id": projectID,
+		// Pushed texts are for people to check, whatever the organization's default is.
+		"auto_accept": false,
+	})
 	if err != nil {
-		return nil, fmt.Errorf("download artifact request: %w", err)
+		return Document{}, fmt.Errorf("upload %s: %w", name, err)
 	}
-	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("download artifact: %w", err)
+	header := http.Header{"Content-Type": {"application/octet-stream"}, "LILT-API": {string(settings)}}
+	var document Document
+	if err := c.doJSON(ctx, http.MethodPost, "/documents/files", header, data, &document); err != nil {
+		return Document{}, fmt.Errorf("upload %s: %w", name, err)
 	}
-	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
-		return nil, fmt.Errorf("download artifact status %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
-	}
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("download artifact body: %w", err)
-	}
-	return body, nil
+	return document, nil
 }
 
-func (c *HTTPClient) uploadFile(ctx context.Context, in PushInput, file UploadFile) (string, error) {
-	var body bytes.Buffer
-	writer := multipart.NewWriter(&body)
-	_ = writer.WriteField("project_id", in.ProjectID)
-	_ = writer.WriteField("locale", file.Locale)
-	part, err := writer.CreateFormFile("file", file.Filename)
+func (c *HTTPClient) DownloadDocument(ctx context.Context, id int64, withSegmentIDs bool) ([]byte, error) {
+	query := url.Values{"id": {strconv.FormatInt(id, 10)}, "is_xliff": {"true"}}
+	if withSegmentIDs {
+		query.Set("include_segment_ids", "true")
+	}
+	data, err := c.do(ctx, http.MethodGet, "/documents/files?"+query.Encode(), nil, nil)
 	if err != nil {
-		return "", fmt.Errorf("upload %s: create multipart file: %w", file.Locale, err)
+		return nil, fmt.Errorf("download document %d: %w", id, err)
 	}
-	if _, err := part.Write(file.Data); err != nil {
-		return "", fmt.Errorf("upload %s: write multipart file: %w", file.Locale, err)
-	}
-	if err := writer.Close(); err != nil {
-		return "", fmt.Errorf("upload %s: close multipart writer: %w", file.Locale, err)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+"/files/upload", &body)
-	if err != nil {
-		return "", fmt.Errorf("upload %s: build request: %w", file.Locale, err)
-	}
-	req.Header.Set("Content-Type", writer.FormDataContentType())
-	req.Header.Set("Authorization", "Bearer "+in.APIToken)
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return "", fmt.Errorf("upload %s: do request: %w", file.Locale, err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		payload, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
-		return "", fmt.Errorf("upload %s: status %d: %s", file.Locale, resp.StatusCode, strings.TrimSpace(string(payload)))
-	}
-	var out importResponse
-	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
-		return "", fmt.Errorf("upload %s: decode response: %w", file.Locale, err)
-	}
-	jobID := strings.TrimSpace(out.JobID)
-	if jobID == "" {
-		jobID = strings.TrimSpace(out.ID)
-	}
-	return jobID, nil
+	return data, nil
 }
 
-func (c *HTTPClient) sendJSON(ctx context.Context, method, endpoint, token string, payload any, out any) error {
-	var body io.Reader
-	if payload != nil {
-		raw, err := json.Marshal(payload)
-		if err != nil {
-			return fmt.Errorf("marshal request body: %w", err)
-		}
-		body = bytes.NewReader(raw)
-	}
-	req, err := http.NewRequestWithContext(ctx, method, endpoint, body)
+func (c *HTTPClient) UpdateSegment(ctx context.Context, id int64, target string) error {
+	body, err := json.Marshal(map[string]any{"id": id, "target": target})
 	if err != nil {
-		return fmt.Errorf("build request: %w", err)
+		return fmt.Errorf("update segment %d: %w", id, err)
 	}
-	if payload != nil {
-		req.Header.Set("Content-Type", "application/json")
+	header := http.Header{"Content-Type": {"application/json"}}
+	if _, err := c.do(ctx, http.MethodPut, "/segments", header, body); err != nil {
+		return fmt.Errorf("update segment %d: %w", id, err)
 	}
-	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := c.http.Do(req)
+	return nil
+}
+
+func (c *HTTPClient) doJSON(ctx context.Context, method, path string, header http.Header, body []byte, out any) error {
+	data, err := c.do(ctx, method, path, header, body)
 	if err != nil {
-		return fmt.Errorf("do request: %w", err)
+		return err
 	}
-	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		data, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
-		return fmt.Errorf("status %d: %s", resp.StatusCode, strings.TrimSpace(string(data)))
-	}
-	if out == nil {
-		return nil
-	}
-	if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+	if err := json.Unmarshal(data, out); err != nil {
 		return fmt.Errorf("decode response: %w", err)
 	}
 	return nil
 }
 
-type flatRecord struct {
-	Key     string `json:"key"`
-	Context string `json:"context,omitempty"`
-	Value   string `json:"value"`
-}
-
-func ParseArtifact(name, locale string, data []byte) ([]storage.Entry, error) {
-	ext := strings.ToLower(filepath.Ext(name))
-	if ext != ".json" && ext != "" {
-		return nil, fmt.Errorf("unsupported artifact type %q", ext)
-	}
-	trimmedLocale := strings.TrimSpace(locale)
-	if trimmedLocale == "" {
-		return nil, fmt.Errorf("locale is required")
-	}
-	var arr []flatRecord
-	if err := json.Unmarshal(data, &arr); err == nil {
-		out := make([]storage.Entry, 0, len(arr))
-		for _, item := range arr {
-			out = append(out, storage.Entry{Key: item.Key, Context: item.Context, Locale: trimmedLocale, Value: item.Value})
-		}
-		return out, nil
-	}
-	var obj map[string]any
-	if err := json.Unmarshal(data, &obj); err != nil {
-		return nil, fmt.Errorf("decode json: %w", err)
-	}
-	out := make([]storage.Entry, 0)
-	flattenObject(trimmedLocale, "", obj, &out)
-	return out, nil
-}
-
-func flattenObject(locale, prefix string, obj map[string]any, out *[]storage.Entry) {
-	for key, val := range obj {
-		nextKey := key
-		if prefix != "" {
-			nextKey = prefix + "." + key
-		}
-
-		switch typed := val.(type) {
-		case map[string]any:
-			flattenObject(locale, nextKey, typed, out)
-		default:
-			encoded, ok := flattenValue(typed)
-			if !ok {
-				continue
-			}
-			*out = append(*out, storage.Entry{Key: nextKey, Locale: locale, Value: encoded})
-		}
-	}
-}
-
-func flattenValue(v any) (string, bool) {
-	switch typed := v.(type) {
-	case nil:
-		return "", false
-	case string:
-		return typed, true
-	case bool, float64, int, int64, uint64:
-		return fmt.Sprint(typed), true
-	default:
-		raw, err := json.Marshal(typed)
-		if err != nil {
-			return "", false
-		}
-		return string(raw), true
-	}
-}
-
-func looksLikeZip(data []byte) bool {
-	return len(data) >= 4 && data[0] == 'P' && data[1] == 'K' && data[2] == 0x03 && data[3] == 0x04
-}
-
-func unzipFiles(data []byte) ([]ExportedFile, error) {
-	reader, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+func (c *HTTPClient) do(ctx context.Context, method, path string, header http.Header, body []byte) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, bytes.NewReader(body))
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("build request: %w", err)
 	}
-	out := make([]ExportedFile, 0, len(reader.File))
-	for _, file := range reader.File {
-		if file.FileInfo().IsDir() {
-			continue
-		}
-		rc, err := file.Open()
-		if err != nil {
-			return nil, err
-		}
-		payload, readErr := io.ReadAll(rc)
-		_ = rc.Close()
-		if readErr != nil {
-			return nil, readErr
-		}
-		out = append(out, ExportedFile{Name: file.Name, Data: payload})
+	for name, values := range header {
+		req.Header[name] = values
 	}
-	return out, nil
+	// LILT takes the API key as both the user name and the password.
+	req.SetBasicAuth(c.token, c.token)
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("do request: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		message, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
+		return nil, &statusError{code: resp.StatusCode, message: strings.TrimSpace(string(message))}
+	}
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("read response: %w", err)
+	}
+	return data, nil
 }

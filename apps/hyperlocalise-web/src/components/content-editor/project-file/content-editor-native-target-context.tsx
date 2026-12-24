@@ -14,6 +14,10 @@
  */
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { ContentEditorLiveSync } from "./live-sync/content-editor-live-sync";
+import {
+  ContentEditorFailuresContext,
+  type ContentEditorFailures,
+} from "../failures/content-editor-failures";
 import { ContentEditorLiveSyncContext } from "./live-sync/content-editor-live-sync-context";
 import {
   ContentEditorRefusedSavesContext,
@@ -63,6 +67,7 @@ export function NativeTargetProvider({
   loader,
   liveSync = null,
   refusedSaves = null,
+  failures = null,
   children,
 }: {
   loader: ContentEditorTargetBatcher | null;
@@ -70,13 +75,17 @@ export function NativeTargetProvider({
   liveSync?: ContentEditorLiveSync | null;
   /** Shows refused saves in an editor without live sync. */
   refusedSaves?: ContentEditorRefusedSaves | null;
+  /** Says next to a string, or above the list, what could not be done. */
+  failures?: ContentEditorFailures | null;
   children: ReactNode;
 }) {
   return (
     <NativeTargetContext.Provider value={loader}>
       <ContentEditorLiveSyncContext.Provider value={liveSync}>
         <ContentEditorRefusedSavesContext.Provider value={refusedSaves}>
-          {children}
+          <ContentEditorFailuresContext.Provider value={failures}>
+            {children}
+          </ContentEditorFailuresContext.Provider>
         </ContentEditorRefusedSavesContext.Provider>
       </ContentEditorLiveSyncContext.Provider>
     </NativeTargetContext.Provider>

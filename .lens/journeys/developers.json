@@ -1,7 +1,7 @@
 {
   "title": "For developers",
   "order": 22,
-  "about": "The command line, the public API, webhooks and AI assistants (MCP).",
+  "about": "The command line, which also works with other TMSs, the public API, webhooks and AI assistants (MCP).",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
   "tickets": "https://linear.app/hyperlocalise/issue/",
   "stages": [
@@ -145,7 +145,13 @@
           "id": "dev.eval",
           "title": "Score models and prompts on your own test set",
           "who": "Developer"
-        },
+        }
+      ]
+    },
+    {
+      "id": "cli-tms",
+      "title": "Command line with another TMS",
+      "steps": [
         {
           "id": "dev.tms",
           "title": "Push and pull files of Crowdin, Phrase, Lokalise or Smartling",
@@ -159,17 +165,7 @@
             {
               "id": "dev.tms.others",
               "title": "Push and pull the strings of POEditor or LILT",
-              "who": "Developer",
-              "bugs": [
-                {
-                  "ticket": "HL-2415",
-                  "title": "A pull never brings a team's changed translations"
-                },
-                {
-                  "ticket": "HL-2416",
-                  "title": "LILT sync calls addresses that LILT doesn't document"
-                }
-              ]
+              "who": "Developer"
             }
           ]
         }

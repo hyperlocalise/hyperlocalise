@@ -25,7 +25,6 @@ const apiMocks = vi.hoisted(() => ({
   getDestinationFile: vi.fn(),
   getSent: vi.fn(async () => new Response(JSON.stringify({ sends: [] }), { status: 200 })),
   send: vi.fn(),
-  toastSuccess: vi.fn(),
 }));
 
 vi.mock("@/lib/api-client-instance", () => ({
@@ -51,10 +50,6 @@ vi.mock("@/lib/api-client-instance", () => ({
   },
 }));
 
-vi.mock("sonner", () => ({
-  toast: { success: apiMocks.toastSuccess, error: vi.fn() },
-}));
-
 const englishProject = {
   id: "project_en",
   name: "English stage",
@@ -73,19 +68,21 @@ function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status });
 }
 
-function renderDialog(onOpenChange = vi.fn()) {
+function renderDialog(onOpenChange = vi.fn(), onSent = vi.fn()) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
 
   return {
     onOpenChange,
+    onSent,
     ...render(
       <QueryClientProvider client={queryClient}>
         <IntlProvider locale="en" messages={{}}>
           <UseTranslationAsSourceDialog
             open
             onOpenChange={onOpenChange}
+            onSent={onSent}
             organizationSlug="acme"
             projectId="project_zh"
             sourcePath="docs/brief.docx"
@@ -125,17 +122,17 @@ describe("UseTranslationAsSourceDialog", () => {
       ),
     );
 
-    const { onOpenChange } = renderDialog();
+    const { onOpenChange, onSent } = renderDialog();
 
-    const picker = await screen.findByRole("combobox", { name: "Project" });
-    expect(picker).toHaveTextContent("English stage: English (en)");
+    const picker = await screen.findByRole("button", { name: /^Project:/ });
+    expect(picker).toHaveTextContent("English stage");
     expect(apiMocks.getDestinations).toHaveBeenCalledWith({
       param: { organizationSlug: "acme", projectId: "project_zh" },
     });
 
     await userEvent.click(picker);
-    expect(await screen.findByRole("option", { name: "French stage: French (fr)" })).toBeTruthy();
-    await userEvent.click(screen.getByRole("option", { name: "English stage: English (en)" }));
+    expect(await screen.findByRole("option", { name: /French stage/ })).toBeTruthy();
+    await userEvent.click(screen.getByRole("option", { name: /English stage/ }));
 
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
 
@@ -146,7 +143,7 @@ describe("UseTranslationAsSourceDialog", () => {
       param: { organizationSlug: "acme", projectId: "project_zh" },
       json: { sourcePath: "docs/brief.docx", destinationProjectId: "project_en" },
     });
-    expect(apiMocks.toastSuccess).toHaveBeenCalledWith("File sent to English stage.");
+    expect(onSent).toHaveBeenCalledOnce();
   });
 
   it("shows which strings still need an approved translation and stays open", async () => {
@@ -169,7 +166,7 @@ describe("UseTranslationAsSourceDialog", () => {
       ),
     );
 
-    const { onOpenChange } = renderDialog();
+    const { onOpenChange, onSent } = renderDialog();
 
     await userEvent.click(await screen.findByRole("button", { name: "Send" }));
 
@@ -181,7 +178,7 @@ describe("UseTranslationAsSourceDialog", () => {
     expect(alert).toHaveTextContent("联系我们");
     expect(alert).toHaveTextContent("and 21 more");
     expect(onOpenChange).not.toHaveBeenCalled();
-    expect(apiMocks.toastSuccess).not.toHaveBeenCalled();
+    expect(onSent).not.toHaveBeenCalled();
   });
 
   it("shows the server's message for other refusals", async () => {
@@ -242,11 +239,11 @@ describe("UseTranslationAsSourceDialog", () => {
 
     renderDialog();
 
-    const picker = await screen.findByRole("combobox", { name: "Project" });
+    const picker = await screen.findByRole("button", { name: /^Project:/ });
     expect(screen.queryByText(/stay approved/)).toBeNull();
 
     await userEvent.click(picker);
-    await userEvent.click(await screen.findByRole("option", { name: "French stage: French (fr)" }));
+    await userEvent.click(await screen.findByRole("option", { name: /French stage/ }));
 
     expect(
       screen.getByText(
@@ -274,11 +271,9 @@ describe("UseTranslationAsSourceDialog", () => {
     renderDialog();
 
     expect(
-      await screen.findByText(
-        /^English stage has docs\/brief\.docx, uploaded by Mei Chen on .+\. Sending replaces it\./,
-      ),
+      await screen.findByText(/^English stage has docs\/brief\.docx, uploaded by Mei Chen on .+/),
     ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Replace in English stage" }));
+    await userEvent.click(screen.getByRole("button", { name: "Send and replace" }));
 
     await waitFor(() =>
       expect(apiMocks.send).toHaveBeenCalledWith({
@@ -313,7 +308,7 @@ describe("UseTranslationAsSourceDialog", () => {
         /^English stage has docs\/brief\.docx, added on .+ by its connection to a repository/,
       ),
     ).toBeInTheDocument();
-    const replace = screen.getByRole("button", { name: "Replace in English stage" });
+    const replace = screen.getByRole("button", { name: "Send and replace" });
     expect(replace).toHaveAccessibleDescription(/may put its copy back/);
     await userEvent.click(replace);
 
@@ -362,7 +357,7 @@ describe("UseTranslationAsSourceDialog", () => {
     expect(
       await screen.findByText(/^English stage has docs\/brief\.docx, uploaded by Mei Chen/),
     ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Replace in English stage" }));
+    await userEvent.click(screen.getByRole("button", { name: "Send and replace" }));
 
     await waitFor(() =>
       expect(apiMocks.send).toHaveBeenLastCalledWith(
@@ -409,7 +404,7 @@ describe("UseTranslationAsSourceDialog", () => {
 
     renderDialog();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Replace in English stage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Send and replace" }));
 
     expect(
       await screen.findByText(/^Couldn't check what English stage has at this path/),
@@ -441,13 +436,13 @@ describe("UseTranslationAsSourceDialog", () => {
 
     expect(
       await screen.findByText(
-        /^Last sent to this project on .+\. The English translation has changed since, or the file was uploaded again\.$/,
+        "The English translation has changed since, or the file was uploaded again.",
       ),
     ).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("combobox"));
+    await userEvent.click(screen.getByRole("button", { name: /^Project:/ }));
     await userEvent.click(await screen.findByRole("option", { name: /French stage/ }));
-    expect(screen.queryByText(/^Last sent to this project/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Last sent")).not.toBeInTheDocument();
   });
 
   it("says so when no project can take the translation", async () => {
@@ -460,6 +455,6 @@ describe("UseTranslationAsSourceDialog", () => {
         "No project has one of this project's languages as its source language.",
       ),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Send" })).not.toBeInTheDocument();
   });
 });

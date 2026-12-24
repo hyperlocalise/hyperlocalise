@@ -194,11 +194,11 @@ async function expectUploadRefused(
     error: refusal.error,
   });
   await page
-    .locator("[data-sonner-toast]")
+    .getByRole("alert")
     .filter({
       hasText: uiText(projectFilesPageContentMessages.uploadFileFailedWithReason, {
         sourcePath: name,
-        reason: body.message,
+        reason: body.message.replace(/\.$/, ""),
       }),
     })
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });

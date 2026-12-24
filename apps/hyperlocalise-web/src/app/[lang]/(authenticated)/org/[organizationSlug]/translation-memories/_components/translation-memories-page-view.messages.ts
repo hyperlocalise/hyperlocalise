@@ -176,11 +176,10 @@ export const translationMemoriesPageViewMessages = defineMessages({
     id: "d76B/bVeBI",
     description: "Description of the dialog that creates a translation memory by importing a file",
   },
-  importFileLabel: {
-    defaultMessage: "File",
-    id: "vu5PSJ3v2b",
-    description:
-      "Label of the file field in the dialog that creates a translation memory by importing a file",
+  importNote: {
+    defaultMessage: "You review the entries before anything is saved.",
+    id: "mB24EonK5A",
+    description: "Beside the button that creates a translation memory from a file",
   },
   importFileHint: {
     defaultMessage: "TMX, XLIFF, XLSX, or CSV · up to {maxMegabytes, number} MB",
@@ -211,10 +210,5 @@ export const translationMemoriesPageViewMessages = defineMessages({
     defaultMessage: "When this memory should be used",
     id: "FMJWoiFuqB",
     description: "Placeholder for the translation memory description field",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "wyGp5zCVTb",
-    description: "Cancel button in the create translation memory dialog",
   },
 });

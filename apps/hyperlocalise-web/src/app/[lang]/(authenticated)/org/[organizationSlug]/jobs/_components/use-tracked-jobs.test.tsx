@@ -12,12 +12,14 @@
  */
 // @vitest-environment happy-dom
 
-import { render, screen } from "@testing-library/react";
+import { render, renderHook, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
-import { JobsKanbanBoard } from "./jobs-kanban-board";
+import { JobBoard } from "@/packages/tracking-jobs/job-board";
 import type { JobRow } from "./job-row";
+import { buildJobDetailHref } from "./jobs-view-helpers";
+import { useTrackedJobs } from "./use-tracked-jobs";
 
 const succeededJob: JobRow = {
   id: "job_partial",
@@ -57,21 +59,35 @@ const succeededJob: JobRow = {
   externalSyncState: null,
 };
 
-describe("JobsKanbanBoard", () => {
+type TrackedJobsOptions = Parameters<typeof useTrackedJobs>[1];
+
+function trackJobs(jobs: JobRow[], options?: Partial<TrackedJobsOptions>) {
+  return renderHook(
+    () => useTrackedJobs(jobs, { buildJobDetailHref, organizationSlug: "acme", ...options }),
+    {
+      wrapper: ({ children }) => (
+        <IntlProvider locale="en" messages={{}}>
+          {children}
+        </IntlProvider>
+      ),
+    },
+  ).result.current;
+}
+
+describe("useTrackedJobs", () => {
   it("shows unfinished locales on a succeeded card", () => {
     render(
       <IntlProvider locale="en" messages={{}}>
-        <JobsKanbanBoard
+        <JobBoard
           emptyLabel="No jobs"
           isLoading={false}
-          jobs={[succeededJob]}
-          organizationSlug="acme"
-          projectId="project_website"
+          jobs={trackJobs([succeededJob], { projectId: "project_website" })}
           renderJobLink={({ href, children, ariaLabel }) => (
             <a href={href} aria-label={ariaLabel}>
               {children}
             </a>
           )}
+          showProject={false}
         />
       </IntlProvider>,
     );
@@ -79,5 +95,35 @@ describe("JobsKanbanBoard", () => {
     expect(
       screen.getByText("Translation interrupted for one locale · Unfinished: Japanese (Japan)"),
     ).toBeInTheDocument();
+  });
+
+  it("uses the provider's task id, due date and assignees for a mirrored job", () => {
+    const [job] = trackJobs([
+      {
+        ...succeededJob,
+        assigneeType: null,
+        dueAt: "2026-06-20T00:00:00.000Z",
+        externalAssignedUsers: ["Mina Chen"],
+        externalDueDate: "2026-06-10T00:00:00.000Z",
+        externalProviderKind: "crowdin",
+        externalTaskId: "4711",
+        projectName: null,
+      },
+    ]);
+
+    expect(job).toMatchObject({
+      taskId: "4711",
+      dueDate: "2026-06-10T00:00:00.000Z",
+      assigneeNames: ["Mina Chen"],
+      isAgent: false,
+      projectName: "project_website",
+      detailHref: "/org/acme/projects/project_website/jobs/job_partial",
+    });
+    expect(job!.source.name).toBe("Crowdin");
+  });
+
+  it("has no label for a status it doesn't know", () => {
+    const [job] = trackJobs([{ ...succeededJob, status: "paused" as JobRow["status"] }]);
+    expect(job).toMatchObject({ status: "paused", statusLabel: null });
   });
 });

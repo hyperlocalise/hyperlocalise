@@ -63,6 +63,7 @@ export function IssuesPageView({
   selectionDisabled = false,
   disableInlineEdits = false,
   onIssueSelectionChange,
+  newIssueId,
   onLoadMore,
   onIssueRowClick,
 }: {
@@ -90,6 +91,8 @@ export function IssuesPageView({
   selectionDisabled?: boolean;
   disableInlineEdits?: boolean;
   onIssueSelectionChange?: (issue: OrganizationIssue, checked: boolean) => void;
+  /** The query just created here, which flashes once. */
+  newIssueId?: string | null;
   onLoadMore: () => void;
   onIssueRowClick: (issue: OrganizationIssue) => void;
 }) {
@@ -120,6 +123,7 @@ export function IssuesPageView({
         selectionDisabled={selectionDisabled}
         disableInlineEdits={disableInlineEdits}
         onIssueSelectionChange={onIssueSelectionChange}
+        newIssueId={newIssueId}
         onIssueActivate={onIssueRowClick}
         loadMoreLabel={<FormattedMessage {...issuesPageViewMessages.loadMore} />}
         loadingMoreLabel={<FormattedMessage {...issuesPageViewMessages.loadingMore} />}

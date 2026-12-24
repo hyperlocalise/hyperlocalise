@@ -16,7 +16,6 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BracketsCurlyIcon, CodeIcon, FloppyDiskIcon, MagicWandIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
 
 import {
   PlaceholderPatternsField,
@@ -85,6 +84,7 @@ export function ProjectFileMessageFormatDialog({
   projectId,
   sourcePath,
   branch,
+  onSaved,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -92,6 +92,7 @@ export function ProjectFileMessageFormatDialog({
   projectId: string;
   sourcePath: string;
   branch?: string | null;
+  onSaved?: () => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -160,7 +161,6 @@ export function ProjectFileMessageFormatDialog({
       }
     },
     onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.saveSuccess));
       await Promise.all([
         queryClient.invalidateQueries({ queryKey }),
         queryClient.invalidateQueries({
@@ -168,6 +168,7 @@ export function ProjectFileMessageFormatDialog({
         }),
       ]);
       onOpenChange(false);
+      onSaved?.();
     },
     onError: (error: Error) => {
       failure.show(intl.formatMessage(messages.saveFailed), error);

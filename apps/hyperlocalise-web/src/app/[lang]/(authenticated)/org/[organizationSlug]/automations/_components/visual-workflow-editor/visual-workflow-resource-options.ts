@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ProjectIcon } from "@/packages/choosing-project-icons/project-icon";
 import { useModelSettings } from "@/components/model-picker/use-model-settings";
 import {
   ownKeyMachineTranslationChoice,
@@ -37,6 +38,7 @@ const visualWorkflowsApi = createVisualWorkflowsApi();
 export type VisualWorkflowProjectOption = {
   id: string;
   name: string;
+  icon?: ProjectIcon | null;
   source?: "native" | "external_tms";
   sourceLocale?: string | null;
 };

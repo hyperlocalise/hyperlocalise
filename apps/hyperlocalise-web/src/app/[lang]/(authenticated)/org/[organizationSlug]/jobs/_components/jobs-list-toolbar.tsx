@@ -29,9 +29,9 @@ import { SavedViewEditor } from "@/packages/saving-views/saved-view-editor";
 import type { SavedViews } from "@/packages/saving-views/saved-views-store";
 import { ViewToolbarSavedViews } from "@/packages/saving-views/view-toolbar-saved-views";
 import { cn } from "@/lib/primitives/cn";
+import { JOB_STATUS_STYLES } from "@/packages/tracking-jobs/job-status";
 
 import { JOB_STATUS_FILTERS } from "../../_components/workspace-filter-params";
-import { columnStyles } from "./jobs-kanban-board";
 import { jobsListToolbarMessages as messages } from "./jobs-list-toolbar.messages";
 import type { JobsListStatusFilter } from "./jobs-list-url-state";
 import { getJobsStatusFilterMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
@@ -56,9 +56,9 @@ function filterCategories(
     options: JOB_STATUS_FILTERS.map((status) => ({
       value: status,
       label: intl.formatMessage(getJobsStatusFilterMessage(status)),
-      icon: createElement(columnStyles[status].icon, {
+      icon: createElement(JOB_STATUS_STYLES[status].icon, {
         "aria-hidden": true,
-        className: cn("size-4", columnStyles[status].iconClassName),
+        className: cn("size-4", JOB_STATUS_STYLES[status].iconClassName),
       }),
     })),
   };

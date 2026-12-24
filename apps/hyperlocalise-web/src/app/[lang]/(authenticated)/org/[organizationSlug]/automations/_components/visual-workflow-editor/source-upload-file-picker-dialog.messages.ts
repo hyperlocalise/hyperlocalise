@@ -37,6 +37,11 @@ export const sourceUploadFilePickerDialogMessages = defineMessages({
     id: "STVQxeYqgC",
     description: "Placeholder of the project select in the Source upload file picker",
   },
+  searchProjects: {
+    defaultMessage: "Search projects",
+    id: "DMs3Dx22SZ",
+    description: "Search box in the project list of the Source upload file picker",
+  },
   noProjects: {
     defaultMessage: "No projects take file uploads yet.",
     id: "9Zb6natuzg",
@@ -115,11 +120,6 @@ export const sourceUploadFilePickerDialogMessages = defineMessages({
     id: "+i0FRC4xHg",
     description:
       "Error in the Source upload file picker when too many files and folders are checked",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "ptaYkXkeiq",
-    description: "Closes the Source upload file picker without changing the trigger",
   },
   confirm: {
     defaultMessage: "Use selection",

@@ -537,6 +537,12 @@ export const contentEditorSourceReviewMessages = defineMessages({
     description:
       "Confirmation after approving source text. The count leaves out strings that were already approved",
   },
+  incomplete: {
+    defaultMessage: "Couldn't approve every source text",
+    id: "j56GdKCx/q",
+    description:
+      "After approving source text, when some of it had just changed and still waits. How many follows",
+  },
   changedMeanwhile: {
     defaultMessage:
       "{count, plural, one {# string wasn't approved, because its source text just changed. Read it again.} other {# strings weren't approved, because their source text just changed. Read them again.}}",

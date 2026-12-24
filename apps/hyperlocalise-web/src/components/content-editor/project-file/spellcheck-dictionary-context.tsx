@@ -191,11 +191,6 @@ export function useProjectSpellcheckDictionary(input: {
       queryClient.invalidateQueries({
         queryKey: ["project-spellcheck-words", input.organizationSlug, input.projectId],
       }),
-    onError: (error) => {
-      toast.error(
-        goSvcErrorMessage(error, intl.formatMessage(spellcheckDictionaryContextMessages.addFailed)),
-      );
-    },
   });
 
   const addWord = useCallback(

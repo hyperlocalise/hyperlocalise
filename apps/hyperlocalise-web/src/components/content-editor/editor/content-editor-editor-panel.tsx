@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ContentEditorStringFailure } from "@/components/content-editor/failures/content-editor-failure-notices";
+import { withoutSaveFailureChecks } from "@/components/content-editor/workspace/store/content-editor-workspace-store-utils";
 import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
 import { ContentEditorGroupVariantsGate } from "../groups/content-editor-group-variants";
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
@@ -309,6 +311,11 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
                 />
               </ContentEditorGroupVariantsGate>
             )}
+            <ContentEditorStringFailure
+              segmentId={segment.id}
+              targetLocale={segment.targetLocale}
+              formatChecks={formatChecks}
+            />
           </ContentEditorSectionErrorBoundary>
 
           <ContentEditorSectionErrorBoundary section="editor.actions" resetKeys={sectionResetKeys}>
@@ -354,7 +361,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
               resetKeys={sectionResetKeys}
             >
               <ContentEditorEditorFormatChecksSection
-                formatChecks={formatChecks}
+                formatChecks={withoutSaveFailureChecks(formatChecks)}
                 isLoading={isFormatChecksLoading}
                 explainingCheckId={explainingGuidelineCheckId}
                 onExplain={onExplainGuideline}

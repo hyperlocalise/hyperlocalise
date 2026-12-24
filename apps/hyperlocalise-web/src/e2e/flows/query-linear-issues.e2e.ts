@@ -14,6 +14,7 @@
  * Sending a query to Linear from its page. docker/linear-mock-e2e stands in for Linear. Sending
  * QA findings is in qa-linear-issues.e2e.ts, which also covers accounts that stop working.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
@@ -23,6 +24,7 @@ import { issueLinearRowMessages as messages } from "@/app/[lang]/(authenticated)
 
 import { e2eUrl } from "../constants";
 import { useE2eBrowser } from "../fixtures/browser";
+import { waitForDone } from "../helpers/done-mark";
 import { toast } from "../helpers/bilingual-files";
 import { signInMember } from "../helpers/content-editor-fixture";
 import { connectLinear, readLinearIssues, type LinearTeam } from "../helpers/linear-fixture";
@@ -79,10 +81,7 @@ describe("Linear issues from queries", () => {
       expect(issue!.description).toContain("It is on the checkout button.");
       expect(issue!.description).toContain("fr-FR");
       expect(await linearLink(page).getAttribute("href")).toBe(issue!.url);
-      await toast(page, uiPattern(messages.sent, { destination: team.name })).waitFor({
-        state: "visible",
-        timeout: UI_TIMEOUT_MS,
-      });
+      await waitForDone(page, doneMarkMessages.created);
 
       // The issue leads back to the query.
       const link = /\]\((http[^)]+)\)/.exec(issue!.description ?? "")?.[1];

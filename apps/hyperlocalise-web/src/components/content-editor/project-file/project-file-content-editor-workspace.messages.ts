@@ -33,6 +33,42 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     id: "/r5ccJQzUQ",
     description: "Toast after the person stops a bulk approve part way",
   },
+  bulkApproveIncomplete: {
+    defaultMessage: "Couldn't approve every string",
+    id: "3/s6jlfFsV",
+    description:
+      "Above the string list, after a bulk approve left some ticked strings unapproved. The counts follow",
+  },
+  refreshFailed: {
+    defaultMessage: "Couldn't refresh the strings",
+    id: "IN4Lm5tKM7",
+    description:
+      "Above the string list, when it still shows the last loaded strings because reading them again failed. The reason follows",
+  },
+  noTagStringsTitle: {
+    defaultMessage: "Couldn't edit tags",
+    id: "Aqf961dqs3",
+    description:
+      "Above the string list, when none of the ticked rows can have tags. The reason follows",
+  },
+  noTaskStringsTitle: {
+    defaultMessage: "Couldn't create the task",
+    id: "UQ45ZKC1gq",
+    description:
+      "Above the string list, when none of the ticked rows can be in a task. The reason follows",
+  },
+  linkedStringNotOpened: {
+    defaultMessage: "Couldn't open the linked string",
+    id: "lWPAx5YKVL",
+    description:
+      "Above the string list, after opening a link to a string that is not in the file. The reason follows",
+  },
+  documentSegmentsNotUpdated: {
+    defaultMessage: "Couldn't update the segments",
+    id: "/ZD/GNRvwG",
+    description:
+      "After an edited document was saved but its text could not be written to its segments. The reason follows",
+  },
   bulkChangeFailed: {
     defaultMessage: "Couldn't save that change. The strings are still selected.",
     id: "2mhbUdUkX0",
@@ -239,8 +275,8 @@ export const projectFileCatWorkspaceMessages = defineMessages({
   },
   documentDraftsNotSaved: {
     defaultMessage:
-      "{count, plural, one {# edit was not saved to a segment.} other {# edits were not saved to segments.}}",
-    id: "ENMJl6+UHz",
+      "Couldn't save {count, plural, one {# edit to its segment} other {# edits to their segments}}",
+    id: "eeQlT82ZJb",
     description: "Toast title when some File view edits could not be written back to segments",
   },
   documentDraftsNotSavedDetail: {

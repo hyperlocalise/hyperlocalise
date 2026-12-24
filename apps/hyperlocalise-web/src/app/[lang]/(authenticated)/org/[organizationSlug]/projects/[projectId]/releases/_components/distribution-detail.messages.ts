@@ -195,10 +195,15 @@ export const distributionDetailMessages = defineMessages({
     id: "DS4WXJs20R",
     description: "Title of the dialog that deletes the files at a previous URL",
   },
+  deleteFilesFailed: {
+    defaultMessage: "Couldn't delete the files",
+    id: "pPjxQZNrpW",
+    description: "In the question before deleting the files at an old address, when it fails",
+  },
   deleteFilesDescription: {
     defaultMessage:
-      "Apps that still use this URL stop getting translations. Update them first. You can't undo this.",
-    id: "1R325IBQyB",
+      "Apps that still use this address stop getting translations. Update them first.",
+    id: "IJo4iZq2aa",
     description: "Explains what deleting the files at a previous URL does",
   },
   filesDeleted: {

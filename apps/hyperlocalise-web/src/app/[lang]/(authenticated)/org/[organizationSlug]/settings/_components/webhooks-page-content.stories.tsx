@@ -99,6 +99,17 @@ export const RecentDeliveries: Story = {
   },
 };
 
+export const DeleteEndpoint: Story = {
+  play: async ({ canvas }) => {
+    const [remove] = await canvas.findAllByRole("button", { name: "Delete endpoint" });
+    await userEvent.click(remove!);
+    const dialog = await within(document.body).findByRole("alertdialog", {
+      name: "Delete this endpoint?",
+    });
+    await expect(within(dialog).getByText(webhookEndpointsFixture[0]!.url)).toBeInTheDocument();
+  },
+};
+
 export const SecretRotated: Story = {
   play: async ({ canvas }) => {
     const [rotate] = await canvas.findAllByRole("button", { name: "Rotate signing secret" });

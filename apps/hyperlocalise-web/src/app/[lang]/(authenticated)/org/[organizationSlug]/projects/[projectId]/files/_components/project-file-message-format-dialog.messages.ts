@@ -105,11 +105,6 @@ export const projectFileMessageFormatDialogMessages = defineMessages({
     id: "7ulqAud2t+",
     description: "Error when saving per-file placeholder format fails",
   },
-  saveSuccess: {
-    defaultMessage: "Placeholder format saved.",
-    id: "ecdy8QZiYq",
-    description: "Toast after saving per-file placeholder format",
-  },
   save: {
     defaultMessage: "Save",
     id: "apPctURphV",

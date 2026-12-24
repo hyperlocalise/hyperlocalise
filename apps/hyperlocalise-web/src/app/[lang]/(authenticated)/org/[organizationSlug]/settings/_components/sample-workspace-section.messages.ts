@@ -105,18 +105,13 @@ export const sampleWorkspaceSectionMessages = defineMessages({
   },
   removeDialogDescription: {
     defaultMessage:
-      "This deletes the sample projects with their files and translations, and the sample glossary, translation memory, dictionary and guidelines. Your own content is not affected.",
-    id: "3A4mHcnJtI",
+      "The sample projects go with their files and translations, and so do the sample glossary, translation memory, dictionary and guidelines. Your own content stays.",
+    id: "wAWqTfsFos",
     description: "Body of the confirmation dialog before deleting sample data",
   },
-  removeDialogCancel: {
-    defaultMessage: "Cancel",
-    id: "IBziNWxnaJ",
-    description: "Cancel button in the remove sample data dialog",
-  },
   removeDialogConfirm: {
-    defaultMessage: "Remove",
-    id: "6RUqnJxznS",
+    defaultMessage: "Remove sample data",
+    id: "DptLVNW8Sd",
     description: "Confirm button in the remove sample data dialog",
   },
 });

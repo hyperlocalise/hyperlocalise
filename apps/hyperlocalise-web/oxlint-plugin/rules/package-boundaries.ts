@@ -26,7 +26,7 @@ const FEATURE_NAME = /^[a-z]+ing(-[a-z0-9]+)*$/;
 const FOUNDATION = [
   /^src\/components\/ui\//,
   /^src\/components\/unicorn-icon\//,
-  /^src\/hooks\/use-(is-mac|mobile)$/,
+  /^src\/hooks\/use-(is-mac|mobile|range-selection)$/,
   /^src\/lib\/primitives\//,
 ];
 
