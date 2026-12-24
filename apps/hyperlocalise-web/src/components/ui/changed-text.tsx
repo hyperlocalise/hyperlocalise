@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { ArrowRightIcon } from "@phosphor-icons/react";
-import { useMemo, type ReactNode } from "react";
+import { Fragment, useMemo, type ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
@@ -43,6 +43,8 @@ export type ChangedTextProps = {
   whole?: boolean;
   /** One side only, for a table that has a column for each version. */
   show?: "both" | "before" | "after";
+  /** Draws each piece of text, to show its placeholders and tags as chips. */
+  renderText?: (text: string) => ReactNode;
 };
 
 /**
@@ -56,6 +58,7 @@ export function ChangedText({
   locale,
   whole = false,
   show = "both",
+  renderText = (text) => text,
 }: ChangedTextProps) {
   const oldText = before ?? "";
   const newText = after ?? "";
@@ -68,14 +71,14 @@ export function ChangedText({
     return (
       <>
         <Mark kind="removed" isolate>
-          {oldText}
+          {renderText(oldText)}
         </Mark>
         <ArrowRightIcon
           aria-hidden
           className="mx-1.5 inline size-3 align-baseline text-muted-foreground rtl:rotate-180"
         />
         <Mark kind="added" isolate>
-          {newText}
+          {renderText(newText)}
         </Mark>
       </>
     );
@@ -84,10 +87,10 @@ export function ChangedText({
   const hidden = show === "before" ? "added" : show === "after" ? "removed" : null;
   return parts.map((part, index) =>
     part.kind === hidden ? null : part.kind === "same" ? (
-      part.text
+      <Fragment key={index}>{renderText(part.text)}</Fragment>
     ) : (
       <Mark key={index} kind={part.kind}>
-        {part.text}
+        {renderText(part.text)}
       </Mark>
     ),
   );

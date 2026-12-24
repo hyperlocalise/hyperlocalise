@@ -13,9 +13,8 @@
 // @vitest-environment happy-dom
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { ReactElement, ReactNode } from "react";
+import type { ReactElement } from "react";
 import { IntlProvider } from "react-intl";
-import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
@@ -24,8 +23,6 @@ import {
 } from "@/lib/projects/files/translation-build-client";
 
 import { DownloadTranslationsDialog } from "./download-translations-dialog";
-
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn() } }));
 
 vi.mock("@/lib/projects/files/translation-build-client", () => ({
   startTranslationBuild: vi.fn(),
@@ -246,7 +243,7 @@ describe("DownloadTranslationsDialog", () => {
     );
   });
 
-  it("names the files a zip leaves out, and counts those past the fifth", async () => {
+  it("stays open to name the files a zip leaves out", async () => {
     const build = {
       id: "build_1",
       projectId: "proj_1",
@@ -283,10 +280,11 @@ describe("DownloadTranslationsDialog", () => {
     });
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
 
+    const onOpenChange = vi.fn();
     renderDialog(
       <DownloadTranslationsDialog
         open
-        onOpenChange={() => undefined}
+        onOpenChange={onOpenChange}
         organizationSlug="acme"
         projectId="proj_1"
         sourcePaths={["a.json"]}
@@ -298,20 +296,24 @@ describe("DownloadTranslationsDialog", () => {
     choose("Target locale", "All 2 target locales");
     fireEvent.click(screen.getByRole("button", { name: "Download" }));
 
-    await waitFor(() => expect(toast.warning).toHaveBeenCalledOnce());
-    const [title, options] = vi.mocked(toast.warning).mock.calls[0]!;
-    expect(title).toMatch(/^7 files were left out/);
-    renderDialog(<>{options?.description as ReactNode}</>);
+    const leftOut = (await screen.findByText(/^7 files were left out/)).closest("li")!;
+    expect(screen.getByText("Downloaded 1 file")).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
     expect(
-      screen.getAllByRole("listitem", { hidden: true }).map((item) => item.textContent),
+      within(leftOut)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
     ).toEqual([
       "a.json (🇩🇪de-DEGerman (Germany))",
       "b.json (🇩🇪de-DEGerman (Germany))",
       "c.json (🇩🇪de-DEGerman (Germany))",
       "d.json (🇩🇪de-DEGerman (Germany))",
       "e.json (🇩🇪de-DEGerman (Germany))",
-      "and 2 more",
+      "f.json (🇩🇪de-DEGerman (Germany))",
+      "g.docx (🇫🇷fr-FRFrench (France))",
     ]);
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it("says in the dialog why a download failed, and asks for a file when none is chosen", async () => {

@@ -136,25 +136,10 @@ export const dictionaryImportMessages = defineMessages({
     id: "pWRBjXp7t7",
     description: "Help at the top of the Import words dialog",
   },
-  chooseFile: {
-    defaultMessage: "Choose file",
-    id: "v+O0WUw0ch",
-    description: "Button that picks a file to import",
-  },
-  replaceFile: {
-    defaultMessage: "Replace file",
-    id: "gRhpTXTEqG",
-    description: "Button that picks a different file to import",
-  },
   fileSummary: {
     defaultMessage: "{count, plural, one {# line} other {# lines}}",
     id: "je1ub52FlM",
     description: "Line count of the chosen import file",
-  },
-  fileColumns: {
-    defaultMessage: "Columns: locale, word",
-    id: "hIlYo31Bps",
-    description: "Shown when the chosen CSV has a locale column",
   },
   supportedFiles: {
     defaultMessage:
@@ -202,15 +187,25 @@ export const dictionaryImportMessages = defineMessages({
     id: "7TUJOFd2eM",
     description: "Import choice: put each word into the locale its row names",
   },
-  localeSummary: {
-    defaultMessage: "{locale} {count}",
-    id: "1MjrFAtJmv",
-    description: "One locale and its word count in the import summary",
+  allLocalesHelp: {
+    defaultMessage: "Add each word to the locale its row names.",
+    id: "mcO7Y03ABN",
+    description: "Explains the import choice that uses the locale column of the file",
+  },
+  wordsPerLocale: {
+    defaultMessage: "Words per locale",
+    id: "Ts7f6L3QwH",
+    description: "Label of the locales in the import file, each with its number of words",
   },
   newLocale: {
-    defaultMessage: "{locale} {count} (new locale)",
-    id: "Ymdw+GfDXc",
-    description: "A locale the dictionary doesn't have yet, in the import summary",
+    defaultMessage: "New",
+    id: "uu/UWyjmO1",
+    description: "Tag beside a locale of the import file that the dictionary has no words in yet",
+  },
+  importNote: {
+    defaultMessage: "Words already in the dictionary are skipped.",
+    id: "0kta/h52oF",
+    description: "Beside the Import words button",
   },
   importWords: {
     defaultMessage: "Import words",
@@ -221,6 +216,11 @@ export const dictionaryImportMessages = defineMessages({
     defaultMessage: "Couldn't import those words.",
     id: "dUTRDIoSqn",
     description: "Error when an import fails",
+  },
+  importIncomplete: {
+    defaultMessage: "Couldn't import all the words.",
+    id: "7cPh0SjwgO",
+    description: "Title of the error when an import saved some words and then failed",
   },
   addingWords: {
     defaultMessage: "{count, plural, one {Adding # word} other {Adding # words}}",

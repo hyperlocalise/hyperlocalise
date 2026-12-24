@@ -11,10 +11,14 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { expect, waitFor } from "storybook/test";
 
+import { DoneMark } from "@/components/ui/done-mark";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { SelectionResultNotice } from "@/components/ui/selection-result";
 import { TypographyP } from "@/components/ui/typography";
 
 import { ProjectSectionTitle } from "../../_components/project-page-shell";
@@ -44,6 +48,7 @@ function storyFilesTree({
   allowAllBranches = true,
   branches = providerProjectBranchesFixture,
   fileActions,
+  uploadedMark,
 }: {
   files: typeof projectFilesFixture;
   selectedSourcePath: string | null;
@@ -59,12 +64,16 @@ function storyFilesTree({
   allowAllBranches?: boolean;
   branches?: typeof providerProjectBranchesFixture;
   fileActions?: Parameters<typeof ProjectFilesTree>[0]["fileActions"];
+  uploadedMark?: ReactNode;
 }) {
   return () => (
     <>
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-2.5">
         <div className="min-w-0">
-          <ProjectSectionTitle>Project files</ProjectSectionTitle>
+          <Row spacing="1u" spacingY="0" alignY="center" wrap="wrap" constrainChildren={false}>
+            <ProjectSectionTitle>Project files</ProjectSectionTitle>
+            {uploadedMark}
+          </Row>
           <Box paddingTop="0.25u">
             <TypographyP size="small" tone="subtle">
               {files.length} file{files.length === 1 ? "" : "s"}
@@ -156,6 +165,58 @@ export const ReadyToUpload: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Ready to upload")).toBeInTheDocument();
     await expect(canvas.getByText("marketing/new-checkout.json")).toBeInTheDocument();
+  },
+};
+
+/** Some files uploaded. The others are still in the list, with why. */
+export const UploadedInPart: Story = {
+  args: {
+    selectedFiles: selectedUploadFiles,
+    uploadResult: (
+      <SelectionResultNotice
+        result={{
+          title: "2 files uploaded",
+          reasons: [
+            "Couldn't upload marketing/new-checkout.json: The file is not valid JSON. Line 12 has a comma too many.",
+          ],
+        }}
+        onDismiss={() => undefined}
+      />
+    ),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("2 files uploaded")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Upload" })).toBeEnabled();
+  },
+};
+
+export const UploadFailed: Story = {
+  args: {
+    selectedFiles: selectedUploadFiles,
+    uploadResult: (
+      <FailureNotice
+        title="Couldn't upload marketing/new-checkout.json: The file is empty"
+        onDismiss={() => undefined}
+      />
+    ),
+  },
+};
+
+export const Uploaded: Story = {
+  args: {
+    filesTree: storyFilesTree({
+      files: projectFilesFixture,
+      selectedSourcePath: selectedFile.sourcePath,
+      onSelectSourcePath: () => undefined,
+      organizationSlug: "acme",
+      projectId: "project_website",
+      highlightLocale: "fr-FR",
+      showBranchFilter: true,
+      uploadedMark: <DoneMark>8 files uploaded</DoneMark>,
+    }),
+  },
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByText("8 files uploaded")).toBeVisible());
   },
 };
 

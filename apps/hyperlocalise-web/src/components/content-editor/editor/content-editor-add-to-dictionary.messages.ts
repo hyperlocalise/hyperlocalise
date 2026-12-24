@@ -55,4 +55,10 @@ export const contentEditorAddToDictionaryMessages = defineMessages({
     id: "/+ywJnZ/5x",
     description: "Adds the word to the chosen dictionary",
   },
+  failed: {
+    defaultMessage: "Couldn't add the word",
+    id: "WVgLngv/9e",
+    description:
+      "In the Add to dictionary popover, when the word was not added. The reason follows",
+  },
 });

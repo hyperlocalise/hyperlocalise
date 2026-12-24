@@ -14,8 +14,8 @@
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { jobsListToolbarMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-list-toolbar.messages";
-import { getJobsStatusFilterMessage } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
+import { jobToolbarMessages } from "@/packages/tracking-jobs/job-toolbar.messages";
+import { getJobStatusMessage } from "@/packages/tracking-jobs/job-status.messages";
 
 import type { JobsListStatus } from "./jobs-list-fixture";
 import { toggleFilter } from "./filter-menu";
@@ -25,14 +25,14 @@ import { uiText } from "./ui-text";
 const URL_UPDATE = { timeout: 10_000, interval: 100 };
 
 export function searchBox(page: Page) {
-  return page.getByRole("searchbox", { name: uiText(jobsListToolbarMessages.searchLabel) });
+  return page.getByRole("searchbox", { name: uiText(jobToolbarMessages.searchLabel) });
 }
 
 export async function chooseStatus(page: Page, status: JobsListStatus) {
   await toggleFilter(
     page,
-    uiText(jobsListToolbarMessages.statusLabel),
-    uiText(getJobsStatusFilterMessage(status)),
+    uiText(jobToolbarMessages.statusLabel),
+    uiText(getJobStatusMessage(status)),
   );
 }
 

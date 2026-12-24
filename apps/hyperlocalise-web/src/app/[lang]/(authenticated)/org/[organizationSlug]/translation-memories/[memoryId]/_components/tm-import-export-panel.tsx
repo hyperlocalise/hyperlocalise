@@ -23,13 +23,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { LocaleMenu } from "@/components/locale-menu/locale-menu";
 import { TranslationMemoriesIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { OptionRow, OptionSelect } from "@/components/ui/option-row";
@@ -157,9 +150,11 @@ export function TmImportExportPanel({
 
   const exportLocales = buildTmEntryLocaleOptions({ localeCoverage, selected: exportSourceLocale });
 
+  const importFailure = useFailureNotice();
   const startImport = useTmImport({
     organizationSlug,
     memoryId,
+    failure: importFailure,
     onQueued: () => {
       setImportOpen(false);
       void onImported();
@@ -212,45 +207,37 @@ export function TmImportExportPanel({
         </Button>
       ) : null}
 
-      <Dialog
+      <FormDialog
         open={canEdit && importOpen}
         onOpenChange={(open) => {
           if (startImport.isPending) return;
+          importFailure.clear();
           setImportOpen(open);
         }}
+        title={<FormattedMessage {...messages.importDialogTitle} />}
+        description={<FormattedMessage {...messages.importDialogDescription} />}
+        failure={importFailure.notice}
+        note={<FormattedMessage {...messages.importNote} />}
+        closeOnly={<FormattedMessage {...messages.importCancel} />}
       >
-        <DialogContent size="lg">
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...messages.importDialogTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...messages.importDialogDescription} />
-            </DialogDescription>
-          </DialogHeader>
-          <Box display="grid" spacing="1.5u">
-            <FileDropArea
-              accept={MEMORY_IMPORT_ACCEPT}
-              maxSize={MEMORY_IMPORT_MAX_BYTES}
-              busy={startImport.isPending}
-              title={
-                startImport.isPending ? (
-                  <FormattedMessage {...messages.preparingImport} />
-                ) : undefined
-              }
-              hint={
-                <FormattedMessage
-                  {...messages.importFormats}
-                  values={{ maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES }}
-                />
-              }
-              onFiles={([file]) => {
-                if (file) startImport.mutate({ file });
-              }}
+        <FileDropArea
+          accept={MEMORY_IMPORT_ACCEPT}
+          maxSize={MEMORY_IMPORT_MAX_BYTES}
+          busy={startImport.isPending}
+          title={
+            startImport.isPending ? <FormattedMessage {...messages.preparingImport} /> : undefined
+          }
+          hint={
+            <FormattedMessage
+              {...messages.importFormats}
+              values={{ maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES }}
             />
-          </Box>
-        </DialogContent>
-      </Dialog>
+          }
+          onFiles={([file]) => {
+            if (file) startImport.mutate({ file });
+          }}
+        />
+      </FormDialog>
       {!renderActions ? (
         <Button type="button" variant="outline" size="sm" onClick={() => setExportOpen(true)}>
           <FormattedMessage {...messages.exportTmx} />

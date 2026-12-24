@@ -24,10 +24,10 @@ export const wordCompletionMessages = defineMessages({
     description: "Where a suggested word comes from: the glossary, and the term's source text",
   },
   originMemory: {
-    defaultMessage: "Memory · {percent}",
-    id: "lRAHhGUSPa",
+    defaultMessage: "Memory",
+    id: "e4zZdPBrUt",
     description:
-      "Where a suggested word comes from: translation memory, and how close the match is, such as 84%",
+      "Where a suggested word comes from: translation memory. How close the match is stands beside it, such as 84%",
   },
   originAi: {
     defaultMessage: "AI",

@@ -42,6 +42,8 @@ export type InboxNotification = {
     sourcePaths?: string[];
     branch?: string;
     /** A failed run, and the workflow or automation it is of. */
+    /** `guideline_source_failed`: the guideline. */
+    guidelineDocumentId?: string;
     visualWorkflowId?: string;
     automationId?: string;
     runId?: string;
@@ -114,7 +116,8 @@ export type InboxUpdateKind =
   | "changesRequested"
   | "approvalExpired"
   | "approvalCancelled"
-  | "runFailed";
+  | "runFailed"
+  | "guidelineSourceFailed";
 
 export type InboxUpdate = {
   id: string;
@@ -163,6 +166,7 @@ const KIND_BY_TYPE: Record<string, InboxUpdateKind | undefined> = {
   approval_requested: "approvalWaiting",
   approval_due_soon: "approvalWaiting",
   run_failed: "runFailed",
+  guideline_source_failed: "guidelineSourceFailed",
 };
 
 export type ApprovalStatus = NonNullable<InboxNotification["approval"]>["status"];
@@ -247,6 +251,7 @@ const NEEDS_YOU: readonly InboxUpdateKind[] = [
   "late",
   "failed",
   "runFailed",
+  "guidelineSourceFailed",
   "declined",
   "unclaimed",
   "dueSoon",
@@ -258,6 +263,7 @@ const UNTIL_READ: ReadonlySet<InboxUpdateKind> = new Set([
   "late",
   "failed",
   "runFailed",
+  "guidelineSourceFailed",
   "declined",
   "unclaimed",
   "mentioned",

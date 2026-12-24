@@ -163,6 +163,11 @@
               "who": "Developer"
             },
             {
+              "id": "dev.tms.sync",
+              "title": "Sync the strings of Lokalise",
+              "who": "Developer"
+            },
+            {
               "id": "dev.tms.others",
               "title": "Push and pull the strings of POEditor, LILT, Weblate, Tolgee or Transifex",
               "who": "Developer"

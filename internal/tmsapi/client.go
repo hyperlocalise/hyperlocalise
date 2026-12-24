@@ -26,6 +26,12 @@ const (
 
 	// PhraseMaxRetries is how often the CLI sends a refused Phrase request again.
 	PhraseMaxRetries = 3
+	// SyncMaxRetries is the same for Lokalise, Smartling and POEditor.
+	SyncMaxRetries = 5
+
+	// maxResetWait is the longest wait for a rate limit that names its end.
+	// Phrase counts over five minutes.
+	maxResetWait = 5*time.Minute + 10*time.Second
 )
 
 // Doer is the subset of http.Client a client needs.
@@ -50,6 +56,9 @@ type Config struct {
 	// Retries is how often a request is sent again after a network error, a 429
 	// or a 5xx. 0 sends it once.
 	Retries int
+	// RetryWhen narrows down which requests are sent again. nil means ShouldRetry
+	// for every method.
+	RetryWhen func(method string, res *http.Response, err error) bool
 	// MaxJSONBytes caps a JSON response. 0 means no cap.
 	MaxJSONBytes int64
 }
@@ -128,7 +137,7 @@ func (c *client) Do(ctx context.Context, in Request) (*http.Response, error) {
 	}
 	for attempt := 0; ; attempt++ {
 		res, err := c.send(ctx, in, body, contentType)
-		if attempt >= retries || !ShouldRetry(res, err) {
+		if attempt >= retries || !c.shouldRetry(in.Method, res, err) {
 			if err != nil {
 				return nil, err
 			}
@@ -148,6 +157,27 @@ func (c *client) Do(ctx context.Context, in Request) (*http.Response, error) {
 			return nil, err
 		}
 	}
+}
+
+func (c *client) shouldRetry(method string, res *http.Response, err error) bool {
+	if c.RetryWhen != nil {
+		return c.RetryWhen(method, res, err)
+	}
+	return ShouldRetry(res, err)
+}
+
+// RetryLimited sends a request again only when the TMS refused it for a rate limit.
+func RetryLimited(_ string, res *http.Response, err error) bool {
+	return err == nil && res != nil && res.StatusCode == http.StatusTooManyRequests
+}
+
+// RetrySafely is ShouldRetry, but a POST is sent again only for a rate limit:
+// after a network error or a 5xx it may already have created something.
+func RetrySafely(method string, res *http.Response, err error) bool {
+	if method == http.MethodPost {
+		return RetryLimited(method, res, err)
+	}
+	return ShouldRetry(res, err)
 }
 
 func (c *client) send(ctx context.Context, in Request, body []byte, contentType string) (*http.Response, error) {
@@ -240,12 +270,20 @@ func ShouldRetry(res *http.Response, err error) bool {
 }
 
 // RetryDelay is how long to wait before sending a request again: what the TMS
-// asks for in Retry-After, or twice as long after each attempt.
+// asks for in Retry-After or, as Phrase does, in X-Rate-Limit-Reset, or twice as
+// long after each attempt.
 func RetryDelay(attempt int, res *http.Response) time.Duration {
 	if res != nil {
 		seconds, err := strconv.Atoi(strings.TrimSpace(res.Header.Get("Retry-After")))
 		if err == nil && seconds > 0 {
 			return time.Duration(seconds) * time.Second
+		}
+		if res.StatusCode == http.StatusTooManyRequests {
+			reset, err := strconv.ParseInt(strings.TrimSpace(res.Header.Get("X-Rate-Limit-Reset")), 10, 64)
+			// The header has whole seconds, so wait for the end of that second.
+			if wait := time.Until(time.Unix(reset+1, 0)); err == nil && wait > 0 && wait <= maxResetWait {
+				return wait
+			}
 		}
 	}
 	return retryBaseDelay << attempt

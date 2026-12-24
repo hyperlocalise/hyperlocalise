@@ -44,8 +44,6 @@ import {
 } from "@/lib/projects/files/source-file-ingest-state";
 import { formatBytes } from "./project-files-shared";
 import { projectFileDetailPanelMessages as messages } from "./project-file-detail-panel.messages";
-import { getJobStatusMessage } from "../../../../jobs/_components/jobs-page-view.messages";
-import { JOB_STATUS_KINDS } from "../../../../jobs/_components/job-status-kind";
 import { SourceFileIngestStatus } from "./source-file-ingest-status";
 import { CreateTranslationJobDialog } from "./create-translation-job-dialog";
 import { ImportTranslationsDialog } from "./import-translations-dialog";
@@ -56,6 +54,8 @@ import {
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { List, ListItem } from "@/components/ui/list";
 import { Language, LanguageList } from "@/components/ui/language";
+import { getJobStatusMessage } from "@/packages/tracking-jobs/job-status.messages";
+import { JOB_STATUS_KINDS } from "@/packages/tracking-jobs/job-status";
 
 type ProjectFileDetail = ProjectFileDetailResponse["file"];
 

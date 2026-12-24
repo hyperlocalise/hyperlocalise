@@ -16,12 +16,15 @@ import type {
   ContentEditorWorkspaceState,
 } from "@/components/content-editor/shared/types";
 
+export const isSaveFailureCheck = (check: ContentEditorFormatCheck) =>
+  check.id.startsWith("save-failed-");
+
 export function withoutSaveFailureChecks(checks: ContentEditorFormatCheck[]) {
-  return checks.filter((check) => !check.id.startsWith("save-failed-"));
+  return checks.filter((check) => !isSaveFailureCheck(check));
 }
 
 export function hasSaveFailureCheck(checks: ContentEditorFormatCheck[]) {
-  return checks.some((check) => check.id.startsWith("save-failed-"));
+  return checks.some(isSaveFailureCheck);
 }
 
 export function addSaveFailureFormatCheck(

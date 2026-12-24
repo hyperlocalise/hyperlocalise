@@ -37,6 +37,8 @@ export type InboxIssueNotification = {
     sourcePaths?: string[];
     branch?: string;
     errorCode?: string | null;
+    /** `guideline_source_failed`: the guideline. */
+    guidelineDocumentId?: string;
     visualWorkflowId?: string;
     automationId?: string;
     runId?: string;

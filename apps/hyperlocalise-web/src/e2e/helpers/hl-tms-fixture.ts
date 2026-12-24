@@ -21,6 +21,7 @@ import { expect } from "vite-plus/test";
 
 import {
   buildLokaliseAccount,
+  type LokaliseKey,
   loadLokaliseAccount,
   readLokaliseKeys,
   translateInLokalise,
@@ -134,15 +135,24 @@ export async function createPhraseForHl() {
   };
 }
 
-/** A Lokalise account with a project in English, French and German without keys, and an API token. */
-export async function createLokaliseForHl() {
+type NewLokaliseKey = Pick<LokaliseKey, "name" | "platform" | "plural"> & Partial<LokaliseKey>;
+
+/** A Lokalise account with a project in English, French and German with these keys, and an API token. */
+export async function createLokaliseForHl(keys: NewLokaliseKey[] = []) {
   const { account, project } = buildLokaliseAccount();
   const apiToken = `lokalise-hl-${randomUUID()}`;
-  project.keys = [];
+  project.keys = keys.map((key) => ({
+    id: randomInt(100_000, 2_000_000_000),
+    file: "",
+    translations: {},
+    ...key,
+  }));
   await loadLokaliseAccount({ ...account, apiToken });
   return {
     projectId: project.id,
     env: { LOKALISE_API_TOKEN: apiToken },
+    /** The keys that belong to this file, or to none, as Lokalise has them now. */
+    keys: (file = "") => readLokaliseKeys(account, file),
     /** People in Lokalise translate a key of a file, such as `en.json`, into French. */
     translate: async (file: string, name: string, text: string) => {
       const keys = await readLokaliseKeys(account, file);

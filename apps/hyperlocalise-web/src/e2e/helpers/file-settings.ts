@@ -25,6 +25,8 @@ import { e2eUrl } from "../constants";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { chooseFileAction, fileMenuItem, openFilesPage } from "./project-files";
 import { uiText } from "./ui-text";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "./done-mark";
 
 const DIALOG_TIMEOUT_MS = 30_000;
 
@@ -98,11 +100,7 @@ export async function chooseSplit(dialog: Locator, option: MessageDescriptor) {
 export async function saveFileSetting(dialog: Locator, setting: FileSetting) {
   const page = dialog.page();
   await saveSettingButton(dialog, setting).click();
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: uiText(FILE_SETTINGS[setting].messages.saveSuccess) })
-    .first()
-    .waitFor({ state: "visible", timeout: DIALOG_TIMEOUT_MS });
+  await waitForDone(page, doneMarkMessages.saved);
   await dialog.waitFor({ state: "hidden", timeout: DIALOG_TIMEOUT_MS });
 }
 

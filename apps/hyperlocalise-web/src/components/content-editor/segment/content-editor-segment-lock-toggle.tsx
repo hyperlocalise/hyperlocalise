@@ -15,8 +15,8 @@
 import { LockSimpleOpenIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
 import { contentEditorLockedStringMessages as messages } from "@/components/content-editor/shared/content-editor.messages";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -24,15 +24,17 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 
 /**
  * Toggles the lock on one string. Shows a pending state while the request runs
- * and reports failures with a toast, because callers fire it from row chrome.
+ * and says under the string when that fails.
  */
 export function ContentEditorSegmentLockToggle({
+  segmentId,
   isLocked,
   onToggle,
   disabled = false,
   showLabel = false,
   size = "icon-sm",
 }: {
+  segmentId: string;
   isLocked: boolean;
   onToggle: () => void | Promise<void>;
   disabled?: boolean;
@@ -41,6 +43,7 @@ export function ContentEditorSegmentLockToggle({
   size?: "icon-sm" | "icon-2xs";
 }) {
   const intl = useIntl();
+  const failures = useContentEditorFailures();
   const [isPending, setIsPending] = useState(false);
   const label = intl.formatMessage(isLocked ? messages.unlockTooltip : messages.lockTooltip);
   const Icon = isLocked ? LockSimpleIcon : LockSimpleOpenIcon;
@@ -50,13 +53,12 @@ export function ContentEditorSegmentLockToggle({
       return;
     }
     setIsPending(true);
-    try {
-      await onToggle();
-    } catch {
-      toast.error(intl.formatMessage(isLocked ? messages.unlockFailed : messages.lockFailed));
-    } finally {
-      setIsPending(false);
-    }
+    await failures.attempt(
+      segmentId,
+      intl.formatMessage(isLocked ? messages.unlockFailed : messages.lockFailed),
+      onToggle,
+    );
+    setIsPending(false);
   };
 
   return (

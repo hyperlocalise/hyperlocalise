@@ -7,6 +7,7 @@ go_library(
         "crowdin.go",
         "lokalise.go",
         "phrase.go",
+        "plural.go",
         "smartling.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/tmsapi",
@@ -22,6 +23,7 @@ go_test(
     srcs = [
         "client_test.go",
         "crowdin_test.go",
+        "plural_test.go",
         "smartling_test.go",
     ],
     embed = [":tmsapi"],

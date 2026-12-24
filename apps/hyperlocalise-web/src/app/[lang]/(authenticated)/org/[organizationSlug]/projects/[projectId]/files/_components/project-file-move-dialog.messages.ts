@@ -46,11 +46,6 @@ export const projectFileMoveDialogMessages = defineMessages({
     id: "SUVADC2hk/",
     description: "Rename or move file button label while the file is being moved",
   },
-  moved: {
-    defaultMessage: "Moved {filename} to {sourcePath}",
-    id: "T8AqY1H4Bc",
-    description: "Toast shown after a project file is renamed or moved",
-  },
   moveFailed: {
     defaultMessage: "Couldn't move {filename}. Try again.",
     id: "8XFYu7Lja9",

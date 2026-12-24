@@ -17,6 +17,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { ContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
 import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
@@ -135,6 +136,8 @@ const OTHER: Row = { key: "checkout.title", externalStringId: "str_title" };
  * Mounts the hook with the filters in React state, as the editor holds them, and the list's pages
  * passed in, so each test rerenders through page loads and filter changes.
  */
+const failures = new ContentEditorFailures();
+
 function renderSeek(initialList: ListState, link: LinkFilters = {}) {
   const loadNextPage = vi.fn(() => true);
   const rendered = renderHook(
@@ -151,6 +154,7 @@ function renderSeek(initialList: ListState, link: LinkFilters = {}) {
       const rowsFor = useRef<{ list: ListState; filterKey: string } | null>(null);
       if (rowsFor.current?.list !== list) rowsFor.current = { list, filterKey };
       const seek = useContentEditorLinkedSegmentSeek({
+        failures,
         linkKey: link.linkKey ?? LINKED.key,
         scopeIdentity: "proj_1\0locales/en.json\0fr",
         ...list,
@@ -278,7 +282,10 @@ describe("useContentEditorLinkedSegmentSeek", () => {
     rerender({ segments: [], ready: false, hasMore: false });
     rerender({ segments: [], ready: true, hasMore: false });
     expect(toast.error).toHaveBeenCalledWith(
-      message(projectFileCatWorkspaceMessages.linkedStringNotFound),
+      message(projectFileCatWorkspaceMessages.linkedStringNotOpened),
+      expect.objectContaining({
+        description: message(projectFileCatWorkspaceMessages.linkedStringNotFound),
+      }),
     );
     expect(result.current.queueAdvanced).toBeUndefined();
     expect(result.current.seek).toEqual({ settled: true, foundKey: null, linkSearch: "" });
@@ -368,7 +375,10 @@ describe("useContentEditorLinkedSegmentSeek", () => {
     rerender({ segments: rows("c", LINKED_SEGMENT_SEEK_MAX_ROWS), ready: true, hasMore: true });
     expect(loadNextPage).toHaveBeenCalledTimes(2);
     expect(toast.error).toHaveBeenCalledWith(
-      message(projectFileCatWorkspaceMessages.linkedStringNotFound),
+      message(projectFileCatWorkspaceMessages.linkedStringNotOpened),
+      expect.objectContaining({
+        description: message(projectFileCatWorkspaceMessages.linkedStringNotFound),
+      }),
     );
     expect(result.current.seek).toEqual({ settled: true, foundKey: null, linkSearch: "" });
   });
@@ -386,7 +396,10 @@ describe("useContentEditorLinkedSegmentSeek", () => {
     // Read again, the list no longer has it: missing, and the person's filter stays.
     rerender({ segments: [OTHER], ready: true, hasMore: false });
     expect(toast.error).toHaveBeenCalledWith(
-      message(projectFileCatWorkspaceMessages.linkedStringNotFound),
+      message(projectFileCatWorkspaceMessages.linkedStringNotOpened),
+      expect.objectContaining({
+        description: message(projectFileCatWorkspaceMessages.linkedStringNotFound),
+      }),
     );
     expect(result.current.queueFilter).toBe("reviewed");
     expect(result.current.seek.settled).toBe(true);

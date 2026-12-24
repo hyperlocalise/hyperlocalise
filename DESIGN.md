@@ -153,6 +153,19 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`changed-text.stories.tsx`](apps/hyperlocalise-web/src/components/ui/changed-text.stories.tsx).
   <!-- 2026-12-24: "Work on all 5 separately", about five patterns without one shared rule; this is the third -->
 
+- **A placeholder or a tag inside a source text or a translation is always a [`MessageChip`](apps/hyperlocalise-web/src/components/ui/message-chip.tsx): a variable such as `{name}` is purple, a plural or select block pink, and a tag or hidden formatting teal. Use [`MessageText`](apps/hyperlocalise-web/src/components/content-editor/message-format/message-text.tsx) for the whole text. A chip is red only when it is missing from the translation, or not in the source.**
+  An opening and a closing tag are two chips, so the words between them stay readable. A source text doesn't turn red while someone types their first translation.
+  Why: translators must keep these exactly as they are, so they should find them at a glance, and know them again in a TM match, a check or an old version. Red has to mean that something is wrong.
+  Not for: blue, which marks glossary terms, or status colors. Tooltips show the text as it is saved.
+  Lint: `hyperlocalise/message-text-chips`.
+  Example: [`message-chip.stories.tsx`](apps/hyperlocalise-web/src/components/ui/message-chip.stories.tsx).
+  <!-- 2026-12-24: "work on all 5", then "approve the look" about the mock-up of the chips and the scores -->
+
+- **How close a TM match is, is always a [`MatchScore`](apps/hyperlocalise-web/src/components/ui/match-score.tsx): green for 100% and context matches, amber from 85%, grey below. Never red.**
+  Why: the color says how much is left to change. A low match is a weak hint, not a mistake.
+  Example: [`match-score.stories.tsx`](apps/hyperlocalise-web/src/components/ui/match-score.stories.tsx).
+  <!-- 2026-12-24: same request -->
+
 - **A status is a colored circle and a plain word, with no box around them: [`StatusBadge`](apps/hyperlocalise-web/src/components/ui/status-badge.tsx). Say what the status means, and the component picks the circle. The circle fills as work moves on.**
 
   | Kind      | Looks like                 | Means                                  | Such as                              |
@@ -247,7 +260,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Lint: `hyperlocalise/failure-message-opening`.
   <!-- 2026-12-24: "any more components design languages we should consider", then "Work on all 5 separately" about the five proposed -->
 
-- **A failure shows next to what failed: under the field, in the dialog, or above the list, with a red icon and title ([`FailureNotice`](apps/hyperlocalise-web/src/components/ui/failure-notice.tsx)). It stays until people try again or close it.**
+- **A failure shows next to what failed: under the field, in the dialog, or above the list, with a red icon and title ([`FailureNotice`](apps/hyperlocalise-web/src/components/ui/failure-notice.tsx)). It stays until people try again or close it.** In the content editor, `useContentEditorFailures()` puts it under one string (`showOnString`) or above the list (`showOnPage`).
   Why: a toast leaves before a translator deep in a string has looked up, and takes the reason with it.
   <!-- 2026-12-24: same request -->
 

@@ -31,6 +31,16 @@ export const tmImportExportPanelMessages = defineMessages({
     id: "ZEusGLyUAP",
     description: "Description for the translation memory file picker dialog",
   },
+  importNote: {
+    defaultMessage: "You review the changes before anything is saved.",
+    id: "xgpd25JYed",
+    description: "Beside the button of the translation memory import dialog",
+  },
+  importCancel: {
+    defaultMessage: "Cancel",
+    id: "jnP0t1agcq",
+    description: "Closes the translation memory import dialog without a file",
+  },
   importFormats: {
     defaultMessage: "TMX, XLIFF, XLSX, or CSV · up to {maxMegabytes, number} MB",
     id: "aH1cvHrqut",

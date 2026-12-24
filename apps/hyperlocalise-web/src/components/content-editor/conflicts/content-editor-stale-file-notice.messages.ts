@@ -29,10 +29,16 @@ export const contentEditorStaleFileNoticeMessages = defineMessages({
     description:
       "In File view, after a document save was refused for the paragraphs someone else changed too",
   },
+  uploadFailed: {
+    defaultMessage: "Couldn't upload the file",
+    id: "C0MonGFPO5",
+    description:
+      "Under the header of an open file, when an upload was not saved. The reason follows",
+  },
   uploadRefused: {
     defaultMessage:
-      "This file changed after you opened it, so your upload was not saved. Check the new version, then upload again.",
-    id: "3K8sbx8TFk",
+      "This file changed after you opened it. Check the new version, then upload again.",
+    id: "eVbqWfCTMx",
     description:
       "Toast when an uploaded translated file was refused because a newer version was saved",
   },

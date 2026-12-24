@@ -14,10 +14,10 @@
  */
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { useFailureNotice } from "@/components/ui/failure-notice";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useState } from "react";
-import { CheckCircleIcon, CircleIcon, TrashIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, CircleIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -259,7 +259,7 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
         ) : null}
       </Rows>
 
-      <ConfirmDialog
+      <DeleteDialog
         open={isRemoveOpen}
         onOpenChange={(open) => {
           setIsRemoveOpen(open);
@@ -267,12 +267,16 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
         }}
         title={<FormattedMessage {...messages.removeDialogTitle} />}
         description={<FormattedMessage {...messages.removeDialogDescription} />}
-        cancelLabel={<FormattedMessage {...messages.removeDialogCancel} />}
         confirmLabel={<FormattedMessage {...messages.removeDialogConfirm} />}
-        icon={TrashIcon}
-        destructive
         pending={remove.isPending}
-        error={remove.error?.message}
+        failure={
+          remove.error ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.removeFailed)}
+              reason={remove.error.message}
+            />
+          ) : null
+        }
         onConfirm={() => remove.mutate()}
       />
     </SampleWorkspaceRow>

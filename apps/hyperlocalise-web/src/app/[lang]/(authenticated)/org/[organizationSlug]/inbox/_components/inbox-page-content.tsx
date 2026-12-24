@@ -54,6 +54,7 @@ import {
   sectionInboxRows,
 } from "./inbox-list-grouping";
 import { InboxPageView } from "./inbox-page-view";
+import { InboxSavedViews } from "./inbox-saved-views";
 import type { InboxCurrentUser, StreamedAssistantMessage } from "./inbox-types";
 
 const NOTIFICATIONS_PAGE_SIZE = 50;
@@ -542,6 +543,19 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
     markReadMutation.mutate(unreadIds);
   }, [urlNotificationId, selectedNotification, notifications, markReadMutation]);
 
+  // Kept between renders, because the list renders again only when its props change.
+  const { filters } = store;
+  const savedViews = useMemo(
+    () => (
+      <InboxSavedViews
+        organizationSlug={organizationSlug}
+        filters={filters}
+        onOpen={(opened) => store.setFilters(opened)}
+      />
+    ),
+    [organizationSlug, store, filters],
+  );
+
   return (
     <InboxPageView
       conversations={conversations}
@@ -551,7 +565,8 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
       draft={composerDraft}
       draftProjectId={selectedReplyDraft?.projectId}
       draftRepositoryKey={selectedReplyDraft?.repositoryKey}
-      filters={store.filters}
+      filters={filters}
+      savedViews={savedViews}
       hasMoreNotifications={hasMoreNotifications}
       isLoadingMoreNotifications={notificationsQuery.isFetchingNextPage}
       isSending={sendMessageMutation.isPending || createConversationMutation.isPending}

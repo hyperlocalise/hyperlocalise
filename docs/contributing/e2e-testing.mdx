@@ -68,12 +68,12 @@ When you add a file to the `deps` stage of `Dockerfile.e2e` or to `docker/e2e-ba
 
 ## Start the stack
 
-You need Docker, and ports 3000, 4010, 4020, 4030, 4040, 4050, 4060, 4062, 4070, 4071, 4080, 4090, 4100, 4110, 4120, 4130, 4140, 4150, 4160, 4170, 4180, 4200, 4210, 4220, 4230, 4240, 4250, 4260, 4270, 4280, 4290, 4300, 4310, 4320, 4330, 4340, 4350, 4360, 4370, 4380, 4390, 4566, 8080, 8081, 8082, 55432 and 56432 free.
+You need Docker, and ports 3000, 4010, 4020, 4030, 4040, 4050, 4060, 4062, 4070, 4071, 4080, 4090, 4100, 4110, 4120, 4130, 4140, 4150, 4160, 4170, 4180, 4200, 4210, 4220, 4230, 4240, 4250, 4260, 4270, 4280, 4290, 4300, 4310, 4320, 4330, 4340, 4350, 4360, 4370, 4380, 4390, 4400, 4490, 4566, 8080, 8081, 8082, 55432 and 56432 free.
 
 1. From the repository root, build the images:
 
    ```bash
-   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock customer-io-mock dataforseo-mock deepl-google-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock jira-mock iterable-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock phrase-mock poeditor-mock lilt-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock string-tms-mock turbopuffer-mock webflow-mock webhook-receiver website-mock zendesk-mock mock-gateway pgbouncer go-svc public-api harmonia workers
+   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock customer-io-mock dataforseo-mock deepl-google-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock jira-mock iterable-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock notion-mock phrase-mock poeditor-mock lilt-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock string-tms-mock turbopuffer-mock webflow-mock webhook-receiver website-mock zendesk-mock mock-gateway pgbouncer go-svc public-api harmonia workers
    docker compose -f docker-compose.e2e.yml build web
    ```
 
@@ -126,6 +126,7 @@ Local Workspace has the project "Marketing site" with the file `locales/en.json`
 | `http://localhost:4100` | WorkOS emulator |
 | `http://localhost:4110` | Linear mock's test controls. `/connections/<token>/issues` lists the issues a connection created. |
 | `http://localhost:4360` | Jira mock's test controls. `/connections/<token>/issues` lists the issues a connection created. |
+| `http://localhost:4490` | Notion mock's test controls. `/accounts/<id>/requests` lists the requests of an account. |
 | `http://localhost:4120` | Slack mock. `/_e2e/workspaces/T0HYPERLOCALISE/channels` lists the Slack Connect channels and who was invited. |
 | `http://localhost:4130` | Webhook receiver's test controls. `/inboxes/<inbox>/requests` lists the webhooks an inbox received. |
 | `http://localhost:4140` | GitHub mock. `/_e2e/repositories/<owner>/<name>` lists a repository's branches and pull requests, and `/files?ref=<branch>` after it the files. |
@@ -224,6 +225,7 @@ E2E_BROWSER=webkit vp run test:e2e src/e2e/flows/main-flow.e2e.ts src/e2e/flows/
 | Loops | Our mock, `docker/loops-mock-e2e/server.mjs`, at `https://app.loops.so` through the [mock gateway](#mock-gateway) | One team for each API key, with transactional emails, campaigns, workflows, themes and components. It makes new emails and saves their messages, and refuses what Loops' docs say Loops refuses: an old revision, an email that was sent, and LMX that is not well formed. It was not compared with a real account. |
 | Mailchimp | Our mock, `docker/mailchimp-mock-e2e/server.mjs`, at `https://login.mailchimp.com` and `https://us21.api.mailchimp.com` through the [mock gateway](#mock-gateway) | One audience, and campaigns and templates that depend on the token. It lists, reads, makes and saves them. As the real API does, it shows a template's HTML only through a campaign made from it. A test can expire the connection, or make calls fail. It was not compared with a real account. |
 | Zendesk | Our mock, `docker/zendesk-mock-e2e/server.mjs`, at `https://harbour-e2e.zendesk.com` and its brand `https://harbour-shop-e2e.zendesk.com` through the [mock gateway](#mock-gateway) | Signing in with an OAuth client, the languages, lists of categories, sections and articles, and adding or replacing a translation. An OAuth client reaches its own help center, so tests never see each other's. It was not compared with a real account. |
+| Notion | Our mock, `docker/notion-mock-e2e/server.mjs`, at `https://api.notion.com` through the [mock gateway](#mock-gateway) | Finding pages, and reading a page's title and its content as Markdown. A connection reaches the pages that a test gives it. A test changes, trashes or deletes a page as someone in Notion does, and makes Notion fail or refuse the token, with `helpers/notion-fixture.ts`. It was not compared with a real workspace. Any other call gets an error. |
 | Iterable | Our mock, `docker/iterable-mock-e2e/server.mjs`, at `https://api.iterable.com` and `https://api.eu.iterable.com` through the [mock gateway](#mock-gateway) | Projects whose languages, templates and snippets depend on the API key. A key works in its own data center only. It lists, reads, makes and saves email, in-app, push and SMS templates in each language, and snippets. As the real API does, it refuses to change a drag-and-drop template, and a language that the project does not have. A test can expire the key, or make calls fail. It was not compared with a real project. |
 | Sanity | Our mock, `docker/sanity-mock-e2e/server.mjs`, at `https://api.sanity.io` and `https://harbour1.api.sanity.io` through the [mock gateway](#mock-gateway) | Projects and datasets, GROQ queries, and creating or replacing documents. Queries run through [groq-js](https://github.com/sanity-io/groq-js), Sanity's own library, with drafts or without. Every test has the project `harbour1`, whose documents depend on the token. Signing in with Sanity gives the emulator's token, which has no documents, so tests connect with an API token. It was not compared with a real project. |
 | GitLab.com | Our mock, `docker/gitlab-mock-e2e/server.mjs`, at `https://gitlab.com` through the [mock gateway](#mock-gateway) | See [GitLab](#gitlab). |
@@ -335,6 +337,7 @@ Most clients call a fixed HTTPS address, such as `https://api.linear.app`. Insid
 | `app.loops.so` | Loops mock |
 | `login.mailchimp.com`, `us21.api.mailchimp.com` | Mailchimp mock: where the app asks for the account's data center, and that data center |
 | `harbour-e2e.zendesk.com`, `harbour-shop-e2e.zendesk.com`, `vacant-e2e.zendesk.com` | Zendesk mock: an account, another brand of it, and a subdomain that nobody uses |
+| `api.notion.com` | Notion mock |
 | `api.iterable.com`, `api.eu.iterable.com` | Iterable mock, one host for each data center |
 | `api.sanity.io`, `harbour1.api.sanity.io` | Sanity mock, for projects and for the one project that tests have |
 | `zernio.com` | No mock yet. The call gets 400. |
@@ -402,7 +405,7 @@ The emulator connects a provider without contacting it. Its sign-in window shows
 | Rows that show the WorkOS Pipes widget, such as Linear, Jira, Notion, Ahrefs and Search Console | The widget does not work: it calls WorkOS itself at `api.workos.com`, and the emulator does not serve its routes. A test gets the sign-in address from go-svc instead, at `/v1/orgs/<slug>/pipes/<provider>/authorize-url`, and opens it. **Connect Linear** and **Connect Jira** in the **Send to** menus on a QA page have their own sign-in window, which works. For Search Console, use `connectSearchConsole` in `helpers/search-console-fixture.ts`. |
 | Connecting with an API key | Works. The emulator has no such call, and none that says whether a provider is set up, so `docker/workos-emulator-e2e/server.mjs` adds both. Every provider is set up. The key a test types is the key the provider's stand-in gets. |
 | An expired connection | A test sets the state itself, with `expireLinearConnection` in `helpers/linear-fixture.ts`. The app then asks the person to connect again. |
-| Calls to the provider | The token starts with `di_mock_` and the provider refuses it. A flow that reads or writes the provider's data needs a mock of that provider. Braze, Google Drive, HubSpot (for marketing emails, blog posts and forms), Iterable, Jira, Linear and Mailchimp have one. The Google Drive mock answers the token of the connection a test gives it. |
+| Calls to the provider | The token starts with `di_mock_` and the provider refuses it. A flow that reads or writes the provider's data needs a mock of that provider. Braze, Google Drive, HubSpot (for marketing emails, blog posts and forms), Iterable, Jira, Linear, Mailchimp and Notion have one. The Google Drive and Notion mocks answer the token of the connection a test gives it. |
 
 The emulator's version is set in two places: `docker/workos-emulator-e2e/package.json` with its lock file, and `apps/hyperlocalise-web/scripts/start-workos-emulator.sh` for running outside Docker. Change both together, and rebuild `workos-emulator`. Its options are in `docker/workos-emulator-e2e/server.mjs` and in that script. Outside Docker there is no test control.
 
@@ -738,6 +741,7 @@ Start from these helpers:
 | `helpers/loops-fixture.ts` | Fill a Loops team with emails, add an automation that imports them, edit, rename or delete an email as a marketer, make Loops fail, and read the emails that a push made. |
 | `helpers/mailchimp-fixture.ts` | Fill a Mailchimp account with campaigns and templates, add an automation that imports them, edit or delete one as a marketer would, make Mailchimp fail, and read what the app wrote. `helpers/marketing-email-fixture.ts` connects the account and starts an import or a push. |
 | `helpers/zendesk-fixture.ts` | Make a Zendesk help center with sections and articles, connect it, add an automation that imports it, start an import or a push, edit, publish or delete an article as an editor, make Zendesk fail, and read the articles in each language. |
+| `helpers/notion-fixture.ts` | Make Notion pages, connect Notion without the widget, change, trash or stop sharing a page as someone in Notion does, make Notion fail or refuse the token, and run the check of linked guidelines. |
 | `helpers/iterable-fixture.ts` | Fill an Iterable project with templates and snippets, connect it with an API key, add an automation that imports them, edit or delete a template as a marketer would, make Iterable fail, and read what the app wrote. |
 | `helpers/google-drive-fixture.ts` | Make a Google Drive with folders and files, connect it, add an automation that watches a folder, run the check for changed files, change or trash a file as a person in Drive, and read what the app wrote. |
 | `helpers/domain-fixture.ts` | Make a website and its DNS records, link and verify a domain in the browser, seed a verified one, and give it rankings in the DataForSEO mock. |
@@ -835,6 +839,7 @@ If you have Lens, run `lens journeys` to check the tags and `lens journeys --gap
 - **A new Loops call:** add it to `docker/loops-mock-e2e/server.mjs`, then rebuild `loops-mock`. Until then the mock answers 404 and logs the call.
 - **A new Mailchimp call:** add it to `docker/mailchimp-mock-e2e/server.mjs`, then rebuild `mailchimp-mock`. Until then the mock answers 404 and logs the call.
 - **A new Zendesk call:** add it to `docker/zendesk-mock-e2e/server.mjs`, then rebuild `zendesk-mock`. Until then the mock answers 404 and logs the call.
+- **A new Notion call:** add it to `docker/notion-mock-e2e/server.mjs`, then rebuild `notion-mock`. Until then the mock answers 400 and logs the call.
 - **A new GitLab call:** add it to `docker/gitlab-mock-e2e/server.mjs`, then rebuild `gitlab-mock`. Until then the mock answers 404 and logs the call.
 - **A new Bitbucket call:** add it to `docker/bitbucket-mock-e2e/server.mjs`, then rebuild `bitbucket-mock`. Until then the mock answers 404 and logs the call.
 - **A new Google Drive call:** add it to `docker/google-drive-mock-e2e/server.mjs`, then rebuild `google-drive-mock`. Until then the mock answers 404 and logs the call.

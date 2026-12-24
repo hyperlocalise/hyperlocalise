@@ -10,6 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import {
+  failureReason,
+  useContentEditorFailures,
+} from "@/components/content-editor/failures/content-editor-failures";
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import {
   createContext,
@@ -24,7 +29,7 @@ import {
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import type { ContentEditorSegmentEditInput } from "@/components/content-editor/project-file/use-content-editor-mutations";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
@@ -104,6 +109,12 @@ export function ContentEditorSegmentEditsProvider({
 }) {
   const intl = useIntl();
   const [splitTarget, setSplitTarget] = useState<SplitTarget | null>(null);
+  const failures = useContentEditorFailures();
+  const {
+    show: showSplitFailure,
+    clear: clearSplitFailure,
+    notice: splitFailure,
+  } = useFailureNotice();
   const running = useRef(false);
 
   const run = useCallback(
@@ -112,6 +123,8 @@ export function ContentEditorSegmentEditsProvider({
         return;
       }
       running.current = true;
+      failures.clearString(input.externalStringId);
+      clearSplitFailure();
       try {
         const response = await onEdit(input);
         setSplitTarget(null);
@@ -123,12 +136,19 @@ export function ContentEditorSegmentEditsProvider({
           onEdited?.(first);
         }
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : String(error));
+        if (input.kind === "split") {
+          showSplitFailure(intl.formatMessage(messages.splitFailed), error);
+        } else {
+          failures.showOnString(input.externalStringId, {
+            title: intl.formatMessage(messages.joinFailed),
+            reason: failureReason(error),
+          });
+        }
       } finally {
         running.current = false;
       }
     },
-    [intl, onEdit],
+    [clearSplitFailure, failures, intl, onEdit, showSplitFailure],
   );
 
   const canEdit = useCallback(
@@ -149,6 +169,7 @@ export function ContentEditorSegmentEditsProvider({
             isPending,
             requestSplit: (segment, onEdited) => {
               if (canEdit(segment)) {
+                clearSplitFailure();
                 setSplitTarget({ segment, onEdited });
               }
             },
@@ -159,7 +180,7 @@ export function ContentEditorSegmentEditsProvider({
             },
           }
         : null,
-    [canEdit, enabled, isPending, run],
+    [canEdit, clearSplitFailure, enabled, isPending, run],
   );
 
   return (
@@ -170,6 +191,7 @@ export function ContentEditorSegmentEditsProvider({
           key={splitTarget.segment.id}
           sourceText={splitTarget.segment.sourceText}
           isPending={isPending}
+          failure={splitFailure}
           onCancel={() => setSplitTarget(null)}
           onSplit={(offset) =>
             void run(
@@ -191,11 +213,14 @@ export function ContentEditorSegmentEditsProvider({
 export function ContentEditorSegmentSplitDialog({
   sourceText,
   isPending,
+  failure,
   onCancel,
   onSplit,
 }: {
   sourceText: string;
   isPending: boolean;
+  /** The `notice` of `useFailureNotice`. */
+  failure?: ReactNode;
   onCancel: () => void;
   onSplit: (offset: number) => void;
 }) {
@@ -289,7 +314,7 @@ export function ContentEditorSegmentSplitDialog({
                           joined && index > 0 && "block",
                         )}
                       >
-                        {formatInternalMarkupForDisplay(piece)}
+                        <MessageText text={piece} />
                       </span>
                     </Text>
                   );
@@ -298,6 +323,7 @@ export function ContentEditorSegmentSplitDialog({
             }
           />
         )}
+        {failure}
         <DialogFooter>
           <Button variant="outline" onClick={onCancel} disabled={isPending}>
             <FormattedMessage {...messages.cancel} />

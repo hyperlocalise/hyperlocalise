@@ -32,6 +32,7 @@ import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { BACKGROUND_WORK } from "./public-api";
 import { chooseProperty } from "./property-menu";
 import { uiText } from "./ui-text";
+import { waitForDone } from "./done-mark";
 
 const FILES_PAGE_TIMEOUT_MS = 60_000;
 /** Time for an AI job on a file, and the follow-up it starts when it fails, to end. */
@@ -208,12 +209,9 @@ export async function uploadPickedFile(page: Page, filename: string) {
 export async function uploadPickedFiles(page: Page, filenames: string[]) {
   await uploadButton(page).click();
   // The row of a file that was there before shows at once, so it does not prove the upload.
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({
-      hasText: uiText(projectFilesPageContentMessages.uploadSuccess, { count: filenames.length }),
-    })
-    .waitFor({ state: "visible", timeout: FILES_PAGE_TIMEOUT_MS });
+  await waitForDone(page, projectFilesPageContentMessages.uploadSuccess, {
+    count: filenames.length,
+  });
   for (const filename of filenames) {
     await fileRow(page, filename).waitFor({ state: "visible", timeout: FILES_PAGE_TIMEOUT_MS });
   }

@@ -60,12 +60,6 @@ export const downloadTranslationsDialogMessages = defineMessages({
     id: "kY0Sas2zzj",
     description: "Beside the Download button while no source file is chosen",
   },
-  downloadSuccess: {
-    defaultMessage:
-      "{count, plural, one {Translation file downloaded.} other {# translation files downloaded.}}",
-    id: "lH4tr3c/1j",
-    description: "Toast after translation files download successfully",
-  },
   downloadFailed: {
     defaultMessage: "Couldn't download translations",
     id: "bvXbSaaPdP",
@@ -114,10 +108,15 @@ export const downloadTranslationsDialogMessages = defineMessages({
     description: "Toast when building a zip of translations fails",
   },
   buildSuccess: {
-    defaultMessage:
-      "{count, plural, one {Downloaded a zip with # file.} other {Downloaded a zip with # files.}}",
-    id: "4S4dnR8scE",
-    description: "Toast after a zip of translations downloads",
+    defaultMessage: "{count, plural, one {Downloaded # file} other {Downloaded # files}}",
+    id: "NYK0fAdGa9",
+    description:
+      "Shown for two seconds on the row of the file people downloaded from, and in the dialog when a zip misses some files",
+  },
+  done: {
+    defaultMessage: "Done",
+    id: "iwkHQjN1BO",
+    description: "Button that closes the download dialog after it said which files the zip misses",
   },
   buildIncomplete: {
     defaultMessage:
@@ -127,15 +126,15 @@ export const downloadTranslationsDialogMessages = defineMessages({
   },
   buildLeftOutFile: {
     defaultMessage: "{sourcePath} ({locale})",
-    id: "DFoZHPKqgO",
+    id: "VqYuLWB4MX",
     description:
-      "A file and target locale left out of a downloaded zip, in the warning toast's list",
+      "A file and target locale left out of a downloaded zip, in the list the dialog shows",
   },
   buildLeftOutMore: {
     defaultMessage: "{count, plural, one {and # more} other {and # more}}",
-    id: "dfi6gpLIHP",
+    id: "4CGDEOUORL",
     description:
-      "End of the warning toast's list of files left out of a zip, when it is too long to show in full",
+      "End of the dialog's list of files left out of a zip, when it is too long to show in full",
   },
   buildEmpty: {
     defaultMessage: "None of the chosen files have translations to download.",

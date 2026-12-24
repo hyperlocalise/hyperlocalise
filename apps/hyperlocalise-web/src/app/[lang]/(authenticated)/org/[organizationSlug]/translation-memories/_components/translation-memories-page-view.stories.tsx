@@ -160,7 +160,24 @@ export const ImportDialogOpen: Story = {
     const dialog = await within(document.body).findByRole("dialog", {
       name: "Create a memory from a file",
     });
-    await expect(within(dialog).getByRole("button", { name: "File" })).toBeInTheDocument();
+    await expect(within(dialog).getByRole("button", { name: "Choose file" })).toBeInTheDocument();
+  },
+};
+
+/** A long name wraps, and a file that can't be read says so below its own name. */
+export const ImportDialogWrongFile: Story = {
+  args: {
+    importDialogOpen: true,
+    createForm: {
+      name: "Marketing launch memory for the winter campaign in Europe, the Middle East and Africa",
+      description: "",
+      importFile: new File(["%PDF"], "marketing-launch-memory-2026-Q4-emea-final-v12.pdf"),
+    },
+    createErrors: { importFile: "Choose a TMX, XLIFF, XLSX, or CSV file." },
+  },
+  play: async () => {
+    const dialog = await within(document.body).findByRole("dialog");
+    await expect(within(dialog).getByText(/^Choose a TMX/)).toBeInTheDocument();
   },
 };
 

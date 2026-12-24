@@ -34,6 +34,7 @@ import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Text } from "@/components/ui/typography";
 import type { GuidelineDocument } from "@/lib/go-svc/go-svc-guidelines-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -115,10 +116,12 @@ export function GuidelineTextDocumentDialog({
   /** The saved text as the editor writes it, so that opening it does not count as an edit. */
   const unchangedContentRef = useRef("");
 
+  // The text of a linked guideline is edited on its page.
+  const linked = document?.source != null;
   const documentIsText = document?.contentType?.startsWith("text/") ?? false;
   const contentQuery = useQuery({
     queryKey: ["guideline-document-content", organizationSlug, projectId, document?.id],
-    enabled: open && editing && documentIsText && !loading,
+    enabled: open && editing && documentIsText && !linked && !loading,
     queryFn: ({ signal }) =>
       client.guidelines.getDocument(organizationSlug, document!.id, projectId, { signal }),
     // Do not open with a cached copy: it can be older than the saved text.
@@ -129,7 +132,7 @@ export function GuidelineTextDocumentDialog({
   });
   const savedDocument =
     contentQuery.data && contentQuery.data.status !== "processing" ? contentQuery.data : null;
-  const contentEditable = replacementFile == null && (!editing || documentIsText);
+  const contentEditable = !linked && replacementFile == null && (!editing || documentIsText);
   const selectedFile =
     replacementFile ?? (document ? { name: document.filename, size: document.byteSize } : null);
 
@@ -294,7 +297,11 @@ export function GuidelineTextDocumentDialog({
           </DialogTitle>
           <DialogDescription>
             <FormattedMessage
-              {...(editing ? messages.editDescription : messages.createDescription)}
+              {...(linked
+                ? messages.editLinkedDescription
+                : editing
+                  ? messages.editDescription
+                  : messages.createDescription)}
             />
           </DialogDescription>
         </DialogHeader>
@@ -313,7 +320,12 @@ export function GuidelineTextDocumentDialog({
               />
               {titleError ? <FieldError>{titleError}</FieldError> : null}
             </Field>
-            {editing && selectedFile ? (
+            {linked ? (
+              <Text size="small" tone="subtle" wrapStyle="pretty">
+                <FormattedMessage {...messages.linkedHint} />
+              </Text>
+            ) : null}
+            {editing && !linked && selectedFile ? (
               <KnowledgeUploadSection
                 showTitle={false}
                 allowRemove={false}

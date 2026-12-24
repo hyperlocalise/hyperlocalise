@@ -457,6 +457,8 @@ export type ProjectOverviewFocusPanelProps = {
   onChooseLanguages: () => void;
   onReviewJob: (job: ApiJob) => void;
   onDownloadTranslations: () => void;
+  /** Set for two seconds after a download, for the button that started it. */
+  downloadedLabel?: string | null;
   onRetrySync: () => void;
   isRetryingSync: boolean;
   onReconnect: () => void;
@@ -835,7 +837,12 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
                   <FormattedMessage {...messages.reviewInEditor} />
                 </Button>
               ) : null}
-              <Button type="button" variant="outline" onClick={props.onDownloadTranslations}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={props.onDownloadTranslations}
+                done={props.downloadedLabel}
+              >
                 <DownloadSimpleIcon data-icon="inline-start" />
                 <FormattedMessage {...messages.downloadTranslations} />
               </Button>
@@ -865,7 +872,11 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
             </EmptyHeader>
             <EmptyContent>
               <Row spacing="1u" wrap="wrap" align="center">
-                <Button type="button" onClick={props.onDownloadTranslations}>
+                <Button
+                  type="button"
+                  onClick={props.onDownloadTranslations}
+                  done={props.downloadedLabel}
+                >
                   <DownloadSimpleIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.downloadTranslations} />
                 </Button>

@@ -30,16 +30,15 @@ import { Title, TypographyP } from "@/components/ui/typography";
 import {
   type JobRow,
   type JobsErrorRenderer,
-  type JobsLinkRenderer,
   type JobsScope,
   type JobsStatusFilter,
   jobMatchesFilters,
 } from "./job-row";
 import { JobsBulkActionBar } from "./jobs-bulk-action-bar";
-import { JobsGroupedList, type JobsListSelection } from "./jobs-grouped-list";
-import { jobsGroupedListMessages as listMessages } from "./jobs-grouped-list.messages";
-import { JobsKanbanBoard } from "./jobs-kanban-board";
-import { JobsListToolbar } from "./jobs-list-toolbar";
+import { JobBoard } from "@/packages/tracking-jobs/job-board";
+import { JobList, type JobListSelection } from "@/packages/tracking-jobs/job-list";
+import type { JobLinkRenderer } from "@/packages/tracking-jobs/tracked-job";
+import { JobToolbar } from "@/packages/tracking-jobs/job-toolbar";
 import type { JobsSource } from "./jobs-list-url-state";
 import type { SavedViews } from "@/packages/saving-views/saved-views-store";
 import type { JobsPageStore } from "./jobs-page-store";
@@ -50,7 +49,8 @@ import {
   type JobsViewMode,
 } from "./jobs-view-helpers";
 import { jobsPageViewMessages } from "./jobs-page-view.messages";
-import { MyJobsView } from "./my-jobs-view";
+import { WorkspaceMyJobs } from "./workspace-my-jobs";
+import { useTrackedJobs } from "./use-tracked-jobs";
 
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
@@ -65,7 +65,7 @@ function defaultRenderJobLink({
   children,
   className,
   ariaLabel,
-}: Parameters<JobsLinkRenderer>[0]) {
+}: Parameters<JobLinkRenderer>[0]) {
   if (kind === "card") {
     return (
       <a href={href} className={className} aria-label={ariaLabel}>
@@ -206,38 +206,40 @@ function JobsCollection({
   now?: number;
   organizationSlug: string;
   projectId?: string;
-  renderJobLink: JobsLinkRenderer;
-  selection?: JobsListSelection;
+  renderJobLink: JobLinkRenderer;
+  selection?: JobListSelection;
   viewMode: JobsViewMode;
 }) {
+  const trackedJobs = useTrackedJobs(jobs, {
+    buildJobDetailHref: buildDetailHref,
+    organizationSlug,
+    projectId,
+  });
+
   if (viewMode === "kanban") {
     return (
-      <JobsKanbanBoard
-        buildJobDetailHref={buildDetailHref}
+      <JobBoard
         emptyLabel={emptyLabel}
         isLoading={isLoading}
-        jobs={jobs}
+        jobs={trackedJobs}
         newJobIds={newJobIds}
         now={now}
-        organizationSlug={organizationSlug}
-        projectId={projectId}
         renderJobLink={renderJobLink}
+        showProject={!projectId}
       />
     );
   }
 
   return (
-    <JobsGroupedList
-      buildJobDetailHref={buildDetailHref}
+    <JobList
       emptyLabel={emptyLabel}
       isLoading={isLoading}
-      jobs={jobs}
+      jobs={trackedJobs}
       newJobIds={newJobIds}
       now={now}
-      organizationSlug={organizationSlug}
-      projectId={projectId}
       renderJobLink={renderJobLink}
       selection={selection}
+      showProject={!projectId}
     />
   );
 }
@@ -313,8 +315,8 @@ function JobsResourceSection({
   organizationSlug: string;
   projectId?: string;
   renderError: JobsErrorRenderer;
-  renderJobLink: JobsLinkRenderer;
-  selection?: JobsListSelection;
+  renderJobLink: JobLinkRenderer;
+  selection?: JobListSelection;
   source?: JobsSource;
   title: string;
   /** Shown under the list while jobs are selected. */
@@ -329,7 +331,7 @@ function JobsResourceSection({
       ) : (
         <Row spacing="0" alignX="spaceBetween" alignY="center">
           <Title tagName="h2" typographyRole="card-title">
-            <FormattedMessage {...listMessages.allJobs} />
+            <FormattedMessage {...jobsPageViewMessages.allJobs} />
           </Title>
           <Row
             tagName="span"
@@ -340,7 +342,7 @@ function JobsResourceSection({
             width="auto"
           >
             <ArrowDownIcon aria-hidden className="size-4" />
-            <FormattedMessage {...listMessages.lastUpdated} />
+            <FormattedMessage {...jobsPageViewMessages.lastUpdated} />
           </Row>
         </Row>
       )}
@@ -439,7 +441,7 @@ export const JobsPageView = observer(function JobsPageView({
   organizationSlug: string;
   projectId?: string;
   renderError?: JobsErrorRenderer;
-  renderJobLink?: JobsLinkRenderer;
+  renderJobLink?: JobLinkRenderer;
   /** Leave out for a list that can't save views. */
   savedViews?: SavedViews;
   scope?: JobsScope;
@@ -578,7 +580,7 @@ export const JobsPageView = observer(function JobsPageView({
 
   // Read here, in the observer, so the plain list below re-renders when a tick changes.
   const selectedJobIds = pageStore?.selectedJobIds;
-  const nativeSelection = useMemo<JobsListSelection | undefined>(() => {
+  const nativeSelection = useMemo<JobListSelection | undefined>(() => {
     if (!isBulkSelectionEnabled || !pageStore || !selectedJobIds) return undefined;
     const selected = new Set(selectedJobIds);
     return {
@@ -645,7 +647,7 @@ export const JobsPageView = observer(function JobsPageView({
   );
   const jobsSection = (
     <Rows tagName="section" spacing="4u">
-      <JobsListToolbar
+      <JobToolbar
         searchDraft={search}
         onSearchDraftChange={setSearch}
         statusFilter={selectedStatusFilter}
@@ -669,7 +671,7 @@ export const JobsPageView = observer(function JobsPageView({
       />
 
       {isPersonalWork ? (
-        <MyJobsView
+        <WorkspaceMyJobs
           assignedJobs={
             showTmsSection
               ? [...visibleAssignedNativeJobs, ...visibleTmsJobs]
@@ -698,12 +700,12 @@ export const JobsPageView = observer(function JobsPageView({
           onValueChange={(value) => setSource(value === "tms" ? "tms" : "native")}
           spacing="2u"
         >
-          <TabsList variant="line" aria-label={intl.formatMessage(listMessages.source)}>
+          <TabsList variant="line" aria-label={intl.formatMessage(jobsPageViewMessages.source)}>
             <TabsTrigger value="native">
-              <FormattedMessage {...listMessages.native} />
+              <FormattedMessage {...jobsPageViewMessages.native} />
             </TabsTrigger>
             <TabsTrigger value="tms">
-              <FormattedMessage {...listMessages.tms} />
+              <FormattedMessage {...jobsPageViewMessages.tms} />
             </TabsTrigger>
           </TabsList>
           <TabsContent value="native">{nativeSection}</TabsContent>

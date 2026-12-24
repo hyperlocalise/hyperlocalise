@@ -185,7 +185,7 @@ func TestListSourceStringsErrors(t *testing.T) {
 func TestFileTypeForExtension(t *testing.T) {
 	for ext, want := range map[string]string{
 		".json": "json", ".YML": "yaml", ".yaml": "yaml", ".xml": "xml", ".htm": "html", ".csv": "csv",
-		".strings": "ios", ".stringsdict": "ios_stringsdict", ".properties": "javaProperties",
+		".strings": "ios", ".stringsdict": "stringsdict", ".properties": "javaProperties",
 		".xlf": "xliff", ".xliff": "xliff", ".md": "markdown", ".adoc": "asciidoc", ".txt": "", "": "",
 	} {
 		if got := FileTypeForExtension(ext); got != want {

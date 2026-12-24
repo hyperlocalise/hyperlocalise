@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { List } from "@/components/ui/list";
-import type { SemanticIntent } from "@/components/ui/semantic-intent";
+import { MatchScore } from "@/components/ui/match-score";
 import { Badge } from "@/components/ui/badge";
 import {
   ContentEditorPluralSuggestionCoverage,
@@ -28,6 +28,7 @@ import { diffWords } from "@/lib/primitives/diff-words";
 import type { ContentEditorShortcutId } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
 import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
 import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import { contentEditorIntelligencePanelMessages as messages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorTranslationMemoryMatch } from "@/components/content-editor/shared/types";
 import { Button } from "@/components/ui/button";
@@ -42,36 +43,9 @@ import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.message
 
 import { ContentEditorEditTmSegmentButton } from "./content-editor-edit-tm-segment";
 import { ShowLessButton } from "@/components/ui/expandable-content";
-import { tmMatchBand, type TmMatchBand } from "./tm-match-quality";
 
 /** Text longer than this, or on several lines, is clamped to two lines until expanded. */
 const TM_CLAMP_MIN_CHARS = 140;
-
-const BAND_INTENT: Record<TmMatchBand, SemanticIntent> = {
-  full: "success",
-  high: "warning",
-  low: "destructive",
-};
-
-/** The match % chip, coloured by band (100 / 85–99 / below 85). */
-export function ContentEditorTmMatchPercent({
-  matchPercent,
-  size,
-}: {
-  matchPercent: number;
-  size?: "default" | "xs";
-}) {
-  return (
-    <Badge
-      size={size}
-      intent={BAND_INTENT[tmMatchBand(matchPercent)]}
-      appearance="muted"
-      numeric="tabular"
-    >
-      <FormattedMessage {...messages.matchPercentShort} values={{ matchPercent }} />
-    </Badge>
-  );
-}
 
 function matchKindLabel(match: ContentEditorTranslationMemoryMatch) {
   switch (match.matchKind) {
@@ -104,7 +78,7 @@ export function highlightTmSourceDifferences(
     changedLength === 0 ||
     changedLength > matchSource.replace(/\s+/g, "").length * TM_DIFFERENCE_MARK_MAX_SHARE
   ) {
-    return matchSource;
+    return <MessageText text={matchSource} />;
   }
 
   // Runs of changed words, with the spaces between them, become one mark.
@@ -125,7 +99,7 @@ export function highlightTmSourceDifferences(
   });
   return runs.map((run, index) => {
     if (!run.changed) {
-      return run.text;
+      return <MessageText key={index} text={run.text} />;
     }
     // Spaces at the edges stay outside the mark, so it covers only the words.
     const [, leading = "", words = "", trailing = ""] =
@@ -134,7 +108,7 @@ export function highlightTmSourceDifferences(
       <Fragment key={index}>
         {leading}
         <mark className="rounded-xs bg-warning-muted text-foreground" data-tm-source-difference="">
-          {words}
+          <MessageText text={words} />
         </mark>
         {trailing}
       </Fragment>
@@ -179,10 +153,12 @@ function TranslationMemoryRow({
   const showDifferences = match.matchPercent < 100 && currentSourceText !== undefined;
   const sourceNode = useMemo(
     () =>
-      showDifferences && currentSourceText !== undefined
-        ? highlightTmSourceDifferences(source, formatInternalMarkupForDisplay(currentSourceText))
-        : source,
-    [currentSourceText, showDifferences, source],
+      showDifferences && currentSourceText !== undefined ? (
+        highlightTmSourceDifferences(match.sourceText, currentSourceText)
+      ) : (
+        <MessageText text={match.sourceText} />
+      ),
+    [currentSourceText, showDifferences, match.sourceText],
   );
   const kindLabel = matchKindLabel(match);
 
@@ -192,7 +168,7 @@ function TranslationMemoryRow({
         <Columns spacing="1.5u" alignY="start">
           <Column width="fluid">
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-              <ContentEditorTmMatchPercent matchPercent={match.matchPercent} />
+              <MatchScore percent={match.matchPercent} />
               {match.needsReview ? <ContentEditorTmNeedsReviewBadge /> : null}
               {match.matchLocale ? (
                 <Badge size="xs" intent="info" appearance="muted" data-tm-match-locale="">
@@ -257,7 +233,7 @@ function TranslationMemoryRow({
             size="small"
             tone="content"
           >
-            {target}
+            <MessageText text={match.targetText} />
           </Text>
           <ContentEditorPluralSuggestionCoverage
             target={pluralTarget}

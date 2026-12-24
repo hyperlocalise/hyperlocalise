@@ -10,11 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { InfoIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
-import { Grid } from "@/components/ui/layout/grid";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,7 +25,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Rows } from "@/components/ui/layout/rows";
@@ -42,13 +41,19 @@ import type {
   ProjectCaptureVideo,
   ProjectCaptureVideoRange,
 } from "@/lib/visual-context/project-captures.types";
-import { formatVideoTime, parseVideoTime } from "@/lib/visual-context/video-captions";
+import { formatVideoTime } from "@/lib/visual-context/video-captions";
 import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { ProjectCaptureStringSearch } from "./project-capture-bindings-dialog";
+import { SectionHeading } from "./project-capture-video-section-heading";
 import { projectCaptureVideoDialogMessages as messages } from "./project-capture-video-dialog.messages";
+import {
+  ProjectCaptureVideoSuggestions,
+  type ProjectCaptureVideoSuggestionsProps,
+} from "./project-capture-video-suggestions";
+import { parseVideoTimeRange, VideoTimeRangeFields } from "./project-capture-video-time-range";
 import type { ProjectScreenshotKeyOption } from "./project-screenshots-match-dialog";
 
 const NO_CAPTIONS = "none";
@@ -70,6 +75,11 @@ export type ProjectCaptureVideoDialogProps = {
   isSaving: boolean;
   /** The `notice` of `useFailureNotice`, shown above the buttons. */
   failure?: ReactNode;
+  /** The search for strings in the recording. Leave it out until it has loaded. */
+  suggestions?: Pick<
+    ProjectCaptureVideoSuggestionsProps,
+    "search" | "progress" | "onSearch" | "onStop" | "onAccept" | "onDismiss"
+  >;
   onAddRange: (range: { translationKeyId: string; startMs: number; endMs: number }) => void;
   onRemoveRange: (rangeId: string) => void;
   onSetCaptions: (sourcePath: string | null) => void;
@@ -143,21 +153,10 @@ function VideoStrings(props: LoadedProps) {
   const intl = useIntl();
   const player = useRef<HTMLVideoElement>(null);
   const [unplayable, setUnplayable] = useState(false);
-  const [start, setStart] = useState("0:00");
-  const [end, setEnd] = useState("");
+  const [times, setTimes] = useState({ start: "0:00", end: "" });
   useEffect(() => setUnplayable(false), [video.videoUrl]);
 
-  const startMs = parseVideoTime(start);
-  const endMs = parseVideoTime(end);
-  // The fields show tenths, so the end of the video can round past its length.
-  const clampedEndMs =
-    endMs !== null && endMs <= roundUpToTenth(video.durationMs)
-      ? Math.min(endMs, video.durationMs)
-      : null;
-  const range =
-    startMs !== null && clampedEndMs !== null && startMs < clampedEndMs
-      ? { startMs, endMs: clampedEndMs }
-      : null;
+  const range = parseVideoTimeRange(times, video.durationMs);
   const seek = (ms: number) => {
     if (player.current) player.current.currentTime = ms / 1000;
   };
@@ -194,6 +193,17 @@ function VideoStrings(props: LoadedProps) {
         </Row>
       ) : null}
 
+      {canChange && props.suggestions ? (
+        <ProjectCaptureVideoSuggestions
+          {...props.suggestions}
+          durationMs={video.durationMs}
+          isSaving={isSaving}
+          onSeek={seek}
+          currentTime={currentTime}
+          onSearchKeys={props.onSearchKeys}
+        />
+      ) : null}
+
       <Rows tagName="section" spacing="1u">
         <SectionHeading title={messages.rangesTitle} help={messages.rangesHelp} />
         {video.ranges.length === 0 ? (
@@ -219,30 +229,12 @@ function VideoStrings(props: LoadedProps) {
             <Title tagName="h4" typographyRole="group-title">
               <FormattedMessage {...messages.addTitle} />
             </Title>
-            <Grid columns={{ base: 1, small: 2 }} spacing="1.5u">
-              <TimeField
-                label={messages.start}
-                useCurrentLabel={messages.useCurrentStart}
-                value={start}
-                onChange={setStart}
-                onUseCurrent={() => setStart(currentTime())}
-              />
-              <TimeField
-                label={messages.end}
-                useCurrentLabel={messages.useCurrentEnd}
-                value={end}
-                onChange={setEnd}
-                onUseCurrent={() => setEnd(currentTime())}
-              />
-            </Grid>
-            {!range && end !== "" ? (
-              <Text size="xsmall" tone="critical" role="status">
-                <FormattedMessage
-                  {...messages.rangeInvalid}
-                  values={{ duration: formatVideoTime(video.durationMs) }}
-                />
-              </Text>
-            ) : null}
+            <VideoTimeRangeFields
+              value={times}
+              onChange={setTimes}
+              durationMs={video.durationMs}
+              currentTime={currentTime}
+            />
             <ProjectCaptureStringSearch
               initial=""
               disabled={isSaving || range === null}
@@ -255,23 +247,6 @@ function VideoStrings(props: LoadedProps) {
         ) : null}
       </Rows>
     </>
-  );
-}
-
-function roundUpToTenth(ms: number) {
-  return Math.ceil(ms / 100) * 100;
-}
-
-function SectionHeading({ title, help }: { title: MessageDescriptor; help: MessageDescriptor }) {
-  return (
-    <Box>
-      <Title tagName="h3" typographyRole="group-title">
-        <FormattedMessage {...title} />
-      </Title>
-      <Text size="xsmall" tone="subtle">
-        <FormattedMessage {...help} />
-      </Text>
-    </Box>
   );
 }
 
@@ -299,7 +274,7 @@ function RangeRow({
         <Column alignY="center">
           <Tooltip whenTruncated>
             <TooltipTrigger render={<Text lineClamp={1} size="small" />}>
-              {range.sourceText}
+              <MessageText text={range.sourceText} />
             </TooltipTrigger>
             <TooltipContent>{range.sourceText}</TooltipContent>
           </Tooltip>
@@ -324,45 +299,6 @@ function RangeRow({
         ) : null}
       </Row>
     </ListItem>
-  );
-}
-
-function TimeField({
-  label,
-  useCurrentLabel,
-  value,
-  onChange,
-  onUseCurrent,
-}: {
-  label: MessageDescriptor;
-  useCurrentLabel: MessageDescriptor;
-  value: string;
-  onChange: (value: string) => void;
-  onUseCurrent: () => void;
-}) {
-  const intl = useIntl();
-  return (
-    <Rows spacing="0.5u">
-      <Text tagName="span" size="xsmall" tone="subtle">
-        <FormattedMessage {...label} />
-      </Text>
-      <Row spacing="1u">
-        <Input
-          font="mono"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          aria-label={intl.formatMessage(label)}
-        />
-        <Button
-          type="button"
-          variant="outline"
-          aria-label={intl.formatMessage(useCurrentLabel)}
-          onClick={onUseCurrent}
-        >
-          <FormattedMessage {...messages.useCurrentTime} />
-        </Button>
-      </Row>
-    </Rows>
   );
 }
 

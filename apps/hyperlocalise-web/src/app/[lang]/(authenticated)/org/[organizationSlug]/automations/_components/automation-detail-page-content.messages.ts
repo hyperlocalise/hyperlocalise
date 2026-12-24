@@ -220,23 +220,19 @@ export const automationDetailPageContentMessages = defineMessages({
     description: "Button to delete a workspace automation",
   },
   deleteTitle: {
-    defaultMessage: "Delete automation?",
-    id: "+G79JE1NJw",
+    defaultMessage: "Delete {automationName}?",
+    id: "DMJ04zXEPW",
     description: "Title of the delete automation confirmation dialog",
   },
   deleteDescription: {
-    defaultMessage: "{automationName} will be removed from this workspace and will no longer run.",
-    id: "jlepO5Bf/R",
+    defaultMessage:
+      "It stops running at once, and its run history goes with it. Work it already did stays.",
+    id: "FnhNEdVplz",
     description: "Delete automation confirmation describing the selected automation",
   },
-  deleteCancel: {
-    defaultMessage: "Cancel",
-    id: "5LQhHEkaW9",
-    description: "Cancel button in the delete automation dialog",
-  },
   deleteConfirm: {
-    defaultMessage: "Delete",
-    id: "nCW7Lueszj",
+    defaultMessage: "Delete automation",
+    id: "0XEGz1PS37",
     description: "Confirm button to delete a workspace automation",
   },
   deleteSuccess: {

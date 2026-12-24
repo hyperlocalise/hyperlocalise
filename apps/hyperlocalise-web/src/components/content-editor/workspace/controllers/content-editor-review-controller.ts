@@ -10,10 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import { reaction, type IReactionDisposer } from "mobx";
 import type { IntlShape } from "react-intl";
-import { toast } from "sonner";
 
 import {
   contentEditorEditorPanelMessages,
@@ -55,6 +55,7 @@ const SEGMENT_VALIDATION_DEBOUNCE_MS = 300;
 
 export interface ContentEditorReviewControllerPorts {
   intl: IntlShape;
+  failures: Pick<ContentEditorFailures, "hasPlace" | "showOnPage">;
   services?: ContentEditorWorkspaceServices;
   review?: Partial<ContentEditorWorkspaceReview>;
   loadConcordance?: (
@@ -796,9 +797,18 @@ export class ContentEditorReviewController {
       message,
       this.ports.intl.formatMessage(contentEditorWorkspaceContainerMessages.saveFailedLabel),
     );
-    // An ended session already asks the person to sign in again; one message is enough.
-    if (!(error instanceof ContentEditorSessionExpiredError)) {
-      toast.error(message);
+    // The check shows under the string. An ended session already asks the person to sign in again.
+    if (
+      !this.ports.failures.hasPlace(segmentId) &&
+      !(error instanceof ContentEditorSessionExpiredError)
+    ) {
+      this.ports.failures.showOnPage({
+        title: this.ports.intl.formatMessage(
+          contentEditorWorkspaceContainerMessages.saveTranslationFailed,
+        ),
+        reason: message,
+        segmentId,
+      });
     }
   }
 

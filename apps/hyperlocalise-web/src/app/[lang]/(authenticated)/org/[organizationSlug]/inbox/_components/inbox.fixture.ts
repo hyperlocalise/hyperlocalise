@@ -480,6 +480,21 @@ export const runFailedNotificationFixture = createInboxIssueNotification({
   createdAt: fromNow(-0.5 * HOUR_MS),
 });
 
+/** The Notion page of a guideline was moved to the trash. */
+export const guidelineSourceFailedNotificationFixture = createInboxIssueNotification({
+  id: "notification_guideline_source_failed_001",
+  type: "guideline_source_failed",
+  projectId: "",
+  issueId: null,
+  actor: null,
+  payload: {
+    issueTitle: "Tone of voice",
+    guidelineDocumentId: "3a1a9f0e-0c55-4c0e-9d9b-6a2f4b8e7d10",
+    errorCode: "source_trashed",
+  },
+  createdAt: fromNow(-0.75 * HOUR_MS),
+});
+
 const APPROVAL_INTERACTION_ID = "conversation_approval_001";
 
 export const approvalConversationFixture = createConversation({

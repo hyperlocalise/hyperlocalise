@@ -23,12 +23,14 @@ import {
   TranslateIcon,
   VideoIcon,
 } from "@phosphor-icons/react";
+import { useContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
+import { ContentEditorStringFailure } from "@/components/content-editor/failures/content-editor-failure-notices";
+import { withoutSaveFailureChecks } from "@/components/content-editor/workspace/store/content-editor-workspace-store-utils";
 import { Column } from "@/components/ui/layout/column";
 import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { observer } from "mobx-react-lite";
-import { toast } from "sonner";
 import { useMemo, useState, type ReactNode } from "react";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -70,9 +72,10 @@ import { ContentEditorImagePreview } from "@/components/content-editor/editor/co
 import { ContentEditorVideoPreview } from "@/components/content-editor/editor/content-editor-video-preview";
 import {
   ContentEditorIcuStructureSummary,
-  ContentEditorMessagePreview,
   ContentEditorTargetEditor,
 } from "@/components/content-editor/editor/content-editor-target-editor";
+import { ContentEditorMessagePreview } from "@/components/content-editor/message-format/content-editor-message-preview";
+import { useTranslationsToCompare } from "@/components/content-editor/message-format/use-translations-to-compare";
 import { analyzeCatMessageFormat } from "@/components/content-editor/message-format/content-editor-message-format";
 import { parsePluralMessage } from "@/components/content-editor/message-format/content-editor-plural-forms";
 import {
@@ -134,7 +137,7 @@ import { ContentEditorTranslationChangesSection } from "@/components/content-edi
 import { ContentEditorSideBySideAiSuggestion } from "./content-editor-side-by-side-ai-suggestion";
 import { ContentEditorSideBySideTmSuggestion } from "./content-editor-side-by-side-tm-suggestion";
 import { glossarySourceTermsToHighlight } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
-import { ContentEditorTmMatchPercent } from "@/components/content-editor/intelligence/content-editor-tm-match-list";
+import { MatchScore } from "@/components/ui/match-score";
 import { bestInlineTmMatch } from "@/components/content-editor/intelligence/tm-match-quality";
 import {
   SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
@@ -164,6 +167,8 @@ import { ContentEditorSideBySideQaStatus } from "./content-editor-side-by-side-q
 // Compact rows drop the box and the footer and show plain cells between column rules.
 /** Media in a row you are not editing: one height while loading, empty or loaded. */
 const LIST_MEDIA_FRAME_CLASS_NAME = "h-40";
+/** One array, so that rows without checks do not draw again for a new one. */
+const NO_FORMAT_CHECKS: ContentEditorFormatCheck[] = [];
 const CELL_BOX_CLASS_NAME = "rounded-lg border border-border bg-background px-3 py-1.5";
 /**
  * Marks a button that only opens the row. Shift- and Cmd-clicks on it select the row instead,
@@ -259,7 +264,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   intelligence = null,
   aiRecommendationError,
   aiRecommendationCreditExhausted = false,
-  formatChecks = [],
+  formatChecks: allFormatChecks = NO_FORMAT_CHECKS,
   primaryActionLabel,
   segmentShareUrl = null,
   onFocus,
@@ -348,6 +353,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       ? { ...rowSegment, key: rowSegment.pluralBase, status: leastCompleteStatus(pluralForms) }
       : rowSegment;
   const intl = useIntl();
+  const translationsToCompare = useTranslationsToCompare(segment);
   const isMac = useIsMac();
   const upgradeHref = useAiFeaturesUpgradeHref();
   const workspace = useOptionalCatWorkspace();
@@ -455,6 +461,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     isFocused && canEditTarget && !isAssetSegment && onUseTmMatch
       ? bestInlineTmMatch(intelligence?.translationMemoryMatches)
       : undefined;
+  // A failed save has its own notice under the translation. A closed Compact row has no room for
+  // it, so its QA mark turns red instead.
+  const showsFailure = !isCompact || isFocused;
+  const formatChecks = useMemo(
+    () => (showsFailure ? withoutSaveFailureChecks(allFormatChecks) : allFormatChecks),
+    [allFormatChecks, showsFailure],
+  );
   const qaIssues = useMemo(() => actionableFormatChecks(formatChecks), [formatChecks]);
   const firstQaIssue = isFormatChecksLoading ? undefined : qaIssues[0];
   const highlightWholeTerm = replacesQaTermAsWholeWord(firstQaIssue);
@@ -742,6 +755,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const toolbarLockToggle =
     showToolbarLockToggle && onToggleLocked ? (
       <ContentEditorSegmentLockToggle
+        segmentId={segment.id}
         isLocked={Boolean(segment.isLocked)}
         onToggle={onToggleLocked}
         disabled={isActionBlocked}
@@ -801,22 +815,28 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         </DropdownMenuItem>
       ) : null
     ) : null;
+  const stringFailure = showsFailure ? (
+    <ContentEditorStringFailure
+      segmentId={segment.id}
+      targetLocale={segment.targetLocale}
+      formatChecks={allFormatChecks}
+      isFloating={isCompact}
+    />
+  ) : null;
+  const failures = useContentEditorFailures();
   const toggleLockedFromMenu = async () => {
     if (!onToggleLocked) {
       return;
     }
-    const wasLocked = Boolean(segment.isLocked);
-    try {
-      await onToggleLocked();
-    } catch {
-      toast.error(
-        intl.formatMessage(
-          wasLocked
-            ? contentEditorLockedStringMessages.unlockFailed
-            : contentEditorLockedStringMessages.lockFailed,
-        ),
-      );
-    }
+    await failures.attempt(
+      segment.id,
+      intl.formatMessage(
+        segment.isLocked
+          ? contentEditorLockedStringMessages.unlockFailed
+          : contentEditorLockedStringMessages.lockFailed,
+      ),
+      onToggleLocked,
+    );
   };
   const compactMenuItems = (
     <>
@@ -885,6 +905,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     showLockToggle &&
     onToggleLocked ? (
     <ContentEditorSegmentLockToggle
+      segmentId={segment.id}
       size="icon-2xs"
       isLocked
       onToggle={onToggleLocked}
@@ -999,6 +1020,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             message={segment.targetText}
             placeholderPatterns={segment.placeholderPatterns}
             companionMessage={segment.sourceText}
+            source={segment.sourceText}
           />
         </Text>
       ) : (
@@ -1026,6 +1048,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         <Row spacing="0.25u" pushToEnd alignY="center" width="auto">
           {segment.isLocked && showLockToggle && onToggleLocked ? (
             <ContentEditorSegmentLockToggle
+              segmentId={segment.id}
               isLocked
               showLabel
               onToggle={onToggleLocked}
@@ -1109,7 +1132,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         >
           {tmMatchPercent === undefined ? null : (
             // Fits the compact line box, so the one-line row keeps its height.
-            <ContentEditorTmMatchPercent matchPercent={tmMatchPercent} size="xs" />
+            <MatchScore percent={tmMatchPercent} size="xs" />
           )}
         </div>
       ) : null}
@@ -1188,6 +1211,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         message={segment.sourceText}
                         placeholderPatterns={segment.placeholderPatterns}
                         companionMessage={segment.targetText}
+                        translations={translationsToCompare}
                         highlightTokens={glossarySourceTerms}
                         highlightStatus="glossary"
                         highlightWholeTerm
@@ -1222,6 +1246,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       message={segment.sourceText}
                       placeholderPatterns={segment.placeholderPatterns}
                       companionMessage={segment.targetText}
+                      translations={translationsToCompare}
                       highlightTokens={glossarySourceTerms}
                       highlightStatus="glossary"
                       highlightWholeTerm
@@ -1616,6 +1641,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         message={segment.targetText}
                         placeholderPatterns={segment.placeholderPatterns}
                         companionMessage={segment.sourceText}
+                        source={segment.sourceText}
                         highlightTokens={highlightTokens}
                         highlightStatus={highlightStatus}
                         highlightWholeTerm={highlightWholeTerm}
@@ -1648,11 +1674,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             ) : (
               collapsedQaStatus
             )}
+            {isCompact ? null : stringFailure}
           </Column>
           {showCompactEditActions && !pluralFooterActions ? compactEditActions : null}
           {showCollapsedQaStatus && !pluralFooterActions && !showQaBelow ? collapsedQaStatus : null}
         </Row>
         {rowToolbar}
+        {isCompact ? stringFailure : null}
         {isDirty ? (
           <span
             className="absolute end-1 bottom-1 size-1.5 rounded-full bg-category-3-solid"

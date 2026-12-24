@@ -246,6 +246,11 @@ describe("hl with another translation tool", () => {
           ...["--official", "--format", "tbx"],
         ]);
         expect((await folder.read("shop.tbx")).toString()).toMatch(/cart[^]*panier/);
+        await runHl(folder, [
+          ...["smartling", "glossary", "download", ...glossary, "-l", "fr-FR"],
+          ...["-o", "shop.csv"],
+        ]);
+        expect((await folder.read("shop.csv")).toString()).toMatch(/cart.*panier/);
 
         const memory = await create("tm", ["--source-locale", "en-US"]);
         const tm = [...account, "--tm-uid", memory.translationMemoryUid];
@@ -255,6 +260,7 @@ describe("hl with another translation tool", () => {
           ...["-o", "memory.csv"],
         ]);
         expect((await folder.read("memory.csv")).toString()).toContain("Pay now,Payer");
+        expect(await runHl(folder, ["smartling", "tm", "list", ...account])).toContain("Shop");
       },
     );
   });
@@ -423,6 +429,51 @@ describe("hl with another translation tool", () => {
         expect((await folder.read("shop.csv")).toString()).toMatch(/cart.*panier/);
       },
     );
+  });
+
+  // @journey dev.tms.sync
+  it("syncs strings with Lokalise and leaves the rest of each key alone", async () => {
+    const items = { one: "{count} item", other: "{count} items" };
+    const lokalise = await createLokaliseForHl([
+      { name: "title", platform: "ios", plural: false, description: "The page's title" },
+      { name: "items", platform: "ios", plural: true, translations: { en: { text: items } } },
+    ]);
+    const config = hlConfig({
+      targets: ["fr"],
+      files: [{ from: "lang/en-US.json", to: "lang/{{target}}.json" }],
+      storage: { adapter: "lokalise", config: { projectID: lokalise.projectId } },
+    });
+    // The forms of a plural are one text here, as a pull writes them.
+    const articles = { one: "{count} article", other: "{count} articles" };
+    const french = JSON.stringify(articles);
+    const local = {
+      [CONFIG]: config,
+      "lang/en-US.json": json({ title: "Your cart", pay: "Pay now", items: JSON.stringify(items) }),
+      "lang/fr.json": json({ title: "Panier", pay: "Payer", items: french }),
+    };
+    await inFolder(local, lokalise.env, async (folder) => {
+      await runHl(folder, ["sync", "push"]);
+      const key = async (name: string) =>
+        (await lokalise.keys()).find((candidate) => candidate.name === name);
+      expect(await key("title")).toMatchObject({
+        platform: "ios",
+        translations: { fr: { text: "Panier" } },
+      });
+      // Lokalise keeps each form of a plural on its own.
+      expect(await key("items")).toMatchObject({
+        platform: "ios",
+        translations: { fr: { text: articles } },
+      });
+      expect(await key("pay")).toMatchObject({ translations: { fr: { text: "Payer" } } });
+
+      await lokalise.translate("", "title", "Votre panier");
+      expect(await runHl(folder, ["sync", "pull"])).toContain("updates=1");
+      expect(await readJson(folder, "lang/fr.json")).toEqual({
+        title: "Votre panier",
+        pay: "Payer",
+        items: french,
+      });
+    });
   });
 
   // @journey dev.tms.others

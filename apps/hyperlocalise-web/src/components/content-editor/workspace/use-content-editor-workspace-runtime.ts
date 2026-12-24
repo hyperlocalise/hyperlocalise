@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
 import { mergePluralSuggestion } from "@/components/content-editor/message-format/content-editor-plural-forms";
 import { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
 import { useIntl } from "react-intl";
@@ -144,14 +145,16 @@ export function useContentEditorWorkspaceRuntime({
     [store],
   );
 
+  const failures = useContentEditorFailures();
   const reviewPorts = useMemo<ContentEditorReviewControllerPorts>(
     () => ({
       intl,
       services: serviceOverrides,
       review: reviewOverrides,
+      failures,
       loadConcordance: (segmentId) => intelligenceController.loadConcordance(segmentId),
     }),
-    [intelligenceController, intl, reviewOverrides, serviceOverrides],
+    [failures, intelligenceController, intl, reviewOverrides, serviceOverrides],
   );
   const reviewController = useMemo(
     () => new ContentEditorReviewController(store, reviewPorts),

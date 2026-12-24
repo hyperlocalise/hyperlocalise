@@ -12,12 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ContentEditorStringFailure } from "@/components/content-editor/failures/content-editor-failure-notices";
+import { withoutSaveFailureChecks } from "@/components/content-editor/workspace/store/content-editor-workspace-store-utils";
 import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
 import { ContentEditorGroupVariantsGate } from "../groups/content-editor-group-variants";
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 
 import { observer } from "mobx-react-lite";
+import { useTranslationsToCompare } from "@/components/content-editor/message-format/use-translations-to-compare";
 import { useIntl } from "react-intl";
 
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -124,6 +127,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
   showKeyboardHints = false,
 }: ContentEditorEditorPanelProps) {
   const intl = useIntl();
+  const translationsToCompare = useTranslationsToCompare(segment);
   const isMac = useIsMac();
   const upgradeHref = useAiFeaturesUpgradeHref();
   const resolvedPrimaryActionLabel =
@@ -237,6 +241,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
               <ContentEditorEditorSourceSection
                 sourceText={segment.sourceText}
                 targetText={segment.targetText}
+                translations={translationsToCompare}
                 sourceLocale={segment.sourceLocale}
                 segmentKey={segment.key}
                 sourcePath={segment.sourcePath}
@@ -306,6 +311,11 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
                 />
               </ContentEditorGroupVariantsGate>
             )}
+            <ContentEditorStringFailure
+              segmentId={segment.id}
+              targetLocale={segment.targetLocale}
+              formatChecks={formatChecks}
+            />
           </ContentEditorSectionErrorBoundary>
 
           <ContentEditorSectionErrorBoundary section="editor.actions" resetKeys={sectionResetKeys}>
@@ -351,7 +361,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
               resetKeys={sectionResetKeys}
             >
               <ContentEditorEditorFormatChecksSection
-                formatChecks={formatChecks}
+                formatChecks={withoutSaveFailureChecks(formatChecks)}
                 isLoading={isFormatChecksLoading}
                 explainingCheckId={explainingGuidelineCheckId}
                 onExplain={onExplainGuideline}
