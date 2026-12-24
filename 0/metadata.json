@@ -1,0 +1,66 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MAM4ZV6HMRZ3S4FHG6FZM29W",
+  "session_id": "01623afe-ad3b-4873-b286-466182f859ee",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-24T13:49:01.279827Z",
+  "branch": "hl-1636-import-outcome",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-attempt-detail.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-outcome.tsx"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-6",
+  "turn_id": "97822ad1a3f9",
+  "checkpoint_transcript_start": 1897,
+  "transcript_lines_at_start": 1897,
+  "compact_transcript_start": 118,
+  "token_usage": {
+    "input_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 0,
+    "api_call_count": 0,
+    "subagent_tokens": {
+      "input_tokens": 4,
+      "cache_creation_tokens": 5736,
+      "cache_read_tokens": 632946,
+      "output_tokens": 1340,
+      "api_call_count": 2
+    },
+    "subagent_tokens_complete": true
+  },
+  "session_token_usage": {
+    "input_tokens": 158,
+    "cache_creation_tokens": 545681,
+    "cache_read_tokens": 18429193,
+    "output_tokens": 70956,
+    "api_call_count": 75,
+    "subagent_tokens": {
+      "input_tokens": 1076,
+      "cache_creation_tokens": 6395809,
+      "cache_read_tokens": 118022083,
+      "output_tokens": 1035139,
+      "api_call_count": 518
+    },
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 386,
+    "layers": {
+      "betterleaks": 159,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 24,
+      "entropy": 247,
+      "key_context": 4,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 10
+  }
+}
