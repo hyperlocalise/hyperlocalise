@@ -14,53 +14,8 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
-import type { VendorNotification } from "./vendor-inbox-updates";
-import { VendorShellClient } from "./vendor-shell-client";
-
-const HOUR_MS = 60 * 60 * 1000;
-const hoursFromNow = (hours: number) => new Date(Date.now() + hours * HOUR_MS).toISOString();
-
-const MIA = { userId: "user_mia", displayName: "Mia Tanaka", avatarUrl: null };
-const JONAS = { userId: "user_jonas", displayName: "Jonas Weber", avatarUrl: null };
-const AGENT = { userId: "", displayName: "Hyperlocalise", avatarUrl: null, kind: "agent" as const };
-
-type Update = Partial<Omit<VendorNotification, "task" | "payload">> & {
-  title: string;
-  answer?: string;
-  task?: Partial<NonNullable<VendorNotification["task"]>>;
-  hoursAgo: number;
-  read?: boolean;
-};
-
-function update(
-  type: string,
-  { title, answer, task, hoursAgo, read = false, ...rest }: Update,
-): VendorNotification {
-  const createdAt = hoursFromNow(-hoursAgo);
-  return {
-    id: `${type}-${title}`,
-    projectId: "project_1",
-    jobId: `job-${task?.title ?? title}`,
-    type,
-    payload: {
-      issueTitle: title,
-      commentExcerpt: answer,
-      translationKeyId: "key_1",
-      targetLocale: "fr-FR",
-    },
-    task: {
-      title: type.startsWith("job_") ? title : null,
-      status: "waiting_for_review",
-      dueAt: null,
-      targetLocales: ["fr-FR"],
-      isReaders: true,
-      ...task,
-    },
-    readAt: read ? createdAt : null,
-    createdAt,
-    ...rest,
-  };
-}
+import { AGENT, hoursFromNow, inboxHandlers, JONAS, MIA, update } from "./inbox-bell.fixture";
+import { VendorShellClient } from "../vendor-shell-client";
 
 const WEEK = [
   update("query_answered", {
@@ -129,33 +84,8 @@ const WEEK = [
   }),
 ];
 
-/** Answers like go-svc. What a story marks as read stays read until it is shown again. */
-function inboxHandlers(initial: readonly VendorNotification[]) {
-  let notifications = [...initial];
-  const read = (isRead: (id: string) => boolean) => {
-    const readAt = new Date().toISOString();
-    notifications = notifications.map((item) => (isRead(item.id) ? { ...item, readAt } : item));
-  };
-  return [
-    http.get("*/v1/orgs/:slug/notifications", () =>
-      HttpResponse.json({ notifications, total: notifications.length }),
-    ),
-    http.post("*/v1/orgs/:slug/notifications/read-all", () => {
-      read(() => true);
-      return HttpResponse.json({ markedCount: notifications.length });
-    }),
-    http.post("*/v1/orgs/:slug/notifications/:id/read", ({ params }) => {
-      read((id) => id === params.id);
-      return HttpResponse.json({ notification: { id: params.id } });
-    }),
-    http.get("*/v1/orgs/:slug/notification-preferences", () =>
-      HttpResponse.json({ preferences: { emailEnabled: true, emailFormat: "immediate" } }),
-    ),
-  ];
-}
-
 const meta = {
-  title: "App Shell/Vendor Inbox",
+  title: "App Shell/Inbox Bell/Vendor",
   component: VendorShellClient,
   parameters: {
     layout: "fullscreen",
@@ -183,8 +113,8 @@ async function openInbox(canvas: Canvas, name: string) {
 export const Default: Story = {
   play: async ({ canvas }) => {
     const inbox = await openInbox(canvas, "Inbox, 4 unread");
-    const needsYou = within(await inbox.findByRole("region", { name: "Needs you" }));
-    const rows = needsYou.getAllByRole("listitem");
+    await expect(await inbox.findByRole("radio", { name: "Needs you 3" })).toBeChecked();
+    const rows = inbox.getAllByRole("listitem");
     await expect(rows.map((row) => within(row).getByRole("link").textContent)).toEqual([
       "Proofread pricing.json",
       "checkout.summary.cta",
@@ -199,6 +129,7 @@ export const Default: Story = {
       expect.stringContaining("/strings?segment=key_1"),
     );
 
+    await userEvent.click(inbox.getByRole("radio", { name: /^Other/ }));
     const answers = within(inbox.getByRole("region", { name: "Answers to your queries" }));
     await waitFor(() => expect(answers.getByText(/It's the verb/)).toBeVisible());
     await expect(answers.getByText("Mia Tanaka answered")).toBeVisible();
@@ -216,7 +147,10 @@ export const MarkingAsRead: Story = {
     await expect(dot).toHaveFocus();
     await userEvent.click(inbox.getByRole("button", { name: "Mark all read" }));
     await canvas.findByRole("button", { name: "Inbox", hidden: true });
-    await expect(inbox.getAllByRole("listitem")).toHaveLength(WEEK.length);
+    // Work that is read still waits.
+    await expect(inbox.getAllByRole("listitem")).toHaveLength(3);
+    await userEvent.click(inbox.getByRole("radio", { name: "Other" }));
+    await expect(inbox.getAllByRole("listitem")).toHaveLength(WEEK.length - 3);
   },
 };
 
@@ -290,21 +224,28 @@ export const WorstCase: Story = {
   parameters: { msw: { handlers: inboxHandlers(WORST_CASE) } },
   play: async ({ canvas }) => {
     const inbox = await openInbox(canvas, "Inbox, 9 unread");
-    const rows = await inbox.findAllByRole("listitem");
-    await expect(rows).toHaveLength(WORST_CASE.length);
-    await expect(rows[0]).toHaveTextContent("zh-Hant-HK, sr-Latn-RS +5");
-    // Someone without a name is not called by their id.
-    await expect(rows[2]).toHaveTextContent("Sent back to you");
-    await expect(inbox.getByRole("link", { name: "Your task" })).toBeInTheDocument();
     const panel = await screen.findByRole("dialog", { name: "Inbox" });
-    for (const row of rows) {
-      const { left, right } = panel.getBoundingClientRect();
-      for (const part of row.querySelectorAll("*")) {
-        const box = part.getBoundingClientRect();
-        await expect(box.left).toBeGreaterThanOrEqual(left);
-        await expect(box.right).toBeLessThanOrEqual(right);
+    const fits = async (rows: HTMLElement[]) => {
+      for (const row of rows) {
+        const { left, right } = panel.getBoundingClientRect();
+        for (const part of row.querySelectorAll("*")) {
+          const box = part.getBoundingClientRect();
+          await expect(box.left).toBeGreaterThanOrEqual(left);
+          await expect(box.right).toBeLessThanOrEqual(right);
+        }
       }
-    }
+    };
+    const waiting = await inbox.findAllByRole("listitem");
+    await expect(waiting[0]).toHaveTextContent("zh-Hant-HK, sr-Latn-RS +5");
+    // Someone without a name is not called by their id.
+    await expect(waiting[2]).toHaveTextContent("Sent back to you");
+    await fits(waiting);
+
+    await userEvent.click(inbox.getByRole("radio", { name: /^Other/ }));
+    const other = inbox.getAllByRole("listitem");
+    await expect(waiting.length + other.length).toBe(WORST_CASE.length);
+    await expect(inbox.getByRole("link", { name: "Your task" })).toBeInTheDocument();
+    await fits(other);
   },
 };
 
