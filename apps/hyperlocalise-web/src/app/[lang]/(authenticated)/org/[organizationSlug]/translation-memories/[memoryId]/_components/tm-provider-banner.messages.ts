@@ -129,9 +129,8 @@ export const tmProviderBannerMessages = defineMessages({
       "Heading in place of the entries of a translation memory that is read live from a provider",
   },
   entriesDescription: {
-    defaultMessage:
-      "Editor suggestions still search this memory. Open it in {provider} to browse or change its entries.",
-    id: "gffytzLQSL",
+    defaultMessage: "Open this memory in {provider} to browse or change its entries.",
+    id: "Q+/cpcEZ8i",
     description: "Explains why a live provider translation memory lists no entries",
   },
   fallbackTitle: {

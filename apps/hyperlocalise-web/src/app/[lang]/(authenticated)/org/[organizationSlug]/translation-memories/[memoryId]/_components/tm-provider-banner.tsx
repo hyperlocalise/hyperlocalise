@@ -23,6 +23,7 @@ import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { StatusDot } from "@/components/ui/status-dot";
@@ -179,50 +180,52 @@ export function TmProviderBanner({
     return (
       <Alert intent="warning" appearance="muted" announce="polite" data-testid="memory-sync-failed">
         <WarningIcon />
-        <AlertTitle>
-          <Text tagName="span" size="small" weight="medium">
-            {failure.at ? (
-              <FormattedMessage
-                {...messages.failedTitle}
-                values={{ time: <RelativeTime value={failure.at} /> }}
-              />
-            ) : (
-              <FormattedMessage {...messages.failedNow} values={{ provider }} />
-            )}
-          </Text>
-        </AlertTitle>
-        <AlertDescription>
-          <Row alignX="spaceBetween" alignY="center" spacing="2u" collapseBelow="small">
-            <Sentences>
-              {failure.detail?.trim() || (
-                <FormattedMessage {...REASONS[failure.reason]} values={{ provider }} />
-              )}
-              {lastSyncedAt ? <FormattedMessage {...messages.outOfDate} /> : null}
-              {lastSyncedAt ? (
-                <FormattedMessage
-                  {...messages.lastSuccess}
-                  values={{
-                    time: intl.formatDate(lastSyncedAt, {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    }),
-                  }}
-                />
-              ) : null}
-              {failure.reason === "connection" && !canReconnect ? (
-                <FormattedMessage {...messages.askAdmin} values={{ provider }} />
-              ) : null}
-            </Sentences>
-            {actions}
-          </Row>
-        </AlertDescription>
+        <Row alignX="spaceBetween" alignY="center" spacing="2u" collapseBelow="small">
+          <Box display="grid" spacing="0.5u">
+            <AlertTitle>
+              <Text tagName="span" size="small" weight="medium">
+                {failure.at ? (
+                  <FormattedMessage
+                    {...messages.failedTitle}
+                    values={{ time: <RelativeTime value={failure.at} /> }}
+                  />
+                ) : (
+                  <FormattedMessage {...messages.failedNow} values={{ provider }} />
+                )}
+              </Text>
+            </AlertTitle>
+            <AlertDescription>
+              <Sentences>
+                {failure.detail?.trim() || (
+                  <FormattedMessage {...REASONS[failure.reason]} values={{ provider }} />
+                )}
+                {lastSyncedAt ? <FormattedMessage {...messages.outOfDate} /> : null}
+                {lastSyncedAt ? (
+                  <FormattedMessage
+                    {...messages.lastSuccess}
+                    values={{
+                      time: intl.formatDate(lastSyncedAt, {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      }),
+                    }}
+                  />
+                ) : null}
+                {failure.reason === "connection" && !canReconnect ? (
+                  <FormattedMessage {...messages.askAdmin} values={{ provider }} />
+                ) : null}
+              </Sentences>
+            </AlertDescription>
+          </Box>
+          {actions}
+        </Row>
       </Alert>
     );
   }
   return (
     <Alert intent="neutral" appearance="muted" announce="static" data-testid="memory-sync-status">
-      <AlertDescription>
-        <Row alignX="spaceBetween" alignY="center" spacing="2u" collapseBelow="small">
+      <Row alignX="spaceBetween" alignY="center" spacing="2u" collapseBelow="small">
+        <AlertDescription>
           <Row width="auto" alignY="center" spacing="1u">
             <StatusDot tone={lastSyncedAt ? "success" : "neutral"} />
             <Sentences separator=" · ">
@@ -244,9 +247,9 @@ export function TmProviderBanner({
               />
             </Sentences>
           </Row>
-          {actions}
-        </Row>
-      </AlertDescription>
+        </AlertDescription>
+        {actions}
+      </Row>
     </Alert>
   );
 }
