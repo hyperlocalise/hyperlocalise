@@ -35,12 +35,12 @@ export const memoryLibraryFiltersMessages = defineMessages({
     description: "Access filter option for the translation memories the person can only read",
   },
   draftsLabel: {
-    id: "TODO",
+    id: "/XEdE6vtqA",
     defaultMessage: "Drafts",
     description: "Label of the filter that keeps the translation memories with draft entries",
   },
   draftsToReview: {
-    id: "TODO",
+    id: "oq7pxtI1OW",
     defaultMessage: "Has drafts to review",
     description:
       "The option of the drafts filter: translation memories with entries that wait for a review",

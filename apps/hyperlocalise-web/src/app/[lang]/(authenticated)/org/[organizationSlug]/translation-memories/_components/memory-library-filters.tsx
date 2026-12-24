@@ -17,7 +17,6 @@ import {
   LockSimpleIcon,
   PencilSimpleIcon,
   PlugIcon,
-  PlugsConnectedIcon,
 } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
@@ -103,7 +102,7 @@ function useMemoryFilterMenu({
     {
       id: "tmsProject",
       label: intl.formatMessage(tmsLiveProjectPickerMessages.fieldLabel),
-      icon: <PlugsConnectedIcon {...iconProps} />,
+      icon: <ProjectsIcon {...iconProps} />,
       loading: tmsProjects?.loading,
       options: (tmsProjects?.options ?? []).map(({ id, name }) => ({ value: id, label: name })),
     },

@@ -42,7 +42,7 @@ import {
   type CrowdinMockMemory,
 } from "../helpers/crowdin-glossary-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { toggleFilter } from "../helpers/jobs-list-toolbar";
+import { toggleFilter } from "../helpers/filter-menu";
 import { attachMemory, localIds, seedMemory } from "../helpers/library-fixture";
 import { SAVED, seedRoleMemory } from "../helpers/memory-role-fixture";
 import { seedEntries } from "../helpers/translation-memory-fixture";
@@ -134,7 +134,10 @@ async function expectListed(page: Page, all: readonly { name: string }[], names:
 }
 
 /** The button that shows one source, with how many memories match there. */
-async function expectSourceCounts(page: Page, counts: { all: number; native: number; tms: number }) {
+async function expectSourceCounts(
+  page: Page,
+  counts: { all: number; native: number; tms: number },
+) {
   for (const [message, count] of [
     [pageMessages.sourceAll, counts.all],
     [pageMessages.sourceNative, counts.native],
@@ -262,7 +265,10 @@ describe("the totals and filters of the translation memory library", () => {
       await expectSourceCounts(page, { all: 3, native: 2, tms: 1 });
       await expectText(page, uiText(totalsMessages.memoriesBySource, { native: 2, external: 1 }));
       // Crowdin does not say which projects use its memories, and the total says so.
-      await expectText(page, uiText(totalsMessages.projectsWithoutProvider, { provider: "Crowdin" }));
+      await expectText(
+        page,
+        uiText(totalsMessages.projectsWithoutProvider, { provider: "Crowdin" }),
+      );
       await searchBox(page).fill("Italian");
       await expectListed(page, all, [shop.name]);
       await searchBox(page).fill("");
@@ -322,7 +328,9 @@ describe("the totals and filters of the translation memory library", () => {
         await expectText(page, message);
         await expectListed(page, [product, support], []);
         expect(
-          await library(page).getByText(uiText(pageMessages.firstRunTitle), { exact: true }).count(),
+          await library(page)
+            .getByText(uiText(pageMessages.firstRunTitle), { exact: true })
+            .count(),
         ).toBe(0);
 
         down = false;
