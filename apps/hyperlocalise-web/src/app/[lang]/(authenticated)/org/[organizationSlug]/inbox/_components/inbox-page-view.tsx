@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { PageHeaderTitle } from "@/components/ui/page-header";
+import { isStringComment } from "@/components/app-shell/inbox-bell/inbox-updates";
 import { inboxListMessages } from "./inbox-list.messages";
 import { useIntl } from "react-intl";
 
@@ -226,13 +227,7 @@ export function InboxPageView({
                     notification={selectedNotification}
                     organizationSlug={organizationSlug}
                   />
-                ) : selectedNotification.jobId ? (
-                  <InboxJobNotificationPanel
-                    notification={selectedNotification}
-                    related={relatedJobNotifications(notifications, selectedNotification)}
-                    organizationSlug={organizationSlug}
-                  />
-                ) : selectedNotification.translationCommentId ? (
+                ) : isStringComment(selectedNotification) ? (
                   <InboxStringCommentNotificationPanel
                     notification={selectedNotification}
                     organizationSlug={organizationSlug}
@@ -242,6 +237,12 @@ export function InboxPageView({
                         intl.formatMessage(inboxNotificationsMessages.someone),
                       intl,
                     )}
+                  />
+                ) : selectedNotification.jobId ? (
+                  <InboxJobNotificationPanel
+                    notification={selectedNotification}
+                    related={relatedJobNotifications(notifications, selectedNotification)}
+                    organizationSlug={organizationSlug}
                   />
                 ) : (
                   <InboxQaNotificationPanel

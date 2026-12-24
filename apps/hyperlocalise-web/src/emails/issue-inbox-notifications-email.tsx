@@ -190,8 +190,11 @@ function subjectNoun(item: EmailNotificationItem): string {
   if (item.subjectKind === "glossary") {
     return item.issueTitle;
   }
-  // A string sent back to someone who reaches it only through their task is about that task.
-  return item.subjectKind === "string" || item.type === "sent_back" ? "the string" : "the issue";
+  // For someone who reaches a string only through their task, news about it is about that task.
+  const aboutTaskString =
+    item.type === "sent_back" ||
+    (item.subjectKind === "job" && (item.type === "comment" || item.type === "mentioned"));
+  return item.subjectKind === "string" || aboutTaskString ? "the string" : "the issue";
 }
 
 /** Dates in UTC: the email does not know its reader's time zone. */

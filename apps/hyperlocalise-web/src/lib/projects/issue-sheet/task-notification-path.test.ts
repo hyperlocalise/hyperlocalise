@@ -17,7 +17,7 @@ import { taskNotificationPath } from "./task-notification-path";
 const task = { organizationSlug: "acme", projectId: "project_1", jobId: "job_1" };
 
 describe("taskNotificationPath", () => {
-  it.each(["query_answered", "sent_back"])(
+  it.each(["query_answered", "sent_back", "comment", "mentioned"])(
     "opens the string of %s in the task's editor",
     (type) => {
       expect(

@@ -337,10 +337,10 @@ export const inboxNotificationsMessages = defineMessages({
       "Inbox notification preview for a mention in a string comment. {key} is the string key",
   },
   stringComment: {
-    defaultMessage: "{actor} replied on string {key}",
-    id: "DFttZyW/g2",
+    defaultMessage: "{actor} commented on string {key}",
+    id: "grVkhGorqO",
     description:
-      "Inbox notification preview for a reply in a string comment thread the reader is in",
+      "Inbox notification preview for a comment on a string the reader translated or has a task on, or a reply in a thread they are in",
   },
   jobPanelLabel: {
     defaultMessage: "Task notification",

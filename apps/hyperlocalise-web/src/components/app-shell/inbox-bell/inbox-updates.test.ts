@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { arrangeInboxUpdates, type InboxNotification } from "./inbox-updates";
+import { arrangeInboxUpdates, isStringComment, type InboxNotification } from "./inbox-updates";
 
 const NOW = Date.parse("2026-12-24T12:00:00Z");
 const hoursFromNow = (hours: number) => new Date(NOW + hours * 3_600_000).toISOString();
@@ -54,6 +54,18 @@ function arrange(...notifications: InboxNotification[]) {
   const names = (updates: typeof news) => updates.map(({ id, kind }) => `${id} ${kind}`);
   return { needsYou: names(needsYou), replies: names(replies), news: names(news) };
 }
+
+describe("isStringComment", () => {
+  it.each([
+    ["comment", { jobId: null, translationCommentId: "comment_1" }, true],
+    ["comment", { jobId: "job_1" }, true],
+    ["mentioned", { jobId: "job_1" }, true],
+    ["comment", { jobId: null }, false],
+    ["job_assigned", { jobId: "job_1" }, false],
+  ])("%s with %j: %s", (type, about, expected) => {
+    expect(isStringComment({ type, ...about })).toBe(expected);
+  });
+});
 
 describe("arrangeInboxUpdates", () => {
   it("puts late work first, then strings sent back, then work due soon", () => {
