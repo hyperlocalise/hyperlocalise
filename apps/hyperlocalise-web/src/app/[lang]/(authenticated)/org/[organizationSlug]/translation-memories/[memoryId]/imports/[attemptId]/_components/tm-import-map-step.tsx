@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -59,6 +59,7 @@ export function TmImportMapStep({
   cancelling,
   onPreview,
   onCancel,
+  failure,
 }: {
   locales: MemoryImportFileLocale[];
   /** The memory's own locales. A memory without any is empty, so nothing can be a duplicate. */
@@ -69,6 +70,7 @@ export function TmImportMapStep({
   cancelling: boolean;
   onPreview: (choices: TmImportChoices) => void;
   onCancel: () => void;
+  failure?: ReactNode;
 }) {
   const intl = useIntl();
   const [mapping, setMapping] = useState(() =>
@@ -156,6 +158,7 @@ export function TmImportMapStep({
               <FormattedMessage {...messages.nothingKept} />
             </Text>
           )}
+          {failure}
           <Row spacing="1u" wrap="wrap" constrainChildren={false}>
             <Button
               type="button"

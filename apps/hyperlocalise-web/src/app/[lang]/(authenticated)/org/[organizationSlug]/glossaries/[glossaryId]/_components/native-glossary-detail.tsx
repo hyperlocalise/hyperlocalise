@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Language } from "@/components/ui/language";
 import { PageHeaderTitle } from "@/components/ui/page-header";
 import { toastBulkResult } from "@/components/ui/bulk-result-toast";
@@ -283,6 +284,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   canManageGlossaries: boolean;
 }) {
   const intl = useIntl();
+  const nameFailure = useFailureNotice();
   const router = useRouter();
   const queryClient = useQueryClient();
   const store = useGlossaryDetailPageStore();
@@ -494,6 +496,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   });
 
   const updateGlossaryName = useMutation({
+    onMutate: nameFailure.clear,
     mutationFn: async (name: string) => {
       try {
         const body = await goSvcClient.glossary.update(organizationSlug, glossaryId, { name });
@@ -533,7 +536,6 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
       store.setDeleteGlossaryDialogOpen(false);
       router.push(`/org/${organizationSlug}/glossaries`);
     },
-    onError: (error) => toast.error(error.message),
   });
 
   const invalidateConcepts = () =>
@@ -621,12 +623,8 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
     try {
       await updateGlossaryName.mutateAsync(name);
     } catch (error) {
-      store.syncNameDraft(glossary.name);
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(messages.updateGlossaryNameFailed),
-      );
+      // The typed name stays, so people can try again.
+      nameFailure.show(intl.formatMessage(messages.updateGlossaryNameFailed), error);
     }
   };
 
@@ -752,6 +750,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                     if (event.key === "Escape") {
                       event.preventDefault();
                       store.revertNameDraft(glossary.name);
+                      nameFailure.clear();
                       event.currentTarget.blur();
                     }
                   }}
@@ -761,6 +760,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                   variant="title"
                   titleSize="lg"
                 />
+                {nameFailure.notice}
               </>
             ) : (
               <PageHeaderTitle visibility="visible">{glossary.name}</PageHeaderTitle>
@@ -1284,6 +1284,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         open={store.deleteGlossaryDialogOpen}
         onOpenChange={(open) => {
           store.setDeleteGlossaryDialogOpen(open);
+          if (!open) deleteGlossary.reset();
         }}
         title={<FormattedMessage {...messages.confirmDeleteGlossaryTitle} />}
         description={intl.formatMessage(messages.confirmDeleteGlossaryDescription, {
@@ -1294,6 +1295,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         icon={TrashIcon}
         destructive
         pending={deleteGlossary.isPending}
+        error={deleteGlossary.error?.message}
         onConfirm={() => deleteGlossary.mutate()}
       />
     </Box>

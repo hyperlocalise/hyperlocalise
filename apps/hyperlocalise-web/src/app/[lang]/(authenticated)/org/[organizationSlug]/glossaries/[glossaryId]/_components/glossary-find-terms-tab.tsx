@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { EyeSlashIcon, PlusIcon } from "@phosphor-icons/react";
 import {
   keepPreviousData,
@@ -24,6 +24,7 @@ import {
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -106,6 +107,10 @@ export function GlossaryFindTermsTab({
   onManageProjects?: () => void;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const restoreFailure = useFailureNotice();
+  /** The terms of the last action, to show its failure in their row or in the bar. */
+  const [actedTerms, setActedTerms] = useState<readonly string[]>([]);
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [filters, setFilters] = useState<CandidateFilters>({
@@ -169,7 +174,13 @@ export function GlossaryFindTermsTab({
   };
   const invalidate = () => invalidateGlossaryContents(queryClient, organizationSlug, glossaryId);
 
+  const startAction = (terms: readonly string[]) => {
+    failure.clear();
+    setActedTerms(terms);
+  };
+
   const add = useMutation({
+    onMutate: startAction,
     mutationFn: (terms: readonly string[]) =>
       goSvcClient.glossary.termCandidates.accept(organizationSlug, glossaryId, terms),
     onSuccess: ({ added, skipped, proposed }, terms) => {
@@ -188,20 +199,26 @@ export function GlossaryFindTermsTab({
         },
       );
     },
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.addFailed))),
+    onError: (error) => {
+      const title = intl.formatMessage(messages.addFailed);
+      failure.show(title, goSvcErrorMessage(error, title));
+    },
     onSettled: invalidate,
   });
 
   const restore = useMutation({
+    onMutate: restoreFailure.clear,
     mutationFn: (terms: readonly string[]) =>
       goSvcClient.glossary.termCandidates.restore(organizationSlug, glossaryId, terms),
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.restoreFailed))),
+    onError: (error) => {
+      const title = intl.formatMessage(messages.restoreFailed);
+      restoreFailure.show(title, goSvcErrorMessage(error, title));
+    },
     onSettled: invalidate,
   });
 
   const ignore = useMutation({
+    onMutate: startAction,
     mutationFn: (terms: readonly string[]) =>
       goSvcClient.glossary.termCandidates.ignore(organizationSlug, glossaryId, terms),
     onSuccess: (_, terms) => {
@@ -213,8 +230,10 @@ export function GlossaryFindTermsTab({
         },
       });
     },
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.ignoreFailed))),
+    onError: (error) => {
+      const title = intl.formatMessage(messages.ignoreFailed);
+      failure.show(title, goSvcErrorMessage(error, title));
+    },
     onSettled: invalidate,
   });
 
@@ -255,7 +274,12 @@ export function GlossaryFindTermsTab({
   const candidates = data?.candidates ?? [];
   const selected = candidates.filter(({ term }) => selectedTerms.has(term)).map(({ term }) => term);
   const pending = add.isPending || ignore.isPending;
-  const clearSelection = () => setSelectedTerms(new Set());
+  const failedTerm =
+    actedTerms.length === 1 && !selectedTerms.has(actedTerms[0]!) ? actedTerms[0] : null;
+  const clearSelection = () => {
+    setSelectedTerms(new Set());
+    failure.clear();
+  };
   const selectAll = () => setSelectedTerms(new Set(candidates.map(({ term }) => term)));
 
   return (
@@ -371,6 +395,7 @@ export function GlossaryFindTermsTab({
               ) : null}
             </Row>
           </Row>
+          {ignoredOpen ? null : restoreFailure.notice}
           {candidates.length === 0 ? (
             <Empty size="compact" frame="dashed">
               <EmptyHeader>
@@ -406,6 +431,8 @@ export function GlossaryFindTermsTab({
               onToggleAll={selected.length === candidates.length ? clearSelection : selectAll}
               onAdd={(term) => add.mutate([term])}
               onIgnore={(term) => ignore.mutate([term])}
+              failedTerm={failedTerm}
+              failure={failure.notice}
             />
           )}
           <SelectionBar
@@ -415,6 +442,7 @@ export function GlossaryFindTermsTab({
             onSelectAll={selectAll}
             onClear={clearSelection}
             busy={pending}
+            failure={failedTerm ? null : failure.notice}
           >
             <SelectionBarAction
               icon={<PlusIcon />}
@@ -439,6 +467,7 @@ export function GlossaryFindTermsTab({
         organizationSlug={organizationSlug}
         glossaryId={glossaryId}
         restoring={restore.isPending}
+        failure={restoreFailure.notice}
         onRestore={(term) => restore.mutate([term])}
       />
     </Rows>
@@ -567,6 +596,8 @@ function CandidatesTable({
   onToggleAll,
   onAdd,
   onIgnore,
+  failedTerm,
+  failure,
 }: {
   candidates: readonly GlossaryTermCandidate[];
   busy: boolean;
@@ -577,6 +608,9 @@ function CandidatesTable({
   onToggleAll: () => void;
   onAdd: (term: string) => void;
   onIgnore: (term: string) => void;
+  /** The row whose action failed, and the notice that says so. */
+  failedTerm: string | null | undefined;
+  failure: ReactNode;
 }) {
   const intl = useIntl();
   const allSelected = selectedCount === candidates.length;
@@ -636,7 +670,10 @@ function CandidatesTable({
             </TableCell>
             <TableCell numeric>{intl.formatNumber(occurrences)}</TableCell>
             <TableCell maxWidth="large">
-              <CandidateExamples term={term} examples={examples} />
+              <Rows spacing="1u">
+                <CandidateExamples term={term} examples={examples} />
+                {term === failedTerm ? failure : null}
+              </Rows>
             </TableCell>
             <TableCell>
               <Row spacing="1u" alignX="end" width="auto">

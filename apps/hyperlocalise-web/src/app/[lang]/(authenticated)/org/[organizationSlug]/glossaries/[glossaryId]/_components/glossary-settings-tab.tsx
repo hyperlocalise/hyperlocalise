@@ -12,9 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { RemovableChip } from "@/components/ui/removable-chip";
 import { Rows } from "@/components/ui/layout/rows";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { PlusIcon, WarningIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
@@ -68,15 +69,19 @@ export function GlossarySettingsTab({
   onManageProjects: () => void;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
 
   const update = useMutation({
+    onMutate: failure.clear,
     mutationFn: (body: GlossaryUpdateBody) =>
       goSvcClient.glossary.update(organizationSlug, glossary.id, body),
     onSuccess: () => toast.success(intl.formatMessage(messages.saved)),
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.saveFailed))),
+    onError: (error) => {
+      const title = intl.formatMessage(messages.saveFailed);
+      failure.show(title, goSvcErrorMessage(error, title));
+    },
     // Awaited, so a switch shows its new value until the saved one has loaded.
     onSettled: () => invalidateGlossaryContents(queryClient, organizationSlug, glossary.id),
   });
@@ -89,6 +94,9 @@ export function GlossarySettingsTab({
     ...(update.isPending ? update.variables : {}),
   };
   const disabled = !canManage || update.isPending;
+  /** The notice, in the place of the setting that was not saved. */
+  const failureOf = (setting: keyof GlossaryUpdateBody) =>
+    update.variables && setting in update.variables ? failure.notice : null;
   const languageName = (locale: string) => formatLocaleDisplayName(intl, locale);
 
   return (
@@ -109,6 +117,7 @@ export function GlossarySettingsTab({
             checked={settings.defaultIncludeWordForms}
             disabled={disabled}
             onChange={(defaultIncludeWordForms) => update.mutate({ defaultIncludeWordForms })}
+            failure={failureOf("defaultIncludeWordForms")}
           />
           <SettingSwitch
             label={messages.caseSensitive}
@@ -116,6 +125,7 @@ export function GlossarySettingsTab({
             checked={settings.defaultCaseSensitive}
             disabled={disabled}
             onChange={(defaultCaseSensitive) => update.mutate({ defaultCaseSensitive })}
+            failure={failureOf("defaultCaseSensitive")}
           />
         </Section>
         <Separator />
@@ -171,6 +181,7 @@ export function GlossarySettingsTab({
               />
             ) : null}
           </Row>
+          {failureOf("requiredLocales")}
           {missingRequiredLocaleCount > 0 ? (
             <Row
               tagName="p"
@@ -196,6 +207,7 @@ export function GlossarySettingsTab({
             checked={settings.allowProposals}
             disabled={disabled}
             onChange={(allowProposals) => update.mutate({ allowProposals })}
+            failure={failureOf("allowProposals")}
           />
         </Section>
         <Separator />
@@ -240,33 +252,38 @@ function SettingSwitch({
   checked,
   disabled,
   onChange,
+  failure,
 }: {
   label: MessageDescriptor;
   help: MessageDescriptor;
   checked: boolean;
   disabled: boolean;
   onChange: (checked: boolean) => void;
+  failure?: ReactNode;
 }) {
   const id = useId();
   return (
-    <Row spacing="3u" alignX="spaceBetween" alignY="start" width="auto">
-      <Box display="grid" spacing="0.25u">
-        <label id={`${id}-label`} htmlFor={id} className="text-sm font-medium">
-          <FormattedMessage {...label} />
-        </label>
-        <Text id={`${id}-help`} size="small" wrapStyle="pretty" tone="subtle">
-          <FormattedMessage {...help} />
-        </Text>
-      </Box>
-      <Switch
-        id={id}
-        aria-labelledby={`${id}-label`}
-        aria-describedby={`${id}-help`}
-        checked={checked}
-        disabled={disabled}
-        onCheckedChange={onChange}
-      />
-    </Row>
+    <Rows spacing="1u">
+      <Row spacing="3u" alignX="spaceBetween" alignY="start" width="auto">
+        <Box display="grid" spacing="0.25u">
+          <label id={`${id}-label`} htmlFor={id} className="text-sm font-medium">
+            <FormattedMessage {...label} />
+          </label>
+          <Text id={`${id}-help`} size="small" wrapStyle="pretty" tone="subtle">
+            <FormattedMessage {...help} />
+          </Text>
+        </Box>
+        <Switch
+          id={id}
+          aria-labelledby={`${id}-label`}
+          aria-describedby={`${id}-help`}
+          checked={checked}
+          disabled={disabled}
+          onCheckedChange={onChange}
+        />
+      </Row>
+      {failure}
+    </Rows>
   );
 }
 

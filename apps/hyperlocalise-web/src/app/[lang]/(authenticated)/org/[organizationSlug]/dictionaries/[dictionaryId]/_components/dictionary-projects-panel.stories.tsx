@@ -13,6 +13,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
+import { FailureNotice } from "@/components/ui/failure-notice";
+
 import { DictionaryProjectsPanel } from "./dictionary-projects-panel";
 
 const failed = { retrying: false, onRetry: fn() };
@@ -75,5 +77,34 @@ export const WorkspaceWithoutProjects: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Assign project" }));
     await waitFor(() => expect(screen.getByText("No projects yet")).toBeVisible());
+  },
+};
+
+export const NotAssigned: Story = {
+  args: {
+    assignFailure: (
+      <FailureNotice
+        title="Couldn't attach that project"
+        reason="Help center already uses 20 dictionaries."
+        onDismiss={fn()}
+      />
+    ),
+  },
+};
+
+/** The question stays open with the reason, so people can try again. */
+export const NotRemoved: Story = {
+  args: {
+    onRemove: async () => {
+      throw new Error("Only a manager of Web app can change its dictionaries.");
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: /^Remove.*Web app|Web app.*remove/i }),
+    );
+    const dialog = within(await screen.findByRole("alertdialog"));
+    await userEvent.click(dialog.getAllByRole("button").at(-1)!);
+    await waitFor(() => expect(dialog.getByText(/Only a manager of Web app/)).toBeVisible());
   },
 };

@@ -76,8 +76,8 @@ export const tmImportAttemptDetailMessages = defineMessages({
     description: "Download a completed translation memory export",
   },
   downloadFailed: {
-    defaultMessage: "Download failed.",
-    id: "o91utHaw2M",
+    defaultMessage: "Couldn't download the file",
+    id: "b3XuaIzMN3",
     description: "Translation memory export download error",
   },
   affectedEntries: {

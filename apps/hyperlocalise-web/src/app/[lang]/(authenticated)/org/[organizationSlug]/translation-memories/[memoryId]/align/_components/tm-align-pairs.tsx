@@ -17,6 +17,7 @@ import { observer } from "mobx-react-lite";
 import { memo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -150,7 +151,8 @@ export const TmAlignPairs = observer(function TmAlignPairs({
   const intl = useIntl();
   const store = useTmAlignStore();
   const [options, setOptions] = useState(DEFAULT_TM_IMPORT_OPTIONS);
-  const startImport = useTmImport({ organizationSlug, memoryId });
+  const failure = useFailureNotice();
+  const startImport = useTmImport({ organizationSlug, memoryId, failure });
   // The report opens after a success, so nothing may change meanwhile.
   const busy = startImport.isPending || startImport.isSuccess;
   const source = formatLocaleDisplayName(intl, store.sourceLocale);
@@ -277,6 +279,7 @@ export const TmAlignPairs = observer(function TmAlignPairs({
         aria-label={intl.formatMessage(messages.importTitle)}
       >
         <TmImportOptionsFields value={options} disabled={busy} onValueChange={setOptions} />
+        {failure.notice}
         <Row spacing="1.5u" alignY="center" constrainChildren={false} wrap="wrap">
           <Button
             type="button"

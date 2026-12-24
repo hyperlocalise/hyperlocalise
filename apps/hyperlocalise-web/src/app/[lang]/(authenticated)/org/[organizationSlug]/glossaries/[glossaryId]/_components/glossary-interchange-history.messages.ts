@@ -161,8 +161,8 @@ export const glossaryInterchangeHistoryMessages = defineMessages({
     description: "Download replace import backup",
   },
   downloadFailed: {
-    id: "E9OGLGhC//",
-    defaultMessage: "Download failed.",
+    defaultMessage: "Couldn't download the file",
+    id: "W3n5pBMKdb",
     description: "Glossary interchange download error",
   },
 });
