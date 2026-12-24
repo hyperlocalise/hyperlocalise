@@ -78,6 +78,7 @@ func (api *reportingAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	route("DELETE "+base+"/time-entries/{id}", "", "", api.VoidTime)
 	route("GET "+base+"/tasks/{jobId}/report", "", "", api.TaskReport)
 	route("GET "+base+"/tasks/{jobId}/analysis", "", "", api.TaskAnalysis)
+	api.registerEmails(mux, verifier)
 }
 
 func (api *reportingAPI) actor(ctx context.Context, claims AuthClaims, slug string) (reportingActor, error) {

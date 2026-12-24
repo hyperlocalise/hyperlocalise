@@ -61,7 +61,8 @@ import {
 import { Stat, StatGroup, StatGroupSkeleton } from "@/components/ui/stat";
 import { ReportSelect } from "./reports-filter-bar";
 import { reportsPageMessages as pageMessages } from "./reports-page.messages";
-import { aiUsageQuery, useReportCsv, useAiUsage, type SectionInput } from "./reports-queries";
+import { useReportCsv, useAiUsage } from "./reports-queries";
+import { aiUsageQuery, type SectionInput } from "./reports-section-queries";
 import { AI_USAGE_MEASURES, type ReportsUrlState } from "./reports-url-state";
 import { SegmentedSwitch } from "./segmented-switch";
 

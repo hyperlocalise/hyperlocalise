@@ -33,13 +33,8 @@ import { LogTimeDialog } from "./log-time-dialog";
 import { formatDuration, statCardChange, stepLabel, taskStepLabel } from "./report-format";
 import { DownloadCsvButton, ReportEmpty, ReportPager, ReportSectionState } from "./report-section";
 import { Stat, StatGroup, StatGroupSkeleton } from "@/components/ui/stat";
-import {
-  loggedTimeQuery,
-  useReportCsv,
-  useLoggedTime,
-  type ReportSettings,
-  type SectionInput,
-} from "./reports-queries";
+import { useReportCsv, useLoggedTime, type ReportSettings } from "./reports-queries";
+import { loggedTimeQuery, type SectionInput } from "./reports-section-queries";
 import type { ReportsUrlState } from "./reports-url-state";
 import { timeTabMessages as messages } from "./time-tab.messages";
 
