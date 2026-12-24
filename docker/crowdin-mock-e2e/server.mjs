@@ -3,6 +3,8 @@
 // - Glossaries, concepts and terms, read-only. The web app lists glossaries; go-svc reads one
 //   glossary, its concepts and their terms. go-svc also exports a glossary as TBX to import it: it
 //   starts an export, asks for its status, and downloads the file from a link of its own.
+// - Translation memories, read-only: the list, one memory, and its export as TMX, which works like a
+//   glossary's.
 // - Projects with their members, branches, directories, files, strings, translations, approvals,
 //   comments and progress. The content editor also writes: it adds, changes and removes
 //   translations, removes approvals, hides strings and adds comments.
@@ -16,17 +18,19 @@
 //   data a test loaded for that token, so tests never see each other's projects or glossaries. An
 //   unknown token gets 401, as Crowdin does.
 // - Tests use the control API on plain HTTP port 4050:
-//     PUT    /connections/{token}           load { projects, glossaries }, back to "normal".
+//     PUT    /connections/{token}           load { projects, glossaries, memories }, back to "normal".
 //                                         A project may hold members, branches, directories,
 //                                         files, strings, translations, approvals, comments and
 //                                         tasks, each a flat list
-//     PUT    /connections/{token}/mode      { "mode": "normal" | "empty" | "fail" | "export-fail" }
+//     PUT    /connections/{token}/mode      { "mode": "normal" | "empty" | "fail" | "export-fail" |
+//                                           "export-forbidden" }
 //     GET    /connections/{token}/projects  the projects as Crowdin holds them now
 //     GET    /connections/{token}/requests  every API request made with the token, oldest first,
 //                                           with the body of each write
 //     DELETE /connections/{token}           forget the token
 //   "empty": the account has no glossaries. "fail": every API call answers 503, as in an outage.
-//   "export-fail": glossary exports start but end as failed. Everything else works.
+//   "export-fail": glossary and memory exports start but end as failed. "export-forbidden": starting
+//   an export answers 403, as for a token without that permission. Everything else works.
 // - A call that is not listed here, such as any write to a glossary, gets 404 and is logged and
 //   recorded, so a test can see that nothing tried to change Crowdin.
 // - Strings are filtered by the few CroQL conditions in `croqlCondition`. Any other gets 400.
@@ -38,11 +42,11 @@ const API_PORT = 4051;
 const CONTROL_PORT = 4050;
 const API_PREFIX = "/api/v2";
 const CREATED_AT = "2026-12-01T00:00:00+00:00";
-const MODES = new Set(["normal", "empty", "fail", "export-fail"]);
+const MODES = new Set(["normal", "empty", "fail", "export-fail", "export-forbidden"]);
 /** Where exported files are downloaded, on the API's host but outside the API. */
 const DOWNLOAD_PREFIX = "/downloads/";
 
-/** token -> { projects, glossaries, exports, mode, requests } */
+/** token -> { projects, glossaries, memories, exports, mode, requests } */
 const connections = new Map();
 
 /** Download id -> the exported file. The id is the only secret, as in Crowdin's signed links. */
@@ -121,6 +125,22 @@ function glossaryResource(glossary) {
     defaultProjectIds: glossary.defaultProjectIds ?? [],
     webUrl: `https://crowdin-mock.test/resources/glossaries/${glossary.id}`,
     createdAt: glossary.createdAt ?? "2026-12-01T00:00:00+00:00",
+  };
+}
+
+function memoryResource(memory) {
+  return {
+    id: memory.id,
+    groupId: 0,
+    userId: 1,
+    name: memory.name,
+    languageId: memory.languageId,
+    languageIds: memory.languageIds,
+    segmentsCount: (memory.segments ?? []).length,
+    defaultProjectIds: [],
+    projectIds: memory.projectIds ?? [],
+    webUrl: `https://crowdin-mock.test/resources/translation-memories/${memory.id}`,
+    createdAt: CREATED_AT,
   };
 }
 
@@ -791,7 +811,7 @@ function findGlossary(connection, id) {
   return connection.glossaries.find((glossary) => String(glossary.id) === id);
 }
 
-// ---- Glossary exports ---------------------------------------------------------------------------
+// ---- Exports of glossaries and memories ---------------------------------------------------------
 
 /** How Crowdin writes a term's status in TBX. */
 const TBX_STATUSES = {
@@ -855,12 +875,41 @@ function glossaryTbx(glossary) {
 `;
 }
 
+/** The TMX file Crowdin exports: one unit per segment, with every language it has a text in. */
+function memoryTmx(memory) {
+  const units = (memory.segments ?? []).map(
+    (segment) => `
+    <tu tuid="${segment.id}">${Object.entries(segment.texts)
+      .map(
+        ([languageId, text]) => `
+      <tuv xml:lang="${escapeXml(languageId)}">
+        <seg>${escapeXml(text)}</seg>
+      </tuv>`,
+      )
+      .join("")}
+    </tu>`,
+  );
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<tmx version="1.4">
+  <header creationtool="Crowdin" creationtoolversion="1.0" segtype="sentence" o-tmf="Crowdin" adminlang="en" srclang="${escapeXml(memory.languageId)}" datatype="plaintext"/>
+  <body>${units.join("")}
+  </body>
+</tmx>
+`;
+}
+
+/** What can be exported, by its place in the API. */
+const EXPORT_KINDS = {
+  glossaries: { format: "tbx", write: glossaryTbx },
+  tms: { format: "tmx", write: memoryTmx },
+};
+
 function exportResource(item) {
   return {
     identifier: item.id,
     status: item.status,
     progress: item.status === "finished" ? 100 : 0,
-    attributes: { format: "tbx" },
+    attributes: { format: EXPORT_KINDS[item.kind].format },
     createdAt: CREATED_AT,
     updatedAt: CREATED_AT,
     startedAt: CREATED_AT,
@@ -868,33 +917,50 @@ function exportResource(item) {
   };
 }
 
-/** Answers `/glossaries/{id}/exports` and below. `rest` is what follows, such as `/{id}/download`. */
-function routeGlossaryExports(connection, glossary, method, rest, body, res) {
+/**
+ * Answers `/{kind}/{id}/exports` and below. `rest` is what follows, such as `/{id}/download`. An
+ * export is ready the first time its status is asked for, or after the resource's `exportPolls`.
+ */
+function routeExports(connection, kind, resource, method, rest, body, res) {
+  const { format, write } = EXPORT_KINDS[kind];
   if (!rest && method === "POST") {
-    if (body.format !== "tbx") {
-      return crowdinError(res, 400, "The e2e Crowdin mock exports only TBX");
+    if (connection.mode === "export-forbidden") {
+      return crowdinError(res, 403, "Endpoint isn't available for your account");
     }
-    const item = { id: randomUUID(), glossaryId: glossary.id, status: "created" };
+    if (body.format !== format) {
+      return crowdinError(res, 400, `The e2e Crowdin mock exports only ${format.toUpperCase()}`);
+    }
+    const item = {
+      id: randomUUID(),
+      kind,
+      resourceId: resource.id,
+      status: "created",
+      pollsLeft: resource.exportPolls ?? 1,
+    };
     connection.exports.set(item.id, item);
     return send(res, 202, { data: exportResource(item) });
   }
 
   const match = rest.match(/^\/([^/]+)(\/download)?$/);
   if (!match || method !== "GET") {
-    return noRoute(method, `/glossaries/${glossary.id}/exports${rest}`, res);
+    return noRoute(method, `/${kind}/${resource.id}/exports${rest}`, res);
   }
   const item = connection.exports.get(match[1]);
-  if (item?.glossaryId !== glossary.id) return crowdinError(res, 404, "Export Not Found");
+  if (item?.kind !== kind || item.resourceId !== resource.id) {
+    return crowdinError(res, 404, "Export Not Found");
+  }
   if (!match[2]) {
     // An export is never ready at once, so the app has to ask for its status.
-    if (item.status === "created") {
-      item.status = connection.mode === "export-fail" ? "failed" : "finished";
+    if (item.pollsLeft > 0) {
+      item.pollsLeft -= 1;
+      const ended = connection.mode === "export-fail" ? "failed" : "finished";
+      item.status = item.pollsLeft === 0 ? ended : "inProgress";
     }
     return send(res, 200, { data: exportResource(item) });
   }
   if (item.status !== "finished") return crowdinError(res, 404, "Export Not Found");
   const downloadId = randomUUID();
-  downloads.set(downloadId, glossaryTbx(glossary));
+  downloads.set(downloadId, write(resource));
   return send(res, 200, {
     data: {
       url: `https://api.crowdin-mock.test${DOWNLOAD_PREFIX}${downloadId}`,
@@ -926,11 +992,17 @@ function routeApi(connection, method, path, query, body, res) {
     return routeProject(project, method, projectMatch[2] ?? "", query, body, res);
   }
 
-  const exportsMatch = path.match(/^\/glossaries\/(\d+)\/exports(\/.*)?$/);
+  const exportsMatch = path.match(/^\/(glossaries|tms)\/(\d+)\/exports(\/.*)?$/);
   if (exportsMatch) {
-    const glossary = findGlossary(connection, exportsMatch[1]);
-    if (!glossary) return crowdinError(res, 404, "Glossary Not Found");
-    return routeGlossaryExports(connection, glossary, method, exportsMatch[2] ?? "", body, res);
+    const [, kind, id, rest = ""] = exportsMatch;
+    const resource =
+      kind === "tms"
+        ? connection.memories.find((memory) => String(memory.id) === id)
+        : findGlossary(connection, id);
+    if (!resource) {
+      return crowdinError(res, 404, kind === "tms" ? "TM Not Found" : "Glossary Not Found");
+    }
+    return routeExports(connection, kind, resource, method, rest, body, res);
   }
 
   // Everything below is read-only.
@@ -948,6 +1020,17 @@ function routeApi(connection, method, path, query, body, res) {
     }
     const sorted = sortGlossaries(glossaries, query.get("orderBy") ?? "");
     return send(res, 200, page(sorted.map(glossaryResource), query, 25));
+  }
+
+  const memoryMatch = path.match(/^\/tms(?:\/(\d+))?$/);
+  if (memoryMatch) {
+    if (!memoryMatch[1]) {
+      return send(res, 200, page(connection.memories.map(memoryResource), query, 25));
+    }
+    const memory = connection.memories.find((item) => String(item.id) === memoryMatch[1]);
+    return memory
+      ? send(res, 200, { data: memoryResource(memory) })
+      : crowdinError(res, 404, "TM Not Found");
   }
 
   const match = path.match(/^\/glossaries\/(\d+)(?:\/(concepts|terms)(?:\/(\d+))?)?$/);
@@ -1040,6 +1123,7 @@ async function handleControl(req, res) {
         tasks: project.tasks ?? [],
       })),
       glossaries: body.glossaries ?? [],
+      memories: body.memories ?? [],
       exports: new Map(),
       mode: "normal",
       requests: [],
