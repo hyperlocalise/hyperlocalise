@@ -225,7 +225,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   - A switch, a setting or a field that saves itself: "Saved" beside it, with [`useDoneMark`](apps/hyperlocalise-web/src/components/ui/done-mark.tsx).
   - A Save button: the button says "Saved" itself, at the same width, with `done` on [`Button`](apps/hyperlocalise-web/src/components/ui/button.tsx).
   - Something added to a list: its new row says "Added" and scrolls into view. In a table or a divided list it also flashes once, with `flash` on `TableRow` or `ListItem`.
-  - Something removed: "Removed" in the place it was, with [`useRemovedRow`](apps/hyperlocalise-web/src/hooks/use-removed-row.tsx), and with Undo when it can come back. Undo has no timer: it stays until people leave or change the list.
+  - Something removed: "Removed" in the place it was, with [`useRemovedRow`](apps/hyperlocalise-web/src/hooks/use-removed-row.tsx), and with Undo when it can come back. Undo has no timer: it stays until people leave or change the list. The row fades and the rows below slide into its place; the hook does this.
   - Work that goes on after the click: its own line in the list or history straight away, with a `Spinner`, which then becomes the result.
 
   A next step, a warning or a value to copy is not a success message. Keep it on the page until it is no longer needed.

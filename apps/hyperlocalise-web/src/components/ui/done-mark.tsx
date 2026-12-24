@@ -12,7 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { CheckCircleIcon } from "@phosphor-icons/react";
 import { announce } from "@ui-sdk/core";
 
@@ -22,21 +31,35 @@ export const DONE_MARK_SHOWN_MS = 2000;
  * Says that an action worked, beside the control or row it changed: "Saved", "Added". It is one or
  * two words and goes away by itself, so nothing may depend on having read it. Show it with
  * `useDoneMark`. A button that saves a form says it itself, with `done` on `Button`.
+ *
+ * With `leaves` it fades out just before `DONE_MARK_SHOWN_MS`, when the hooks take it away.
  */
-export function DoneMark({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLSpanElement>(null);
+export function DoneMark({
+  children,
+  leaves = false,
+  elementRef,
+}: {
+  children: ReactNode;
+  leaves?: boolean;
+  /** For `useRemovedRow`, which finds the row the mark is in. */
+  elementRef?: RefObject<HTMLSpanElement | null>;
+}) {
+  const ownRef = useRef<HTMLSpanElement>(null);
+  const ref = elementRef ?? ownRef;
 
   // A new row can land outside the part of the list that shows. It stays put when it is in view.
   useEffect(() => {
     // In braces, because some browsers return a promise, which React would take for a cleanup.
     ref.current?.scrollIntoView?.({ block: "nearest" });
-  }, []);
+  }, [ref]);
 
   return (
     <span
       ref={ref}
       data-slot="done-mark"
-      className="inline-flex scroll-my-6 shrink-0 animate-in items-center gap-1 align-top text-sm font-medium whitespace-nowrap text-foreground duration-feedback ease-out-quint fade-in-0"
+      data-leaves={leaves ? "" : undefined}
+      style={{ "--done-mark-shown": `${DONE_MARK_SHOWN_MS}ms` } as CSSProperties}
+      className="done-mark-motion inline-flex scroll-my-6 shrink-0 items-center gap-1 align-top text-sm font-medium whitespace-nowrap text-foreground"
     >
       <CheckCircleIcon weight="fill" className="size-4 shrink-0 text-success" aria-hidden />
       {children}
@@ -50,14 +73,14 @@ export function DoneMark({ children }: { children: ReactNode }) {
  * and `markAt(glossary.id)` in each row. `labelAt` is for `done` on `Button`.
  */
 export function useDoneMark() {
-  const [done, setDone] = useState<{ label: string; place: string } | null>(null);
+  const [done, setDone] = useState<{ label: string; place: string; count: number } | null>(null);
   const timer = useRef<number | undefined>(undefined);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const show = useCallback((label: string, place = "") => {
     window.clearTimeout(timer.current);
-    setDone({ label, place });
+    setDone((last) => ({ label, place, count: (last?.count ?? 0) + 1 }));
     announce(label);
     timer.current = window.setTimeout(() => setDone(null), DONE_MARK_SHOWN_MS);
   }, []);
@@ -70,7 +93,12 @@ export function useDoneMark() {
       labelAt,
       markAt: (place = "") => {
         const label = labelAt(place);
-        return label ? <DoneMark>{label}</DoneMark> : null;
+        // A new key, so a second change within the two seconds shows its own mark from the start.
+        return label ? (
+          <DoneMark key={done?.count} leaves>
+            {label}
+          </DoneMark>
+        ) : null;
       },
     };
   }, [done, show]);
