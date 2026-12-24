@@ -21,6 +21,8 @@ import Link from "next/link";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
+import { formatNewDueDate } from "@/components/app-shell/inbox-bell/inbox-update-row";
+import { isDueType } from "@/components/app-shell/inbox-bell/inbox-updates";
 import {
   InboxViewSwitch,
   type InboxView,
@@ -449,16 +451,30 @@ export function notificationPreviewText(
       return intl.formatMessage(inboxNotificationsMessages.jobCompleted);
     case "job_cancelled":
       return intl.formatMessage(inboxNotificationsMessages.jobCancelled);
+    case "job_failed":
+      return intl.formatMessage(inboxNotificationsMessages.jobFailed);
     case "job_due_soon":
     case "job_overdue":
+    case "job_due_changed":
+    case "job_late":
       if (!notification.payload.dueAt) {
         return intl.formatMessage(inboxBellMessages.dueRemoved);
+      }
+      if (notification.type === "job_due_changed") {
+        return formatNewDueDate(
+          notification.payload.dueAt,
+          notification.payload.previousDueAt,
+          intl,
+        );
       }
       return intl.formatMessage(
         notification.type === "job_due_soon"
           ? inboxNotificationsMessages.jobDueSoon
-          : inboxNotificationsMessages.jobOverdue,
+          : notification.type === "job_late"
+            ? inboxNotificationsMessages.jobLate
+            : inboxNotificationsMessages.jobOverdue,
         {
+          actor: actorName,
           dueAt: intl.formatDate(notification.payload.dueAt, {
             month: "short",
             day: "numeric",
@@ -1171,11 +1187,9 @@ const NotificationListItem = memo(function NotificationListItem({
   const title = notification.jobId
     ? stripTitleLocaleSuffix(notification.payload.issueTitle, locales)
     : notification.payload.issueTitle;
-  // Due-soon and overdue rows already say when the task is due in their subtitle.
+  // Rows about the due date already say it in their subtitle.
   const due =
-    notification.jobId &&
-    notification.type !== "job_due_soon" &&
-    notification.type !== "job_overdue"
+    notification.jobId && !isDueType(notification.type)
       ? getInboxJobDue(notification.payload.dueAt, intl)
       : null;
 

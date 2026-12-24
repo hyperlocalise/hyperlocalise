@@ -375,4 +375,34 @@ export const inboxBellMessages = defineMessages({
     description:
       "Inbox update: glossary terms the reader proposed were rejected; the glossary is shown after it",
   },
+  lateWith: {
+    defaultMessage: "{name} is late by {duration}",
+    id: "+2U1APcb/g",
+    description:
+      "Inbox update for whoever made a task: the named person has not finished it and its due date passed, such as Ana is late by 2 days",
+  },
+  failed: {
+    defaultMessage: "Failed: open it to see why",
+    id: "hPwb2zIS/O",
+    description:
+      "Inbox update: a job the reader started, such as an AI translation, ended with an error",
+  },
+  restarted: {
+    defaultMessage: "Failed, started again since",
+    id: "4lyOxHLyeO",
+    description:
+      "Inbox update: a job the reader started failed and has been started again after that",
+  },
+  nowDue: {
+    defaultMessage: "Now due {dueAt}",
+    id: "cTsLcirqPA",
+    description:
+      "Inbox update: the due date of the reader's task changed. {dueAt} is a date and time",
+  },
+  nowDueWas: {
+    defaultMessage: "Now due {dueAt}, was {previousDueAt}",
+    id: "w0KcPUF9v9",
+    description:
+      "Inbox update: the due date of the reader's task changed. Both are a date and time, the new one first",
+  },
 });
