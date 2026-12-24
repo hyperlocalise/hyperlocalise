@@ -12,6 +12,8 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useAttemptOnString } from "@/components/content-editor/failures/use-attempt-on-string";
+import { contentEditorFailuresMessages as failureMessages } from "@/components/content-editor/failures/content-editor-failures.messages";
 import { Rows } from "@/components/ui/layout/rows";
 import { Column } from "@/components/ui/layout/column";
 import {
@@ -29,7 +31,6 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { useAiCreditRefusalToast } from "@/components/billing/use-ai-credit-refusal-toast";
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -570,7 +571,7 @@ const VariantEditor = observer(function VariantEditor({
   const group = controller.store;
   const intl = useIntl();
   const isMac = useIsMac();
-  const notifyAiCreditRefusal = useAiCreditRefusalToast();
+  const attemptOnString = useAttemptOnString();
   const { segment } = group;
   const { occurrences } = variant.variant;
   const unlockedCount = variant.unlocked.length;
@@ -722,9 +723,9 @@ const VariantEditor = observer(function VariantEditor({
           onFix={variant.canEdit && !variant.pending ? (value) => variant.change(value) : undefined}
           explainingCheckId={variant.explainingGuidelineCheckId}
           onExplain={(check) => {
-            void controller.explainGuideline(variant, check).catch((error) => {
-              if (!notifyAiCreditRefusal(error)) throw error;
-            });
+            attemptOnString(segment.id, failureMessages.explain, () =>
+              controller.explainGuideline(variant, check),
+            );
           }}
         />
       ) : null}

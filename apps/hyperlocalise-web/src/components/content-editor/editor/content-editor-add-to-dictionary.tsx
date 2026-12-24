@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { DictionariesIcon } from "@/components/ui/app-icons";
 import { useId, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -34,6 +35,7 @@ export function ContentEditorAddToDictionary({ word }: { word: string }) {
   const intl = useIntl();
   const dictionary = useSpellcheckDictionaryContext();
   const allLocalesId = useId();
+  const failure = useFailureNotice();
   const [open, setOpen] = useState(false);
   const [dictionaryId, setDictionaryId] = useState<string | null>(null);
   const [allLocales, setAllLocales] = useState(false);
@@ -41,11 +43,12 @@ export function ContentEditorAddToDictionary({ word }: { word: string }) {
   const others = dictionary.dictionaries.filter((entry) => entry.id !== selectedId);
 
   async function add() {
+    failure.clear();
     try {
       await dictionary.addWord(word, { dictionaryId: selectedId ?? undefined, allLocales });
       setOpen(false);
-    } catch {
-      // The context already shows the error.
+    } catch (error) {
+      failure.show(intl.formatMessage(messages.failed), error);
     }
   }
 
@@ -55,6 +58,7 @@ export function ContentEditorAddToDictionary({ word }: { word: string }) {
       onOpenChange={(next) => {
         setOpen(next);
         if (next) {
+          failure.clear();
           setDictionaryId(null);
           setAllLocales(false);
         }
@@ -116,6 +120,7 @@ export function ContentEditorAddToDictionary({ word }: { word: string }) {
             <FormattedMessage {...messages.allLocales} />
           </Label>
         </Row>
+        {failure.notice}
         <Row spacing="1u" alignX="end" width="auto">
           <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
             <FormattedMessage {...messages.cancel} />

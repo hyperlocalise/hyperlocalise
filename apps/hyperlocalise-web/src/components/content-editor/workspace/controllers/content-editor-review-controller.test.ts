@@ -12,9 +12,9 @@
  */
 import { QueryClient } from "@tanstack/react-query";
 import type { IntlShape } from "react-intl";
-import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { ContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
 import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
 import type {
@@ -37,6 +37,8 @@ import { concordanceFailedCheckId } from "./content-editor-lookup-failure-checks
 const intl = {
   formatMessage: (descriptor: { defaultMessage?: string }) => descriptor.defaultMessage ?? "",
 } as IntlShape;
+
+const failures = new ContentEditorFailures();
 
 function createTestWorkspace(
   overrides: Parameters<typeof createContentEditorWorkspaceState>[0] = {},
@@ -98,6 +100,7 @@ function createController(
   workspace.queue.setUsesServerFilter(usesServerQueueFilter);
   const controller = new ContentEditorReviewController(workspace, {
     intl,
+    failures,
     ...ports,
   });
   controller.start();
@@ -130,6 +133,7 @@ describe("ContentEditorReviewController", () => {
     const workspace = createTestWorkspace();
     const controller = new ContentEditorReviewController(workspace, {
       intl,
+      failures,
       services: { validateFormat },
     });
     controller.start();
@@ -148,6 +152,7 @@ describe("ContentEditorReviewController", () => {
     const workspace = createTestWorkspace();
     const controller = new ContentEditorReviewController(workspace, {
       intl,
+      failures,
       services: { validateFormat: firstValidate },
     });
     controller.start();
@@ -155,6 +160,7 @@ describe("ContentEditorReviewController", () => {
 
     controller.configure({
       intl,
+      failures,
       services: { validateFormat: secondValidate },
     });
 
@@ -173,6 +179,7 @@ describe("ContentEditorReviewController", () => {
     const workspace = createTestWorkspace();
     const controller = new ContentEditorReviewController(workspace, {
       intl,
+      failures,
       services: { validateFormat },
     });
     controller.start();
@@ -180,6 +187,7 @@ describe("ContentEditorReviewController", () => {
 
     controller.configure({
       intl,
+      failures,
       services: { validateFormat },
     });
 
@@ -233,6 +241,7 @@ describe("ContentEditorReviewController", () => {
 
       const controller = new ContentEditorReviewController(workspace, {
         intl,
+        failures,
         services: { validateFormat },
       });
       controller.start();
@@ -266,6 +275,7 @@ describe("ContentEditorReviewController", () => {
 
       const controller = new ContentEditorReviewController(workspace, {
         intl,
+        failures,
         services: { validateFormat },
       });
       controller.start();
@@ -658,6 +668,7 @@ describe("ContentEditorReviewController", () => {
       const workspace = createTestWorkspace({ selectedSegmentId: "seg-03" });
       const controller = new ContentEditorReviewController(workspace, {
         intl,
+        failures,
         review: { onApprove },
       });
       controller.start();
@@ -1013,7 +1024,7 @@ describe("ContentEditorReviewController", () => {
     });
 
     it("adds save failure checks when saveDraft fails, and says why", async () => {
-      const errorToast = vi.spyOn(toast, "error");
+      const removePlace = failures.addPlace();
       const { controller, workspace } = createController(undefined, {
         review: {
           onSaveDraft: vi.fn().mockRejectedValue(new Error("Draft save failed.")),
@@ -1022,9 +1033,14 @@ describe("ContentEditorReviewController", () => {
 
       await controller.saveDraft("seg-02", "Deuxième");
 
-      // The failure check sits in the QA panel, which may be closed: the toast always shows.
-      expect(errorToast).toHaveBeenCalledWith("Draft save failed.");
-      errorToast.mockRestore();
+      // The string is not on screen, so its failure shows above the list.
+      expect(failures.page).toEqual({
+        title: "Couldn't save the translation.",
+        reason: "Draft save failed.",
+        segmentId: "seg-02",
+      });
+      failures.reset();
+      removePlace();
 
       expect(workspace.intelligenceState.segmentFormatChecks["seg-02"]).toEqual(
         expect.arrayContaining([
@@ -1610,6 +1626,7 @@ describe("ContentEditorReviewController", () => {
     const workspace = createTestWorkspace({ selectedSegmentId: "seg-01" });
     const controller = new ContentEditorReviewController(workspace, {
       intl,
+      failures,
       services: { validateFormat, runGuidelineCheck },
     });
     controller.start();
@@ -1639,6 +1656,7 @@ describe("ContentEditorReviewController", () => {
     const workspace = createTestWorkspace({ selectedSegmentId: "seg-02" });
     const controller = new ContentEditorReviewController(workspace, {
       intl,
+      failures,
       services: { validateFormat, runGuidelineCheck },
     });
     controller.start();
@@ -1663,6 +1681,7 @@ describe("ContentEditorReviewController", () => {
     const workspace = createTestWorkspace({ selectedSegmentId: "seg-01" });
     const controller = new ContentEditorReviewController(workspace, {
       intl,
+      failures,
       services: { validateFormat, runGuidelineCheck: firstGuideline },
     });
     controller.start();
@@ -1671,6 +1690,7 @@ describe("ContentEditorReviewController", () => {
 
     controller.configure({
       intl,
+      failures,
       services: { validateFormat, runGuidelineCheck: secondGuideline },
     });
     expect(secondGuideline).not.toHaveBeenCalled();
@@ -1694,6 +1714,7 @@ describe("ContentEditorReviewController", () => {
     const workspace = createTestWorkspace({ selectedSegmentId: "seg-01" });
     const controller = new ContentEditorReviewController(workspace, {
       intl,
+      failures,
       services: { validateFormat, runGuidelineCheck },
     });
     controller.start();
@@ -1705,6 +1726,7 @@ describe("ContentEditorReviewController", () => {
 
     controller.configure({
       intl,
+      failures,
       services: { validateFormat },
     });
 
@@ -1742,6 +1764,7 @@ describe("ContentEditorReviewController", () => {
     });
     const controller = new ContentEditorReviewController(workspace, {
       intl,
+      failures,
       services: { runGuidelineExplain },
     });
 
@@ -1774,6 +1797,7 @@ describe("ContentEditorReviewController", () => {
     });
     const controller = new ContentEditorReviewController(workspace, {
       intl,
+      failures,
       services: { runGuidelineExplain },
     });
 
