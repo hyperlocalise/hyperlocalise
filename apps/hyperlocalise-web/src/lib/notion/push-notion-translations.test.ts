@@ -20,12 +20,18 @@ import { decideNotionPush } from "./push-notion-translations";
 const ID = "11111111-2222-3333-4444-555555555555";
 
 describe("decideNotionPush", () => {
-  const decide = (live: string, next: string, overwriteRemoteChanges = false) =>
+  const decide = (
+    live: string,
+    next: string,
+    overwriteRemoteChanges = false,
+    unfinishedUntil?: string,
+  ) =>
     decideNotionPush({
       live,
       next,
+      lastEditedAt: "2026-12-24T10:05:00.000Z",
       overwriteRemoteChanges,
-      record: { sent: "sent", seen: "seen" },
+      record: { sent: "sent", seen: "seen", unfinishedUntil },
     });
 
   it("writes a new text on a page that nobody touched", () => {
@@ -36,6 +42,17 @@ describe("decideNotionPush", () => {
     expect(decide("changed", "sent")).toEqual({ action: "skip", reason: "unchanged" });
     expect(decide("changed", "new")).toEqual({ action: "skip", reason: "changed_in_notion" });
     expect(decide("changed", "new", true)).toEqual({ action: "write" });
+  });
+
+  it("goes on with its own unfinished page, but not over an edit made after it stopped", () => {
+    const during = "2026-12-24T10:05:30.000Z";
+    const before = "2026-12-24T10:04:30.000Z";
+    expect(decide("half", "sent", false, during)).toEqual({ action: "write" });
+    expect(decide("half", "new", false, before)).toEqual({
+      action: "skip",
+      reason: "changed_in_notion",
+    });
+    expect(decide("seen", "new", false, before)).toEqual({ action: "write" });
   });
 });
 

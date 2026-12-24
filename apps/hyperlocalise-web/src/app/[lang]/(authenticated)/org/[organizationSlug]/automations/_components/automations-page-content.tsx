@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client-instance";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { createAutomationsApi } from "./automations-api";
+import { createAutomationsApi } from "@/lib/agents/automations-api";
 import type { AutomationListFilters } from "./automations-page-view-model";
 import { AUTOMATIONS_ACTION_LINK_BUTTON_PROPS, AutomationsPageView } from "./automations-page-view";
 import { githubAutoReviewCardMessages } from "./github-auto-review-card.messages";

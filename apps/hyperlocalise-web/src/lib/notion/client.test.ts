@@ -124,10 +124,12 @@ describe("NotionClient", () => {
     const { client, requests } = clientWith([
       { status: 403 },
       { headers: { "content-length": String(30 * 1024 * 1024) } },
+      { body: new Uint8Array(21 * 1024 * 1024) },
     ]);
     expect(await client.copyFile("https://files.test/a")).toBeNull();
     expect(await client.copyFile("https://files.test/b")).toBeNull();
-    expect(requests).toHaveLength(2);
+    expect(await client.copyFile("https://files.test/without-size")).toBeNull();
+    expect(requests).toHaveLength(3);
   });
 });
 

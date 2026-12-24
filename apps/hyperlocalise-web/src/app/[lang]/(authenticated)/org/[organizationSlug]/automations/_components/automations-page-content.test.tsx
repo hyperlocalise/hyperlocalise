@@ -61,7 +61,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   }),
 }));
 
-vi.mock("./automations-api", () => ({ createAutomationsApi: () => ({}) }));
+vi.mock("@/lib/agents/automations-api", () => ({ createAutomationsApi: () => ({}) }));
 
 vi.mock("./visual-workflows-api", () => ({ createVisualWorkflowsApi: () => ({}) }));
 

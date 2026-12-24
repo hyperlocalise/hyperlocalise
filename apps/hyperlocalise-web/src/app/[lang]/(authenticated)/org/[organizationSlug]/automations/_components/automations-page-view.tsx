@@ -66,7 +66,10 @@ import {
   defaultRenderAutomationLink,
   type AutomationsLinkRenderer,
 } from "./automation-template-card";
-import type { GithubAutoReviewSettingsDto, GithubAutoReviewSettingsWrite } from "./automations-api";
+import type {
+  GithubAutoReviewSettingsDto,
+  GithubAutoReviewSettingsWrite,
+} from "@/lib/agents/automations-api";
 import { AutomationsEmptyState } from "./automations-empty-state";
 import { automationsPageViewMessages } from "./automations-page-view.messages";
 import {

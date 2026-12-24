@@ -23,7 +23,7 @@ import {
   ISSUE_STATUS_FILTERS,
   type IssueStatusFilter,
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-list-url-state";
-import { createAutomationsApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api";
+import { createAutomationsApi } from "@/lib/agents/automations-api";
 import { createVisualWorkflowsApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflows-api";
 import { getJobName } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/job-row";
 import { buildJobDetailHref } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-view-helpers";

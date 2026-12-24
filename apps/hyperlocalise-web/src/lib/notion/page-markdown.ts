@@ -883,6 +883,20 @@ function shapeOf(pieces: readonly NotionPiece[], markdown: string): string {
     .join("\n");
 }
 
+/**
+ * What a page has beside its texts: icons, colors, addresses of pictures. Compared with what was
+ * written before and not with the page in Notion, which gives copied files addresses of their own.
+ */
+export function notionFrame(markdown: string): string {
+  let frame = "";
+  let last = 0;
+  for (const { start, end } of textPieces(readPieces(markdown), markdown)) {
+    frame += `${markdown.slice(last, start)}\0`;
+    last = end;
+  }
+  return stableNotionMarkdown(frame + markdown.slice(last)).trim();
+}
+
 export type NotionContentEdit = { old_str: string; new_str: string };
 
 /**

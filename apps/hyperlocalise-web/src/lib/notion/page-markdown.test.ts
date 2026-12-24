@@ -25,6 +25,7 @@ import {
   isNotionStoredFile,
   notionBlocksLeftOut,
   notionSubpages,
+  notionFrame,
   planNotionEdits,
   stableNotionMarkdown,
 } from "./page-markdown";
@@ -223,6 +224,18 @@ describe("planNotionEdits", () => {
   it("gives up when a block was added, removed or changed its kind", () => {
     expect(planNotionEdits("Oui", "Oui\n\nNon")).toBeNull();
     expect(planNotionEdits("Oui", "- Oui")).toBeNull();
+  });
+});
+
+describe("notionFrame", () => {
+  const box = (icon: string, picture: string, text: string) =>
+    `<callout icon="${icon}">\n${text}\n</callout>\n\n![${text}](${picture})`;
+
+  it("differs with an icon or a picture, and not with the texts", () => {
+    const frame = notionFrame(box("💡", FILE, "Hello"));
+    expect(notionFrame(box("💡", `${FILE}3`, "Bonjour"))).toBe(frame);
+    expect(notionFrame(box("⚠️", FILE, "Hello"))).not.toBe(frame);
+    expect(notionFrame(box("💡", FILE.replace("plan", "map"), "Hello"))).not.toBe(frame);
   });
 });
 

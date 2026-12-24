@@ -39,7 +39,10 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 
-import type { GithubAutoReviewSettingsDto, GithubAutoReviewSettingsWrite } from "./automations-api";
+import type {
+  GithubAutoReviewSettingsDto,
+  GithubAutoReviewSettingsWrite,
+} from "@/lib/agents/automations-api";
 import { AutomationIconTile } from "./automation-icon-tile";
 import { githubAutoReviewCardMessages as messages } from "./github-auto-review-card.messages";
 

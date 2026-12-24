@@ -13,6 +13,7 @@
 import { createLogger } from "@/lib/log";
 import { loadPipesAccessToken } from "@/lib/pipes/accounts";
 import { isErr } from "@/lib/primitives/result/results";
+import { readResponseBodyPrefix } from "@/lib/security/public-http-fetch";
 
 import { NOTION_PIPES_SLUG } from "./constants";
 import { normalizeNotionId } from "./page-id";
@@ -314,19 +315,25 @@ export class NotionClient {
     };
   }
 
-  /** The rows of a database, a page of them at a time. */
-  async *listRows(dataSource: NotionDataSource): AsyncGenerator<NotionPage[]> {
+  /** The rows of a database in parts, each with the cursor that the part after it starts at. */
+  async *listRows(
+    dataSource: NotionDataSource,
+    startAt?: string,
+  ): AsyncGenerator<{ rows: NotionPage[]; next: string | null }> {
     const query = propertyQuery(Object.values(dataSource.properties).map(({ id }) => id));
-    let cursor: string | null | undefined;
+    let cursor: string | null | undefined = startAt;
     do {
-      const answer = await this.request<{ results: ApiPage[]; next_cursor?: string | null }>({
+      const answer: { results: ApiPage[]; next_cursor?: string | null } = await this.request({
         method: "POST",
         path: `/data_sources/${encodeURIComponent(dataSource.id)}/query${query}`,
         body: { page_size: PAGE_SIZE, ...(cursor ? { start_cursor: cursor } : {}) },
         reads: true,
       });
-      yield answer.results.filter(({ object }) => object !== "data_source").map(readPage);
       cursor = answer.next_cursor;
+      yield {
+        rows: answer.results.filter(({ object }) => object !== "data_source").map(readPage),
+        next: cursor ?? null,
+      };
     } while (cursor);
   }
 
@@ -448,8 +455,12 @@ export class NotionClient {
       await response.body?.cancel();
       return null;
     }
-    const content = await response.blob();
-    if (content.size > MAX_FILE_BYTES) return null;
+    // The size is not always given, so reading stops at the limit too.
+    const { body, truncated } = await readResponseBodyPrefix(response, MAX_FILE_BYTES);
+    if (truncated) return null;
+    const content = new Blob([Buffer.from(body)], {
+      type: response.headers.get("content-type") ?? "",
+    });
     const name = decodeURIComponent(new URL(address).pathname.split("/").at(-1) || "file");
     const upload = await this.request<{ id: string }>({
       method: "POST",

@@ -21,6 +21,9 @@ export const NOTION_MAX_PAGES_PER_RUN = 1000;
  */
 export const NOTION_RUN_BUDGET_MS = 4 * 60 * 1000;
 
+/** How long a push may write after it said so: until the step it runs in is stopped for certain. */
+export const NOTION_PUSH_CLAIM_MS = 6 * 60 * 1000;
+
 /** Notion allows about three requests a second. */
 export const NOTION_IMPORT_CONCURRENCY = 2;
 

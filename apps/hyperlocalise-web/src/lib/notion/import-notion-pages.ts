@@ -14,6 +14,7 @@ import { and, eq } from "drizzle-orm";
 
 import type { WorkspaceAutomationRecord } from "@/lib/agents/workspace-automation-types";
 import { db, schema } from "@/lib/database/client";
+import type { NotionPendingImport } from "@/lib/database/schema/notion";
 import { getLatestRepositorySourceFileVersion } from "@/lib/file-storage/records";
 import { waitForSourceFileVersionIngest } from "@/lib/intercom/wait-for-source-file-ingest";
 import { createLogger } from "@/lib/log";
@@ -25,7 +26,13 @@ import {
 } from "@/lib/projects/jobs/enqueue-file-translation-job";
 import { createTranslationJobEventQueue } from "@/lib/workflow/queues";
 
-import { loadNotionClient, NotionError, type NotionPage } from "./client";
+import {
+  loadNotionClient,
+  NotionError,
+  type NotionClient,
+  type NotionDataSource,
+  type NotionPage,
+} from "./client";
 import {
   NOTION_IMPORT_CONCURRENCY,
   NOTION_MAX_PAGES_PER_RUN,
@@ -78,6 +85,22 @@ export function isUneditedSinceImport(input: {
     state.remoteEditedAt === lastEditedAt &&
     Date.parse(lastEditedAt) + EDIT_TIME_MARGIN_MS < state.lastImportedAt.getTime()
   );
+}
+
+/** The rows from a saved cursor on, or all when Notion no longer knows the cursor. */
+async function* rowsFrom(client: NotionClient, database: NotionDataSource, cursor?: string) {
+  let started = false;
+  try {
+    for await (const part of client.listRows(database, cursor)) {
+      started = true;
+      yield part;
+    }
+  } catch (error) {
+    if (!cursor || started || !(error instanceof NotionError) || error.code !== "notion_refused") {
+      throw error;
+    }
+    yield* client.listRows(database);
+  }
 }
 
 export async function runImportNotionPages(input: {
@@ -141,16 +164,23 @@ export async function runImportNotionPages(input: {
   };
   const leftOutBlocks = new Set<string>();
   const reached = new Set<string>();
+  /** What the next run starts with, so that each run gets further than the one before. */
+  const pending = new Map<string, NotionPendingImport>();
   const stopAt = Date.now() + NOTION_RUN_BUDGET_MS;
 
+  const atLimit = () => {
+    result.limited ||= reached.size >= NOTION_MAX_PAGES_PER_RUN || Date.now() > stopAt;
+    return result.limited;
+  };
+
   /** False for a page that was reached before, for our own translations, and past the limit. */
-  const take = (pageId: string) => {
-    if (reached.has(pageId) || ownPageIds.has(pageId)) return false;
-    if (reached.size >= NOTION_MAX_PAGES_PER_RUN || Date.now() > stopAt) {
-      result.limited = true;
+  const take = (page: NotionPendingImport) => {
+    if (reached.has(page.id) || ownPageIds.has(page.id)) return false;
+    if (atLimit()) {
+      pending.set(page.id, page);
       return false;
     }
-    reached.add(pageId);
+    reached.add(page.id);
     return true;
   };
 
@@ -271,13 +301,13 @@ export async function runImportNotionPages(input: {
     }
   };
 
-  type Pending = { id: string; title: string };
-  const importTree = async (roots: Pending[]) => {
+  const importTree = async (roots: NotionPendingImport[]) => {
     let level = roots;
     while (level.length > 0) {
-      const next: Pending[] = [];
-      await mapWithConcurrency(level, NOTION_IMPORT_CONCURRENCY, async ({ id, title }) => {
-        if (!take(id)) return;
+      const next: NotionPendingImport[] = [];
+      await mapWithConcurrency(level, NOTION_IMPORT_CONCURRENCY, async (entry) => {
+        if (!take(entry)) return;
+        const { id, title, databaseTitle } = entry;
         await attempt(title, id, async () => {
           let page = await client.getPage(id);
           if (page.trashed) {
@@ -290,8 +320,10 @@ export async function runImportNotionPages(input: {
           if (page.dataSourceId) {
             page = await client.getPage(id, (await dataSource(page.dataSourceId)).propertyIds);
           }
-          const inside = await importPage(page);
-          next.push(...inside.map((pageId) => ({ id: pageId, title: page.title })));
+          const inside = await importPage(page, databaseTitle);
+          next.push(
+            ...inside.map((pageId) => ({ kind: "page" as const, id: pageId, title: page.title })),
+          );
         });
       });
       level = next;
@@ -311,12 +343,15 @@ export async function runImportNotionPages(input: {
     return loading;
   };
 
-  await importTree(notion.sources.filter(({ kind }) => kind === "page"));
-  for (const source of notion.sources.filter(({ kind }) => kind === "database")) {
-    await attempt(source.title, source.id, async () => {
-      const database = await client.getDataSource(source.id);
-      const insideRows: Pending[] = [];
-      for await (const rows of client.listRows(database)) {
+  const importDatabase = async (entry: NotionPendingImport) => {
+    if (atLimit()) {
+      pending.set(entry.id, entry);
+      return;
+    }
+    await attempt(entry.title, entry.id, async () => {
+      const database = await client.getDataSource(entry.id);
+      const insideRows: NotionPendingImport[] = [];
+      for await (const { rows, next } of rowsFrom(client, database, entry.cursor)) {
         await mapWithConcurrency(rows, NOTION_IMPORT_CONCURRENCY, async (row) => {
           if (row.trashed) return;
           if (
@@ -326,14 +361,46 @@ export async function runImportNotionPages(input: {
             if (!ownPageIds.has(row.id)) result.skippedOtherLanguage += 1;
             return;
           }
-          if (!take(row.id)) return;
-          const inside = await attempt(row.title, row.id, () => importPage(row, database.title));
-          insideRows.push(...(inside ?? []).map((id) => ({ id, title: row.title })));
+          const { id, title } = row;
+          if (!take({ kind: "page", id, title, databaseTitle: database.title })) return;
+          const inside = await attempt(title, id, () => importPage(row, database.title));
+          insideRows.push(
+            ...(inside ?? []).map((pageId) => ({ kind: "page" as const, id: pageId, title })),
+          );
         });
-        if (result.limited) break;
+        if (next && atLimit()) {
+          pending.set(entry.id, { ...entry, cursor: next });
+          break;
+        }
       }
       await importTree(insideRows);
     });
+  };
+
+  const importAll = async (entries: NotionPendingImport[]) => {
+    await importTree(entries.filter(({ kind }) => kind === "page"));
+    for (const entry of entries.filter(({ kind }) => kind === "database")) {
+      await importDatabase(entry);
+    }
+  };
+
+  const scope = hashNotionText(
+    JSON.stringify([notion.includeSubpages, notion.sources.map(({ kind, id }) => [kind, id])]),
+  );
+  const progress = schema.notionImportProgress;
+  const [left] = await db.select().from(progress).where(eq(progress.automationId, automation.id));
+  if (left?.scope === scope) await importAll(left.pending);
+  // Otherwise the next run finishes what is left before it starts over.
+  if (!result.limited) await importAll(notion.sources);
+
+  if (pending.size > 0) {
+    const saved = { scope, pending: [...pending.values()] };
+    await db
+      .insert(progress)
+      .values({ automationId: automation.id, ...saved })
+      .onConflictDoUpdate({ target: progress.automationId, set: saved });
+  } else if (left) {
+    await db.delete(progress).where(eq(progress.automationId, automation.id));
   }
 
   result.leftOutBlocks = [...leftOutBlocks].toSorted();

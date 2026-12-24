@@ -1,5 +1,5 @@
 {
-  "id": "133325ed-fe93-46a7-96c7-2da0dd78f7c3",
+  "id": "3ca0d2e2-4245-4cb0-a568-bb08175239cc",
   "prevId": "eaef460a-392c-42f1-ae90-51a8ea3609ce",
   "version": "7",
   "dialect": "postgresql",
@@ -14479,6 +14479,58 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.notion_import_progress": {
+      "name": "notion_import_progress",
+      "schema": "",
+      "columns": {
+        "automation_id": {
+          "name": "automation_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pending": {
+          "name": "pending",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "notion_import_progress_automation_id_workspace_automations_id_fk": {
+          "name": "notion_import_progress_automation_id_workspace_automations_id_fk",
+          "tableFrom": "notion_import_progress",
+          "tableTo": "workspace_automations",
+          "columnsFrom": [
+            "automation_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.notion_page_sync_states": {
       "name": "notion_page_sync_states",
       "schema": "",
@@ -14540,6 +14592,18 @@
         },
         "last_pushed_at": {
           "name": "last_pushed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_push_run_at": {
+          "name": "last_push_run_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "push_claimed_until": {
+          "name": "push_claimed_until",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

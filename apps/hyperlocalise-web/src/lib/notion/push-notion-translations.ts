@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull, lt, or } from "drizzle-orm";
 
 import type { WorkspaceAutomationRecord } from "@/lib/agents/workspace-automation-types";
 import { db, schema } from "@/lib/database/client";
@@ -32,11 +32,12 @@ import {
   type NotionDataSource,
   type NotionPage,
 } from "./client";
-import { NOTION_RUN_BUDGET_MS } from "./constants";
+import { NOTION_PUSH_CLAIM_MS, NOTION_RUN_BUDGET_MS } from "./constants";
 import { notionPageIdFromUrl } from "./page-id";
 import {
   buildNotionSourceFile,
   composeNotionTranslation,
+  notionFrame,
   planNotionEdits,
   type NotionPageText,
   type NotionTranslatedPage,
@@ -53,12 +54,16 @@ import { hasLanguageProperty, newRowProperties, textProperties } from "./row-pro
 
 const logger = createLogger("push-notion-translations");
 
-/** New pages are made for this many sources before any is filled, so that they can link to each other. */
-const PAGES_PER_BATCH = 50;
+/** So many translated pages are made before any is filled, so that they can link to each other. */
+const PAGES_PER_BATCH = 100;
+
+/** Notion gives the minute of an edit, and can carry out a request after we gave up on it. */
+const EDIT_TIME_MARGIN_MS = 60_000;
 
 export type NotionPushSkipReason =
   | "unchanged"
   | "changed_in_notion"
+  | "push_in_progress"
   | "incomplete_translations"
   | "source_changed"
   | "source_file_missing";
@@ -91,12 +96,17 @@ export type PushNotionTranslationsResult = {
 export function decideNotionPush(input: {
   next: string;
   live: string;
-  record: Pick<NotionPushRecord, "sent" | "seen">;
+  lastEditedAt: string;
+  record: Pick<NotionPushRecord, "sent" | "seen" | "unfinishedUntil">;
   overwriteRemoteChanges: boolean;
 }): { action: "write" } | { action: "skip"; reason: "unchanged" | "changed_in_notion" } {
-  const { record } = input;
-  if (record.sent === input.next) return { action: "skip", reason: "unchanged" };
-  if (record.seen === input.live || input.overwriteRemoteChanges) return { action: "write" };
+  const { sent, seen, unfinishedUntil } = input.record;
+  if (!unfinishedUntil && sent === input.next) return { action: "skip", reason: "unchanged" };
+  if (seen === input.live || input.overwriteRemoteChanges) return { action: "write" };
+  // A push that stopped halfway leaves a page that differs, though nobody else edited it.
+  if (unfinishedUntil && Date.parse(input.lastEditedAt) <= Date.parse(unfinishedUntil)) {
+    return { action: "write" };
+  }
   return { action: "skip", reason: "changed_in_notion" };
 }
 
@@ -116,6 +126,18 @@ function translatedTitle(title: string, locale: string, dataSource: NotionDataSo
     : titleWithLocale(title, locale);
 }
 
+/** The texts of a row that a push wrote and that its source no longer has. */
+export function clearedColumns(
+  record: Pick<NotionPushRecord, "columns">,
+  next: Pick<NotionPageText, "properties">,
+  target: Pick<NotionPage, "properties">,
+): NotionPageText["properties"] {
+  const kept = new Set(next.properties.map(({ name }) => name));
+  return (record.columns ?? [])
+    .filter((name) => !kept.has(name) && target.properties[name]?.type === "rich_text")
+    .map((name) => ({ name, text: "" }));
+}
+
 /**
  * Writes the content of a page. When only texts differ, each is edited in place, so comments and
  * files on the page stay. Otherwise the content is replaced, and files are copied from the source.
@@ -126,8 +148,9 @@ async function writeContent(
   pageId: string,
   live: string,
   next: NotionTranslatedPage,
+  sameFrame: boolean,
 ): Promise<number> {
-  const edits = live.trim() ? planNotionEdits(live, next.markdown) : null;
+  const edits = sameFrame && live.trim() ? planNotionEdits(live, next.markdown) : null;
   if (edits) {
     await client.editMarkdown(pageId, edits);
     return 0;
@@ -262,10 +285,47 @@ export async function runPushNotionTranslations(input: {
       .update(schema.notionPageSyncStates)
       .set({
         pushRecords: state.pushRecords,
-        ...(saved.sent ? { lastPushedAt: new Date() } : {}),
+        ...(saved.unfinishedUntil ? {} : { lastPushedAt: new Date() }),
       })
       .where(eq(schema.notionPageSyncStates.id, state.id));
   };
+
+  const fromNow = (ms: number) => new Date(Date.now() + ms);
+
+  /** How many languages are left to push, of each page this run works on. */
+  const claimed = new Map<SyncState, number>();
+
+  /** False while another push works on the page. */
+  const claim = async (state: SyncState): Promise<boolean> => {
+    const states = schema.notionPageSyncStates;
+    const [current] = await db
+      .update(states)
+      .set({ pushClaimedUntil: fromNow(NOTION_PUSH_CLAIM_MS) })
+      .where(
+        and(
+          eq(states.id, state.id),
+          or(isNull(states.pushClaimedUntil), lt(states.pushClaimedUntil, new Date())),
+        ),
+      )
+      .returning();
+    if (!current) return false;
+    // Another push may have made pages since this run started.
+    Object.assign(state, current);
+    Object.values(current.pushRecords).forEach(({ pageId }) => ownPageIds.add(pageId));
+    claimed.set(state, 0);
+    return true;
+  };
+
+  const release = async (state: SyncState) => {
+    const finished = claimed.get(state) === 0;
+    claimed.delete(state);
+    await db
+      .update(schema.notionPageSyncStates)
+      .set({ pushClaimedUntil: null, ...(finished ? { lastPushRunAt: new Date() } : {}) })
+      .where(eq(schema.notionPageSyncStates.id, state.id));
+  };
+
+  const finishLocale = (state: SyncState) => claimed.set(state, claimed.get(state)! - 1);
 
   const dataSources = new Map<string, NotionDataSource>();
   const loadDataSource = async (id: string | null) => {
@@ -366,7 +426,11 @@ export async function runPushNotionTranslations(input: {
     });
     ownPageIds.add(created.id);
     // Saved before the page is filled, so that a run that stops here doesn't make a second one.
-    await saveRecord(state, locale, { pageId: created.id, url: created.url });
+    await saveRecord(state, locale, {
+      pageId: created.id,
+      url: created.url,
+      unfinishedUntil: fromNow(NOTION_PUSH_CLAIM_MS).toISOString(),
+    });
     return created;
   };
 
@@ -388,65 +452,111 @@ export async function runPushNotionTranslations(input: {
     const known = state.pushRecords[locale]!;
     const { text: live } = await readNotionPageText(client, target);
     const sent = hashNotionPage({ ...next, title });
-    const decision = known.sent
-      ? decideNotionPush({
-          next: sent,
-          live: hashNotionPage(live),
-          record: known,
-          overwriteRemoteChanges: notion.overwriteRemoteChanges,
-        })
-      : ({ action: "write" } as const);
+    const decision = decideNotionPush({
+      next: sent,
+      live: hashNotionPage(live),
+      lastEditedAt: target.lastEditedAt,
+      record: known,
+      overwriteRemoteChanges: notion.overwriteRemoteChanges,
+    });
     if (decision.action === "skip") {
       record(state, source.title, locale, "skipped", decision.reason);
       return;
     }
 
-    // From here until the end, a page that differs from the last push is our own unfinished work.
-    await saveRecord(state, locale, { pageId: target.id, url: target.url || known.url });
-    await client.updateProperties(
-      target.id,
-      textProperties(target, { title, properties: next.properties }),
-    );
-    result.filesLeftOut += await writeContent(client, target.id, live.markdown, next);
-    const written = await readNotionPageText(client, await readPage(target.id, dataSource));
-    await saveRecord(state, locale, {
-      pageId: target.id,
-      url: target.url || known.url,
-      sent,
-      seen: hashNotionPage(written.text),
-    });
+    const url = target.url || known.url;
+    const frame = hashNotionText(notionFrame(next.markdown));
+    const writing = (ms: number) =>
+      saveRecord(state, locale, {
+        ...known,
+        pageId: target.id,
+        url,
+        unfinishedUntil: fromNow(ms).toISOString(),
+      });
+    await writing(NOTION_PUSH_CLAIM_MS);
+    try {
+      const properties = [...next.properties, ...clearedColumns(known, next, target)];
+      await client.updateProperties(target.id, textProperties(target, { title, properties }));
+      result.filesLeftOut += await writeContent(
+        client,
+        target.id,
+        live.markdown,
+        next,
+        known.frame === frame,
+      );
+      const written = await readNotionPageText(client, await readPage(target.id, dataSource));
+      await saveRecord(state, locale, {
+        pageId: target.id,
+        url,
+        sent,
+        seen: hashNotionPage(written.text),
+        frame,
+        columns: next.properties.map(({ name }) => name),
+      });
+    } catch (error) {
+      // Edits from now on are not ours.
+      await writing(EDIT_TIME_MARGIN_MS);
+      throw error;
+    }
     record(state, source.title, locale, "translated");
   };
 
-  // Those that were pushed longest ago come first, so that a run that is cut short gets to all of them.
+  // Those that no push went through for the longest time come first, so that all get their turn.
   const states = selectPushSyncStates(allStates, input.sourcePaths).toSorted(
-    (a, b) => (a.lastPushedAt?.getTime() ?? 0) - (b.lastPushedAt?.getTime() ?? 0),
+    (a, b) => (a.lastPushRunAt?.getTime() ?? 0) - (b.lastPushRunAt?.getTime() ?? 0),
   );
   const stopAt = Date.now() + NOTION_RUN_BUDGET_MS;
   const outOfTime = () => {
     result.limited ||= Date.now() > stopAt;
     return result.limited;
   };
-  for (let start = 0; start < states.length && !outOfTime(); start += PAGES_PER_BATCH) {
-    const targets: Array<{ work: Work; target: NotionPage }> = [];
-    for (const state of states.slice(start, start + PAGES_PER_BATCH)) {
-      if (outOfTime()) break;
-      for (const work of await prepare(state)) {
-        try {
-          targets.push({ work, target: await openTarget(work) });
-        } catch (error) {
-          recordFailure(state, work.source.title, [work.locale], error);
-        }
-      }
-    }
-    for (const { work, target } of targets) {
-      if (outOfTime()) break;
+  // Making pages takes half of the time that is left at most, so that there is time to fill them.
+  const halfOfTheTimeLeft = () => (Date.now() + stopAt) / 2;
+
+  let batch: Array<{ work: Work; target: NotionPage }> = [];
+  let fillAt = halfOfTheTimeLeft();
+  const fillBatch = async () => {
+    for (const { work, target } of batch) {
+      if (outOfTime()) return;
       try {
         await write(work, target);
       } catch (error) {
         recordFailure(work.state, work.source.title, [work.locale], error);
       }
+      finishLocale(work.state);
     }
+    batch = [];
+    fillAt = halfOfTheTimeLeft();
+  };
+
+  try {
+    for (const state of states) {
+      if (outOfTime()) break;
+      if (!(await claim(state))) {
+        targetLocales.forEach((locale) =>
+          record(state, state.sourcePath, locale, "skipped", "push_in_progress"),
+        );
+        continue;
+      }
+      const works = await prepare(state);
+      claimed.set(state, works.length);
+      for (const work of works) {
+        if (outOfTime()) break;
+        try {
+          batch.push({ work, target: await openTarget(work) });
+        } catch (error) {
+          recordFailure(state, work.source.title, [work.locale], error);
+          finishLocale(state);
+        }
+        if (batch.length >= PAGES_PER_BATCH || Date.now() > fillAt) await fillBatch();
+      }
+      for (const [other, left] of claimed) {
+        if (left === 0) await release(other);
+      }
+    }
+    await fillBatch();
+  } finally {
+    for (const state of claimed.keys()) await release(state);
   }
 
   result.leftOutBlocks = [...leftOutBlocks].toSorted();
