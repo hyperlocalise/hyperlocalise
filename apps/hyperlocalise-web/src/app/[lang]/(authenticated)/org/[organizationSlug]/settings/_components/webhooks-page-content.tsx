@@ -676,7 +676,7 @@ function CreateEndpointDialog({
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent size="lg">
+      <DialogContent size="lg" scroll="content">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.createDialogTitle} />

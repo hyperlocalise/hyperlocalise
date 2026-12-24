@@ -26,6 +26,7 @@ import type { WebhookEventType } from "@/lib/outbound-webhooks/webhook-event-typ
 
 import { organizationPath } from "../constants";
 import { openDialog, openPage } from "../fixtures/browser";
+import { errorAlerts } from "./alerts";
 import { runCron } from "./cron";
 import type { EmulatorIdentity } from "./emulator-identity";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
@@ -273,16 +274,29 @@ export function retryDelayMinutes({
   return (nextAttemptAt.getTime() - lastAttemptAt!.getTime()) / 60_000;
 }
 
+/** The deliveries that the open settings page shows. */
+export function deliveryRows(page: Page) {
+  // The innermost items: the endpoint is a list item around them.
+  return page
+    .getByTestId("page-webhooks")
+    .getByRole("listitem")
+    .filter({ hasNot: page.getByRole("listitem") });
+}
+
+/** Waits until the open settings page says that the test event did not arrive, and why. */
+export async function expectTestFailed(page: Page, reason: string) {
+  await errorAlerts(page)
+    .filter({ hasText: uiText(messages.testFailed) })
+    .getByText(uiText(messages.testFailedReason, { reason }), { exact: true })
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+}
+
 /** Opens an endpoint's recent deliveries on the open settings page, and returns their rows. */
 export async function openRecentDeliveries(page: Page) {
   await page
     .getByRole("button", { name: uiText(messages.showDeliveries), exact: true })
     .click({ timeout: UI_TIMEOUT_MS });
-  // The innermost items: the endpoint is a list item around them.
-  const rows = page
-    .getByTestId("page-webhooks")
-    .getByRole("listitem")
-    .filter({ hasNot: page.getByRole("listitem") });
+  const rows = deliveryRows(page);
   await rows.first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   return rows;
 }
