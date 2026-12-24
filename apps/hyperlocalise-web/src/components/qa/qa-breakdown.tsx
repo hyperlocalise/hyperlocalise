@@ -63,7 +63,7 @@ export function QaBreakdownRail({ note, children }: { note?: boolean; children: 
         {children}
         {note ? (
           <Box paddingX="1u">
-            <Text size="xsmall" tone="subtle">
+            <Text size="small" tone="subtle">
               {intl.formatMessage(messages.countsNote)}
             </Text>
           </Box>

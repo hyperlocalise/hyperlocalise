@@ -50,6 +50,7 @@ go_test(
         "qa_scout_test.go",
         "qa_test.go",
         "validate_benchmark_test.go",
+        "validate_own_links_test.go",
         "validate_pass_label_scout_test.go",
         "validate_scout_test.go",
         "validate_test.go",

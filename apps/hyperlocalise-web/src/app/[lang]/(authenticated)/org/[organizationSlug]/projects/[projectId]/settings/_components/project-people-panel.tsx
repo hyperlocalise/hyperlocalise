@@ -366,7 +366,7 @@ export function ProjectPeoplePanel({
                     </Button>
                   </Row>
                 </Row>
-                <Text tagName="span" size="xsmall" tone="subtle">
+                <Text tagName="span" size="small" tone="subtle">
                   <FormattedMessage {...messages.owningTeamHint} />
                 </Text>
               </Box>

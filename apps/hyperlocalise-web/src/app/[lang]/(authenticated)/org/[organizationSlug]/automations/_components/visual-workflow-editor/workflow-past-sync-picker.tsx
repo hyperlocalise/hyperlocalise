@@ -153,7 +153,7 @@ export function WorkflowPastSyncPicker({
             <Text size="small" weight="medium">
               <FormattedMessage {...messages.heading} />
             </Text>
-            <Text size="xsmall" tone="subtle">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...messages.help} />
             </Text>
           </Box>

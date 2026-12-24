@@ -338,7 +338,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
 
   return (
     <ProjectPageShell
-      className="gap-5"
+      spacing="3u"
       data-testid={isLoading || isError ? undefined : "page-project-screenshots"}
     >
       <PageHeader
@@ -1188,7 +1188,7 @@ function ScreenshotCard({
       <Box display="flex" flexDirection="column" spacing="1u" padding="1.5u">
         <CardRow kind="name">
           <Tooltip whenTruncated>
-            <TooltipTrigger render={<Text lineClamp={1} size="small" weight="semibold" />}>
+            <TooltipTrigger render={<Text lineClamp={1} size="small" weight="medium" />}>
               {name}
             </TooltipTrigger>
             <TooltipContent>{name}</TooltipContent>

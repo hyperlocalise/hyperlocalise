@@ -211,7 +211,7 @@ export function IntercomConnectionPanel({
                   ))}
                 </Rows>
               ) : detailsQuery.isSuccess ? (
-                <TypographyP size="xsmall" tone="subtle">
+                <TypographyP size="small" tone="subtle">
                   <FormattedMessage {...intercomConnectionPanelMessages.noHelpCenters} />
                 </TypographyP>
               ) : detailsQuery.isError ? (

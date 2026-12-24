@@ -191,7 +191,7 @@ export function InboxJobNotificationPanel({
                 {statusLabel}
               </Badge>
               {locales.map((locale) => (
-                <InboxLocaleChip key={locale} locale={locale} size="default" />
+                <InboxLocaleChip key={locale} locale={locale} />
               ))}
               <Text tagName="span" tone="subtle" size="inherit">
                 <RelativeTime value={notification.createdAt} format="compact" />

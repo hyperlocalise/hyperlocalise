@@ -135,7 +135,7 @@ export function TaskClaimAccessNote({ config }: { config: CreateTaskConfig }) {
   if (!config.scope || (mode !== "claim" && mode !== "auto")) return null;
   if (config.split === "file" || config.split === "file_and_language") return null;
   return (
-    <Text size="xsmall" tone="subtle">
+    <Text size="small" tone="subtle">
       <FormattedMessage {...messages.claimAccessNote} />
     </Text>
   );
@@ -229,7 +229,7 @@ export function TaskOpensAfterField({
           onChange={(event) => onChangeConfig({ ...config, afterJobId: event.target.value })}
         />
       ) : (
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           {waited
             ? intl.formatMessage(messages.afterStepHint, {
                 step: workStepName(intl, waited, stepTitle),

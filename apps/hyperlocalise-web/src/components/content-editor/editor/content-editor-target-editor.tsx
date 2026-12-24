@@ -50,7 +50,10 @@ import {
   splitOfficeTarget,
   type OfficeRunLayout,
 } from "@/components/content-editor/message-format/content-editor-office-runs";
-import { formatMarkdownMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-markdown-markup";
+import {
+  formatMarkdownMarkupForDisplay,
+  recoverMarkdownMarkupTokens,
+} from "@/components/content-editor/message-format/content-editor-markdown-markup";
 import {
   analyzeCatMessageFormat,
   contentEditorMessageTokenSignature,
@@ -498,7 +501,7 @@ function ContentEditorMessageTokenChip({
   const chip = (
     <span
       className={cn(
-        "rounded-md border px-1 py-0.5 font-mono text-[0.9em]",
+        "rounded-md border px-1 py-0.5 font-mono text-[0.9em] in-data-[density=compact]:text-xs",
         contentEditorMessageTokenToneClass(tokenVisualKind(token)),
       )}
     >
@@ -841,8 +844,13 @@ export function ContentEditorTargetEditor({
     [messageFormat, placeholderPatterns, sourceText],
   );
   const targetAnalysis = useMemo(
-    () => analyzeCatMessageFormat(value, { messageFormat, placeholderPatterns }),
-    [messageFormat, placeholderPatterns, value],
+    () =>
+      // A link with its own address is saved as Markdown, and still counts as the source's link.
+      analyzeCatMessageFormat(recoverMarkdownMarkupTokens(sourceText, value) ?? value, {
+        messageFormat,
+        placeholderPatterns,
+      }),
+    [messageFormat, placeholderPatterns, sourceText, value],
   );
   const parityIssues = useMemo(
     () => compareCatMessageFormats(sourceAnalysis, targetAnalysis),
@@ -942,7 +950,7 @@ export function ContentEditorTargetEditor({
             ? // Wraps like the source beside it; the grid row grows with it.
               "min-h-(--editor-line-height) text-(length:--editor-font-size) leading-(--editor-line-height) text-foreground focus:outline-none"
             : compact
-              ? "min-h-8 px-2.5 py-1.5 text-sm leading-snug text-foreground focus:outline-none"
+              ? "min-h-8 px-3 py-1.5 text-sm leading-snug text-foreground focus:outline-none"
               : "min-h-36 px-4 py-4 text-lg leading-relaxed text-foreground focus:outline-none md:text-lg",
           "whitespace-pre-wrap break-words",
         ),
@@ -1059,7 +1067,7 @@ export function ContentEditorTargetEditor({
               : "rounded-2xl border border-border bg-background shadow-resting transition-colors",
           !bare &&
             "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-inset focus-within:ring-ring/50",
-          "[&_.cat-mf-token]:rounded-md [&_.cat-mf-token]:px-1 [&_.cat-mf-token]:py-0.5 [&_.cat-mf-token]:font-mono [&_.cat-mf-token]:text-[0.9em]",
+          "[&_.cat-mf-token]:rounded-md [&_.cat-mf-token]:px-1 [&_.cat-mf-token]:py-0.5 [&_.cat-mf-token]:font-mono [&_.cat-mf-token]:text-[0.9em] in-data-[density=compact]:[&_.cat-mf-token]:text-xs",
           // Collapse raw HL*PH sentinel glyphs; ::before paints the short MD#n / HT#n / LQ#n chip.
           "[&_.cat-mf-token.cat-mf-markup-chip]:text-[0px] [&_.cat-mf-token.cat-mf-markup-chip]:leading-none",
           "[&_.cat-mf-markup-chip::before]:content-[attr(data-cat-label)] [&_.cat-mf-markup-chip::before]:text-sm",
@@ -1082,7 +1090,7 @@ export function ContentEditorTargetEditor({
               bare
                 ? "min-h-(--editor-line-height)"
                 : compact
-                  ? "min-h-8 px-2.5 py-1.5 text-sm"
+                  ? "min-h-8 px-3 py-1.5 text-sm"
                   : "min-h-36 px-4 py-4 text-lg",
             )}
           />

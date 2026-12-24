@@ -210,7 +210,7 @@ export function SlackChannelSelect({
         </Text>
       ) : null}
       {!helperError && !showInvalidFormat && !showNotFound && !verifiedLabel ? (
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...workspaceAutomationFormMessages.channelIdHelp} />
         </Text>
       ) : null}

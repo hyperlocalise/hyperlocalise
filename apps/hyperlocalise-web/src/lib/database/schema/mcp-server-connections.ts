@@ -10,7 +10,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { boolean, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 import { organizations, users } from "./organizations";
 
@@ -37,6 +46,8 @@ export const mcpServerConnections = pgTable(
     transport: text("transport").notNull().default("http"),
     authKind: text("auth_kind").notNull().default("none"),
     enabled: boolean("enabled").notNull().default(true),
+    /** Names of the server's tools that an admin ticked. Automations may call no others. */
+    allowedTools: jsonb("allowed_tools").$type<string[]>().notNull().default([]),
     validationStatus: text("validation_status").notNull().default("unvalidated"),
     validationMessage: text("validation_message"),
     lastValidatedAt: timestamp("last_validated_at", { withTimezone: true }),

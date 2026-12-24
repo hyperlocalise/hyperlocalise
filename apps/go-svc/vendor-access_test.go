@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 	"github.com/workos/workos-go/v11"
@@ -1044,7 +1045,7 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 	files, err := filepath.Glob("*.go")
 	require.NoError(t, err)
 	// The editor's rules and Harmonia live in shared packages, and are held to the same list.
-	for _, shared := range []string{"../../internal/contenteditor/*.go", "../../internal/harmoniaservice/*.go"} {
+	for _, shared := range []string{"../../internal/contenteditor/*.go", "../../internal/harmoniaservice/*.go", "../../internal/queries/*.go"} {
 		found, err := filepath.Glob(shared)
 		require.NoError(t, err)
 		require.NotEmpty(t, found, shared)
@@ -1098,7 +1099,7 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"../../internal/contenteditor/project-access.go",
 		// Presence: a vendor sees only the people in their own vendor team.
 		"../../internal/harmoniaservice/access.go",
-		"issue-org-bulk.go", "issue-sheet-access.go", "issue-sheet-issues.go",
+		"issue-sheet-issues.go",
 		"member-handlers.go", "project-access-members.go", "project-grants.go",
 		"project-job-create.go", "project-jobs.go", "project-org-job-bulk.go", "team-handlers.go", "vendor-access.go",
 		"vendor-team-members.go",
@@ -1145,6 +1146,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		// Where the next untranslated string of that queue is.
 		"GET cat/queue/next-untranslated",
 		"GET cat/segments/{externalStringId}/comments",
+		// The person's own questions about a string of the task, and the answers.
+		"GET cat/segments/{externalStringId}/questions",
 		"GET cat/segments/{externalStringId}/revisions",
 		"GET cat/segments/{externalStringId}/target",
 		// The translations of identical strings, only within the task's file.
@@ -1163,6 +1166,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"POST cat/operations/{operationId}/undo",
 		"POST cat/replace",
 		"POST cat/replace/preview",
+		// Ask a question about a string of the task.
+		"POST cat/segments/{externalStringId}/questions",
 		"POST cat/segments/{externalStringId}/revisions/{revisionId}/restore",
 		// A reviewer returning a string of the task to who translated it.
 		"POST cat/segments/{externalStringId}/send-back",
@@ -1553,14 +1558,14 @@ func TestVendorTeamRules(t *testing.T) {
 		require.NoError(t, err)
 		api := &issueSheetAPI{pool: scope.Pool}
 
-		require.Error(t, api.assertAssignableAssignee(t.Context(), scope.OrganizationID, scope.ProjectID, vendorID))
-		require.NoError(t, api.assertAssignableAssignee(t.Context(), scope.OrganizationID, scope.ProjectID, translatorID))
+		require.Error(t, queries.RequireAssignable(t.Context(), api.pool, scope.OrganizationID, scope.ProjectID, vendorID))
+		require.NoError(t, queries.RequireAssignable(t.Context(), api.pool, scope.OrganizationID, scope.ProjectID, translatorID))
 
 		tx, err := scope.Pool.Begin(t.Context())
 		require.NoError(t, err)
 		defer func() { _ = tx.Rollback(context.Background()) }()
-		require.Error(t, api.assertAssignableAssigneeTx(t.Context(), tx, scope.OrganizationID, scope.ProjectID, vendorID))
-		require.NoError(t, api.assertAssignableAssigneeTx(t.Context(), tx, scope.OrganizationID, scope.ProjectID, translatorID))
+		require.Error(t, queries.RequireAssignable(t.Context(), tx, scope.OrganizationID, scope.ProjectID, vendorID))
+		require.NoError(t, queries.RequireAssignable(t.Context(), tx, scope.OrganizationID, scope.ProjectID, translatorID))
 
 		notified, err := userHasIssueProjectAccess(t.Context(), scope.Pool, scope.OrganizationID, scope.ProjectID, vendorID)
 		require.NoError(t, err)

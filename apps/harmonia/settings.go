@@ -23,7 +23,10 @@ const (
 type settings struct {
 	port, databaseURL, workOSAPIKey string
 	epoch, version, dogstatsdURL    string
+	autumnAPIKey, autumnAPIURL      string
 	allowJSON                       bool
+	// localPlans gives every workspace every feature, for development.
+	localPlans                      bool
 	maxDBConns                      int
 	maxConnections                  int // zero keeps the gateway's default
 	maxSubscriptionsPerOrganization int
@@ -44,6 +47,9 @@ func settingsFromEnv() (settings, error) {
 		port:                      valueOr(os.Getenv("PORT"), defaultPort),
 		databaseURL:               databaseURL,
 		workOSAPIKey:              strings.TrimSpace(os.Getenv("WORKOS_API_KEY")),
+		autumnAPIKey:              strings.TrimSpace(os.Getenv("AUTUMN_API_KEY")),
+		autumnAPIURL:              strings.TrimSpace(os.Getenv("AUTUMN_API_URL")),
+		localPlans:                strings.EqualFold(strings.TrimSpace(os.Getenv("LOCAL_AUTUMN_FEATURES_ENABLED")), "true"),
 		epoch:                     valueOr(os.Getenv("HARMONIA_EPOCH"), "1"),
 		version:                   valueOr(os.Getenv("DD_VERSION"), "dev"),
 		dogstatsdURL:              strings.TrimSpace(os.Getenv("DD_DOGSTATSD_URL")),

@@ -16,6 +16,12 @@ import { http, HttpResponse } from "msw";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import {
+  ContentEditorStringQuestionsContext,
+  type ContentEditorStringQuestions,
+} from "@/components/content-editor/intelligence/content-editor-string-questions-context";
+import { ContentEditorTaskScopeProvider } from "@/components/content-editor/shared/content-editor-task-scope-context";
+import { writeContentEditorDensity } from "@/components/content-editor/workspace/content-editor-density";
+import {
   issueSheetEmptyMswHandlers,
   issueSheetMswHandlers,
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-msw-handlers";
@@ -305,6 +311,40 @@ function askQuestionHandlers() {
   ];
 }
 
+const VENDOR_QUERIES: ContentEditorStringQuestions = {
+  scope: ["workspace-story"],
+  load: async () => ({
+    canAsk: true,
+    questions: [
+      {
+        id: "query-2",
+        identifier: "WEB-42",
+        text: "Is this card only for managers?",
+        status: "open",
+        createdAt: new Date(Date.now() - 12 * 60_000).toISOString(),
+        answers: [],
+      },
+      {
+        id: "query-1",
+        identifier: "WEB-38",
+        text: "Does “reviews” mean ratings or approvals?",
+        status: "in_progress",
+        createdAt: new Date(Date.now() - 26 * 3_600_000).toISOString(),
+        answers: [
+          {
+            id: "answer-1",
+            author: "Sofia Marino",
+            fromAgent: false,
+            text: "Approvals. These are translations waiting for a reviewer.",
+            createdAt: new Date(Date.now() - 3 * 3_600_000).toISOString(),
+          },
+        ],
+      },
+    ],
+  }),
+  ask: async () => Promise.reject(new Error("not used in this story")),
+};
+
 /** A string that nothing explains: ask the team from Key details, then find the open query there. */
 export const AskQuestionFromKeyDetails: Story = {
   args: {
@@ -335,7 +375,7 @@ export const AskQuestionFromKeyDetails: Story = {
   },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("tab", { name: "Key details" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Ask a question" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "New query" }));
 
     const dialog = await screen.findByRole("dialog", { name: "New query" });
     // The Queries panel stays closed behind it.
@@ -346,5 +386,44 @@ export const AskQuestionFromKeyDetails: Story = {
 
     await userEvent.click(await canvas.findByRole("button", { name: "1 open query" }));
     await expect(await screen.findByRole("heading", { name: "Queries" })).toBeInTheDocument();
+  },
+};
+
+/**
+ * A vendor's own queries beside the string, in the side by side grid with condensed rows. Queries
+ * itself is closed to them.
+ */
+export const VendorQueriesInKeyDetails: Story = {
+  args: {
+    layoutPreset: "sidebars",
+    initialState: createContentEditorWorkspaceState({
+      segmentIntelligence: {
+        "seg-02": {
+          ...contentEditorIntelligenceFixture,
+          productMeaning: undefined,
+          agentContext: undefined,
+        },
+      },
+    }),
+    services: { validateFormat: mockValidateFormat },
+  },
+  beforeEach: () => {
+    writeContentEditorDensity("compact");
+    return () => writeContentEditorDensity("comfortable");
+  },
+  decorators: [
+    (Story) => (
+      <ContentEditorTaskScopeProvider value={{ taskScoped: true }}>
+        <ContentEditorStringQuestionsContext.Provider value={VENDOR_QUERIES}>
+          <Story />
+        </ContentEditorStringQuestionsContext.Provider>
+      </ContentEditorTaskScopeProvider>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("tab", { name: "Key details" }));
+    await expect(await canvas.findByText("Waiting for an answer")).toBeInTheDocument();
+    await expect(canvas.getByText("Answered")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "New query" })).toBeEnabled();
   },
 };

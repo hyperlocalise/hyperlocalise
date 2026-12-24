@@ -815,6 +815,13 @@ func renderMarkdownPartWithDiagnostics(part markdownPart, translated string, dia
 		placeholderErr := ValidateMarkdownInternalPlaceholders(part.source, rendered)
 		canRecoverSingle := len(part.placeholders) == 1 && len(MarkdownInternalPlaceholderTokens(rendered)) == 1
 		linkOrderValid := markdownLinkPlaceholderOrderValid(part.source, rendered, part.placeholders)
+		if placeholderErr != nil {
+			// The translation may link to pages in its own language.
+			expanded := expandMarkdownPlaceholders(rendered, part.placeholders)
+			if kept, err := RecoverMarkdownPlaceholdersKeepingOwnLinks(part.source, expanded); err == nil {
+				rendered, placeholderErr, linkOrderValid = kept, nil, true
+			}
+		}
 		if (placeholderErr != nil || !linkOrderValid) && !canRecoverSingle {
 			if diags != nil && part.key != "" {
 				diags.SourceFallbackKeys = append(diags.SourceFallbackKeys, part.key)

@@ -54,6 +54,8 @@ It listens on `http://localhost:8082`. Set `NEXT_PUBLIC_HARMONIA_BASE_URL=http:/
 | `DATABASE_POOLER_URL`, `DATABASE_URL` | none | One is required. The pooler wins. |
 | `WORKOS_API_KEY`, `WORKOS_CLIENT_ID` | none | Checking tokens and memberships. Without them nobody gets in. |
 | `WORKOS_COOKIE_PASSWORD`, `HYPERLOCALISE_WEB_INTERNAL_URL`, `HYPERLOCALISE_PUBLIC_APP_URL` | none | Asking the web app to email people about a comment. |
+| `AUTUMN_API_KEY`, `AUTUMN_API_URL` | none | Checking that a workspace's plan includes queries. Without a key nobody can sync queries, and the web app reads them over REST. |
+| `LOCAL_AUTUMN_FEATURES_ENABLED` | `false` | Give every workspace every feature. Development only. |
 | `VALKEY_URL`, or `VALKEY_ENDPOINT` with `VALKEY_PORT`, `VALKEY_TLS`, `VALKEY_USERNAME`, `VALKEY_PASSWORD` | none | Optional. Without Valkey, changes made on another task take up to a second and nobody sees who else is in a file. |
 | `HARMONIA_EPOCH` | `1` | Change it after a database restore or cutover, so clients take new snapshots. |
 | `HARMONIA_MAX_DB_CONNS` | `10` | Database connections for each task |

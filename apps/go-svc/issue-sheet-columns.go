@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/querylog"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -258,8 +259,16 @@ func (api *issueSheetAPI) deleteColumn(ctx context.Context, actor issueSheetActo
 	if !canDeleteIssueSheetColumn(key, layer) {
 		return nil, 0, issueSheetFailure(400, "column_protected", "Protected columns cannot be deleted")
 	}
-	if _, err := api.pool.Exec(ctx, `delete from issue_sheet_columns where id=$1 and organization_id=$2 and project_id=$3`,
-		columnID, actor.organizationID, project.ID); err != nil {
+	err = pgx.BeginFunc(ctx, api.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `delete from issue_sheet_columns where id=$1 and organization_id=$2 and project_id=$3`,
+			columnID, actor.organizationID, project.ID); err != nil {
+			return err
+		}
+		// Every query loses its value in the column.
+		log := querylog.Project{OrganizationID: actor.organizationID, ID: project.ID, UserID: actor.userID}
+		return log.Reset(ctx, tx)
+	})
+	if err != nil {
 		return nil, 0, err
 	}
 	return nil, 204, nil

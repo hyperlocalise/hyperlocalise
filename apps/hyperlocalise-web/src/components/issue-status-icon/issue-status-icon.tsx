@@ -15,7 +15,7 @@
 import type { JSX } from "react";
 import { cn } from "@/lib/primitives/cn";
 
-import type { IssueStatusValue } from "./issue-detail-utils";
+type IssueStatusValue = "open" | "in_progress" | "resolved" | "wont_fix";
 
 function OpenStatusIcon({ className }: { className?: string }) {
   return (
@@ -72,6 +72,7 @@ const STATUS_ICON: Record<IssueStatusValue, (props: { className?: string }) => J
 
 const DEFAULT_STATUS_ICON = STATUS_ICON.open;
 
+/** The status of a query, as Queries shows it. */
 export function IssueStatusIcon({
   status,
   className,

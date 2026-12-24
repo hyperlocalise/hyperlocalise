@@ -126,7 +126,7 @@ export function DictionaryImportResult({
               ? ` · ${intl.formatMessage(messages.resultSkipped, { count: summary.skipped })}`
               : null}
           </Text>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             {[
               intl.formatMessage(messages.resultDescription, {
                 fileName,

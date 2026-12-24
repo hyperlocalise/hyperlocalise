@@ -44,6 +44,7 @@ function serializeConnection(row: McpServerConnectionRow): McpServerConnectionSu
     transport: row.transport as McpServerTransport,
     authKind: row.authKind as McpServerAuthKind,
     enabled: row.enabled,
+    allowedTools: row.allowedTools,
     validationStatus: row.validationStatus,
     validationMessage: row.validationMessage,
     lastValidatedAt: row.lastValidatedAt?.toISOString() ?? null,
@@ -309,6 +310,7 @@ export async function updateMcpServerConnection(input: {
   bearerToken?: string;
   headers?: Record<string, string>;
   enabled?: boolean;
+  allowedTools?: string[];
   db?: DatabaseClient;
 }): Promise<Result<McpServerConnectionSummary | null, McpServerConnectionError>> {
   const database = input.db ?? db;
@@ -338,6 +340,10 @@ export async function updateMcpServerConnection(input: {
     }
     nextServerUrl = serverUrlResult.value;
   }
+
+  // Tools were ticked for one server. Another address may offer other tools under the same names.
+  const nextAllowedTools =
+    input.allowedTools ?? (nextServerUrl === existing.serverUrl ? existing.allowedTools : []);
 
   const shouldUpdateSecret =
     input.bearerToken !== undefined ||
@@ -380,6 +386,7 @@ export async function updateMcpServerConnection(input: {
         transport: nextTransport,
         authKind: nextAuthKind,
         enabled: input.enabled ?? existing.enabled,
+        allowedTools: [...new Set(nextAllowedTools)],
         ...(encrypted
           ? {
               encryptionAlgorithm: encrypted.algorithm,
@@ -419,6 +426,27 @@ export async function updateMcpServerConnection(input: {
     }
     throw error;
   }
+}
+
+/** Keep what the last contact with the server showed. */
+export async function recordMcpServerValidation(input: {
+  organizationId: string;
+  connectionId: string;
+  error: McpServerConnectionError | null;
+}): Promise<void> {
+  await db
+    .update(schema.mcpServerConnections)
+    .set({
+      validationStatus: input.error ? "invalid" : "valid",
+      validationMessage: input.error?.message ?? null,
+      lastValidatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(schema.mcpServerConnections.organizationId, input.organizationId),
+        eq(schema.mcpServerConnections.id, input.connectionId),
+      ),
+    );
 }
 
 export async function deleteMcpServerConnection(input: {

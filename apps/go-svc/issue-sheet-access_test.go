@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
@@ -14,17 +15,17 @@ func TestAssertAssignableAssignee(t *testing.T) {
 	t.Run("rejects outsider", func(t *testing.T) {
 		_, scope := issueSheetTestAPI(t, true)
 		api := &issueSheetAPI{pool: scope.Pool}
-		err := api.assertAssignableAssignee(t.Context(), scope.OrganizationID, scope.ProjectID, uuid.NewString())
+		err := queries.RequireAssignable(t.Context(), api.pool, scope.OrganizationID, scope.ProjectID, uuid.NewString())
 		var failure *issueSheetError
 		require.ErrorAs(t, err, &failure)
-		require.Equal(t, 400, failure.status)
-		require.Equal(t, "assignee_not_assignable", failure.code)
+		require.Equal(t, 400, failure.Status)
+		require.Equal(t, "assignee_not_assignable", failure.Code)
 	})
 
 	t.Run("allows eligible member", func(t *testing.T) {
 		_, scope := issueSheetTestAPI(t, true)
 		api := &issueSheetAPI{pool: scope.Pool}
-		require.NoError(t, api.assertAssignableAssignee(t.Context(), scope.OrganizationID, scope.ProjectID, scope.UserID))
+		require.NoError(t, queries.RequireAssignable(t.Context(), api.pool, scope.OrganizationID, scope.ProjectID, scope.UserID))
 	})
 }
 
@@ -32,11 +33,11 @@ func TestAssertTranslationKeyInProject(t *testing.T) {
 	t.Run("missing key", func(t *testing.T) {
 		_, scope := issueSheetTestAPI(t, true)
 		api := &issueSheetAPI{pool: scope.Pool}
-		err := api.assertTranslationKeyInProject(t.Context(), scope.OrganizationID, scope.ProjectID, uuid.NewString())
+		err := queries.RequireTranslationKey(t.Context(), api.pool, scope.OrganizationID, scope.ProjectID, uuid.NewString())
 		var failure *issueSheetError
 		require.ErrorAs(t, err, &failure)
-		require.Equal(t, 400, failure.status)
-		require.Equal(t, "translation_key_not_found", failure.code)
+		require.Equal(t, 400, failure.Status)
+		require.Equal(t, "translation_key_not_found", failure.Code)
 	})
 
 	t.Run("key in project", func(t *testing.T) {
@@ -49,7 +50,7 @@ func TestAssertTranslationKeyInProject(t *testing.T) {
 			keyID, scope.OrganizationID, scope.ProjectID)
 		require.NoError(t, err)
 		api := &issueSheetAPI{pool: scope.Pool}
-		require.NoError(t, api.assertTranslationKeyInProject(t.Context(), scope.OrganizationID, scope.ProjectID, keyID))
+		require.NoError(t, queries.RequireTranslationKey(t.Context(), api.pool, scope.OrganizationID, scope.ProjectID, keyID))
 	})
 }
 
@@ -75,8 +76,8 @@ func TestLookupAccessibleRelatedIssue(t *testing.T) {
 		_, _, _, _, err := api.lookupAccessibleRelatedIssue(t.Context(), actor, "secret-issue")
 		var failure *issueSheetError
 		require.ErrorAs(t, err, &failure)
-		require.Equal(t, 404, failure.status)
-		require.Equal(t, "related_issue_not_found", failure.code)
+		require.Equal(t, 404, failure.Status)
+		require.Equal(t, "related_issue_not_found", failure.Code)
 	})
 }
 

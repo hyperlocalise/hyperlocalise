@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentedit"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/srx"
+	"github.com/hyperlocalise/hyperlocalise/internal/querylog"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/jackc/pgx/v5"
 )
@@ -997,10 +998,21 @@ func mergeJoinedSegmentData(ctx context.Context, tx pgx.Tx, actor editorCatActor
 	if _, err := tx.Exec(ctx, `update project_translation_comments set translation_key_id=$1 where translation_key_id=$2`, keptID, absorbedID); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `update issue_sheet_issues set translation_key_id=$1 where translation_key_id=$2`, keptID, absorbedID); err != nil {
+	rows, err := tx.Query(ctx, `update issue_sheet_issues set translation_key_id=$1 where translation_key_id=$2
+        returning id::text, organization_id::text, project_id`, keptID, absorbedID)
+	if err != nil {
 		return err
 	}
-	return nil
+	log := querylog.Project{UserID: actor.UserID}
+	var moved []string
+	var queryID string
+	if _, err := pgx.ForEachRow(rows, []any{&queryID, &log.OrganizationID, &log.ID}, func() error {
+		moved = append(moved, queryID)
+		return nil
+	}); err != nil {
+		return err
+	}
+	return log.Changed(ctx, tx, querylog.Query, moved...)
 }
 
 // preserveSplitSegmentData updates kept's translations after a split. When un-joining at a ¶

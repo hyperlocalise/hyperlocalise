@@ -1656,12 +1656,7 @@ func moveBranchHistory(ctx context.Context, db DB, projectID, branchName, target
 		where c.translation_key_id = p.from_key_id`, pairs.from, pairs.to); err != nil {
 		return fmt.Errorf("move branch comments: %w", err)
 	}
-	if _, err := db.Exec(ctx, `
-		with pairs as (`+branchKeyPairsSQL+`)
-		update issue_sheet_issues i
-		set translation_key_id = p.to_key_id
-		from pairs p
-		where i.translation_key_id = p.from_key_id`, pairs.from, pairs.to); err != nil {
+	if err := moveBranchQueries(ctx, db, projectID, pairs); err != nil {
 		return fmt.Errorf("move branch issues: %w", err)
 	}
 	// The editor's Activity panel finds a string's events by its ID. Only the events of work that

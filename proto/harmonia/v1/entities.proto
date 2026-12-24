@@ -15,6 +15,8 @@ enum EntityKind {
   ENTITY_KIND_JOB_STATUS = 5;
   ENTITY_KIND_QA_SCAN_STATUS = 6;
   ENTITY_KIND_SOURCE_IMPORT_STATUS = 7;
+  ENTITY_KIND_QUERY = 8;
+  ENTITY_KIND_QUERY_REPLY = 9;
 }
 
 // Record is one synced row.
@@ -27,6 +29,8 @@ message Record {
     JobStatus job_status = 5;
     QaScanStatus qa_scan_status = 6;
     SourceImportStatus source_import_status = 7;
+    Query query = 8;
+    QueryReply query_reply = 9;
   }
 }
 
@@ -187,4 +191,95 @@ message SourceImportStatus {
   string file_id = 2;
   // As the REST API names it, for example "ingesting".
   string state = 3;
+}
+
+// The two messages below are the rows of a project queries scope. The last one
+// received is the newest: a query's version does not move when only one of its
+// column values changes.
+
+// Query is a question or problem raised in a project, with its column values.
+// Fields that REST gives as null are empty here.
+message Query {
+  string id = 1;
+  string project_id = 2;
+  // What people call it, for example "WEB-12". Empty on a query that the server
+  // has not saved yet.
+  string identifier = 3;
+  int32 number = 4;
+  string title = 5;
+  // Markdown.
+  string description = 6;
+  // As the REST API names it, for example "source_mistake".
+  string issue_type = 7;
+  // As the REST API names it: "open", "in_progress", "resolved" or "wont_fix".
+  string status = 8;
+  string target_locale = 9;
+  string source_path = 10;
+  string segment_id = 11;
+  string translation_key_id = 12;
+  string linked_comment_id = 13;
+  string linked_agent_run_id = 14;
+  string link_kind = 15;
+  string link_label = 16;
+  string link_url = 17;
+  string external_ref = 18;
+  string template_key = 19;
+  string reporter_user_id = 20;
+  // Names as they were when the row was read, or an email address for a person
+  // without one, as in the REST API.
+  string reporter_name = 21;
+  string assignee_user_id = 22;
+  string assignee_name = 23;
+  // The name and source text of the string it is about.
+  string key_name = 24;
+  string source_text = 25;
+  // The QA check that raised it. Empty when a person did.
+  string qa_check_type = 26;
+  // JSON values by column key, for example "priority": "\"P0\"".
+  map<string, string> values = 27;
+  google.protobuf.Timestamp created_at = 28;
+  google.protobuf.Timestamp updated_at = 29;
+  // Set while the query is resolved or will not be fixed.
+  google.protobuf.Timestamp resolved_at = 30;
+  // When the row was last written, in microseconds.
+  int64 version = 31;
+}
+
+// QueryReply is one reply in a query's discussion.
+message QueryReply {
+  string id = 1;
+  string query_id = 2;
+  // The reply this one answers. Empty at the top level.
+  string parent_id = 3;
+  // Sorts the discussion: every reply comes after the one it answers. Empty on
+  // a reply that the server has not saved yet.
+  string path = 4;
+  int32 depth = 5;
+  // Markdown.
+  string body = 6;
+  // The Hyperlocalise agent wrote it. There is then no author.
+  bool by_agent = 7;
+  // Empty when the person's account was deleted.
+  string author_user_id = 8;
+  string author_name = 9;
+  string author_avatar_url = 10;
+  repeated string mentioned_user_ids = 11;
+  repeated string mentioned_query_ids = 12;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp updated_at = 14;
+  // Set on a reply that asked the agent.
+  QueryAgentAnswer agent_answer = 15;
+  // When the row was last written, in microseconds.
+  int64 version = 16;
+}
+
+// QueryAgentAnswer is where the agent's answer to a reply stands.
+message QueryAgentAnswer {
+  // As the REST API names it: "queued", "running", "done" or "failed".
+  string status = 1;
+  string error_code = 2;
+  // The reply it posted. Empty until then, and once that reply is deleted.
+  string reply_id = 3;
+  // An answer that is still queued or running long after this has failed.
+  google.protobuf.Timestamp updated_at = 4;
 }

@@ -328,7 +328,7 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
               <Label htmlFor="glossary-import-deduplicate" weight="regular">
                 <FormattedMessage {...detailMessages.importDeduplicate} />
               </Label>
-              <Text size="xsmall" tone="subtle">
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...detailMessages.importDeduplicateDescription} />
               </Text>
             </Box>

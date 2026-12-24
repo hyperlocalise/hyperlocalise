@@ -3,8 +3,8 @@ package main
 import (
 	"context"
 	"errors"
-	"strings"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -16,17 +16,14 @@ type issueSheetProject struct {
 	grantScope *projectGrantScope
 }
 
+func (p issueSheetProject) shared() queries.Project {
+	return queries.Project{ID: p.ID, GrantScope: p.grantScope}
+}
+
 // allowsQueryEdit reports whether the person's access to the project lets them change a query in
-// this language. A query with no language needs edit access to any language. The workspace role is
-// checked by canMutateIssues.
+// this language.
 func (p issueSheetProject) allowsQueryEdit(targetLocale *string) bool {
-	if p.grantScope == nil {
-		return true
-	}
-	if targetLocale == nil || strings.TrimSpace(*targetLocale) == "" {
-		return p.grantScope.AllowsAny(projectGrantEdit)
-	}
-	return p.grantScope.AllowsLocale(projectGrantEdit, strings.TrimSpace(*targetLocale))
+	return p.shared().AllowsEdit(targetLocale)
 }
 
 // allowsColumnChanges reports whether the person's access to the project lets them change its
@@ -66,59 +63,13 @@ func (api *issueSheetAPI) requireIssueEdit(ctx context.Context, actor issueSheet
 	return nil
 }
 
-// lockEditableIssue holds a query for the rest of the transaction and checks its language again, so
-// that a change of language since requireIssueEdit cannot let a write through. Only a grant depends
-// on the language, so it does nothing for anyone else.
-func lockEditableIssue(ctx context.Context, tx pgx.Tx, project issueSheetProject, issueID string) error {
-	if project.grantScope == nil {
-		return nil
-	}
-	var targetLocale *string
-	err := tx.QueryRow(ctx, `
-        select target_locale from issue_sheet_issues
-        where project_id = $1 and id = $2
-        for update`, project.ID, issueID).Scan(&targetLocale)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return missingIssueSheetIssue()
-	}
-	if err != nil {
-		return err
-	}
-	if !project.allowsQueryEdit(targetLocale) {
-		return issueSheetForbidden()
-	}
-	return nil
-}
-
-// readableProject is the project when the person can open it: org-wide, in its team, or through a
-// project access grant. What they may change there is up to grantScope.
+// readableProject is the shared access rule, [queries.ReadableProject].
 func (api *issueSheetAPI) readableProject(ctx context.Context, actor issueSheetActor, rawProjectID string) (issueSheetProject, error) {
-	projectID := normalizeDictionaryProjectID(rawProjectID)
-	if projectID == "" {
-		return issueSheetProject{}, missingIssueSheetProject()
-	}
-	var project issueSheetProject
-	var viaTeam bool
-	err := api.pool.QueryRow(ctx, `
-        select p.id, p.identifier, `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
-        from projects p
-        where p.id = $1 and p.organization_id = $2
-        and `+formatProjectReadAccessSQL(3, 4, 2),
-		projectID, actor.organizationID, actor.canWriteProjectTeam(), actor.userID,
-	).Scan(&project.ID, &project.Identifier, &viaTeam)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return issueSheetProject{}, missingIssueSheetProject()
-	}
+	project, err := queries.ReadableProject(ctx, api.pool, actor.shared(), rawProjectID)
 	if err != nil {
 		return issueSheetProject{}, err
 	}
-	if !viaTeam {
-		project.grantScope, err = loadProjectGrantScope(ctx, api.pool, actor.organizationID, actor.userID, project.ID, actor.role)
-		if err != nil {
-			return issueSheetProject{}, err
-		}
-	}
-	return project, nil
+	return issueSheetProject{ID: project.ID, Identifier: project.Identifier, grantScope: project.GrantScope}, nil
 }
 
 func (api *issueSheetAPI) resolveIssueID(ctx context.Context, organizationID, projectID, issueRef string) (string, error) {

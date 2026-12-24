@@ -248,8 +248,8 @@ function TranslationMemoryRow({
             breakBehavior="anywhere"
             lineHeight="relaxed"
             lineClamp={clamp ? 2 : undefined}
-            size="xsmall"
-            tone="subtlest"
+            size="small"
+            tone="content"
           >
             {sourceNode}
           </Text>

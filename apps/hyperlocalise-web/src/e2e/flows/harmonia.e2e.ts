@@ -139,15 +139,11 @@ describe("Harmonia sync", () => {
       const owner = await loginAsAdmin(getE2ePage());
       const { project } = await provisionEditorFixture(owner, STRINGS);
       const { organizationId, projectId, userId } = project;
-      for (const [kind, locale] of [
-        [ScopeKind.PROJECT_QUERIES, ""],
-        [ScopeKind.LANGUAGE_RESOURCES, FRENCH],
-      ] as const) {
-        const scope = create(ScopeSchema, { organizationId, projectId, locale, kind });
-        const reader = await openHarmoniaFile(owner, userId, scope);
-        editors.push(reader);
-        await vi.waitFor(() => expect(reader.status()).toBe("unavailable"), SAVED);
-      }
+      const kind = ScopeKind.LANGUAGE_RESOURCES;
+      const scope = create(ScopeSchema, { organizationId, projectId, locale: FRENCH, kind });
+      const reader = await openHarmoniaFile(owner, userId, scope);
+      editors.push(reader);
+      await vi.waitFor(() => expect(reader.status()).toBe("unavailable"), SAVED);
     },
     TEST_TIMEOUT_MS,
   );

@@ -556,7 +556,7 @@ export function TmImportExportPanel({
               ))}
             </Row>
             {!exportMetadata.has("keys") || !exportMetadata.has("context") ? (
-              <Text size="xsmall" tone="subtle">
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...messages.exportMetadataIdentityNote} />
               </Text>
             ) : null}

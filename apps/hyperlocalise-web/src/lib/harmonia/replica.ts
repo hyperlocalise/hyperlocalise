@@ -23,6 +23,10 @@ import {
   type JobStatus,
   type Key,
   type QaScanStatus,
+  type Query,
+  type QueryReply,
+  QueryReplySchema,
+  QuerySchema,
   type Record as EntityRecord,
   type SegmentLock,
   type SourceImportStatus,
@@ -45,6 +49,9 @@ export type CacheRows = {
   scans: QaScanStatus;
   /** Source file imports. */
   imports: SourceImportStatus;
+  queries: Query;
+  /** Replies to queries. */
+  queryReplies: QueryReply;
 };
 export type CacheKind = keyof CacheRows;
 /** What each kind of row is found by in the cache, and stored by in the browser. */
@@ -56,6 +63,8 @@ export const ROW_ID: { [K in CacheKind]: (row: CacheRows[K]) => string } = {
   jobs: (row) => row.id,
   scans: (row) => row.id,
   imports: (row) => row.id,
+  queries: (row) => row.id,
+  queryReplies: (row) => row.id,
 };
 export const CACHE_KINDS = Object.keys(ROW_ID) as CacheKind[];
 /** One scope's synced rows. Never change a row in place: readers compare them by reference. */
@@ -139,12 +148,14 @@ export function pendingEdit(
 export function ownText({ mutation, baseText }: Pending): string | undefined {
   const { intent } = mutation;
   if (intent.case === "addComment") return intent.value.text;
+  if (intent.case === "addQueryReply") return intent.value.body;
   if (intent.case === "saveTranslation" && intent.value.text !== baseText) return intent.value.text;
   return undefined;
 }
 
 /** The text an edit carries, also when the server may have it already. */
 export function editText({ mutation: { intent } }: Pending): string | undefined {
+  if (intent.case === "addQueryReply") return intent.value.body;
   return intent.case === "addComment" || intent.case === "saveTranslation"
     ? intent.value.text
     : undefined;
@@ -205,7 +216,9 @@ export function settleQueue(queue: Queue, mutationId: string, outcome: Outcome) 
   }
 }
 
-type EditedRows = Pick<Cache, "rows" | "comments">;
+type EditedRows = Pick<Cache, "rows" | "comments" | "queries" | "queryReplies">;
+
+const CLOSED_QUERY_STATUSES: readonly string[] = ["resolved", "wont_fix"];
 
 /**
  * Shows an edit in the rows as the server will write it: before it is confirmed, or at `version`
@@ -289,6 +302,48 @@ export function overlay(cache: EditedRows, edit: Pending, owner: Owner, version?
           version: version ?? existing.version,
         }),
       );
+      return;
+    }
+    case "addQueryReply": {
+      const { replyId, queryId, parentId, body, mentionedUserIds, mentionedQueryIds } =
+        intent.value;
+      const existing = cache.queryReplies.get(replyId);
+      if (existing && (version === undefined || isKnown(existing, version))) return;
+      const createdAt = timestampFromMs(edit.createdAt ?? 0);
+      const parent = cache.queryReplies.get(parentId);
+      cache.queryReplies.set(
+        replyId,
+        create(QueryReplySchema, {
+          id: replyId,
+          queryId,
+          parentId,
+          body,
+          mentionedUserIds,
+          mentionedQueryIds,
+          depth: parent ? parent.depth + 1 : 0,
+          authorUserId: owner.userId,
+          createdAt,
+          updatedAt: createdAt,
+          version: version ?? BigInt(0),
+        }),
+      );
+      return;
+    }
+    case "setQueryStatus": {
+      const existing = cache.queries.get(intent.value.queryId);
+      if (!existing || isKnown(existing, version)) return;
+      const changedAt = timestampFromMs(edit.createdAt ?? 0);
+      const { status } = intent.value;
+      cache.queries.set(
+        existing.id,
+        create(QuerySchema, {
+          ...existing,
+          status,
+          resolvedAt: CLOSED_QUERY_STATUSES.includes(status) ? changedAt : undefined,
+          updatedAt: changedAt,
+          version: version ?? existing.version,
+        }),
+      );
     }
   }
 }
@@ -324,6 +379,13 @@ export function applyRecord(cache: Cache, { entity }: EntityRecord) {
       else upsertVersion(cache.locks, keyId, entity.value);
       return;
     }
+    // A query's column values can change without its version. The last one received is the newest.
+    case "query":
+      cache.queries.set(entity.value.id, entity.value);
+      return;
+    case "queryReply":
+      cache.queryReplies.set(entity.value.id, entity.value);
+      return;
     // A status has no version: the last one received is the newest.
     case "jobStatus":
       cache.jobs.set(entity.value.id, entity.value);
@@ -366,6 +428,15 @@ function applyTombstone(
       return;
     case EntityKind.SOURCE_IMPORT_STATUS:
       cache.imports.delete(id);
+      return;
+    case EntityKind.QUERY:
+      cache.queries.delete(id);
+      // Its replies went with it, and get no tombstones of their own.
+      for (const reply of cache.queryReplies.values())
+        if (reply.queryId === id) cache.queryReplies.delete(reply.id);
+      return;
+    case EntityKind.QUERY_REPLY:
+      cache.queryReplies.delete(id);
   }
 }
 

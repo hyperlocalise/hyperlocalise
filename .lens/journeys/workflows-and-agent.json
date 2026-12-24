@@ -201,14 +201,8 @@
             },
             {
               "id": "flow.automation.mcp",
-              "title": "It uses the tools of a connected MCP server",
-              "who": "Admin",
-              "bugs": [
-                {
-                  "ticket": "HL-2247",
-                  "title": "An automation never calls the MCP server it was given"
-                }
-              ]
+              "title": "It uses the tools of a connected MCP server that an admin allowed",
+              "who": "Admin"
             }
           ]
         },

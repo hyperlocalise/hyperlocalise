@@ -28,7 +28,9 @@ type Mutator struct {
 	// Notify, when set, is told the project of each edit that committed, so every node's feed
 	// reads it at once instead of at its next poll.
 	Notify func(ctx context.Context, projectID string)
-	Logger *slog.Logger
+	// QueriesAllowed is the plan check for queries. Without one, changes to them are refused.
+	QueriesAllowed PlanCheck
+	Logger         *slog.Logger
 }
 
 // mutationRun is what one mutation did besides its result: facts for its log line, and the work
@@ -125,6 +127,12 @@ func mutationKind(mutation *pb.Mutation) string {
 		return "add_comment"
 	case *pb.Mutation_ResolveComment:
 		return "resolve_comment"
+	case *pb.Mutation_CreateQuery:
+		return "create_query"
+	case *pb.Mutation_AddQueryReply:
+		return "add_query_reply"
+	case *pb.Mutation_SetQueryStatus:
+		return "set_query_status"
 	default:
 		return "unknown"
 	}
@@ -274,7 +282,7 @@ func rejectEditorError(result *pb.MutationResult, err error) error {
 	case errors.Is(err, harmoniagateway.ErrPermissionDenied):
 		rejectMutation(result, pb.RejectReason_REJECT_REASON_PERMISSION_DENIED, "Insufficient permissions")
 	case errors.Is(err, harmoniagateway.ErrNotFound):
-		rejectMutation(result, pb.RejectReason_REJECT_REASON_NOT_FOUND, "String or comment deleted")
+		rejectMutation(result, pb.RejectReason_REJECT_REASON_NOT_FOUND, "String, comment or project deleted")
 	case errors.As(err, &cat) && cat.Status < 500:
 		reason := pb.RejectReason_REJECT_REASON_INVALID_ARGUMENT
 		switch cat.Code {
@@ -282,7 +290,8 @@ func rejectEditorError(result *pb.MutationResult, err error) error {
 			reason = pb.RejectReason_REJECT_REASON_LOCKED
 		case "forbidden", "protected_branch", "cat_translation_approved":
 			reason = pb.RejectReason_REJECT_REASON_PERMISSION_DENIED
-		case "cat_segment_not_found", "translation_key_not_found", "cat_comment_not_found":
+		case "cat_segment_not_found", "translation_key_not_found", "cat_comment_not_found",
+			"issue_not_found", "issue_sheet_issue_not_found", "parent_not_found":
 			reason = pb.RejectReason_REJECT_REASON_NOT_FOUND
 		case "invalid_transition":
 			reason = pb.RejectReason_REJECT_REASON_INVALID_TRANSITION
@@ -336,6 +345,9 @@ func (m Mutator) target(ctx context.Context, tx pgx.Tx, identity harmoniagateway
 }
 
 func (m Mutator) edit(ctx context.Context, tx pgx.Tx, identity harmoniagateway.Identity, mutation *pb.Mutation, run *mutationRun) (int64, error) {
+	if changesQueries(mutation) {
+		return m.editQueries(ctx, tx, identity, mutation, run)
+	}
 	invalid := contenteditor.Failure(400, "invalid_project_payload", "Invalid mutation")
 	var key, locale, commentID string
 	switch intent := mutation.Intent.(type) {

@@ -382,6 +382,43 @@ func TestEditorCatParseBackDocument(t *testing.T) {
 		require.Empty(t, editorCatParseBack(t, api, scope, sourcePath, document).Unmapped)
 	})
 
+	t.Run("keeps the link addresses a translation has of its own", func(t *testing.T) {
+		const sourcePath = "docs/guide.md"
+		source := []byte("Read the [guide](/en/tides) first.\n\nSee the [map](/map) too.\n")
+		api, scope := editorCatTestAPI(t, "translator")
+		fileID := mustEditorCatStoredSource(t, api, scope, sourcePath, source, "text/markdown")
+		entries, err := translationfileparser.NewDefaultStrategy().Parse(sourcePath, source)
+		require.NoError(t, err)
+		ids := map[string]string{}
+		for key, text := range entries {
+			id := mustEditorCatKey(t, scope, fileID, key, text)
+			if strings.Contains(text, "guide") {
+				ids["guide"] = id
+				mustEditorCatTranslation(t, scope, id, "fr", "Lisez le [guide](/fr/marees).", "draft")
+			} else {
+				ids["map"] = id
+				mustEditorCatTranslation(t, scope, id, "fr", "Voir la [carte](/map).", "draft")
+			}
+		}
+		editorCatGiveTask(t, scope, "fr")
+
+		document := editorCatDownloadedDocument(t, api, scope, sourcePath)
+		require.Equal(t, "Lisez le [guide](/fr/marees).\n\nVoir la [carte](/map).\n", document)
+		require.Empty(t, editorCatParseBack(t, api, scope, sourcePath, document).Changes, "nothing was edited")
+
+		edited := strings.NewReplacer("Lisez le", "Lisez d'abord le", "(/map)", "(/fr/carte)").Replace(document)
+		result := editorCatParseBack(t, api, scope, sourcePath, edited)
+		require.Empty(t, result.Unmapped)
+		saved := map[string]string{}
+		for _, change := range result.Changes {
+			saved[change.ExternalStringID] = change.TargetText
+		}
+		require.Equal(t, map[string]string{
+			ids["guide"]: "Lisez d'abord le [guide](/fr/marees).",
+			ids["map"]:   "Voir la [carte](/fr/carte).",
+		}, saved)
+	})
+
 	t.Run("saves the rest of a saved copy with an edit, so the download shows the edit", func(t *testing.T) {
 		const sourcePath = "docs/guide.md"
 		source := []byte("# Welcome\n\nRead the guide first.\n")
