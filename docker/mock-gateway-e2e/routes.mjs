@@ -51,5 +51,6 @@ export const ROUTES = {
   "api.intercom.io": "http://intercom-mock:4271",
   "api.eu.intercom.io": "http://intercom-mock:4271",
   "api.au.intercom.io": "http://intercom-mock:4271",
+  "app.loops.so": "http://loops-mock:4311",
   "zernio.com": null,
 };

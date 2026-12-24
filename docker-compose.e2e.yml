@@ -7,7 +7,7 @@
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock contentful-mock crowdin-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock lara-mock linear-mock lokalise-mock phrase-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
+#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock contentful-mock crowdin-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock lara-mock linear-mock lokalise-mock loops-mock phrase-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -151,6 +151,8 @@ x-app: &app
     linear-mock:
       condition: service_healthy
     lokalise-mock:
+      condition: service_healthy
+    loops-mock:
       condition: service_healthy
     phrase-mock:
       condition: service_healthy
@@ -638,6 +640,22 @@ services:
       timeout: 5s
       retries: 30
 
+  # Stands in for Loops, behind mock-gateway at https://app.loops.so. docker/loops-mock-e2e/server.mjs says
+  # how it answers. Tests load a team, edit its emails as a marketer and read what the app wrote on the
+  # published control port.
+  loops-mock:
+    build:
+      context: .
+      dockerfile: docker/loops-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4310:4310"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4310/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   # Stands in for Storyblok, behind mock-gateway at https://mapi.storyblok.com and
   # https://api-us.storyblok.com. docker/storyblok-mock-e2e/server.mjs says how it answers. Tests load a
   # space, edit its stories as an editor and read what the app wrote on the published control port.
@@ -723,6 +741,7 @@ services:
           - api.intercom.io
           - api.eu.intercom.io
           - api.au.intercom.io
+          - app.loops.so
           - zernio.com
           - gitlab.com
           - api.bitbucket.org

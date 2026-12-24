@@ -12,8 +12,12 @@
  */
 import type { Theme, ThemeStyles } from "loops";
 
-import { LOOPS_FIELD_ATTR } from "./html-envelope";
-import { protectLoopsVariables } from "./variables";
+import { unescapeHtml } from "@/lib/projects/files/html-copy-source";
+
+import { hasTranslatableText, lmxImageAlt, readLmxTokens } from "./lmx-text";
+
+/** Marks each text of the email in the document: subject, previewText, segment-N and alt-N. */
+export const LOOPS_FIELD_ATTR = "data-hl-loops-field";
 
 export type LoopsTextBlockKind =
   | "h1"
@@ -25,9 +29,17 @@ export type LoopsTextBlockKind =
   | "button"
   | "listItem";
 
+type LoopsTextBlock = {
+  kind: "text";
+  block: LoopsTextBlockKind;
+  text: string;
+  href?: string;
+  ordered?: boolean;
+};
+
 export type LoopsContentBlock =
-  | { kind: "text"; block: LoopsTextBlockKind; text: string; href?: string; ordered?: boolean }
-  | { kind: "image"; src?: string; alt?: string }
+  | LoopsTextBlock
+  | { kind: "image"; src: string; alt: string; translatable: boolean }
   | { kind: "divider" }
   | { kind: "component"; componentId?: string };
 
@@ -41,10 +53,6 @@ const TEXT_BLOCK_TAGS: Record<string, LoopsTextBlockKind> = {
   BUTTON: "button",
   LISTITEM: "listItem",
 };
-
-function isTranslatableRun(text: string): boolean {
-  return /[A-Za-zÀ-ÿ0-9]/.test(text) && text.trim().length > 0;
-}
 
 function parseTagAttributes(source: string): Record<string, string> {
   const attrs: Record<string, string> = {};
@@ -72,7 +80,7 @@ function blockContext(stack: readonly StackEntry[]): {
     if (!entry) {
       continue;
     }
-    const upper = entry.tag.toUpperCase();
+    const upper = entry.tag;
     if (upper === "ORDEREDLIST" || upper === "NUMBEREDLIST") {
       ordered = true;
     } else if (upper === "UNORDEREDLIST" || upper === "BULLETEDLIST") {
@@ -97,55 +105,51 @@ function blockContext(stack: readonly StackEntry[]): {
 }
 
 /**
- * Split LMX into ordered content blocks. Text runs use the same rule as the
- * segment extractor (any run with letters or digits), so the text-block
- * sequence matches `extractLoopsTextSegments` exactly. HTML comments are
- * skipped rather than treated as text.
+ * Split LMX into ordered content blocks. The text blocks are the same runs, in the same order, as
+ * those of `readLmxTexts`.
  */
 export function extractLoopsContentBlocks(lmx: string): LoopsContentBlock[] {
   const blocks: LoopsContentBlock[] = [];
   const stack: StackEntry[] = [];
-  const re = /<!--[\s\S]*?-->|<\/?([A-Za-z][A-Za-z0-9]*)((?:\s[^<>]*)?)\/?>|([^<>]+)/g;
-  let match = re.exec(lmx);
-  while (match) {
-    const full = match[0] ?? "";
-    const tagName = match[1];
-    const attrSource = match[2] ?? "";
-    const text = match[3];
-    if (text !== undefined) {
-      if (isTranslatableRun(text)) {
+  for (const token of readLmxTokens(lmx)) {
+    if (token.kind === "comment") {
+      continue;
+    }
+    if (token.kind === "text") {
+      if (hasTranslatableText(token.raw)) {
         const context = blockContext(stack);
         blocks.push({
           kind: "text",
           block: context.block,
-          text,
+          text: unescapeHtml(token.raw).trim(),
           ...(context.href ? { href: context.href } : {}),
           ...(context.block === "listItem" ? { ordered: context.ordered ?? false } : {}),
         });
       }
-    } else if (tagName && !full.startsWith("<!--")) {
-      const upper = tagName.toUpperCase();
-      const isClose = full.startsWith("</");
-      const isSelfClosing = !isClose && (full.endsWith("/>") || upper === "BR");
-      if (isClose) {
-        for (let index = stack.length - 1; index >= 0; index -= 1) {
-          if (stack[index]?.tag.toUpperCase() === upper) {
-            stack.length = index;
-            break;
-          }
-        }
-      } else if (upper === "IMAGE") {
-        const attrs = parseTagAttributes(attrSource);
-        blocks.push({ kind: "image", src: attrs.src, alt: attrs.alt });
-      } else if (upper === "DIVIDER") {
-        blocks.push({ kind: "divider" });
-      } else if (upper === "COMPONENT") {
-        blocks.push({ kind: "component", componentId: parseTagAttributes(attrSource).componentId });
-      } else if (!isSelfClosing && upper !== "STYLE") {
-        stack.push({ tag: tagName, attrs: parseTagAttributes(attrSource) });
-      }
+      continue;
     }
-    match = re.exec(lmx);
+    const { tag, attributes } = token;
+    if (token.closes) {
+      const opened = stack.findLastIndex((entry) => entry.tag === tag);
+      if (opened >= 0) {
+        stack.length = opened;
+      }
+    } else if (tag === "IMAGE") {
+      const { src, alt } = parseTagAttributes(attributes);
+      const translatable = lmxImageAlt(token) !== undefined;
+      blocks.push({
+        kind: "image",
+        src: unescapeHtml(src ?? ""),
+        alt: unescapeHtml(alt ?? ""),
+        translatable,
+      });
+    } else if (tag === "DIVIDER") {
+      blocks.push({ kind: "divider" });
+    } else if (tag === "COMPONENT") {
+      blocks.push({ kind: "component", componentId: parseTagAttributes(attributes).componentId });
+    } else if (!token.empty && tag !== "STYLE") {
+      stack.push({ tag, attrs: parseTagAttributes(attributes) });
+    }
   }
   return blocks;
 }
@@ -296,6 +300,7 @@ export function renderLoopsThemeCss(styles: ThemeStyles): string {
         : undefined,
     )}}` +
     `.lmx-img{max-width:100%;height:auto;}` +
+    `.lmx-static{margin:0;font:inherit;white-space:normal;}` +
     `.lmx-meta{font-size:12px;opacity:0.7;margin:0 0 4px;}`
   );
 }
@@ -339,28 +344,72 @@ const TEXT_BLOCK_CLASSES: Record<LoopsTextBlockKind, string> = {
   listItem: "lmx-li",
 };
 
-function renderTextBlock(input: {
-  block: LoopsTextBlockKind;
-  protectedText: string;
-  href?: string;
-  ordered?: boolean;
-  field: string | null;
-}): string {
-  const inner =
-    input.field === null
-      ? `<div class="${TEXT_BLOCK_CLASSES[input.block]}">${escapeHtml(input.protectedText)}</div>`
-      : `<div class="${TEXT_BLOCK_CLASSES[input.block]}" ${LOOPS_FIELD_ATTR}="${input.field}">${escapeHtml(input.protectedText)}</div>`;
-  if (input.block === "button" && input.href) {
-    return `<div class="lmx-btn-wrap"><a class="lmx-btn" href="${escapeHtml(input.href)}">${inner}</a></div>`;
+function renderTextBlock({ block, text, href }: LoopsTextBlock, field: string | null): string {
+  const marker = field === null ? "" : ` ${LOOPS_FIELD_ATTR}="${field}"`;
+  const inner = `<div class="${TEXT_BLOCK_CLASSES[block]}"${marker}>${escapeHtml(text)}</div>`;
+  if (block === "button" && href) {
+    return `<div class="lmx-btn-wrap"><a class="lmx-btn" href="${escapeHtml(unescapeHtml(href))}">${inner}</a></div>`;
   }
   return inner;
 }
 
+/** Renders content blocks. Those of a component are static: other emails share them. */
+function renderContentBlocks(
+  blocks: readonly LoopsContentBlock[],
+  components: ReadonlyMap<string, string> | null,
+): string {
+  const parts: string[] = [];
+  let segments = 0;
+  let alts = 0;
+  let openList: "ol" | "ul" | null = null;
+  const isStatic = components === null;
+
+  const setList = (list: "ol" | "ul" | null) => {
+    if (openList === list) return;
+    if (openList) parts.push(`</${openList}>`);
+    if (list) parts.push(`<${list} class="lmx-list">`);
+    openList = list;
+  };
+
+  for (const block of blocks) {
+    if (block.kind === "text") {
+      const field = isStatic ? null : `segment-${segments}`;
+      segments += 1;
+      const rendered = renderTextBlock(block, field);
+      const isItem = block.block === "listItem";
+      setList(isItem ? (block.ordered ? "ol" : "ul") : null);
+      parts.push(isItem ? `<li class="lmx-li-item">${rendered}</li>` : rendered);
+      continue;
+    }
+    setList(null);
+    if (block.kind === "image") {
+      let marker = "";
+      if (!isStatic && block.translatable) {
+        marker = ` ${LOOPS_FIELD_ATTR}="alt-${alts}"`;
+        alts += 1;
+      }
+      parts.push(
+        `<div class="lmx-img-wrap"><img class="lmx-img"${marker} src="${escapeHtml(block.src)}" alt="${escapeHtml(block.alt)}"></div>`,
+      );
+    } else if (block.kind === "divider") {
+      parts.push('<div class="lmx-divider" role="separator"></div>');
+    } else {
+      const lmx = block.componentId ? components?.get(block.componentId) : undefined;
+      if (lmx) {
+        // Text in a pre element is not offered for translation.
+        parts.push(
+          `<pre class="lmx-static">${renderContentBlocks(extractLoopsContentBlocks(lmx), null)}</pre>`,
+        );
+      }
+    }
+  }
+  setList(null);
+  return parts.join("");
+}
+
 /**
- * Render the email as a styled HTML document for File view. Translatable runs
- * keep `data-hl-loops-field="segment-N"` markers in extraction order, so the
- * existing envelope parser and push splice keep working. Static content
- * (images, expanded components) renders without markers.
+ * Renders the email as a styled HTML document for File view. Each text that a push can write back
+ * carries `data-hl-loops-field`.
  */
 export function renderLoopsEmailDocument(input: {
   subject: string;
@@ -368,101 +417,20 @@ export function renderLoopsEmailDocument(input: {
   lmx: string;
   styles?: ThemeStyles;
   components?: ReadonlyMap<string, string>;
-}): { html: string; segments: string[]; tokensBySegment: string[][] } {
-  const segments: string[] = [];
-  const tokensBySegment: string[][] = [];
-  const parts: string[] = [];
-  let listOpen: "ol" | "ul" | null = null;
-
-  const closeList = () => {
-    if (listOpen) {
-      parts.push(listOpen === "ol" ? "</ol>" : "</ul>");
-      listOpen = null;
-    }
-  };
-
-  const renderBlocks = (blocks: readonly LoopsContentBlock[], isStatic: boolean): void => {
-    for (const block of blocks) {
-      if (block.kind === "text") {
-        if (block.block === "listItem" && !isStatic) {
-          const want = block.ordered ? "ol" : "ul";
-          if (listOpen !== want) {
-            closeList();
-            parts.push(want === "ol" ? '<ol class="lmx-list">' : '<ul class="lmx-list">');
-            listOpen = want;
-          }
-          const field = `segment-${segments.length}`;
-          const protectedSegment = protectLoopsVariables(block.text);
-          segments.push(block.text);
-          tokensBySegment.push(protectedSegment.tokens);
-          parts.push(
-            `<li class="lmx-li-item"><div class="lmx-li" ${LOOPS_FIELD_ATTR}="${field}">${escapeHtml(protectedSegment.text)}</div></li>`,
-          );
-          continue;
-        }
-        closeList();
-        if (isStatic) {
-          parts.push(
-            renderTextBlock({
-              block: block.block,
-              protectedText: block.text,
-              href: block.href,
-              field: null,
-            }),
-          );
-        } else {
-          const field = `segment-${segments.length}`;
-          const protectedSegment = protectLoopsVariables(block.text);
-          segments.push(block.text);
-          tokensBySegment.push(protectedSegment.tokens);
-          parts.push(
-            renderTextBlock({
-              block: block.block,
-              protectedText: protectedSegment.text,
-              href: block.href,
-              field,
-            }),
-          );
-        }
-      } else if (block.kind === "image") {
-        closeList();
-        parts.push(
-          `<div class="lmx-img-wrap"><img class="lmx-img" src="${escapeHtml(block.src ?? "")}" alt="${escapeHtml(block.alt ?? "")}"></div>`,
-        );
-      } else if (block.kind === "divider") {
-        closeList();
-        parts.push('<div class="lmx-divider" role="separator"></div>');
-      } else if (block.kind === "component") {
-        closeList();
-        const componentLmx = block.componentId
-          ? input.components?.get(block.componentId)
-          : undefined;
-        if (componentLmx) {
-          renderBlocks(extractLoopsContentBlocks(componentLmx), true);
-        }
-      }
-    }
-  };
-
-  renderBlocks(extractLoopsContentBlocks(input.lmx), false);
-  closeList();
-
-  const subject = protectLoopsVariables(input.subject);
-  const preview = protectLoopsVariables(input.previewText ?? "");
+}): string {
   const css = input.styles ? renderLoopsThemeCss(input.styles) : "";
-  const html = [
+  return [
     "<!doctype html>",
     '<html><head><meta charset="utf-8">',
     css ? `<style>${css}</style>` : "",
     "</head>",
     '<body class="lmx-page">',
-    `<div class="lmx-meta" ${LOOPS_FIELD_ATTR}="subject">${escapeHtml(subject.text)}</div>`,
-    preview.text
-      ? `<div class="lmx-meta" ${LOOPS_FIELD_ATTR}="previewText">${escapeHtml(preview.text)}</div>`
+    `<div class="lmx-meta" ${LOOPS_FIELD_ATTR}="subject">${escapeHtml(input.subject)}</div>`,
+    input.previewText
+      ? `<div class="lmx-meta" ${LOOPS_FIELD_ATTR}="previewText">${escapeHtml(input.previewText)}</div>`
       : "",
     '<div class="lmx-body">',
-    ...parts,
+    renderContentBlocks(extractLoopsContentBlocks(input.lmx), input.components ?? new Map()),
     "</div></body></html>",
   ].join("");
-  return { html, segments, tokensBySegment };
 }
