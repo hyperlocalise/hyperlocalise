@@ -114,7 +114,7 @@ export function GlossariesListFilters({
 
   return (
     <Box>
-      <ViewToolbar className="bg-transparent px-0">
+      <ViewToolbar variant="page">
         {totalCount === null ? null : (
           <Text tagName="span" role="status" size="xsmall" tone="subtle" numeric="tabular">
             <FormattedMessage
@@ -123,39 +123,43 @@ export function GlossariesListFilters({
             />
           </Text>
         )}
-        <ViewToolbarControls className="ms-auto">
-          <ViewToolbarFilterMenu<GlossaryFilterField>
-            categories={FILTER_FIELDS.map((field) => ({
-              id: field,
-              label: intl.formatMessage(FIELD_MESSAGES[field]),
-              options: values[field].map((value) => ({
+        <Box pushToEnd>
+          <ViewToolbarControls>
+            <ViewToolbarFilterMenu<GlossaryFilterField>
+              categories={FILTER_FIELDS.map((field) => ({
+                id: field,
+                label: intl.formatMessage(FIELD_MESSAGES[field]),
+                options: values[field].map((value) => ({
+                  value,
+                  label: filterValueLabel(field, value, projects, intl),
+                })),
+              }))}
+              selectedValues={Object.fromEntries(
+                FILTER_FIELDS.flatMap((field) =>
+                  filters[field] ? [[field, [filters[field]]]] : [],
+                ),
+              )}
+              onToggleValue={(field, value) =>
+                onFilterChange(field, filters[field] === value ? null : value)
+              }
+              activeCount={active.length}
+            />
+            <ViewToolbarDisplayMenu
+              orderOptions={SORT_OPTIONS.map((value) => ({
                 value,
-                label: filterValueLabel(field, value, projects, intl),
-              })),
-            }))}
-            selectedValues={Object.fromEntries(
-              FILTER_FIELDS.flatMap((field) => (filters[field] ? [[field, [filters[field]]]] : [])),
-            )}
-            onToggleValue={(field, value) =>
-              onFilterChange(field, filters[field] === value ? null : value)
-            }
-            activeCount={active.length}
-          />
-          <ViewToolbarDisplayMenu
-            orderOptions={SORT_OPTIONS.map((value) => ({
-              value,
-              label: intl.formatMessage(SORT_MESSAGES[value]),
-            }))}
-            orderBy={sort}
-            onOrderByChange={onSortChange}
-          />
-        </ViewToolbarControls>
+                label: intl.formatMessage(SORT_MESSAGES[value]),
+              }))}
+              orderBy={sort}
+              onOrderByChange={onSortChange}
+            />
+          </ViewToolbarControls>
+        </Box>
       </ViewToolbar>
       <ViewToolbarActiveFilters
         filters={active}
         onRemove={(field) => onFilterChange(field, null)}
         onClearAll={onClearAll}
-        className="px-0"
+        variant="page"
       />
     </Box>
   );

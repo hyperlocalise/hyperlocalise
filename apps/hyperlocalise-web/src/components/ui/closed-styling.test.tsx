@@ -123,6 +123,12 @@ import {
 } from "./select";
 import { Skeleton } from "./skeleton";
 import { Spinner } from "./spinner";
+import {
+  ViewToolbar,
+  ViewToolbarActiveFilters,
+  ViewToolbarControls,
+  ViewToolbarIconButton,
+} from "./view-toolbar";
 
 /**
  * These components are styled by their props only. Each `@ts-expect-error` fails the type check if
@@ -182,6 +188,35 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a view toolbar", () => {
+    render(
+      <IntlProvider locale="en">
+        {/* @ts-expect-error -- className and style are not part of ViewToolbar's props. */}
+        <ViewToolbar data-testid="bar" className="px-0" style={{ color: "red" }}>
+          {/* @ts-expect-error -- className is not part of ViewToolbarControls' props. */}
+          <ViewToolbarControls data-testid="controls" className="ms-auto">
+            {/* @ts-expect-error -- className is not part of ViewToolbarIconButton's props. */}
+            <ViewToolbarIconButton label="Select" className="size-20" />
+          </ViewToolbarControls>
+        </ViewToolbar>
+        <ViewToolbarActiveFilters
+          // @ts-expect-error -- className is not part of ViewToolbarActiveFilters' props.
+          className="px-0"
+          filters={[{ id: "locale", field: "locale", fieldLabel: "Language", valueLabel: "Thai" }]}
+          onRemove={() => {}}
+          onClearAll={() => {}}
+        />
+      </IntlProvider>,
+    );
+
+    expect(screen.getByTestId("bar")).toHaveClass("px-4");
+    expect(screen.getByTestId("bar")).not.toHaveClass("px-0");
+    expect(screen.getByTestId("bar")).not.toHaveAttribute("style");
+    expect(screen.getByTestId("controls")).not.toHaveClass("ms-auto");
+    expect(screen.getByRole("button", { name: "Select" })).not.toHaveClass("size-20");
+    expect(document.querySelector("[data-slot=view-toolbar-active-filters]")).toHaveClass("px-4");
   });
 
   it("ignores styling passed to the parts of a collapsible", () => {

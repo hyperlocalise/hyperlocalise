@@ -308,7 +308,7 @@ export function ApiKeySettingsPageContent({
         />
         <Row spacing="2u" align="spaceBetween" alignY="center">
           {hyperlab ? (
-            <ViewToolbar className="min-w-0 bg-transparent px-0">
+            <ViewToolbar variant="page">
               <ViewToolbarViews
                 views={[
                   {

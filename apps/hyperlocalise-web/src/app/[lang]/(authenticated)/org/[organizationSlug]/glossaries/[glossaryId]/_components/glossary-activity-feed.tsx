@@ -223,7 +223,7 @@ export function GlossaryActivityFeed({
   return (
     <Box display="grid" spacing="2.5u" data-testid="glossary-activity">
       <Box>
-        <ViewToolbar className="bg-transparent px-0">
+        <ViewToolbar variant="page">
           <SearchField
             size="compact"
             width="medium"
@@ -263,7 +263,7 @@ export function GlossaryActivityFeed({
             setSelected(NO_FILTERS);
             setFrom(null);
           }}
-          className="px-0"
+          variant="page"
         />
       </Box>
 
