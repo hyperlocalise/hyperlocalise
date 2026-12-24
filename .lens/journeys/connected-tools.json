@@ -449,11 +449,53 @@
           "who": "Developer"
         },
         {
-          "id": "connect.plugin.hubspot",
-          "title": "Use the HubSpot app",
-          "who": "Developer",
-          "missing": "No test runs it against the API.",
-          "ticket": "HL-2043"
+          "id": "connect.hubspot.form",
+          "title": "Translate HubSpot forms and send them back",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "connect.hubspot.form.publish",
+              "title": "Import a form, approve its translation and push it back",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.hubspot.form.again",
+              "title": "The form gets a new part, and the copy in HubSpot lacks it",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.hubspot.form.existing",
+              "title": "The form already has a translation in HubSpot",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "connect.hubspot.post",
+          "title": "Translate HubSpot blog posts and send them back",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "connect.hubspot.post.publish",
+              "title": "Import a blog post, and push its translation as an unpublished post",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.hubspot.post.teammate",
+              "title": "A teammate changes a translated post in HubSpot, and a push leaves it alone",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.hubspot.post.existing",
+              "title": "The post already has a translation in HubSpot",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.hubspot.post.again",
+              "title": "The post gets a new section, or a push stopped half way",
+              "who": "Manager"
+            }
+          ]
         },
         {
           "id": "connect.plugin.storybook",
