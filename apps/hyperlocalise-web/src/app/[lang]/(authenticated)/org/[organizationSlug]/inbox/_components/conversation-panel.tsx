@@ -25,7 +25,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Text, TypographyH4, TypographyMuted } from "@/components/ui/typography";
+import { Text, Title, TypographyMuted } from "@/components/ui/typography";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
 import { RelativeTime } from "@/components/ui/relative-time";
 
@@ -147,9 +147,9 @@ export function ConversationPanel({
             <Row spacing="1.5u" alignY="center">
               <ChatCircleIcon className="size-5 shrink-0 text-muted-foreground" />
               <Rows spacing="0.5u">
-                <TypographyH4 lineClamp={1} size="medium">
+                <Title tagName="h2" typographyRole="section-title" lineClamp={1}>
                   <FormattedMessage {...conversationPanelMessages.newRequestTitle} />
-                </TypographyH4>
+                </Title>
                 <TypographyMuted size="xsmall">
                   <FormattedMessage {...conversationPanelMessages.newRequestSubtitle} />
                 </TypographyMuted>
@@ -240,9 +240,9 @@ export function ConversationPanel({
             height="full"
             background="canvas"
           >
-            <TypographyH4>
+            <Title tagName="h2" typographyRole="section-title">
               <FormattedMessage {...conversationPanelMessages.conversationNotFoundTitle} />
-            </TypographyH4>
+            </Title>
             <TypographyMuted>
               <FormattedMessage {...conversationPanelMessages.conversationNotFoundDescription} />
             </TypographyMuted>
@@ -413,9 +413,9 @@ function ConversationHeader({
         <Row spacing="1.5u" alignY="start">
           <ChatCircleDotsIcon className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
           <Rows spacing="1u">
-            <TypographyH4 lineClamp={1} size="medium">
+            <Title tagName="h2" typographyRole="section-title" lineClamp={1}>
               {conversation.title}
-            </TypographyH4>
+            </Title>
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <Badge variant="secondary">{getSourceLabel(conversation.source, intl)}</Badge>
               <Badge intent={conversationStatusIntents[conversation.status]} appearance="muted">

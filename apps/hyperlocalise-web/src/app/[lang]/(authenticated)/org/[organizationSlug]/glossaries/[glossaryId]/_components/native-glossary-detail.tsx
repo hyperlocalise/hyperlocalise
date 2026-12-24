@@ -762,7 +762,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           variant="ghost"
           size="sm"
           width="content"
-          className="-ms-2"
+          flushStart
           render={<OrgNavLink href={`/org/${organizationSlug}/glossaries`} />}
         >
           <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" />

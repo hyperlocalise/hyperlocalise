@@ -31,7 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Text, TypographyH2 } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type {
@@ -402,9 +402,9 @@ export function JobAgentRunDiffReviewSection({
         wrap="wrap"
         constrainChildren={false}
       >
-        <TypographyH2 className="font-heading md:text-lg" weight="medium" tone="content">
+        <Title tagName="h2" typographyRole="card-title">
           <FormattedMessage {...messages.agentProposalReviewHeading} />
-        </TypographyH2>
+        </Title>
         <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
           <Badge intent="warning" appearance="muted">
             <FormattedMessage

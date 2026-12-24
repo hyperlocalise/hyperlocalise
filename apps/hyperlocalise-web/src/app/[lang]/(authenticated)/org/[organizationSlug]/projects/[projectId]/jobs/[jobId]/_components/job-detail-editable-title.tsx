@@ -17,10 +17,9 @@ import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Textarea } from "@/components/ui/textarea";
-import { TypographyH1 } from "@/components/ui/typography";
+import { Title } from "@/components/ui/typography";
 
 import { jobDetailEditableTitleMessages as messages } from "./job-detail-editable-title.messages";
-import { JOB_TITLE_CLASS } from "./job-detail-view";
 
 export function JobDetailEditableTitle({
   title,
@@ -42,7 +41,11 @@ export function JobDetailEditableTitle({
   }, [title]);
 
   if (!editable || !onSave) {
-    return <TypographyH1 className={JOB_TITLE_CLASS}>{title}</TypographyH1>;
+    return (
+      <Title tagName="h1" typographyRole="page-title" breakBehavior="word">
+        {title}
+      </Title>
+    );
   }
 
   const commit = async () => {
@@ -90,7 +93,7 @@ export function JobDetailEditableTitle({
       aria-label={intl.formatMessage(messages.titleAriaLabel)}
       rows={1}
       variant="title"
-      titleSize="xl"
+      titleSize="lg"
     />
   );
 }

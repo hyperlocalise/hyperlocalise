@@ -53,7 +53,7 @@ import {
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Text, TypographyH1 } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { formatTmsUserConnectProviderLabel } from "@/lib/providers/credentials/tms-user-connection-shared";
@@ -127,10 +127,10 @@ function BranchSwitcher({
       }}
     >
       <PopoverTrigger
-        render={<Button type="button" variant="quiet" size="sm" />}
+        render={<Button type="button" variant="quiet" size="sm" flushStart />}
         aria-label={intl.formatMessage(messages.switchBranchLabel, { branch: currentBranch })}
       >
-        <GitBranchIcon className="size-3.5" />
+        <GitBranchIcon className="size-3.5" data-icon="inline-start" />
         <Text tagName="span" maxWidth="10rem" lineClamp={1} size="inherit">
           {currentBranch}
         </Text>
@@ -476,8 +476,10 @@ export function ProjectOverviewHeader({
         wrap="wrap"
         constrainChildren={false}
       >
-        <Rows spacing="0.75u" minWidth="0">
-          <TypographyH1 lineClamp={1}>{title}</TypographyH1>
+        <Rows spacing="0.5u" minWidth="0">
+          <Title tagName="h1" typographyRole="page-title" lineClamp={1}>
+            {title}
+          </Title>
           {isLoading ? (
             <Text tagName="span" size="small" tone="subtle" role="status">
               <FormattedMessage {...messages.loadingProject} />

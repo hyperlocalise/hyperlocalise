@@ -25,7 +25,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { List, ListItem } from "@/components/ui/list";
-import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { isLiveDomainResearchId } from "@/lib/domains/research-prototype";
 import {
   LOCALISATION_DEEP_AUDIT_DEFAULT_PAGE_LIMIT,
@@ -162,9 +162,9 @@ function RunHistory({
   return (
     <Card size="sm">
       <CardContent spacing="1u">
-        <TypographyH2 className="text-base">
+        <Title tagName="h2" typographyRole="card-title">
           <FormattedMessage {...messages.runsTitle} />
-        </TypographyH2>
+        </Title>
         <List variant="divided" density="compact">
           {runs.map((run) => (
             <ListItem key={run.id}>
@@ -289,9 +289,9 @@ export function DomainAuditView({
         width="auto"
       >
         <Box display="grid" maxWidth="article" spacing="0.5u">
-          <TypographyH2 className="text-lg">
+          <Title tagName="h2" typographyRole="section-title">
             <FormattedMessage {...messages.title} />
-          </TypographyH2>
+          </Title>
           <TypographyP size="small" tone="subtle">
             <FormattedMessage
               {...messages.intro}

@@ -24,6 +24,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 
   Why: people read the size of a title as its place on the page, so one size has to mean one thing everywhere.
   Example: [`PageHeader`](apps/hyperlocalise-web/src/components/ui/page-header.tsx) and [`Section`](apps/hyperlocalise-web/src/components/ui/section.tsx) set the pair for you, and [`composition.stories.tsx`](apps/hyperlocalise-web/src/components/ui/composition.stories.tsx) shows all seven.
+  Lint: `hyperlocalise/require-title-role` keeps the marketing headings, up to 60px, out of the app.
   <!-- 2026-12-24: "missing the taste, and the composition rules to make great design system like typography pairings, spacing rules etc", approved with "Rules, Section and the fixes" -->
 
 - **A page uses at most six text styles, counting each size and weight together.**

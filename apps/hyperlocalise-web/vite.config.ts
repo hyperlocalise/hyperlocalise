@@ -202,6 +202,7 @@ export default defineConfig({
       "hyperlocalise/require-format-locale": "error",
       "hyperlocalise/require-icon-button-name": "error",
       "hyperlocalise/require-plural": "error",
+      "hyperlocalise/require-title-role": "error",
     },
     overrides: [
       {
@@ -278,7 +279,7 @@ export default defineConfig({
           // Replaces the root layout, so it can't rely on the app's styles.
           "src/app/global-error.tsx",
         ],
-        rules: { "hyperlocalise/no-raw-html": "off" },
+        rules: { "hyperlocalise/no-raw-html": "off", "hyperlocalise/require-title-role": "off" },
       },
     ],
   },

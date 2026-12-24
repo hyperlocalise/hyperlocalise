@@ -52,7 +52,7 @@ import {
   StatusPanelTitle,
 } from "@/components/ui/status-panel";
 import { Textarea } from "@/components/ui/textarea";
-import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   IssueColumnIcon,
@@ -580,9 +580,9 @@ const IssueDetailPanelView = observer(
                 variant="title"
               />
             ) : (
-              <TypographyH2 className="px-2 text-lg font-semibold md:text-xl">
+              <Title tagName="h2" typographyRole="section-title" breakBehavior="word">
                 {issue.title}
-              </TypographyH2>
+              </Title>
             )}
 
             <IssueMarkdownField

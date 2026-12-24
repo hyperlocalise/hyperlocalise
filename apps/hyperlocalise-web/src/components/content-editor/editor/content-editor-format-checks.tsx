@@ -143,7 +143,7 @@ export function ContentEditorFormatChecks({
                       type="button"
                       variant="quiet"
                       size="xs"
-                      className="-ms-2"
+                      flushStart
                       disabled={explainingCheckId === check.id}
                       onClick={() => onExplain(check)}
                     >

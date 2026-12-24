@@ -102,7 +102,7 @@ export function PageHeader(props: PageHeaderProps) {
   return (
     <header data-slot="page-header" className="flex flex-col gap-3">
       {back ? (
-        <Button variant="ghost" size="sm" width="content" className="-ms-2" render={back.link}>
+        <Button variant="ghost" size="sm" width="content" flushStart render={back.link}>
           <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
           {back.label}
         </Button>

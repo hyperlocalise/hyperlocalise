@@ -37,7 +37,7 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
-import { Text, TypographyH2 } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import type {
   GlossaryImportPreview,
   GlossaryImportPreviewRow,
@@ -295,9 +295,9 @@ const KIND_BADGES = {
 function PreviewChanges({ rows }: { rows: GlossaryImportPreviewRow[] }) {
   return (
     <Box tagName="section" display="grid" spacing="1.5u">
-      <TypographyH2 size="small">
+      <Title tagName="h2" typographyRole="section-title">
         <FormattedMessage {...messages.changesTitle} />
-      </TypographyH2>
+      </Title>
       {rows.length === 0 ? (
         <Empty size="compact" frame="dashed">
           <EmptyHeader>
@@ -397,9 +397,9 @@ function PreviewSkipped({ skipped }: { skipped: GlossaryImportPreview["skipped"]
   const intl = useIntl();
   return (
     <Box tagName="section" display="grid" spacing="1.5u">
-      <TypographyH2 size="small">
+      <Title tagName="h2" typographyRole="section-title">
         <FormattedMessage {...messages.skippedTitle} />
-      </TypographyH2>
+      </Title>
       <PreviewTable
         headers={[
           <FormattedMessage key="row" {...messages.rowHeader} />,

@@ -16,7 +16,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { cn } from "@/lib/primitives/cn";
 import type { ComponentProps } from "react";
 import { useIntl } from "react-intl";
-import { Text, TypographyH3, TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 
 import { conversationMessages } from "./conversation-empty-state.messages";
 
@@ -56,9 +56,9 @@ export const ConversationEmptyState = ({
             </Text>
           )}
           <Rows spacing="0.5u">
-            <TypographyH3 className="md:text-sm" weight="medium" size="small">
+            <Title tagName="h3" typographyRole="group-title">
               {resolvedTitle}
-            </TypographyH3>
+            </Title>
             {resolvedDescription && (
               <TypographyP tone="subtle" size="small">
                 {resolvedDescription}
