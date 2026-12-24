@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, screen, userEvent } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { contentEditorIntelligenceFixture } from "@/components/content-editor/shared/content-editor.fixture";
 
@@ -100,7 +100,8 @@ export const NoRepository: Story = {
   play: async ({ canvas }) => {
     const button = canvas.getByRole("button", { name: /Find context/ });
     await userEvent.hover(button);
-    await expect(await screen.findByText(/has no code repository/)).toBeVisible();
+    const reason = await screen.findByText(/has no code repository/);
+    await waitFor(() => expect(reason).toBeVisible());
     await expect(button).toHaveAttribute("aria-disabled", "true");
   },
 };

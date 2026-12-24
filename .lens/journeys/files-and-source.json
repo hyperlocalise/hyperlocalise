@@ -58,8 +58,23 @@
           "id": "files.video",
           "title": "Translate a video",
           "who": "Manager",
-          "missing": "No test uploads a video or a recording.",
-          "ticket": "HL-1943"
+          "steps": [
+            {
+              "id": "files.video.review",
+              "title": "Watch the translated video, approve it and download it",
+              "who": "Reviewer"
+            },
+            {
+              "id": "files.video.failed",
+              "title": "The video cannot be translated, and the job says why",
+              "who": "System"
+            },
+            {
+              "id": "files.video.access",
+              "title": "Only people of the project can open the video",
+              "who": "System"
+            }
+          ]
         }
       ]
     },

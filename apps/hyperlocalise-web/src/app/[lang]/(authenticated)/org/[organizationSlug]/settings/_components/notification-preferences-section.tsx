@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Rows } from "@/components/ui/layout/rows";
+import { LoadError } from "@/components/ui/load-error";
 import { Text } from "@/components/ui/typography";
 import type { GoSvcInboxApi } from "@/lib/go-svc/go-svc-inbox-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -62,7 +63,7 @@ export function NotificationPreferencesSection({ organizationSlug }: { organizat
   const { client: goSvcClient } = useGoSvcClient();
   const queryClient = useQueryClient();
   const queryKey = ["notification-preferences", organizationSlug] as const;
-  const { data, isLoading, isError } = useQuery({
+  const { data, isFetching, isLoading, isLoadingError, refetch } = useQuery({
     queryKey,
     queryFn: () => fetchPreferences(goSvcClient.inbox, organizationSlug),
   });
@@ -120,13 +121,14 @@ export function NotificationPreferencesSection({ organizationSlug }: { organizat
     );
   }
 
-  if (isError) {
+  if (isLoadingError) {
     return (
-      <Rows spacing="3u">
-        <Text size="small" tone="critical">
-          <FormattedMessage {...messages.loadError} />
-        </Text>
-      </Rows>
+      <LoadError
+        size="compact"
+        title={<FormattedMessage {...messages.loadError} />}
+        onRetry={() => void refetch()}
+        retrying={isFetching}
+      />
     );
   }
 

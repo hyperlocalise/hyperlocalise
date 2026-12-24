@@ -795,7 +795,7 @@ export function BillingSettingsPageContent({
   organizationSlug: string;
 }) {
   return (
-    <div className="w-full max-w-[71rem] py-3 sm:px-4">
+    <main className="w-full max-w-[71rem] py-3 sm:px-4">
       <PlanUsageHashScroll organizationSlug={organizationSlug} />
       {autumnConfigured ? (
         <ConfiguredBillingSettingsPanel
@@ -808,6 +808,6 @@ export function BillingSettingsPageContent({
           <BillingUnavailableCard />
         </Rows>
       )}
-    </div>
+    </main>
   );
 }

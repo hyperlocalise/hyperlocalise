@@ -933,7 +933,7 @@ export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
       field("prompt"),
       field("artifactReference", "string", false),
       field("jobReference", "string", false),
-      field("deadline"),
+      field("deadline", "string", false),
     ],
     outputs: [
       output("reviewerId"),

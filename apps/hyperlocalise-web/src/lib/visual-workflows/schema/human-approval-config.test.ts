@@ -25,7 +25,7 @@ describe("Human Approval node configuration", () => {
       reviewerType: "user",
       reviewerId: "",
       prompt: "",
-      deadline: expect.any(String),
+      dueInHours: 24,
     });
     expect(
       visualNodeConfigSchema.safeParse(createDefaultConfig("flow.human_approval")).success,
@@ -44,6 +44,21 @@ describe("Human Approval node configuration", () => {
         deadline: "2026-11-01T09:00:00.000Z",
       }).success,
     ).toBe(true);
+  });
+
+  it("accepts a deadline in whole hours, up to a year", () => {
+    const parse = (dueInHours: number) =>
+      visualNodeConfigSchema.safeParse({
+        kind: "flow.human_approval",
+        reviewerType: "user",
+        reviewerId: "user_123",
+        prompt: "Review",
+        dueInHours,
+      }).success;
+    expect(parse(48)).toBe(true);
+    expect(parse(0)).toBe(false);
+    expect(parse(1.5)).toBe(false);
+    expect(parse(24 * 367)).toBe(false);
   });
 
   it("rejects malformed reviewer types, deadlines, and oversized protected content", () => {
@@ -81,7 +96,7 @@ describe("Human Approval node configuration", () => {
         { name: "prompt", type: "string", required: true },
         { name: "artifactReference", type: "string", required: false },
         { name: "jobReference", type: "string", required: false },
-        { name: "deadline", type: "string", required: true },
+        { name: "deadline", type: "string", required: false },
       ],
       outputs: [
         { path: "reviewerId", type: "string", optional: false },

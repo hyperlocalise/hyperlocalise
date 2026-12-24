@@ -36,8 +36,8 @@ import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { ContentfulManagementClient, isContentfulClientError } from "./client";
 import {
   collectEntryLocaleKeys,
-  resolveContentfulLocaleKeys,
   resolveContentfulSourceLocale,
+  resolveContentfulTargetLocales,
 } from "./contentful-locale";
 import { loadContentfulConnectionWithToken } from "./connections";
 import {
@@ -652,11 +652,22 @@ async function translateFieldUnit(input: {
   targetLocales: string[];
   translateStringJob: StringTranslationGenerator;
   runQa: boolean;
+  writeDrafts: boolean;
   client: ContentfulManagementClient;
   localizedAssetCache: LocalizedAssetCache;
   logContext: ContentfulAutomationFieldLogContext;
 }) {
   if (input.unit.kind === "image") {
+    // A translated image is saved in Contentful as it is made, so this run makes none.
+    if (!input.writeDrafts) {
+      return {
+        translations: [] as ContentfulDraftTranslation[],
+        qaFindings: [] as Array<Record<string, unknown>>,
+        skipped: input.targetLocales.length,
+        failed: 0,
+        refreshed: 0,
+      };
+    }
     return translateImageUnit({
       organizationId: input.organizationId,
       runId: input.runId,
@@ -674,7 +685,7 @@ async function translateFieldUnit(input: {
     projectName: input.projectName,
     projectTranslationContext: input.projectTranslationContext,
     runId: input.runId,
-    unit: input.unit,
+    unit: input.writeDrafts ? input.unit : { ...input.unit, embeddedAssetIds: undefined },
     targetLocales: input.targetLocales,
     translateStringJob: input.translateStringJob,
     runQa: input.runQa,
@@ -894,7 +905,10 @@ export async function executeContentfulAutomation(
     }
     const entry = entryResult.value;
     const localesResult = await client.listLocales();
-    const spaceLocales = isErr(localesResult) ? [] : localesResult.value;
+    if (isErr(localesResult)) {
+      throw localesResult.error;
+    }
+    const spaceLocales = localesResult.value;
     const defaultLocale = spaceLocales.find((locale) => locale.default)?.code ?? null;
     const spaceLocaleCodes = spaceLocales.map((locale) => locale.code);
     const entryLocaleKeys = collectEntryLocaleKeys(entry);
@@ -904,12 +918,17 @@ export async function executeContentfulAutomation(
       entryLocaleKeys,
       defaultLocale,
     });
-    const resolvedTargetLocales = resolveContentfulLocaleKeys({
-      preferredLocales: targetLocales,
-      spaceLocaleCodes,
-      entryLocaleKeys,
-      defaultLocale,
-    });
+    const { locales: resolvedTargetLocales, skipped: skippedLocales } =
+      resolveContentfulTargetLocales({
+        preferredLocales: targetLocales,
+        spaceLocaleCodes,
+        sourceLocale,
+      });
+    if (resolvedTargetLocales.length === 0) {
+      throw new Error(
+        `The Contentful space has none of the target locales: ${skippedLocales.join(", ")}`,
+      );
+    }
     const contentTypeId =
       entry.sys.contentType?.sys?.id ?? run.contentTypeId ?? loaded.connection.contentTypeIds[0];
     if (!contentTypeId) {
@@ -1025,6 +1044,7 @@ export async function executeContentfulAutomation(
           targetLocales: resolvedTargetLocales,
           translateStringJob: generator.translateStringJob,
           runQa: run.runQa,
+          writeDrafts: run.writeDrafts !== false,
           client,
           localizedAssetCache,
           logContext: {
@@ -1090,7 +1110,10 @@ export async function executeContentfulAutomation(
       .update(schema.contentfulTranslationRuns)
       .set({
         status:
-          qaErrorCount > 0 || failedLocaleCount > 0 || staleEditedLocales.length > 0
+          qaErrorCount > 0 ||
+          failedLocaleCount > 0 ||
+          staleEditedLocales.length > 0 ||
+          skippedLocales.length > 0
             ? "succeeded_with_warnings"
             : "succeeded",
         qaSummary: {
@@ -1111,6 +1134,8 @@ export async function executeContentfulAutomation(
           localeValuesRefreshed: run.writeDrafts !== false ? refreshedLocaleCount : 0,
           // Source changed, but the locale was edited after our last write: kept for review.
           staleLocalesEdited: staleEditedLocales,
+          // Target locales that the space does not have.
+          skippedLocales,
         },
         completedAt,
         updatedAt: completedAt,
@@ -1128,6 +1153,7 @@ export async function executeContentfulAutomation(
             localeValuesFailed: failedLocaleCount,
             localeValuesRefreshed: refreshedLocaleCount,
             staleLocalesEdited: staleEditedLocales.length,
+            skippedLocales,
             qaFindings: qaFindings.length,
           },
           completedAt,
@@ -1170,6 +1196,7 @@ export async function executeContentfulAutomation(
       qaFindingCount: qaFindings.length,
       localeValuesFailed: failedLocaleCount,
       localeValuesRefreshed: refreshedLocaleCount,
+      skippedLocales,
     });
   } catch (error) {
     const completedAt = new Date();

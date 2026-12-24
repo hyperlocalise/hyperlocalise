@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 
 import { Box } from "@/components/ui/layout/box";
 
+/** The `main` element of a settings page. */
 export function SettingsPageBody({
   children,
   width = "form",
@@ -27,14 +28,14 @@ export function SettingsPageBody({
 }) {
   if (width === "settings") {
     return (
-      <div className="w-full max-w-[860px]" data-testid={testId}>
+      <main className="w-full max-w-[860px]" data-testid={testId}>
         {children}
-      </div>
+      </main>
     );
   }
 
   return (
-    <Box width="full" maxWidth={width} data-testid={testId}>
+    <Box tagName="main" width="full" maxWidth={width} data-testid={testId}>
       {children}
     </Box>
   );

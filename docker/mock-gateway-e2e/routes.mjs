@@ -32,6 +32,9 @@ export const ROUTES = {
   "storage.customer-bucket.test": "http://floci:4566",
   // A customer's own server that receives webhooks.
   "hooks.webhook-receiver.test": "http://webhook-receiver:4131",
-  "api.contentful.com": null,
-  "upload.contentful.com": null,
+  "api.contentful.com": "http://contentful-mock:4171",
+  "upload.contentful.com": "http://contentful-mock:4171",
+  // Where the files of Contentful's assets are.
+  "images.ctfassets.net": "http://contentful-mock:4171",
+  "zernio.com": null,
 };

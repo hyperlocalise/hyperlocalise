@@ -399,7 +399,8 @@ export function ContentfulConnectionPanel({
     form.displayName.trim().length > 0 &&
     form.spaceId.trim().length > 0 &&
     form.environmentId.trim().length > 0 &&
-    form.contentTypeIds.length > 0 &&
+    // No content type means every type. They show only once Contentful accepts the token.
+    (form.contentTypeIds.length > 0 || discoveryQuery.isSuccess) &&
     (!tokenRequired || form.accessToken.trim().length > 0);
 
   useEffect(() => {
@@ -539,6 +540,11 @@ export function ContentfulConnectionPanel({
             onChange={(contentTypeIds) => onFormChange({ ...form, contentTypeIds })}
             requiresCredentials={!canDiscoverContentTypes}
           />
+          {discoveredContentTypes.length > 0 ? (
+            <FieldDescription>
+              {intl.formatMessage(contentfulConnectionPanelMessages.contentTypesHint)}
+            </FieldDescription>
+          ) : null}
         </Field>
       </Rows>
 

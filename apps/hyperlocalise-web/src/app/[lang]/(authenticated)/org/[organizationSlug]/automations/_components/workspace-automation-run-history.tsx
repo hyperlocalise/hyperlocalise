@@ -339,7 +339,14 @@ function RunRow({ run }: { run: WorkspaceAutomationRunRecord }) {
               size="icon-xs"
               tone="muted"
               aria-expanded={open}
-              aria-label={intl.formatMessage(workspaceAutomationFormMessages.historyDetails)}
+              aria-label={
+                // Says which run it opens, because every row has this button.
+                headline
+                  ? intl.formatMessage(workspaceAutomationFormMessages.historyDetailsOfRun, {
+                      summary: headline,
+                    })
+                  : intl.formatMessage(workspaceAutomationFormMessages.historyDetails)
+              }
               onClick={(event) => {
                 event.stopPropagation();
                 toggle();

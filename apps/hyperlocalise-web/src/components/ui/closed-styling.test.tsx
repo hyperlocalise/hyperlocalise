@@ -31,6 +31,15 @@ import {
   AvatarImage,
 } from "./avatar";
 import { Badge } from "./badge";
+import {
+  Breadcrumb,
+  BreadcrumbEllipsis,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "./breadcrumb";
 import { ButtonGroupSeparator } from "./button-group";
 import {
   Card,
@@ -250,6 +259,35 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a breadcrumb", () => {
+    render(
+      <IntlProvider locale="en">
+        {/* @ts-expect-error A breadcrumb takes no className */}
+        <Breadcrumb data-testid="breadcrumb" className="p-9" style={{ color: "red" }}>
+          {/* @ts-expect-error A breadcrumb list takes no className */}
+          <BreadcrumbList data-testid="list" className="p-9">
+            {/* @ts-expect-error A breadcrumb item takes no className */}
+            <BreadcrumbItem data-testid="item" className="p-9">
+              {/* @ts-expect-error A breadcrumb link takes no className */}
+              <BreadcrumbLink data-testid="link" href="/projects" className="p-9" />
+              {/* @ts-expect-error A breadcrumb page takes no className */}
+              <BreadcrumbPage data-testid="page" className="p-9" />
+              {/* @ts-expect-error A breadcrumb ellipsis takes no className */}
+              <BreadcrumbEllipsis data-testid="ellipsis" className="p-9" />
+            </BreadcrumbItem>
+            {/* @ts-expect-error A breadcrumb separator takes no className */}
+            <BreadcrumbSeparator data-testid="separator" className="p-9" />
+          </BreadcrumbList>
+        </Breadcrumb>
+      </IntlProvider>,
+    );
+
+    for (const id of ["breadcrumb", "list", "item", "link", "page", "ellipsis", "separator"]) {
+      expect(screen.getByTestId(id)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("breadcrumb")).not.toHaveAttribute("style");
   });
 
   it("ignores styling passed to the parts of an item", () => {

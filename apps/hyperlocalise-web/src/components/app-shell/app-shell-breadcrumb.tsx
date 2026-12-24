@@ -35,7 +35,6 @@ import {
   fetchTranslationMemory,
   translationMemoryQueryKey,
 } from "@/lib/memory/translation-memory-query";
-import { cn } from "@/lib/primitives/cn";
 import { useProjectPageQuery } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-page-shell";
 
 import {
@@ -184,18 +183,7 @@ function BreadcrumbCrumbContent({
   if (isLast || !crumb.href) {
     return (
       <Tooltip whenTruncated>
-        <TooltipTrigger
-          render={
-            <BreadcrumbPage
-              className={cn(
-                "block truncate font-semibold text-foreground",
-                isLast ? "text-base" : "text-sm",
-              )}
-            />
-          }
-        >
-          {crumb.label}
-        </TooltipTrigger>
+        <TooltipTrigger render={<BreadcrumbPage current={isLast} />}>{crumb.label}</TooltipTrigger>
         <TooltipContent>{tooltip}</TooltipContent>
       </Tooltip>
     );
@@ -203,14 +191,7 @@ function BreadcrumbCrumbContent({
 
   return (
     <Tooltip whenTruncated>
-      <TooltipTrigger
-        render={
-          <BreadcrumbLink
-            render={<OrgNavLink href={crumb.href} />}
-            className="block truncate font-medium text-muted-foreground hover:text-foreground"
-          />
-        }
-      >
+      <TooltipTrigger render={<BreadcrumbLink render={<OrgNavLink href={crumb.href} />} />}>
         {crumb.label}
       </TooltipTrigger>
       <TooltipContent>{crumb.label}</TooltipContent>
@@ -413,22 +394,14 @@ export const AppShellBreadcrumb = observer(function AppShellBreadcrumb({
       return <Skeleton aria-hidden shape="tile" height={5} width={28} />;
     }
 
-    return (
-      <BreadcrumbPage className="truncate text-base font-semibold text-foreground">
-        {crumb.label}
-      </BreadcrumbPage>
-    );
+    return <BreadcrumbPage>{crumb.label}</BreadcrumbPage>;
   }
 
   return (
-    <Breadcrumb className="min-w-0">
-      <BreadcrumbList className="flex-nowrap gap-1.5 text-sm sm:gap-2">
+    <Breadcrumb>
+      <BreadcrumbList>
         {breadcrumbs.map((crumb, index) => {
           const isLast = index === breadcrumbs.length - 1;
-          // A narrow header has room for the page itself, then for the page above it.
-          const fromLast = breadcrumbs.length - 1 - index;
-          const hiddenBelow =
-            fromLast === 0 ? undefined : fromLast === 1 ? "max-sm:hidden" : "max-md:hidden";
           const selectorKind = resolveSelectorCrumbKind(
             crumb,
             index,
@@ -441,18 +414,8 @@ export const AppShellBreadcrumb = observer(function AppShellBreadcrumb({
 
           return (
             <Fragment key={`${crumb.href ?? crumb.label}-${index}`}>
-              {index > 0 ? (
-                <BreadcrumbSeparator className={isLast ? "max-sm:hidden" : "max-md:hidden"} />
-              ) : null}
-              <BreadcrumbItem
-                className={cn(
-                  "min-w-0",
-                  isLast
-                    ? "max-w-[min(100%,14rem)] sm:max-w-xs md:max-w-sm"
-                    : "max-w-[7rem] shrink-0 sm:max-w-[9rem]",
-                  hiddenBelow,
-                )}
-              >
+              {index > 0 ? <BreadcrumbSeparator /> : null}
+              <BreadcrumbItem>
                 {selectorKind ? (
                   <SelectorBreadcrumbCrumbContent
                     crumb={crumb}

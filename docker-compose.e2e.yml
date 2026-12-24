@@ -7,7 +7,7 @@
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock github-mock gitlab-mock hubspot-mock lara-mock linear-mock lokalise-mock phrase-mock resend-mock slack-mock smartling-mock turbopuffer-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
+#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock contentful-mock crowdin-mock github-mock gitlab-mock hubspot-mock lara-mock linear-mock lokalise-mock phrase-mock resend-mock slack-mock smartling-mock turbopuffer-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -123,6 +123,8 @@ x-app: &app
     autumn-mock:
       condition: service_healthy
     blob-mock:
+      condition: service_healthy
+    contentful-mock:
       condition: service_healthy
     crowdin-mock:
       condition: service_healthy
@@ -305,6 +307,24 @@ services:
           - blob.localhost
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4030/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for Contentful, behind mock-gateway at https://api.contentful.com. It sends publish events
+  # to web. docker/contentful-mock-e2e/server.mjs says how it answers. Tests load a space, publish as an
+  # editor and read what the app wrote on the published control port.
+  contentful-mock:
+    build:
+      context: .
+      dockerfile: docker/contentful-mock-e2e/Dockerfile
+    init: true
+    environment:
+      APP_URL: http://web:3000
+    ports:
+      - "127.0.0.1:4170:4170"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4170/health"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -566,6 +586,8 @@ services:
           - hooks.webhook-receiver.test
           - api.contentful.com
           - upload.contentful.com
+          - images.ctfassets.net
+          - zernio.com
           - gitlab.com
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4070/health"]
