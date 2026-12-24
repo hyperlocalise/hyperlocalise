@@ -201,6 +201,17 @@ export function createContentfulConnectionRoutes() {
 
       const payload = c.req.valid("json");
       const organizationId = c.var.auth.organization.localOrganizationId;
+      // Checked first, so a wrong token or space saves nothing.
+      const checked = await discoverContentfulSpace({
+        organizationId,
+        spaceId: payload.spaceId,
+        environmentId: payload.environmentId,
+        accessToken: payload.accessToken,
+      });
+      if (isErr(checked)) {
+        return mapDiscoveryErrorResponse(c, checked.error);
+      }
+
       const connectionInput = {
         organizationId,
         userId: c.var.auth.user.localUserId,
@@ -270,16 +281,28 @@ export function createContentfulConnectionRoutes() {
       const { connectionId } = c.req.valid("param");
       const payload = c.req.valid("json");
       const organizationId = c.var.auth.organization.localOrganizationId;
-      const existing =
-        payload.enabled === true
-          ? await getContentfulConnection({
-              organizationId,
-              connectionId,
-            })
-          : null;
-
-      if (payload.enabled === true && !existing) {
+      const existing = await getContentfulConnection({ organizationId, connectionId });
+      if (!existing) {
         return notFoundResponse(c, "contentful_connection_not_found");
+      }
+
+      const spaceId = payload.spaceId ?? existing.spaceId;
+      const environmentId = payload.environmentId ?? existing.environmentId;
+      if (
+        payload.accessToken !== undefined ||
+        spaceId !== existing.spaceId ||
+        environmentId !== existing.environmentId
+      ) {
+        const checked = await discoverContentfulSpace({
+          organizationId,
+          spaceId,
+          environmentId,
+          accessToken: payload.accessToken,
+          connectionId,
+        });
+        if (isErr(checked)) {
+          return mapDiscoveryErrorResponse(c, checked.error);
+        }
       }
 
       const updateInput = {
@@ -294,8 +317,7 @@ export function createContentfulConnectionRoutes() {
         accessToken: payload.accessToken,
         enabled: payload.enabled,
       };
-      const shouldEnforceIntegrationLimit =
-        payload.enabled === true && existing && !existing.enabled;
+      const shouldEnforceIntegrationLimit = payload.enabled === true && !existing.enabled;
 
       let result;
       if (shouldEnforceIntegrationLimit) {
