@@ -74,14 +74,17 @@ function renderPage(overrides: Partial<Parameters<typeof TranslationMemoriesPage
         externalHasMore={false}
         externalIsLoadingMore={false}
         onExternalLoadMore={vi.fn()}
-        createDialogOpen={false}
-        onCreateDialogOpenChange={vi.fn()}
+        importDialogOpen={false}
+        onImportDialogOpenChange={vi.fn()}
         createForm={createEmptyMemoryFormFixture()}
         onCreateFormChange={vi.fn()}
         createErrors={{}}
         isCreating={false}
         onSubmitCreateMemory={vi.fn()}
+        onCreateMemory={vi.fn()}
         onImportMemory={vi.fn()}
+        onRenameMemory={vi.fn()}
+        onDeleteMemory={vi.fn()}
         {...overrides}
       />
     </IntlProvider>
@@ -134,7 +137,8 @@ describe("TranslationMemoriesPageView", () => {
       "aria-pressed",
       "true",
     );
-    expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
+    // Nothing to filter by: no projects and no provider.
+    expect(screen.queryByRole("button", { name: "Filter" })).not.toBeInTheDocument();
     expect(
       screen.getByText((content) =>
         content.includes("No translation memories match your filters."),

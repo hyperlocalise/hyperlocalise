@@ -143,6 +143,11 @@ const attachedProjectsFixture: MemoryProjectRecord[] = [
     matchPenalty: 0,
     sourceLocale: "en-US",
     targetLocales: ["fr-FR"],
+    memories: [
+      { memoryId, name: "Product UI", priority: 0 },
+      { memoryId: "memory-brand", name: "Brand", priority: 1 },
+      { memoryId: "memory-legal", name: "Legal", priority: 2 },
+    ],
   },
   {
     projectId: "project-docs",
@@ -154,12 +159,14 @@ const attachedProjectsFixture: MemoryProjectRecord[] = [
     matchPenalty: 5,
     sourceLocale: "en-US",
     targetLocales: ["fr-FR"],
+    memories: [{ memoryId, name: "Product UI", priority: 1 }],
   },
 ];
 
 const projectsFixture = [
   { id: "project-marketing", name: "Marketing Site" },
   { id: "project-docs", name: "Docs" },
+  { id: "project-mobile", name: "Mobile app" },
 ];
 
 const meta = {
@@ -228,9 +235,26 @@ export const Default: Story = {
     await userEvent.keyboard("{Escape}");
     await userEvent.click(await canvas.findByRole("button", { name: "Used by 2 projects" }));
     await expect(await screen.findByRole("link", { name: "Marketing Site" })).toBeInTheDocument();
-    await expect(
-      await screen.findByRole("button", { name: "Assign to project" }),
-    ).toBeInTheDocument();
+  },
+};
+
+export const ProjectsDialog: Story = {
+  parameters: createDetailStoryParameters({ memory: memoryFixture }),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Used by 2 projects" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Projects using Product UI" }));
+    const save = await dialog.findByRole("button", { name: "Save changes" });
+    await expect(save).toBeDisabled();
+    await userEvent.click(await dialog.findByRole("button", { name: "Add Mobile app" }));
+    await expect(dialog.getByText("Priority 2 of 2")).toBeInTheDocument();
+    await userEvent.click(
+      dialog.getByRole("button", {
+        name: "Priority 1 of 3. Show memory order for Marketing Site",
+      }),
+    );
+    await userEvent.click(dialog.getByRole("button", { name: "Move Product UI down" }));
+    await expect(dialog.getByText("Priority 2 of 3")).toBeInTheDocument();
+    await expect(save).toBeEnabled();
   },
 };
 
@@ -343,11 +367,11 @@ export const FindAndReplace: Story = {
   parameters: createDetailStoryParameters({
     memory: memoryFixture,
     entries: [
-      createEntry({ sourceText: "Open your basket", targetText: "Ouvrir votre panier" }),
+      createEntry({ sourceText: "Open Acme Pay", targetText: "Ouvrir Acme Pay" }),
       createEntry({
         id: "44444444-4444-4444-8444-444444444444",
-        sourceText: "Your basket is empty",
-        targetText: "Votre panier est vide",
+        sourceText: "Your wallet is empty",
+        targetText: "Votre compte Acme Pay est vide",
       }),
       createEntry({ id: "55555555-5555-4555-8555-555555555556" }),
     ],
@@ -358,10 +382,11 @@ export const FindAndReplace: Story = {
     );
     await userEvent.click(await screen.findByRole("menuitem", { name: "Find and replace" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Find and replace" }));
-    await userEvent.type(dialog.getByLabelText("Find"), "panier");
-    await userEvent.type(dialog.getByLabelText("Replace with"), "sac");
+    await userEvent.type(dialog.getByLabelText("Find"), "Acme Pay");
+    await userEvent.type(dialog.getByLabelText("Replace with"), "Nova");
+    await userEvent.click(dialog.getByRole("button", { name: "Both" }));
     await userEvent.click(dialog.getByRole("button", { name: "Find" }));
-    await expect(await dialog.findByText("Votre sac est vide")).toBeInTheDocument();
+    await expect(await dialog.findByText("Votre compte Nova est vide")).toBeInTheDocument();
     await expect(dialog.getByRole("button", { name: "Replace in 2 entries" })).toBeEnabled();
   },
 };
@@ -401,9 +426,6 @@ export const ProviderReadOnly: Story = {
     await expect(await canvas.findByRole("heading", { name: "Phrase TM" })).toBeInTheDocument();
     await expect(await canvas.findByText("Provider")).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Add entry" })).not.toBeInTheDocument();
-    await expect(
-      canvas.queryByRole("button", { name: "Assign to project" }),
-    ).not.toBeInTheDocument();
     await expect(await canvas.findByText("Checkout")).toBeInTheDocument();
     await expect(
       await canvas.findByRole("button", { name: "More translation memory actions" }),
@@ -432,12 +454,10 @@ export const ReadOnlyMember: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("heading", { name: "Product UI" })).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Add entry" })).not.toBeInTheDocument();
-    await expect(
-      canvas.queryByRole("button", { name: "Assign to project" }),
-    ).not.toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
     await userEvent.click(await canvas.findByRole("button", { name: "Used by 2 projects" }));
     await expect(await screen.findByRole("link", { name: "Marketing Site" })).toBeInTheDocument();
+    await expect(screen.queryByRole("button", { name: /^Remove/ })).not.toBeInTheDocument();
+    await expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
   },
 };
 

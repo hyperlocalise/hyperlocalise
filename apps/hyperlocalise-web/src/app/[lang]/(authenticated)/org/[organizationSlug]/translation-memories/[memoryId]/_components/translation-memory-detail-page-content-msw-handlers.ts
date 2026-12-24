@@ -18,7 +18,9 @@ import type {
   MemoryProjectRecord,
   MemoryRecord,
 } from "@/api/routes/memory/memory.schema";
+import type { MemoryEntryReplaceRequest } from "@/lib/go-svc/go-svc-client.types";
 import type { ProjectRecord } from "@/api/routes/project/project.schema";
+import type { MemorySaveProjectsBody } from "@/lib/go-svc/go-svc-client.types";
 
 function createEntryDetail(entry: MemoryEntryRecord): MemoryEntryDetailResponse {
   const emptyActor = {
@@ -109,56 +111,57 @@ export function createTranslationMemoryDetailMswHandlers({
     http.get("*/v1/orgs/:organizationSlug/translation-memories/:memoryId/projects", () =>
       HttpResponse.json({ projects: currentAttachedProjects }),
     ),
-    http.post(
-      "*/v1/orgs/:organizationSlug/translation-memories/:memoryId/projects",
-      async ({ request }) => {
-        const body = (await request.json()) as {
-          projectId: string;
-          writable?: boolean;
-          role?: MemoryProjectRecord["role"];
-          autoPromote?: boolean;
-          matchPenalty?: number;
-        };
-        const project = projects.find((item) => item.id === body.projectId);
-        if (currentAttachedProjects.some((item) => item.projectId === body.projectId)) {
-          currentAttachedProjects = currentAttachedProjects.map((item) => {
-            if (item.projectId !== body.projectId) return item;
-            const role = body.role ?? (body.writable ? "working" : item.role);
-            return {
-              ...item,
-              role,
-              writable: role === "working",
-              matchPenalty: body.matchPenalty ?? item.matchPenalty,
-              autoPromote:
-                role === "master" ? (body.autoPromote ?? item.autoPromote ?? true) : false,
-            };
-          });
-        } else if (project) {
-          currentAttachedProjects = [
-            ...currentAttachedProjects,
-            {
-              projectId: project.id,
-              projectName: project.name,
-              priority: 0,
-              writable: body.writable ?? false,
-              role: body.writable ? "working" : "reference",
-              autoPromote: false,
-              matchPenalty: 0,
-              sourceLocale: "en-US",
-              targetLocales: ["fr-FR"],
-            },
-          ];
-        }
-        return HttpResponse.json({ projects: currentAttachedProjects });
+    http.get(
+      "*/v1/orgs/:organizationSlug/translation-memories/:memoryId/assignable-projects",
+      () => {
+        const used = new Set(currentAttachedProjects.map((project) => project.projectId));
+        const assignable = projects.filter((project) => !used.has(project.id));
+        return HttpResponse.json({
+          total: assignable.length,
+          projects: assignable.map((project) => ({
+            projectId: project.id,
+            projectName: project.name,
+            sourceLocale: "en-US",
+            targetLocales: ["fr-FR"],
+            memories: [{ memoryId: "memory-brand", name: "Brand" }],
+          })),
+        });
       },
     ),
-    http.delete(
-      "*/v1/orgs/:organizationSlug/translation-memories/:memoryId/projects/:projectId",
-      ({ params }) => {
-        currentAttachedProjects = currentAttachedProjects.filter(
-          (project) => project.projectId !== String(params.projectId),
-        );
-        return new HttpResponse(null, { status: 204 });
+    http.put(
+      "*/v1/orgs/:organizationSlug/translation-memories/:memoryId/projects",
+      async ({ request }) => {
+        const body = (await request.json()) as Required<MemorySaveProjectsBody>;
+        const changes = new Map(body.update.map((change) => [change.projectId, change]));
+        const orders = new Map(body.orders.map((order) => [order.projectId, order.memoryIds]));
+        currentAttachedProjects = [
+          ...currentAttachedProjects.filter(({ projectId }) => !body.detach.includes(projectId)),
+          ...body.attach.map((change): MemoryProjectRecord => ({
+            projectId: change.projectId,
+            projectName: projects.find(({ id }) => id === change.projectId)?.name ?? "",
+            priority: 0,
+            writable: change.role === "working",
+            role: change.role ?? ("reference" as const),
+            autoPromote: change.autoPromote ?? false,
+            matchPenalty: change.matchPenalty ?? 0,
+            sourceLocale: "en-US",
+            targetLocales: ["fr-FR"],
+          })),
+        ].map((project) => {
+          const role = changes.get(project.projectId)?.role ?? project.role;
+          return {
+            ...project,
+            ...changes.get(project.projectId),
+            role,
+            writable: role === "working",
+            memories:
+              orders
+                .get(project.projectId)
+                ?.flatMap((id) => project.memories?.find((item) => item.memoryId === id) ?? []) ??
+              project.memories,
+          };
+        });
+        return HttpResponse.json({ projects: currentAttachedProjects });
       },
     ),
     http.get("*/v1/orgs/:organizationSlug/members", () =>
@@ -167,14 +170,6 @@ export function createTranslationMemoryDetailMswHandlers({
           { userId: "user-ada", displayName: "Ada Lovelace", status: "active" },
           { userId: "user-grace", displayName: "Grace Hopper", status: "active" },
         ],
-      }),
-    ),
-    http.get("*/v1/orgs/:organizationSlug/projects", () =>
-      HttpResponse.json({
-        projects: projects.map((project) => ({
-          id: project.id,
-          name: project.name,
-        })),
       }),
     ),
     http.get("*/v1/orgs/:organizationSlug/translation-memories/:memoryId/entries", async () => {
@@ -264,18 +259,25 @@ export function createTranslationMemoryDetailMswHandlers({
     http.post(
       "*/v1/orgs/:organizationSlug/translation-memories/:memoryId/entries/replace/preview",
       async ({ request }) => {
-        const { find, replace } = (await request.json()) as { find: string; replace: string };
-        const matching = currentEntries.filter((entry) => entry.targetText.includes(find));
+        const { find, replace, field } = (await request.json()) as MemoryEntryReplaceRequest;
+        const change = (text: string, searched: boolean) =>
+          searched && text.includes(find) ? text.replaceAll(find, replace) : null;
+        const samples = currentEntries.flatMap((entry) => {
+          const replacedSource = change(entry.sourceText, field !== "target");
+          const replacedTarget = change(entry.targetText, field !== "source");
+          const replacedText = replacedTarget ?? replacedSource;
+          return replacedText === null
+            ? []
+            : [{ ...entry, replacedText, replacedSource, replacedTarget }];
+        });
         return HttpResponse.json({
           replacePreview: {
-            matching: matching.length,
-            skipped: 0,
+            matching: samples.length,
+            skipped: 1,
+            skippedMarkup: 1,
             truncated: false,
             asOf: new Date().toISOString(),
-            samples: matching.map((entry) => ({
-              ...entry,
-              replacedText: entry.targetText.replaceAll(find, replace),
-            })),
+            samples,
           },
         });
       },

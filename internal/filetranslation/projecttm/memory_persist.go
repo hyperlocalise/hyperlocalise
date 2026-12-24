@@ -184,14 +184,15 @@ func draftMemoryIDs(ctx context.Context, db TxDB, projectID string) ([]string, e
 	return out, nil
 }
 
-// writableMemoryIDs lists the project's writable attachments in search order
+// writableMemoryIDs lists the project's writable attachments in search order, without the memories
+// that take nothing from projects by themselves
 // (listWritableProjectMemoryIds).
 func writableMemoryIDs(ctx context.Context, db DB, projectID string) ([]string, error) {
 	rows, err := db.Query(ctx, `
 		select pm.memory_id::text
 		from project_memories pm
 		join memories m on m.id = pm.memory_id
-		where pm.project_id = $1 and pm.writable
+		where pm.project_id = $1 and pm.writable and m.auto_add_from_projects
 		order by pm.priority, pm.created_at`, projectID)
 	if err != nil {
 		return nil, err

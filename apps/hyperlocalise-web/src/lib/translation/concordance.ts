@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
@@ -27,7 +27,8 @@ import {
   type NormalizedTranslationMemoryMatch,
 } from "@/lib/providers/contracts/translation-memory-match";
 import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
-import { memoryMatchScore } from "@/lib/reporting/memory-match-index";
+import type { MemoryLocaleFallback } from "@/lib/database/schema/translation-memory";
+import { LOWEST_BAND_SCORE, memoryMatchScore } from "@/lib/reporting/memory-match-index";
 import {
   memoryEntryContextKey,
   type MemoryUnitContext,
@@ -62,9 +63,12 @@ type ConcordanceQuery = {
   /**
    * Also return memory entries pending review, flagged `needsReview`. Only the content editor
    * sets this: a translator may reuse imported memory there, while AI translation, QA and
-   * pre-translation keep to approved entries.
+   * pre-translation keep to approved entries. Each memory's suggestion settings apply too: its
+   * minimum score, its penalty for drafts and its fallback languages.
    */
   includePendingReview?: boolean;
+  /** Whether the person may read a fallback language. Without it, no match is borrowed. */
+  canReadFallbackLocale?: (locale: string) => boolean;
 };
 
 abstract class ConcordancePipeline<TAttached, TMatch> {
@@ -224,6 +228,11 @@ type AttachedMemoryRecord = {
   externalProjectId: string | null;
   /** Points taken off this memory's match scores in the project. */
   matchPenalty: number;
+  /** Points taken off a match from an entry that is not approved, on top. */
+  draftPenalty: number;
+  /** The lowest score the editor suggests a match at. */
+  suggestionMinScore: number;
+  localeFallbacks: MemoryLocaleFallback[];
 };
 
 /** How many entries with the string's words are scored, of which the best are kept. */
@@ -235,6 +244,34 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
 > {
   protected defaultLimit() {
     return 10;
+  }
+
+  /**
+   * For the content editor, a string with no match borrows from the fallback languages of its
+   * memories. go-svc does not, because its callers have no way to say which language a match is in.
+   */
+  async search(input: ConcordanceQuery) {
+    const matches = await super.search(input);
+    const { canReadFallbackLocale } = input;
+    if (matches.length > 0 || !input.includePendingReview || !canReadFallbackLocale) {
+      return matches;
+    }
+    const memoriesByFallback = new Map<string, AttachedMemoryRecord[]>();
+    for (const memory of await this.loadAttached(input.projectId)) {
+      const fallback = memory.localeFallbacks.find(
+        (rule) =>
+          rule.enabled && rule.locales.some((locale) => input.targetLocales.includes(locale)),
+      )?.fallbackLocale;
+      if (memory.source !== "native" || !fallback || !canReadFallbackLocale(fallback)) {
+        continue;
+      }
+      memoriesByFallback.set(fallback, [...(memoriesByFallback.get(fallback) ?? []), memory]);
+    }
+    const borrowed: NormalizedTranslationMemoryMatch[] = [];
+    for (const [locale, memories] of memoriesByFallback) {
+      borrowed.push(...(await this.loadSynced({ ...input, targetLocales: [locale] }, memories)));
+    }
+    return this.merge(borrowed, input.limit ?? this.defaultLimit());
   }
 
   protected getResolution(input: ConcordanceQuery) {
@@ -265,10 +302,18 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
         externalProviderCredentialId: schema.memories.externalProviderCredentialId,
         externalProjectId: schema.memories.externalProjectId,
         matchPenalty: schema.projectMemories.matchPenalty,
+        draftPenalty: schema.memories.draftPenalty,
+        suggestionMinScore: schema.memories.suggestionMinScore,
+        localeFallbacks: schema.memories.localeFallbacks,
       })
       .from(schema.projectMemories)
       .innerJoin(schema.memories, eq(schema.projectMemories.memoryId, schema.memories.id))
-      .where(eq(schema.projectMemories.projectId, projectId));
+      .where(eq(schema.projectMemories.projectId, projectId))
+      .orderBy(
+        asc(schema.projectMemories.priority),
+        asc(schema.projectMemories.createdAt),
+        asc(schema.memories.id),
+      );
   }
 
   protected async loadSynced(query: ConcordanceQuery, attached: AttachedMemoryRecord[]) {
@@ -281,6 +326,7 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
     }
 
     const memoryById = new Map(attached.map((memory) => [memory.id, memory]));
+    const memoryRank = new Map(attached.map((memory, index) => [memory.id, index]));
     const normalized = normalizeTranslationMemorySourceText(query.sourceText);
     const matchableReviewStatuses: Array<"approved" | "pending"> = query.includePendingReview
       ? ["approved", "pending"]
@@ -365,24 +411,35 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
     // The score is how close the entry's source is to this string's (`memoryMatchScore`), the
     // same scale pre-translation and Reports use, not the entry's stored quality hint.
     const contextKey = memoryEntryContextKey(query.sourceContext);
-    const scoreOf = (entry: { memoryId: string; sourceText: string; contextKey: string }) => {
+    const scoreOf = (entry: (typeof dbMatches)[number]) => {
+      const memory = memoryById.get(entry.memoryId);
       const score = memoryMatchScore(query.sourceText, entry.sourceText);
       return penalizedMemoryMatchScore(
         score === EXACT_MEMORY_MATCH_SCORE && contextKey && entry.contextKey === contextKey
           ? IN_CONTEXT_MEMORY_MATCH_SCORE
           : score,
-        memoryById.get(entry.memoryId)?.matchPenalty ?? 0,
+        (memory?.matchPenalty ?? 0) +
+          (entry.reviewStatus === "approved" ? 0 : (memory?.draftPenalty ?? 0)),
       );
     };
-    // Equal scores rank an approved entry above one pending review. Beside an exact match, an
+    const isSuggested = (entry: { memoryId: string; matchScore: number }) => {
+      const minScore = memoryById.get(entry.memoryId)?.suggestionMinScore ?? LOWEST_BAND_SCORE;
+      return (
+        !query.includePendingReview || minScore <= LOWEST_BAND_SCORE || entry.matchScore >= minScore
+      );
+    };
+    // Equal scores rank an approved entry above one pending review, then the memory that comes first
+    // in the project's order, as pre-translation picks. Beside an exact match, an
     // entry that shares words but scores under the lowest band (0) is only noise.
     const scored = dbMatches
       .map((entry) => ({ ...entry, matchScore: scoreOf(entry) }))
       .filter((entry) => exactIds.size === 0 || exactIds.has(entry.id) || entry.matchScore > 0)
+      .filter(isSuggested)
       .toSorted(
         (left, right) =>
           right.matchScore - left.matchScore ||
-          Number(left.reviewStatus !== "approved") - Number(right.reviewStatus !== "approved"),
+          Number(left.reviewStatus !== "approved") - Number(right.reviewStatus !== "approved") ||
+          memoryRank.get(left.memoryId)! - memoryRank.get(right.memoryId)!,
       )
       .slice(0, limit);
 

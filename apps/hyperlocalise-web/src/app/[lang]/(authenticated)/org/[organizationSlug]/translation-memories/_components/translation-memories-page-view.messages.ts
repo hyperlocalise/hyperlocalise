@@ -92,30 +92,15 @@ export const translationMemoriesPageViewMessages = defineMessages({
     id: "/R/xwR7ZOR",
     description: "Label for the translation memory project filter",
   },
-  projectAll: {
-    defaultMessage: "All projects",
-    id: "/X++ueXvVD",
-    description: "Project filter option for all translation memories",
-  },
   providerLabel: {
     defaultMessage: "Provider",
     id: "1GUuDck/5O",
     description: "Label for the translation memory provider filter",
   },
-  providerAll: {
-    defaultMessage: "All providers",
-    id: "LhocbJWKLx",
-    description: "Provider filter option for all TMS providers",
-  },
   syncLabel: {
     defaultMessage: "Sync",
     id: "7lRnvA2tB9",
     description: "Label for the translation memory sync state filter",
-  },
-  syncAll: {
-    defaultMessage: "All sync states",
-    id: "SSDdQ9eeIj",
-    description: "Sync filter option for all sync states",
   },
   syncSynced: {
     defaultMessage: "Synced",
@@ -247,25 +232,25 @@ export const translationMemoriesPageViewMessages = defineMessages({
     id: "Vs00Rn62Ft",
     description: "Button to go to the next page of translation memories",
   },
-  createDialogTitle: {
-    defaultMessage: "Create translation memory",
-    id: "xmtAgPTe6t",
-    description: "Title of the create translation memory dialog",
+  importDialogTitle: {
+    defaultMessage: "Create a memory from a file",
+    id: "ZYNrL7KDKc",
+    description: "Title of the dialog that creates a translation memory by importing a file",
   },
-  createDialogDescription: {
-    defaultMessage:
-      "Add a workspace memory. Upload a TMX, XLIFF, XLSX, or CSV file now, or add entries after creation.",
-    id: "Cop2b/lcrK",
-    description: "Description of the create translation memory dialog",
+  importDialogDescription: {
+    defaultMessage: "You check the entries before they are added to the new memory.",
+    id: "d76B/bVeBI",
+    description: "Description of the dialog that creates a translation memory by importing a file",
   },
   importFileLabel: {
-    defaultMessage: "TMX, XLIFF, XLSX, or CSV file",
-    id: "+QydTZDNeF",
-    description: "Label for the optional translation memory upload field",
+    defaultMessage: "File",
+    id: "vu5PSJ3v2b",
+    description:
+      "Label of the file field in the dialog that creates a translation memory by importing a file",
   },
   importFileHint: {
-    defaultMessage: "Optional. TMX, XLIFF, XLSX, or CSV · up to {maxMegabytes, number} MB",
-    id: "DL536OmYIt",
+    defaultMessage: "TMX, XLIFF, XLSX, or CSV · up to {maxMegabytes, number} MB",
+    id: "7Vt0hlbBln",
     description: "Hint under the optional translation memory upload field",
   },
   importFileInvalid: {

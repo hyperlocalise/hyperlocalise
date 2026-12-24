@@ -17,7 +17,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -28,6 +28,7 @@ import { tmEntryPlaceholderCheckMessages } from "@/app/[lang]/(authenticated)/or
 import { tmEntryReviewStateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-review-state.messages";
 import { tmFindReplaceMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-find-replace.messages";
 import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
+import { deleteMemoryDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/delete-memory-dialog.messages";
 import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-flag-entities";
@@ -731,15 +732,98 @@ describe("translation memory entries", () => {
 
       const after = await snapshotEntries(memory.id);
       expect(entryIds.map((id) => [after[id]?.targetText, after[id]?.reviewStatus])).toEqual([
-        ["Ouvrir votre sac", "approved"],
+        // Changed wording waits for a review, whatever the state was.
+        ["Ouvrir votre sac", "pending"],
         ["sac vide", "pending"],
         ["Panieriste", "approved"],
         ["Enregistrer", "approved"],
-        ["Ancien sac", "rejected"],
+        ["Ancien sac", "pending"],
       ]);
       expect(entryIds.slice(2, 4).map((id) => after[id])).toEqual(
         entryIds.slice(2, 4).map((id) => before[id]),
       );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey tm.replace.both
+  it(
+    "HL-1640: replaces a name in both texts of one language, and leaves placeholders and newer edits alone",
+    async () => {
+      const page = getE2ePage();
+      const { slug, memory, entryIds } = await signInWithMemory(page, [
+        { sourceText: "Open Acme", targetText: "Ouvrir Acme" },
+        // The name is in a placeholder too, so the entry stays as it is.
+        { sourceText: "Acme: {Acme}", targetText: "Acme : {Acme}" },
+        { sourceText: "Pay with Acme", targetText: "Payer avec Acme" },
+        { sourceText: "Open Acme", targetText: "Acme öffnen", targetLocale: "de-DE" },
+        { sourceText: "Save changes", targetText: "Enregistrer" },
+      ]);
+      const before = await snapshotEntries(memory.id);
+
+      await openMemoryPage(page, slug, memory.id);
+      const openPreview = async () => {
+        await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.findReplaceAction));
+        const dialog = page.getByRole("dialog", {
+          name: uiText(replaceMessages.title),
+          exact: true,
+        });
+        await textField(dialog, uiText(replaceMessages.findLabel)).fill("Acme");
+        await textField(dialog, uiText(replaceMessages.replaceLabel)).fill("Nova");
+        await dialog
+          .getByRole("button", { name: uiText(replaceMessages.fieldBoth), exact: true })
+          .click();
+        await chooseLocale(dialog, uiText(replaceMessages.localeLabel), "fr-FR");
+        await dialog
+          .getByRole("button", { name: uiText(replaceMessages.find), exact: true })
+          .click();
+        for (const text of ["Open Nova", "Ouvrir Nova"]) {
+          await dialog.getByText(text, { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
+        }
+        await dialog
+          .getByText(uiText(replaceMessages.previewSkippedMarkup, { count: 1 }), { exact: true })
+          .waitFor({ state: "visible" });
+        return dialog;
+      };
+
+      let dialog = await openPreview();
+      await dialog
+        .getByRole("button", { name: uiText(replaceMessages.cancel), exact: true })
+        .click();
+      await dialog.waitFor({ state: "hidden" });
+      await waitForSettledPage(page);
+      expect(await snapshotEntries(memory.id), "cancelling changes nothing").toEqual(before);
+
+      dialog = await openPreview();
+      // Someone else saves one of the two entries after the preview.
+      await db
+        .update(schema.memoryEntries)
+        .set({ targetText: "Régler avec Acme", version: 2, updatedAt: sql`clock_timestamp()` })
+        .where(eq(schema.memoryEntries.id, entryIds[2]!));
+      const edited = await snapshotEntries(memory.id);
+      await dialog
+        .getByRole("button", { name: uiText(replaceMessages.replace, { count: 2 }), exact: true })
+        .click();
+      await waitForToast(page, uiText(replaceMessages.replaced, { count: 1 }));
+
+      const after = await snapshotEntries(memory.id);
+      expect(after[entryIds[0]!]).toMatchObject({
+        sourceText: "Open Nova",
+        targetText: "Ouvrir Nova",
+        reviewStatus: "pending",
+        version: 2,
+      });
+      expect(without(after, [entryIds[0]!])).toEqual(without(edited, [entryIds[0]!]));
+      const events = await db
+        .select({
+          eventType: schema.memoryEntryEvents.eventType,
+          changedFields: schema.memoryEntryEvents.changedFields,
+        })
+        .from(schema.memoryEntryEvents)
+        .where(eq(schema.memoryEntryEvents.memoryId, memory.id));
+      expect(events).toEqual([
+        { eventType: "updated", changedFields: ["sourceText", "targetText", "reviewStatus"] },
+      ]);
     },
     TEST_TIMEOUT_MS,
   );
@@ -996,6 +1080,7 @@ describe("translation memory entries", () => {
       const menuItem = (name: string) => page.getByRole("menuitem", { name, exact: true });
       await menuItem(uiText(pageMessages.exportAction)).waitFor({ state: "visible" });
       for (const message of [
+        pageMessages.editDetails,
         pageMessages.importAction,
         listMessages.cleanupLabel,
         pageMessages.deleteMemory,
@@ -1066,11 +1151,18 @@ describe("translation memory entries", () => {
       await openMemoryPage(page, slug, memory.id);
       await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.deleteMemory));
       const dialog = page.getByRole("alertdialog", {
-        name: uiText(pageMessages.confirmDeleteMemoryTitle),
+        name: uiText(deleteMemoryDialogMessages.title, { memoryName: memory.name }),
         exact: true,
       });
       await dialog
-        .getByRole("button", { name: uiText(pageMessages.deleteMemory), exact: true })
+        .getByText(project.projectName, { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await textField(
+        dialog,
+        uiText(deleteMemoryDialogMessages.confirmNameLabel, { memoryName: memory.name }),
+      ).fill(memory.name);
+      await dialog
+        .getByRole("button", { name: uiText(deleteMemoryDialogMessages.confirm), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       await page.waitForURL((url) => url.pathname.endsWith("/translation-memories"), {
         timeout: UI_TIMEOUT_MS,

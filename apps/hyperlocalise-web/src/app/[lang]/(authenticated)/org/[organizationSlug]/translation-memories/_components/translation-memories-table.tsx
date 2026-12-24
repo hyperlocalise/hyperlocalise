@@ -23,6 +23,7 @@ import { isLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resour
 import type { GroupedTableColumn } from "@/components/ui/grouped-table";
 import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
 import type { MemoryListRow } from "./memory-list";
+import { MemoryRowActions, type MemoryRowActionHandlers } from "./memory-row-actions";
 import { translationMemoriesTableMessages } from "./translation-memories-table.messages";
 
 function MemoryNameCell({
@@ -110,6 +111,7 @@ export type TranslationMemoriesTableQuery = {
 
 export function useTranslationMemoriesTableColumns(
   organizationSlug: string,
+  { onRename, onDelete }: MemoryRowActionHandlers,
 ): GroupedTableColumn<MemoryListRow>[] {
   const intl = useIntl();
 
@@ -151,6 +153,23 @@ export function useTranslationMemoriesTableColumns(
           <MemoryProjectsCell memory={memory} label={label} organizationSlug={organizationSlug} />
         ) : null;
       },
+    },
+    {
+      id: "actions",
+      label: intl.formatMessage(translationMemoriesTableMessages.actionsColumn),
+      hideLabel: true,
+      width: "icon",
+      align: "end",
+      // Truncating would cut off the button's focus ring.
+      overflow: "wrap",
+      cell: (memory) => (
+        <MemoryRowActions
+          organizationSlug={organizationSlug}
+          memory={memory}
+          onRename={onRename}
+          onDelete={onDelete}
+        />
+      ),
     },
   ];
 }

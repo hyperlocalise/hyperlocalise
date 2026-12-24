@@ -25,6 +25,7 @@ import { isComposing } from "@ui-sdk/core";
 import { observer } from "mobx-react-lite";
 import {
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -35,6 +36,7 @@ import {
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { LoadError } from "@/components/ui/load-error";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
@@ -170,6 +172,11 @@ function OptionRow({
         <span className="min-w-0 flex-1 truncate">
           {fieldLabel ? <span className="text-muted-foreground">{fieldLabel} </span> : null}
           {option.label}
+          {option.description ? (
+            <span className="block truncate text-xs text-muted-foreground">
+              {option.description}
+            </span>
+          ) : null}
         </span>
         {option.badge ? (
           <span className="shrink-0 rounded-full border border-primary-border/60 bg-primary-muted px-1.5 py-0.5 text-2xs font-medium whitespace-nowrap text-primary">
@@ -196,21 +203,44 @@ function OptionList<TField extends string>({
   onToggle: (value: string) => void;
 }) {
   const intl = useIntl();
+  const { onSearch, loadError } = category;
+  const listRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const wanted = query.trim().toLowerCase();
-  const options = category.options.filter((option) => option.label.toLowerCase().includes(wanted));
+  const options = onSearch
+    ? category.options
+    : category.options.filter((option) => option.label.toLowerCase().includes(wanted));
   const first = options[0];
+  const endSearch = useEffectEvent(() => {
+    if (query) onSearch?.("");
+  });
+  useEffect(() => () => endSearch(), []);
   return (
-    <div onKeyDown={moveFocus}>
-      {category.options.length >= SEARCHABLE_OPTION_COUNT ? (
+    <div ref={listRef} onKeyDown={moveFocus}>
+      {onSearch || category.options.length >= SEARCHABLE_OPTION_COUNT ? (
         <FilterSearch
           value={query}
           label={intl.formatMessage(viewToolbarMessages.filterOptionsPlaceholder, {
             field: category.label.toLowerCase(),
           })}
-          onChange={setQuery}
+          onChange={(next) => {
+            setQuery(next);
+            onSearch?.(next);
+          }}
           onEnter={() => {
             if (wanted && first) onToggle(first.value);
+          }}
+        />
+      ) : null}
+      {loadError ? (
+        <LoadError
+          size="compact"
+          frame="none"
+          title={loadError.title}
+          onRetry={() => {
+            // The button goes away while it loads, so focus moves on to the search first.
+            listRef.current?.querySelector<HTMLElement>("[data-filter-search]")?.focus();
+            loadError.onRetry();
           }}
         />
       ) : null}
@@ -230,8 +260,10 @@ function OptionList<TField extends string>({
         ) : null}
         {category.loading ? (
           <EmptyRow busy>{intl.formatMessage(viewToolbarMessages.loadingOptions)}</EmptyRow>
-        ) : options.length === 0 && !category.footer ? (
-          <EmptyRow>{intl.formatMessage(viewToolbarMessages.noMatchingOptions)}</EmptyRow>
+        ) : options.length === 0 && !category.footer && !loadError ? (
+          <EmptyRow>
+            {category.emptyLabel ?? intl.formatMessage(viewToolbarMessages.noMatchingOptions)}
+          </EmptyRow>
         ) : null}
       </ScrollArea>
       {category.footer ? (
@@ -298,7 +330,13 @@ function CategoryRow<TField extends string>({
         </span>
       ) : null}
       <span className="shrink-0">{category.label}</span>
-      <span className="ms-auto inline-flex min-w-0 items-center gap-1 ps-2 text-xs font-medium text-primary tabular-nums">
+      <span
+        className={cn(
+          "ms-auto inline-flex min-w-0 items-center gap-1 ps-2 text-xs font-medium tabular-nums",
+          // Blue is too faint on the open row's background in dark mode.
+          open ? "text-foreground" : "text-primary",
+        )}
+      >
         {summary}
       </span>
       <CaretRightIcon

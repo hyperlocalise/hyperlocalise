@@ -13,7 +13,7 @@
 import { createIntl } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
-import { chosenRateCard } from "./reports-filter-bar";
+import { chosenRateCard } from "./use-reports-filters";
 import {
   formatChange,
   formatDuration,

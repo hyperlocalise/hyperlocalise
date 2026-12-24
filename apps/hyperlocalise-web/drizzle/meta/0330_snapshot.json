@@ -1,5 +1,5 @@
 {
-  "id": "565764e7-c6eb-4a65-895c-0b72cfd7160c",
+  "id": "b626e527-afb1-435e-8036-5854e6d55407",
   "prevId": "ffb043e0-9c17-427b-b6de-9bb2e08f2636",
   "version": "7",
   "dialect": "postgresql",
@@ -185,13 +185,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "ai_disabled": {
-          "name": "ai_disabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "created_at": {
           "name": "created_at",
@@ -411,13 +404,6 @@
         },
         "is_vendor": {
           "name": "is_vendor",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "ai_disabled": {
-          "name": "ai_disabled",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -4383,13 +4369,6 @@
           "notNull": true,
           "default": "'{}'::jsonb"
         },
-        "ai_disabled": {
-          "name": "ai_disabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "automatically_group_identical_strings": {
           "name": "automatically_group_identical_strings",
           "type": "boolean",
@@ -6674,6 +6653,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'[]'::jsonb"
+        },
+        "source_locale": {
+          "name": "source_locale",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "target_locales": {
+          "name": "target_locales",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "segment_count": {
           "name": "segment_count",

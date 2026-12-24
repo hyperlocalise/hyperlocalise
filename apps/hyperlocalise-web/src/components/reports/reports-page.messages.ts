@@ -100,11 +100,6 @@ export const reportsPageMessages = defineMessages({
     defaultMessage: "View",
     description: "Accessible name of the list of reports within one Reports tab",
   },
-  filters: {
-    id: "K1MRv38zLH",
-    defaultMessage: "Filters",
-    description: "Button that opens the Reports page's less used filters",
-  },
   person: {
     id: "1XpdRlw1WD",
     defaultMessage: "Person",
@@ -114,16 +109,6 @@ export const reportsPageMessages = defineMessages({
     id: "7deskdD33V",
     defaultMessage: "One member",
     description: "Value of the Person filter chip on Reports, set from the Members page",
-  },
-  removeFilter: {
-    id: "Sm7h8rtC1v",
-    defaultMessage: "Remove {filter} filter",
-    description: "Accessible name of the button that clears one Reports filter",
-  },
-  clearFilters: {
-    id: "sorU6QUdjy",
-    defaultMessage: "Clear all",
-    description: "Button that clears every Reports filter shown as a chip",
   },
   ownTimeOnly: {
     id: "+FItbgGdn4",
@@ -258,11 +243,6 @@ export const reportsPageMessages = defineMessages({
     defaultMessage: "Project",
     description: "Label of the project filter",
   },
-  allProjects: {
-    id: "ewsP3JcRhN",
-    defaultMessage: "All projects",
-    description: "Project filter option for every project",
-  },
   task: {
     id: "k5QjkRGl89",
     defaultMessage: "Task",
@@ -272,11 +252,6 @@ export const reportsPageMessages = defineMessages({
     id: "zvs+2APiJD",
     defaultMessage: "Tasks",
     description: "Label of the filter that picks several tasks for an estimate",
-  },
-  allTasks: {
-    id: "pdTOfp/hWL",
-    defaultMessage: "All tasks",
-    description: "Task filter option for every task",
   },
   searchTasks: {
     id: "IZNNOIJHQD",
@@ -358,11 +333,6 @@ export const reportsPageMessages = defineMessages({
     defaultMessage: "Language",
     description: "Label of the language filter",
   },
-  allLanguages: {
-    id: "ruUpIx8wkL",
-    defaultMessage: "All languages",
-    description: "Language filter option for every language",
-  },
   step: {
     id: "1NKpna4SEO",
     defaultMessage: "Step",
@@ -403,11 +373,6 @@ export const reportsPageMessages = defineMessages({
     id: "sYe95jJkmx",
     defaultMessage: "Rate card",
     description: "Label of the rate card filter",
-  },
-  noRateCards: {
-    id: "CKJR347rd7",
-    defaultMessage: "No rate cards yet",
-    description: "Rate card filter text when the workspace has none",
   },
   manageRates: {
     id: "R5AurDxCCm",

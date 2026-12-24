@@ -669,7 +669,7 @@ export type MemoryEntryReplaceRequest = {
   find: string;
   replace: string;
   /** The text to change. */
-  field: "target" | "source";
+  field: "target" | "source" | "both";
   matchCase: boolean;
   wholeWord: boolean;
   filters: Record<string, string>;
@@ -678,8 +678,10 @@ export type MemoryEntryReplaceRequest = {
 export type MemoryEntryReplacePreview = {
   /** How many entries the replace would change. */
   matching: number;
-  /** How many have the text but would be left empty or too long. */
+  /** How many have the text but stay as they are: they would be empty, too long, or lose markup. */
   skipped: number;
+  /** How many of those stay because a placeholder or tag would change. */
+  skippedMarkup?: number;
   /** More entries have the text than one preview reads. A replace still reaches all of them. */
   truncated: boolean;
   /** To send back with the replace, which leaves entries changed after it alone. */
@@ -690,7 +692,11 @@ export type MemoryEntryReplacePreview = {
     targetLocale: string;
     sourceText: string;
     targetText: string;
+    /** The new text of the field. For both, see replacedSource and replacedTarget. */
     replacedText: string;
+    /** The new texts, null for one that stays the same. */
+    replacedSource?: string | null;
+    replacedTarget?: string | null;
   }[];
 };
 
@@ -723,6 +729,53 @@ export type MemoryProject = {
   matchPenalty: number;
   sourceLocale: string | null;
   targetLocales: string[];
+  /** Every memory the project uses, first the one that wins. */
+  memories?: MemoryProjectMemory[];
+};
+
+/** One of the memories a project uses. */
+export type MemoryProjectMemory = { memoryId: string; name: string; priority: number };
+
+/** Lets the editor suggest matches in `fallbackLocale` where `locales` have none. */
+export type MemoryLocaleFallback = {
+  locales: string[];
+  fallbackLocale: string;
+  enabled: boolean;
+};
+
+/** How a memory makes suggestions in the editor and what projects add to it. */
+export type MemorySettings = {
+  suggestionMinScore: number;
+  draftPenalty: number;
+  autoAddFromProjects: boolean;
+  localeFallbacks: MemoryLocaleFallback[];
+};
+
+/** A project that does not use the memory yet. */
+export type AssignableMemoryProject = {
+  projectId: string;
+  projectName: string;
+  sourceLocale: string | null;
+  targetLocales: string[];
+  /** The memories it uses now, first the one that wins. */
+  memories: { memoryId: string; name: string }[];
+};
+
+/** How a project uses a memory. Fields left out keep an existing attachment's value. */
+export type MemoryAttachmentChange = {
+  projectId: string;
+  role?: MemoryAttachmentRole;
+  autoPromote?: boolean;
+  /** Points taken off the memory's match scores in this project, 0 to 50. */
+  matchPenalty?: number;
+};
+
+export type MemorySaveProjectsBody = {
+  attach?: MemoryAttachmentChange[];
+  update?: MemoryAttachmentChange[];
+  detach?: string[];
+  /** The whole memory order of a project. It must hold exactly the memories the project uses. */
+  orders?: { projectId: string; memoryIds: string[] }[];
 };
 
 /** One memory attached to a project, as the project's settings list it. */

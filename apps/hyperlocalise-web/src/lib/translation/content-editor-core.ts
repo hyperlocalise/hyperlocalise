@@ -336,6 +336,7 @@ function toCatGlossaryConcepts(
 function toCatTranslationMemoryMatch(
   match: NormalizedTranslationMemoryMatch,
   querySourceText: string,
+  targetLocale: string,
 ): ContentEditorTranslationMemoryMatch {
   const matchPercent = match.matchScore ?? 0;
   const adapted = adaptMemoryTranslation({
@@ -352,6 +353,7 @@ function toCatTranslationMemoryMatch(
     matchPercent,
     matchKind: inferTmMatchKind(matchPercent, querySourceText, match.sourceText),
     contextLabel: match.memoryName,
+    ...(match.targetLocale === targetLocale ? {} : { matchLocale: match.targetLocale }),
     ...(match.needsReview ? { needsReview: true } : {}),
     ...catTranslationMemorySegmentAccess(match),
   };
@@ -380,6 +382,8 @@ export class ContentEditorConcordanceService {
      * in-context (101%) match.
      */
     sourceContext?: MemoryUnitContext;
+    /** Lets matches be borrowed from the fallback languages the person may read. */
+    canReadFallbackLocale?: (locale: string) => boolean;
   }): Promise<ContentEditorSegmentConcordance> {
     if (input.providerKind === "crowdin" || input.providerKind === "lokalise") {
       const project = await projectCredentialLoaders[input.providerKind].loadProjectCredential({
@@ -403,7 +407,7 @@ export class ContentEditorConcordanceService {
           glossaryTerms: toCatSegmentGlossaryTerms(live.value.glossaryTerms, input.targetLocale),
           glossaryConcepts: toCatGlossaryConcepts(live.value.glossaryTerms, input.organizationSlug),
           translationMemoryMatches: live.value.translationMemoryMatches.map((match) =>
-            toCatTranslationMemoryMatch(match, input.sourceText),
+            toCatTranslationMemoryMatch(match, input.sourceText, input.targetLocale),
           ),
         };
       }
@@ -435,6 +439,7 @@ export class ContentEditorConcordanceService {
         sourceContext: input.sourceContext,
         translationMemoryMatchResolution: defaultTranslationMemoryMatchResolution,
         includePendingReview: true,
+        canReadFallbackLocale: input.canReadFallbackLocale,
       }),
     ]);
 
@@ -452,7 +457,7 @@ export class ContentEditorConcordanceService {
       ),
       glossaryConcepts: toCatGlossaryConcepts(glossaryMatches, input.organizationSlug),
       translationMemoryMatches: translationMemoryMatches.map((match) =>
-        toCatTranslationMemoryMatch(match, input.sourceText),
+        toCatTranslationMemoryMatch(match, input.sourceText, input.targetLocale),
       ),
       translationMemoryFragments: fragments.map(({ memoryName, needsReview, ...fragment }) => ({
         ...fragment,

@@ -13,6 +13,7 @@
 import type { MemoryAlignResponse, MemoryAlignSegmentation } from "@/lib/memory/align-files";
 import type { MemoryInterchangeFormat } from "@/lib/memory/interchange-formats";
 import type {
+  AssignableMemoryProject,
   GoSvcPageQuery,
   GoSvcRecord,
   GoSvcRequestOptions,
@@ -35,6 +36,8 @@ import type {
   MemoryAttachmentRole,
   MemoryProject,
   MemoryPromoteResult,
+  MemorySaveProjectsBody,
+  MemorySettings,
   ProjectMemoryAttachment,
   MemoryRecord,
 } from "./go-svc-client.types";
@@ -68,7 +71,14 @@ export class GoSvcMemoryApi {
 
   create(
     organizationSlug: string,
-    body: { name: string; description?: string },
+    body: {
+      name: string;
+      description?: string;
+      sourceLocale?: string;
+      targetLocales?: string[];
+      /** Projects that use the memory from the start, read-only and after their other memories. */
+      projectIds?: string[];
+    },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ memory: MemoryRecord }>(
@@ -87,7 +97,14 @@ export class GoSvcMemoryApi {
   update(
     organizationSlug: string,
     memoryId: string,
-    body: { name?: string; description?: string; status?: "active" | "draft" | "archived" },
+    body: {
+      name?: string;
+      description?: string;
+      status?: "active" | "draft" | "archived";
+      /** Refused with `memory_source_locale_fixed` once the memory has entries. */
+      sourceLocale?: string;
+      targetLocales?: string[];
+    },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ memory: MemoryRecord }>(
@@ -101,6 +118,26 @@ export class GoSvcMemoryApi {
       method: "DELETE",
       ...options,
     });
+  }
+
+  getSettings(organizationSlug: string, memoryId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ settings: MemorySettings }>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "settings"),
+      options,
+    );
+  }
+
+  /** Changes the settings given and keeps the others. */
+  updateSettings(
+    organizationSlug: string,
+    memoryId: string,
+    body: Partial<MemorySettings>,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ settings: MemorySettings }>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "settings"),
+      { method: "PATCH", body, ...options },
+    );
   }
 }
 
@@ -135,6 +172,32 @@ export class GoSvcMemoryProjectsApi {
     return this.request.json<{ projects: MemoryProject[] }>(
       orgPath(organizationSlug, "translation-memories", memoryId, "projects"),
       { method: "POST", body, ...options },
+    );
+  }
+
+  /** Attaches, changes, detaches and reorders in one save: either all of it applies or none. */
+  save(
+    organizationSlug: string,
+    memoryId: string,
+    body: MemorySaveProjectsBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ projects: MemoryProject[] }>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "projects"),
+      { method: "PUT", body, ...options },
+    );
+  }
+
+  /** The first projects by name that do not use the memory; `total` counts all that match. */
+  listAssignable(
+    organizationSlug: string,
+    memoryId: string,
+    query: { search?: string } = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ projects: AssignableMemoryProject[]; total: number }>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "assignable-projects"),
+      { query, ...options },
     );
   }
 

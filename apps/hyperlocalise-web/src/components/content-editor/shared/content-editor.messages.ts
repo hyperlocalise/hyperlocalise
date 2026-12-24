@@ -1044,6 +1044,12 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     description:
       "Beside a translation memory match's score, when the project's match penalty for the memory lowered it; {penalty} is the percentage points taken off",
   },
+  matchLocale: {
+    defaultMessage: "From {language}",
+    id: "quD58Iw1Ow",
+    description:
+      "Beside a translation memory match borrowed from a related language, because the string's own language has none; {language} is a language name such as French (France)",
+  },
   tmMatchAdapted: {
     defaultMessage: "Numbers and tags updated",
     id: "BfOJqrQyOV",

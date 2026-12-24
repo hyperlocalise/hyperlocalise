@@ -38,6 +38,8 @@ import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Rows } from "@/components/ui/layout/rows";
 
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+
 import { ContentEditorEditTmSegmentButton } from "./content-editor-edit-tm-segment";
 import { ShowLessButton } from "@/components/ui/expandable-content";
 import { tmMatchBand, type TmMatchBand } from "./tm-match-quality";
@@ -194,6 +196,14 @@ function TranslationMemoryRow({
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <ContentEditorTmMatchPercent matchPercent={match.matchPercent} />
               {match.needsReview ? <ContentEditorTmNeedsReviewBadge /> : null}
+              {match.matchLocale ? (
+                <Badge size="xs" intent="info" appearance="muted" data-tm-match-locale="">
+                  <FormattedMessage
+                    {...messages.matchLocale}
+                    values={{ language: formatLocaleDisplayName(intl, match.matchLocale) }}
+                  />
+                </Badge>
+              ) : null}
               {match.matchPenalty ? (
                 <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
                   <FormattedMessage
