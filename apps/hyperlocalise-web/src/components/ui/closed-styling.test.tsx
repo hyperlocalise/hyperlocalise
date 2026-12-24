@@ -170,6 +170,7 @@ import {
 } from "./item";
 import { Kbd, KbdGroup } from "./kbd";
 import { Label } from "./label";
+import { Marker, MarkerContent, MarkerIcon } from "./marker";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -298,6 +299,25 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a marker", () => {
+    render(
+      // @ts-expect-error A marker takes no className
+      <Marker data-testid="root" className="p-9">
+        {/* @ts-expect-error A marker icon takes no className */}
+        <MarkerIcon data-testid="icon" className="p-9" />
+        {/* @ts-expect-error A marker content takes no className */}
+        <MarkerContent data-testid="content" className="p-9" style={{ color: "red" }}>
+          Synced
+        </MarkerContent>
+      </Marker>,
+    );
+
+    for (const part of ["root", "icon", "content"]) {
+      expect(screen.getByTestId(part)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("content").style.color).toBe("");
   });
 
   it("ignores styling passed to the parts of a message scroller", () => {

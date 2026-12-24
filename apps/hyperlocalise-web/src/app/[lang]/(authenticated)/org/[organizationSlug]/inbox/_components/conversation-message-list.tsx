@@ -46,6 +46,7 @@ import {
   SourcesContent,
   SourcesTrigger,
 } from "@/packages/chatting-with-ai/sources";
+import { Shimmer } from "@/packages/chatting-with-ai/shimmer";
 import { ExploreToolActivity } from "@/packages/chatting-with-ai/explore-tool-activity";
 import {
   getImageToolOutput,
@@ -693,10 +694,12 @@ function AssistantMessageParts({
           <MarkerIcon>
             <AgentPulse />
           </MarkerIcon>
-          <MarkerContent className="agent-shimmer">
-            {statusPart?.data.message ?? (
-              <FormattedMessage {...conversationMessageListMessages.workingMarker} />
-            )}
+          <MarkerContent>
+            <Shimmer as="span">
+              {statusPart?.data.message ?? (
+                <FormattedMessage {...conversationMessageListMessages.workingMarker} />
+              )}
+            </Shimmer>
           </MarkerContent>
         </Marker>
       ) : null}
