@@ -33,10 +33,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/primitives/cn";
 
 import { viewToolbarMessages } from "./view-toolbar.messages";
-import { VIEW_TOOLBAR_TRIGGER_CLASS, ViewToolbarTooltipBody } from "./view-toolbar-trigger";
+import { ViewToolbarTooltipBody } from "./view-toolbar-trigger";
 import { ViewToolbarViewsUiStore } from "./view-toolbar-ui-store";
 
-export { VIEW_TOOLBAR_TRIGGER_CLASS } from "./view-toolbar-trigger";
 export {
   ViewToolbarActiveFilters,
   ViewToolbarFilterMenu,
@@ -197,8 +196,9 @@ export function ViewToolbarIconButton({
             size="icon-sm"
             aria-label={label}
             data-active={active ? "" : undefined}
+            shape="pill"
+            iconSize="large"
             {...withoutLayoutOverrides(props)}
-            className={cn("touch-manipulation select-none", VIEW_TOOLBAR_TRIGGER_CLASS)}
           />
         }
       >
@@ -592,7 +592,8 @@ export function ViewToolbarDisplayMenu<
                   size="icon-sm"
                   aria-label={displayLabel}
                   data-active={active ? "" : undefined}
-                  className={VIEW_TOOLBAR_TRIGGER_CLASS}
+                  shape="pill"
+                  iconSize="large"
                   {...triggerProps}
                 />
               }

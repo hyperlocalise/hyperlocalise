@@ -563,7 +563,8 @@ export function TmsProviderCredentialPanel({
           pending={isSaving}
           pendingLabel={intl.formatMessage(tmsProviderCredentialPanelMessages.saving)}
           disabled={!canSubmit}
-          className="sm:ms-auto"
+          width="full-on-mobile"
+          selfAlign="end"
         >
           <FloppyDiskIcon data-icon="inline-start" />
           {isCrowdinPatMode

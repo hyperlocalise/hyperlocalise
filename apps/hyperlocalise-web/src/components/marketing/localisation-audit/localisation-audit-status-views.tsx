@@ -23,7 +23,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Rows } from "@/components/ui/layout/rows";
@@ -567,9 +567,11 @@ export function LocalisationAuditStaleView({
         <TypographyP tone="subtle">{copy.staleBody}</TypographyP>
       </Box>
       {error ? <p className="mt-4 text-sm text-destructive">{error}</p> : null}
-      <Button className="mt-6" onClick={onRetry} pending={pending} pendingLabel={copy.retrying}>
-        {copy.retry}
-      </Button>
+      <Box paddingTop="3u">
+        <Button onClick={onRetry} pending={pending} pendingLabel={copy.retrying}>
+          {copy.retry}
+        </Button>
+      </Box>
     </StatusCard>
   );
 }
@@ -603,9 +605,11 @@ export function LocalisationAuditFailedView({
         {errorMessage ?? copy.failedFallback}
       </p>
       {error ? <p className="mt-4 text-sm text-destructive">{error}</p> : null}
-      <Button className="mt-6" onClick={onRetry} pending={pending} pendingLabel={copy.retrying}>
-        {copy.retry}
-      </Button>
+      <Box paddingTop="3u">
+        <Button onClick={onRetry} pending={pending} pendingLabel={copy.retrying}>
+          {copy.retry}
+        </Button>
+      </Box>
     </StatusCard>
   );
 }
@@ -640,9 +644,9 @@ export function LocalisationAuditBlockedView({
           {LOCALISATION_AUDIT_USER_AGENT}
         </code>
       </p>
-      <Link href={newAuditHref} className={buttonVariants({ className: "mt-6" })}>
-        {copy.startNewAudit}
-      </Link>
+      <Box paddingTop="3u">
+        <Button render={<Link href={newAuditHref} />}>{copy.startNewAudit}</Button>
+      </Box>
     </StatusCard>
   );
 }

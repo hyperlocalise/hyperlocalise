@@ -16,6 +16,7 @@ import { MembersIcon, WorkspaceIcon } from "@/components/ui/app-icons";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
   CaretUpDownIcon,
   CheckIcon,
@@ -35,9 +36,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Text } from "@/components/ui/typography";
-import { SidebarMenu, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
+import {
+  SidebarMenuButton,
+  SidebarMenu,
+  SidebarMenuItem,
+  useSidebar,
+} from "@/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { buildOrganizationSwitchHref } from "@/components/team-switcher";
 import { cn } from "@/lib/primitives/cn";
 
@@ -71,6 +76,9 @@ export function OrganizationSwitcher({
     (organization): organization is { name: string; slug: string } => Boolean(organization.slug),
   );
   const isHeader = variant === "header";
+  const openMenuLabel = intl.formatMessage(organizationSwitcherMessages.openMenu, {
+    name: activeOrganization.name,
+  });
   const closeMobileSidebar = () => {
     if (isMobile) {
       setOpenMobile(false);
@@ -84,31 +92,20 @@ export function OrganizationSwitcher({
           render={
             <DropdownMenuTrigger
               render={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size={isHeader ? "icon" : "lg"}
-                  align={isHeader ? "center" : "start"}
-                  className={cn(
-                    "font-normal text-sidebar-foreground transition-[width,height,padding] motion-reduce:transition-none hover:bg-sidebar-accent data-open:bg-sidebar-accent",
-                    !isHeader &&
-                      "h-10 w-full gap-2 px-1.5 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!",
-                  )}
-                />
+                isHeader ? (
+                  <Button type="button" variant="ghost" size="icon" aria-label={openMenuLabel} />
+                ) : (
+                  <SidebarMenuButton />
+                )
               }
             >
-              <VisuallyHidden>
-                <FormattedMessage
-                  {...organizationSwitcherMessages.openMenu}
-                  values={{ name: activeOrganization.name }}
-                />
-              </VisuallyHidden>
+              {isHeader ? null : <VisuallyHidden>{openMenuLabel}</VisuallyHidden>}
               <OrganizationAvatar name={activeOrganization.name} size={isHeader ? "mark" : "md"} />
               {isHeader ? null : (
                 <>
                   <span
                     aria-hidden
-                    className="min-w-0 flex-1 truncate font-semibold group-data-[collapsible=icon]:hidden"
+                    className="min-w-0 flex-1 truncate font-semibold text-sidebar-foreground group-data-[collapsible=icon]:hidden"
                   >
                     {activeOrganization.name}
                   </span>

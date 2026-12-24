@@ -604,28 +604,23 @@ export function GlossaryConceptBulkBar({
           {intl.formatMessage(messages.selectedCount, { count })}
         </Text>
         <span aria-hidden="true" className="h-4 w-px bg-neutral-foreground/25" />
-        <button
+        <Button
           type="button"
+          variant="link"
+          surface="neutral"
+          weight="regular"
           disabled={busy}
-          className="rounded-sm px-1 text-sm text-neutral-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
           onClick={onClear}
         >
           <FormattedMessage {...messages.clearSelection} />
-        </button>
+        </Button>
         {busy ? <Spinner size="sm" /> : null}
       </Row>
       <Row spacing="0.5u" alignY="center" width="auto">
         <DropdownMenu>
           <DropdownMenuTrigger
             disabled={busy || languages.length === 0}
-            render={
-              <Button
-                type="button"
-                variant="ghost"
-                size="compact"
-                className="px-2 text-sm hover:bg-neutral-solid-hover hover:text-inherit aria-expanded:bg-neutral-solid-hover aria-expanded:text-inherit"
-              />
-            }
+            render={<Button type="button" variant="ghost" size="compact" surface="neutral" />}
           >
             <FormattedMessage {...messages.changeStatus} />
             <CaretRightIcon className="size-3" />
@@ -663,14 +658,17 @@ export function GlossaryConceptBulkBar({
           </DropdownMenuContent>
         </DropdownMenu>
         {canDelete ? (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="compact"
+            surface="neutral"
+            tone="critical"
             disabled={busy}
             onClick={onDelete}
-            className="inline-flex h-7 items-center rounded-md px-2 text-sm font-semibold text-destructive-border hover:bg-neutral-solid-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
           >
             <FormattedMessage {...messages.deleteSelected} />
-          </button>
+          </Button>
         ) : null}
       </Row>
     </div>

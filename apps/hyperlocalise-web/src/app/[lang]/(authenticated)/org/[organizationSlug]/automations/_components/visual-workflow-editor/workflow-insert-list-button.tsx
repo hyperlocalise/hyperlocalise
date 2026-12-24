@@ -29,7 +29,6 @@ import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { cn } from "@/lib/primitives/cn";
 import { LIST_BLOCK_DEFAULT_LIMIT } from "@/lib/visual-workflows/editor/visual-workflow-upstream-fields";
 import type { UpstreamList } from "@/lib/visual-workflows/editor/visual-workflow-upstream-lists";
 
@@ -46,7 +45,6 @@ export function WorkflowInsertListButton({
   stepTitle,
   onInsert,
   onPoint,
-  className,
 }: {
   /** The setting the list goes into, for the button's accessible name. */
   label: string;
@@ -55,7 +53,6 @@ export function WorkflowInsertListButton({
   onInsert: (list: UpstreamList, itemField: string) => void;
   /** Called with the step a list under the pointer comes from, and with null when it leaves. */
   onPoint?: (nodeId: string | null) => void;
-  className?: string;
 }) {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
@@ -88,9 +85,8 @@ export function WorkflowInsertListButton({
               render={
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="quiet"
                   size="icon-xs"
-                  className={cn("text-muted-foreground", className)}
                   aria-label={intl.formatMessage(messages.insertList, { label })}
                 />
               }

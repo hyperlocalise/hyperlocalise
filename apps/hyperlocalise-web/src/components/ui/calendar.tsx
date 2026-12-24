@@ -43,31 +43,17 @@ export function CalendarMonths({ months = 1 }: { months?: 1 | 2 }) {
   const intl = useIntl();
   return (
     <div className="flex flex-col gap-2 text-sm">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 *:aria-disabled:pointer-events-none *:aria-disabled:opacity-40">
         <SDK.CalendarPrevious
           aria-label={intl.formatMessage(messages.previousMonth)}
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              className="aria-disabled:pointer-events-none aria-disabled:opacity-40"
-            />
-          }
+          render={<Button type="button" variant="ghost" size="icon-sm" />}
         >
           <CaretLeftIcon aria-hidden className="rtl:rotate-180" />
         </SDK.CalendarPrevious>
         <SDK.CalendarHeading className="font-medium" />
         <SDK.CalendarNext
           aria-label={intl.formatMessage(messages.nextMonth)}
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              className="aria-disabled:pointer-events-none aria-disabled:opacity-40"
-            />
-          }
+          render={<Button type="button" variant="ghost" size="icon-sm" />}
         >
           <CaretRightIcon aria-hidden className="rtl:rotate-180" />
         </SDK.CalendarNext>

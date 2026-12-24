@@ -328,10 +328,10 @@ export function ContentOpsBrandPanel({
                 </div>
                 <Button
                   type="button"
-                  variant="outline"
-                  size="sm"
+                  variant="floating"
+                  size="compact"
                   shape="pill"
-                  className="h-8 gap-1.5 bg-background text-xs font-medium"
+
                   onClick={startPlayback}
                 >
                   <FileMagnifyingGlassIcon className="size-3.5" />

@@ -325,10 +325,10 @@ export function WebChatPage({
                     />
                     <Button
                       type="button"
-                      size="icon-sm"
+                      size="icon-xs"
                       variant="secondary"
                       shape="pill"
-                      className="absolute -top-2 -right-2 size-6"
+                      corner="outside"
                       aria-label={intl.formatMessage(webChatPageMessages.removeImage, {
                         filename: preview.file.name,
                       })}

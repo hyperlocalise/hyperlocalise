@@ -346,14 +346,16 @@ const KeywordScreen = observer(function KeywordScreen({
                       </SelectContent>
                     </Select>
                   </Field>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="self-end"
-                    onClick={() => store.clearFilters()}
-                  >
-                    {t(messages.clear)}
-                  </Button>
+                  <Box display="flex" alignY="end">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+
+                      onClick={() => store.clearFilters()}
+                    >
+                      {t(messages.clear)}
+                    </Button>
+                  </Box>
                 </Grid>
               </Box>
             ) : null}

@@ -583,18 +583,13 @@ export function VisualWorkflowCanvas({
       </VisualWorkflowWiringContext.Provider>
       <VisualWorkflowCanvasShortcutHints />
       {nodes.length === 0 ? (
-        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center gap-2">
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center gap-2 *:pointer-events-auto">
           <ShortcutHintAnchor shortcut="addNode">
-            <Button type="button" className="pointer-events-auto" onClick={onAddFirstStep}>
+            <Button type="button" onClick={onAddFirstStep}>
               <FormattedMessage {...messages.addFirstStep} />
             </Button>
           </ShortcutHintAnchor>
-          <Button
-            type="button"
-            variant="outline"
-            className="pointer-events-auto"
-            onClick={onLoadSample}
-          >
+          <Button type="button" variant="outline" onClick={onLoadSample}>
             <FormattedMessage {...messages.loadSample} />
           </Button>
         </div>

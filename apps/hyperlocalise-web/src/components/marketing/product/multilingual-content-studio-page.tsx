@@ -982,7 +982,7 @@ export function MultilingualContentStudioPage() {
               <div className="flex flex-col items-start gap-3 lg:items-center">
                 <Button
                   size="lg"
-                  className="bg-[#ebc36a] text-[#172541] hover:bg-[#f2db9b]"
+                  variant="gold"
                   render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
                 >
                   <FormattedMessage {...messages.requestDemo} />{" "}

@@ -115,15 +115,17 @@ function FindingEvidence({
         {clipped ? `${evidence.slice(0, EVIDENCE_PREVIEW_CHARS).trimEnd()}…` : evidence}
       </p>
       {evidence.length > EVIDENCE_PREVIEW_CHARS ? (
-        <Button
-          type="button"
-          variant="link"
-          className="mt-1.5 text-foreground"
-          aria-expanded={expanded}
-          onClick={() => setExpanded((value) => !value)}
-        >
-          {expanded ? copy.evidenceShowLess : copy.evidenceShowMore}
-        </Button>
+        <Box paddingTop="1u">
+          <Button
+            type="button"
+            variant="link"
+            tone="content"
+            aria-expanded={expanded}
+            onClick={() => setExpanded((value) => !value)}
+          >
+            {expanded ? copy.evidenceShowLess : copy.evidenceShowMore}
+          </Button>
+        </Box>
       ) : null}
     </>
   );
@@ -501,8 +503,8 @@ export function LocalisationAuditChecks({
               variant="pill"
               size="sm"
               aria-pressed={active}
+              data-active={active ? "" : undefined}
               onClick={() => setFilter(value)}
-              className="gap-1.5 font-normal aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background"
             >
               {value === "all" ? copy.checksFilterAll : labels[value]}
               <span className="tabular-nums">{count}</span>

@@ -93,9 +93,6 @@ function localePath(path: string, locale: string) {
 }
 const MIGRATION_STEP_MS = 6500;
 
-export const ON_MESH_SECONDARY_BUTTON_CLASS =
-  "rounded-full border-white/30 bg-white/10 px-5 text-white backdrop-blur-md hover:bg-white/20 hover:text-white dark:border-white/30 dark:bg-white/10 dark:hover:bg-white/20";
-
 const EYEBROW_CLASS = "text-xs font-semibold tracking-[0.16em] text-primary uppercase";
 const SECTION_TITLE_CLASS =
   "font-heading text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.06] tracking-[-0.035em] text-balance";
@@ -239,8 +236,8 @@ export function AlternativeHero({
           </p>
           <MarketingConversionCtaButtons
             className="flex flex-col items-start gap-3 pt-1 sm:flex-row sm:items-center"
-            primaryButtonClassName="rounded-full px-5"
-            secondaryButtonClassName={ON_MESH_SECONDARY_BUTTON_CLASS}
+            shape="pill"
+            surface="dark"
           />
           <HeroLogoStrip />
         </motion.div>
@@ -557,7 +554,8 @@ export function AlternativeMigrationSection({
             size="icon-lg"
             onClick={() => setPlaying((value) => !value)}
             aria-label={intl.formatMessage(playing ? shared.migrationPause : shared.migrationPlay)}
-            className="self-start text-foreground lg:self-end"
+            tone="content"
+            selfAlign="end"
           >
             {playing ? (
               <PauseIcon aria-hidden weight="fill" className="size-4" />
@@ -1053,8 +1051,8 @@ export function AlternativeCtaSection({
       </p>
       <MarketingConversionCtaButtons
         className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row"
-        primaryButtonClassName="rounded-full px-5"
-        secondaryButtonClassName={ON_MESH_SECONDARY_BUTTON_CLASS}
+        shape="pill"
+        surface="dark"
       />
     </section>
   );
@@ -1333,8 +1331,8 @@ function AlternativeInlineCta({ entry }: { entry: AlternativeEntry }) {
       </Rows>
       <MarketingConversionCtaButtons
         className="flex shrink-0 flex-col items-start gap-3 sm:flex-row sm:items-center"
-        primaryButtonClassName="rounded-full px-5"
-        secondaryButtonClassName={ON_MESH_SECONDARY_BUTTON_CLASS}
+        shape="pill"
+        surface="dark"
       />
     </div>
   );
@@ -1382,8 +1380,7 @@ function MigrationOffer({ entry }: { entry: AlternativeEntry }) {
           </List>
           <MarketingConversionCtaButtons
             className="flex flex-col items-start gap-3 sm:flex-row sm:items-center"
-            primaryButtonClassName="rounded-full px-5"
-            secondaryButtonClassName="rounded-full px-5"
+            shape="pill"
           />
         </Rows>
       </div>

@@ -43,7 +43,7 @@ export function UnreadDot({ unread, onRead }: { unread: boolean; onRead: () => v
             disabled={!unread}
             focusableWhenDisabled
             aria-label={intl.formatMessage(messages.markRead)}
-            className="z-10 data-disabled:opacity-0"
+            disabledLook="hidden"
             onClick={onRead}
           >
             <StatusDot tone="primary" />

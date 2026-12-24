@@ -435,8 +435,9 @@ function SearchSnippetSection() {
                 key={item.id}
                 variant={market === item.id ? "default" : "secondary"}
                 size="xs"
+                shape="pill"
+                tone={market === item.id ? undefined : "muted"}
                 onClick={() => setMarket(item.id)}
-                className={cn("rounded-full px-3", market !== item.id && "text-muted-foreground")}
               >
                 <FormattedMessage {...messages[item.name]} />
               </Button>
@@ -591,7 +592,7 @@ export function DomainsPage() {
               <div className="flex flex-col items-start gap-3 lg:items-center">
                 <Button
                   size="lg"
-                  className="bg-[#ebc36a] text-[#172541] hover:bg-[#f2db9b]"
+                  variant="gold"
                   render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
                 >
                   <FormattedMessage {...messages.requestDemo} />{" "}

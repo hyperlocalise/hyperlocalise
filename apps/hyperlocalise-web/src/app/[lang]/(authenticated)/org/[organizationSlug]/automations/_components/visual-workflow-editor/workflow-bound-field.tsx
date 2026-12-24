@@ -316,73 +316,74 @@ export function WorkflowBoundField({
             emptyLabel={intl.formatMessage(messages.insertFieldEmpty)}
             className={cn(canInsert && (canInsertList ? "pe-16" : "pe-9"))}
           />
-          {canInsertList ? (
-            <WorkflowInsertListButton
-              label={label}
-              lists={lists}
-              stepTitle={port.stepTitle}
-              onPoint={port.onPoint}
-              className="absolute end-8 top-1.5"
-              onInsert={(list, itemField) =>
-                editorRef.current?.insertTemplate(listBlockTemplate(list, itemField))
-              }
-            />
-          ) : null}
-          {canInsert ? (
-            <Popover
-              open={menuOpen}
-              onOpenChange={(open) => {
-                setMenuOpen(open);
-                if (!open) setSearch("");
-              }}
-            >
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <PopoverTrigger
-                      render={
-                        <Button
-                          type="button"
-                          variant="quiet"
-                          size="icon-xs"
-                          className="absolute end-1.5 top-1.5"
-                          aria-label={intl.formatMessage(messages.insertField, { label })}
-                        />
-                      }
-                    />
-                  }
-                >
-                  <BracketsCurlyIcon />
-                </TooltipTrigger>
-                <TooltipContent>{intl.formatMessage(messages.insertFieldTitle)}</TooltipContent>
-              </Tooltip>
-              <PopoverContent align="end" width="lg" padding="0" sideOffset={4}>
-                <Command filter={false} query={search} onQueryChange={setSearch}>
-                  <CommandInput placeholder={intl.formatMessage(messages.insertFieldSearch)} />
-                  <CommandList>
-                    {groups.map((group) => (
-                      <CommandGroup key={group.nodeId} heading={group.title}>
-                        {group.fields.map((field) => (
-                          <CommandItem
-                            key={`${field.nodeId}.${field.path}`}
-                            value={`${field.nodeId}.${field.path}`}
-                            onSelect={() => insert(field)}
-                            onMouseEnter={() => point(field.nodeId)}
-                            onMouseLeave={() => point(null)}
-                          >
-                            <FieldOption field={field} />
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    ))}
-                  </CommandList>
-                  <CommandEmpty>
-                    <FormattedMessage {...messages.insertFieldEmpty} />
-                  </CommandEmpty>
-                </Command>
-              </PopoverContent>
-            </Popover>
-          ) : null}
+          {}
+          <div className="absolute end-1.5 top-1.5 flex gap-0.5">
+            {canInsertList ? (
+              <WorkflowInsertListButton
+                label={label}
+                lists={lists}
+                stepTitle={port.stepTitle}
+                onPoint={port.onPoint}
+                onInsert={(list, itemField) =>
+                  editorRef.current?.insertTemplate(listBlockTemplate(list, itemField))
+                }
+              />
+            ) : null}
+            {canInsert ? (
+              <Popover
+                open={menuOpen}
+                onOpenChange={(open) => {
+                  setMenuOpen(open);
+                  if (!open) setSearch("");
+                }}
+              >
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <PopoverTrigger
+                        render={
+                          <Button
+                            type="button"
+                            variant="quiet"
+                            size="icon-xs"
+                            aria-label={intl.formatMessage(messages.insertField, { label })}
+                          />
+                        }
+                      />
+                    }
+                  >
+                    <BracketsCurlyIcon />
+                  </TooltipTrigger>
+                  <TooltipContent>{intl.formatMessage(messages.insertFieldTitle)}</TooltipContent>
+                </Tooltip>
+                <PopoverContent align="end" width="lg" padding="0" sideOffset={4}>
+                  <Command filter={false} query={search} onQueryChange={setSearch}>
+                    <CommandInput placeholder={intl.formatMessage(messages.insertFieldSearch)} />
+                    <CommandList>
+                      {groups.map((group) => (
+                        <CommandGroup key={group.nodeId} heading={group.title}>
+                          {group.fields.map((field) => (
+                            <CommandItem
+                              key={`${field.nodeId}.${field.path}`}
+                              value={`${field.nodeId}.${field.path}`}
+                              onSelect={() => insert(field)}
+                              onMouseEnter={() => point(field.nodeId)}
+                              onMouseLeave={() => point(null)}
+                            >
+                              <FieldOption field={field} />
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      ))}
+                    </CommandList>
+                    <CommandEmpty>
+                      <FormattedMessage {...messages.insertFieldEmpty} />
+                    </CommandEmpty>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+            ) : null}
+          </div>
         </Box>
       )}
       {description ? (
