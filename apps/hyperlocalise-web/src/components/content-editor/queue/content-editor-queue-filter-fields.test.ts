@@ -14,9 +14,10 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
+import { calendarDay } from "@/components/ui/view-toolbar-filter-values";
+
 import {
   ANY_VALUE,
-  calendarDay,
   clearQueueFilterField,
   clearQueueFilters,
   countQueueFilterFields,
