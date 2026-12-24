@@ -73,6 +73,34 @@ describe("arrangeInboxUpdates", () => {
     });
   });
 
+  it("asks for an approval until it is decided or expires, read or not", () => {
+    const approval = (
+      id: string,
+      status: NonNullable<InboxNotification["approval"]>["status"],
+      hours: number,
+    ) =>
+      notification(id, id === "soon" ? "approval_due_soon" : "approval_requested", {
+        jobId: null,
+        task: null,
+        payload: { issueTitle: id, dueAt: hoursFromNow(hours) },
+        approval: { status },
+        readAt: hoursFromNow(-1),
+      });
+    expect(
+      arrange(
+        approval("later", "pending", 20),
+        approval("soon", "pending", 2),
+        approval("yes", "approved", 2),
+        approval("gone", "pending", -1),
+        approval("off", "cancelled", 2),
+      ),
+    ).toEqual({
+      needsYou: ["soon approvalWaiting", "later approvalWaiting"],
+      replies: [],
+      news: ["yes approved", "gone approvalExpired", "off approvalCancelled"],
+    });
+  });
+
   it("stops asking for work that is done, fixed, cancelled or due later", () => {
     expect(
       arrange(

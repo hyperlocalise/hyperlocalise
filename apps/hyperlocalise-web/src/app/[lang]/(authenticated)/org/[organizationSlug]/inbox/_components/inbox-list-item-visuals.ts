@@ -342,6 +342,20 @@ export function getNotificationListItemVisual(
         badgeClassName: inboxBadgeIconRed,
         tone: "red",
       };
+    case "approval_requested":
+      return {
+        typeIcon: UserCheckIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.approvalRequestedType),
+        badgeClassName: inboxBadgeIconPrimary,
+        tone: "blue",
+      };
+    case "approval_due_soon":
+      return {
+        typeIcon: UserCheckIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.approvalDueSoonType),
+        badgeClassName: inboxBadgeIconAmber,
+        tone: "amber",
+      };
     default:
       return assertNever(type);
   }

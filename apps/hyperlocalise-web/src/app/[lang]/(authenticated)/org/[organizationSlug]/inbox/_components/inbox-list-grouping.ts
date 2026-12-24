@@ -128,13 +128,18 @@ export function sectionInboxRows(
 
 /**
  * A notification with the news it has now. A task can be done, or due at another time, since it was
- * sent, and then a red "Overdue" is wrong.
+ * sent, and then a red "Overdue" is wrong. So is "Expires soon" once an approval was decided.
  */
 export function notificationAsOfNow(
   notification: InboxIssueNotification,
   now: Date = new Date(),
 ): InboxIssueNotification {
   const { task, type } = notification;
+  if (type === "approval_due_soon") {
+    return currentUpdateKind(notification, now.getTime()) === "approvalWaiting"
+      ? notification
+      : { ...notification, type: "approval_requested" };
+  }
   if (!task || !isDueType(type)) {
     return notification;
   }
