@@ -335,7 +335,7 @@ describe("Regulated content", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey project.domain > review.qa.gate
+  // @journey project.domain > review.qa.gate > flow.qa
   it(
     "a workflow asks people for files with a low or no estimate, and for every medical file",
     async () => {

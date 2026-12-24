@@ -57,7 +57,7 @@ const jsonAnswer = (body: unknown, status = 200) => ({
 describe("workflow steps that reach other services", () => {
   useE2eBrowser();
 
-  // @journey flow.decide > flow.data
+  // @journey flow.agent > flow.data
   it(
     "passes an AI agent's answer on, after it looked a term up in the glossary",
     async () => {
@@ -240,7 +240,7 @@ describe("workflow steps that reach other services", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey flow.decide > flow.history
+  // @journey flow.notify.slack > flow.notify.email > flow.history
   it(
     "sends one Slack message and one email, also when a run that failed later is run again",
     async () => {

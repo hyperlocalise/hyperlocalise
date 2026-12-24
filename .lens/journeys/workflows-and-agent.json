@@ -78,13 +78,7 @@
         {
           "id": "flow.qa",
           "title": "Check the quality, and take the right path",
-          "who": "System",
-          "bugs": [
-            {
-              "ticket": "HL-1237",
-              "title": "A workflow's QA step lets a release through when some checks did not finish"
-            }
-          ]
+          "who": "System"
         },
         { "id": "flow.master", "title": "Promote to a master memory", "who": "System" },
         { "id": "flow.deliver", "title": "Open a pull or merge request", "who": "System" },
@@ -97,52 +91,38 @@
         {
           "id": "flow.crowdin.pretranslate",
           "title": "Pre-translate files in Crowdin",
-          "who": "System",
-          "missing": "No test.",
-          "ticket": "HL-2108"
+          "who": "System"
         },
         {
           "id": "flow.crowdin.tasks",
           "title": "Create tasks in Crowdin and pick who does them",
-          "who": "System",
-          "missing": "No test.",
-          "ticket": "HL-2108"
+          "who": "System"
         },
         {
           "id": "flow.crowdin.progress",
           "title": "Go on when Crowdin says the work is done",
-          "who": "System",
-          "missing": "No test.",
-          "ticket": "HL-2108"
+          "who": "System"
         },
         { "id": "flow.http", "title": "Call another service", "who": "System" },
         {
           "id": "flow.decide",
           "title": "Let AI decide which path to take",
-          "who": "System",
-          "missing": "No test runs a Decide step.",
-          "ticket": "HL-2019"
+          "who": "System"
         },
         {
           "id": "flow.agent",
           "title": "Let an AI agent do a task",
-          "who": "System",
-          "missing": "No test runs an AI Agent step.",
-          "ticket": "HL-2019"
+          "who": "System"
         },
         {
           "id": "flow.notify.slack",
           "title": "Send a message to Slack",
-          "who": "System",
-          "missing": "No test.",
-          "ticket": "HL-2019"
+          "who": "System"
         },
         {
           "id": "flow.notify.email",
           "title": "Send an email",
-          "who": "System",
-          "missing": "No test.",
-          "ticket": "HL-2019"
+          "who": "System"
         }
       ]
     },
@@ -182,37 +162,33 @@
             {
               "id": "flow.automation.schedule",
               "title": "It runs on a schedule",
-              "who": "Manager",
-              "missing": "No test.",
-              "ticket": "HL-2035"
+              "who": "Manager"
             },
             {
               "id": "flow.automation.template",
               "title": "Start from a ready-made one",
-              "who": "Manager",
-              "missing": "No test.",
-              "ticket": "HL-2035"
+              "who": "Manager"
             },
             {
               "id": "flow.automation.assistant",
               "title": "Describe it, and the assistant writes it",
-              "who": "Manager",
-              "missing": "No test.",
-              "ticket": "HL-2035"
+              "who": "Manager"
             },
             {
               "id": "flow.automation.skill",
               "title": "It follows a skill",
-              "who": "Admin",
-              "missing": "No test.",
-              "ticket": "HL-2035"
+              "who": "Admin"
             },
             {
               "id": "flow.automation.mcp",
               "title": "It uses the tools of a connected MCP server",
               "who": "Admin",
-              "missing": "No test.",
-              "ticket": "HL-2035"
+              "bugs": [
+                {
+                  "ticket": "HL-2247",
+                  "title": "An automation never calls the MCP server it was given"
+                }
+              ]
             }
           ]
         },
