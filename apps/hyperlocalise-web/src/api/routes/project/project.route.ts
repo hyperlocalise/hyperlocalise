@@ -174,6 +174,7 @@ import { loadProjectImageTranslationContextLines } from "@/lib/projects/files/im
 import {
   editAndStoreImageVariant,
   localizeAndStoreImageVariant,
+  readStoredImageText,
   projectImageAssetPath,
   replaceImageVariantBytes,
   updateImageVariantStatus,
@@ -2736,11 +2737,21 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             return badRequestResponse(c, "source_bytes_missing", "Source image bytes are missing");
           }
 
+          const sourceStoredFileId = latestVersion.storedFileId;
           const contextLines = await loadProjectImageTranslationContextLines({
             organizationId,
             projectId: params.projectId,
             targetLocale: body.targetLocale,
             sourceLocale: project.sourceLocale,
+            readSourceText: async () => {
+              const text = await readStoredImageText({
+                organizationId,
+                projectId: params.projectId,
+                storedFileId: sourceStoredFileId,
+                signal: c.req.raw.signal,
+              });
+              return text.ok ? text.value : "";
+            },
           });
           const result = await localizeAndStoreImageVariant({
             organizationId,

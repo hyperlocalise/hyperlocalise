@@ -32,12 +32,14 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
+import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import { fetchProjectFileContentEditorLabels } from "@/components/content-editor/project-file/project-file-content-editor-api";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
 import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { translationOriginMessages } from "@/components/content-editor/shared/translation-origin.messages";
 import { qaMessages } from "@/components/qa/qa.messages";
-import { CommentIcon, QueriesIcon, ScreenshotsIcon } from "@/components/ui/app-icons";
+import { CommentIcon, JobsIcon, QueriesIcon, ScreenshotsIcon } from "@/components/ui/app-icons";
 import { Text } from "@/components/ui/typography";
 import { dateFilterCategory } from "@/components/ui/view-toolbar-date-filter";
 import type { ViewToolbarFilterCategory } from "@/components/ui/view-toolbar";
@@ -294,6 +296,30 @@ function buildFields({
         },
     footer: labelLimit(advanced.includeLabelIds),
   });
+  add(showLabels && (labels.length > 0 || Boolean(advanced.excludeLabelIds?.length)), {
+    id: "excluded_labels",
+    label: text(messages.excludedLabels),
+    icon: <TagIcon className="size-4" aria-hidden />,
+    options: labelOptions(advanced.excludeLabelIds),
+    loading: labelsLoading,
+    onOpen: onOpenLabels,
+    operator: {
+      value: advanced.excludeLabelMode ?? "exclude_all",
+      options: [
+        { value: "exclude_any", label: text(messages.anyOf) },
+        { value: "exclude_all", label: text(messages.allOf) },
+      ],
+      onChange: (mode) =>
+        onChange({
+          ...filters,
+          advanced: {
+            ...advanced,
+            excludeLabelMode: mode as ContentEditorAdvancedQueueFilter["excludeLabelMode"],
+          },
+        }),
+    },
+    footer: labelLimit(advanced.excludeLabelIds),
+  });
   add(available.has("has_issues"), {
     id: "has_issues",
     label: text(messages.queries),
@@ -324,8 +350,17 @@ function buildFields({
       {
         value: TRANSLATED_BY_AGENT_QUALIFIER,
         label: text(contentEditorTranslatedByMessages.agent),
+        icon: <AgentAvatar size="xs" />,
       },
-      ...translatedBy.options.map((option) => ({ value: option.qualifier, label: option.label })),
+      ...translatedBy.options.map(({ qualifier, label, person }) =>
+        person
+          ? personFilterOption({ ...person, name: label, value: qualifier })
+          : {
+              value: qualifier,
+              label,
+              icon: <JobsIcon className="mx-0.5 size-4" aria-hidden />,
+            },
+      ),
     ],
     loading: translatedBy.wanted && translatedBy.loading,
     onOpen: () => translatedBy.want(),
@@ -451,31 +486,6 @@ function buildFields({
       { value: "not_approved", label: text(advancedMessages.notApproved) },
     ],
   });
-  add(showLabels && (labels.length > 0 || Boolean(advanced.excludeLabelIds?.length)), {
-    id: "excluded_labels",
-    label: text(messages.excludedLabels),
-    icon: <TagIcon className="size-4" aria-hidden />,
-    secondary: true,
-    options: labelOptions(advanced.excludeLabelIds),
-    loading: labelsLoading,
-    onOpen: onOpenLabels,
-    operator: {
-      value: advanced.excludeLabelMode ?? "exclude_all",
-      options: [
-        { value: "exclude_any", label: text(messages.anyOf) },
-        { value: "exclude_all", label: text(messages.allOf) },
-      ],
-      onChange: (mode) =>
-        onChange({
-          ...filters,
-          advanced: {
-            ...advanced,
-            excludeLabelMode: mode as ContentEditorAdvancedQueueFilter["excludeLabelMode"],
-          },
-        }),
-    },
-    footer: labelLimit(advanced.excludeLabelIds),
-  });
   return fields;
 }
 
@@ -531,7 +541,9 @@ export const ContentEditorQueueFilterRegistration = observer(
     const labels = labelsQuery.data;
     const labelsLoading = labelsQuery.isLoading;
 
-    const namesAuthor = filters.filter === "translated_by" && Boolean(filters.qualifier);
+    const namesAuthor = selectedQueueFilterValues(filters).translated_by.some(
+      (value) => value !== ANY_VALUE,
+    );
     useEffect(() => {
       // The row names the member or job as soon as the editor opens with the filter on.
       if (namesAuthor) translatedBy.want();

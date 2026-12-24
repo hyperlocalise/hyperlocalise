@@ -203,6 +203,28 @@ describe("nativeQueueFilterCondition", () => {
     expect(invalid).not.toContain("project_translation_revisions");
   });
 
+  it("adds the quick filters held as advanced fields to a status", () => {
+    const sql = filterSql({
+      ...scope,
+      queueFilter: "needs_review",
+      advancedFilter: {
+        queries: "context_request",
+        translatedBy: "agent",
+        origin: "any",
+        machineTranslated: "agent",
+      },
+    });
+    for (const [queueFilter, queueFilterQualifier] of [
+      ["needs_review", undefined],
+      ["has_issues", "context_request"],
+      ["translated_by", "agent"],
+      ["origin", undefined],
+      ["machine_translated", "agent"],
+    ] as const) {
+      expect(sql).toContain(filterSql({ ...scope, queueFilter, queueFilterQualifier }));
+    }
+  });
+
   it("builds comment presence SQL for the preset and advanced without invert", () => {
     const withComments = filterSql({ ...scope, queueFilter: "with_comments" });
     expect(withComments).toContain("exists (");

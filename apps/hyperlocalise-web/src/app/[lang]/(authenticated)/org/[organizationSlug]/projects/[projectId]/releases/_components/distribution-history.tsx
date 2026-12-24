@@ -15,6 +15,7 @@
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -119,6 +120,9 @@ export function DistributionHistory({
   const { releases, total, nextCursor, publishers } = query.data;
   const dateLabel = formatDateRange(intl, filters.dates);
   const publisherLabel = intl.formatMessage(messages.publisherFilter);
+  const personOptions = publishers.map((person) =>
+    personFilterOption({ userId: person.id, name: personName(intl, person) }),
+  );
   const activeFilters: ViewToolbarActiveFilter<FilterField>[] = [
     ...(filters.publishedBy
       ? [
@@ -130,6 +134,7 @@ export function DistributionHistory({
               intl,
               publishers.find((person) => person.id === filters.publishedBy) ?? null,
             ),
+            valueIcon: personOptions.find(({ value }) => value === filters.publishedBy)?.icon,
           },
         ]
       : []),
@@ -180,10 +185,7 @@ export function DistributionHistory({
                 {
                   id: "publishedBy",
                   label: publisherLabel,
-                  options: publishers.map((person) => ({
-                    value: person.id,
-                    label: personName(intl, person),
-                  })),
+                  options: personOptions,
                 },
               ]}
               selectedValues={filters.publishedBy ? { publishedBy: [filters.publishedBy] } : {}}

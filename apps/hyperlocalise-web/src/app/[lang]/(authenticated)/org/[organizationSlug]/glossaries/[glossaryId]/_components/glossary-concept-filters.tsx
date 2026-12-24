@@ -22,6 +22,7 @@ import {
 import { observer } from "mobx-react-lite";
 import { useIntl, type IntlShape } from "react-intl";
 
+import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
 import {
   readableEnumLabel,
   TermStatusIcon,
@@ -45,7 +46,7 @@ import { glossaryDetailPageContentMessages as messages } from "./glossary-detail
 
 type FilterOptions = {
   languages: readonly { locale: string; name: string }[];
-  authors: readonly { userId: string; displayName: string }[];
+  authors: readonly { userId: string; displayName: string; avatarUrl?: string | null }[];
 };
 
 const enumOptions = (values: readonly string[]) =>
@@ -79,7 +80,9 @@ function filterCategories(
       label: intl.formatMessage(messages.filterAuthorLabel),
       icon: <UserCircleIcon className="size-4" aria-hidden />,
       choice: "one",
-      options: authors.map(({ userId, displayName }) => ({ value: userId, label: displayName })),
+      options: authors.map(({ displayName, ...author }) =>
+        personFilterOption({ ...author, name: displayName }),
+      ),
     },
     {
       id: "modified",

@@ -25,6 +25,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useIntl, type IntlShape } from "react-intl";
 
+import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { ExpandingSearchField } from "@/components/ui/search-field";
@@ -135,7 +136,7 @@ function clearField(field: TmEntryFilterField): Partial<TmEntryListUrlState> {
     : { [field]: undefined };
 }
 
-type Member = { userId: string; displayName: string };
+type Member = { userId: string; displayName: string; avatarUrl?: string | null };
 
 function filterCategories({
   intl,
@@ -189,10 +190,17 @@ function filterCategories({
       choice: "one",
       loading: membersLoading,
       options: [
-        ...members.map(({ userId, displayName }) => ({ value: userId, label: displayName })),
+        ...members.map(({ userId, displayName, avatarUrl }) =>
+          personFilterOption({ userId, name: displayName, avatarUrl }),
+        ),
         // Someone who left the workspace, picked from one of their entries.
         ...(creator && !members.some((member) => member.userId === creator)
-          ? [{ value: creator, label: intl.formatMessage(messages.formerMember) }]
+          ? [
+              personFilterOption({
+                userId: creator,
+                name: intl.formatMessage(messages.formerMember),
+              }),
+            ]
           : []),
       ],
     },

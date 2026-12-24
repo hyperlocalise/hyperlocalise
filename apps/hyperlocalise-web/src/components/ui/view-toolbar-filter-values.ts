@@ -20,15 +20,17 @@ export function activeFiltersOf<TField extends string>(
   return categories.flatMap((category) => {
     const values = selectedValues[category.id];
     if (!values?.length) return [];
-    const labels = values.map(
-      (value) => category.options.find((option) => option.value === value)?.label ?? value,
+    const options = values.map((value) =>
+      category.options.find((option) => option.value === value),
     );
     return [
       {
         id: category.id,
         field: category.id,
         fieldLabel: category.label,
-        valueLabel: labels.join(", "),
+        valueLabel: values.map((value, index) => options[index]?.label ?? value).join(", "),
+        // An icon belongs to one value, so several are told by their names.
+        valueIcon: options.length === 1 ? options[0]?.icon : undefined,
       },
     ];
   });
