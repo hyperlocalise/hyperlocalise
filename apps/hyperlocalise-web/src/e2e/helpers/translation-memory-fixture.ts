@@ -237,12 +237,17 @@ export function entryCheckbox(page: Page, sourceText: string) {
   });
 }
 
-/** An entry in the list. A click opens its details. */
+/** The source text of an entry in the list, which is a button that opens its details. */
+export function entryButton(page: Page, sourceText: string) {
+  // The page can have another button with the same words, such as Save changes in a dialog.
+  return page
+    .locator("[data-entry-id]")
+    .and(page.getByRole("button", { name: sourceText, exact: true }));
+}
+
+/** An entry in the list, with its translation. */
 export function entryRow(page: Page, sourceText: string) {
-  return page.getByRole("button", {
-    name: uiText(explorerMessages.openEntryAria, { sourceText }),
-    exact: true,
-  });
+  return page.getByRole("presentation").filter({ has: entryButton(page, sourceText) });
 }
 
 // ---------------------------------------------------------------------------------------------
