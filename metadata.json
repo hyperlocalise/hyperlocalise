@@ -1,0 +1,35 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MAM4Y6M9Y9A48JPTW25EFE4R",
+  "strategy": "manual-commit",
+  "branch": "hl-1630-memory-provider-sync",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".pr-screenshots/live-provider-memory.png",
+    ".pr-screenshots/provider-connection-expired.png",
+    ".pr-screenshots/stored-provider-sync-failed.png"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "redaction": {
+    "replacements": 385,
+    "layers": {
+      "betterleaks": 159,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 24,
+      "entropy": 246,
+      "key_context": 4,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
