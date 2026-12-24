@@ -567,6 +567,7 @@ describe("IssueSheetCreateIssueDialog", () => {
     await user.click(screen.getByRole("button", { name: "Create query" }));
 
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
+    expect(await screen.findByText("Created")).toBeInTheDocument();
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Title")).toHaveValue("");
     expect(screen.getByLabelText("Create more")).toBeChecked();

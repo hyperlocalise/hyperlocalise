@@ -27,6 +27,7 @@ import { db, schema } from "@/lib/database/client";
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
 import {
   chooseAiTranslation,
+  replaceUnapproved,
   chooseStringAction,
   editorRow,
   filterQueue,
@@ -45,12 +46,14 @@ import {
   typeTranslation,
   type SeededString,
 } from "../helpers/content-editor-fixture";
+import { setTaskDueDate } from "../helpers/editor-actions";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import {
   downloadApprovedTranslations,
   openFilesPage,
   uploadFileInBrowser,
 } from "../helpers/project-files";
+import { chooseProperty, setProperties } from "../helpers/property-menu";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
 import { clearFilters } from "../helpers/editor-filters";
@@ -310,12 +313,11 @@ describe("localisation manager in the editor", () => {
       const create = button(dialog, "Create task");
       expect(await create.isDisabled()).toBe(true);
       await dialog.getByLabel("Title", { exact: true }).fill("Review checkout");
-      const language = (name: string) => dialog.getByRole("checkbox", { name, exact: true });
-      for (const locale of locales) await language(locale).click();
+      await setProperties(dialog, "Target locales", locales, []);
       expect(await create.isDisabled()).toBe(true);
-      for (const locale of locales.slice(0, 2)) await language(locale).click();
+      await setProperties(dialog, "Target locales", locales, locales.slice(0, 2));
       const date = "2035-05-17";
-      await dialog.getByLabel("Due date (optional)").fill(date);
+      await setTaskDueDate(dialog, date);
       const dueAt = await page.evaluate((day) => new Date(day + "T23:59:59").toISOString(), date);
       await create.click();
       await dialog.waitFor({ state: "hidden" });
@@ -334,9 +336,8 @@ describe("localisation manager in the editor", () => {
           .sort();
       expect(await jobKeys(job.id)).toEqual(ids(3));
       await taskDialog(page, strings.slice(3, 5));
-      await dialog.getByRole("tab", { name: "Open task" }).click();
-      await dialog.getByRole("combobox").click();
-      await page.getByRole("option", { name: /Review checkout/ }).click();
+      await dialog.getByRole("radio", { name: "Open task" }).click();
+      await chooseProperty(dialog, "Task", "Review checkout");
       await button(dialog, "Add to task").click();
       await dialog.waitFor({ state: "hidden" });
       expect(await jobKeys(job.id)).toEqual(ids(5));
@@ -408,10 +409,7 @@ describe("localisation manager in the editor", () => {
       await openContentEditor(page, project, file.sourcePath);
       const dialog = await taskDialog(page, strings.slice(0, 3));
       await chooseAiTranslation(dialog);
-      if (replace)
-        await dialog
-          .getByRole("checkbox", { name: "Also replace translations that are not approved yet" })
-          .click();
+      if (replace) await replaceUnapproved(dialog);
       await button(dialog, "Translate").click();
       await dialog.waitFor({ state: "hidden" });
       await vi.waitFor(

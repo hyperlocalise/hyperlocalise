@@ -303,3 +303,54 @@ func mustNewStore(t *testing.T, pattern string) *JSONStore {
 	}
 	return store
 }
+
+func TestJSONStoreRecordSyncedKeepsProvenanceAndLocaleFile(t *testing.T) {
+	dir := t.TempDir()
+	store := mustNewStore(t, filepath.Join(dir, "lang", "[locale].json"))
+	ctx := context.Background()
+	localePath := filepath.Join(dir, "lang", "fr.json")
+	metaPath := filepath.Join(dir, "lang", "fr.meta.json")
+	if err := os.MkdirAll(filepath.Dir(localePath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	const locale = `{"hello": "bonjour", "bye": "salut"}`
+	const meta = `{"hello\u001f": {"provenance": {"origin": "llm", "state": "draft"}}}`
+	for path, content := range map[string]string{localePath: locale, metaPath: meta} {
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	req := syncsvc.LocalReadRequest{Locales: []string{"fr"}}
+	before, err := store.ReadSnapshot(ctx, req)
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if err := store.RecordSynced(ctx, before.Entries); err != nil {
+		t.Fatalf("record: %v", err)
+	}
+
+	after, err := store.ReadSnapshot(ctx, req)
+	if err != nil {
+		t.Fatalf("read again: %v", err)
+	}
+	if len(after.Entries) != 2 {
+		t.Fatalf("entries = %+v", after.Entries)
+	}
+	for _, entry := range after.Entries {
+		if entry.SyncedHash != syncsvc.SyncedHash(entry.Value) {
+			t.Errorf("%s: synced hash = %q", entry.Key, entry.SyncedHash)
+		}
+		if entry.Key == "hello" && entry.Provenance.Origin != storage.OriginLLM {
+			t.Errorf("provenance was lost: %+v", entry.Provenance)
+		}
+	}
+	content, err := os.ReadFile(localePath)
+	if err != nil || string(content) != locale {
+		t.Fatalf("locale file changed: %s (%v)", content, err)
+	}
+	sidecar, err := os.ReadFile(metaPath)
+	if err != nil || strings.Contains(string(sidecar), "salut") {
+		t.Fatalf("unexpected sidecar: %s (%v)", sidecar, err)
+	}
+}

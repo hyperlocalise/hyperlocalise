@@ -11,13 +11,10 @@
  * Version 2.0 or later.
  */
 import { LinearTeamMenu } from "@/components/linear/linear-team-menu";
-import { linearTeamMenuMessages } from "@/components/linear/linear-team-menu.messages";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { issueLinearRowMessages } from "./issue-linear-row.messages";
+import { issueLinearRowMessages as messages } from "./issue-linear-row.messages";
 import { IssueTrackerRow, type IssueTrackerRowProps } from "./issue-tracker-row";
-
-const messages = { ...issueLinearRowMessages, openIssue: linearTeamMenuMessages.openIssue };
 
 /** The query's issue in Linear, or the way to make one while the query is open. */
 export function IssueLinearRow(props: IssueTrackerRowProps) {
@@ -42,7 +39,7 @@ export function IssueLinearRow(props: IssueTrackerRowProps) {
               projectId,
               queryId: issue.id,
             });
-            await onCreated(created, team.name);
+            await onCreated(created);
           }}
         />
       )}

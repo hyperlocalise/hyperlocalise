@@ -34,6 +34,8 @@ import {
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { IssueColumnIcon } from "@/components/issue-column-icon/issue-column-icon";
 import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
 import { organizationImages } from "@/lib/files/organization-images";
@@ -207,7 +209,7 @@ export function IssueSheetCreateIssueDialog({
   projectId?: string;
   projects?: { id: string; name: string; targetLocales?: string[] }[];
   stringLink?: IssueSheetCreateStringLink;
-  onCreated: () => Promise<void>;
+  onCreated: (issue: { id: string }) => Promise<void>;
   defaultCreateMore?: boolean;
   // A fixed starting template that outranks the project's configured default (e.g. CAT always
   // preselects "tpl_context_request"). Still swappable/removable like any other template pick;
@@ -616,6 +618,8 @@ export function IssueSheetCreateIssueDialog({
     }
   }
 
+  // Only seen with "Create more", which keeps the dialog open.
+  const created = useDoneMark();
   const createIssue = useMutation({
     mutationFn: async () => {
       if (!resolvedProjectId) {
@@ -674,10 +678,12 @@ export function IssueSheetCreateIssueDialog({
         });
       }
     },
-    onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.issueAdded));
-      await onCreated();
+    onSuccess: async ({ issue }) => {
+      // The lists of queries say it themselves. The Content Editor has no place for it yet.
+      if (stringLink) toast.success(intl.formatMessage(messages.issueAdded));
+      await onCreated(issue);
       if (createMore) {
+        created.show(intl.formatMessage(doneMarkMessages.created));
         resetAfterCreateMore();
         return;
       }
@@ -1208,7 +1214,12 @@ export function IssueSheetCreateIssueDialog({
               >
                 <FormattedMessage {...messages.cancel} />
               </Button>
-              <Button type="submit" pending={createIssue.isPending} disabled={!canSubmit}>
+              <Button
+                type="submit"
+                pending={createIssue.isPending}
+                done={created.labelAt()}
+                disabled={!canSubmit}
+              >
                 <PlusIcon data-icon="inline-start" />
                 <FormattedMessage {...messages.submit} />
               </Button>

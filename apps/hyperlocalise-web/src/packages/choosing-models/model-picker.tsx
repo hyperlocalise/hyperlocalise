@@ -59,6 +59,7 @@ export function ModelPicker({
   onChange,
   onConnectProvider,
   variant = "field",
+  showCaret = false,
   disabled,
   open: controlledOpen,
   onOpenChange,
@@ -75,6 +76,8 @@ export function ModelPicker({
   onConnectProvider?: () => void;
   /** `pill` stands between the `PropertyPill`s of a dialog. */
   variant?: "field" | "pill";
+  /** For a `pill` in an `OptionRow`. */
+  showCaret?: boolean;
   disabled?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -99,7 +102,7 @@ export function ModelPicker({
         leading={<ProviderLogo provider={value.provider} />}
         aria-label={[label, value.name, source].join(", ")}
         {...(variant === "pill"
-          ? { variant: "pill", size: "compact", textSize: "small", showIcon: false }
+          ? { variant: "pill", size: "compact", textSize: "small", showIcon: showCaret }
           : { trailing: source, width: "lg" })}
       >
         {value.name}
