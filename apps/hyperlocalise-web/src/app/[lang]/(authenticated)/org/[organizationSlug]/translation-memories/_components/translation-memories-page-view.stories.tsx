@@ -67,13 +67,14 @@ const meta = {
     externalHasMore: false,
     externalIsLoadingMore: false,
     onExternalLoadMore: fn(),
-    createDialogOpen: false,
-    onCreateDialogOpenChange: fn(),
+    importDialogOpen: false,
+    onImportDialogOpenChange: fn(),
     createForm: createEmptyMemoryFormFixture(),
     onCreateFormChange: fn(),
     createErrors: {},
     isCreating: false,
     onSubmitCreateMemory: fn(),
+    onCreateMemory: fn(),
     onImportMemory: fn(),
     onRenameMemory: fn(),
     onDeleteMemory: fn(),
@@ -207,17 +208,15 @@ export const ReadOnly: Story = {
   },
 };
 
-export const CreateDialogOpen: Story = {
+export const ImportDialogOpen: Story = {
   args: {
-    createDialogOpen: true,
+    importDialogOpen: true,
   },
   play: async () => {
     const dialog = await within(document.body).findByRole("dialog", {
-      name: "Create translation memory",
+      name: "Create a memory from a file",
     });
-    await expect(
-      within(dialog).getByRole("button", { name: "TMX, XLIFF, XLSX, or CSV file" }),
-    ).toBeInTheDocument();
+    await expect(within(dialog).getByRole("button", { name: "File" })).toBeInTheDocument();
   },
 };
 

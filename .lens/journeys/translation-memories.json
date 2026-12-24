@@ -18,6 +18,16 @@
               "id": "tm.create.refused",
               "title": "A blank name or a wrong file",
               "who": "Manager"
+            },
+            {
+              "id": "tm.create.locales",
+              "title": "Choose its languages and the projects that use it",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.create.failed",
+              "title": "Creating fails, and is tried again",
+              "who": "Manager"
             }
           ]
         },

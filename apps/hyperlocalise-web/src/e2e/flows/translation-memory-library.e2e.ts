@@ -12,16 +12,20 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { createMemoryDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/create-memory-dialog.messages";
 import { deleteMemoryDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/delete-memory-dialog.messages";
 import { memoryDetailsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/memory-details-dialog.messages";
 import { memoryRowActionsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/memory-row-actions.messages";
+import { translationMemoriesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-view.messages";
+import { projectLocalePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-locale-picker.messages";
 import { tmImportExportPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-export-panel.messages";
 import { tmImportHistoryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-history.messages";
 import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
+import { memoryRoleSelectMessages } from "@/components/translation-memory/memory-role-select.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -35,15 +39,29 @@ import {
   useE2eBrowser,
 } from "../fixtures/browser";
 import {
+  chooseMemoryLocales,
+  chooseMemoryProjects,
+  createMemoryNameField,
+  openCreateMemoryDialog,
+  submitCreateMemory,
+} from "../helpers/create-memory-fixture";
+import {
   callGoSvc,
   failNextGoSvcRequest,
   goSvcOrgUrl,
   type GoSvcAuth,
 } from "../helpers/glossary-access-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { attachMemory, chooseMenuItem, localIds, seedMemory } from "../helpers/library-fixture";
+import {
+  attachMemory,
+  chooseMenuItem,
+  localIds,
+  seedMemory,
+  waitForPathId,
+} from "../helpers/library-fixture";
 import { SAVED, seedRoleMemory } from "../helpers/memory-role-fixture";
 import {
+  chooseLocale,
   memoryMenuButton,
   openMemoryPage,
   seedEntries,
@@ -52,6 +70,7 @@ import {
 } from "../helpers/translation-memory-fixture";
 import { uiText } from "../helpers/ui-text";
 
+const createMessages = createMemoryDialogMessages;
 const rowMessages = memoryRowActionsMessages;
 const detailsMessages = memoryDetailsDialogMessages;
 const deleteMessages = deleteMemoryDialogMessages;
@@ -119,6 +138,33 @@ async function readMemory(memoryId: string) {
     .from(schema.memories)
     .where(eq(schema.memories.id, memoryId));
   return memory;
+}
+
+/** The memories of a workspace that have this name, with their languages and project links. */
+async function readCreated(organizationId: string, name: string) {
+  const memories = await db
+    .select({
+      id: schema.memories.id,
+      sourceLocale: schema.memories.sourceLocale,
+      targetLocales: schema.memories.targetLocales,
+    })
+    .from(schema.memories)
+    .where(and(eq(schema.memories.organizationId, organizationId), eq(schema.memories.name, name)));
+  return Promise.all(
+    memories.map(async (memory) => ({
+      ...memory,
+      targetLocales: memory.targetLocales?.toSorted(),
+      links: await db
+        .select({
+          projectId: schema.projectMemories.projectId,
+          priority: schema.projectMemories.priority,
+          writable: schema.projectMemories.writable,
+        })
+        .from(schema.projectMemories)
+        .where(eq(schema.projectMemories.memoryId, memory.id))
+        .orderBy(schema.projectMemories.priority),
+    })),
+  );
 }
 
 /** The dialog that confirms deleting a memory, and the parts of it a test uses. */
@@ -432,6 +478,180 @@ describe("the translation memory library", () => {
       });
       expect(await readMemory(memory.id)).toBeUndefined();
       expect(await snapshotEntries(memory.id)).toEqual({});
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey tm.create.locales > tm.details
+  it(
+    "HL-1626: creates an empty memory with its languages and projects, whose source is then fixed",
+    async () => {
+      const page = getE2ePage();
+      const { identity, slug, organizationId, suffix, memory } = await signInWithMemories(page);
+      const website = await provisionNativeProjectFixture(identity, "Website");
+      const helpCenter = await provisionNativeProjectFixture(identity, "Help center");
+      const unused = await provisionNativeProjectFixture(identity, "Docs");
+      await attachMemory(helpCenter, memory.id);
+      const name = `Onboarding emails ${suffix}`;
+
+      const dialog = await openCreateMemoryDialog(page, slug);
+      for (const text of [
+        uiText(createMessages.sourceLocaleHint),
+        uiText(createMessages.projectsHint, {
+          role: uiText(memoryRoleSelectMessages.reference),
+        }),
+      ]) {
+        await dialog.getByText(text, { exact: true }).waitFor({ state: "visible" });
+      }
+      await createMemoryNameField(dialog).fill(name);
+      await chooseMemoryLocales(dialog, {
+        sourceLocale: "en-US",
+        targetLocales: ["de-DE", "fr-FR"],
+      });
+      await chooseMemoryProjects(dialog, [website.projectName, helpCenter.projectName]);
+      await submitCreateMemory(dialog);
+
+      const memoryId = await waitForPathId(page, /\/translation-memories\/[^/]+$/);
+      await page
+        .getByRole("heading", { name, exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      // Read-only in both, and after the memory that the help center already had.
+      expect(await readCreated(organizationId, name)).toEqual([
+        {
+          id: memoryId,
+          sourceLocale: "en-US",
+          targetLocales: ["de-DE", "fr-FR"],
+          links: [
+            { projectId: website.projectId, priority: 0, writable: false },
+            { projectId: helpCenter.projectId, priority: 1, writable: false },
+          ],
+        },
+      ]);
+      expect(
+        await db.$count(
+          schema.projectMemories,
+          eq(schema.projectMemories.projectId, unused.projectId),
+        ),
+      ).toBe(0);
+
+      // Without entries the source can still change.
+      const auth = await openMemoryPage(page, slug, memoryId);
+      const details = detailsDialog(page);
+      const sourceLabel = uiText(projectLocalePickerMessages.sourceLocaleLabel);
+      await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.editDetails));
+      await chooseLocale(details, sourceLabel, "ja-JP");
+      await saveDetails(page);
+      await details.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      expect(await readCreated(organizationId, name)).toMatchObject([
+        { sourceLocale: "ja-JP", targetLocales: ["de-DE", "fr-FR"] },
+      ]);
+
+      // With an entry the dialog only shows it, and go-svc refuses another.
+      await seedEntries(memoryId, [
+        {
+          sourceText: "保存",
+          targetText: "Speichern",
+          sourceLocale: "ja-JP",
+          targetLocale: "de-DE",
+        },
+      ]);
+      await openMemoryPage(page, slug, memoryId);
+      await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.editDetails));
+      const fixed = textField(details, uiText(detailsMessages.sourceLocaleLabel));
+      expect(await fixed.inputValue()).toContain("ja-JP");
+      expect(await fixed.isEditable()).toBe(false);
+      const refused = await callGoSvc(auth, "PATCH", memoryUrl(auth, slug, memoryId), {
+        sourceLocale: "en-US",
+      });
+      expect(refused.status, refused.text).toBe(409);
+      expect(refused.text).toContain("memory_source_locale_fixed");
+      expect(await readCreated(organizationId, name)).toMatchObject([{ sourceLocale: "ja-JP" }]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey tm.create.failed > tm.create.locales
+  it(
+    "HL-1626: creates nothing until the form is complete and go-svc accepts all of it",
+    async () => {
+      const page = getE2ePage();
+      const { identity, slug, organizationId, suffix, memory } = await signInWithMemories(page);
+      const website = await provisionNativeProjectFixture(identity, "Website");
+      const name = `Onboarding emails ${suffix}`;
+      const auth = await openMemoryPage(page, slug, memory.id);
+      const createUrl = goSvcOrgUrl(auth, slug, "translation-memories");
+
+      // A project that is not there undoes the whole request.
+      const refused = await callGoSvc(auth, "POST", createUrl, {
+        name,
+        sourceLocale: "en-US",
+        targetLocales: ["fr-FR"],
+        projectIds: [website.projectId, `project_missing_${suffix}`],
+      });
+      expect(refused.status, refused.text).toBe(404);
+      expect(await readCreated(organizationId, name)).toEqual([]);
+
+      const dialog = await openCreateMemoryDialog(page, slug);
+      await submitCreateMemory(dialog);
+      for (const message of [
+        createMessages.nameRequired,
+        createMessages.sourceLocaleRequired,
+        createMessages.targetLocalesRequired,
+      ]) {
+        await dialog.getByText(uiText(message), { exact: true }).waitFor({ state: "visible" });
+      }
+
+      const message = `The memory was not created ${suffix}`;
+      const failCreate = await failNextGoSvcRequest(
+        page,
+        "POST",
+        new URL(createUrl).pathname,
+        message,
+      );
+      await createMemoryNameField(dialog).fill(name);
+      await chooseMemoryLocales(dialog, { sourceLocale: "en-US", targetLocales: ["fr-FR"] });
+      await chooseMemoryProjects(dialog, [website.projectName]);
+      await submitCreateMemory(dialog);
+      await dialog
+        .getByRole("alert")
+        .filter({ hasText: message })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(failCreate.wasFailed()).toBe(true);
+      expect(await createMemoryNameField(dialog).inputValue()).toBe(name);
+      expect(await readCreated(organizationId, name)).toEqual([]);
+      await failCreate.stop();
+
+      await submitCreateMemory(dialog);
+      await waitForPathId(page, /\/translation-memories\/[^/]+$/);
+      expect(await readCreated(organizationId, name)).toMatchObject([
+        { sourceLocale: "en-US", links: [{ projectId: website.projectId }] },
+      ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey tm.create
+  it(
+    "HL-1626: switches from an empty memory to a file import, without creating anything",
+    async () => {
+      const page = getE2ePage();
+      const { slug, organizationId } = await signInWithMemories(page);
+      const count = () =>
+        db.$count(schema.memories, eq(schema.memories.organizationId, organizationId));
+      const before = await count();
+
+      const dialog = await openCreateMemoryDialog(page, slug);
+      await dialog
+        .getByRole("button", { name: uiText(createMessages.importFile), exact: true })
+        .click();
+      const fileDialog = page.getByRole("dialog", {
+        name: uiText(translationMemoriesPageViewMessages.importDialogTitle),
+        exact: true,
+      });
+      await fileDialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await dialog.waitFor({ state: "hidden" });
+      expect(await fileDialog.locator('input[type="file"]').count()).toBe(1);
+      expect(await count()).toBe(before);
     },
     TEST_TIMEOUT_MS,
   );

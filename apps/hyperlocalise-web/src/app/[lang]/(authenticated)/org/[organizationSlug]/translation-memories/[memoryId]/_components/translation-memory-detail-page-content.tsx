@@ -585,7 +585,12 @@ const TranslationMemoryDetailPageContentView = observer(
           organizationSlug={organizationSlug}
           memory={
             pageStore.dialog === "details"
-              ? { ...memory, sourceLocales: memory.sourceLocales ?? [] }
+              ? {
+                  ...memory,
+                  sourceLocales: memory.sourceLocales ?? [],
+                  sourceLocale: memory.sourceLocale ?? null,
+                  targetLocales: memory.targetLocales ?? [],
+                }
               : null
           }
           onClose={() => pageStore.closeDialog("details")}

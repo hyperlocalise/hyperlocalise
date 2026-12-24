@@ -20,13 +20,16 @@ export type MemoryCreateForm = {
   importFile: File | null;
 };
 
-/** What the dialog that edits a memory's name and description needs. */
+/** What the dialog that edits a memory's name, description and languages needs. */
 export type MemoryDetails = {
   id: string;
   name: string;
   description: string;
   /** The languages its entries are translated from. Empty while it has no entries. */
   sourceLocales: readonly string[];
+  /** The languages chosen for it. The source is fixed once it has entries. */
+  sourceLocale: string | null;
+  targetLocales: string[];
 };
 
 /** What the dialog that confirms a deletion needs. */
@@ -35,6 +38,7 @@ export type MemoryToDelete = { id: string; name: string; entryCount: number };
 /** The dialog of the library that is open. */
 export type MemoriesPageDialog =
   | { kind: "create" }
+  | { kind: "import" }
   | { kind: "edit"; memory: MemoryDetails }
   | { kind: "delete"; memory: MemoryToDelete };
 
@@ -155,11 +159,17 @@ export class TranslationMemoriesPageStore {
     this.projectFilter = "all";
   }
 
+  /** The dialog that creates an empty memory. It keeps its own form. */
   get createDialogOpen() {
     return this.dialog?.kind === "create";
   }
 
-  /** The memory whose name and description are being edited. */
+  /** The dialog that creates a memory from a file, with the form of this store. */
+  get importDialogOpen() {
+    return this.dialog?.kind === "import";
+  }
+
+  /** The memory whose name, description and languages are being edited. */
   get editingMemory() {
     return this.dialog?.kind === "edit" ? this.dialog.memory : null;
   }
@@ -170,8 +180,12 @@ export class TranslationMemoriesPageStore {
   }
 
   openCreateDialog() {
-    this.createErrors = {};
     this.dialog = { kind: "create" };
+  }
+
+  openImportDialog() {
+    this.createErrors = {};
+    this.dialog = { kind: "import" };
   }
 
   openEditDialog(memory: MemoryDetails) {
@@ -187,7 +201,7 @@ export class TranslationMemoriesPageStore {
     if (this.dialog?.kind === kind) {
       this.dialog = null;
     }
-    if (kind === "create") {
+    if (kind === "import") {
       this.createErrors = {};
     }
   }
@@ -200,8 +214,8 @@ export class TranslationMemoriesPageStore {
     this.createErrors = errors;
   }
 
-  resetCreateDialog() {
-    this.closeDialog("create");
+  resetImportDialog() {
+    this.closeDialog("import");
     this.createForm = emptyMemoryCreateForm();
   }
 }

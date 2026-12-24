@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -18,6 +19,11 @@ type memoryPayload struct {
 	Name        *string `json:"name"`
 	Description *string `json:"description"`
 	Status      *string `json:"status"`
+	// SourceLocale is fixed once the memory has entries. TargetLocales may change at any time.
+	SourceLocale  *string   `json:"sourceLocale"`
+	TargetLocales *[]string `json:"targetLocales"`
+	// ProjectIDs are the projects that use a new memory from the start.
+	ProjectIDs []string `json:"projectIds"`
 }
 
 func (p *memoryPayload) validateCreate() error {
@@ -36,7 +42,7 @@ func (p *memoryPayload) validateCreate() error {
 }
 
 func (p *memoryPayload) validateUpdate() error {
-	if p.Name == nil && p.Description == nil && p.Status == nil {
+	if p.Name == nil && p.Description == nil && p.Status == nil && p.SourceLocale == nil && p.TargetLocales == nil {
 		return invalidMemory()
 	}
 	if p.Name != nil {
@@ -174,8 +180,9 @@ func (api *memoryAPI) createMemory(r *http.Request, actor memoryActor) (any, int
 	if !actor.canWriteMemories() {
 		return nil, 0, memoryFailure(403, "forbidden", "Insufficient permissions")
 	}
+	ctx := r.Context()
 	var payload memoryPayload
-	if err := readMemoryBody(r, []string{"name", "description"}, &payload); err != nil {
+	if err := readMemoryBody(r, []string{"name", "description", "sourceLocale", "targetLocales", "projectIds"}, &payload); err != nil {
 		return nil, 0, err
 	}
 	if err := payload.validateCreate(); err != nil {
@@ -185,10 +192,32 @@ func (api *memoryAPI) createMemory(r *http.Request, actor memoryActor) (any, int
 	if payload.Description != nil {
 		description = *payload.Description
 	}
-	m, err := scanMemory(api.pool.QueryRow(r.Context(), `insert into memories as m (organization_id, created_by_user_id, name, description) values ($1,$2,$3,$4) returning `+memoryColumns, actor.organizationID, actor.userID, *payload.Name, description), actor)
+	locales, err := normalizeMemoryLocales(payload.SourceLocale, payload.TargetLocales)
 	if err != nil {
 		return nil, 0, err
 	}
+	targets, err := locales.targetsJSON()
+	if err != nil {
+		return nil, 0, err
+	}
+	projectIDs, err := normalizeNewMemoryProjects(payload.ProjectIDs)
+	if err != nil {
+		return nil, 0, err
+	}
+	var m memoryRecord
+	err = pgx.BeginFunc(ctx, api.pool, func(tx pgx.Tx) error {
+		var err error
+		m, err = scanMemory(tx.QueryRow(ctx, `insert into memories as m (organization_id, created_by_user_id, name, description, source_locale, target_locales) values ($1,$2,$3,$4,$5,$6::jsonb) returning `+memoryColumns, actor.organizationID, actor.userID, *payload.Name, description, locales.source, targets), actor)
+		if err != nil {
+			return err
+		}
+		return attachNewMemory(ctx, tx, actor, m.ID, projectIDs)
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	m.addChosenLocales()
+	m.ProjectCount = len(projectIDs)
 	createdPayload := map[string]any{
 		"name":       m.Name,
 		"resourceId": m.ID,
@@ -206,6 +235,9 @@ func (api *memoryAPI) createMemory(r *http.Request, actor memoryActor) (any, int
 		TargetID:       m.ID,
 		TargetKind:     "translation_memory",
 	})
+	for _, projectID := range projectIDs {
+		api.publishProjectAttached(ctx, actor, m.ID, projectID)
+	}
 	return map[string]any{"memory": m}, 201, nil
 }
 
@@ -224,17 +256,39 @@ func (api *memoryAPI) patchMemory(r *http.Request, actor memoryActor, m memoryRe
 		return nil, 0, err
 	}
 	var payload memoryPayload
-	if err := readMemoryBody(r, []string{"name", "description", "status"}, &payload); err != nil {
+	if err := readMemoryBody(r, []string{"name", "description", "status", "sourceLocale", "targetLocales"}, &payload); err != nil {
 		return nil, 0, err
 	}
 	if err := payload.validateUpdate(); err != nil {
 		return nil, 0, err
 	}
-	updated, err := scanMemory(api.pool.QueryRow(r.Context(), `update memories as m set name=coalesce($3,name), description=coalesce($4,description), status=coalesce($5::asset_status,status), updated_at=now() where id=$1 and organization_id=$2 and source='native' returning `+memoryColumns, m.ID, actor.organizationID, payload.Name, payload.Description, payload.Status), actor)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, 0, missingMemory()
+	locales, err := normalizeMemoryLocales(payload.SourceLocale, payload.TargetLocales)
+	if err != nil {
+		return nil, 0, err
 	}
-	return map[string]any{"memory": updated}, 200, err
+	targets, err := locales.targetsJSON()
+	if err != nil {
+		return nil, 0, err
+	}
+	ctx := r.Context()
+	var updated memoryRecord
+	err = pgx.BeginFunc(ctx, api.pool, func(tx pgx.Tx) error {
+		if locales.source != nil || locales.targets != nil {
+			if err := checkMemoryLocaleChange(ctx, tx, m, locales); err != nil {
+				return err
+			}
+		}
+		var err error
+		updated, err = scanMemory(tx.QueryRow(ctx, `update memories as m set name=coalesce($3,name), description=coalesce($4,description), status=coalesce($5::asset_status,status), source_locale=coalesce($6,source_locale), target_locales=coalesce($7::jsonb,target_locales), updated_at=now() where id=$1 and organization_id=$2 and source='native' returning `+memoryColumns, m.ID, actor.organizationID, payload.Name, payload.Description, payload.Status, locales.source, targets), actor)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return missingMemory()
+		}
+		return err
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	return map[string]any{"memory": updated}, 200, nil
 }
 
 func (api *memoryAPI) deleteMemory(ctx context.Context, actor memoryActor, m memoryRecord) (any, int, error) {
@@ -273,18 +327,28 @@ func normalizeMemoryProjectID(raw string) string {
 	return trimMemoryInput(value)
 }
 
+// memoryProjectAccessSQL limits projects p to those of the workspace that the person can open. The
+// arguments are the positions of the workspace, of whether they can open every project, and of the
+// person.
+func memoryProjectAccessSQL(organization, orgWide, user int) string {
+	return fmt.Sprintf(`p.organization_id=$%[1]d and ($%[2]d or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$%[3]d and t.organization_id=$%[1]d and (t.id=p.team_id or (p.team_id is null and t.slug='default'))) or `, organization, orgWide, user) + projectGrantAccessSQLParams("p.id", user, organization) + `)`
+}
+
 func (api *memoryAPI) ownedMemoryProject(ctx context.Context, actor memoryActor, raw string) (string, error) {
 	id := normalizeMemoryProjectID(raw)
 	if id == "" || utf16Length(id) > 128 {
 		return "", missingMemoryProject()
 	}
 	var found string
-	err := api.pool.QueryRow(ctx, `select p.id from projects p where p.id=$1 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))) or `+projectGrantAccessSQLParams("p.id", 4, 2)+`)`, id, actor.organizationID, actor.orgWideAccess(), actor.userID).Scan(&found)
+	err := api.pool.QueryRow(ctx, `select p.id from projects p where p.id=$1 and `+memoryProjectAccessSQL(2, 3, 4), id, actor.organizationID, actor.orgWideAccess(), actor.userID).Scan(&found)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", missingMemoryProject()
 	}
 	return found, err
 }
+
+// maxMemoryPriority is the last place in the order a project searches its memories.
+const maxMemoryPriority = 10000
 
 type memoryAttachmentPayload struct {
 	ProjectID string `json:"projectId"`
@@ -312,7 +376,7 @@ func (p memoryAttachmentPayload) validate() error {
 	if trimMemoryInput(p.ProjectID) == "" {
 		return invalidMemory()
 	}
-	if p.Priority != nil && (*p.Priority < 0 || *p.Priority > 10000) {
+	if p.Priority != nil && (*p.Priority < 0 || *p.Priority > maxMemoryPriority) {
 		return invalidMemory()
 	}
 	if p.MatchPenalty != nil && (*p.MatchPenalty < 0 || *p.MatchPenalty > maxMatchPenalty) {
@@ -394,7 +458,7 @@ type memoryProjectRecord struct {
 }
 
 func (api *memoryAPI) memoryProjects(ctx context.Context, actor memoryActor, memoryID string) ([]memoryProjectRecord, error) {
-	rows, err := api.pool.Query(ctx, `select a.project_id, p.name, a.priority, a.writable, a.master_promotion, a.match_penalty, p.source_locale, p.target_locales from project_memories a join projects p on p.id=a.project_id where a.memory_id=$1 and a.organization_id=$2 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))) or `+projectGrantAccessSQLParams("p.id", 4, 2)+`) order by a.priority, a.created_at, a.project_id`, memoryID, actor.organizationID, actor.orgWideAccess(), actor.userID)
+	rows, err := api.pool.Query(ctx, `select a.project_id, p.name, a.priority, a.writable, a.master_promotion, a.match_penalty, p.source_locale, p.target_locales from project_memories a join projects p on p.id=a.project_id where a.memory_id=$1 and a.organization_id=$2 and `+memoryProjectAccessSQL(2, 3, 4)+` order by a.priority, a.created_at, a.project_id`, memoryID, actor.organizationID, actor.orgWideAccess(), actor.userID)
 	if err != nil {
 		return nil, err
 	}
@@ -473,18 +537,22 @@ func (api *memoryAPI) attachMemoryProject(r *http.Request, actor memoryActor, m 
 	if err != nil {
 		return nil, 0, err
 	}
+	api.publishProjectAttached(ctx, actor, m.ID, projectID)
+	return api.listMemoryProjects(r, actor, m)
+}
+
+func (api *memoryAPI) publishProjectAttached(ctx context.Context, actor memoryActor, memoryID, projectID string) {
 	api.publishActivity(ctx, activityLogEventInput{
 		ActorUserID:    actor.userID,
 		EventType:      "translation_memory_project_attached",
 		OrganizationID: actor.organizationID,
 		Payload: map[string]any{
 			"projectId":  projectID,
-			"resourceId": m.ID,
+			"resourceId": memoryID,
 		},
 		TargetID:   projectID,
 		TargetKind: "project",
 	})
-	return api.listMemoryProjects(r, actor, m)
 }
 
 func (api *memoryAPI) detachMemoryProject(r *http.Request, actor memoryActor, m memoryRecord) (any, int, error) {
@@ -622,7 +690,11 @@ func (api *memoryAPI) attachNativeMemoryEntryStats(ctx context.Context, records 
 		records[i].SegmentCount = &count
 		records[i].LocaleCoverage = localeCoverageByMemory[records[i].ID]
 		records[i].SourceLocales = sourceLocalesByMemory[records[i].ID]
-		records[i].SourceLocale = optionalNonEmpty(sourceLocaleByMemory[records[i].ID])
+		// The language chosen for the memory comes before the one most of its entries have.
+		if records[i].SourceLocale == nil {
+			records[i].SourceLocale = optionalNonEmpty(sourceLocaleByMemory[records[i].ID])
+		}
+		records[i].addChosenLocales()
 	}
 	return nil
 }
@@ -637,7 +709,7 @@ func (api *memoryAPI) attachMemoryProjectCounts(ctx context.Context, actor memor
 		ids[i] = record.ID
 		index[record.ID] = i
 	}
-	rows, err := api.pool.Query(ctx, `select a.memory_id, count(*) from project_memories a join projects p on p.id=a.project_id where a.memory_id=any($1::uuid[]) and a.organization_id=$2 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))) or `+projectGrantAccessSQLParams("p.id", 4, 2)+`) group by a.memory_id`, ids, actor.organizationID, actor.orgWideAccess(), actor.userID)
+	rows, err := api.pool.Query(ctx, `select a.memory_id, count(*) from project_memories a join projects p on p.id=a.project_id where a.memory_id=any($1::uuid[]) and a.organization_id=$2 and `+memoryProjectAccessSQL(2, 3, 4)+` group by a.memory_id`, ids, actor.organizationID, actor.orgWideAccess(), actor.userID)
 	if err != nil {
 		return err
 	}
