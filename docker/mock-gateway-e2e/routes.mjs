@@ -20,6 +20,7 @@ export const ROUTES = {
   // TURBOPUFFER_REGION is e2e.
   "e2e.turbopuffer.com": "http://turbopuffer-mock:4040",
   "api.linear.app": "http://linear-mock:4081",
+  "api.atlassian.com": "http://jira-mock:4361",
   "api.laratranslate.com": "http://lara-mock:4161",
   // DeepL has a host of its own for the keys of its free plan.
   "api.deepl.com": "http://deepl-google-mock:4281",

@@ -264,6 +264,10 @@ export const qaWorstCaseFindings: WorkspaceQaFinding[] = [
       identifier: "LOCALIZATION-20418",
       url: "https://linear.app/i/LOCALIZATION-20418",
     },
+    jiraIssue: {
+      identifier: "LOCALIZATN-104218",
+      url: "https://example.atlassian.net/browse/LOCALIZATN-104218",
+    },
   },
   {
     ...legal,

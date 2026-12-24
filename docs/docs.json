@@ -269,6 +269,7 @@
                       "platform/connections/hubspot",
                       "platform/connections/mailchimp",
                       "platform/connections/linear",
+                      "platform/connections/jira",
                       "platform/connections/canva",
                       "platform/connections/figma",
                       "platform/connections/design-tools",

@@ -18,7 +18,7 @@ export const issueLinearRowMessages = defineMessages({
     id: "wJGifE7jn7",
     description: "Button in a query's side panel that creates a Linear issue from the query",
   },
-  chooseTeam: {
+  chooseDestination: {
     defaultMessage: "Create an issue in team",
     id: "Ikgbj8BnNx",
     description: "Label above the list of Linear teams to create a query's issue in",
@@ -34,8 +34,8 @@ export const issueLinearRowMessages = defineMessages({
     description: "Toast when a query could not be sent to Linear",
   },
   sent: {
-    defaultMessage: "Created {identifier} in {team}",
-    id: "mRtrhWBJKZ",
+    defaultMessage: "Created {identifier} in {destination}",
+    id: "DfH6XBJ1/Z",
     description:
       "Toast after a query was sent to Linear, with the number of its issue and the team",
   },

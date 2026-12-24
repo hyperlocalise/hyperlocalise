@@ -20,7 +20,7 @@ export const qaSendToLinearMenuMessages = defineMessages({
     id: "g61fLD4F1a",
     description: "Button on the QA findings bar that files the selected findings as Linear issues",
   },
-  chooseTeam: {
+  chooseDestination: {
     defaultMessage: "Create issues in team",
     id: "xYAEn3Yicl",
     description: "Label above the list of Linear teams to file QA findings in",
@@ -37,14 +37,14 @@ export const qaSendToLinearMenuMessages = defineMessages({
   },
   sent: {
     defaultMessage:
-      "Created {count, plural, one {# Linear issue} other {# Linear issues}} in {team}",
-    id: "f/GttDI9Xi",
+      "Created {count, plural, one {# Linear issue} other {# Linear issues}} in {destination}",
+    id: "WLyF1WRpDl",
     description: "Toast after QA findings were filed as Linear issues",
   },
   partlySent: {
     defaultMessage:
-      "Created {count} of {total} Linear issues in {team}. The findings still selected have no issue.",
-    id: "Nz5/t7wEAT",
+      "Created {count} of {total} Linear issues in {destination}. The findings still selected have no issue.",
+    id: "HQNRcYGabq",
     description: "Toast when only some QA findings were filed as Linear issues",
   },
   alreadySent: {

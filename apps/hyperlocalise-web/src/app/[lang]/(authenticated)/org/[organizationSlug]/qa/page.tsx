@@ -32,13 +32,13 @@ async function WorkspaceQaLoader({ params }: { params: Promise<{ organizationSlu
   const { organizationSlug } = await params;
   const auth = await requireAppAuthContext({ organizationSlug });
   const canPromoteFindings = hasCapability(auth.membership.role, "write_back:translation");
-  const canSendToLinear = hasCapability(auth.membership.role, "reviews:approve");
+  const canSendToIssueTracker = hasCapability(auth.membership.role, "reviews:approve");
 
   return (
     <QaWorkspacePageContent
       organizationSlug={organizationSlug}
       canPromoteFindings={canPromoteFindings}
-      canSendToLinear={canSendToLinear}
+      canSendToIssueTracker={canSendToIssueTracker}
     />
   );
 }
