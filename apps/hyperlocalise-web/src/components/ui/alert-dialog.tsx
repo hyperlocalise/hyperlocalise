@@ -80,6 +80,8 @@ function AlertDialogContent({
         className={cn(
           MODAL_PANEL_CLASS_NAME,
           "group/alert-dialog-content gap-6 p-6",
+          // On a low window or a phone the whole question scrolls, so its buttons can be reached.
+          "max-h-[calc(100dvh-1rem)] overflow-auto overscroll-contain",
           alertDialogSizeClassNames[size],
         )}
       >

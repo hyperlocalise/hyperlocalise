@@ -36,6 +36,7 @@ import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-fla
 import type { ReportUnit } from "@/lib/reporting/report-units";
 import type { MatchBucket } from "@/lib/reporting/word-analysis";
 
+import { waitForDone } from "../helpers/done-mark";
 import { getE2ePage, useE2eBrowser } from "../fixtures/browser";
 import { lockString, readTranslations } from "../helpers/content-editor-fixture";
 import {
@@ -55,12 +56,7 @@ import {
   waitForFileJob,
   waitForRun,
 } from "../helpers/file-job-fixture";
-import {
-  expectLanguageCounts,
-  expectToast,
-  jobButton,
-  openJobPage,
-} from "../helpers/job-page-fixture";
+import { expectLanguageCounts, jobButton, openJobPage } from "../helpers/job-page-fixture";
 import { publicApiJson } from "../helpers/public-api";
 import {
   captureWork,
@@ -433,7 +429,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
         await translateByHand(file, "broken", "Réparé");
         await openJobPage(page, file.project, jobId);
         await jobButton(page, nativeJobDetailContentMessages.retryJob).first().click();
-        await expectToast(page, uiText(nativeJobDetailContentMessages.jobQueuedForRetry));
+        await waitForDone(page, nativeJobDetailContentMessages.jobQueuedForRetry);
         await vi.waitFor(async () => {
           expect((await readFileJob(jobId)).status).toBe("succeeded");
         }, FILE_JOB_WORK);

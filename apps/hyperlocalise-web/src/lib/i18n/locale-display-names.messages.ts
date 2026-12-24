@@ -96,6 +96,11 @@ export const commonLocaleDisplayNameMessages = defineMessages({
     id: "o+CbdMbr62",
     description: "Display name for BCP-47 locale pt-PT",
   },
+  ca: {
+    defaultMessage: "Catalan",
+    id: "wbhm/ZyVep",
+    description: "Display name for BCP-47 locale ca",
+  },
   nl_NL: {
     defaultMessage: "Dutch (Netherlands)",
     id: "0KX3L72Boe",
@@ -121,6 +126,21 @@ export const commonLocaleDisplayNameMessages = defineMessages({
     id: "FRwUYE4HKC",
     description: "Display name for BCP-47 locale fi-FI",
   },
+  et_EE: {
+    defaultMessage: "Estonian (Estonia)",
+    id: "lWqdPAf9O3",
+    description: "Display name for BCP-47 locale et-EE",
+  },
+  lv_LV: {
+    defaultMessage: "Latvian (Latvia)",
+    id: "4PgG+jQsQ1",
+    description: "Display name for BCP-47 locale lv-LV",
+  },
+  lt_LT: {
+    defaultMessage: "Lithuanian (Lithuania)",
+    id: "01h1uQbfnG",
+    description: "Display name for BCP-47 locale lt-LT",
+  },
   pl_PL: {
     defaultMessage: "Polish (Poland)",
     id: "qtTx0ZhgLU",
@@ -131,6 +151,11 @@ export const commonLocaleDisplayNameMessages = defineMessages({
     id: "qyAeUOVpZe",
     description: "Display name for BCP-47 locale cs-CZ",
   },
+  sk_SK: {
+    defaultMessage: "Slovak (Slovakia)",
+    id: "i/PLTVmwnR",
+    description: "Display name for BCP-47 locale sk-SK",
+  },
   hu_HU: {
     defaultMessage: "Hungarian (Hungary)",
     id: "+ngHznLyUe",
@@ -140,6 +165,31 @@ export const commonLocaleDisplayNameMessages = defineMessages({
     defaultMessage: "Romanian (Romania)",
     id: "NrJMjFZ+Df",
     description: "Display name for BCP-47 locale ro-RO",
+  },
+  bg_BG: {
+    defaultMessage: "Bulgarian (Bulgaria)",
+    id: "5WXl2l94r6",
+    description: "Display name for BCP-47 locale bg-BG",
+  },
+  hr_HR: {
+    defaultMessage: "Croatian (Croatia)",
+    id: "Ir6FWIBr4f",
+    description: "Display name for BCP-47 locale hr-HR",
+  },
+  sr_RS: {
+    defaultMessage: "Serbian (Serbia)",
+    id: "zfLBIPzAZB",
+    description: "Display name for BCP-47 locale sr-RS",
+  },
+  sr_Latn_RS: {
+    defaultMessage: "Serbian (Latin, Serbia)",
+    id: "+X9VN/bErR",
+    description: "Display name for BCP-47 locale sr-Latn-RS",
+  },
+  sl_SI: {
+    defaultMessage: "Slovenian (Slovenia)",
+    id: "elEa6Kxxr8",
+    description: "Display name for BCP-47 locale sl-SI",
   },
   tr_TR: {
     defaultMessage: "Turkish (Türkiye)",
@@ -191,6 +241,16 @@ export const commonLocaleDisplayNameMessages = defineMessages({
     id: "qABPUMMqNa",
     description: "Display name for BCP-47 locale bn-BD",
   },
+  ta_IN: {
+    defaultMessage: "Tamil (India)",
+    id: "lzutVw6/0N",
+    description: "Display name for BCP-47 locale ta-IN",
+  },
+  te_IN: {
+    defaultMessage: "Telugu (India)",
+    id: "PzoFjrsB6Y",
+    description: "Display name for BCP-47 locale te-IN",
+  },
   id_ID: {
     defaultMessage: "Indonesian (Indonesia)",
     id: "OMX/+8Bbcv",
@@ -215,6 +275,11 @@ export const commonLocaleDisplayNameMessages = defineMessages({
     defaultMessage: "Filipino (Philippines)",
     id: "+1iajv5nbm",
     description: "Display name for BCP-47 locale fil-PH",
+  },
+  sw_KE: {
+    defaultMessage: "Swahili (Kenya)",
+    id: "IUeTPifAim",
+    description: "Display name for BCP-47 locale sw-KE",
   },
   ja_JP: {
     defaultMessage: "Japanese (Japan)",

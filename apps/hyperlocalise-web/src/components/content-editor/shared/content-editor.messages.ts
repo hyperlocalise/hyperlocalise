@@ -176,15 +176,15 @@ export const contentEditorQueuePanelMessages = defineMessages({
     description: "CAT queue filter option for Crowdin strings with QA issues",
   },
   filterMachineTranslated: {
-    defaultMessage: "Machine translations",
-    id: "p/GrdJcH5A",
+    defaultMessage: "Pre-translated",
+    id: "IVW+tJJfb8",
     description: "CAT queue filter option for Crowdin pre-translated strings",
   },
   filterOrigin: {
-    defaultMessage: "Machine or human",
-    id: "EEDujIUcvK",
+    defaultMessage: "Text from",
+    id: "8KajkZaGcf",
     description:
-      "CAT queue filter: narrows strings by whether a machine or a person wrote the translation",
+      "CAT queue filter: narrows strings by who wrote the translation's text. The value follows it, such as AI, Translation memory or Person",
   },
   filterTranslatedBy: {
     defaultMessage: "Translated by",

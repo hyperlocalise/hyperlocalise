@@ -185,7 +185,10 @@ export function bulkButton(page: Page, label: keyof typeof jobsBulkActionBarMess
   });
 }
 
-/** Waits for a toast, by its whole text. */
-export async function waitForToast(page: Page, text: string) {
-  await page.getByText(text, { exact: true }).waitFor({ state: "visible", timeout: 30_000 });
+/** Waits until the bar for selected jobs says this about the last action, by its whole line. */
+export async function waitForBulkResult(page: Page, text: string) {
+  await page
+    .locator('[data-slot="selection-result"]')
+    .getByText(text, { exact: true })
+    .waitFor({ state: "visible", timeout: 30_000 });
 }

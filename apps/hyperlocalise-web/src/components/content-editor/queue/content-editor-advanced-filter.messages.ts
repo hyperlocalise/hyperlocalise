@@ -131,20 +131,10 @@ export const contentEditorAdvancedFilterMessages = defineMessages({
 });
 
 export const contentEditorQueueFilterQualifierMessages = defineMessages({
-  tm: {
-    defaultMessage: "Translation memory",
-    id: "AVWmFSjbP6",
-    description: "Crowdin machine-translation submenu: translation memory",
-  },
   mt: {
     defaultMessage: "Machine translation",
     id: "Nu4S+TZdcN",
     description: "Crowdin machine-translation submenu: MT engine",
-  },
-  ai: {
-    defaultMessage: "AI",
-    id: "MxwNiKLkd6",
-    description: "Crowdin machine-translation submenu: AI",
   },
   translationJob: {
     defaultMessage: "Translation job",
@@ -152,14 +142,9 @@ export const contentEditorQueueFilterQualifierMessages = defineMessages({
     description: "Native machine-translation submenu: translation job provenance",
   },
   agent: {
-    defaultMessage: "Agent",
-    id: "xJ5xQxXWu2",
+    defaultMessage: "AI agent",
+    id: "i8W6eURYFk",
     description: "Native machine-translation submenu: agent provenance",
-  },
-  import: {
-    defaultMessage: "Import",
-    id: "x4Am9TV5tv",
-    description: "Native machine-translation submenu: import provenance",
   },
   generalQuestion: {
     defaultMessage: "General question",

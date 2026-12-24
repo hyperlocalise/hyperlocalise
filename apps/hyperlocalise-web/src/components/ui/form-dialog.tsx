@@ -62,6 +62,7 @@ export function FormDialog({
   submitDisabled = false,
   pending = false,
   cancelWhilePending = false,
+  closeOnly,
   onSubmit,
   children,
 }: {
@@ -94,21 +95,27 @@ export function FormDialog({
    * which are `children`, have to be hidden. Escape and the button go back, and nothing is lost.
    */
   expanded?: { title: ReactNode; backLabel: ReactNode; onBack: () => void };
-  submitLabel: ReactNode;
+  /** Left out with `closeOnly`. */
+  submitLabel?: ReactNode;
   submitIcon?: ReactNode;
   submitDisabled?: boolean;
   /** Shows that it is on its way, and stops a second submit. */
   pending?: boolean;
   /** Cancel stops what is on its way. */
   cancelWhilePending?: boolean;
-  onSubmit: () => void;
+  /**
+   * The words of the only button, which closes the dialog: "Done" once it shows how the work went,
+   * or "Close" when nothing can be sent.
+   */
+  closeOnly?: ReactNode;
+  onSubmit?: () => void;
   children?: ReactNode;
 }) {
   const shownErrors = errors.filter((error) => error !== undefined);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!submitDisabled && !pending && !expanded) onSubmit();
+    if (!submitDisabled && !pending && !expanded && !closeOnly) onSubmit?.();
   }
 
   function submitFromKeyboard(event: KeyboardEvent<HTMLFormElement>) {
@@ -190,6 +197,11 @@ export function FormDialog({
               <Button variant="outline" onClick={expanded.onBack}>
                 <ArrowsInSimpleIcon data-icon="inline-start" />
                 {expanded.backLabel}
+              </Button>
+            ) : closeOnly ? (
+              // It takes the place of the button that was just pressed, so it takes the focus too.
+              <Button autoFocus variant="outline" onClick={() => onOpenChange(false)}>
+                {closeOnly}
               </Button>
             ) : (
               <>

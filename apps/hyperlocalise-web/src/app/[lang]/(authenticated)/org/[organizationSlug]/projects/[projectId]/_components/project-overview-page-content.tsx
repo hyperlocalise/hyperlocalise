@@ -13,8 +13,10 @@
  * Version 2.0 or later.
  */
 import { useRouter } from "next/navigation";
+import { useIntl } from "react-intl";
 import { useMemo, useState, type ReactNode } from "react";
 
+import { useDoneMark } from "@/components/ui/done-mark";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -40,6 +42,7 @@ import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-bran
 
 import { useTmsUserConnectCta } from "../../../_hooks/use-tms-user-connect-cta";
 import { CreateJobDialog } from "../../../jobs/_components/create-job-dialog";
+import { createJobDialogMessages } from "../../../jobs/_components/create-job-dialog.messages";
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 import type { ProjectListRow } from "../../_components/project-list";
 import { useProjectDeliveryRequirement } from "./use-project-delivery-requirement";
@@ -165,6 +168,8 @@ export type ProjectOverviewPageContentViewProps = {
   selection?: LanguageSelection;
   onSelectionChange?: (selection: LanguageSelection) => void;
   onCreateJob?: () => void;
+  /** Beside the New job button, after it made jobs. */
+  jobsCreated?: ReactNode;
   onDueDateChange?: (dueAt: string | null) => void;
   isSavingDueDate?: boolean;
   dueDateFailure?: ReactNode;
@@ -290,6 +295,7 @@ export function ProjectOverviewPageContentView({
   selection = NO_SELECTION,
   onSelectionChange = noop,
   onCreateJob = noop,
+  jobsCreated,
   onDueDateChange = noop,
   isSavingDueDate = false,
   dueDateFailure,
@@ -404,6 +410,7 @@ export function ProjectOverviewPageContentView({
       linkBranch={linkBranch}
       onBranchChange={onSelectedBranchChange}
       onCreateJob={onCreateJob}
+      jobsCreated={jobsCreated}
       onDueDateChange={canEdit ? onDueDateChange : undefined}
       isSavingDueDate={isSavingDueDate}
       dueDateFailure={dueDateFailure}
@@ -606,6 +613,8 @@ export function ProjectOverviewPageContent({
 }) {
   const router = useRouter();
   const [createJobOpen, setCreateJobOpen] = useState(false);
+  const intl = useIntl();
+  const jobsCreated = useDoneMark();
   const [createdJobIds, setCreatedJobIds] = useState<ReadonlySet<string>>(() => new Set());
   const [selectedBranch, setSelectedBranch] = useState<string | null>(null);
   const [selection, setSelection] = useState<LanguageSelection>(NO_SELECTION);
@@ -822,6 +831,7 @@ export function ProjectOverviewPageContent({
         selection={selection}
         onSelectionChange={setSelection}
         onCreateJob={() => setCreateJobOpen(true)}
+        jobsCreated={jobsCreated.markAt()}
         onDueDateChange={(dueAt) => saveDueDate.mutate(dueAt)}
         isSavingDueDate={saveDueDate.isPending}
         dueDateFailure={dueDateFailure.notice}
@@ -960,6 +970,11 @@ export function ProjectOverviewPageContent({
         onCreated={async (jobIds) => {
           setCreatedJobIds(new Set(jobIds));
           await Promise.all([jobsQuery.refetch(), isTms ? null : openJobsQuery.refetch()]);
+          jobsCreated.show(
+            intl.formatMessage(createJobDialogMessages.createSuccessMany, {
+              count: jobIds.length,
+            }),
+          );
         }}
       />
     </>

@@ -24,7 +24,6 @@ const mocks = vi.hoisted(() => ({
   getJob: vi.fn(),
   afterCandidates: vi.fn(),
   setAfter: vi.fn(),
-  toastSuccess: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -44,7 +43,6 @@ vi.mock("next/link", () => ({
     <a href={href} {...props} />
   ),
 }));
-vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess } }));
 
 import { JobComesAfterField } from "./job-comes-after-field";
 
@@ -109,9 +107,7 @@ describe("JobComesAfterField for a manager", () => {
       }),
     );
     expect(mocks.afterCandidates).toHaveBeenCalledWith("acme", "job_proofread");
-    await waitFor(() =>
-      expect(mocks.toastSuccess).toHaveBeenCalledWith("Updated what this task comes after"),
-    );
+    await waitFor(() => expect(screen.getByText("Saved")).toBeVisible());
     expect(queryClient.getQueryData(JOB_QUERY_KEY)).toMatchObject({
       afterJobId: "job_translate_fr",
       status: "queued",

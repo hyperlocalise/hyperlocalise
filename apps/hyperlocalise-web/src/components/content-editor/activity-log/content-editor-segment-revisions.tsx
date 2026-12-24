@@ -20,18 +20,26 @@ import { toast } from "sonner";
 
 import { invalidateContentEditorTargets } from "../project-file/live-sync/content-editor-live-registry";
 import { syncContentEditorQueuesAfterChange } from "@/components/content-editor/project-file/queue-sync/content-editor-queue-sync";
-import { translationOriginMessages } from "@/components/content-editor/shared/translation-origin.messages";
+import { multilingualMessages } from "@/components/content-editor/multilingual/content-editor-multilingual.messages";
+import { TRANSLATION_ORIGIN_WRITERS } from "@/components/content-editor/shared/translation-origin-writer";
+import { JobsIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { PersonAvatar } from "@/components/ui/person-avatar";
+import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
-import type { CatSegmentRevision } from "@/lib/go-svc/go-svc-cat-revisions.types";
+import type {
+  CatRevisionActorKind,
+  CatSegmentRevision,
+} from "@/lib/go-svc/go-svc-cat-revisions.types";
 import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { WrittenBy } from "@/components/ui/written-by";
+import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 
 import { RevisionDiffText } from "./content-editor-revision-diff-text";
 import {
@@ -39,7 +47,7 @@ import {
   segmentRevisionsQueryKeyRoot,
 } from "./content-editor-segment-revisions-query-key";
 import { contentEditorSegmentRevisionsMessages as messages } from "./content-editor-segment-revisions.messages";
-import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
+import { ArrowCounterClockwiseIcon, KeyIcon } from "@phosphor-icons/react";
 
 const REVISIONS_PAGE_SIZE = 20;
 const UNDO_OPERATION_PREFIX = "undo:";
@@ -50,17 +58,57 @@ type RevisionsScope = {
   projectId: string;
 };
 
-/** Who wrote a version, as shown on its badge. */
-export function revisionAuthorMessage(revision: {
-  actor: Pick<CatSegmentRevision["actor"], "kind">;
-  provenance: CatSegmentRevision["provenance"];
+/** Who saved a version or made a change. Who wrote the text is another question: see `WrittenBy`. */
+export function RevisionActor({
+  actor,
+  provenance,
+}: {
+  actor: { kind: CatRevisionActorKind; displayName: string; userId?: string | null };
+  provenance?: CatSegmentRevision["provenance"];
 }) {
-  if (revision.actor.kind === "agent" || revision.provenance === "agent") return messages.byAi;
-  if (revision.actor.kind === "user") return messages.byHuman;
-  if (revision.actor.kind === "api_key") return messages.byApiKey;
-  if (revision.provenance === "translation_job") return messages.byJob;
-  if (revision.provenance === "import") return messages.byImport;
-  return messages.bySystem;
+  const visual = () => {
+    switch (actor.kind) {
+      case "user":
+        return <PersonAvatar userId={actor.userId} name={actor.displayName} size="xs" />;
+      case "agent":
+        return <AgentAvatar size="xs" />;
+      case "api_key":
+        return <KeyIcon className="size-4 shrink-0" aria-hidden />;
+      case "system":
+        return <JobsIcon className="size-4 shrink-0" aria-hidden />;
+    }
+  };
+  return (
+    <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+      {visual()}
+      <Text tagName="span" weight="medium" size="inherit">
+        {actor.kind === "api_key" ? (
+          <FormattedMessage {...messages.byApiKey} values={{ name: actor.displayName }} />
+        ) : actor.kind === "system" && provenance === "translation_job" ? (
+          <FormattedMessage {...messages.byJob} />
+        ) : (
+          actor.displayName
+        )}
+      </Text>
+    </Row>
+  );
+}
+
+const VERSION_STATUSES: Record<string, { kind: StatusKind; label: MessageDescriptor }> = {
+  draft: { kind: "queued", label: multilingualMessages.statusDraft },
+  needs_review: { kind: "waiting", label: multilingualMessages.statusNeedsReview },
+  approved: { kind: "done", label: multilingualMessages.approved },
+  rejected: { kind: "failed", label: multilingualMessages.statusRejected },
+};
+
+/** The review status a version was saved with. */
+export function VersionStatus({ status }: { status: string }) {
+  const known = VERSION_STATUSES[status];
+  return known ? (
+    <StatusBadge status={known.kind}>
+      <FormattedMessage {...known.label} />
+    </StatusBadge>
+  ) : null;
 }
 
 function errorCode(error: unknown) {
@@ -217,29 +265,25 @@ export function SegmentRevisions({
                   constrainChildren={false}
                   textSize="xsmall"
                 >
-                  <Badge variant={revision.actor.kind === "user" ? "secondary" : "outline"}>
-                    <FormattedMessage {...revisionAuthorMessage(revision)} />
-                  </Badge>
-                  <Text tagName="span" weight="medium" size="inherit">
-                    {revision.actor.displayName}
-                  </Text>
-                  <Text tagName="span" tone="subtle" size="inherit">
-                    {formatTimestamp(revision.createdAt, intl)}
-                  </Text>
-                  <Text tagName="span" tone="subtle" size="inherit">
-                    {revision.status}
-                  </Text>
+                  {/* The agent's own text needs one unicorn, not two. */}
+                  {revision.actor.kind === "agent" && revision.origin === "machine" ? null : (
+                    <RevisionActor actor={revision.actor} provenance={revision.provenance} />
+                  )}
                   <Tooltip>
-                    <TooltipTrigger render={<Badge variant="outline" />}>
-                      <FormattedMessage {...translationOriginMessages[revision.origin]} />
+                    <TooltipTrigger render={<Text tagName="span" size="inherit" />}>
+                      <WrittenBy writer={TRANSLATION_ORIGIN_WRITERS[revision.origin]} />
                     </TooltipTrigger>
                     <TooltipContent>{intl.formatMessage(messages.originHint)}</TooltipContent>
                   </Tooltip>
+                  <VersionStatus status={revision.status} />
                   {revision.isCurrent ? (
-                    <StatusBadge status="done">
+                    <Badge variant="secondary">
                       <FormattedMessage {...messages.current} />
-                    </StatusBadge>
+                    </Badge>
                   ) : null}
+                  <Text tagName="span" tone="subtle" size="inherit">
+                    {formatTimestamp(revision.createdAt, intl)}
+                  </Text>
                 </Row>
                 {revision.restoredFromRevisionId ? (
                   <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="0.5u">

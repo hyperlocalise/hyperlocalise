@@ -14,6 +14,7 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 
 import { propertyMenuMessages } from "@/components/ui/property-menu.messages";
+import { jobPropertiesMessages } from "@/packages/creating-jobs/job-properties.messages";
 import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
 
 import type { Teammate } from "./job-template-fixture";
@@ -65,7 +66,7 @@ export async function pickTranslator(page: Page, dialog: Locator, person: Teamma
 
 /** Adds the review step and gives it to a person or a team. */
 export async function pickProofreader(page: Page, dialog: Locator, optionText: string) {
-  const list = await openPicker(page, dialog, createJobDialogMessages.reviewerLabel);
+  const list = await openPicker(page, dialog, jobPropertiesMessages.reviewerLabel);
   // One choice: picking it closes the list.
   await pickerOption(list, optionText).click();
   await list.waitFor({ state: "hidden" });
@@ -76,8 +77,8 @@ export async function splitByWords(page: Page, dialog: Locator) {
   await chooseSelectOption(
     page,
     dialog,
-    createJobDialogMessages.splitLabel,
-    createJobDialogMessages.splitByWordsLabel,
+    jobPropertiesMessages.splitLabel,
+    jobPropertiesMessages.splitByWordsLabel,
   );
 }
 
@@ -93,12 +94,12 @@ export function submitButton(dialog: Locator) {
 
 /** Sets which strings the job takes: all, untranslated only, or not approved yet. */
 export async function pickStrings(page: Page, dialog: Locator, option: MessageDescriptor) {
-  await chooseSelectOption(page, dialog, createJobDialogMessages.scopeLabel, option);
+  await chooseSelectOption(page, dialog, jobPropertiesMessages.scopeLabel, option);
 }
 
 /** Sets whether the job is a translation or a proofread. */
 export async function pickTaskType(page: Page, dialog: Locator, option: MessageDescriptor) {
-  await chooseSelectOption(page, dialog, createJobDialogMessages.taskTypeLabel, option);
+  await chooseSelectOption(page, dialog, jobPropertiesMessages.taskTypeLabel, option);
 }
 
 async function chooseSelectOption(

@@ -21,15 +21,58 @@ export const importTranslationsDialogMessages = defineMessages({
     description: "Title of the import translations dialog",
   },
   description: {
-    defaultMessage: "Upload translated files. Keys are matched to the source file.",
-    id: "K1BSw5q5xo",
-    description: "Description of the import translations dialog",
+    defaultMessage: "Adds translated files and matches their keys to the source files.",
+    id: "nkSv/xWYwM",
+    description: "Read out to screen readers when the import translations dialog opens",
   },
-  chooseFolder: {
-    defaultMessage: "Choose folder",
-    id: "ZdhBQgO2pT",
+  dropMoreFiles: {
+    defaultMessage: "Drop more files here",
+    id: "0s8jG+yBV1",
+    description: "Title of the drop area in the import translations dialog once it has files",
+  },
+  fileTypes: {
+    defaultMessage: "JSON, XLIFF, PO, CSV, Excel and more, up to {count, number} at a time",
+    id: "5G20IF/uGb",
     description:
-      "Button in the import translations dialog that picks a folder of translated files, such as values-fr",
+      "Hint in the drop area of the import translations dialog. {count} is how many files fit",
+  },
+  filesLabel: {
+    defaultMessage: "Files to import",
+    id: "KGrVmiUQ+F",
+    description: "Name of the list of picked files, for screen readers",
+  },
+  searchSourceFile: {
+    defaultMessage: "Find a source file…",
+    id: "o1EbUy/MZg",
+    description: "Placeholder of the search field above the list of source files",
+  },
+  needsBoth: {
+    defaultMessage: "No source file matches, and the file doesn't say its locale. Choose both.",
+    id: "kSm7UA8Rna",
+    description: "Error below a picked file that needs a source file and a target locale",
+  },
+  needsSourceFile: {
+    defaultMessage: "No source file matches. Choose one.",
+    id: "Oq8C8mEXNS",
+    description: "Error below a picked file whose source file could not be guessed",
+  },
+  needsLocale: {
+    defaultMessage: "The file doesn't say its locale. Choose one.",
+    id: "F89RwOcgij",
+    description: "Error below a picked file whose target locale could not be guessed",
+  },
+  localeNotInProject: {
+    defaultMessage:
+      "{locale} {count, plural, one {isn't a target locale} other {aren't target locales}}. Choose one.",
+    id: "TCnUp6cz71",
+    description:
+      "Error below a picked file that names locales the project does not translate into. {locale} lists the locales from the file, {count} how many",
+  },
+  filesNeedChoice: {
+    defaultMessage: "Files that need a choice: {count, number} of {total, number}",
+    id: "DUJt9v4EJ/",
+    description:
+      "Beside the disabled Import button: how many of the picked files can't be imported yet",
   },
   noTargetLocales: {
     defaultMessage: "Add target locales in project settings before importing translations.",
@@ -40,11 +83,6 @@ export const importTranslationsDialogMessages = defineMessages({
     defaultMessage: "Add a source file before importing its translations.",
     id: "1y8stUMXYO",
     description: "Shown in the import dialog when the project has no source files to match",
-  },
-  removeFile: {
-    defaultMessage: "Remove {filename}",
-    id: "FeGX7BabZc",
-    description: "Accessible label of the button that removes a file from the import list",
   },
   sourceFileLabel: {
     defaultMessage: "Source file",
@@ -67,19 +105,6 @@ export const importTranslationsDialogMessages = defineMessages({
     id: "XxOzGSZfRZ",
     description: "Placeholder of the target locale select when no locale was found in the file",
   },
-  localeFromFile: {
-    defaultMessage: "{locale} · from file",
-    id: "GpD0A+xU3l",
-    description:
-      "Target locale select value when the locale was read from the file. {locale} is the locale code",
-  },
-  localeNotInProject: {
-    defaultMessage:
-      "{locale} {count, plural, one {isn't a target locale} other {aren't target locales}}. Choose one.",
-    id: "VSgGcyCUYv",
-    description:
-      "Warning when a file names locales the project does not translate into. {locale} lists the locales from the file, {count} how many",
-  },
   stringsTranslated: {
     defaultMessage: "{translated, number} of {total, number} strings translated",
     id: "5EuBLuAe+6",
@@ -91,35 +116,15 @@ export const importTranslationsDialogMessages = defineMessages({
     description:
       "Error when a translated file's format cannot import into the chosen source file. {format} is the source file extension, such as .json",
   },
-  fixFormatFirst: {
-    defaultMessage: "Some files can't import into the source file you chose.",
-    id: "F/6Arqp5F+",
-    description: "Inline error when Import is pressed while a row has a format mismatch",
-  },
   unitsTranslated: {
     defaultMessage: "{translated, number} of {total, number} units translated",
     id: "oNz0Z5CJKk",
     description: "How many units of a bilingual XLIFF file already carry a translation",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "XzCAhLx62S",
-    description: "Closes the import translations dialog without importing",
-  },
   importFiles: {
     defaultMessage: "{count, plural, =0 {Import} one {Import file} other {Import # files}}",
     id: "ILLhkG4cbg",
     description: "Starts importing the listed translation files. {count} is how many",
-  },
-  fixRowsFirst: {
-    defaultMessage: "Choose a source file and a target locale for each file.",
-    id: "b9SUUbCSr9",
-    description: "Inline error when a listed file is missing its source file or target locale",
-  },
-  addFileFirst: {
-    defaultMessage: "Add a translated file to import.",
-    id: "FIt4eaikXg",
-    description: "Inline error when Import is pressed with no files listed",
   },
   startingImports: {
     defaultMessage: "Uploading translations",

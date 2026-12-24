@@ -279,7 +279,7 @@ export const FilteredEntries: Story = {
   }),
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByRole("button", { name: "Origin: Manual. Change" }),
+      await canvas.findByRole("button", { name: "Origin: Person. Change" }),
     ).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Filter 2" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Creator" }));

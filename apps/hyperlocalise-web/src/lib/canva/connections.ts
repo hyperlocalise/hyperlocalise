@@ -53,9 +53,26 @@ const REQUIRED_API_KEY_PERMISSIONS = ["files:read", "files:write", "jobs:read", 
 const CANVA_OAUTH_CONNECTION_NAME = "Canva";
 const CANVA_OAUTH_DEFAULT_PROJECT_NAME = "Canva";
 const CANVA_OAUTH_DEFAULT_SOURCE_LOCALE = "en-US";
-/** Common locales for the OAuth-created Canva project, minus the default source. */
+/** Common locales that are left out below: a project can have 50 targets at most. */
+const LOCALES_NOT_IN_CANVA_PROJECT: ReadonlySet<string> = new Set([
+  CANVA_OAUTH_DEFAULT_SOURCE_LOCALE,
+  "bg-BG",
+  "ca",
+  "et-EE",
+  "hr-HR",
+  "lt-LT",
+  "lv-LV",
+  "sk-SK",
+  "sl-SI",
+  "sr-Latn-RS",
+  "sr-RS",
+  "sw-KE",
+  "ta-IN",
+  "te-IN",
+]);
+/** Common locales for the OAuth-created Canva project. */
 export const CANVA_OAUTH_DEFAULT_TARGET_LOCALES = COMMON_LOCALES.filter(
-  (locale) => locale !== CANVA_OAUTH_DEFAULT_SOURCE_LOCALE,
+  (locale) => !LOCALES_NOT_IN_CANVA_PROJECT.has(locale),
 );
 
 export type EnsureCanvaOauthDefaultProjectError = {

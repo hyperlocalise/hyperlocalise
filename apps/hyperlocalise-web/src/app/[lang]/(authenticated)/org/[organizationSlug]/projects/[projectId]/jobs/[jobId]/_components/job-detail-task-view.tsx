@@ -14,10 +14,13 @@
  */
 import { useState, type ReactNode } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -45,6 +48,8 @@ export type JobDetailTaskDescriptionRenderer = (props: {
   startEditing?: boolean;
   /** Called when editing is cancelled, so an empty description can collapse again. */
   onCancel?: () => void;
+  /** Called once the new description is saved. */
+  onSaved?: () => void;
 }) => ReactNode;
 
 export type JobDetailTaskFilesRenderer = (props: {
@@ -66,6 +71,7 @@ export function JobDetailTaskView({
   description = "",
   error,
   headerActions,
+  headerDone,
   headerNotice,
   isLoading,
   jobId,
@@ -92,6 +98,7 @@ export function JobDetailTaskView({
   error?: unknown;
   headerActions?: ReactNode;
   /** What the header's buttons could not do, shown under them. */
+  headerDone?: ReactNode;
   headerNotice?: ReactNode;
   isLoading: boolean;
   jobId: string;
@@ -116,6 +123,8 @@ export function JobDetailTaskView({
 }) {
   const [activeTab, setActiveTab] = useState<JobDetailTaskTab>("overview");
   const [addingDescription, setAddingDescription] = useState(false);
+  const intl = useIntl();
+  const descriptionDone = useDoneMark();
 
   const hasDescription = description.trim().length > 0;
   const canAddDescription =
@@ -138,15 +147,19 @@ export function JobDetailTaskView({
         background="surface"
         padding="2u"
       >
-        <Title tagName="h2" typographyRole="card-title">
-          <FormattedMessage {...messages.descriptionHeading} />
-        </Title>
+        <Row spacing="1u" alignY="center">
+          <Title tagName="h2" typographyRole="card-title">
+            <FormattedMessage {...messages.descriptionHeading} />
+          </Title>
+          {descriptionDone.markAt()}
+        </Row>
         <Box>
           {renderDescriptionField({
             description,
             editable: canEditDescription,
             startEditing: !hasDescription,
             onCancel: () => setAddingDescription(false),
+            onSaved: () => descriptionDone.show(intl.formatMessage(doneMarkMessages.saved)),
           })}
         </Box>
       </Box>
@@ -254,6 +267,7 @@ export function JobDetailTaskView({
       secondaryProperties={secondaryProperties}
       statusPanel={statusPanel}
       headerActions={headerActions}
+      headerDone={headerDone}
       headerNotice={headerNotice}
       isLoading={isLoading}
       error={error}

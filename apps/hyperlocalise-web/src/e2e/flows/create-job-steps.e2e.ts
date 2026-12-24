@@ -14,6 +14,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Page, Response } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { jobFileTreeMessages } from "@/packages/creating-jobs/job-file-tree.messages";
 import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { projectFileMoveDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-move-dialog.messages";
@@ -22,6 +23,7 @@ import { db, schema } from "@/lib/database/client";
 import { taskOverlapErrorMessages } from "@/lib/projects/jobs/task-overlap-error.messages";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
+import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -256,7 +258,7 @@ describe("creating a job from files with steps picked by hand", () => {
       const dialog = await openCreateJobDialog(page, project, [LEGAL.name]);
       await dialog
         .getByRole("checkbox", {
-          name: uiText(createJobDialogMessages.selectFolder, { folder: "app" }),
+          name: uiText(jobFileTreeMessages.selectFolder, { folder: "app" }),
           exact: true,
         })
         .check();
@@ -266,7 +268,7 @@ describe("creating a job from files with steps picked by hand", () => {
       await pickProofreader(page, dialog, proofreader.displayName);
       await submitCreateJob(dialog);
       await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
-      await expectToast(page, uiText(createJobDialogMessages.createSuccessMany, { count: 6 }));
+      await waitForDone(page, createJobDialogMessages.createSuccessMany, { count: 6 });
 
       const pairs = pairsByFile(await readJobs(projectId));
       expect([...pairs.keys()].sort()).toEqual(pickedFileIds);

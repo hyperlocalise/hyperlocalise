@@ -20,6 +20,7 @@ import { Box } from "@/components/ui/layout/box";
 import { OperationProgress, type OperationProgressProps } from "@/components/ui/operation-progress";
 import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
 import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
+import { SelectionResultNotice, type SelectionResultState } from "@/components/ui/selection-result";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { cn } from "@/lib/primitives/cn";
@@ -54,6 +55,8 @@ export type SelectionBarProps = {
   note?: ReactNode;
   /** The `notice` of `useFailureNotice`, for an action that did not work. */
   failure?: ReactNode;
+  /** From `useSelectionResult`: what the last action did. It keeps the bar when it left no row. */
+  result?: SelectionResultState;
   /** `SelectionBarAction` buttons, the most used first and Delete last. */
   children: ReactNode;
 };
@@ -74,19 +77,29 @@ export function SelectionBar({
   busy = false,
   note,
   failure,
+  result,
   children,
 }: SelectionBarProps) {
   const intl = useIntl();
   const barRef = useRef<HTMLDivElement>(null);
   const cameFromRef = useRef<HTMLElement | null>(null);
   const locked = busy || progress !== null;
+  const shownResult = result?.shown ?? null;
 
-  const clear = () => {
+  const returnFocus = () => {
     // The bar goes away, so focus goes back to the row it came from instead of the top of the page.
     if (barRef.current?.contains(document.activeElement)) {
       cameFromRef.current?.focus({ preventScroll: true });
     }
+  };
+  const clear = () => {
+    returnFocus();
+    result?.clear();
     onClear();
+  };
+  const dismissResult = () => {
+    if (count === 0) returnFocus();
+    result?.clear();
   };
   const selectAll = () => {
     onSelectAll();
@@ -119,7 +132,7 @@ export function SelectionBar({
       <VisuallyHidden aria-live="polite">
         {count > 0 ? <FormattedMessage {...messages.announcement} values={{ count }} /> : null}
       </VisuallyHidden>
-      {count > 0 || progress ? (
+      {count > 0 || progress || shownResult ? (
         <div
           ref={barRef}
           role="toolbar"
@@ -135,6 +148,11 @@ export function SelectionBar({
           className="sticky bottom-4 z-20 flex animate-in flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-border bg-popover px-3 py-2 text-popover-foreground shadow-floating duration-150 ease-out fade-in-0 motion-safe:slide-in-from-bottom-2"
         >
           {failure ? <div className="min-w-0 basis-full">{failure}</div> : null}
+          {shownResult ? (
+            <div className={cn("min-w-0", count > 0 ? "basis-full" : "flex-1")}>
+              <SelectionResultNotice result={shownResult} onDismiss={dismissResult} />
+            </div>
+          ) : null}
           {count > 0 ? (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <Checkbox
@@ -181,6 +199,8 @@ export function SelectionBar({
             {/* On a phone the actions scroll sideways: wrapped, they would cover the list. */}
             <div
               data-slot="selection-bar-actions"
+              // Hidden, not taken away, when only a result is left: a menu in it may still close.
+              hidden={count === 0 && !progress}
               className="ms-auto flex max-w-full items-center gap-2 max-sm:-m-1 max-sm:overflow-x-auto max-sm:p-1 sm:flex-wrap sm:justify-end"
             >
               {children}
