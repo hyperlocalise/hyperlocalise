@@ -22,8 +22,27 @@ import { NameSummary } from "@/components/ui/name-summary";
 import { PropertyMenu } from "@/components/ui/property-menu";
 import { COMMON_LOCALES } from "@/lib/i18n/locales";
 
+import {
+  resolveProjectIcon,
+  type ProjectIcon,
+} from "@/packages/choosing-project-icons/project-icon";
+import { ProjectIconTile } from "@/packages/choosing-project-icons/project-icon-tile";
+
 import type { GlossaryCreateErrors, GlossaryCreateForm } from "../store/glossaries-page-store";
 import { glossariesPageViewMessages as messages } from "./glossaries-page-view.messages";
+
+function projectIconTile({ id, icon }: GlossaryCreateProject) {
+  return <ProjectIconTile icon={resolveProjectIcon(icon, id)} size="2xs" />;
+}
+
+/** A project that a new glossary can be assigned to. */
+export type GlossaryCreateProject = {
+  id: string;
+  name: string;
+  sourceLocale: string;
+  /** Without one, the project has the icon that its ID gives it. */
+  icon?: ProjectIcon | null;
+};
 
 export function CreateGlossaryDialog({
   open,
@@ -39,7 +58,7 @@ export function CreateGlossaryDialog({
   onOpenChange: (open: boolean) => void;
   form: GlossaryCreateForm;
   onFormChange: (form: GlossaryCreateForm) => void;
-  projects: ReadonlyArray<{ id: string; name: string; sourceLocale: string }>;
+  projects: readonly GlossaryCreateProject[];
   errors: GlossaryCreateErrors;
   isCreating: boolean;
   onSubmit: () => void;
@@ -83,7 +102,9 @@ export function CreateGlossaryDialog({
           <PropertyMenu
             multiple
             name={intl.formatMessage(messages.projectLabel)}
-            icon={<ProjectsIcon />}
+            icon={
+              chosenProjects.length > 0 ? projectIconTile(chosenProjects[0]!) : <ProjectsIcon />
+            }
             empty={chosenProjects.length === 0}
             value={
               chosenProjects.length > 0 ? (
@@ -98,11 +119,13 @@ export function CreateGlossaryDialog({
             groups={[
               {
                 id: "projects",
-                options: selectableProjects.map(({ id, name }) => {
+                options: selectableProjects.map((project) => {
+                  const { id, name } = project;
                   const checked = form.projectIds.includes(id);
                   return {
                     value: id,
                     label: name,
+                    icon: projectIconTile(project),
                     checked,
                     onSelect: () =>
                       onFormChange({

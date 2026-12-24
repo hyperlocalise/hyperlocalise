@@ -33,7 +33,7 @@ import type {
   GlossaryFilterField,
   GlossaryFilterValues,
 } from "../store/glossaries-page-store";
-import { CreateGlossaryDialog } from "./create-glossary-dialog";
+import { CreateGlossaryDialog, type GlossaryCreateProject } from "./create-glossary-dialog";
 import { GlossariesListFilters } from "./glossaries-list-filters";
 import { mergeGlossaryPages, type GlossaryListRow } from "./glossary-list";
 import { GlossariesEmptyState } from "./glossaries-empty-state";
@@ -123,7 +123,7 @@ export function GlossariesPageView({
   onCreateDialogOpenChange: (open: boolean) => void;
   createForm: GlossaryCreateForm;
   onCreateFormChange: (form: GlossaryCreateForm) => void;
-  projects: Array<{ id: string; name: string; sourceLocale: string }>;
+  projects: GlossaryCreateProject[];
   createErrors: GlossaryCreateErrors;
   isCreating: boolean;
   onSubmitCreateGlossary: () => void;

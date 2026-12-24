@@ -12,7 +12,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
+import {
+  CalendarBlankIcon,
+  FileCodeIcon,
+  FileCsvIcon,
+  FileXlsIcon,
+  KeyIcon,
+  PaperclipIcon,
+  TextAlignLeftIcon,
+  UserCircleIcon,
+} from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+
+import { ProjectsIcon } from "@/components/ui/app-icons";
 
 import { OptionMultiSelect, OptionRow, OptionSelect } from "@/components/ui/option-row";
 import {
@@ -38,6 +51,21 @@ const exportFormatMessages = {
   xlsx: messages.exportFormatXlsx,
   csv: messages.exportFormatCsv,
 } satisfies Record<MemoryInterchangeFormat, unknown>;
+
+const EXPORT_FORMAT_ICONS: Record<MemoryInterchangeFormat, ReactNode> = {
+  tmx: <FileCodeIcon className="size-4 text-primary" aria-hidden />,
+  xliff: <FileCodeIcon className="size-4 text-primary" aria-hidden />,
+  xlsx: <FileXlsIcon className="size-4 text-success" aria-hidden />,
+  csv: <FileCsvIcon className="size-4 text-success" aria-hidden />,
+};
+
+const EXPORT_METADATA_ICONS: Record<MemoryExportMetadataField, ReactNode> = {
+  keys: <KeyIcon aria-hidden />,
+  context: <TextAlignLeftIcon aria-hidden />,
+  project: <ProjectsIcon aria-hidden />,
+  author: <UserCircleIcon aria-hidden />,
+  dates: <CalendarBlankIcon aria-hidden />,
+};
 
 const exportFormatNoteMessages = {
   tmx: messages.exportFormatTmxNote,
@@ -83,6 +111,7 @@ export function TmExportFormatField({
           value: format,
           label: intl.formatMessage(exportFormatMessages[format]),
           description: note(format),
+          icon: EXPORT_FORMAT_ICONS[format],
         }))}
       />
     </OptionRow>
@@ -105,12 +134,14 @@ export function TmExportMetadataField({
       <OptionMultiSelect
         label={label}
         value={value}
+        icon={<PaperclipIcon />}
         empty={intl.formatMessage(messages.exportMetadataNone)}
         disabled={disabled}
         onValueChange={onValueChange}
         options={MEMORY_EXPORT_METADATA_FIELDS.map((field) => ({
           value: field,
           label: intl.formatMessage(exportMetadataMessages[field]),
+          icon: EXPORT_METADATA_ICONS[field],
         }))}
       />
     </OptionRow>

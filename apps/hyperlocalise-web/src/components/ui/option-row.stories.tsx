@@ -12,14 +12,25 @@
  */
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { FileCodeIcon, FileXlsIcon, PaperclipIcon } from "@phosphor-icons/react";
 import { expect, screen, userEvent } from "storybook/test";
 
 import { OptionMultiSelect, OptionRow, OptionSelect } from "./option-row";
 import { Switch } from "./switch";
 
 const FORMATS = [
-  { value: "tmx", label: "TMX", description: "Works with most translation tools." },
-  { value: "xlsx", label: "XLSX", description: "Opens in Excel." },
+  {
+    value: "tmx",
+    label: "TMX",
+    icon: <FileCodeIcon className="size-4 text-primary" aria-hidden />,
+    description: "Works with most translation tools.",
+  },
+  {
+    value: "xlsx",
+    label: "XLSX",
+    icon: <FileXlsIcon className="size-4 text-success" aria-hidden />,
+    description: "Opens in Excel.",
+  },
 ] as const;
 
 const DETAILS = [
@@ -57,6 +68,7 @@ const meta = {
         <OptionRow label="Include">
           <OptionMultiSelect
             label="Include"
+            icon={<PaperclipIcon />}
             value={details}
             options={DETAILS}
             empty="Text only"

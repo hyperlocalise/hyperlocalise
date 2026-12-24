@@ -17,11 +17,12 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { DownloadSimpleIcon } from "@phosphor-icons/react";
+import { DownloadSimpleIcon, GlobeIcon, TranslateIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { LocaleMenu } from "@/components/locale-menu/locale-menu";
+import { TranslationMemoriesIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -32,6 +33,7 @@ import {
 } from "@/components/ui/dialog";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { OptionRow, OptionSelect } from "@/components/ui/option-row";
+import { StatusIcon } from "@/components/ui/status-panel";
 import type { MemoryExportReviewStatus } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -286,6 +288,7 @@ export function TmImportExportPanel({
               showCaret
               allowOther
               name={intl.formatMessage(messages.sourceLocaleLabel)}
+              icon={<GlobeIcon />}
               value={exportPair?.sourceLocale ?? null}
               locales={exportLocales}
               all={
@@ -311,6 +314,7 @@ export function TmImportExportPanel({
                   showCaret
                   allowOther
                   name={intl.formatMessage(messages.targetLocaleLabel)}
+                  icon={<TranslateIcon />}
                   value={exportPair.targetLocale}
                   locales={exportLocales}
                   disabled={exportMemory.isPending}
@@ -329,8 +333,13 @@ export function TmImportExportPanel({
                 {
                   value: "approved",
                   label: intl.formatMessage(messages.exportReviewStatusApproved),
+                  icon: <StatusIcon status="passed" />,
                 },
-                { value: "all", label: intl.formatMessage(messages.exportReviewStatusAll) },
+                {
+                  value: "all",
+                  label: intl.formatMessage(messages.exportReviewStatusAll),
+                  icon: <TranslationMemoriesIcon className="size-4" aria-hidden />,
+                },
               ]}
             />
           </OptionRow>

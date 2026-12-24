@@ -73,6 +73,8 @@ type Option<T extends string> = {
   label: string;
   /** A line below the option that explains it. */
   description?: string;
+  /** A picture or color to know it by at a glance. */
+  icon?: ReactNode;
 };
 
 /** Pick one of a few values in an `OptionRow`. For a long list to search, use `PropertyMenu`. */
@@ -90,6 +92,7 @@ export function OptionSelect<T extends string>({
   disabled?: boolean;
   onValueChange: (value: T) => void;
 }) {
+  const chosenIcon = options.find((option) => option.value === value)?.icon;
   return (
     <Select
       value={value}
@@ -100,12 +103,28 @@ export function OptionSelect<T extends string>({
         if (chosen) onValueChange(chosen.value);
       }}
     >
-      <SelectTrigger aria-label={label} variant="ghost" size="compact" textSize="small">
+      <SelectTrigger
+        aria-label={label}
+        variant="ghost"
+        size="compact"
+        textSize="small"
+        leading={
+          chosenIcon ? (
+            // As wide as the icon of a `PropertyPill`, so that the values of all rows line up.
+            <span className="flex w-3.5 shrink-0 justify-center">{chosenIcon}</span>
+          ) : null
+        }
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent align="start" alignItemWithTrigger={false} width="content">
         {options.map((option) => (
-          <SelectItem key={option.value} value={option.value} description={option.description}>
+          <SelectItem
+            key={option.value}
+            value={option.value}
+            description={option.description}
+            leading={option.icon}
+          >
             {option.label}
           </SelectItem>
         ))}
@@ -120,6 +139,7 @@ export function OptionMultiSelect<T extends string>({
   value,
   options,
   empty,
+  icon,
   disabled,
   onValueChange,
 }: {
@@ -128,6 +148,8 @@ export function OptionMultiSelect<T extends string>({
   options: readonly Omit<Option<T>, "description">[];
   /** Says that nothing is chosen, such as "Text only". */
   empty: string;
+  /** Stands for the field, as its value can be several things. */
+  icon?: ReactNode;
   disabled?: boolean;
   onValueChange: (value: ReadonlySet<T>) => void;
 }) {
@@ -136,7 +158,9 @@ export function OptionMultiSelect<T extends string>({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<PropertyPill showCaret empty={chosen.length === 0} disabled={disabled} />}
+        render={
+          <PropertyPill showCaret icon={icon} empty={chosen.length === 0} disabled={disabled} />
+        }
       >
         <VisuallyHidden>
           {intl.formatMessage(propertyMenuMessages.name, { name: label })}
@@ -160,6 +184,7 @@ export function OptionMultiSelect<T extends string>({
               onValueChange(next);
             }}
           >
+            {option.icon}
             {option.label}
           </DropdownMenuCheckboxItem>
         ))}
