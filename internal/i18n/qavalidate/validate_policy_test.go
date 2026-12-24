@@ -484,7 +484,7 @@ func TestCollectSpellingSkipsWhenDictionaryMissing(t *testing.T) {
 
 	issues, skipped, err := collectSpelling(context.Background(), []Segment{
 		{ID: "one", TargetText: "Wrold", TargetLocale: "en-US"},
-	}, DefaultPolicy(), acceptedWordsByLocale(DefaultPolicy()))
+	}, DefaultPolicy(), acceptedWordsByLocale(DefaultPolicy()), newCommandSpelling())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -498,7 +498,7 @@ func TestCollectSpellingDisabled(t *testing.T) {
 	policy.Checks["spelling"] = Setting{Enabled: false, Severity: "warning"}
 	issues, skipped, err := collectSpelling(context.Background(), []Segment{
 		{ID: "one", TargetText: "Wrold", TargetLocale: "en-US"},
-	}, policy, acceptedWordsByLocale(policy))
+	}, policy, acceptedWordsByLocale(policy), newCommandSpelling())
 	if err != nil {
 		t.Fatal(err)
 	}

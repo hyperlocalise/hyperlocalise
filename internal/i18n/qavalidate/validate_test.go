@@ -222,7 +222,7 @@ func TestCollectSpellingPreservesWordCaseForHunspell(t *testing.T) {
 	policy.AcceptedWordsByLocale = map[string][]string{}
 	_, skipped, err := collectSpelling(context.Background(), []Segment{
 		{ID: "one", SourceText: "Title", TargetText: "Bonjour Paris", TargetLocale: "en-US"},
-	}, policy, acceptedWordsByLocale(policy))
+	}, policy, acceptedWordsByLocale(policy), newCommandSpelling())
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -6,10 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
@@ -169,6 +166,27 @@ func (p Policy) Validate() error {
 	return nil
 }
 
+// Reconcile fits a policy from a caller of another version to the checks this version has. It drops
+// checks this version does not know and turns off the ones the caller did not send. It returns the
+// names of both.
+func (p *Policy) Reconcile() (unknown, missing []string) {
+	p.applyDefaults()
+	for name := range p.Checks {
+		if !slices.Contains(checkTypes, name) {
+			unknown = append(unknown, name)
+			delete(p.Checks, name)
+		}
+	}
+	for _, name := range checkTypes {
+		if _, ok := p.Checks[name]; !ok {
+			missing = append(missing, name)
+			p.Checks[name] = Setting{Enabled: false, Severity: "warning"}
+		}
+	}
+	slices.Sort(unknown)
+	return unknown, missing
+}
+
 func LoadPolicy(path string) (Policy, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -187,13 +205,43 @@ func LoadPolicy(path string) (Policy, error) {
 	return policy, nil
 }
 
+// ValidateBatch checks the segments. Spelling runs the hunspell command, and is reported as skipped
+// where the command or a dictionary is missing.
 func ValidateBatch(ctx context.Context, segments []Segment, policy Policy) (Report, error) {
+	return validateBatch(ctx, segments, policy, newCommandSpelling())
+}
+
+// ValidateBatchWithSpeller is ValidateBatch with dictionaries that are already loaded in this
+// process. It gives the same findings.
+func ValidateBatchWithSpeller(ctx context.Context, segments []Segment, policy Policy, speller Speller) (Report, error) {
+	return validateBatch(ctx, segments, policy, spellerSpelling{speller: speller, registry: spellcheck.LoadRegistry()})
+}
+
+// CheckSegments reports input that ValidateBatch cannot give clear results for.
+func CheckSegments(segments []Segment) error {
+	if len(segments) == 0 {
+		return errors.New("validation input has no segments")
+	}
+	seen := make(map[string]bool, len(segments))
+	for _, segment := range segments {
+		if segment.ID == "" || segment.TargetLocale == "" || segment.MaxLength < 0 {
+			return errors.New("each segment needs id and targetLocale and a nonnegative maxLength")
+		}
+		if seen[segment.ID] {
+			return fmt.Errorf("duplicate segment id %q", segment.ID)
+		}
+		seen[segment.ID] = true
+	}
+	return nil
+}
+
+func validateBatch(ctx context.Context, segments []Segment, policy Policy, engine spelling) (Report, error) {
 	policy.applyDefaults()
 	if err := policy.Validate(); err != nil {
 		return Report{}, err
 	}
 	accepted := acceptedWordsByLocale(policy)
-	spelling, skipped, err := collectSpelling(ctx, segments, policy, accepted)
+	spelling, skipped, err := collectSpelling(ctx, segments, policy, accepted, engine)
 	if err != nil {
 		return Report{}, err
 	}
@@ -452,7 +500,7 @@ func spellingKey(word spellcheck.Word) spellcheck.Word {
 	return word
 }
 
-func collectSpelling(ctx context.Context, segments []Segment, policy Policy, accepted map[string]spellcheck.AcceptedWords) (spellingIssues, map[string]bool, error) {
+func collectSpelling(ctx context.Context, segments []Segment, policy Policy, accepted map[string]spellcheck.AcceptedWords, engine spelling) (spellingIssues, map[string]bool, error) {
 	issues := spellingIssues{}
 	skipped := map[string]bool{}
 	if !policy.Checks["spelling"].Enabled {
@@ -471,15 +519,12 @@ func collectSpelling(ctx context.Context, segments []Segment, policy Policy, acc
 			}
 		}
 	}
-	binary, binaryErr := exec.LookPath("hunspell")
-	registry := spellcheck.LoadRegistry()
 	var mu sync.Mutex
 	group, groupCtx := errgroup.WithContext(ctx)
 	// Hunspell uses one core, and a page of a scan can have 30 languages.
 	group.SetLimit(runtime.GOMAXPROCS(0))
 	for locale, words := range wordsByLocale {
-		dictionary, ok := hunspellDictionary(registry, locale)
-		if binaryErr != nil || !ok {
+		if !engine.supports(locale) {
 			mu.Lock()
 			skipped[locale] = true
 			mu.Unlock()
@@ -489,11 +534,7 @@ func collectSpelling(ctx context.Context, segments []Segment, policy Policy, acc
 			continue
 		}
 		group.Go(func() error {
-			var suggestions map[spellcheck.Word][]string
-			misspelled, err := misspelledWords(groupCtx, binary, registry, locale, words)
-			if err == nil && len(misspelled) > 0 {
-				suggestions, err = suggestSpellings(groupCtx, binary, dictionary, misspelled)
-			}
+			suggestions, err := engine.misspelled(groupCtx, locale, words)
 			if groupCtx.Err() != nil {
 				return groupCtx.Err()
 			}
@@ -515,155 +556,3 @@ func collectSpelling(ctx context.Context, segments []Segment, policy Policy, acc
 
 // hunspellDictionary returns the path of a locale's dictionary without its
 // extension. It reports false when the locale has none, or it is not installed.
-func hunspellDictionary(registry *spellcheck.Registry, locale string) (string, bool) {
-	files, err := registry.Resolve(locale)
-	if err != nil {
-		return "", false
-	}
-	dictionaryDir := os.Getenv("DICPATH")
-	if dictionaryDir == "" {
-		dictionaryDir = "/usr/share/hunspell"
-	}
-	dictionary := filepath.Join(dictionaryDir, strings.TrimSuffix(files.AffFile, filepath.Ext(files.AffFile)))
-	if _, err := os.Stat(dictionary + ".aff"); err != nil {
-		return "", false
-	}
-	return dictionary, true
-}
-
-// misspelledWords returns the words that spellcheck.IsCorrect refuses. It
-// collects everything IsCorrect looks up first, so Hunspell runs once for each
-// dictionary.
-func misspelledWords(ctx context.Context, binary string, registry *spellcheck.Registry, locale string, words map[spellcheck.Word]spellcheck.Word) (map[spellcheck.Word]spellcheck.Word, error) {
-	var siblings []string
-	for _, sibling := range registry.Siblings(locale) {
-		if _, ok := hunspellDictionary(registry, sibling); ok {
-			siblings = append(siblings, sibling)
-		}
-	}
-
-	lookups := map[string]map[string]struct{}{}
-	for _, word := range words {
-		_, err := spellcheck.IsCorrect(locale, siblings, word, func(dictionary, text string) (bool, error) {
-			if lookups[dictionary] == nil {
-				lookups[dictionary] = map[string]struct{}{}
-			}
-			lookups[dictionary][text] = struct{}{}
-			return false, nil
-		})
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	unknown := make(map[string]map[string]struct{}, len(lookups))
-	for lookupLocale, texts := range lookups {
-		dictionary, ok := hunspellDictionary(registry, lookupLocale)
-		if !ok {
-			unknown[lookupLocale] = texts
-			continue
-		}
-		found, err := listUnknownWords(ctx, binary, dictionary, slices.Sorted(maps.Keys(texts)))
-		if err != nil {
-			return nil, err
-		}
-		unknown[lookupLocale] = found
-	}
-
-	misspelled := map[spellcheck.Word]spellcheck.Word{}
-	for key, word := range words {
-		correct, err := spellcheck.IsCorrect(locale, siblings, word, func(dictionary, text string) (bool, error) {
-			_, isUnknown := unknown[dictionary][text]
-			return !isUnknown, nil
-		})
-		if err != nil {
-			return nil, err
-		}
-		if !correct {
-			misspelled[key] = word
-		}
-	}
-	return misspelled, nil
-}
-
-// listUnknownWords returns the words Hunspell does not have. It makes no
-// suggestions, which take most of Hunspell's time.
-func listUnknownWords(ctx context.Context, binary, dictionary string, words []string) (map[string]struct{}, error) {
-	output, err := hunspellCommand(ctx, binary, "-l", dictionary, words).Output()
-	if err != nil {
-		return nil, err
-	}
-	unknown := map[string]struct{}{}
-	for line := range strings.Lines(string(output)) {
-		unknown[strings.TrimSpace(line)] = struct{}{}
-	}
-	return unknown, nil
-}
-
-// hunspellCommand checks each word whole. By default Hunspell splits words at
-// characters the dictionary does not list, so Italian "dell'area" would be
-// "dell" and "area". With -1 it takes the text before the first tab as one word.
-func hunspellCommand(ctx context.Context, binary, mode, dictionary string, words []string) *exec.Cmd {
-	command := exec.CommandContext(ctx, binary, mode, "-1", "-i", "UTF-8", "-d", dictionary)
-	command.Stdin = strings.NewReader(strings.Join(words, "\t\n") + "\t\n")
-	return command
-}
-
-func suggestSpellings(ctx context.Context, binary, dictionary string, misspelled map[spellcheck.Word]spellcheck.Word) (map[spellcheck.Word][]string, error) {
-	unique := make(map[string]struct{}, len(misspelled))
-	for _, word := range misspelled {
-		unique[word.Text] = struct{}{}
-	}
-	output, err := runHunspell(ctx, binary, dictionary, slices.Sorted(maps.Keys(unique)))
-	if err != nil {
-		return nil, err
-	}
-	issues := make(map[spellcheck.Word][]string, len(misspelled))
-	for key, word := range misspelled {
-		if suggestions, ok := output[word.Text]; ok {
-			issues[key] = suggestions
-		}
-	}
-	return issues, nil
-}
-
-func runHunspell(ctx context.Context, binary, dictionary string, words []string) (map[string][]string, error) {
-	output, err := hunspellCommand(ctx, binary, "-a", dictionary, words).Output()
-	if err != nil {
-		return nil, err
-	}
-	lines := strings.Split(strings.ReplaceAll(string(output), "\r\n", "\n"), "\n")
-	if len(lines) == 0 {
-		return nil, errors.New("empty hunspell output")
-	}
-	result := map[string][]string{}
-	index := 0
-	for _, line := range lines[1:] {
-		line = strings.TrimSpace(line)
-		if line == "" {
-			if index < len(words) {
-				index++
-			}
-			continue
-		}
-		if index >= len(words) {
-			break
-		}
-		if strings.HasPrefix(line, "# ") {
-			result[words[index]] = []string{}
-			continue
-		}
-		if strings.HasPrefix(line, "& ") {
-			parts := strings.SplitN(line, ": ", 2)
-			suggestions := []string{}
-			if len(parts) == 2 {
-				suggestions = strings.Split(parts[1], ", ")
-			}
-			if len(suggestions) > 3 {
-				suggestions = suggestions[:3]
-			}
-			result[words[index]] = suggestions
-		}
-	}
-	return result, nil
-}
