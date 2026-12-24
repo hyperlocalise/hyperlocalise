@@ -888,3 +888,47 @@ type roundTripFunc func(*http.Request) (*http.Response, error)
 func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
 	return f(req)
 }
+
+func TestHTTPClientUpsertTranslationsWithoutContext(t *testing.T) {
+	client, mux, teardown := newCrowdinHTTPClientForTest(t)
+	defer teardown()
+
+	mux.HandleFunc("/api/v2/projects/123/strings", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, `{"data":[
+			{"data":{"id":1,"identifier":"hello","context":"A note for translators"}},
+			{"data":{"id":2,"identifier":"open","context":"verb"}},
+			{"data":{"id":3,"identifier":"open","context":"state"}},
+			{"data":{"id":4,"identifier":"files","text":{"one":"%d file","other":"%d files"},"hasPlurals":true}}
+		]}`)
+	})
+	var sent []string
+	mux.HandleFunc("/api/v2/projects/123/translations", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			_, _ = io.WriteString(w, `{"data":[]}`)
+			return
+		}
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Errorf("read body: %v", err)
+		}
+		sent = append(sent, strings.TrimSpace(string(body)))
+		w.WriteHeader(http.StatusCreated)
+		_, _ = io.WriteString(w, `{"data":{"id":91}}`)
+	})
+
+	result, err := client.UpsertTranslations(context.Background(), UpsertTranslationsInput{ProjectID: "123", Entries: []StringTranslation{
+		{Key: "files", Locale: "fr", Value: "%d fichiers"},
+		{Key: "open", Locale: "fr", Value: "Ouvrir"},
+		{Key: "hello", Locale: "fr", Value: "Bonjour"},
+	}})
+	if err != nil {
+		t.Fatalf("upsert translations: %v", err)
+	}
+	if want := []string{`{"stringId":1,"languageId":"fr","text":"Bonjour"}`}; !reflect.DeepEqual(sent, want) {
+		t.Errorf("sent = %q, want %q", sent, want)
+	}
+	if !reflect.DeepEqual(result.Applied, []int{2}) || len(result.Conflicts) != 2 ||
+		result.Conflicts[0].Reason != "plural_source_string" || result.Conflicts[1].Reason != "source_string_not_found" {
+		t.Errorf("result = %+v, want one saved text and a conflict for each of the others", result)
+	}
+}

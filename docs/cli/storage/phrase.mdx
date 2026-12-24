@@ -31,8 +31,27 @@ Use file mode when you want a closer drop-in replacement for Phrase Strings CLI 
 }
 ```
 
+### US data center
+
+Set `apiBaseURL` when your Phrase account is in the US data center:
+
+```jsonc
+{
+  "storage": {
+    "adapter": "phrase",
+    "config": {
+      "projectID": "project-uuid",
+      "apiTokenEnv": "PHRASE_API_TOKEN",
+      "mode": "strings",
+      "apiBaseURL": "https://api.us.app.phrase.com/v2"
+    }
+  }
+}
+```
+
 ### Optional config fields
 
+- `apiBaseURL` (defaults to the EU data center, `https://api.phrase.com/v2`)
 - `targetLanguages`
 - `timeoutSeconds`
 - `fileFormat`: `json` (default). Entry sync supports flat JSON only
@@ -41,6 +60,8 @@ Use file mode when you want a closer drop-in replacement for Phrase Strings CLI 
 
 - `strings`: pull and push single translations. A push updates translations that exist and creates the missing keys and translations. The pull skips plural strings.
 - `files`: download and upload one flat JSON file for each locale (`simple_json` in Phrase). A push waits until Phrase has processed each upload.
+
+Phrase allows a limited number of requests in five minutes. When a large sync reaches the limit, Hyperlocalise waits until Phrase accepts requests again.
 
 Locales in `i18n.yml` can match the name, code, or ID of a Phrase locale.
 
@@ -53,5 +74,6 @@ See [phrase](/cli/commands/phrase) for the full command tree, supported config f
 ## Common issues
 
 - token not found: export `PHRASE_API_TOKEN`
+- token refused although it is correct: set `apiBaseURL` if the account is in the US data center
 - mode validation error: set `mode` to `strings` or `files`
 - `locale "..." not found`: use a locale name or code from `phrase locales list`

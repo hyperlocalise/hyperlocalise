@@ -15,7 +15,7 @@ func TestListStringsFiltersEntries(t *testing.T) {
 	client, mux, closeServer := newCrowdinHTTPClientForTest(t)
 	defer closeServer()
 	mux.HandleFunc("/api/v2/projects/7/strings", func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = fmt.Fprint(w, `{"data":[{"data":{"id":1,"identifier":"home.title","text":"Title","context":"page"}},{"data":{"id":2,"identifier":"cart","text":"Cart"}}]}`)
+		_, _ = fmt.Fprint(w, `{"data":[{"data":{"id":1,"identifier":"home.title","text":"Title","context":"page"}},{"data":{"id":2,"identifier":"cart","text":"Cart"}},{"data":{"id":4,"identifier":"open","text":"Open","context":"verb"}},{"data":{"id":5,"identifier":"open","text":"Open","context":"state"}}]}`)
 	})
 	mux.HandleFunc("/api/v2/projects/7", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = fmt.Fprint(w, `{"data":{"id":7,"targetLanguageIds":["fr"],"targetLanguages":[{"id":"fr","locale":"fr-FR"}]}}`)
@@ -26,7 +26,7 @@ func TestListStringsFiltersEntries(t *testing.T) {
 	status := http.StatusOK
 	mux.HandleFunc("/api/v2/projects/7/languages/fr/translations", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(status)
-		_, _ = fmt.Fprint(w, `{"data":[{"data":{"stringId":1,"text":"Titre"}},{"data":{"stringId":2,"text":"Panier"}},{"data":{"stringId":3,"text":"orphan"}},{"data":{"stringId":2,"text":" "}}]}`)
+		_, _ = fmt.Fprint(w, `{"data":[{"data":{"stringId":1,"text":"Titre"}},{"data":{"stringId":2,"text":"Panier"}},{"data":{"stringId":3,"text":"orphan"}},{"data":{"stringId":2,"text":" "}},{"data":{"stringId":4,"text":" Ouvrir "}}]}`)
 	})
 
 	in := ListStringsInput{ProjectID: "7", Locales: []string{"fr"}}
@@ -42,11 +42,11 @@ func TestListStringsFiltersEntries(t *testing.T) {
 		}
 		return out
 	}
-	if got, want := keys(), []string{"home.title|page=Titre", "cart|=Panier"}; !reflect.DeepEqual(got, want) {
+	if got, want := keys(), []string{"home.title|=Titre", "cart|=Panier", "open|verb= Ouvrir "}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("all = %q, want %q", got, want)
 	}
 	in.KeyPrefixes = []string{" ", "home."}
-	if got, want := keys(), []string{"home.title|page=Titre"}; !reflect.DeepEqual(got, want) {
+	if got, want := keys(), []string{"home.title|=Titre"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("prefix = %q, want %q", got, want)
 	}
 	in.EntryIDs = []storage.EntryID{{Key: "cart", Locale: "fr"}}

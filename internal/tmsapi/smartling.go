@@ -170,6 +170,15 @@ func SmartlingGlossarySearch[T any](ctx context.Context, s *Smartling, accountUI
 	}, s)
 }
 
+// SmartlingGlossaryEntries reads a glossary's entries, with their terms in locales.
+func SmartlingGlossaryEntries[T any](ctx context.Context, s *Smartling, accountUID, glossaryUID string, locales []string, list List) ([]T, error) {
+	return smartlingList[T](ctx, list, smartlingPageLimit, func(offset, limit int, _ url.Values) Request {
+		return Request{Method: http.MethodPost, Path: SmartlingGlossaryV3.Account(accountUID, "glossaries", glossaryUID, "entries", "search"), JSON: map[string]any{
+			"localeIds": locales, "paging": map[string]int{"offset": offset, "limit": limit},
+		}}
+	}, s)
+}
+
 // SmartlingIssue is an issue to open on one string.
 type SmartlingIssue struct {
 	Hashcode, Locale, Text string

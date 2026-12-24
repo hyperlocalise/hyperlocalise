@@ -40,25 +40,29 @@ const findTerm = (project, { term, context = "" }) =>
 
 function addTerms(project, items) {
   let added = 0;
-  for (const { term, context = "" } of items) {
+  for (const { term, context = "", plural = "" } of items) {
     if (findTerm(project, { term, context })) continue;
-    project.terms.push({ term, context, translations: {} });
+    project.terms.push({ term, context, plural, translations: {} });
     added += 1;
   }
   return { terms: { parsed: items.length, added } };
 }
 
-/** Writes translations. POEditor passes over a term that the project does not have. */
-function updateTranslations(project, language, items) {
-  const counts = { parsed: items.length, added: 0, updated: 0 };
+/**
+ * Writes translations: `added` only where the term has none yet, `updated` only where it has one.
+ * POEditor passes over the others, and over a term that the project does not have.
+ */
+function writeTranslations(project, language, items, count) {
+  let written = 0;
   for (const item of items) {
     const term = findTerm(project, item);
     const { content } = item.translation;
-    if (!term || term.translations[language] === content) continue;
-    counts[term.translations[language] ? "updated" : "added"] += 1;
+    if (!term || Boolean(term.translations[language]) !== (count === "updated")) continue;
+    if (term.translations[language] === content) continue;
     term.translations[language] = content;
+    written += 1;
   }
-  return { translations: counts };
+  return { translations: { parsed: items.length, [count]: written } };
 }
 
 async function handleApi(req, res) {
@@ -81,16 +85,21 @@ async function handleApi(req, res) {
       return succeed(res, { languages: project.languages.map((code) => ({ name: code, code })) });
     case "POST /v2/terms/list":
       return succeed(res, {
-        terms: project.terms.map(({ term, context, translations }) => ({
+        terms: project.terms.map(({ term, context, plural, translations }) => ({
           term,
           context,
+          plural,
           ...(language ? { translation: { content: translations[language] ?? "" } } : {}),
         })),
       });
     case "POST /v2/terms/add":
       return succeed(res, addTerms(project, JSON.parse(form.get("data"))));
-    case "POST /v2/translations/update":
-      return succeed(res, updateTranslations(project, language, JSON.parse(form.get("data"))));
+    case "POST /v2/translations/add":
+    case "POST /v2/translations/update": {
+      const count = pathname.endsWith("/add") ? "added" : "updated";
+      const items = JSON.parse(form.get("data"));
+      return succeed(res, writeTranslations(project, language, items, count));
+    }
     default:
       console.error(`poeditor-mock: no answer for ${req.method} ${pathname}`);
       return send(res, 404, { error: "not_found" });
@@ -109,7 +118,7 @@ async function handleControl(req, res) {
     projects.set(id, {
       apiToken,
       languages,
-      terms: terms.map((term) => ({ context: "", translations: {}, ...term })),
+      terms: terms.map((term) => ({ context: "", plural: "", translations: {}, ...term })),
     });
     return send(res, 204);
   }

@@ -218,6 +218,12 @@
             {
               "id": "tm.import.system",
               "title": "Copy a memory from Crowdin, Phrase or Smartling",
+              "bugs": [
+                {
+                  "ticket": "HL-2429",
+                  "title": "Copies from Smartling use addresses that Smartling doesn't document"
+                }
+              ],
               "who": "Manager"
             },
             {
