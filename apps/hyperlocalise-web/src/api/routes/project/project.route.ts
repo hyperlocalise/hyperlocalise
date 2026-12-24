@@ -19,7 +19,9 @@ import { validator } from "hono/validator";
 
 import { isInVendorTeam } from "@/api/auth/vendor-access";
 import {
+  resolveTaskRouteAiText,
   resolveTaskRouteProjectAccess,
+  TASK_PASSAGE_MAX_LENGTH,
   taskRouteAccessCovers,
   taskRouteAccessIsTaskScoped,
   taskRouteAccessHasSourceText,
@@ -309,6 +311,7 @@ import {
   toLookupOnlyConcordance,
   loadContentEditorSegmentVisualContext,
 } from "@/lib/translation/content-editor-core";
+import { mapCatConcordanceForAiRecommendation } from "@/lib/translation/content-editor-recommendation-mapper";
 import {
   deleteContentEditorExternalTmSegmentRecord,
   loadContentEditorExternalTmSegment,
@@ -2167,22 +2170,55 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         }
 
         let recommendationProjectId = params.projectId;
+        let { glossaryTerms, translationMemoryMatches } = body;
 
         if (target.kind === "native") {
           // Open to the owner of an open task in the project, a vendor included
-          // (`vendor-access.ts`): only for the text of a string of the task, in its languages.
+          // (`vendor-access.ts`), in the task's languages: for a string of the task, or for a
+          // passage of its file, whose own words are never looked up.
           const access = await resolveTaskRouteProjectAccess(c.var.auth, params.projectId);
-          if (
-            !access ||
-            !taskRouteAccessCovers(access, { locale: body.targetLocale }) ||
-            !(await taskRouteAccessHasSourceText(access, {
-              organizationId: c.var.auth.organization.localOrganizationId,
-              projectId: params.projectId,
-              sourceText: body.sourceText,
-              locale: body.targetLocale,
-            }))
-          ) {
+          const text =
+            access && taskRouteAccessCovers(access, { locale: body.targetLocale })
+              ? await resolveTaskRouteAiText(access, {
+                  organizationId: c.var.auth.organization.localOrganizationId,
+                  projectId: params.projectId,
+                  sourcePath: body.sourcePath,
+                  text: body.sourceText,
+                  locale: body.targetLocale,
+                })
+              : null;
+          if (!text) {
             return projectNotFoundResponse(c);
+          }
+          if (text.kind === "too_long") {
+            return badRequestResponse(
+              c,
+              "passage_too_long",
+              `Select a shorter passage: at most ${TASK_PASSAGE_MAX_LENGTH} characters.`,
+            );
+          }
+          if (text.kind === "passage") {
+            const hasOwnMatches =
+              body.glossaryTerms !== undefined || body.translationMemoryMatches !== undefined;
+            const found =
+              hasOwnMatches || text.sourceTexts.length === 0
+                ? { glossaryTerms: [], translationMemoryMatches: [] }
+                : mapCatConcordanceForAiRecommendation(
+                    await loadContentEditorSegmentConcordance({
+                      organizationId: c.var.auth.organization.localOrganizationId,
+                      projectId: params.projectId,
+                      providerKind: null,
+                      actorUserId: c.var.auth.user.localUserId,
+                      sourceLocale: body.sourceLocale,
+                      targetLocale: body.targetLocale,
+                      sourceText: text.sourceTexts.join("\n"),
+                    }),
+                    body.targetLocale,
+                  );
+            // Set even when empty: without them the text itself would be looked up.
+            glossaryTerms = body.glossaryTerms ?? found.glossaryTerms;
+            translationMemoryMatches =
+              body.translationMemoryMatches ?? found.translationMemoryMatches;
           }
         } else {
           const ensured = await ensureOrganizationProjectRecord({
@@ -2214,8 +2250,8 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             maxLength: body.maxLength,
             acceptsMachineTranslation: body.acceptsMachineTranslation,
             actorUserId: c.var.auth.user.localUserId,
-            glossaryTerms: body.glossaryTerms,
-            translationMemoryMatches: body.translationMemoryMatches,
+            glossaryTerms,
+            translationMemoryMatches,
           },
           { deferBilling: options.deferAfterResponse },
         );

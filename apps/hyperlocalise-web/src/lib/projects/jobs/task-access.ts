@@ -361,3 +361,69 @@ export async function taskRouteAccessHasSourceText(
     .limit(1);
   return Boolean(key);
 }
+
+/** The longest passage someone may send the AI through a task, in characters. */
+export const TASK_PASSAGE_MAX_LENGTH = 20_000;
+
+/** How many of the task's strings inside one passage get a memory and glossary lookup. */
+const TASK_PASSAGE_STRING_LIMIT = 20;
+
+/**
+ * What the AI may do with a text sent for a file:
+ *
+ * - `string`: the text may be looked up in memory and glossaries as it is.
+ * - `passage`: the text is part of a document of the person's open task, such as a selected
+ *   sentence of the translation. It may be edited, but only `sourceTexts`, the task's strings
+ *   found inside it, may be looked up: anything else would let the person browse.
+ * - `too_long`: a passage over {@link TASK_PASSAGE_MAX_LENGTH}.
+ *
+ * Null when the access does not cover the file or the language.
+ */
+export type TaskRouteAiText =
+  | { kind: "string" }
+  | { kind: "passage"; sourceTexts: string[] }
+  | { kind: "too_long" };
+
+export async function resolveTaskRouteAiText(
+  access: TaskRouteProjectAccess,
+  input: {
+    organizationId: string;
+    projectId: string;
+    sourcePath: string;
+    text: string;
+    locale: string;
+  },
+): Promise<TaskRouteAiText | null> {
+  if (await taskRouteAccessHasSourceText(access, { ...input, sourceText: input.text })) {
+    return { kind: "string" };
+  }
+  const taskFiles = access.kind === "team" ? (access.taskFiles ?? []) : access.files;
+  // On any branch: the editor names a file by its path alone, and nothing of the file is read
+  // for the person that their task does not give them.
+  const fileIds = taskFiles
+    .filter(
+      (file) => file.sourcePath === input.sourcePath && file.targetLocales.includes(input.locale),
+    )
+    .map((file) => file.repositorySourceFileId);
+  if (fileIds.length === 0) {
+    return null;
+  }
+  if (input.text.length > TASK_PASSAGE_MAX_LENGTH) {
+    return { kind: "too_long" };
+  }
+  const trimmedSource = sql`regexp_replace(${schema.projectTranslationKeys.sourceText}, ${"^\\s+|\\s+$"}, '', 'g')`;
+  const keys = await db
+    .selectDistinct({ sourceText: schema.projectTranslationKeys.sourceText })
+    .from(schema.projectTranslationKeys)
+    .where(
+      and(
+        eq(schema.projectTranslationKeys.organizationId, input.organizationId),
+        eq(schema.projectTranslationKeys.projectId, input.projectId),
+        inArray(schema.projectTranslationKeys.repositorySourceFileId, fileIds),
+        sql`${trimmedSource} <> ''`,
+        sql`strpos(${input.text}, ${trimmedSource}) > 0`,
+      ),
+    )
+    .limit(TASK_PASSAGE_STRING_LIMIT);
+  return { kind: "passage", sourceTexts: keys.map((key) => key.sourceText) };
+}
