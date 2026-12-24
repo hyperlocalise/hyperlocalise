@@ -16,6 +16,7 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { deleteMemoryDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/delete-memory-dialog.messages";
 import { memoryDetailsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/memory-details-dialog.messages";
 import { memoryRowActionsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/memory-row-actions.messages";
 import { tmImportExportPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-export-panel.messages";
@@ -39,18 +40,21 @@ import {
   goSvcOrgUrl,
   type GoSvcAuth,
 } from "../helpers/glossary-access-fixture";
-import { chooseMenuItem, localIds, seedMemory } from "../helpers/library-fixture";
+import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
+import { attachMemory, chooseMenuItem, localIds, seedMemory } from "../helpers/library-fixture";
 import { SAVED, seedRoleMemory } from "../helpers/memory-role-fixture";
 import {
   memoryMenuButton,
   openMemoryPage,
   seedEntries,
+  snapshotEntries,
   textField,
 } from "../helpers/translation-memory-fixture";
 import { uiText } from "../helpers/ui-text";
 
 const rowMessages = memoryRowActionsMessages;
 const detailsMessages = memoryDetailsDialogMessages;
+const deleteMessages = deleteMemoryDialogMessages;
 const pageMessages = translationMemoryDetailPageContentMessages;
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -115,6 +119,23 @@ async function readMemory(memoryId: string) {
     .from(schema.memories)
     .where(eq(schema.memories.id, memoryId));
   return memory;
+}
+
+/** The dialog that confirms deleting a memory, and the parts of it a test uses. */
+function deleteDialog(page: Page, memoryName: string) {
+  const dialog = page.getByRole("alertdialog", {
+    name: uiText(deleteMessages.title, { memoryName }),
+    exact: true,
+  });
+  return {
+    dialog,
+    name: textField(dialog, uiText(deleteMessages.confirmNameLabel, { memoryName })),
+    confirm: dialog.getByRole("button", { name: uiText(deleteMessages.confirm), exact: true }),
+  };
+}
+
+async function countProjectLinks(memoryId: string) {
+  return db.$count(schema.projectMemories, eq(schema.projectMemories.memoryId, memoryId));
 }
 
 function memoryUrl(auth: GoSvcAuth, slug: string, memoryId: string) {
@@ -302,6 +323,115 @@ describe("the translation memory library", () => {
       await openLibrary(page, slug);
       expect(await readRowActions(page, memory.name)).toEqual(readOnly);
       await expectRefused(reviewerAuth, memory);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey tm.library.actions > tm.delete.stopped > tm.delete
+  it(
+    "HL-1628: shows the projects a deletion affects, and deletes only once the name is typed",
+    async () => {
+      const page = getE2ePage();
+      const { identity, slug, memory, other } = await signInWithMemories(page);
+      const website = await provisionNativeProjectFixture(identity, "Website");
+      const helpCenter = await provisionNativeProjectFixture(identity, "Help center");
+      await attachMemory(website, memory.id);
+      await attachMemory(helpCenter, memory.id);
+      await attachMemory(website, other.id);
+      const entries = await snapshotEntries(memory.id);
+      const otherEntries = await snapshotEntries(other.id);
+
+      await openLibrary(page, slug);
+      const openDelete = () =>
+        chooseMenuItem(page, rowMenuButton(page, memory.name), uiText(rowMessages.delete));
+      const { dialog, name, confirm } = deleteDialog(page, memory.name);
+      await openDelete();
+      for (const text of [
+        uiText(deleteMessages.description, { count: 1 }),
+        uiText(deleteMessages.affectedProjects, { count: 2 }),
+        website.projectName,
+        helpCenter.projectName,
+        uiText(deleteMessages.translationsStay),
+      ]) {
+        await dialog
+          .getByText(text, { exact: true })
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      }
+      expect(await confirm.isEnabled()).toBe(false);
+      await name.fill(other.name);
+      expect(await confirm.isEnabled()).toBe(false);
+      await name.fill(memory.name);
+      await vi.waitFor(async () => expect(await confirm.isEnabled()).toBe(true), SAVED);
+
+      // Cancel, then Export first: neither deletes.
+      await dialog
+        .getByRole("button", { name: uiText(deleteMessages.cancel), exact: true })
+        .click();
+      await dialog.waitFor({ state: "hidden" });
+      await openDelete();
+      await dialog.getByText(uiText(deleteMessages.exportFirst), { exact: true }).click();
+      await page
+        .getByRole("dialog", { name: uiText(tmImportExportPanelMessages.exportTitle) })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(new URL(page.url()).pathname).toMatch(new RegExp(`/${memory.id}$`));
+      expect(await snapshotEntries(memory.id)).toEqual(entries);
+      expect(await countProjectLinks(memory.id)).toBe(2);
+
+      await openLibrary(page, slug);
+      await openDelete();
+      expect(await name.inputValue()).toBe("");
+      await name.fill(memory.name);
+      await confirm.click({ timeout: UI_TIMEOUT_MS });
+      await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      await rowMenuButton(page, memory.name).waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      await rowMenuButton(page, other.name).waitFor({ state: "visible" });
+
+      expect(await readMemory(memory.id)).toBeUndefined();
+      expect(await snapshotEntries(memory.id)).toEqual({});
+      expect(await countProjectLinks(memory.id)).toBe(0);
+      expect(await snapshotEntries(other.id)).toEqual(otherEntries);
+      expect(await countProjectLinks(other.id)).toBe(1);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey tm.delete.failed > tm.delete
+  it(
+    "HL-1628: keeps the memory when deleting it from its page fails, and deletes it on the next try",
+    async () => {
+      const page = getE2ePage();
+      const { slug, suffix, memory } = await signInWithMemories(page);
+      const entries = await snapshotEntries(memory.id);
+      const auth = await openMemoryPage(page, slug, memory.id);
+      const message = `The memory was not deleted ${suffix}`;
+      const failDelete = await failNextGoSvcRequest(
+        page,
+        "DELETE",
+        new URL(memoryUrl(auth, slug, memory.id)).pathname,
+        message,
+      );
+
+      await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.deleteMemory));
+      const { dialog, name, confirm } = deleteDialog(page, memory.name);
+      await dialog
+        .getByText(uiText(deleteMessages.noProjects), { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await name.fill(memory.name);
+      await confirm.click({ timeout: UI_TIMEOUT_MS });
+      await dialog
+        .getByRole("alert")
+        .filter({ hasText: message })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(failDelete.wasFailed()).toBe(true);
+      expect(await snapshotEntries(memory.id)).toEqual(entries);
+      await failDelete.stop();
+
+      await confirm.click({ timeout: UI_TIMEOUT_MS });
+      await page.waitForURL((url) => url.pathname.endsWith("/translation-memories"), {
+        timeout: UI_TIMEOUT_MS,
+      });
+      expect(await readMemory(memory.id)).toBeUndefined();
+      expect(await snapshotEntries(memory.id)).toEqual({});
     },
     TEST_TIMEOUT_MS,
   );
