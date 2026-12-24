@@ -10,7 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FlaskIcon, TrayIcon } from "@phosphor-icons/react/ssr";
+import { FlaskIcon } from "@phosphor-icons/react/ssr";
+import { InboxIcon } from "@/components/ui/app-icons";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor } from "storybook/test";
 
@@ -108,7 +109,7 @@ export const VisibleTitleWithNestedHeadings: Story = {
           <Empty frame="outline">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <TrayIcon aria-hidden />
+                <InboxIcon aria-hidden />
               </EmptyMedia>
               <EmptyTitle tagName="h3" typographyRole="card-title">
                 No variants yet

@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ArrowSquareOutIcon, ArticleIcon, FileTextIcon } from "@phosphor-icons/react";
 import { Grid } from "@/components/ui/layout/grid";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowSquareOutIcon, BookOpenIcon, FileTextIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -242,7 +242,7 @@ function IntegrationSetup({
 function DocsLink({ href, label }: { href: string; label: MessageDescriptor }) {
   return (
     <Button size="sm" variant="ghost" render={<a href={href} target="_blank" rel="noreferrer" />}>
-      <BookOpenIcon data-icon="inline-start" />
+      <ArticleIcon data-icon="inline-start" />
       <FormattedMessage {...label} />
     </Button>
   );

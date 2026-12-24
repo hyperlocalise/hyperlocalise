@@ -17,7 +17,8 @@ import { IconTile } from "@/components/ui/icon-tile";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { observer } from "mobx-react-lite";
-import { CaretRightIcon, CheckCircleIcon, FileTextIcon, ScrollIcon } from "@phosphor-icons/react";
+import { CaretRightIcon, CheckCircleIcon, FileTextIcon } from "@phosphor-icons/react";
+import { GuidelineIcon } from "@/components/ui/app-icons";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -176,7 +177,7 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
           ) : null}
           <NextStepLink
             href={`${orgPath}/knowledge`}
-            icon={<ScrollIcon aria-hidden className="size-4" />}
+            icon={<GuidelineIcon aria-hidden className="size-4" />}
             title={<FormattedMessage {...messages.nextGuidelinesTitle} />}
             description={<FormattedMessage {...messages.nextGuidelinesDescription} />}
           />

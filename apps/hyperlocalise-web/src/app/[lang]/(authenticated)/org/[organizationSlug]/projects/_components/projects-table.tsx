@@ -13,12 +13,12 @@
  * Version 2.0 or later.
  */
 import {
-  ArrowUpRightIcon,
-  TrashIcon,
-  PencilSimpleIcon,
+  ArrowSquareOutIcon,
+  CopyIcon,
   DotsThreeCircleIcon,
-  CopySimpleIcon,
   FilePlusIcon,
+  PencilSimpleIcon,
+  TrashIcon,
 } from "@phosphor-icons/react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -250,7 +250,7 @@ function ProjectRow({
                       />
                     }
                   >
-                    <ArrowUpRightIcon />
+                    <ArrowSquareOutIcon />
                     <VisuallyHidden>
                       {intl.formatMessage(projectsTableMessages.openInProviderSrOnly, {
                         projectName: project.name,
@@ -300,7 +300,7 @@ function ProjectRow({
                       onClick={() => onCopyProject(project)}
                       disabled={isSavingProject}
                     >
-                      <CopySimpleIcon />
+                      <CopyIcon />
                       <FormattedMessage {...projectsTableMessages.copyProject} />
                     </DropdownMenuItem>
                   ) : null}

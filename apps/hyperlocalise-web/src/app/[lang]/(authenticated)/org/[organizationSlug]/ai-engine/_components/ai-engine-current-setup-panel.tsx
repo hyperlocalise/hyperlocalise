@@ -12,8 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { GearIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { GearSixIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -99,7 +99,7 @@ export function AiEngineCurrentSetupPanel({
             disabled={manageDisabled}
             onClick={onManageProvider}
           >
-            <GearSixIcon className="size-4" />
+            <GearIcon className="size-4" />
             <FormattedMessage {...aiEnginePageContentMessages.manageProviderAction} />
           </Button>
         ) : null}

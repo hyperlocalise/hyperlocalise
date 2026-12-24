@@ -10,23 +10,23 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
-import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
 import {
+  BookmarkIcon,
   CircleDashedIcon,
   ColumnsIcon,
   FileCodeIcon,
-  GlobeHemisphereWestIcon,
+  GlobeIcon,
   KanbanIcon,
   ListBulletsIcon,
   RobotIcon,
   SidebarSimpleIcon,
-  BookmarkSimpleIcon,
   TagIcon,
   TranslateIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
+import { useState } from "react";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect } from "storybook/test";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
 import { Button } from "@/components/ui/button";
@@ -79,7 +79,7 @@ function ContentEditorStoryDemo() {
       id: "saved-jp-plurals",
       label: "Japanese Plurals & QA",
       kind: "saved",
-      icon: <BookmarkSimpleIcon className="size-3.5" weight="duotone" aria-hidden />,
+      icon: <BookmarkIcon className="size-3.5" weight="duotone" aria-hidden />,
     },
   ]);
   const [selectedViewId, setSelectedViewId] = useState("all");
@@ -289,11 +289,7 @@ function ContentEditorStoryDemo() {
             <SidebarSimpleIcon weight={railOpen ? "duotone" : "regular"} aria-hidden />
           </Button>
           <span className="ms-1 hidden items-center gap-1 rounded-full bg-muted/60 px-2.5 py-1 font-mono text-2xs text-muted-foreground sm:inline-flex">
-            <GlobeHemisphereWestIcon
-              className="size-3.5 text-primary"
-              weight="duotone"
-              aria-hidden
-            />
+            <GlobeIcon className="size-3.5 text-primary" weight="duotone" aria-hidden />
             ja-JP
           </span>
         </ViewToolbarControls>

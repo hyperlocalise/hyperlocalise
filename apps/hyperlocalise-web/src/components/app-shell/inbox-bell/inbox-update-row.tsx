@@ -14,17 +14,9 @@
  */
 
 import {
-  CancelledIcon,
-  DoneIcon,
-  FailedIcon,
-  NeedsReviewIcon,
-  OverdueIcon,
-  QueriesIcon,
-} from "@/components/ui/app-icons";
-import {
   ArrowUUpLeftIcon,
   BriefcaseIcon,
-  CalendarIcon,
+  CalendarBlankIcon,
   ChatTextIcon,
   FlagIcon,
   PlayIcon,
@@ -35,6 +27,14 @@ import {
   XCircleIcon,
   type Icon,
 } from "@phosphor-icons/react";
+import {
+  CancelledIcon,
+  DoneIcon,
+  FailedIcon,
+  NeedsReviewIcon,
+  OverdueIcon,
+  QueriesIcon,
+} from "@/components/ui/app-icons";
 import Link from "next/link";
 import type { MouseEvent } from "react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
@@ -71,9 +71,9 @@ const KINDS: Record<InboxUpdateKind, KindLook> = {
   late: { label: messages.overdue, icon: OverdueIcon, tone: "destructive" },
   failed: { label: messages.failed, icon: FailedIcon, tone: "destructive" },
   restarted: { label: messages.restarted, icon: PlayIcon, tone: "subtle" },
-  dueSoon: { label: messages.dueSoon, icon: CalendarIcon, tone: "warning" },
-  dueLater: { label: messages.dueRemoved, icon: CalendarIcon, tone: "subtle" },
-  dueChanged: { label: messages.dueRemoved, icon: CalendarIcon, tone: "info" },
+  dueSoon: { label: messages.dueSoon, icon: CalendarBlankIcon, tone: "warning" },
+  dueLater: { label: messages.dueRemoved, icon: CalendarBlankIcon, tone: "subtle" },
+  dueChanged: { label: messages.dueRemoved, icon: CalendarBlankIcon, tone: "info" },
   answered: { label: messages.queryAnswered, icon: QueriesIcon, tone: "success" },
   assigned: { label: messages.assigned, icon: BriefcaseIcon, tone: "info" },
   claimed: { label: messages.claimed, icon: BriefcaseIcon, tone: "info" },

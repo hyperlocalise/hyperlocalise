@@ -13,6 +13,22 @@
  * Version 2.0 or later.
  */
 import {
+  BracketsCurlyIcon,
+  CaretDownIcon,
+  DownloadSimpleIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  FunnelSimpleIcon,
+  GearIcon,
+  ListBulletsIcon,
+  PaperPlaneRightIcon,
+  PencilSimpleIcon,
+  ScissorsIcon,
+  TranslateIcon,
+  TrashIcon,
+  UploadSimpleIcon,
+} from "@phosphor-icons/react";
+import {
   useEffect,
   useLayoutEffect,
   useRef,
@@ -22,22 +38,6 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import {
-  BracketsCurlyIcon,
-  CaretDownIcon,
-  DownloadSimpleIcon,
-  EyeIcon,
-  EyeSlashIcon,
-  FunnelIcon,
-  GearSixIcon,
-  ListBulletsIcon,
-  PaperPlaneRightIcon,
-  PencilSimpleIcon,
-  ScissorsIcon,
-  TranslateIcon,
-  TrashIcon,
-  UploadSimpleIcon,
-} from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -404,7 +404,7 @@ export function ProjectFileTreeContextMenu({
                   }
                 }}
               >
-                <GearSixIcon />
+                <GearIcon />
                 <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
                   <FormattedMessage {...messages.fileSettings} />
                 </Text>
@@ -431,7 +431,7 @@ export function ProjectFileTreeContextMenu({
                     <FormattedMessage {...messages.messageFormatSettings} />
                   </MenuItem>
                   <MenuItem
-                    icon={<FunnelIcon />}
+                    icon={<FunnelSimpleIcon />}
                     disabled={!capabilities.canConfigureImportSettings}
                     onSelect={closeThen(() => fileActions.onImportSettings?.(file))}
                   >

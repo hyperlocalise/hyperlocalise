@@ -10,8 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { ArrowUpRightIcon } from "@phosphor-icons/react";
 
 /** A quiet link in a query's side panel, with an arrow when it opens in a new tab. */
 export function IssuePanelLink({
@@ -30,7 +30,7 @@ export function IssuePanelLink({
       className="inline-flex items-center gap-1 hover:text-foreground hover:underline"
     >
       {children}
-      {newTab ? <ArrowUpRightIcon aria-hidden className="size-3 rtl:-scale-x-100" /> : null}
+      {newTab ? <ArrowSquareOutIcon aria-hidden className="size-3 rtl:-scale-x-100" /> : null}
     </a>
   );
 }
