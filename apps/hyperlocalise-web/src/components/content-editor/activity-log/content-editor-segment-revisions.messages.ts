@@ -55,35 +55,16 @@ export const contentEditorSegmentRevisionsMessages = defineMessages({
     id: "3UkcudWLuJ",
     description: "Shown in place of the text of a version that has no translation",
   },
-  byHuman: {
-    defaultMessage: "Human",
-    id: "KPMvXBlGyG",
-    description: "Badge on a version a person saved",
-  },
-  byAi: {
-    defaultMessage: "AI",
-    id: "0hgPMmB3pR",
-    description: "Badge on a version an AI agent saved",
-  },
   byApiKey: {
-    defaultMessage: "API key",
-    id: "0XdWtvKU5+",
-    description: "Badge on a change made with an API key",
+    defaultMessage: "{name} (API key)",
+    id: "xn+0bSgHXR",
+    description:
+      "Who made a change, when it was made with an API key. {name} is the key's owner, or the key's name",
   },
   byJob: {
     defaultMessage: "Translation job",
-    id: "SaAhfbpg4G",
-    description: "Badge on a version a translation job wrote",
-  },
-  byImport: {
-    defaultMessage: "Import",
-    id: "Byx9p4Jzwx",
-    description: "Badge on a version written by a translation file import",
-  },
-  bySystem: {
-    defaultMessage: "System",
-    id: "7oD6FrbZ/1",
-    description: "Badge on a version written by an automatic process",
+    id: "Sz3disOfEg",
+    description: "Who saved a version: a translation job",
   },
   restoredLabel: {
     defaultMessage: "Restored from an earlier version",
@@ -180,8 +161,9 @@ export const contentEditorSegmentRevisionsMessages = defineMessages({
     description: "Toast when undoing an operation fails",
   },
   originHint: {
-    defaultMessage: "Whether a machine or a person wrote this version's text",
-    id: "BbkM1vD0OG",
-    description: "Tooltip on the origin badge of a translation revision",
+    defaultMessage: "Who wrote this version's text",
+    id: "3NrP0LUpMJ",
+    description:
+      "Tooltip on the icon and word that say who wrote a version's text, such as AI or Person",
   },
 });

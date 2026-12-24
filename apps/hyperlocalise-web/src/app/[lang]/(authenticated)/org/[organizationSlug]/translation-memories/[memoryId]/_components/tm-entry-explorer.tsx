@@ -108,6 +108,7 @@ import {
   type TmEntryBulkTarget,
 } from "./tm-entry-review";
 import { TmExportSelectionDialog, type TmExportSelection } from "./tm-export-selection-dialog";
+import { TmEntryOrigin } from "./tm-entry-origin";
 import { TmEntryReviewBadge } from "./tm-entry-review-state";
 import { useTmEntryListUrlState } from "./use-tm-entry-list-url-state";
 import { TranslationMemoryDetailStore } from "../store/translation-memory-detail-store";
@@ -115,21 +116,6 @@ import { useOptionalTranslationMemoryDetailStore } from "../store/translation-me
 
 // How many selected entries the delete dialog lists before summarising the rest.
 const DELETE_PREVIEW_LIMIT = 3;
-
-function originLabel(intl: IntlShape, provenance: MemoryEntryRecord["provenance"]) {
-  switch (provenance) {
-    case "file_job":
-      return intl.formatMessage(messages.originFileJob);
-    case "approved_job":
-      return intl.formatMessage(messages.originApprovedJob);
-    case "import":
-      return intl.formatMessage(messages.originImport);
-    case "sync":
-      return intl.formatMessage(messages.originSync);
-    default:
-      return intl.formatMessage(messages.originManual);
-  }
-}
 
 /**
  * The one locale pair every visible entry shares, so the column headers can name
@@ -877,9 +863,9 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                     <TableCell>
                       <Rows spacing="0.25u" alignX="start">
                         <TmEntryReviewBadge status={entry.reviewStatus} />
-                        <TypographyP size="xsmall" tone="subtle">
-                          {originLabel(intl, entry.provenance)}
-                        </TypographyP>
+                        <Text tagName="span" size="xsmall">
+                          <TmEntryOrigin origin={entry.provenance} />
+                        </Text>
                       </Rows>
                     </TableCell>
                     {usage ? (
