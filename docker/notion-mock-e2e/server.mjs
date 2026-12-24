@@ -48,6 +48,7 @@ const API_PORT = 4491;
 const CONTROL_PORT = 4490;
 const API_VERSION = "2026-12-01";
 const FILES_HOST = "prod-files-secure.s3.us-west-2.amazonaws.com";
+const FILE_ADDRESS = /https:\/\/prod-files-secure\.s3\.us-west-2\.amazonaws\.com\/[^\s")?]+/g;
 const MODES = new Set(["normal", "fail", "revoked"]);
 
 /** id -> { token, pages: Map, databases: [], blocks: Map, mode, requests } */
@@ -254,7 +255,7 @@ function content(account, page) {
     markdown: [page.markdown, ...inside]
       .filter(Boolean)
       .join("\n\n")
-      .replaceAll(new RegExp(`https://${FILES_HOST}/[^\\s")?]+`, "g"), (address) => {
+      .replaceAll(FILE_ADDRESS, (address) => {
         signatures += 1;
         return `${address}?X-Amz-Signature=${signatures}`;
       }),

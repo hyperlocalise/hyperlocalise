@@ -747,7 +747,7 @@ export function isNotionStoredFile(url: string): boolean {
   const { hostname, pathname } = new URL(url);
   return (
     /(?:^|\.)notion-static\.com$|(?:^|\.)notionusercontent\.com$/.test(hostname) ||
-    /^prod-files-secure\.s3[.-][a-z0-9.-]*amazonaws\.com$/.test(hostname) ||
+    /^prod-files-secure\.s3(?:[.-][a-z0-9-]+)?\.amazonaws\.com$/.test(hostname) ||
     (hostname === "s3.us-west-2.amazonaws.com" && pathname.startsWith("/secure.notion-static.com"))
   );
 }

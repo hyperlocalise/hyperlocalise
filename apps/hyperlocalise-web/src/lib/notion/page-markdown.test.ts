@@ -239,3 +239,10 @@ describe("reading a page", () => {
     expect(isNotionStoredFile("https://example.com/a.png")).toBe(false);
   });
 });
+
+it("knows the files that Notion stores from those of hosts with a similar name", () => {
+  expect(isNotionStoredFile(FILE)).toBe(true);
+  expect(isNotionStoredFile("https://prod-files-secure.s3.amazonaws.com/a.png")).toBe(true);
+  expect(isNotionStoredFile("https://prod-files-secure.s3-evilamazonaws.com/a.png")).toBe(false);
+  expect(isNotionStoredFile("https://prod-files-secure.s3.evil.com/amazonaws.com")).toBe(false);
+});
