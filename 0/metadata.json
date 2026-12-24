@@ -1,0 +1,79 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MAM33AZFH0Z4D0AMQE3DC5HZ",
+  "session_id": "01623afe-ad3b-4873-b286-466182f859ee",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-24T13:16:00.296709Z",
+  "branch": "hl-1640-memory-find-replace-both-draft",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".lens/journeys/translation-memories.json",
+    "apps/go-svc/memory-entry-replace.go",
+    "apps/go-svc/memory-entry-replace_test.go",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-find-replace-dialog.test.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-find-replace-dialog.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-find-replace.messages.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content-msw-handlers.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.stories.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.tsx",
+    "apps/hyperlocalise-web/src/e2e/flows/translation-memory-review.e2e.ts",
+    "apps/hyperlocalise-web/src/lib/go-svc/go-svc-client.types.ts",
+    "docs/platform/knowledge/translation-memory.mdx",
+    "internal/i18n/memoryadapt/BUILD.bazel",
+    "internal/i18n/memoryadapt/memoryadapt.go",
+    "internal/i18n/memoryadapt/memoryadapt_test.go"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-6",
+  "turn_id": "d7382e70d06d",
+  "checkpoint_transcript_start": 1115,
+  "transcript_lines_at_start": 1115,
+  "compact_transcript_start": 57,
+  "token_usage": {
+    "input_tokens": 6,
+    "cache_creation_tokens": 3165,
+    "cache_read_tokens": 645452,
+    "output_tokens": 1363,
+    "api_call_count": 3,
+    "subagent_tokens": {
+      "input_tokens": 12,
+      "cache_creation_tokens": 62575,
+      "cache_read_tokens": 1822296,
+      "output_tokens": 11448,
+      "api_call_count": 6
+    },
+    "subagent_tokens_complete": true
+  },
+  "session_token_usage": {
+    "input_tokens": 86,
+    "cache_creation_tokens": 462277,
+    "cache_read_tokens": 8966963,
+    "output_tokens": 47410,
+    "api_call_count": 40,
+    "subagent_tokens": {
+      "input_tokens": 566,
+      "cache_creation_tokens": 3867316,
+      "cache_read_tokens": 61732990,
+      "output_tokens": 584872,
+      "api_call_count": 277
+    },
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 280,
+    "layers": {
+      "betterleaks": 126,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 18,
+      "entropy": 170,
+      "key_context": 2,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 2
+  }
+}
