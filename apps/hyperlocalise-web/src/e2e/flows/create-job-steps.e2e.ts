@@ -229,6 +229,7 @@ async function openJob(page: Page, project: NativeProjectFixture, jobId: string)
 describe("creating a job from files with steps picked by hand", () => {
   useE2eBrowser();
 
+  // @journey start.files.languages > ai.done > assign.person
   it(
     "covers exactly the files and languages picked, and opens one person's proofread when the AI ends",
     async () => {
@@ -316,6 +317,7 @@ describe("creating a job from files with steps picked by hand", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.files > ai.done > assign.claim
   it(
     "gives a proofread to a team, whose members claim it once the AI ends",
     async () => {
@@ -396,6 +398,8 @@ describe("creating a job from files with steps picked by hand", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.taken
+  // @journey assign.auto.different
   it(
     "refuses a proofreader who translates the files, and a second task on the same strings and languages",
     async () => {

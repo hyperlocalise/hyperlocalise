@@ -492,11 +492,11 @@ export function DomainAuditFindings({
               <FormattedMessage {...messages.noFindings} />
             </TypographyP>
           ) : (
-            <ul className={detail.isPlaceholderData ? "opacity-60" : undefined}>
+            <Box tagName="ul" pending={detail.isPlaceholderData}>
               {findings.map((finding) => (
                 <FindingItem key={finding.id} finding={finding} />
               ))}
-            </ul>
+            </Box>
           )}
 
           {total > FINDINGS_PAGE_SIZE ? (

@@ -102,7 +102,7 @@ function CrowdinOAuthSetupFields({
         <FieldLabel htmlFor={redirectUriFieldId}>
           {intl.formatMessage(tmsProviderCredentialPanelMessages.oauthCallbackUrlLabel)}
         </FieldLabel>
-        <InputGroup size="lg" className="bg-muted-faint">
+        <InputGroup size="lg">
           <InputGroupInput
             id={redirectUriFieldId}
             readOnly

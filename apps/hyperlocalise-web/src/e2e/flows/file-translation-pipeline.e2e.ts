@@ -511,6 +511,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey start.api > ai.cancel
     it(
       "writes nothing for a job that was cancelled while its messages waited",
       async () => {

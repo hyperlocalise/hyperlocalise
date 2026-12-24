@@ -50,9 +50,9 @@ func ThreadRootID(parentID *string, commentID string) string {
 	return commentID
 }
 
-// requireCommentThreadRoot checks that a reply's parent is a root comment on the same string and
-// language. It returns nil for a new root comment.
-func (api *Editor) requireCommentThreadRoot(ctx context.Context, actor Actor, project Project, keyID, targetLocale string, parentCommentID *string) (*string, error) {
+// requireCommentThreadRoot checks that a reply's parent is a root comment on the same string or
+// file and in the same language. It returns nil for a new root comment.
+func (api *Editor) requireCommentThreadRoot(ctx context.Context, actor Actor, project Project, target CommentTarget, targetLocale string, parentCommentID *string) (*string, error) {
 	if parentCommentID == nil || Trim(*parentCommentID) == "" {
 		return nil, nil
 	}
@@ -65,8 +65,9 @@ func (api *Editor) requireCommentThreadRoot(ctx context.Context, actor Actor, pr
 	err = api.Pool.QueryRow(ctx, `
         select parent_id::text, type
         from project_translation_comments
-        where id=$1 and organization_id=$2 and project_id=$3 and translation_key_id=$4 and target_locale=$5`,
-		parentID, actor.OrganizationID, project.ID, keyID, targetLocale,
+        where id=$1 and organization_id=$2 and project_id=$3 and target_locale=$5
+            and coalesce(translation_key_id, repository_source_file_id) = $4`,
+		parentID, actor.OrganizationID, project.ID, target.SegmentID(), targetLocale,
 	).Scan(&parentOfParent, &commentType)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, Failure(404, "cat_comment_not_found", "Comment not found")
@@ -165,7 +166,7 @@ type stringCommentNotification struct {
 	actorUserID      string
 	commentID        string
 	threadRootID     string
-	translationKeyID string
+	target           CommentTarget
 	sourcePath       string
 	targetLocale     string
 	text             string
@@ -182,9 +183,11 @@ func (api *Editor) notifyStringComment(r *http.Request, input stringCommentNotif
 }
 
 func (api *Editor) fanOutStringComment(ctx context.Context, input stringCommentNotification) error {
-	var keyName string
-	if err := api.Pool.QueryRow(ctx, `select key from project_translation_keys where id=$1`, input.translationKeyID).Scan(&keyName); err != nil {
-		return err
+	keyName := FilenameFromSourcePath(input.sourcePath)
+	if input.target.KeyID != "" {
+		if err := api.Pool.QueryRow(ctx, `select key from project_translation_keys where id=$1`, input.target.KeyID).Scan(&keyName); err != nil {
+			return err
+		}
 	}
 
 	mentioned, err := ResolveAccessibleRecipients(ctx, api.Pool, input.organizationID, input.projectID, input.actorUserID, input.mentionedUserIDs)
@@ -219,11 +222,13 @@ func (api *Editor) fanOutStringComment(ctx context.Context, input stringCommentN
 		"projectId":        input.projectID,
 		"commentId":        input.commentID,
 		"commentExcerpt":   CommentExcerpt(input.text),
-		"translationKeyId": input.translationKeyID,
-		"externalStringId": input.translationKeyID,
+		"externalStringId": input.target.SegmentID(),
 		"sourcePath":       input.sourcePath,
 		"targetLocale":     input.targetLocale,
 		"threadCommentId":  input.threadRootID,
+	}
+	if input.target.KeyID != "" {
+		payload["translationKeyId"] = input.target.KeyID
 	}
 	payloadJSON, err := json.Marshal(payload)
 	if err != nil {

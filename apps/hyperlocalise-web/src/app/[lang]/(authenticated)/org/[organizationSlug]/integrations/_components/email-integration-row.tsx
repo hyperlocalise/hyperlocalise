@@ -143,7 +143,7 @@ export function EmailIntegrationRow({
           </TypographyP>
         ) : null}
 
-        <InputGroup className="h-10 bg-background focus-within:border-primary/40 focus-within:ring-primary/20">
+        <InputGroup size="lg">
           {isLoading ? (
             <Box display="flex" height="full" width="full" alignY="center" paddingX="1.5u">
               <Skeleton height={4} width="full" />

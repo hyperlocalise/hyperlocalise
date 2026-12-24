@@ -118,6 +118,7 @@ async function claimTogether(pages: readonly Page[], task: PersonTask) {
 describe("a task given to a team", () => {
   useE2eBrowser();
 
+  // @journey assign.claim.back
   it(
     "tells every member when it opens, goes to the one who claims it, and back to the others when given back",
     async () => {
@@ -199,6 +200,7 @@ describe("a task given to a team", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.claim.back
   it(
     "tells the others once when it is claimed and given back before anyone was told",
     async () => {
@@ -224,6 +226,7 @@ describe("a task given to a team", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.claim.race
   it(
     "goes to one of two people who claim it at once, and tells the other",
     async () => {
@@ -277,6 +280,7 @@ describe("a task given to a team", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.claim.late
   it(
     "tells its maker and the localization managers once when nobody claims it in time",
     async () => {
@@ -329,6 +333,7 @@ describe("a task given to a team", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.claim.removed
   it(
     "can no longer be claimed by someone removed from the team",
     async () => {
@@ -373,6 +378,7 @@ describe("a task given to a team", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.claim > edit.done
   it(
     "is marked done by its owner, and by no other translator",
     async () => {

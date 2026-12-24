@@ -46,11 +46,13 @@ setupSandbox(
     if (flag !== "-lc" && flag !== "-c") {
       return exec!("source", [flag, ...rest].map(shellQuote));
     }
-    const script = rest[0] ?? "";
+    // After the script come its name and then $1, $2 and so on.
+    const [script = "", , ...args] = rest;
     // `hl` runs in this container, so QA's check for Hunspell and its dictionaries does too.
-    return script.includes("hunspell_baked_dictionaries_ready")
-      ? runInContainer("bash", ["-c", script])
-      : exec!(script);
+    if (script.includes("hunspell_baked_dictionaries_ready")) {
+      return runInContainer("bash", ["-c", script]);
+    }
+    return exec!(args.length > 0 ? `set -- ${args.map(shellQuote).join(" ")}\n${script}` : script);
   }),
   // The app resolves a path with `realpath -m` before it writes a file there. The mock has no
   // `realpath`, and its `readlink -f` accepts a missing path too.

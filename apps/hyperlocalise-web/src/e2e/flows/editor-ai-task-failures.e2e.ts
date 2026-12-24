@@ -151,6 +151,7 @@ describe("AI translation of ticked strings that goes wrong", () => {
   useE2eBrowser();
 
   describe("after it started", () => {
+    // @journey start.strings > ai.failed
     it(
       "fails the job when the model refuses every string, keeps the translations, and says why on the job's page",
       async () => {
@@ -223,6 +224,7 @@ describe("AI translation of ticked strings that goes wrong", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey start.strings > ai.partly
     it(
       "saves the strings the model translated when it refuses another, and names the unfinished language",
       async () => {
@@ -294,6 +296,7 @@ describe("AI translation of ticked strings that goes wrong", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey ai.failed.retry
     it(
       "gives up on a model that stays busy, and translates once someone retries the job",
       async () => {

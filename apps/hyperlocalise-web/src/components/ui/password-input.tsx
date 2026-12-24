@@ -52,11 +52,7 @@ export function PasswordInput({
   }
 
   return (
-    <InputGroup
-      size={size}
-      // The whole field fades at once, so an empty one also looks disabled.
-      className={disabled ? "opacity-50 [&_:disabled]:opacity-100" : undefined}
-    >
+    <InputGroup size={size} disabled={disabled}>
       {icon ? <InputGroupAddon>{icon}</InputGroupAddon> : null}
       <InputGroupInput
         {...props}

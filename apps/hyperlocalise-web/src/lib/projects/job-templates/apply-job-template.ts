@@ -63,6 +63,8 @@ export type ApplyJobTemplateInput = {
   body: JobTemplateApplyBody;
   /** Who applied it, kept as the maker of its tasks and AI jobs. */
   userId?: string | null;
+  /** The visual workflow that applied it, kept on its tasks: its author is then their maker. */
+  visualWorkflowId?: string;
   apiKeyId?: string | null;
   /** The same key and request returns the first apply's chains instead of making new ones. */
   idempotencyKey?: string;
@@ -206,6 +208,7 @@ export async function applyJobTemplate(
           organizationId: input.organizationId,
           projectId: input.body.projectId,
           createdByUserId: input.userId ?? null,
+          visualWorkflowId: input.visualWorkflowId,
           sourceLocale,
           branch: input.body.branch,
           chain,
@@ -384,6 +387,7 @@ function taskInput(input: {
   organizationId: string;
   projectId: string;
   createdByUserId: string | null;
+  visualWorkflowId?: string;
   sourceLocale: string;
   branch?: string;
   chain: ExpandedJobTemplateChain;
@@ -405,7 +409,9 @@ function taskInput(input: {
     titlePrefix: step.titlePrefix,
     dueAt: step.dueAt,
     afterJobId: input.afterJobId,
-    metadata: step.metadata,
+    metadata: input.visualWorkflowId
+      ? { ...step.metadata, visualWorkflowId: input.visualWorkflowId }
+      : step.metadata,
     branchName: input.branch ?? null,
     differentReviewer: step.differentReviewer,
     ...(assignment.mode === "direct" && !input.leaveUnassigned

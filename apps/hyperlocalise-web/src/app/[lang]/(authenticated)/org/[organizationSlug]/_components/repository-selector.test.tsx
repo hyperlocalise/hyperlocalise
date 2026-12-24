@@ -73,7 +73,6 @@ describe("RepositorySelector", () => {
         repositoriesIsLoading={false}
         selectedRepositoryKeys={[]}
         onSelectedRepositoryKeysChange={onSelectedRepositoryKeysChange}
-        triggerStyle="button"
       />,
     );
 
@@ -102,7 +101,6 @@ describe("RepositorySelector", () => {
         repositoriesIsLoading={false}
         selectedRepositoryKeys={[]}
         onSelectedRepositoryKeysChange={onSelectedRepositoryKeysChange}
-        triggerStyle="button"
       />,
     );
 
@@ -127,7 +125,6 @@ describe("multi-repository selection", () => {
         repositoriesIsLoading={false}
         selectedRepositoryKeys={[web.selectionKey]}
         onSelectedRepositoryKeysChange={onSelectedRepositoryKeysChange}
-        triggerStyle="button"
       />,
     );
 
@@ -155,7 +152,6 @@ describe("multi-repository selection", () => {
         selectedRepositoryKeys={[]}
         projectRepositoryKeys={[ios.selectionKey, web.selectionKey, "github:acme/gone"]}
         onSelectedRepositoryKeysChange={onSelectedRepositoryKeysChange}
-        triggerStyle="button"
       />,
     );
 

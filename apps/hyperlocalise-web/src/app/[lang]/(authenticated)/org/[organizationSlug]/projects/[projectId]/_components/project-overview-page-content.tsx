@@ -450,7 +450,7 @@ export function ProjectOverviewPageContentView({
             )
           ) : (
             // Fades in over the skeleton swap; opacity only, since this page opens many times a day.
-            <div className="fade-in-on-mount">
+            <Box entrance="fade">
               <Rows spacing="4u">
                 <Box hideBelow="medium">
                   <Columns spacing="4u" collapseBelow="large" alignY="start">
@@ -527,7 +527,7 @@ export function ProjectOverviewPageContentView({
                   />
                 </Box>
               </Rows>
-            </div>
+            </Box>
           )}
         </Rows>
       </Box>

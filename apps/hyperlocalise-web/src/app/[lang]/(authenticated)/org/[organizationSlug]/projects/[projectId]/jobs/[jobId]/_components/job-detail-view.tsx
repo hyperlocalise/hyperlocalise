@@ -264,9 +264,9 @@ export function JobDetailView({
           ) : null}
         </Box>
         {headerActions ? (
-          <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
+          <Box display="flex" flexWrap="wrap" flexSize="fixed" alignY="center" spacing="1u">
             {headerActions}
-          </div>
+          </Box>
         ) : null}
       </Row>
 

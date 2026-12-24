@@ -44,7 +44,14 @@ import {
 import { Checkbox } from "./checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./collapsible";
 import { Input } from "./input";
-import { InputGroupInput, InputGroupTextarea } from "./input-group";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+  InputGroupText,
+  InputGroupTextarea,
+} from "./input-group";
 import {
   Popover,
   PopoverClose,
@@ -193,6 +200,28 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of an input group", () => {
+    render(
+      // @ts-expect-error className and style are not props
+      <InputGroup data-testid="group" className="p-9" style={{ color: "red" }}>
+        {/* @ts-expect-error className is not a prop */}
+        <InputGroupAddon data-testid="addon" className="p-9">
+          {/* @ts-expect-error className is not a prop */}
+          <InputGroupText data-testid="text" className="p-9">
+            https://
+          </InputGroupText>
+          {/* @ts-expect-error className is not a prop */}
+          <InputGroupButton className="p-9">Copy</InputGroupButton>
+        </InputGroupAddon>
+      </InputGroup>,
+    );
+    for (const part of ["group", "addon", "text"]) {
+      expect(screen.getByTestId(part)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("group")).not.toHaveAttribute("style");
+    expect(screen.getByRole("button", { name: "Copy" })).not.toHaveClass("p-9");
   });
 
   it("ignores styling passed to the parts of a tooltip", () => {

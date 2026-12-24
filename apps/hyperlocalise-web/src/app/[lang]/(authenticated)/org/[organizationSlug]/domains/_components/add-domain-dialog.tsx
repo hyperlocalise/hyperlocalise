@@ -199,8 +199,10 @@ export const AddDomainDialog = observer(function AddDomainDialog({
             </DialogDescription>
           </DialogHeader>
           {mode === "edit" ? null : (
-            <ol
-              className="grid grid-cols-2 gap-3 sm:grid-cols-4"
+            <Grid
+              tagName="ol"
+              columns={{ base: 2, small: 4 }}
+              spacing="1.5u"
               aria-label={intl.formatMessage(messages.title)}
             >
               {(["details", "connect", "markets", "project"] as const).map((item, index) => {
@@ -244,7 +246,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                   </li>
                 );
               })}
-            </ol>
+            </Grid>
           )}
           {error ? (
             <Alert variant="destructive">
@@ -334,9 +336,9 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                             </Badge>
                           ) : null}
                         </Row>
-                        <span className="text-xs font-normal opacity-75">
+                        <Text tagName="span" size="xsmall" weight="regular" tone="inherit">
                           {intl.formatMessage(description)}
-                        </span>
+                        </Text>
                       </Box>
                     </Button>
                   ))}
@@ -609,9 +611,9 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       <Text tagName="span" size="inherit">
                         {intl.formatMessage(messages.createProject)}
                       </Text>
-                      <span className="text-xs font-normal opacity-75">
+                      <Text tagName="span" size="xsmall" weight="regular" tone="inherit">
                         {intl.formatMessage(messages.namedAfterDomain)}
-                      </span>
+                      </Text>
                     </Box>
                   </Button>
                   <Button
@@ -629,7 +631,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       <Text tagName="span" size="inherit">
                         {intl.formatMessage(messages.existingProject)}
                       </Text>
-                      <span className="text-xs font-normal opacity-75">
+                      <Text tagName="span" size="xsmall" weight="regular" tone="inherit">
                         {projectsLoading
                           ? intl.formatMessage(messages.loadingProjects)
                           : projects.length
@@ -637,7 +639,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                                 count: projects.length,
                               })
                             : intl.formatMessage(messages.noProjects)}
-                      </span>
+                      </Text>
                     </Box>
                   </Button>
                   <Button
@@ -654,9 +656,9 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       <Text tagName="span" size="inherit">
                         {intl.formatMessage(messages.leaveUnassigned)}
                       </Text>
-                      <span className="text-xs font-normal opacity-75">
+                      <Text tagName="span" size="xsmall" weight="regular" tone="inherit">
                         {intl.formatMessage(messages.assignLater)}
-                      </span>
+                      </Text>
                     </Box>
                   </Button>
                 </Row>

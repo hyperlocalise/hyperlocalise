@@ -10,12 +10,26 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, asc, count, desc, eq, exists, inArray, ne, notExists, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  exists,
+  inArray,
+  ne,
+  not,
+  notExists,
+  or,
+  sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import { openFileTaskWhere } from "@/lib/projects/jobs/open-file-task";
+import { waitsForFailedJob } from "@/lib/projects/jobs/waiting-task";
 
 import type { VisualWorkflowNodeExecutionResult } from "./execution-result";
 
@@ -83,7 +97,6 @@ export async function runListReviewWorkAction(input: {
   // route makes such a task today, and treating it as covering nothing would hand the work out
   // twice.
   const taskVersion = alias(schema.repositorySourceFileVersions, "task_version");
-  const earlierJob = alias(schema.jobs, "earlier_job");
   const taskLocales = sql`${schema.jobs.inputPayload}->'targetLocales'`;
   const openTaskOnFileAndLanguage = db
     .select({ jobId: schema.jobs.id })
@@ -95,19 +108,10 @@ export async function runListReviewWorkAction(input: {
         eq(schema.jobs.projectId, input.projectId),
         openFileTaskWhere({ organizationId: input.organizationId, includeWaiting: true }),
         eq(taskVersion.repositorySourceFileId, keys.repositorySourceFileId),
-        // A task waiting for a job that failed never opens by itself, so it does not hold the
-        // work: the file and language are listed again.
-        or(
-          ne(schema.jobs.status, "queued"),
-          notExists(
-            db
-              .select({ id: earlierJob.id })
-              .from(earlierJob)
-              .where(
-                and(eq(earlierJob.id, schema.jobs.afterJobId), eq(earlierJob.status, "failed")),
-              ),
-          ),
-        ),
+        // A task waiting for a job that failed never opens by itself, unless that job's automatic
+        // follow-up does the work, so it does not hold the work: the file and language are listed
+        // again.
+        or(ne(schema.jobs.status, "queued"), not(waitsForFailedJob(db))),
         sql`case when jsonb_typeof(${taskLocales}) = 'array' and jsonb_array_length(${taskLocales}) > 0
           then jsonb_exists(${taskLocales}, ${translations.targetLocale}) else true end`,
       ),

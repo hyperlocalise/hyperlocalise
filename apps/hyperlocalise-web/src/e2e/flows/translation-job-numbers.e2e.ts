@@ -585,6 +585,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
       TIMEOUT,
     );
 
+    // @journey ai.cancel
     it(
       "finishes nothing in Reports for a job cancelled while its strings waited",
       async () => {

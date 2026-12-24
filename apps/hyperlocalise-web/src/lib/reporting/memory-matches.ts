@@ -99,7 +99,8 @@ export type MemoryMatchUnavailableCode = MemoryMatchLambdaError["code"];
  * The memory-match Lambda could not match texts too many to match in this process instead: that
  * would bring back the out-of-memory risk the Lambda removes. `retryable` says whether trying
  * again later may help (throttled, unreachable, a fault); when the work ran out of time or memory,
- * or one text's match was too large to return, the same work would fail the same way.
+ * one text's match was too large to return, or the Lambda refused the request, the same work would
+ * fail the same way.
  */
 export class MemoryMatchUnavailableError extends Error {
   readonly code: MemoryMatchUnavailableCode;
@@ -117,6 +118,7 @@ const NOT_RETRYABLE = new Set<MemoryMatchUnavailableCode>([
   "lambda_timed_out",
   "lambda_out_of_memory",
   "lambda_payload_too_large",
+  "lambda_invalid_request",
 ]);
 
 export type LoadedMemory = {
@@ -422,7 +424,11 @@ async function scoreInLambda(
     ) {
       const halves = splitInvocation(invocation);
       if (halves) return halves;
-    } else if (code !== "lambda_invoke_failed" && invocation.attempt < attempts) {
+    } else if (
+      code !== "lambda_invoke_failed" &&
+      code !== "lambda_invalid_request" &&
+      invocation.attempt < attempts
+    ) {
       // Throttled or a fault: the SDK already retried a failed call itself.
       await delay(INVOCATION_RETRY_DELAY_MS * invocation.attempt, callSignal);
       return [{ ...invocation, attempt: invocation.attempt + 1 }];

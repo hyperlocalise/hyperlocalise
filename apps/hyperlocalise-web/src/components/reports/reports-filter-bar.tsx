@@ -722,7 +722,6 @@ function TaskPicker({
           }
           showClear={Boolean(value)}
           clearLabel={intl.formatMessage(messages.clearTask)}
-          className="w-full"
         />
         <TaskOptions search={search} settings={settings.data} />
       </Combobox>

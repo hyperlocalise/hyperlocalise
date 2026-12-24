@@ -26,6 +26,7 @@ import { jobTemplateDialogMessages as dialogMessages } from "@/app/[lang]/(authe
 import { jobTemplatesPageContentMessages as pageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/job-templates-page-content.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
+import { updateJobs } from "@/lib/job-change-events/job-writes";
 import type { JobTemplateBody } from "@/lib/projects/job-templates/job-template-types";
 
 import { e2eUrl } from "../constants";
@@ -41,6 +42,7 @@ import {
 } from "../helpers/content-editor-fixture";
 import { fillTitle, pickTranslator } from "../helpers/create-job-dialog";
 import { handTaskTo } from "../helpers/editor-actions";
+import { waitForFileJob } from "../helpers/file-job-fixture";
 import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
@@ -234,6 +236,7 @@ function expectDueAfter(dueAt: Date | null, hours: number, applied: { from: numb
 describe("job templates of any shape", () => {
   useE2eBrowser();
 
+  // @journey start.template > assign.person > edit.done > review.done
   it(
     "opens the edit and then the proofread of TEP after a person's translation",
     async () => {
@@ -317,6 +320,7 @@ describe("job templates of any shape", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.template > assign.person > edit.done > review.second
   it(
     "has a person translate from nothing, a second edit and a third proofread",
     async () => {
@@ -385,6 +389,7 @@ describe("job templates of any shape", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.template > ai.done > review.second
   it(
     "has two people proofread one after the other after the AI translation",
     async () => {
@@ -453,6 +458,7 @@ describe("job templates of any shape", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.template > assign.nobody > manage.reassign
   it(
     "counts due dates from when it is applied, and leaves a step for a manager to hand out",
     async () => {
@@ -504,6 +510,7 @@ describe("job templates of any shape", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.template > assign.claim.late
   it(
     "tells whoever applied it and the managers once when nobody claims an open step in time",
     async () => {
@@ -538,10 +545,10 @@ describe("job templates of any shape", () => {
       // Made two hours ago, but not open yet: the hour has not started.
       const ids = [late.id, claimed.id];
       const twoHoursAgo = new Date(Date.now() - 2 * HOUR_MS);
-      await db
-        .update(schema.jobs)
-        .set({ createdAt: twoHoursAgo })
-        .where(inArray(schema.jobs.id, ids));
+      await updateJobs(db, {
+        set: { createdAt: twoHoursAgo },
+        where: inArray(schema.jobs.id, ids),
+      });
       await db
         .update(schema.jobChangeEvents)
         .set({ occurredAt: twoHoursAgo })
@@ -581,6 +588,7 @@ describe("job templates of any shape", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.template > edit.done
   it(
     "follows the new order after steps are moved and one is removed",
     async () => {
@@ -767,6 +775,7 @@ describe("job templates of any shape", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.template.api
   it(
     "is applied through the public API, where a dry run makes nothing",
     async () => {
@@ -920,6 +929,7 @@ describe("job templates of any shape", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.template > edit.done
   it(
     "makes a separate chain for each file and language",
     async () => {
@@ -991,6 +1001,8 @@ describe("job templates of any shape", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.template > manage.cancel.delete > review.done
+  // @journey start.template > manage.cancel.later
   it(
     "keeps the next step waiting when a step is cancelled, until the cancelled one is deleted",
     async () => {
@@ -1053,6 +1065,7 @@ describe("job templates of any shape", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.template > ai.failed.delete
   it(
     "keeps the first step waiting when the AI translation before it fails",
     async () => {
@@ -1094,6 +1107,56 @@ describe("job templates of any shape", () => {
       expect(deleted.status).toBe(200);
       expect((await readJob(edit.id)).status).toBe("waiting_for_review");
       await announceChanges([edit]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "opens the first step when the failed AI translation's automatic follow-up succeeds",
+    async () => {
+      const { page, project, admin, add } = await signIn();
+      const eve = await add("Eve", "translator");
+      const pia = await add("Pia", "reviewer");
+      const file: SourceFile = {
+        name: "retried.json",
+        content: `{ "broken": "MOCK_AI_FAIL" }\n`,
+        keys: ["broken"],
+      };
+      await uploadSources(page, project, [file]);
+      const name = "After AI retry";
+      await saveTemplate(admin, {
+        name,
+        description: "",
+        head: "ai_translate",
+        steps: [
+          { id: "pe", step: "post_edit", assignment: direct(eve) },
+          { id: "pr", step: "proofread", assignment: direct(pia) },
+        ],
+      });
+      await applyTemplate(page, project, { templateName: name, fileNames: [file.name] });
+      const chain = (await readTemplateChain(project.projectId)) as [TemplateTask, TemplateTask];
+      const [edit, proofread] = chain;
+
+      const failed = await waitForFileJob(edit.afterJobId!, BACKGROUND_WORK);
+      expect(failed.status).toBe("failed");
+      const followUpId = failed.outcome.followUpJobId!;
+      expect(followUpId).toBeTruthy();
+      expect((await waitForFileJob(followUpId, BACKGROUND_WORK)).status).toBe("failed");
+      await announceChanges(chain);
+      expect(await statusesOf(chain)).toEqual(["queued", "queued"]);
+
+      // The AI mock refuses a text for good, so the follow-up fails too. Mark it as finished, as
+      // when the AI provider is back by the time it runs.
+      await updateJobs(db, {
+        set: { status: "succeeded", lastError: null, outcomePayload: { outputFiles: [] } },
+        where: eq(schema.jobs.id, followUpId),
+      });
+      await announceChanges(chain);
+      // Only the first step opens, and its owner is told. The failed job stays as it was.
+      expect(await statusesOf(chain)).toEqual(["waiting_for_review", "queued"]);
+      expect((await readJob(edit.afterJobId!)).status).toBe("failed");
+      await expectNotices(project, edit, [["job_opened", eve.userId]], "job_opened");
+      await expectNotices(project, proofread, [], "job_opened");
     },
     TEST_TIMEOUT_MS,
   );

@@ -11,12 +11,13 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, screen, userEvent } from "storybook/test";
 
 import { contentEditorIntelligenceFixture } from "@/components/content-editor/shared/content-editor.fixture";
 
 import { ContentEditorDetailsKeySection } from "./content-editor-details-section-views";
 import { ContentEditorDetailsSectionsProvider } from "./content-editor-details-sections";
+import { ContentEditorRepositoryMissingContext } from "./content-editor-find-context-button";
 import { ContentEditorKeyDetailsEditingContext } from "./content-editor-key-details";
 
 const editing = {
@@ -83,6 +84,24 @@ export const NotSearched: Story = {
   play: async ({ canvas, args }) => {
     await userEvent.click(canvas.getByRole("button", { name: /Find context/ }));
     await expect(args.onFindContext).toHaveBeenCalled();
+  },
+};
+
+/** The project has no code repository, so the button says what to connect. */
+export const NoRepository: Story = {
+  args: { canLookupFreshContext: false, canTriggerFindContext: false },
+  decorators: [
+    (Story) => (
+      <ContentEditorRepositoryMissingContext value>
+        <Story />
+      </ContentEditorRepositoryMissingContext>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: /Find context/ });
+    await userEvent.hover(button);
+    await expect(await screen.findByText(/has no code repository/)).toBeVisible();
+    await expect(button).toHaveAttribute("aria-disabled", "true");
   },
 };
 

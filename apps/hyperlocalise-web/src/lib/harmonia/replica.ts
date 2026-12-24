@@ -164,6 +164,27 @@ export function supersedes(edit: Pending, refused: Pending) {
   );
 }
 
+/** Takes the first edit off the queue, as {@link Replica.settle} does. */
+export function settleQueue(queue: Queue, mutationId: string, outcome: Outcome) {
+  const head = queue.edits[0];
+  if (head?.mutation.mutationId !== mutationId) return;
+  queue.edits.shift();
+  if ("rejection" in outcome) {
+    if (!isKeptWhenRefused(head)) return;
+    queue.rejected = [
+      ...(queue.rejected ?? []).filter((rejected) => !supersedes(head, rejected)),
+      { ...head, rejection: outcome.rejection },
+    ];
+    return;
+  }
+  // Only advance edits based on our own successful edit, such as an approval of the text just
+  // saved. A concurrent writer must still produce a conflict, including after a reconnect.
+  for (const edit of queue.edits) {
+    if (changesSameCell(edit, head) && edit.mutation.baseVersion === head.mutation.baseVersion)
+      edit.mutation.baseVersion = outcome.version;
+  }
+}
+
 type EditedRows = Pick<Cache, "rows" | "comments">;
 
 /**

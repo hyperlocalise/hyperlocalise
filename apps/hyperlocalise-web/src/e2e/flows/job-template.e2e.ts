@@ -205,6 +205,7 @@ function templatesPageButton(scope: Locator, message: Parameters<typeof uiText>[
 describe("job templates", () => {
   useE2eBrowser();
 
+  // @journey start.template > ai.done > edit.done > review.done
   it(
     "open each step when the one before it is done, and tell its owner",
     async () => {
@@ -405,6 +406,7 @@ describe("job templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.template.refused
   it(
     "refuse to apply a template whose assignee was removed, with a reason",
     async () => {

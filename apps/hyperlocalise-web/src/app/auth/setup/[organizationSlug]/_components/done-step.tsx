@@ -155,7 +155,14 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
           ))}
         </List>
       </Rows>
-      <section className="flex w-full max-w-[460px] flex-col gap-3">
+      <Box
+        tagName="section"
+        width="full"
+        maxWidth="step"
+        display="flex"
+        flexDirection="column"
+        spacing="1.5u"
+      >
         <WorkspaceSetupSectionHeading>
           <FormattedMessage {...messages.nextHeading} />
         </WorkspaceSetupSectionHeading>
@@ -186,7 +193,7 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
             description={<FormattedMessage {...messages.nextProviderDescription} />}
           />
         </List>
-      </section>
+      </Box>
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         {project ? (
           <Button size="lg" render={<Link href={projectPath} />}>

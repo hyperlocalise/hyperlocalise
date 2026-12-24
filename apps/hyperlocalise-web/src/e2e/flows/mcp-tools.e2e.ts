@@ -363,6 +363,7 @@ describe("MCP tools", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.claim.back
   it(
     "lists, claims and releases a team's task, for one person at a time",
     async () => {

@@ -10,10 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
+import { CaretDownIcon, KeyIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
+import { Badge } from "./badge";
 import {
   InputGroup,
   InputGroupAddon,
@@ -24,10 +25,12 @@ import {
 } from "./input-group";
 import { Kbd } from "./kbd";
 import { Box } from "./layout/box";
+import { Text } from "./typography";
 
 const meta = {
   title: "UI/Input Group",
   component: InputGroup,
+  subcomponents: { InputGroupAddon, InputGroupButton, InputGroupText },
   tags: ["autodocs"],
   args: { size: "default" },
   argTypes: {
@@ -74,6 +77,67 @@ export const WithButton: Story = {
       <InputGroupInput aria-label="Repository" defaultValue="github.com/acme/web" />
       <InputGroupAddon align="inline-end">
         <InputGroupButton>Connect</InputGroupButton>
+      </InputGroupAddon>
+    </InputGroup>
+  ),
+};
+
+/** `variant="ghost"` reads as text until it is used, for a value that is edited in place. */
+export const Ghost: Story = {
+  render: () => (
+    <InputGroup variant="ghost" width="small">
+      <InputGroupInput aria-label="Time zone" defaultValue="Sydney" />
+      <InputGroupAddon align="inline-end">
+        <CaretDownIcon />
+      </InputGroupAddon>
+    </InputGroup>
+  ),
+};
+
+/** `overflow="scroll"` on the addon keeps room for the text however many values are chosen. */
+export const ChosenValues: Story = {
+  render: () => (
+    <InputGroup>
+      <InputGroupAddon overflow="scroll">
+        <MagnifyingGlassIcon className="shrink-0" />
+        {["checkout", "payment", "onboarding", "email", "settings", "billing"].map((tag) => (
+          <Badge key={tag} variant="secondary">
+            {tag}
+          </Badge>
+        ))}
+      </InputGroupAddon>
+      <InputGroupInput aria-label="Search strings" placeholder="Search" />
+    </InputGroup>
+  ),
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole("textbox", { name: "Search strings" });
+    await expect(input.getBoundingClientRect().width).toBeGreaterThan(100);
+  },
+};
+
+/** `disabled` fades everything in the group. The field itself needs `disabled` too. */
+export const Disabled: Story = {
+  render: () => (
+    <InputGroup disabled>
+      <InputGroupAddon>
+        <KeyIcon />
+      </InputGroupAddon>
+      <InputGroupInput aria-label="API key" disabled defaultValue="Set by your admin" />
+    </InputGroup>
+  ),
+};
+
+/** `multiline` lets the group grow with code of several lines. */
+export const Multiline: Story = {
+  render: () => (
+    <InputGroup multiline>
+      <Box padding="1.5u" flexSize="fill" overflow="scrollX">
+        <Text font="mono" size="small" preserveWhitespace>
+          {'{\n  "source": "en",\n  "targets": ["fr", "ja"]\n}'}
+        </Text>
+      </Box>
+      <InputGroupAddon align="inline-end">
+        <InputGroupButton>Copy</InputGroupButton>
       </InputGroupAddon>
     </InputGroup>
   ),
