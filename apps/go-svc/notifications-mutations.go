@@ -12,8 +12,10 @@ func (api *notificationsAPI) loadOwnedNotification(ctx context.Context, actor no
 	rows, err := api.pool.Query(ctx, `
         select n.id, n.organization_id, n.project_id, n.issue_id, n.qa_run_id, n.job_id, n.translation_comment_id, n.glossary_id,
                priority_values.value #>> '{}', n.type, n.payload, n.read_at, n.created_at,
-               n.actor_user_id, u.first_name, u.last_name, u.email, u.avatar_url
+               n.actor_user_id, u.first_name, u.last_name, u.email, u.avatar_url,
+               `+notificationTaskColumnsSQL(2)+`
         from issue_notifications n
+        `+notificationTaskJoinSQL+`
         left join projects p on p.id = n.project_id
         left join issue_sheet_columns priority_columns
           on priority_columns.organization_id = n.organization_id
