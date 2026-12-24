@@ -35,14 +35,17 @@ const TONES = {
 
 const SIZES = { medium: "h-1.5", large: "h-2", xlarge: "h-3" } as const;
 
-const WIDTHS = { fill: "w-full", small: "w-20 sm:w-28" } as const;
+/** `AgentProgress` shares these, so a list can switch between both bars without a jump. */
+export const progressWidthClassNames = { fill: "w-full", small: "w-20 sm:w-28" } as const;
+
+export type ProgressWidth = keyof typeof progressWidthClassNames;
 
 type ProgressProps = SlotProps<typeof SDK.Progress> & {
   /** How thick the bar is. */
   size?: keyof typeof SIZES;
   tone?: keyof typeof TONES;
   /** `small` is for a bar inside a row, next to other things. */
-  width?: keyof typeof WIDTHS;
+  width?: ProgressWidth;
 };
 
 /**
@@ -62,7 +65,7 @@ function Progress({
       {...withoutLayoutOverrides(props)}
       value={value}
       data-slot="progress"
-      className={cn("flex flex-wrap gap-3", WIDTHS[width])}
+      className={cn("flex flex-wrap gap-3", progressWidthClassNames[width])}
     >
       {children}
       <SDK.ProgressTrack
