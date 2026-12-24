@@ -30,7 +30,7 @@ import { waitForDone } from "./done-mark";
 
 const DIALOG_TIMEOUT_MS = 30_000;
 
-type SettingMessages = Record<"title" | "save" | "saveSuccess", MessageDescriptor>;
+type SettingMessages = Record<"title" | "save", MessageDescriptor>;
 
 /** The settings of one file, each in its own dialog under File settings in the file's menu. */
 const FILE_SETTINGS = {

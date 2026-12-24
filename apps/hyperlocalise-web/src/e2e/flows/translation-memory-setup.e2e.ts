@@ -325,7 +325,6 @@ describe("setting up a translation memory", () => {
       await createMemoryDescriptionField(dialog).fill(description);
       await chooseMemoryLocales(dialog, { sourceLocale: "en-US", targetLocales: ["fr-FR"] });
       await submitCreateMemory(dialog);
-      await expectToast(page, uiText(createMemoryDialogMessages.created));
 
       // It opens the new memory, with no entries and no projects.
       const memoryId = await waitForPathId(page, /\/translation-memories\/[^/]+$/);
@@ -377,7 +376,6 @@ describe("setting up a translation memory", () => {
       await chooseFile(dialog, setupCsv(world, `${name}.csv`));
       await vi.waitFor(async () => expect(await nameBox(dialog).inputValue()).toBe(name), SHOWN);
       await submitCreate(dialog);
-      await expectToast(page, uiText(createMessages.memoryCreatedAndImported));
 
       const attempt = await waitForImportReport(page);
       expect(await readMemories(world.organizationId)).toMatchObject([

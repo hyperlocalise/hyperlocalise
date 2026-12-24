@@ -166,16 +166,6 @@ export const dictionaryDetailMessages = defineMessages({
     id: "u4nq8+XBRS",
     description: "Error when turning Match case on or off for a dictionary word fails",
   },
-  statusChanged: {
-    defaultMessage: "{name} is now {status}",
-    id: "172aVBYV0e",
-    description: "Toast after the dictionary status changes",
-  },
-  duplicated: {
-    defaultMessage: "Created {name}",
-    id: "1p42nlqC7Y",
-    description: "Toast after the dictionary is duplicated",
-  },
   duplicateFailed: {
     defaultMessage: "Couldn't duplicate the dictionary.",
     id: "nAWIrjot3r",
@@ -201,16 +191,6 @@ export const dictionaryDetailMessages = defineMessages({
     id: "c3+cbEFhrt",
     description: "Character counter under the word field",
   },
-  wordAdded: {
-    defaultMessage: "Added {word} to {locale}",
-    id: "QvSm7lpQZy",
-    description: "Toast after a word is added",
-  },
-  wordRemoved: {
-    defaultMessage: "Removed {word} from {locale}",
-    id: "iIZk8SVSDF",
-    description: "Toast after a word is removed",
-  },
   wordsRemoved: {
     defaultMessage: "{count, plural, one {Removed # word} other {Removed # words}} from {locale}",
     id: "XSEKvev4aI",
@@ -227,11 +207,6 @@ export const dictionaryDetailMessages = defineMessages({
       "{count, plural, one {# word was already there and stayed put.} other {# words were already there and stayed put.}}",
     id: "MG/ka6vUKq",
     description: "Detail under the move toast when some words were already in the target locale",
-  },
-  undo: {
-    defaultMessage: "Undo",
-    id: "h3AuIfBIvo",
-    description: "Toast action that undoes the last change",
   },
   removeFailed: {
     defaultMessage: "Couldn't remove that word.",

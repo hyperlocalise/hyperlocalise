@@ -154,11 +154,6 @@ export const glossaryProjectsDialogMessages = defineMessages({
     id: "Z1gPfmm+vx",
     description: "Button that saves every project change at once",
   },
-  saved: {
-    defaultMessage: "Projects saved",
-    id: "5spQOifiFa",
-    description: "Toast after the project changes were saved",
-  },
   saveFailed: {
     defaultMessage: "Couldn't save the projects",
     id: "RYJgcgqXa/",

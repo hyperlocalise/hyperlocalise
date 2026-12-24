@@ -40,11 +40,6 @@ export const glossariesPageContentMessages = defineMessages({
     id: "eBejP9cYfu",
     description: "Fallback error when creating a glossary fails",
   },
-  glossaryCreated: {
-    defaultMessage: "Glossary created",
-    id: "8pfmpD7Pez",
-    description: "Toast after a glossary is created successfully",
-  },
   nameRequired: {
     defaultMessage: "Glossary name is required.",
     id: "WO7W6p2kV8",

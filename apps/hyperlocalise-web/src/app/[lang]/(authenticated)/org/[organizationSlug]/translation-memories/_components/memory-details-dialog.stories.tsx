@@ -27,7 +27,7 @@ const memory = {
 const meta = {
   title: "App/TranslationMemories/MemoryDetailsDialog",
   component: MemoryDetailsDialog,
-  args: { organizationSlug: "acme", memory, onClose: fn() },
+  args: { organizationSlug: "acme", memory, onSaved: fn(), onClose: fn() },
 } satisfies Meta<typeof MemoryDetailsDialog>;
 
 export default meta;

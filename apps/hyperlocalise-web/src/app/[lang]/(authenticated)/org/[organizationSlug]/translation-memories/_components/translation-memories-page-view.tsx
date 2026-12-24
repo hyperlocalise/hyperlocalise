@@ -84,6 +84,8 @@ export function TranslationMemoriesPageView({
   onImportMemory,
   onRenameMemory,
   onDeleteMemory,
+  markAt,
+  isDeleted,
 }: {
   organizationSlug: string;
   /** The memories that match the filters, of every source. */
@@ -121,11 +123,17 @@ export function TranslationMemoriesPageView({
   onImportMemory: () => void;
   onRenameMemory: (memory: MemoryListRow) => void;
   onDeleteMemory: (memory: MemoryListRow) => void;
+  /** What just happened to a memory, beside its name. */
+  markAt?: (memoryId: string) => ReactNode;
+  /** The row of a memory that was just deleted stays for a moment, without links or actions. */
+  isDeleted?: (memoryId: string) => boolean;
 }) {
   const intl = useIntl();
   const columns = useTranslationMemoriesTableColumns(organizationSlug, {
     onRename: onRenameMemory,
     onDelete: onDeleteMemory,
+    markAt,
+    isDeleted,
   });
   const filterOptions: MemoryLibraryFilterOptions = {
     filters,

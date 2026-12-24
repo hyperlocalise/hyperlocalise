@@ -12,7 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
+import { SelectionResultNotice, useSelectionResult } from "@/components/ui/selection-result";
 import { Grid } from "@/components/ui/layout/grid";
 import { PageHeader } from "@/components/ui/page-header";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -54,6 +57,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { Language } from "@/components/ui/language";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
@@ -67,7 +71,6 @@ import { SPELLCHECK_MAX_WORD_LENGTH, chunkItems } from "@/lib/spellcheck-diction
 import {
   DictionaryStatusBanner,
   DictionaryStatusMenu,
-  dictionaryStatusLabel,
   type DictionaryStatus,
 } from "../../_components/dictionary-status";
 import {
@@ -93,6 +96,7 @@ import { DictionaryWordsPanel } from "./dictionary-words-panel";
 const DICTIONARY_WORDS_PAGE_SIZE = 50;
 const SEARCH_DELAY_MS = 250;
 const HEADER_LOCALE_CHIPS = 4;
+const wordKey = (word: DictionaryWord) => word.id;
 const FALLBACK_LOCALE = "en-US";
 /** go-svc refuses a bulk action on more words than this at once. */
 const BULK_WORDS_MAX = 500;
@@ -154,6 +158,11 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
   const assignFailure = useFailureNotice();
   const variantsFailure = useFailureNotice();
   const deleteFailure = useFailureNotice();
+  const headerMark = useDoneMark();
+  const addedMark = useDoneMark();
+  const wordMark = useDoneMark();
+  const addManyResult = useSelectionResult();
+  const bulkResult = useSelectionResult();
   const router = useOrgRouter();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
@@ -251,6 +260,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
     () => wordsQuery.data?.pages.flatMap((page) => page.words) ?? [],
     [wordsQuery.data?.pages],
   );
+  const removedWord = useRemovedRow(words, wordKey, `${locale} ${query} ${store.sort}`);
   const matchingTotal = wordsQuery.data?.pages[0]?.total ?? 0;
   const wordsLoadError = dictionaryQuery.isLoadingError
     ? // The words wait for the dictionary, so load that first.
@@ -305,14 +315,10 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
         () => dictionaryClient.addWord({ param, json: { locale: wordLocale, word } }),
         messages.addFailed,
       ),
-    onSuccess: async (_, variables) => {
-      toast.success(
-        intl.formatMessage(messages.wordAdded, {
-          word: variables.word,
-          locale: variables.wordLocale,
-        }),
-      );
+    onSuccess: async (_, { word }) => {
       await invalidateDictionary();
+      addedMark.show(intl.formatMessage(doneMarkMessages.added));
+      wordMark.show(intl.formatMessage(doneMarkMessages.added), word);
     },
     onError: (error) => addWordFailure.show(intl.formatMessage(messages.addFailed), error),
   });
@@ -336,7 +342,15 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
           });
         }
       }, messages.restoreWordsFailed),
-    onSuccess: invalidateDictionary,
+    onSuccess: async (_, { restore }) => {
+      await invalidateDictionary();
+      removedWord.clear();
+      bulkResult.clear();
+      wordMark.show(
+        intl.formatMessage(doneMarkMessages.restored),
+        restore.map((entry) => entry.word),
+      );
+    },
     onError: (error) => wordsFailure.show(intl.formatMessage(messages.restoreWordsFailed), error),
   });
 
@@ -348,12 +362,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
         messages.removeFailed,
       ),
     onSuccess: async (_, entry) => {
-      toast(intl.formatMessage(messages.wordRemoved, { word: entry.word, locale: entry.locale }), {
-        action: {
-          label: intl.formatMessage(messages.undo),
-          onClick: () => restoreWords.mutate({ restore: [entry], wordLocale: entry.locale }),
-        },
-      });
+      removedWord.remove(entry, intl.formatMessage(doneMarkMessages.removed), { canUndo: true });
       await invalidateDictionary();
     },
     onError: (error) => wordsFailure.show(intl.formatMessage(messages.removeFailed), error),
@@ -386,7 +395,10 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
   });
 
   const bulkWords = useMutation({
-    onMutate: bulkFailure.clear,
+    onMutate: () => {
+      bulkFailure.clear();
+      bulkResult.clear();
+    },
     mutationFn: async ({
       wordIds,
       ...input
@@ -416,28 +428,30 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
     const removed = words.filter((entry) => wordIds.includes(entry.id));
     const wordLocale = locale;
     const result = await bulkWords.mutateAsync({ action: "delete", wordIds });
-    toast(
-      intl.formatMessage(messages.wordsRemoved, {
+    bulkResult.show({
+      title: intl.formatMessage(messages.wordsRemoved, {
         count: result.deleted,
         locale: wordLocale,
       }),
-      {
-        action: {
-          label: intl.formatMessage(messages.undo),
-          onClick: () => restoreWords.mutate({ restore: removed, wordLocale }),
-        },
+      action: {
+        label: intl.formatMessage(doneMarkMessages.undo),
+        onClick: () => restoreWords.mutate({ restore: removed, wordLocale }),
       },
-    );
+    });
   }
 
   async function bulkMove(wordIds: string[], target: string) {
     const result = await bulkWords.mutateAsync({ action: "move", wordIds, locale: target });
-    toast.success(
-      intl.formatMessage(messages.wordsMoved, { count: result.moved, locale: target }),
-      result.skipped > 0
-        ? { description: intl.formatMessage(messages.wordsMovedSkipped, { count: result.skipped }) }
-        : undefined,
-    );
+    bulkResult.show({
+      title:
+        result.moved > 0
+          ? intl.formatMessage(messages.wordsMoved, { count: result.moved, locale: target })
+          : undefined,
+      reasons:
+        result.skipped > 0
+          ? [intl.formatMessage(messages.wordsMovedSkipped, { count: result.skipped })]
+          : [],
+    });
   }
 
   const updateDictionary = useMutation({
@@ -447,17 +461,10 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
     },
     mutationFn: (json: { name?: string; description?: string; status?: DictionaryStatus }) =>
       call(() => dictionaryClient.update({ param, json }), messages.updateFailed),
-    onSuccess: async (response, json) => {
-      if (json.status) {
-        toast.success(
-          intl.formatMessage(messages.statusChanged, {
-            name: response.dictionary.name,
-            status: dictionaryStatusLabel(json.status, intl).toLowerCase(),
-          }),
-        );
-      }
+    onSuccess: async () => {
       store.closeDialog();
       await invalidateDictionary();
+      headerMark.show(intl.formatMessage(doneMarkMessages.saved));
     },
     onError: (error, json) => {
       // The dialog for the name and description shows its own.
@@ -482,7 +489,6 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
       await queryClient.invalidateQueries({
         queryKey: ["spellcheck-dictionaries", organizationSlug],
       });
-      toast.success(intl.formatMessage(messages.duplicated, { name: response.dictionary.name }));
       router.push(`${dictionariesHref}/${response.dictionary.id}`);
     },
     onError: (error) => headerFailure.show(intl.formatMessage(messages.duplicateFailed), error),
@@ -605,12 +611,15 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
           }
           badge={
             dictionary ? (
-              <DictionaryStatusMenu
-                status={status}
-                canChange={canWriteDictionaries}
-                pending={updateDictionary.isPending}
-                onChange={(next) => updateDictionary.mutate({ status: next })}
-              />
+              <Row spacing="1u" alignY="center" width="auto" constrainChildren={false}>
+                <DictionaryStatusMenu
+                  status={status}
+                  canChange={canWriteDictionaries}
+                  pending={updateDictionary.isPending}
+                  onChange={(next) => updateDictionary.mutate({ status: next })}
+                />
+                {headerMark.markAt()}
+              </Row>
             ) : null
           }
           description={dictionary?.description || intl.formatMessage(messages.descriptionFallback)}
@@ -806,6 +815,9 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
           </Box>
 
           {exportFailure.notice}
+          {addManyResult.shown ? (
+            <SelectionResultNotice result={addManyResult.shown} onDismiss={addManyResult.clear} />
+          ) : null}
 
           {canEdit ? (
             <form
@@ -832,7 +844,12 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                   placeholder={intl.formatMessage(messages.wordPlaceholder)}
                   width="fill"
                 />
-                <Button type="submit" pending={addWord.isPending} disabled={!wordCheck?.ok}>
+                <Button
+                  type="submit"
+                  pending={addWord.isPending}
+                  disabled={!wordCheck?.ok}
+                  done={addedMark.labelAt()}
+                >
                   <PlusIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.addWord} />
                 </Button>
@@ -897,6 +914,12 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
             onSortChange={(value) => store.setSort(value)}
             onRemove={(entry) => removeWord.mutate(entry)}
             removing={removeWord.isPending}
+            removed={removedWord}
+            onRestore={(entry) =>
+              restoreWords.mutate({ restore: [entry], wordLocale: entry.locale })
+            }
+            restoring={restoreWords.isPending}
+            done={wordMark}
             sharedVariants={sharedVariants}
             onMatchCaseChange={(entry, matchCase) => setMatchCase.mutate({ entry, matchCase })}
             matchCasePending={setMatchCase.isPending}
@@ -912,6 +935,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                 : null
             }
             bulkFailure={bulkFailure.notice}
+            bulkResult={bulkResult}
             hasMore={wordsQuery.hasNextPage}
             loadingMore={wordsQuery.isFetchingNextPage}
             pageSize={DICTIONARY_WORDS_PAGE_SIZE}
@@ -1006,12 +1030,12 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
             run={importRunner("paste")}
             onDone={(summary) => {
               store.closeDialog();
-              toast.success(
-                intl.formatMessage(dictionaryImportMessages.addManyDone, {
+              addManyResult.show({
+                title: intl.formatMessage(dictionaryImportMessages.addManyDone, {
                   count: summary.imported,
                   locale,
                 }),
-              );
+              });
               void invalidateDictionary();
             }}
             onPartlySaved={() => void invalidateDictionary()}

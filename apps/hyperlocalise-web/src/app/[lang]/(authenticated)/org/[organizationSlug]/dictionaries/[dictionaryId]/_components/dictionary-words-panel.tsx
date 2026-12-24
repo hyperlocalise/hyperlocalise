@@ -21,7 +21,11 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
+import type { SelectionResultState } from "@/components/ui/selection-result";
 import { useRangeSelection } from "@/hooks/use-range-selection";
+import type { RemovedRowState } from "@/hooks/use-removed-row";
+import type { DoneMarkState } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,6 +36,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Box } from "@/components/ui/layout/box";
 import { LoadError } from "@/components/ui/load-error";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
@@ -70,6 +75,10 @@ export function DictionaryWordsPanel({
   onSortChange,
   onRemove,
   removing,
+  removed,
+  onRestore,
+  restoring,
+  done,
   sharedVariants,
   onMatchCaseChange,
   matchCasePending,
@@ -78,6 +87,7 @@ export function DictionaryWordsPanel({
   onBulkMove,
   bulkPending,
   bulkFailure,
+  bulkResult,
   hasMore,
   loadingMore,
   pageSize,
@@ -104,6 +114,12 @@ export function DictionaryWordsPanel({
   onSortChange: (sort: DictionaryWordSort) => void;
   onRemove: (word: DictionaryWord) => void;
   removing: boolean;
+  /** Keeps the removed word in its place, with Undo, until the list shows something else. */
+  removed: RemovedRowState<DictionaryWord>;
+  onRestore: (word: DictionaryWord) => void;
+  restoring: boolean;
+  /** Marks words that were just added or put back, by their text. */
+  done: DoneMarkState;
   /** Variants that use this locale's words; null when it shares none. */
   sharedVariants: readonly string[] | null;
   onMatchCaseChange: (word: DictionaryWord, matchCase: boolean) => void;
@@ -116,6 +132,8 @@ export function DictionaryWordsPanel({
   bulkPending: { action: "delete" | "move"; count: number } | null;
   /** The `notice` of `useFailureNotice`, shown in the bar for selected words. */
   bulkFailure?: ReactNode;
+  /** What the last bulk action did, shown in the same bar. */
+  bulkResult?: SelectionResultState;
   hasMore: boolean;
   loadingMore: boolean;
   pageSize: number;
@@ -127,6 +145,8 @@ export function DictionaryWordsPanel({
   const searching = query.trim().length > 0;
   const showTable = localeTotal > DICTIONARY_WORD_TABLE_THRESHOLD || searching;
   const selectedIds = words.filter((word) => selected.has(word.id)).map((word) => word.id);
+  // With the word that was just removed, which can't be selected.
+  const rows = removed.rows;
   const allShownSelected = words.length > 0 && selectedIds.length === words.length;
 
   const select = useRangeSelection({
@@ -193,30 +213,84 @@ export function DictionaryWordsPanel({
     return errorRow("outline");
   }
 
-  if (localeTotal === 0 && !searching) {
-    return (
-      <Box
-        display="grid"
-        spacing="0.5u"
-        borderRadius="panel"
-        border="standard"
-        background="muted"
-        paddingX="2u"
-        paddingY="3u"
-        textAlign="center"
+  const bar = canEdit ? (
+    <SelectionBar
+      count={selectedIds.length}
+      total={words.length}
+      scope={hasMore ? "loaded" : "list"}
+      onSelectAll={selectAll}
+      onClear={clearSelection}
+      failure={bulkFailure}
+      result={bulkResult}
+      progress={
+        bulkPending
+          ? {
+              label: (
+                <FormattedMessage
+                  {...(bulkPending.action === "delete"
+                    ? messages.deletingWords
+                    : messages.movingWords)}
+                  values={{ count: bulkPending.count }}
+                />
+              ),
+            }
+          : null
+      }
+    >
+      {moveLocales.length > 0 ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<SelectionBarAction icon={<TranslateIcon />} opensMenu />}>
+            <FormattedMessage {...messages.moveToLocale} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {moveLocales.map((target) => (
+              <DropdownMenuItem
+                key={target}
+                onClick={() => void runBulk(() => onBulkMove(selectedIds, target))}
+              >
+                <Language locale={target} />
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
+      <SelectionBarAction
+        icon={<TrashIcon />}
+        destructive
+        onClick={() => void runBulk(() => onBulkDelete(selectedIds))}
       >
-        <Text size="small" weight="semibold">
-          <FormattedMessage
-            {...messages.emptyWords}
-            values={{ locale: <Language locale={locale} show="code" /> }}
-          />
-        </Text>
-        {canEdit ? (
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.emptyWordsHelp} />
-          </TypographyP>
-        ) : null}
-      </Box>
+        <FormattedMessage {...messages.delete} />
+      </SelectionBarAction>
+    </SelectionBar>
+  ) : null;
+
+  if (localeTotal === 0 && !searching && rows.length === 0) {
+    return (
+      <Rows spacing="1.5u">
+        <Box
+          display="grid"
+          spacing="0.5u"
+          borderRadius="panel"
+          border="standard"
+          background="muted"
+          paddingX="2u"
+          paddingY="3u"
+          textAlign="center"
+        >
+          <Text size="small" weight="semibold">
+            <FormattedMessage
+              {...messages.emptyWords}
+              values={{ locale: <Language locale={locale} show="code" /> }}
+            />
+          </Text>
+          {canEdit ? (
+            <TypographyP size="small" tone="subtle">
+              <FormattedMessage {...messages.emptyWordsHelp} />
+            </TypographyP>
+          ) : null}
+        </Box>
+        {bar}
+      </Rows>
     );
   }
 
@@ -231,8 +305,23 @@ export function DictionaryWordsPanel({
     />
   );
 
+  const isRemoved = (word: DictionaryWord) => removed.markAt(word.id) !== null;
+  const markAt = (word: DictionaryWord) => removed.markAt(word.id) ?? done.markAt(word.word);
+
   const removeButton = (word: DictionaryWord) =>
-    canEdit ? (
+    !canEdit ? null : isRemoved(word) ? (
+      <Button
+        type="button"
+        variant="link"
+        size="sm"
+        height="content"
+        pending={restoring}
+        aria-label={intl.formatMessage(messages.restoreWord, { word: word.word })}
+        onClick={() => onRestore(word)}
+      >
+        <FormattedMessage {...doneMarkMessages.undo} />
+      </Button>
+    ) : (
       <Button
         type="button"
         variant="quiet"
@@ -243,7 +332,7 @@ export function DictionaryWordsPanel({
       >
         <XIcon className="size-3" weight="bold" />
       </Button>
-    ) : null;
+    );
 
   const footer =
     words.length > 0 && words.length < total ? (
@@ -289,37 +378,50 @@ export function DictionaryWordsPanel({
 
   if (!showTable) {
     return (
-      <Box overflow="hidden" borderRadius="panel" border="standard">
-        <Box
-          tagName="p"
-          border="bottom"
-          background="muted"
-          paddingX="1.5u"
-          paddingY="1u"
-          textSize="small"
-          textWeight="semibold"
-        >
-          <FormattedMessage
-            {...messages.localeWordCount}
-            values={{ count: localeTotal, locale: <Language locale={locale} show="code" /> }}
-          />
+      <Rows spacing="1.5u">
+        <Box overflow="hidden" borderRadius="panel" border="standard">
+          <Box
+            tagName="p"
+            border="bottom"
+            background="muted"
+            paddingX="1.5u"
+            paddingY="1u"
+            textSize="small"
+            textWeight="semibold"
+          >
+            <FormattedMessage
+              {...messages.localeWordCount}
+              values={{ count: localeTotal, locale: <Language locale={locale} show="code" /> }}
+            />
+          </Box>
+          <ul className="grid grid-cols-2 gap-px bg-border md:grid-cols-3 xl:grid-cols-4">
+            {rows.map((word) => (
+              <li
+                key={word.id}
+                className="flex min-h-11 min-w-0 items-center justify-between gap-1 bg-background px-3 py-1 text-sm font-medium text-foreground"
+              >
+                {/* The mark goes under a long word, so the word stays whole on a phone. */}
+                <Row
+                  spacing="1u"
+                  alignY="center"
+                  wrap="wrap"
+                  constrainChildren={false}
+                  width="auto"
+                >
+                  <Text tagName="span" minWidth="0" breakBehavior="word" size="inherit">
+                    {entry(word)}
+                  </Text>
+                  {markAt(word)}
+                </Row>
+                {removeButton(word)}
+              </li>
+            ))}
+          </ul>
+          {footer}
+          {errorFooter}
         </Box>
-        <ul className="grid grid-cols-2 gap-px bg-border md:grid-cols-3 xl:grid-cols-4">
-          {words.map((word) => (
-            <li
-              key={word.id}
-              className="flex min-h-11 min-w-0 items-center justify-between gap-1 bg-background px-3 text-sm font-medium text-foreground"
-            >
-              <Text tagName="span" minWidth="0" breakBehavior="word" size="inherit">
-                {entry(word)}
-              </Text>
-              {removeButton(word)}
-            </li>
-          ))}
-        </ul>
-        {footer}
-        {errorFooter}
-      </Box>
+        {bar}
+      </Rows>
     );
   }
 
@@ -388,7 +490,7 @@ export function DictionaryWordsPanel({
           <Box paddingX="1.5u" paddingY="1u">
             {errorRow("none")}
           </Box>
-        ) : words.length === 0 ? (
+        ) : rows.length === 0 ? (
           <Box
             tagName="p"
             paddingX="2u"
@@ -432,7 +534,7 @@ export function DictionaryWordsPanel({
               </tr>
             </thead>
             <tbody>
-              {words.map((word) => {
+              {rows.map((word) => {
                 const isSelected = selected.has(word.id);
                 const imported = word.source === "import";
                 const by = imported
@@ -450,7 +552,7 @@ export function DictionaryWordsPanel({
                       <td className="px-3 py-2">
                         <Checkbox
                           checked={isSelected}
-                          disabled={bulkPending !== null}
+                          disabled={bulkPending !== null || isRemoved(word)}
                           aria-label={intl.formatMessage(messages.selectWord, { word: word.word })}
                           onCheckedChange={(checked, { shiftKey }) =>
                             select(word.id, checked === true, shiftKey)
@@ -458,7 +560,12 @@ export function DictionaryWordsPanel({
                         />
                       </td>
                     ) : null}
-                    <td className="px-3 py-2 font-medium wrap-break-word">{entry(word)}</td>
+                    <td className="px-3 py-2 font-medium wrap-break-word">
+                      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                        {entry(word)}
+                        {markAt(word)}
+                      </Row>
+                    </td>
                     <td className="hidden px-3 py-2 md:table-cell">
                       <Box
                         tagName="span"
@@ -493,57 +600,7 @@ export function DictionaryWordsPanel({
         {footer}
         {errorFooter}
       </Box>
-      {canEdit ? (
-        <SelectionBar
-          count={selectedIds.length}
-          total={words.length}
-          scope={hasMore ? "loaded" : "list"}
-          onSelectAll={selectAll}
-          onClear={clearSelection}
-          failure={bulkFailure}
-          progress={
-            bulkPending
-              ? {
-                  label: (
-                    <FormattedMessage
-                      {...(bulkPending.action === "delete"
-                        ? messages.deletingWords
-                        : messages.movingWords)}
-                      values={{ count: bulkPending.count }}
-                    />
-                  ),
-                }
-              : null
-          }
-        >
-          {moveLocales.length > 0 ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={<SelectionBarAction icon={<TranslateIcon />} opensMenu />}
-              >
-                <FormattedMessage {...messages.moveToLocale} />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {moveLocales.map((target) => (
-                  <DropdownMenuItem
-                    key={target}
-                    onClick={() => void runBulk(() => onBulkMove(selectedIds, target))}
-                  >
-                    <Language locale={target} />
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : null}
-          <SelectionBarAction
-            icon={<TrashIcon />}
-            destructive
-            onClick={() => void runBulk(() => onBulkDelete(selectedIds))}
-          >
-            <FormattedMessage {...messages.delete} />
-          </SelectionBarAction>
-        </SelectionBar>
-      ) : null}
+      {bar}
     </Rows>
   );
 }

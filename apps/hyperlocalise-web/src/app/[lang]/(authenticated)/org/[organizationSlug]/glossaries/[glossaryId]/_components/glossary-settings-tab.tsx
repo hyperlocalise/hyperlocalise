@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { RemovableChip } from "@/components/ui/removable-chip";
 import { Rows } from "@/components/ui/layout/rows";
@@ -19,7 +21,6 @@ import { useId, useState, type ReactNode } from "react";
 import { PlusIcon, WarningIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -70,6 +71,8 @@ export function GlossarySettingsTab({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  /** Marks the settings that were just saved, by their key. */
+  const saved = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
 
@@ -77,13 +80,15 @@ export function GlossarySettingsTab({
     onMutate: failure.clear,
     mutationFn: (body: GlossaryUpdateBody) =>
       goSvcClient.glossary.update(organizationSlug, glossary.id, body),
-    onSuccess: () => toast.success(intl.formatMessage(messages.saved)),
     onError: (error) => {
       const title = intl.formatMessage(messages.saveFailed);
       failure.show(title, goSvcErrorMessage(error, title));
     },
     // Awaited, so a switch shows its new value until the saved one has loaded.
-    onSettled: () => invalidateGlossaryContents(queryClient, organizationSlug, glossary.id),
+    onSettled: async (_, error, body) => {
+      await invalidateGlossaryContents(queryClient, organizationSlug, glossary.id);
+      if (!error) saved.show(intl.formatMessage(doneMarkMessages.saved), Object.keys(body));
+    },
   });
   // Show the change while it saves; a failure falls back to the stored value.
   const settings = {
@@ -117,6 +122,7 @@ export function GlossarySettingsTab({
             checked={settings.defaultIncludeWordForms}
             disabled={disabled}
             onChange={(defaultIncludeWordForms) => update.mutate({ defaultIncludeWordForms })}
+            mark={saved.markAt("defaultIncludeWordForms")}
             failure={failureOf("defaultIncludeWordForms")}
           />
           <SettingSwitch
@@ -125,6 +131,7 @@ export function GlossarySettingsTab({
             checked={settings.defaultCaseSensitive}
             disabled={disabled}
             onChange={(defaultCaseSensitive) => update.mutate({ defaultCaseSensitive })}
+            mark={saved.markAt("defaultCaseSensitive")}
             failure={failureOf("defaultCaseSensitive")}
           />
         </Section>
@@ -180,6 +187,7 @@ export function GlossarySettingsTab({
                 }
               />
             ) : null}
+            {saved.markAt("requiredLocales")}
           </Row>
           {failureOf("requiredLocales")}
           {missingRequiredLocaleCount > 0 ? (
@@ -207,6 +215,7 @@ export function GlossarySettingsTab({
             checked={settings.allowProposals}
             disabled={disabled}
             onChange={(allowProposals) => update.mutate({ allowProposals })}
+            mark={saved.markAt("allowProposals")}
             failure={failureOf("allowProposals")}
           />
         </Section>
@@ -252,6 +261,7 @@ function SettingSwitch({
   checked,
   disabled,
   onChange,
+  mark,
   failure,
 }: {
   label: MessageDescriptor;
@@ -259,6 +269,7 @@ function SettingSwitch({
   checked: boolean;
   disabled: boolean;
   onChange: (checked: boolean) => void;
+  mark?: ReactNode;
   failure?: ReactNode;
 }) {
   const id = useId();
@@ -273,14 +284,17 @@ function SettingSwitch({
             <FormattedMessage {...help} />
           </Text>
         </Box>
-        <Switch
-          id={id}
-          aria-labelledby={`${id}-label`}
-          aria-describedby={`${id}-help`}
-          checked={checked}
-          disabled={disabled}
-          onCheckedChange={onChange}
-        />
+        <Row spacing="1u" alignY="center" width="auto">
+          {mark}
+          <Switch
+            id={id}
+            aria-labelledby={`${id}-label`}
+            aria-describedby={`${id}-help`}
+            checked={checked}
+            disabled={disabled}
+            onCheckedChange={onChange}
+          />
+        </Row>
       </Row>
       {failure}
     </Rows>

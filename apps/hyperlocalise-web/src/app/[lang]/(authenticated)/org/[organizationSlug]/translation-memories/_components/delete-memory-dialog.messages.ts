@@ -62,11 +62,6 @@ export const deleteMemoryDialogMessages = defineMessages({
     id: "6sDobY6Zph",
     description: "Button that permanently deletes a translation memory",
   },
-  deleted: {
-    defaultMessage: "Translation memory deleted",
-    id: "dTpPiEXj9E",
-    description: "Toast after a translation memory is deleted",
-  },
   deleteFailed: {
     defaultMessage: "Couldn't delete the translation memory",
     id: "LWBhGR/1Oj",

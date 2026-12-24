@@ -72,6 +72,7 @@ type DialogProps = {
   glossaryLocales: string[];
   projects: GlossaryProject[];
   assignable: AssignableProject[];
+  onSaved: () => void;
 };
 
 /** Sets which projects use a glossary, and its place among their glossaries, in one save. */
@@ -103,6 +104,7 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
   glossaryLocales,
   projects,
   assignable,
+  onSaved,
   onClose,
 }: DialogProps & { onClose: () => void }) {
   const intl = useIntl();
@@ -117,8 +119,8 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
   const save = useMutation({
     mutationFn: () => goSvcClient.glossary.projects.save(organizationSlug, glossaryId, store.body),
     onSuccess: () => {
-      toast.success(intl.formatMessage(messages.saved));
       onClose();
+      onSaved();
     },
     onError: (error) =>
       toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.saveFailed))),

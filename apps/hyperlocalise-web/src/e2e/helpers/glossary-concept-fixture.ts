@@ -320,7 +320,6 @@ export async function addConceptInApp(
   await page.waitForURL((url) => /\/concepts\/(?!new$)[^/]+$/.test(url.pathname), {
     timeout: 30_000,
   });
-  await waitForText(page, uiText(messages.conceptAdded));
   return decodeURIComponent(new URL(page.url()).pathname.split("/").at(-1)!);
 }
 

@@ -80,6 +80,7 @@ type DialogProps = {
   memory: { id: string; name: string; status: string; source: string };
   /** Everyone who can open the memory sees its projects; only its editors change them. */
   canEdit: boolean;
+  onSaved: () => void;
 };
 
 /**
@@ -147,6 +148,7 @@ const TmProjectsForm = observer(function TmProjectsForm({
   canEdit,
   projects,
   onStale,
+  onSaved,
   onClose,
 }: DialogProps & {
   projects: MemoryProject[];
@@ -172,8 +174,8 @@ const TmProjectsForm = observer(function TmProjectsForm({
       }),
     onSuccess: async (body) => {
       queryClient.setQueryData(tmProjectsQueryKey(organizationSlug, memory.id), body.projects);
-      toast.success(intl.formatMessage(messages.saved));
       onClose();
+      onSaved();
       await Promise.all([
         // The memories list shows how many projects use each memory.
         queryClient.invalidateQueries({ queryKey: ["translation-memories", organizationSlug] }),
