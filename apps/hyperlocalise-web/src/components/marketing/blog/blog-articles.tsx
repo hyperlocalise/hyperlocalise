@@ -12,7 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { TypographyH3, TypographyMuted, TypographyP } from "@/components/ui/typography";
+import { Row } from "@/components/ui/layout/row";
+import { TypographyH3, TypographyP } from "@/components/ui/typography";
 import Link from "next/link";
 import { useIntl } from "react-intl";
 
@@ -25,18 +26,21 @@ import { formatBlogPostDate } from "./format-blog-post-date";
 export function ArticleMeta({ post }: { post: PostSummary }) {
   const intl = useIntl();
   return (
-    <TypographyMuted
-      size="medium"
-      tone="subtlest"
+    <Row
       tagName="p"
-      className="flex flex-wrap items-center gap-x-3"
+      spacing="1.5u"
+      spacingY="0"
+      alignY="center"
+      wrap="wrap"
+      constrainChildren={false}
+      textTone="subtlest"
     >
-      <TypographyP tagName="span" weight="medium" className="text-primary">
+      <TypographyP tone="primary" tagName="span" weight="medium">
         {post.category}
       </TypographyP>
       <span aria-hidden>·</span>
       <time dateTime={post.date}>{formatBlogPostDate(intl, post.date)}</time>
-    </TypographyMuted>
+    </Row>
   );
 }
 

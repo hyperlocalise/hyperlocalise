@@ -456,9 +456,11 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
     (!isCreatingConcept && (conceptNotFound || (conceptQuery.isSuccess && !selectedConcept)))
   ) {
     return (
-      <Text className="py-8" size="small" tone="subtle">
-        <FormattedMessage {...messages.notFound} />
-      </Text>
+      <Box paddingY="4u">
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...messages.notFound} />
+        </Text>
+      </Box>
     );
   }
   if (!isCreatingConcept && conceptQuery.isError) {

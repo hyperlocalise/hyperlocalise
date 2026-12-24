@@ -131,7 +131,9 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
           </Box>
         ) : page.selectedSourcePath ? (
           <TypographyP
-            className={cn("max-w-44 font-mono", page.showFileSidebar && "lg:hidden")}
+            maxWidth="11rem"
+            font="mono"
+            hideBelow={page.showFileSidebar ? "large" : undefined}
             lineClamp={1}
             size="xsmall"
             tone="subtle"

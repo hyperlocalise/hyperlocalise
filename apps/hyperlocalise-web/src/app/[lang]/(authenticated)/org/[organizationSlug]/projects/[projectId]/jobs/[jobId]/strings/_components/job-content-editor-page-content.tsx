@@ -926,9 +926,11 @@ export function JobContentEditorPageContent({
       <ProjectPageShell>
         <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           {missingFileName ? (
-            <TypographyP breakBehavior="all" className="mb-2" size="small" tone="content">
-              {missingFileName}
-            </TypographyP>
+            <Box paddingBottom="1u">
+              <TypographyP breakBehavior="all" size="small" tone="content">
+                {missingFileName}
+              </TypographyP>
+            </Box>
           ) : null}
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.sourceFileNoLongerLinked} />

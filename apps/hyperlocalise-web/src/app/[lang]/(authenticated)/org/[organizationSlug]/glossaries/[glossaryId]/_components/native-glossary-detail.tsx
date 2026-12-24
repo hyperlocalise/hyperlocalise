@@ -688,9 +688,11 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   }
   if (!glossary) {
     return (
-      <Text className="py-8" size="small" tone="subtle">
-        <FormattedMessage {...messages.notFound} />
-      </Text>
+      <Box paddingY="4u">
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...messages.notFound} />
+        </Text>
+      </Box>
     );
   }
   if (conceptsQuery.isLoading) return <ConceptListSkeleton />;
@@ -816,7 +818,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               <PageHeaderTitle visibility="visible">{glossary.name}</PageHeaderTitle>
             )}
             {glossary.description ? (
-              <Text className="max-w-3xl" size="small" tone="subtle">
+              <Text maxWidth="48rem" size="small" tone="subtle">
                 {glossary.description}
               </Text>
             ) : null}

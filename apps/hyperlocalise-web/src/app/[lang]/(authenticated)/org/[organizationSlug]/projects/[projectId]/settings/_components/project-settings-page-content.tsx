@@ -180,13 +180,7 @@ function DetailRow({ label, value }: { label: string; value: string | null }) {
 
   return (
     <Rows spacing="0.5u" minWidth="0">
-      <TypographyP
-        className="tracking-[0.08em]"
-        size="xsmall"
-        weight="medium"
-        tone="subtle"
-        capitalization="uppercase"
-      >
+      <TypographyP capitalization="label" size="xsmall" weight="medium" tone="subtle">
         {label}
       </TypographyP>
       <TypographyP lineClamp={1} size="small" tone="subtlest">

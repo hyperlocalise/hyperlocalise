@@ -1056,7 +1056,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               paddingY="1u"
             >
               {deletePreview.slice(0, DELETE_PREVIEW_LIMIT).map((entry) => (
-                <TypographyP key={entry.id} size="small" className="truncate">
+                <TypographyP lineClamp={1} key={entry.id} size="small">
                   <FormattedMessage
                     {...messages.deletePreviewPair}
                     values={{

@@ -131,9 +131,11 @@ function HubspotTreeGroup({
       {expanded ? (
         <Box paddingStart="2u">
           {resources.length === 0 ? (
-            <TypographyP size="small" tone="subtle" className="py-1 ps-8">
-              <FormattedMessage {...connectorSettingsMessages.noneYet} />
-            </TypographyP>
+            <Box paddingY="0.5u" paddingStart="4u">
+              <TypographyP size="small" tone="subtle">
+                <FormattedMessage {...connectorSettingsMessages.noneYet} />
+              </TypographyP>
+            </Box>
           ) : (
             resources.map((resource) => {
               const checked = selectedIds.includes(resource.id);

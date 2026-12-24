@@ -152,9 +152,11 @@ function MailchimpTreeGroup({
       {open ? (
         <div className="ms-6 border-s ps-2">
           {visible.length === 0 && rowCount === 0 ? (
-            <TypographyP size="small" tone="subtle" className="px-2 py-1">
-              <FormattedMessage {...group.empty} />
-            </TypographyP>
+            <Box paddingX="1u" paddingY="0.5u">
+              <TypographyP size="small" tone="subtle">
+                <FormattedMessage {...group.empty} />
+              </TypographyP>
+            </Box>
           ) : (
             visible.map((resource) => {
               const checked = selectedIds.includes(resource.id);

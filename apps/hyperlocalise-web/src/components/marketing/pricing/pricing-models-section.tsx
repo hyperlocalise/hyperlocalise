@@ -31,7 +31,7 @@ export function PricingModelsSection({ heading, subcopy, ...browser }: PricingMo
             >
               {heading}
             </TypographyH2>
-            <TypographyP wrapStyle="pretty" className="sm:text-lg" tone="subtle">
+            <TypographyP size="large" wrapStyle="pretty" tone="subtle">
               {subcopy}
             </TypographyP>
           </Rows>

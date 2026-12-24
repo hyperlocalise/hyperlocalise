@@ -271,10 +271,10 @@ export function ProjectFileDetailPanelView({
           <TypographyP size="small" weight="medium" tone="content">
             <FormattedMessage {...messages.fileNotFound} />
           </TypographyP>
-          <TypographyP font="mono" className="max-w-sm" size="small" tone="subtle">
+          <TypographyP maxWidth="24rem" font="mono" size="small" tone="subtle">
             {requestedSourcePath}
           </TypographyP>
-          <TypographyP className="max-w-sm" size="small" tone="subtle">
+          <TypographyP maxWidth="24rem" size="small" tone="subtle">
             <FormattedMessage {...messages.fileNotFoundDescription} />
           </TypographyP>
         </Box>
@@ -297,7 +297,7 @@ export function ProjectFileDetailPanelView({
         <TypographyP size="small" weight="medium" tone="content">
           <FormattedMessage {...messages.selectFile} />
         </TypographyP>
-        <TypographyP className="max-w-sm" size="small" tone="subtle">
+        <TypographyP maxWidth="24rem" size="small" tone="subtle">
           <FormattedMessage {...messages.selectFileDescription} />
         </TypographyP>
       </Box>
@@ -521,9 +521,11 @@ export function ProjectFileDetailPanelView({
                 borderTone={highlightLocale === group.locale ? "primary" : "standard"}
                 background={highlightLocale === group.locale ? "primary" : "canvas"}
               >
-                <TypographyP className="mb-2" size="small" weight="medium" tone="content">
-                  {group.locale}
-                </TypographyP>
+                <Box paddingBottom="1u">
+                  <TypographyP size="small" weight="medium" tone="content">
+                    {group.locale}
+                  </TypographyP>
+                </Box>
                 <List spacing="1u">
                   {group.jobs.map((job) => (
                     <ListItem key={job.id}>

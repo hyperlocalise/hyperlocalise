@@ -256,9 +256,11 @@ function CustomerIoTreeActions({
 
   if (actionsQuery.isError) {
     return (
-      <TypographyP size="small" tone="subtle" className="py-1 ps-12">
-        <FormattedMessage {...connectorSettingsMessages.actionsLoadError} />
-      </TypographyP>
+      <Box paddingY="0.5u" paddingStart="6u">
+        <TypographyP size="small" tone="subtle">
+          <FormattedMessage {...connectorSettingsMessages.actionsLoadError} />
+        </TypographyP>
+      </Box>
     );
   }
 
@@ -269,9 +271,11 @@ function CustomerIoTreeActions({
   const hiddenTranslations = actions.length - sourceActions.length;
   if (sourceActions.length === 0) {
     return (
-      <TypographyP size="small" tone="subtle" className="py-1 ps-12">
-        <FormattedMessage {...connectorSettingsMessages.noActions} />
-      </TypographyP>
+      <Box paddingY="0.5u" paddingStart="6u">
+        <TypographyP size="small" tone="subtle">
+          <FormattedMessage {...connectorSettingsMessages.noActions} />
+        </TypographyP>
+      </Box>
     );
   }
 
@@ -315,12 +319,14 @@ function CustomerIoTreeActions({
         </Box>
       ))}
       {hiddenTranslations > 0 ? (
-        <TypographyP size="small" tone="subtle" className="py-1 ps-12">
-          <FormattedMessage
-            {...connectorSettingsMessages.hiddenVariants}
-            values={{ count: hiddenTranslations }}
-          />
-        </TypographyP>
+        <Box paddingY="0.5u" paddingStart="6u">
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage
+              {...connectorSettingsMessages.hiddenVariants}
+              values={{ count: hiddenTranslations }}
+            />
+          </TypographyP>
+        </Box>
       ) : null}
     </>
   );
@@ -409,13 +415,17 @@ function CustomerIoTreeGroup({
               <Skeleton shape="tile" height={6} />
             </Box>
           ) : libraryQuery.isError ? (
-            <TypographyP size="small" tone="subtle" className="py-1 ps-8">
-              <FormattedMessage {...group.loadError} />
-            </TypographyP>
+            <Box paddingY="0.5u" paddingStart="4u">
+              <TypographyP size="small" tone="subtle">
+                <FormattedMessage {...group.loadError} />
+              </TypographyP>
+            </Box>
           ) : resources.length === 0 ? (
-            <TypographyP size="small" tone="subtle" className="py-1 ps-8">
-              <FormattedMessage {...connectorSettingsMessages.noneYet} />
-            </TypographyP>
+            <Box paddingY="0.5u" paddingStart="4u">
+              <TypographyP size="small" tone="subtle">
+                <FormattedMessage {...connectorSettingsMessages.noneYet} />
+              </TypographyP>
+            </Box>
           ) : (
             resources.map((resource) => {
               const checked = selectedIds.includes(resource.id);

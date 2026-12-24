@@ -173,9 +173,11 @@ export function PricingPlansSection({ plans, popularBadge }: PricingPlansSection
               ) : null}
             </div>
 
-            <TypographyP className="mt-3 min-h-10" size="small" tone="subtle">
-              {plan.description}
-            </TypographyP>
+            <Box minHeight="header" paddingTop="1.5u">
+              <TypographyP size="small" tone="subtle">
+                {plan.description}
+              </TypographyP>
+            </Box>
 
             {plan.includesFrom ? (
               <p className="mt-6 text-xs font-medium tracking-wide text-muted-foreground uppercase">
