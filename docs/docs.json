@@ -272,6 +272,7 @@
                       "platform/connections/jira",
                       "platform/connections/canva",
                       "platform/connections/figma",
+                      "platform/connections/browser-extension",
                       "platform/connections/design-tools",
                       "platform/guides/connect-other-tools"
                     ],
