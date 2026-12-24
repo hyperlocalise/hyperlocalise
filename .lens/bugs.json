@@ -17,11 +17,6 @@
       "steps": ["start.workflow", "flow.people"]
     },
     {
-      "ticket": "HL-2080",
-      "title": "AI writing help in documents fails for people who reach the project only through a task",
-      "steps": ["document.ai.roles"]
-    },
-    {
       "ticket": "HL-2081",
       "title": "An archived project still accepts uploads and new jobs through the public API",
       "steps": ["project.archive", "dev.project"]
