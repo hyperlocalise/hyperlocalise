@@ -27,7 +27,7 @@ import { tmEntryReviewStateMessages as messages } from "./tm-entry-review-state.
 
 export type TmEntryReviewStatus = "approved" | "pending" | "rejected";
 
-const STATUS_MESSAGES = {
+export const TM_ENTRY_STATUS_MESSAGES = {
   approved: tmEntryExplorerMessages.reviewApproved,
   pending: tmEntryExplorerMessages.reviewPending,
   rejected: tmEntryExplorerMessages.reviewRejected,
@@ -47,12 +47,13 @@ export function TmEntryReviewBadge({ status }: { status: string }) {
   const reviewStatus = parseTmEntryReviewStatus(status);
   return (
     <StatusBadge status={STATUS_KINDS[reviewStatus]}>
-      <FormattedMessage {...STATUS_MESSAGES[reviewStatus]} />
+      <FormattedMessage {...TM_ENTRY_STATUS_MESSAGES[reviewStatus]} />
     </StatusBadge>
   );
 }
 
-function effectMessage(status: TmEntryReviewStatus, wasApproved: boolean) {
+/** What saving an entry in this state does. */
+export function tmEntryEffectMessage(status: TmEntryReviewStatus, wasApproved = false) {
   switch (status) {
     case "approved":
       return wasApproved ? messages.effectKeepApproved : messages.effectApproved;
@@ -91,12 +92,12 @@ export function TmEntryReviewStateField({
       >
         {options.map((status) => (
           <SegmentedControlItem key={status} value={status}>
-            <FormattedMessage {...STATUS_MESSAGES[status]} />
+            <FormattedMessage {...TM_ENTRY_STATUS_MESSAGES[status]} />
           </SegmentedControlItem>
         ))}
       </SegmentedControl>
       <Text id={effectId} size="xsmall" tone="subtle">
-        <FormattedMessage {...effectMessage(value, savedStatus === "approved")} />
+        <FormattedMessage {...tmEntryEffectMessage(value, savedStatus === "approved")} />
       </Text>
     </Rows>
   );

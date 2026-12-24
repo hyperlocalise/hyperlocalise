@@ -28,13 +28,29 @@ export const tmAddEntryDialogMessages = defineMessages({
       "Explains that the source locale of a new translation memory entry comes from an attached project",
   },
   keyLabel: {
-    defaultMessage: "Key (optional)",
-    id: "dQQ4/z2bW2",
+    defaultMessage: "Key",
+    id: "aOMLeLVG4M",
     description: "Label of the optional string key field of a new translation memory entry",
   },
   keyHint: {
-    defaultMessage: "A string with the same source text and key gets this entry as its best match.",
-    id: "DFhAywE/fu",
+    defaultMessage:
+      "Optional. A string with the same source text and key gets this entry as its best match.",
+    id: "Z+/iFLgg9o",
     description: "Explains what the optional key of a new translation memory entry does",
+  },
+  sourceLocalePlaceholder: {
+    defaultMessage: "Choose the source locale",
+    id: "A3VSWyieNG",
+    description: "Shown in the Add entry dialog while the source text has no locale",
+  },
+  targetLocalePlaceholder: {
+    defaultMessage: "Choose the target locale",
+    id: "SB3GfyW6I7",
+    description: "Shown in the Add entry dialog while the translation has no locale",
+  },
+  textsMissing: {
+    defaultMessage: "Enter both texts and their locales",
+    id: "6Mc+A7RNMT",
+    description: "Beside the disabled Add entry button: what is still missing",
   },
 });

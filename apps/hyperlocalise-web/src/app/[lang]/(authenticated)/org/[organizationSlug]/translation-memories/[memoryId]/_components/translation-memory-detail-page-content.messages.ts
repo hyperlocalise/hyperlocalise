@@ -182,11 +182,6 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     id: "Zb2NG5FzSq",
     description: "Button to add a new translation memory entry",
   },
-  cancelAddEntry: {
-    defaultMessage: "Cancel",
-    id: "5jk6z2ASrH",
-    description: "Button to close the add translation memory entry dialog",
-  },
   addEntryDialogTitle: {
     defaultMessage: "Add entry",
     id: "Y9WqHw/9nv",

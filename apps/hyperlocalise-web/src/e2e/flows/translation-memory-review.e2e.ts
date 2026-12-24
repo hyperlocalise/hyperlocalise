@@ -86,6 +86,7 @@ import {
 } from "../helpers/translation-memory-fixture";
 import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/saved-views";
 import { selectAllRows, selectionBar } from "../helpers/selection-bar";
+import { chooseProperty } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
 import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 
@@ -246,8 +247,8 @@ describe("translation memory entries", () => {
         page.getByRole("button", { name: addEntry, exact: true }).first(),
         uiText(pageMessages.addEntryDialogTitle),
       );
-      await chooseLocale(dialog, uiText(pageMessages.sourceLocaleLabel), "en-US");
-      await chooseLocale(dialog, uiText(pageMessages.targetLocaleLabel), "fr-FR");
+      await chooseProperty(dialog, uiText(pageMessages.sourceLocaleLabel), "en-US");
+      await chooseProperty(dialog, uiText(pageMessages.targetLocaleLabel), "fr-FR");
       await textField(dialog, uiText(pageMessages.sourceTextLabel)).fill(sourceText);
       await textField(dialog, uiText(pageMessages.targetTextLabel)).fill(targetText);
       await dialog.getByRole("button", { name: addEntry, exact: true }).click();
@@ -309,8 +310,9 @@ describe("translation memory entries", () => {
         .getByText(uiText(placeholderMessages.allMatch, { count: 1 }), { exact: true })
         .waitFor({ state: "visible" });
       await textField(dialog, uiText(tmAddEntryDialogMessages.keyLabel)).fill("home.greeting");
-      await dialog
-        .getByRole("radio", { name: uiText(listMessages.reviewPending), exact: true })
+      await dialog.getByRole("combobox", { name: uiText(stateMessages.label) }).click();
+      await page
+        .getByRole("option", { name: uiText(listMessages.reviewPending), exact: true })
         .click();
       await dialog.getByRole("button", { name: addEntry, exact: true }).click();
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
