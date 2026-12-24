@@ -179,7 +179,7 @@ export function VisualWorkflowIssueList({
       textTone="critical"
     >
       {stops.length > 1 ? (
-        <div className="mb-1 flex items-center justify-between gap-2">
+        <Box display="flex" alignX="spaceBetween" alignY="center" spacing="1u" paddingBottom="0.5u">
           <Text tagName="span" size="xsmall" weight="medium">
             <FormattedMessage
               {...messages.issuePosition}
@@ -206,7 +206,7 @@ export function VisualWorkflowIssueList({
               <CaretRightIcon />
             </Button>
           </Row>
-        </div>
+        </Box>
       ) : null}
       {!node ? (
         <Rows tagName="p" spacing="0">

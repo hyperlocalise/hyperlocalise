@@ -109,9 +109,18 @@ function FieldOption({ field }: { field: UpstreamField }) {
       <Text tagName="span" size="xsmall" tone="subtle">
         {field.type}
       </Text>
-      <span className="ms-auto max-w-28 truncate text-xs text-muted-foreground">
-        {sampleText(field.sample)}
-      </span>
+      <Box tagName="span" pushToEnd minWidth="0">
+        <Text
+          tagName="span"
+          display="block"
+          maxWidth="7rem"
+          lineClamp={1}
+          size="xsmall"
+          tone="subtle"
+        >
+          {sampleText(field.sample)}
+        </Text>
+      </Box>
     </>
   );
 }

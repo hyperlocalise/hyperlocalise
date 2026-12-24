@@ -378,11 +378,11 @@ function RunRow({ run }: { run: WorkspaceAutomationRunRecord }) {
 export function RunHistoryTable({ runs }: { runs: WorkspaceAutomationRunRecord[] }) {
   if (runs.length === 0) {
     return (
-      <div className="overflow-hidden rounded-xl border border-border bg-muted px-4 py-10">
+      <Box borderRadius="panel" border="standard" background="muted" paddingX="2u" paddingY="5u">
         <Text size="small" tone="subtle">
           <FormattedMessage {...workspaceAutomationFormMessages.noRunsYet} />
         </Text>
-      </div>
+      </Box>
     );
   }
 

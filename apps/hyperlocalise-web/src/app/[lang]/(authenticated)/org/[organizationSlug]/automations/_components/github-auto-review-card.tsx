@@ -265,9 +265,18 @@ export function GithubAutoReviewRow({
   const [configOpen, setConfigOpen] = useState(false);
 
   return (
-    <section
+    <Box
+      tagName="section"
       aria-labelledby="github-auto-review-title"
-      className="flex flex-col gap-3 rounded-xl border border-border bg-muted-faint px-4 py-3 sm:flex-row sm:items-center"
+      display="flex"
+      alignY="center"
+      spacing="1.5u"
+      collapseBelow="small"
+      borderRadius="panel"
+      border="standard"
+      background="faint"
+      paddingX="2u"
+      paddingY="1.5u"
     >
       <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1.5u">
         <AutomationIconTile tone="builtIn">
@@ -287,12 +296,12 @@ export function GithubAutoReviewRow({
           </Text>
         </Box>
       </Box>
-      <div className="flex items-center justify-between gap-4 sm:justify-end">
+      <Row spacing="2u" alignX="spaceBetween" alignY="center" width="auto">
         <GithubAutoReviewState settings={settings} isLoading={isLoading} />
         <Button type="button" variant="outline" size="sm" onClick={() => setConfigOpen(true)}>
           <FormattedMessage {...messages.configure} />
         </Button>
-      </div>
+      </Row>
       <Sheet open={configOpen} onOpenChange={setConfigOpen}>
         <SheetContent size="2xl" scroll="content">
           <SheetHeader>
@@ -316,6 +325,6 @@ export function GithubAutoReviewRow({
           </Box>
         </SheetContent>
       </Sheet>
-    </section>
+    </Box>
   );
 }

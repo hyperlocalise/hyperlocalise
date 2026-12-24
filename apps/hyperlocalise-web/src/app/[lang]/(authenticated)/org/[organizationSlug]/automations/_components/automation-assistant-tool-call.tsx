@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Shimmer } from "@/packages/chatting-with-ai/shimmer";
 import { CaretDownIcon, CheckIcon, WarningIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -288,11 +289,9 @@ export function AutomationAssistantToolCall({
   if (summary.state === "running") {
     return (
       <Row icon={<AgentPulse />} role="status">
-        <span className="agent-shimmer">
-          <FormattedMessage
-            {...(onWorkflow ? messages.toolUpdatingWorkflow : messages.toolUpdating)}
-          />
-        </span>
+        <Shimmer as="span">
+          {intl.formatMessage(onWorkflow ? messages.toolUpdatingWorkflow : messages.toolUpdating)}
+        </Shimmer>
       </Row>
     );
   }

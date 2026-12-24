@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Column } from "@/components/ui/layout/column";
 import { Box } from "@/components/ui/layout/box";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { SearchField } from "@/components/ui/search-field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -67,9 +67,9 @@ function Section({
   return (
     <section className="border-b border-border-faint px-4 py-3 last:border-b-0">
       <header className="mb-2 flex min-h-6 items-center justify-between gap-2">
-        <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+        <Title tagName="h3" typographyRole="label-title" tone="subtle" capitalization="label">
           {title}
-        </h3>
+        </Title>
         {action}
       </header>
       {children}

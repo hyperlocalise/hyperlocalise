@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { readWorkflowPath } from "@/lib/visual-workflows/runtime/bindings";
 import { BroadcastIcon, PencilSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import {
@@ -48,7 +49,6 @@ import type {
   VisualWorkflowRfNode,
 } from "@/lib/visual-workflows/schema/types";
 import { cn } from "@/lib/primitives/cn";
-import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -760,16 +760,14 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
         {createElement(catalog.icon, { className: "size-7 text-foreground" })}
         <Tooltip whenTruncated>
           <TooltipTrigger
-            render={<p className="max-w-full truncate text-sm font-medium text-foreground" />}
+            render={<Text size="small" weight="medium" tone="content" minWidth="0" lineClamp={1} />}
           >
             {title}
           </TooltipTrigger>
           <TooltipContent>{title}</TooltipContent>
         </Tooltip>
         <Tooltip whenTruncated>
-          <TooltipTrigger
-            render={<p className="max-w-full truncate text-xs text-muted-foreground" />}
-          >
+          <TooltipTrigger render={<Text size="xsmall" tone="subtle" minWidth="0" lineClamp={1} />}>
             {subtitle}
           </TooltipTrigger>
           <TooltipContent>{subtitle}</TooltipContent>

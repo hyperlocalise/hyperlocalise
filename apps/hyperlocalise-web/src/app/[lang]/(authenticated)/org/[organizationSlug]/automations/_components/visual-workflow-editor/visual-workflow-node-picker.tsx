@@ -102,9 +102,16 @@ export function VisualWorkflowNodePicker({
           ) : (
             grouped.map((group) => (
               <Box tagName="section" key={group.category} display="grid" spacing="0.75u">
-                <h3 className="px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                  {intl.formatMessage(categoryMessage(group.category))}
-                </h3>
+                <Box paddingX="0.5u">
+                  <Title
+                    tagName="h3"
+                    typographyRole="label-title"
+                    tone="subtle"
+                    capitalization="label"
+                  >
+                    {intl.formatMessage(categoryMessage(group.category))}
+                  </Title>
+                </Box>
                 {group.items.map((item) => (
                   <PickerRow
                     key={item.type}

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { Grid } from "@/components/ui/layout/grid";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import Link from "next/link";
@@ -67,7 +68,7 @@ import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import {
@@ -256,7 +257,6 @@ type ComingSoonAutomationTool = {
 
 const COMING_SOON_GOOGLE_MENU_LABEL = "Google";
 const COMING_SOON_LINEAR_MENU_LABEL = "Linear";
-const METADATA_SEPARATOR = "|";
 
 const COMING_SOON_SERP_TOOLS: readonly ComingSoonAutomationTool[] = [
   { id: "meta-ads-library", name: "Meta Ads Library", icon: siMeta },
@@ -396,6 +396,16 @@ function defaultCrowdinProjectId(
   return crowdinProjects[0]?.id ?? "";
 }
 
+const METADATA_SEPARATOR = "|";
+
+function MetadataSeparator() {
+  return (
+    <span aria-hidden className="text-border">
+      {METADATA_SEPARATOR}
+    </span>
+  );
+}
+
 function EditorSection({
   title,
   titleAside,
@@ -412,27 +422,35 @@ function EditorSection({
   return (
     <Rows tagName="section" spacing="1u">
       {titleAside === undefined && titleEnd === undefined ? (
-        <h2 className="px-2 text-xs font-medium text-muted-foreground">{title}</h2>
+        <Box paddingX="1u">
+          <Title tagName="h2" typographyRole="label-title" tone="subtle">
+            {title}
+          </Title>
+        </Box>
       ) : (
-        <div className="flex items-start gap-x-3 px-2">
+        <Box display="flex" alignY="start" spacing="1.5u" paddingX="1u">
           {/* As tall as a suggestion chip, so the content below stays put when one appears. */}
           <div className="flex min-h-7.5 min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
-            <h2 className="text-xs font-medium text-muted-foreground">{title}</h2>
+            <Title tagName="h2" typographyRole="label-title" tone="subtle">
+              {title}
+            </Title>
             {titleAside}
           </div>
           {titleEnd ? <div className="flex h-7.5 shrink-0 items-center">{titleEnd}</div> : null}
-        </div>
+        </Box>
       )}
       {children}
     </Rows>
   );
 }
 
-function EditorPanel({ children, className }: { children: ReactNode; className?: string }) {
+function EditorPanel({ children }: { children: ReactNode }) {
   return (
-    <div className={cn("overflow-hidden rounded-xl border border-border bg-muted", className)}>
-      {children}
-    </div>
+    <Box overflow="hidden" borderRadius="panel" border="standard" background="muted">
+      <Rows spacing="0" dividers>
+        {children}
+      </Rows>
+    </Box>
   );
 }
 
@@ -442,7 +460,6 @@ function EditorRow({
   description,
   children,
   action,
-  className,
   tone,
 }: {
   icon: ReactNode;
@@ -452,14 +469,16 @@ function EditorRow({
   description?: ReactNode;
   children?: ReactNode;
   action?: ReactNode;
-  className?: string;
 }) {
   return (
-    <div
-      className={cn(
-        "flex min-h-12 flex-col gap-3 border-b border-border px-3 py-3 last:border-b-0 md:flex-row md:items-center",
-        className,
-      )}
+    <Box
+      display="flex"
+      minHeight="header"
+      alignY="center"
+      spacing="1.5u"
+      collapseBelow="medium"
+      paddingX="1.5u"
+      paddingY="1.5u"
     >
       <div className="flex min-w-0 flex-1 items-start gap-3 md:items-center">
         <AutomationIconTile tone={tone}>{icon}</AutomationIconTile>
@@ -487,7 +506,7 @@ function EditorRow({
           {action}
         </Box>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -4919,7 +4938,7 @@ export function WorkspaceAutomationEditor({
           wrap="wrap"
           constrainChildren={false}
         >
-          <div className="min-w-64 flex-1">
+          <Column minWidth="16rem" alignY="start">
             <Label htmlFor="automation-name" visuallyHidden>
               <FormattedMessage {...workspaceAutomationFormMessages.automationNameLabel} />
             </Label>
@@ -4935,13 +4954,24 @@ export function WorkspaceAutomationEditor({
               onChange={(event) => onChange({ ...form, name: event.target.value })}
             />
             <FieldError size="xsmall">{errors.name}</FieldError>
-          </div>
+          </Column>
           {actions ? (
-            <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div>
+            <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u">
+              {actions}
+            </Box>
           ) : null}
         </Row>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
+        <Row
+          spacing="1.5u"
+          spacingY="1u"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+          textSize="small"
+          textTone="subtle"
+        >
           <label className="flex items-center gap-2 text-foreground">
             <Switch
               checked={form.status === "active"}
@@ -4963,7 +4993,7 @@ export function WorkspaceAutomationEditor({
           </label>
           {mode === "detail" && automationId ? (
             <>
-              <span className="text-border">{METADATA_SEPARATOR}</span>
+              <MetadataSeparator />
               <AutomationOwnerField
                 organizationSlug={organizationSlug}
                 automationId={automationId}
@@ -4973,7 +5003,7 @@ export function WorkspaceAutomationEditor({
               />
             </>
           ) : null}
-          <span className="text-border">{METADATA_SEPARATOR}</span>
+          <MetadataSeparator />
           <HeaderProjectSelector
             disabled={disabled}
             form={form}
@@ -4982,23 +5012,23 @@ export function WorkspaceAutomationEditor({
             onChange={onChange}
             projects={projectsQuery.data ?? []}
           />
-          <span className="text-border">{METADATA_SEPARATOR}</span>
+          <MetadataSeparator />
           <HeaderModelSelector disabled={disabled} form={form} onChange={onChange} />
           {form.triggerMode !== "manual" ? (
             <>
-              <span className="text-border">{METADATA_SEPARATOR}</span>
+              <MetadataSeparator />
               <Text tagName="span" size="inherit">
                 {triggerSummary(intl, form, repositories, projectsQuery.data ?? [])}
               </Text>
             </>
           ) : null}
-          <span className="text-border">{METADATA_SEPARATOR}</span>
+          <MetadataSeparator />
           <Text tagName="span" size="inherit">
             {intl.formatMessage(workspaceAutomationFormMessages.toolCount, {
               count: toolCount(form),
             })}
           </Text>
-        </div>
+        </Row>
         <FieldError size="xsmall">{errors.projectId}</FieldError>
         {!canActivate ? (
           <Text size="xsmall" tone="subtle">

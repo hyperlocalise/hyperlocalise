@@ -816,14 +816,14 @@ export function WorkspaceAutomationSanitySettings({
                 localeCatalogOpen && "rotate-90",
               )}
             />
-            <span className="min-w-0 space-y-0.5">
+            <Rows tagName="span" spacing="0.25u" minWidth="0">
               <Text tagName="span" display="block" size="small" weight="medium">
                 <FormattedMessage {...connectorSettingsMessages.localesCollection} />
               </Text>
               <Text tagName="span" display="block" size="xsmall" weight="regular" tone="subtle">
                 {localeCatalogSummary}
               </Text>
-            </span>
+            </Rows>
           </Row>
           {!isDefaultLocaleCatalog(form) ? (
             <Box

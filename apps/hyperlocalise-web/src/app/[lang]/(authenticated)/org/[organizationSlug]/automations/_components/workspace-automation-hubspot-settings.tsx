@@ -55,7 +55,7 @@ export function WorkspaceAutomationHubspotSettings({
 }) {
   const intl = useIntl();
   return (
-    <div className="space-y-2">
+    <Rows spacing="1u">
       <Text tagName="span" size="small" weight="medium">
         <FormattedMessage {...connectorSettingsMessages.contentToTranslate} />
       </Text>
@@ -128,6 +128,6 @@ export function WorkspaceAutomationHubspotSettings({
         />
         <FormattedMessage {...connectorSettingsMessages.overwriteHubspotCopies} />
       </label>
-    </div>
+    </Rows>
   );
 }
