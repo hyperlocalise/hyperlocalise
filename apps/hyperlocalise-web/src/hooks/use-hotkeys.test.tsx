@@ -64,4 +64,12 @@ describe("useHotkeys", () => {
     expect(press(bindings, { key: "ArrowUp", code: "ArrowUp", ctrlKey: true })).toBe(true);
     expect(press(bindings, { key: "ArrowUp", code: "ArrowUp" })).toBe(false);
   });
+
+  it("leaves the keys of an input method alone", () => {
+    const event = { key: "Enter", code: "Enter", ctrlKey: true };
+    expect(press("mod+enter", event)).toBe(true);
+    expect(press("mod+enter", { ...event, isComposing: true })).toBe(false);
+    // Safari sends the key after the word is accepted, with only this code to tell.
+    expect(press("mod+enter", { ...event, keyCode: 229 })).toBe(false);
+  });
 });
