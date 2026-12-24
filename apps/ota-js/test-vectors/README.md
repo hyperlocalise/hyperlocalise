@@ -31,3 +31,15 @@ version everywhere.
    do not depend on the visitor's version.
 8. **Tell the app.** Change listeners run when the release or the distribution in use changes.
    `getExperiment()` gives the flag, version, value and reason, for the app's own analytics.
+
+## Locales (`locale.json`)
+
+Which locale of a release an app gets for its own locale. `null` means the bundled strings.
+
+1. A rule in the manifest's `language_mapping`, as typed, when it points to a released locale.
+2. The same locale, ignoring capitals, `-` and `_`.
+3. The same language, where `nb` and `no` are one language. When some of these have the script of
+   the app's locale, only those count. Chinese always has a script: Traditional for `TW`, `HK` and
+   `MO`, otherwise Simplified.
+4. Of those: the same region, then the locale without a region, then the one whose region equals its
+   language (`fr-FR`), then the first in the manifest.

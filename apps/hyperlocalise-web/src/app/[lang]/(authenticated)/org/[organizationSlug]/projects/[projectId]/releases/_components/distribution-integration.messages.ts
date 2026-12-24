@@ -127,6 +127,22 @@ export const distributionIntegrationMessages = defineMessages({
     id: "tC0K2pWntd",
     description: "Heading above the address of the Swift package",
   },
+  panelAndroid: {
+    defaultMessage: "Android SDK",
+    id: "T8R6oORbv/",
+    description: "Setup tab for Android apps",
+  },
+  androidInstall: {
+    defaultMessage: "Add the library to your app's build.gradle.kts",
+    id: "Bhhi9LLmrT",
+    description: "Heading above the Gradle dependency of the Android SDK",
+  },
+  androidNote: {
+    defaultMessage:
+      "Strings that are missing from a release show the app's own text. A new release shows on screens opened after it is downloaded.",
+    id: "6Gfhgx30xM",
+    description: "Note below the Android SDK example",
+  },
   iosNote: {
     defaultMessage: "Keys that are missing from a release show the app's own strings.",
     id: "EbWcnc7fx2",
@@ -165,9 +181,8 @@ export const distributionIntegrationMessages = defineMessages({
     description: "Heading above the example for iOS strings files",
   },
   httpNative: {
-    defaultMessage:
-      "There is no Android or iOS SDK. Show the bundled string when a key is missing.",
-    id: "ctNy2iiW/l",
+    defaultMessage: "Show the bundled string when a key is missing.",
+    id: "moumOm/NZ+",
     description: "Note below the Android and iOS examples",
   },
   hyperlabSdk: {

@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">OTA sample</string>
+    <string name="main_label">App label</string>
+    <string name="title">App title</string>
+    <string name="body">App body</string>
+    <string name="email_hint">App hint</string>
+    <string name="email_help">App help</string>
+    <string name="switch_on">App on</string>
+    <string name="switch_off">App off</string>
+    <string name="menu_share">App share</string>
+    <string name="greeting">Hello %1$s</string>
+    <string name="not_released">Only in the app</string>
+    <plurals name="cart_items">
+        <item quantity="one">%d thing</item>
+        <item quantity="other">%d things</item>
+    </plurals>
+    <string-array name="planets">
+        <item>Mercury</item>
+        <item>Venus</item>
+    </string-array>
+</resources>
