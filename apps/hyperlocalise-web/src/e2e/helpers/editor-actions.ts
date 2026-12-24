@@ -76,7 +76,7 @@ function escapeRegExp(text: string) {
 // Panels
 // ---------------------------------------------------------------------------------------------
 
-export type EditorPanel = "comments" | "visual" | "key" | "source" | "activity";
+export type EditorPanel = "comments" | "visual" | "key" | "source" | "activity" | "unicode";
 
 /** Opens a panel. The editor remembers open ones, and a click on an open tab would close it. */
 export async function openPanel(page: Page, id: EditorPanel) {
