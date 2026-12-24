@@ -65,7 +65,8 @@ describe("changes in a translation", () => {
 
       await openRow(row);
       await chooseStringAction(page, row, messages.showChanges);
-      const changes = row.getByRole("group", { name: uiText(messages.changesLabel) });
+      // New accounts have Compact rows, which keep their height: the Activity panel shows changes.
+      const changes = page.getByRole("group", { name: uiText(messages.changesLabel) });
       await changes.getByRole("combobox").click();
       await page.getByRole("option", { name: uiText(messages.baselineApproved) }).click();
       await changes.getByText(uiText(messages.noChanges)).waitFor({ state: "visible" });

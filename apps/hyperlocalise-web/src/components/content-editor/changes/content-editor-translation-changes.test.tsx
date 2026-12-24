@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -169,6 +169,38 @@ describe("the string menu", () => {
     await userEvent.click(screen.getByRole("button"));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Hide changes" }));
     expect(readContentEditorTrackChanges()).toBe(false);
+  });
+
+  it("opens the Activity panel with Compact rows, and counts as shown only while it is open", async () => {
+    const store = renderMenu(segment);
+    // The layout's host is not rendered here, so apply what it was asked to show.
+    const applyLayout = () =>
+      store.layout.handleModelChanged(store.layout.pendingModel!, {
+        reason: "set-model",
+        isUserInteraction: false,
+      });
+    act(() => {
+      store.ui.setDensity("compact");
+      store.layout.openFamily("strings");
+      store.layout.setHostMounted(true);
+    });
+    expect(store.showsGrid).toBe(true);
+    await userEvent.click(screen.getByRole("button"));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Show changes" }));
+    expect(store.ui.trackChanges).toBe(true);
+    expect(store.ui.detailsTab).toBe("activity");
+
+    act(applyLayout);
+    expect(store.layout.isVisible("activity")).toBe(true);
+    await userEvent.click(screen.getByRole("button"));
+    expect(await screen.findByRole("menuitem", { name: "Hide changes" })).toBeTruthy();
+    await userEvent.keyboard("{Escape}");
+    act(() => {
+      store.layout.openView("tm");
+      applyLayout();
+    });
+    await userEvent.click(screen.getByRole("button"));
+    expect(await screen.findByRole("menuitem", { name: "Show changes" })).toBeTruthy();
   });
 
   it("offers nothing for images", () => {

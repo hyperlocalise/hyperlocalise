@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import {
   contentEditorIntelligenceFixture,
@@ -166,7 +166,24 @@ export const SideBySide: Story = {
   },
 };
 
-export const Compact: Story = { beforeEach: () => openWith("compact") };
+/** Rows keep their height in Compact: the changes open in the Activity panel. */
+export const Compact: Story = {
+  beforeEach: () => openWith("compact"),
+  play: async ({ canvas, canvasElement }) => {
+    const row = await waitFor(() => {
+      const open = canvasElement.querySelector<HTMLElement>("[data-segment-row]");
+      if (!open) throw new Error("The strings have not loaded.");
+      return open;
+    });
+    const height = row.getBoundingClientRect().height;
+    await userEvent.click(within(row).getByRole("button", { name: "String actions" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Show changes" }));
+    const changes = await canvas.findByRole("group", { name: "Changes in this translation" });
+    await expect(await within(changes).findByText("réviser")).toBeInTheDocument();
+    await expect(row).not.toContainElement(changes);
+    await expect(row.getBoundingClientRect().height).toBe(height);
+  },
+};
 
 export const OneStringAtATime: Story = { args: { layoutPreset: "review" } };
 

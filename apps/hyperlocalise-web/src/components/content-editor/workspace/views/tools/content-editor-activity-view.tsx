@@ -14,6 +14,7 @@ import { observer } from "mobx-react-lite";
 import { FormattedMessage } from "react-intl";
 
 import { ContentEditorSegmentActivityTab } from "@/components/content-editor/activity-log/content-editor-segment-activity-tab";
+import { ContentEditorTranslationChangesPanel } from "@/components/content-editor/changes/content-editor-translation-changes-panel";
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
 import { Box } from "@/components/ui/layout/box";
@@ -50,7 +51,15 @@ const ContentEditorActivityView = observer(function ContentEditorActivityView() 
   return (
     <ContentEditorPanelErrorBoundary scope="intelligence" resetKeys={[segment.id]}>
       <ScrollArea height="fill">
-        <Box paddingX="2u" paddingY="1u" data-inspector-activity>
+        <Box
+          display="flex"
+          flexDirection="column"
+          spacing="1u"
+          paddingX="2u"
+          paddingY="1u"
+          data-inspector-activity
+        >
+          <ContentEditorTranslationChangesPanel segment={segment} />
           {canShowActivity ? (
             <ContentEditorSegmentActivityTab
               key={`${segment.id}:${segment.targetLocale}`}

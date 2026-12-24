@@ -979,12 +979,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   );
 
   // Identical strings whose translations differ show a text box each, with nothing to compare.
+  // Compact keeps its row height: the Activity panel shows the changes.
   const changes =
-    isFocused && !isAssetSegment && !isTargetLoading && !hasTranslationVariants ? (
+    isFocused && !isCompact && !isAssetSegment && !isTargetLoading && !hasTranslationVariants ? (
       <ContentEditorTranslationChangesSection segment={segment} />
     ) : null;
   // Comfortable shows it right under the text box, above the suggestions and Approve.
-  const showChangesUnderEditor = !pluralForms && canEdit && !isLockedTextTarget && !isCompact;
+  const showChangesUnderEditor = !pluralForms && canEdit && !isLockedTextTarget;
 
   return (
     <div

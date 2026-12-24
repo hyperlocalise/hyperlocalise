@@ -124,7 +124,7 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
         {leadingItems && (changesToggle || hasOtherItems) ? <DropdownMenuSeparator /> : null}
         {changesToggle ? (
           <DropdownMenuGroup>
-            <ContentEditorShowChangesMenuItem ui={changesToggle} />
+            <ContentEditorShowChangesMenuItem changes={changesToggle} />
           </DropdownMenuGroup>
         ) : null}
         {changesToggle && hasOtherItems ? <DropdownMenuSeparator /> : null}

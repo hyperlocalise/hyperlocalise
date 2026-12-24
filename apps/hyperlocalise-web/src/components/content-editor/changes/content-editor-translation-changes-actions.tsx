@@ -16,18 +16,36 @@ import { FormattedMessage } from "react-intl";
 
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
-import type { ContentEditorWorkspaceUiStore } from "@/components/content-editor/workspace/store/content-editor-workspace-ui-store";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
 import { useContentEditorSavedVersions } from "./content-editor-saved-versions-context";
+import { showsChangesInPanel } from "./content-editor-changes-place";
 import { contentEditorTranslationChangesMessages as messages } from "./content-editor-translation-changes.messages";
 
-/** The store that shows and hides changes, or null where the string has no saved versions. */
-export function useContentEditorChangesToggle(segment: ContentEditorSegment | undefined) {
+export type ContentEditorChangesToggle = { shown: boolean; toggle: () => void };
+
+/**
+ * Shows and hides changes, or null where the string has no saved versions. Compact rows have no
+ * room for them, so there they show in the Activity panel, and only count as shown while that
+ * panel is open. Call it from an observer component.
+ */
+export function useContentEditorChangesToggle(
+  segment: ContentEditorSegment | undefined,
+): ContentEditorChangesToggle | null {
   const versions = useContentEditorSavedVersions(segment);
   const workspace = useOptionalCatWorkspace();
-  return versions && workspace ? workspace.ui : null;
+  if (!versions || !workspace) return null;
+  const { ui, layout } = workspace;
+  const inPanel = showsChangesInPanel(workspace);
+  const shown = ui.trackChanges && (!inPanel || layout.isVisible("activity"));
+  return {
+    shown,
+    toggle: () => {
+      ui.setTrackChanges(!shown);
+      if (!shown && inPanel) ui.openDetailsTab("activity");
+    },
+  };
 }
 
 /** Shows or hides what changed in the open string's translation. */
@@ -36,31 +54,26 @@ export const ContentEditorShowChangesButton = observer(function ContentEditorSho
 }: {
   segment: ContentEditorSegment;
 }) {
-  const ui = useContentEditorChangesToggle(segment);
-  if (!ui) return null;
+  const changes = useContentEditorChangesToggle(segment);
+  if (!changes) return null;
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="xs"
-      onClick={() => ui.setTrackChanges(!ui.trackChanges)}
-    >
+    <Button type="button" variant="ghost" size="xs" onClick={changes.toggle}>
       <GitDiffIcon className="size-3" aria-hidden />
-      <FormattedMessage {...(ui.trackChanges ? messages.hideChanges : messages.showChanges)} />
+      <FormattedMessage {...(changes.shown ? messages.hideChanges : messages.showChanges)} />
     </Button>
   );
 });
 
 /** The same choice in the string menu. */
-export const ContentEditorShowChangesMenuItem = observer(function ContentEditorShowChangesMenuItem({
-  ui,
+export function ContentEditorShowChangesMenuItem({
+  changes,
 }: {
-  ui: ContentEditorWorkspaceUiStore;
+  changes: ContentEditorChangesToggle;
 }) {
   return (
-    <DropdownMenuItem onClick={() => ui.setTrackChanges(!ui.trackChanges)}>
+    <DropdownMenuItem onClick={changes.toggle}>
       <GitDiffIcon className="size-4" aria-hidden />
-      <FormattedMessage {...(ui.trackChanges ? messages.hideChanges : messages.showChanges)} />
+      <FormattedMessage {...(changes.shown ? messages.hideChanges : messages.showChanges)} />
     </DropdownMenuItem>
   );
-});
+}
