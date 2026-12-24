@@ -30,6 +30,7 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import Link from "next/link";
+import type { MouseEvent } from "react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -282,7 +283,7 @@ export function InboxUpdateRow({
   /** The moment to count due dates from. */
   now: number;
   onRead: () => void;
-  onOpen: () => void;
+  onOpen: (event: MouseEvent) => void;
 }) {
   const { kind, notification, unread } = update;
   const { payload, type, task } = notification;

@@ -78,160 +78,156 @@ export function OrganizationSwitcher({
     }
   };
 
-  return (
-    <SidebarMenu className={cn(isHeader && "w-auto")}>
-      <SidebarMenuItem>
-        <DropdownMenu>
-          <Tooltip disabled={isHeader ? isMobile : state !== "collapsed" || isMobile}>
-            <TooltipTrigger
+  const menu = (
+    <DropdownMenu>
+      <Tooltip disabled={isHeader ? isMobile : state !== "collapsed" || isMobile}>
+        <TooltipTrigger
+          render={
+            <DropdownMenuTrigger
               render={
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size={isHeader ? "icon" : "lg"}
-                      align={isHeader ? "center" : "start"}
-                      className={cn(
-                        "font-normal text-sidebar-foreground transition-[width,height,padding] motion-reduce:transition-none hover:bg-sidebar-accent data-open:bg-sidebar-accent",
-                        !isHeader &&
-                          "h-10 w-full gap-2 px-1.5 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!",
-                      )}
-                    />
-                  }
-                >
-                  <VisuallyHidden>
-                    <FormattedMessage
-                      {...organizationSwitcherMessages.openMenu}
-                      values={{ name: activeOrganization.name }}
-                    />
-                  </VisuallyHidden>
-                  <OrganizationAvatar
-                    name={activeOrganization.name}
-                    size={isHeader ? "mark" : "md"}
-                  />
-                  {isHeader ? null : (
-                    <>
-                      <span
-                        aria-hidden
-                        className="min-w-0 flex-1 truncate font-semibold group-data-[collapsible=icon]:hidden"
-                      >
-                        {activeOrganization.name}
-                      </span>
-                      <CaretUpDownIcon
-                        aria-hidden
-                        className="size-4 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden"
-                      />
-                    </>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size={isHeader ? "icon" : "lg"}
+                  align={isHeader ? "center" : "start"}
+                  className={cn(
+                    "font-normal text-sidebar-foreground transition-[width,height,padding] motion-reduce:transition-none hover:bg-sidebar-accent data-open:bg-sidebar-accent",
+                    !isHeader &&
+                      "h-10 w-full gap-2 px-1.5 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!",
                   )}
-                </DropdownMenuTrigger>
-              }
-            />
-            <TooltipContent
-              side={isHeader ? "bottom" : "right"}
-              align={isHeader ? "start" : "center"}
-            >
-              {activeOrganization.name}
-            </TooltipContent>
-          </Tooltip>
-          <DropdownMenuContent
-            minWidth="sm"
-            side={isHeader || isMobile || state === "expanded" ? "bottom" : "right"}
-            align="start"
-            sideOffset={4}
-          >
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>
-                <FormattedMessage {...organizationSwitcherMessages.switchWorkspace} />
-              </DropdownMenuLabel>
-              {switchableOrganizations.map((organization) => {
-                const isActive = organization.slug === activeSlug;
-
-                return (
-                  <DropdownMenuItem
-                    key={organization.slug}
-                    onClick={closeMobileSidebar}
-                    render={
-                      <Link
-                        href={buildOrganizationSwitchHref(organization.slug, pathname, activeSlug)}
-                        aria-current={isActive ? "true" : undefined}
-                      />
-                    }
-                  >
-                    <OrganizationAvatar name={organization.name} size="sm" />
-                    <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
-                      {organization.name}
-                    </Text>
-                    {isActive ? (
-                      <CheckIcon
-                        className="size-4 text-foreground"
-                        aria-label={intl.formatMessage(
-                          organizationSwitcherMessages.currentWorkspace,
-                        )}
-                      />
-                    ) : null}
-                  </DropdownMenuItem>
-                );
-              })}
-            </DropdownMenuGroup>
-            {activeSlug ? (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuGroup>
-                  <DropdownMenuItem
-                    onClick={closeMobileSidebar}
-                    render={<Link href={buildOrganizationPath(activeSlug, "settings")} />}
-                  >
-                    <GearIcon className="size-4" />
-                    <FormattedMessage {...organizationSwitcherMessages.workspaceSettings} />
-                  </DropdownMenuItem>
-                  {showMembersLink || canInviteMembers ? (
-                    <DropdownMenuItem
-                      onClick={closeMobileSidebar}
-                      render={<Link href={buildOrganizationPath(activeSlug, "settings/members")} />}
-                    >
-                      {canInviteMembers ? (
-                        <>
-                          <UserPlusIcon className="size-4" />
-                          <FormattedMessage {...organizationSwitcherMessages.inviteMembers} />
-                        </>
-                      ) : (
-                        <>
-                          <UsersThreeIcon className="size-4" />
-                          <FormattedMessage {...organizationSwitcherMessages.members} />
-                        </>
-                      )}
-                    </DropdownMenuItem>
-                  ) : null}
-                </DropdownMenuGroup>
-              </>
-            ) : null}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onClick={closeMobileSidebar}
-              render={
-                <Link
-                  href={
-                    activeSlug
-                      ? `/auth/new-workspace?from=${encodeURIComponent(activeSlug)}`
-                      : "/auth/new-workspace"
-                  }
                 />
               }
             >
-              <PlusIcon className="size-4" />
-              <FormattedMessage {...organizationSwitcherMessages.createWorkspace} />
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={closeMobileSidebar}
-              render={<Link href="/auth/select-organization" />}
-            >
-              <BuildingsIcon className="size-4" />
-              <FormattedMessage {...organizationSwitcherMessages.viewAllWorkspaces} />
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </SidebarMenuItem>
+              <VisuallyHidden>
+                <FormattedMessage
+                  {...organizationSwitcherMessages.openMenu}
+                  values={{ name: activeOrganization.name }}
+                />
+              </VisuallyHidden>
+              <OrganizationAvatar name={activeOrganization.name} size={isHeader ? "mark" : "md"} />
+              {isHeader ? null : (
+                <>
+                  <span
+                    aria-hidden
+                    className="min-w-0 flex-1 truncate font-semibold group-data-[collapsible=icon]:hidden"
+                  >
+                    {activeOrganization.name}
+                  </span>
+                  <CaretUpDownIcon
+                    aria-hidden
+                    className="size-4 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden"
+                  />
+                </>
+              )}
+            </DropdownMenuTrigger>
+          }
+        />
+        <TooltipContent side={isHeader ? "bottom" : "right"} align={isHeader ? "start" : "center"}>
+          {activeOrganization.name}
+        </TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent
+        minWidth="sm"
+        side={isHeader || isMobile || state === "expanded" ? "bottom" : "right"}
+        align="start"
+        sideOffset={4}
+      >
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>
+            <FormattedMessage {...organizationSwitcherMessages.switchWorkspace} />
+          </DropdownMenuLabel>
+          {switchableOrganizations.map((organization) => {
+            const isActive = organization.slug === activeSlug;
+
+            return (
+              <DropdownMenuItem
+                key={organization.slug}
+                onClick={closeMobileSidebar}
+                render={
+                  <Link
+                    href={buildOrganizationSwitchHref(organization.slug, pathname, activeSlug)}
+                    aria-current={isActive ? "true" : undefined}
+                  />
+                }
+              >
+                <OrganizationAvatar name={organization.name} size="sm" />
+                <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+                  {organization.name}
+                </Text>
+                {isActive ? (
+                  <CheckIcon
+                    className="size-4 text-foreground"
+                    aria-label={intl.formatMessage(organizationSwitcherMessages.currentWorkspace)}
+                  />
+                ) : null}
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuGroup>
+        {activeSlug ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuItem
+                onClick={closeMobileSidebar}
+                render={<Link href={buildOrganizationPath(activeSlug, "settings")} />}
+              >
+                <GearIcon className="size-4" />
+                <FormattedMessage {...organizationSwitcherMessages.workspaceSettings} />
+              </DropdownMenuItem>
+              {showMembersLink || canInviteMembers ? (
+                <DropdownMenuItem
+                  onClick={closeMobileSidebar}
+                  render={<Link href={buildOrganizationPath(activeSlug, "settings/members")} />}
+                >
+                  {canInviteMembers ? (
+                    <>
+                      <UserPlusIcon className="size-4" />
+                      <FormattedMessage {...organizationSwitcherMessages.inviteMembers} />
+                    </>
+                  ) : (
+                    <>
+                      <UsersThreeIcon className="size-4" />
+                      <FormattedMessage {...organizationSwitcherMessages.members} />
+                    </>
+                  )}
+                </DropdownMenuItem>
+              ) : null}
+            </DropdownMenuGroup>
+          </>
+        ) : null}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onClick={closeMobileSidebar}
+          render={
+            <Link
+              href={
+                activeSlug
+                  ? `/auth/new-workspace?from=${encodeURIComponent(activeSlug)}`
+                  : "/auth/new-workspace"
+              }
+            />
+          }
+        >
+          <PlusIcon className="size-4" />
+          <FormattedMessage {...organizationSwitcherMessages.createWorkspace} />
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={closeMobileSidebar}
+          render={<Link href="/auth/select-organization" />}
+        >
+          <BuildingsIcon className="size-4" />
+          <FormattedMessage {...organizationSwitcherMessages.viewAllWorkspaces} />
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  if (isHeader) return menu;
+
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>{menu}</SidebarMenuItem>
     </SidebarMenu>
   );
 }

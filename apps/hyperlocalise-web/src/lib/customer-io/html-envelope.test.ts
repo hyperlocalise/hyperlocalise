@@ -15,14 +15,22 @@ import { describe, expect, it } from "vite-plus/test";
 import { extractHtmlIngestEntries } from "@/lib/projects/files/html-ingest-entries";
 
 import {
-  applyApprovedCustomerIoHtmlTranslations,
   buildCustomerIoEmailSourcePath,
   hashCustomerIoEmailEnvelope,
   isCustomerIoHtmlActionType,
   parseCustomerIoEmailEnvelope,
   seedEntriesForCustomerIoEmailFields,
   serializeCustomerIoEmailEnvelope,
+  translateCustomerIoHtml,
 } from "./html-envelope";
+
+function translated(input: Parameters<typeof translateCustomerIoHtml>[0]) {
+  const result = translateCustomerIoHtml(input);
+  if (!result.ok) {
+    throw new Error(`${result.unapproved} texts are not approved`);
+  }
+  return result.map;
+}
 
 describe("customer-io email envelope", () => {
   it("round-trips subject, preheader, and raw body html", () => {
@@ -96,7 +104,7 @@ describe("customer-io email envelope", () => {
     const helloKey = Object.keys(entries).find((key) => entries[key] === "Hello");
     expect(helloKey).toBeDefined();
 
-    const merged = applyApprovedCustomerIoHtmlTranslations({
+    const merged = translated({
       storedEnvelopeHtml: sourceHtml,
       remote: {
         subject: "Bienvenue",
@@ -123,7 +131,7 @@ describe("customer-io email envelope", () => {
     const helloKey = Object.keys(entries).find((key) => entries[key] === "Hello");
     expect(helloKey).toBeDefined();
 
-    const merged = applyApprovedCustomerIoHtmlTranslations({
+    const merged = translated({
       storedEnvelopeHtml: sourceHtml,
       remote: {},
       approved: { [helloKey!]: "Salut" },
@@ -147,6 +155,82 @@ describe("customer-io email envelope", () => {
         remoteMap: { subject: "Bonjour", body: "<p>Bonjour</p>" },
       }),
     ).toEqual({});
+  });
+});
+
+describe("translateCustomerIoHtml when the message changed", () => {
+  const source = (body: string) => serializeCustomerIoEmailEnvelope({ subject: "Welcome", body });
+  /** The approved translations of these source texts, by their keys. */
+  const approve = (html: string, texts: Record<string, string>) =>
+    Object.fromEntries(
+      Object.entries(extractHtmlIngestEntries(html)).flatMap(([key, text]) =>
+        texts[text] ? [[key, texts[text]]] : [],
+      ),
+    );
+  const remote = { subject: "Bienvenue", body: "<p>Bonjour</p><p>Au revoir</p>" };
+  const texts = { Welcome: "Bienvenue", Hello: "Bonjour", Bye: "Au revoir", New: "Nouveau" };
+
+  it("writes the variant anew once every text is approved", () => {
+    const html = source("<p>New</p><p>Hello</p><p>Bye</p>");
+
+    expect(
+      translated({ storedEnvelopeHtml: html, remote, approved: approve(html, texts) }).body,
+    ).toBe("<p>Nouveau</p><p>Bonjour</p><p>Au revoir</p>");
+  });
+
+  it("waits for the texts that the variant has no place for", () => {
+    const html = source("<p>New</p><p>Hello</p><p>Bye</p>");
+    const { New: _new, ...rest } = texts;
+
+    expect(
+      translateCustomerIoHtml({
+        storedEnvelopeHtml: html,
+        remote,
+        approved: approve(html, rest),
+      }),
+    ).toEqual({ ok: false, unapproved: 1 });
+  });
+
+  it("does not write a text twice after the texts moved", () => {
+    const html = source("<p>Bye</p><p>New</p>");
+    const { New: _new, ...rest } = texts;
+
+    expect(
+      translateCustomerIoHtml({
+        storedEnvelopeHtml: html,
+        remote,
+        approved: approve(html, rest),
+      }),
+    ).toEqual({ ok: false, unapproved: 1 });
+  });
+
+  it("leaves hidden texts in the source language", () => {
+    const html = source("<p>New</p><p>Hello</p><p>Bye</p>");
+    const { New: _new, ...rest } = texts;
+    const hidden = Object.entries(extractHtmlIngestEntries(html)).find(
+      ([, text]) => text === "New",
+    );
+
+    expect(
+      translated({
+        storedEnvelopeHtml: html,
+        remote,
+        approved: approve(html, rest),
+        hiddenKeys: new Set([hidden![0]]),
+      }).body,
+    ).toBe("<p>New</p><p>Bonjour</p><p>Au revoir</p>");
+  });
+
+  it("fills a variant that has no body yet", () => {
+    const html = source("<p>Hello</p>");
+
+    expect(
+      translated({
+        storedEnvelopeHtml: html,
+        remote: { subject: "", body: "" },
+        approved: approve(html, texts),
+      }),
+    ).toEqual({ subject: "Bienvenue", body: "<p>Bonjour</p>" });
   });
 });
 

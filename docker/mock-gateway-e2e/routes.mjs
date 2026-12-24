@@ -57,6 +57,9 @@ export const ROUTES = {
   "api.intercom.io": "http://intercom-mock:4271",
   "api.eu.intercom.io": "http://intercom-mock:4271",
   "api.au.intercom.io": "http://intercom-mock:4271",
+  // Customer.io has a host for each region, and a key works in one of them.
+  "api.customer.io": "http://customer-io-mock:4331",
+  "api-eu.customer.io": "http://customer-io-mock:4331",
   "app.loops.so": "http://loops-mock:4311",
   // Where Mailchimp says which data center an account is in, and the one that tests have.
   "login.mailchimp.com": "http://mailchimp-mock:4341",
