@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { InfoIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
@@ -299,7 +300,7 @@ function RangeRow({
         <Column alignY="center">
           <Tooltip whenTruncated>
             <TooltipTrigger render={<Text lineClamp={1} size="small" />}>
-              {range.sourceText}
+              <MessageText text={range.sourceText} />
             </TooltipTrigger>
             <TooltipContent>{range.sourceText}</TooltipContent>
           </Tooltip>

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
@@ -421,7 +422,7 @@ export function UseTranslationAsSourceDialog({
                             <TooltipTrigger
                               render={<Text tagName="div" lineClamp={1} size="inherit" />}
                             >
-                              {missing.sourceText}
+                              <MessageText text={missing.sourceText} />
                             </TooltipTrigger>
                             <TooltipContent>{missing.sourceText}</TooltipContent>
                           </Tooltip>

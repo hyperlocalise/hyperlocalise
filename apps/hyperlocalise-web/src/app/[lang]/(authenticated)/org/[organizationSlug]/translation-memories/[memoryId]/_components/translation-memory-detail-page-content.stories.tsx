@@ -398,7 +398,9 @@ export const EditApprovedEntry: Story = {
     ],
   }),
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByText("<b>Hi {name}</b>, you have {count} files"));
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "<b>Hi {name}</b>, you have {count} files" }),
+    );
     const sheet = within(await screen.findByRole("dialog", { name: "Translation memory entry" }));
     await userEvent.click(await sheet.findByRole("button", { name: "Edit" }));
     await expect(

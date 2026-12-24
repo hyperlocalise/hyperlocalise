@@ -21,6 +21,7 @@ import {
 } from "@/components/content-editor/shared/content-editor.messages";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
+import { matchScoreMessages } from "@/components/ui/match-score.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { attachGlossary } from "./glossary-access-fixture";
@@ -244,10 +245,9 @@ export async function waitForTmMatch(page: Page, targetText: string) {
 
 /** A match's quality chip, such as `100%`. */
 export function matchPercent(match: Locator, percent: number) {
-  return match.getByText(
-    uiText(contentEditorIntelligencePanelMessages.matchPercentShort, { matchPercent: percent }),
-    { exact: true },
-  );
+  return match.getByText(uiText(matchScoreMessages.matchPercentShort, { matchPercent: percent }), {
+    exact: true,
+  });
 }
 
 /** The text of each item the TM tab lists, top to bottom. */

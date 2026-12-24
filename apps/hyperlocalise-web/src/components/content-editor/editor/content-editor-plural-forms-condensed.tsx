@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { useIntl } from "react-intl";
@@ -337,7 +338,9 @@ export function ContentEditorPluralSourceForms({
         <Tooltip key={form.key} disabled={!form.sourceFromOther}>
           <TooltipTrigger render={<PluralFormLine side="source" formKey={form.key} />}>
             <PluralFormKey>{form.key}</PluralFormKey>
-            <PluralFormText subtle={form.sourceFromOther}>{form.sourceText}</PluralFormText>
+            <PluralFormText subtle={form.sourceFromOther}>
+              <MessageText text={form.sourceText} />
+            </PluralFormText>
           </TooltipTrigger>
           <TooltipContent>
             {form.sourceFromOther

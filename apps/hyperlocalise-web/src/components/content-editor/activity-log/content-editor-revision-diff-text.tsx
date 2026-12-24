@@ -10,20 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import { ChangedText, type ChangedTextProps } from "@/components/ui/changed-text";
 
-/** `ChangedText` for segment text, whose tags are shown the way people read them in the editor. */
-export function RevisionDiffText({
-  before,
-  after,
-  locale,
-}: Pick<ChangedTextProps, "locale"> & { before: string; after: string }) {
-  return (
-    <ChangedText
-      before={formatInternalMarkupForDisplay(before)}
-      after={formatInternalMarkupForDisplay(after)}
-      locale={locale}
-    />
-  );
+/** `ChangedText` for a source text or a translation, with its placeholders and tags as chips. */
+export function RevisionDiffText(props: Omit<ChangedTextProps, "renderText" | "whole">) {
+  return <ChangedText {...props} renderText={(text) => <MessageText text={text} />} />;
 }

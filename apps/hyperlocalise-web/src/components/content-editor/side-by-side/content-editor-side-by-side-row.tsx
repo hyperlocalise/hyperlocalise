@@ -70,9 +70,10 @@ import { ContentEditorImagePreview } from "@/components/content-editor/editor/co
 import { ContentEditorVideoPreview } from "@/components/content-editor/editor/content-editor-video-preview";
 import {
   ContentEditorIcuStructureSummary,
-  ContentEditorMessagePreview,
   ContentEditorTargetEditor,
 } from "@/components/content-editor/editor/content-editor-target-editor";
+import { ContentEditorMessagePreview } from "@/components/content-editor/message-format/content-editor-message-preview";
+import { useTranslationsToCompare } from "@/components/content-editor/message-format/use-translations-to-compare";
 import { analyzeCatMessageFormat } from "@/components/content-editor/message-format/content-editor-message-format";
 import { parsePluralMessage } from "@/components/content-editor/message-format/content-editor-plural-forms";
 import {
@@ -134,7 +135,7 @@ import { ContentEditorTranslationChangesSection } from "@/components/content-edi
 import { ContentEditorSideBySideAiSuggestion } from "./content-editor-side-by-side-ai-suggestion";
 import { ContentEditorSideBySideTmSuggestion } from "./content-editor-side-by-side-tm-suggestion";
 import { glossarySourceTermsToHighlight } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
-import { ContentEditorTmMatchPercent } from "@/components/content-editor/intelligence/content-editor-tm-match-list";
+import { MatchScore } from "@/components/ui/match-score";
 import { bestInlineTmMatch } from "@/components/content-editor/intelligence/tm-match-quality";
 import {
   SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
@@ -348,6 +349,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       ? { ...rowSegment, key: rowSegment.pluralBase, status: leastCompleteStatus(pluralForms) }
       : rowSegment;
   const intl = useIntl();
+  const translationsToCompare = useTranslationsToCompare(segment);
   const isMac = useIsMac();
   const upgradeHref = useAiFeaturesUpgradeHref();
   const workspace = useOptionalCatWorkspace();
@@ -999,6 +1001,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             message={segment.targetText}
             placeholderPatterns={segment.placeholderPatterns}
             companionMessage={segment.sourceText}
+            source={segment.sourceText}
           />
         </Text>
       ) : (
@@ -1109,7 +1112,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         >
           {tmMatchPercent === undefined ? null : (
             // Fits the compact line box, so the one-line row keeps its height.
-            <ContentEditorTmMatchPercent matchPercent={tmMatchPercent} size="xs" />
+            <MatchScore percent={tmMatchPercent} size="xs" />
           )}
         </div>
       ) : null}
@@ -1188,6 +1191,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         message={segment.sourceText}
                         placeholderPatterns={segment.placeholderPatterns}
                         companionMessage={segment.targetText}
+                        translations={translationsToCompare}
                         highlightTokens={glossarySourceTerms}
                         highlightStatus="glossary"
                         highlightWholeTerm
@@ -1222,6 +1226,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       message={segment.sourceText}
                       placeholderPatterns={segment.placeholderPatterns}
                       companionMessage={segment.targetText}
+                      translations={translationsToCompare}
                       highlightTokens={glossarySourceTerms}
                       highlightStatus="glossary"
                       highlightWholeTerm
@@ -1616,6 +1621,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         message={segment.targetText}
                         placeholderPatterns={segment.placeholderPatterns}
                         companionMessage={segment.sourceText}
+                        source={segment.sourceText}
                         highlightTokens={highlightTokens}
                         highlightStatus={highlightStatus}
                         highlightWholeTerm={highlightWholeTerm}
