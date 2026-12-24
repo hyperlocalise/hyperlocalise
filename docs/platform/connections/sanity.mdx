@@ -10,12 +10,12 @@ Use a saved automation to import Sanity documents into a native project as JSON,
 | **Studio editor view and bulk tool** | Editors translate the **open document** or selected documents from Sanity Studio (upload → translate → apply) | [Localize Sanity Studio documents](/platform/connections/sanity-studio-plugin) |
 | **Automations (this page)** | Batch import by project, dataset, and document type; push from the Content editor | This guide |
 
-Studio plugin uploads use `sanity-plugin/{projectId}/{dataset}/…`; automation imports on this page use `sanity/{projectId}/{dataset}/…`. Both use stamped segment keys `sanity.k.*` in the JSON file but different workspace connections: **Sanity Studio plugin** (a Hyperlocalise API key pasted in Studio) versus **Sanity** here (connected under Integrations, for automations).
+Studio plugin uploads use `sanity-plugin/{projectId}/{dataset}/…`; automation imports on this page use `sanity/{projectId}/{dataset}/…`. The plugin's files have stamped keys (`sanity.k.*`), and an automation's files have field paths, such as `title` or `body.0.children.0.text`. They use different workspace connections: **Sanity Studio plugin** (a Hyperlocalise API key pasted in Studio) versus **Sanity** here (connected under Integrations, for automations).
 
 ## Connect Sanity
 
 1. Open workspace **Integrations** and find **Sanity** (document automation), then choose **Connect**. This is not the **Sanity Studio plugin** row used for the Studio inspector.
-2. Under **Authentication method**, choose **OAuth (recommended)** and select **Authorize with Sanity**, or choose **API token**, paste a token, and select **Save token**. Tokens need Editor access or higher for draft write-back.
+2. Under **Authentication method**, choose **OAuth (recommended)** and select **Authorize with Sanity**, or choose **API token**, paste a token, and select **Save token**. Tokens need Editor access or higher for draft write-back. A token that Sanity refuses is not saved.
 3. Confirm the connection shows as connected. Reauthorize or paste a new token if Platform asks you to.
 
 The automation uses this Sanity connection. Connect Sanity before you add the **Translate Sanity documents** skill.
@@ -42,7 +42,7 @@ Studio config files that hardcode `supportedLanguages` are not readable over the
    - **Sanity source locale** (must match the native project `sourceLocale` or an allowed alias)
    - **Include draft documents on import** (on by default)
    - **Existing Sanity translations**: **Only empty locales** (default), **Refresh imported locales**, or **Overwrite all locales**
-   - **Overwrite Sanity drafts when remote target is newer** (on by default)
+   - **Overwrite Sanity drafts when remote target is newer** (on by default). When it is off, a push skips a language whose text was changed in Sanity since the last import or push.
 6. Save the automation.
 
 Sanity is not a trigger type. Use a schedule or **Run now** for import. Use **Push to Sanity** for write-back.
@@ -51,13 +51,18 @@ Sanity is not a trigger type. Use a schedule or **Run now** for import. Use **Pu
 
 **Run now** or wait for the schedule. Import writes one JSON source file per document under `sanity/{projectId}/{dataset}/{documentType}/…`. Review those files in the project like other source files.
 
+Later imports bring in documents that changed, and translations that changed or were linked in Sanity. A document keeps its file when its slug changes. Dates, web addresses, slugs, images and references are not offered for translation.
+
+**Refresh imported locales** leaves a language alone once somebody works on it here, also when that work is still a draft. **Overwrite all locales** replaces it when the text in Sanity changes.
+
 Import does not write translations to Sanity.
 
 ## Review and push drafts
 
 1. Translate and [approve](/platform/cat) every visible string for a mapped locale.
 2. Open a Sanity document file in the Content editor. The header shows **Ingest** and **Push to Sanity** for that file. Choose **Ingest** to import the automation’s configured document set, or **Push to Sanity** when at least one mapped locale is fully approved and no push is already running.
-3. Confirm Sanity shows the new locale content as a **draft**. Publish in Sanity after you review those drafts.
+3. The push follows the structure of the source document. A slug, image or link address that the translated document has of its own stays as it is.
+4. Confirm Sanity shows the new locale content as a **draft**. Publish in Sanity after you review those drafts.
 
 ## Change or remove access
 
@@ -71,6 +76,8 @@ If a project or dataset is missing, confirm the Sanity workspace and that you co
 - Confirm the project, dataset, and document types match the Sanity workspace.
 - Confirm project locales map onto the dataset language tags.
 - If **Ingest** or **Push to Sanity** is missing, open a Sanity document file. Those actions stay hidden on other files. Confirm an active Sanity automation is attached to the project and you can manage automations.
+- If a push failed half way, push again. It adds what is missing and does not make a second copy.
+- If a push says that the source changed, import again, then translate the new text.
 - Open **Run History** for the failed document or locale.
 
 See [Automation troubleshooting](/platform/help/automations) and [Connection troubleshooting](/platform/help/connections).

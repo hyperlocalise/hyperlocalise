@@ -42,5 +42,8 @@ export const ROUTES = {
   // Storyblok has a host for each region. The other regions have no route.
   "mapi.storyblok.com": "http://storyblok-mock:4231",
   "api-us.storyblok.com": "http://storyblok-mock:4231",
+  // Sanity has a host for each project. Tests have this one.
+  "api.sanity.io": "http://sanity-mock:4261",
+  "harbour1.api.sanity.io": "http://sanity-mock:4261",
   "zernio.com": null,
 };
