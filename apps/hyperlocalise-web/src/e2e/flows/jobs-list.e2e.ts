@@ -196,6 +196,7 @@ describe("finding jobs on the jobs list", () => {
     world = await provisionJobsListFixture(admin);
   }, 120_000);
 
+  // @journey home.jobs.find
   it("searches by job title and by source file name, and clearing the search brings every job back", async () => {
     const page = getE2ePage();
     await openWorkspaceJobs(page);
@@ -215,6 +216,7 @@ describe("finding jobs on the jobs list", () => {
     await waitForListQuery(page, {});
   }, 120_000);
 
+  // @journey home.jobs.find
   it("filters by status alone and with search, and Remove and Clear filters drop the filters", async () => {
     const page = getE2ePage();
     await openWorkspaceJobs(page);
@@ -253,6 +255,7 @@ describe("finding jobs on the jobs list", () => {
     await waitForListQuery(page, {});
   }, 120_000);
 
+  // @journey home.jobs.scope
   it("Available to me shows only the open task the person may claim", async () => {
     const page = getE2ePage();
     await openWorkspaceJobs(page);
@@ -268,6 +271,7 @@ describe("finding jobs on the jobs list", () => {
     await waitForListQuery(page, {});
   }, 120_000);
 
+  // @journey home.jobs
   it("shows native jobs without Native and TMS tabs when no TMS is connected", async () => {
     const page = getE2ePage();
     await openWorkspaceJobs(page);
@@ -278,6 +282,7 @@ describe("finding jobs on the jobs list", () => {
     ).resolves.toBe(0);
   }, 120_000);
 
+  // @journey home.jobs
   it("groups jobs by the day they were last updated, newest first", async () => {
     const page = getE2ePage();
     await openWorkspaceJobs(page);
@@ -320,6 +325,7 @@ describe("finding jobs on the jobs list", () => {
     }
   }, 120_000);
 
+  // @journey home.jobs.board
   it("puts each job of the project in the board column for its status", async () => {
     const page = getE2ePage();
     await showProjectAs(page, world.projectA.id, "board");
@@ -350,6 +356,7 @@ describe("finding jobs on the jobs list", () => {
     }
   }, 120_000);
 
+  // @journey home.jobs.board
   it("shows only that project's jobs on a project's list", async () => {
     const page = getE2ePage();
     await showProjectAs(page, world.projectA.id, "row");
@@ -365,6 +372,7 @@ describe("finding jobs on the jobs list", () => {
     );
   }, 120_000);
 
+  // @journey home.jobs.find
   it("keeps search and filters after a reload and in a copied link opened elsewhere", async () => {
     const page = getE2ePage();
     await openWorkspaceJobs(page);
@@ -400,6 +408,7 @@ describe("finding jobs on the jobs list", () => {
     await waitForListQuery(page, {});
   }, 120_000);
 
+  // @journey home.jobs.find
   it("shows the empty state, not an error, when no job matches", async () => {
     const page = getE2ePage();
     await openWorkspaceJobs(page);
@@ -415,6 +424,7 @@ describe("finding jobs on the jobs list", () => {
     await expectShownJobs(page, world.jobs);
   }, 120_000);
 
+  // @journey home.jobs.scope
   it("shows a translator only the jobs of projects they can reach", async () => {
     const page = getE2ePage();
     const second = await openSecondBrowser(page);

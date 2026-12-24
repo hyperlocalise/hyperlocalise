@@ -124,6 +124,7 @@ async function reportAs<Report extends "activity" | "contributors" | "time">(
 describe.skipIf(!REPORTS_ENABLED)("report numbers", () => {
   useE2eBrowser();
 
+  // @journey report.words
   it(
     "counts the words a translator finished and a reviewer approved in the editor",
     async () => {
@@ -213,6 +214,7 @@ describe.skipIf(!REPORTS_ENABLED)("report numbers", () => {
     TIMEOUT,
   );
 
+  // @journey report.words.match
   it(
     "puts strings in their match bands, and shows the same numbers on the page, in the CSV and in the API",
     async () => {
@@ -347,6 +349,7 @@ describe.skipIf(!REPORTS_ENABLED)("report numbers", () => {
     TIMEOUT,
   );
 
+  // @journey report.time
   it(
     "shows logged time on the Time report and the task, and a translator only their own numbers",
     async () => {
@@ -463,6 +466,7 @@ describe.skipIf(!REPORTS_ENABLED)("report numbers", () => {
     TIMEOUT,
   );
 
+  // @journey report.words
   it(
     "counts work once, on its UTC day, and keeps the numbers of a removed member",
     async () => {

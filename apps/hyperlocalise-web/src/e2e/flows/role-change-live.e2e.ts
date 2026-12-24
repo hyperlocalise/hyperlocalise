@@ -167,6 +167,7 @@ async function expectWorkosRole(
 describe("a role change", () => {
   useE2eBrowser();
 
+  // @journey people.role.change
   it(
     "gives a promoted translator manager access on their open page, MCP and API key, without signing out",
     async () => {
@@ -238,6 +239,7 @@ describe("a role change", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.role.change
   it(
     "takes manager access from a demoted manager's open page, MCP session and API key, after their caches were filled",
     async () => {
@@ -300,6 +302,7 @@ describe("a role change", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.role.change
   it(
     "takes admin actions from an admin's open page when they lower their own role",
     async () => {

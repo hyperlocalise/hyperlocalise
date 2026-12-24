@@ -103,6 +103,7 @@ describe("released hl CLIs", () => {
     }
   }, CLI_INSTALL_TIMEOUT_MS);
 
+  // @journey dev.old
   it(
     `${OLDER_API_RELEASE} pushes strings and a document, and pulls their translations`,
     async () => {
@@ -179,6 +180,7 @@ describe("released hl CLIs", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.old
   it(
     `${SOURCE_FORMAT_RELEASE} pushes nested JSON and pulls it in the same format`,
     async () => {
@@ -222,6 +224,7 @@ describe("released hl CLIs", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.old
   it(`${OLDER_API_RELEASE} is refused with an unknown key, and may not push with a read-only one`, async () => {
     const { page, identity, project } = await signInWithProject("Older CLI keys E2E");
     const { secret: readOnly } = await createApiKey(page, identity, ["files:read"]);

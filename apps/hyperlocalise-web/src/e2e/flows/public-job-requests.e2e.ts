@@ -127,6 +127,7 @@ async function addTag(secret: string, projectId: string, tag: string, keys: stri
 describe("requests to the public jobs API", () => {
   useE2eBrowser();
 
+  // @journey dev.job.many
   it(
     "translates a file into 25 languages with one job",
     async () => {
@@ -164,6 +165,7 @@ describe("requests to the public jobs API", () => {
     MANY_LANGUAGES_TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.job.many
   it(
     "delivers the other 24 languages when one fails, and names that one",
     async () => {
@@ -237,6 +239,7 @@ describe("requests to the public jobs API", () => {
     MANY_LANGUAGES_TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.job.people
   it(
     "gives people a task on the strings that carry both tags, and refuses tags no string has",
     async () => {
@@ -288,6 +291,7 @@ describe("requests to the public jobs API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.job.details
   it(
     "keeps a job's title, description, due date and owner, and shows them on its page",
     async () => {
@@ -357,6 +361,7 @@ describe("requests to the public jobs API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.job.refused
   it(
     "refuses a job for 41 languages with the limit and the number sent, as the app does",
     async () => {
@@ -399,6 +404,7 @@ describe("requests to the public jobs API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.job.refused
   it(
     "refuses a field it does not take, by name, and creates nothing",
     async () => {

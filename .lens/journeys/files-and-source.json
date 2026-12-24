@@ -1,0 +1,301 @@
+{
+  "title": "Files and source changes",
+  "order": 4,
+  "about": "Getting source text in, reading it the right way, and what happens when it changes.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
+  "stages": [
+    {
+      "id": "upload",
+      "title": "Upload",
+      "steps": [
+        {
+          "id": "files.upload",
+          "title": "Upload files, and get their strings",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "files.upload.choose",
+              "title": "Remove a file from the list, or pick too many or the same one twice",
+              "who": "Manager"
+            },
+            {
+              "id": "files.upload.refused",
+              "title": "An unsupported, empty or broken file, with the reason",
+              "who": "Manager"
+            },
+            {
+              "id": "files.upload.partly",
+              "title": "One of several files is refused, and sent again",
+              "who": "Manager"
+            },
+            { "id": "files.upload.empty", "title": "A file without strings", "who": "Manager" },
+            {
+              "id": "files.upload.lost",
+              "title": "The upload's message is lost, and it is still read once",
+              "who": "System"
+            },
+            {
+              "id": "files.upload.roles",
+              "title": "Translators can't upload source files",
+              "who": "Translator"
+            },
+            {
+              "id": "files.upload.blob",
+              "title": "The other storage service takes the file",
+              "who": "System"
+            }
+          ]
+        },
+        {
+          "id": "files.drive",
+          "title": "Bring files from Google Drive, and save them back",
+          "who": "Manager",
+          "missing": "No test connects Google Drive.",
+          "ticket": "HL-2023"
+        },
+        {
+          "id": "files.video",
+          "title": "Translate a video",
+          "who": "Manager",
+          "missing": "No test uploads a video or a recording.",
+          "ticket": "HL-1943"
+        }
+      ]
+    },
+    {
+      "id": "read",
+      "title": "Read each format",
+      "steps": [
+        {
+          "id": "files.format",
+          "title": "Apps, documents and catalogs keep their structure",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "files.format.json",
+              "title": "JSON keeps its nesting, tags and placeholders",
+              "who": "Manager"
+            },
+            {
+              "id": "files.format.excel",
+              "title": "Excel fills the right column for each language",
+              "who": "Manager"
+            },
+            {
+              "id": "files.format.word",
+              "title": "Word keeps lists, styles and pictures",
+              "who": "Manager"
+            },
+            {
+              "id": "files.format.html",
+              "title": "HTML and email keep markup, links and tokens",
+              "who": "Manager"
+            },
+            {
+              "id": "files.format.encoding",
+              "title": "Other encodings, line endings and file names",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "files.format.encoding.refused",
+                  "title": "A file in an encoding that would lose text is refused",
+                  "who": "Manager"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "files.filters",
+          "title": "Choose what to import from a file",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "files.filters.json",
+              "title": "Leave fields out, or use them as notes and limits",
+              "who": "Manager"
+            },
+            {
+              "id": "files.filters.html",
+              "title": "Skip tags, or add meta tags",
+              "who": "Manager"
+            },
+            {
+              "id": "files.filters.excel",
+              "title": "Pick the columns of a sheet",
+              "who": "Manager"
+            },
+            { "id": "files.filters.roles", "title": "Who may change them", "who": "Developer" }
+          ]
+        },
+        {
+          "id": "files.split",
+          "title": "Split paragraphs into sentences",
+          "who": "Manager",
+          "steps": [
+            { "id": "files.split.rules", "title": "Rules for abbreviations", "who": "Manager" }
+          ]
+        },
+        {
+          "id": "files.placeholder",
+          "title": "Say how placeholders look",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "files.placeholder.patterns",
+              "title": "Patterns of your own, for a file or the project",
+              "who": "Manager"
+            },
+            {
+              "id": "files.placeholder.roles",
+              "title": "Translators can't change them",
+              "who": "Translator"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "change",
+      "title": "Change the source",
+      "steps": [
+        {
+          "id": "files.version",
+          "title": "Upload a new version of a file",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "files.version.strings",
+              "title": "Changed strings go to review, removed ones hide, restored ones come back",
+              "who": "Manager"
+            },
+            {
+              "id": "files.version.only",
+              "title": "Translate only what is new or changed",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "files.version.only.languages",
+                  "title": "Only in some languages",
+                  "who": "Manager"
+                },
+                {
+                  "id": "files.version.only.existing",
+                  "title": "Existing, rejected and locked strings stay",
+                  "who": "Manager"
+                },
+                {
+                  "id": "files.version.only.done",
+                  "title": "The card stays until each change is translated",
+                  "who": "Manager"
+                },
+                {
+                  "id": "files.version.only.together",
+                  "title": "Files sent one by one count as one upload",
+                  "who": "Developer"
+                },
+                {
+                  "id": "files.version.only.roles",
+                  "title": "A translator sees the changes, but can't start the work",
+                  "who": "Translator"
+                }
+              ]
+            },
+            {
+              "id": "files.version.keep",
+              "title": "Keep approvals, or follow the project's setting",
+              "who": "Manager"
+            },
+            {
+              "id": "files.version.delete",
+              "title": "Delete strings the file no longer has",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "files.edit",
+          "title": "Edit the source text in the app",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "files.edit.same",
+              "title": "The file brings the same change later",
+              "who": "Manager"
+            },
+            {
+              "id": "files.edit.clash",
+              "title": "The file and the edit differ",
+              "who": "Manager"
+            },
+            {
+              "id": "files.edit.gone",
+              "title": "The file drops the edited string",
+              "who": "Manager"
+            },
+            {
+              "id": "files.edit.download",
+              "title": "Downloads have the edited text",
+              "who": "Manager"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "organise",
+      "title": "Keep files in order",
+      "steps": [
+        {
+          "id": "files.tree",
+          "title": "Folders, search and files with the same name",
+          "who": "Anyone",
+          "steps": [
+            {
+              "id": "files.tree.progress",
+              "title": "Each file shows its progress",
+              "who": "Manager"
+            }
+          ]
+        },
+        { "id": "files.hide", "title": "Hide a file from translators", "who": "Manager" },
+        { "id": "files.move", "title": "Move a file with its translations", "who": "Manager" },
+        { "id": "files.delete", "title": "Delete a file", "who": "Manager" }
+      ]
+    },
+    {
+      "id": "reuse",
+      "title": "Use a translation as the next source",
+      "steps": [
+        {
+          "id": "files.source",
+          "title": "Send approved English to a second project",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "files.source.refused",
+              "title": "Not everything is approved, or the other project can't take it",
+              "who": "Manager"
+            },
+            {
+              "id": "files.source.replaced",
+              "title": "The other project got the file another way",
+              "who": "Manager"
+            },
+            {
+              "id": "files.source.auto",
+              "title": "A workflow sends it when the review is done",
+              "who": "System"
+            },
+            {
+              "id": "files.source.removed",
+              "title": "A string is removed in the first project",
+              "who": "Manager"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

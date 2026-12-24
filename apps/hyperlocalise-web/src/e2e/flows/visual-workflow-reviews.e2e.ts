@@ -387,6 +387,7 @@ async function waitForReviewRun(workflowId: string, count: number, task: Task) {
 describe("workflow templates that give people work", () => {
   useE2eBrowser();
 
+  // @journey start.workflow > ai.done > edit.done
   it(
     "MTPE has AI translate a sync, then gives each language to its post-editor",
     async () => {
@@ -489,6 +490,7 @@ describe("workflow templates that give people work", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.workflow > edit.done > review.done
   it(
     "TEP takes each language through three different people, one step at a time",
     async () => {
@@ -616,6 +618,7 @@ describe("workflow templates that give people work", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.workflow > review.done > review.qa.back
   it(
     "Review done sends a file that fails QA back to its reviewer until it passes",
     async () => {
@@ -679,6 +682,7 @@ describe("workflow templates that give people work", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.workflow > review.done > review.qa.back
   it(
     "Review done checks and sends back all the files of a task, and no other file",
     async () => {
@@ -735,6 +739,7 @@ describe("workflow templates that give people work", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.workflow > ai.done > review.qa.gate
   it(
     "the QA gate asks people only for work that fails QA or that always needs a review",
     async () => {

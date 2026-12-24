@@ -400,6 +400,7 @@ export async function executeVisualWorkflowNode(input: {
       return runApplyJobTemplateAction({
         organizationId: input.organizationId,
         idempotencyKey: input.idempotencyKey,
+        visualWorkflowId: input.visualWorkflowId,
         templateId: node.config.templateId,
         templateRevision: node.config.templateRevision,
         projectId: text(node.config.projectId).trim(),

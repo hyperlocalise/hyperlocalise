@@ -47,7 +47,6 @@ import {
 import type { OtaDistributionEventKind, OtaDistributionField } from "@/lib/database/schema/ota";
 import type { OtaActivityEntry } from "@/lib/ota/release-history";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
-import { cn } from "@/lib/primitives/cn";
 import { calendarDay, displayTimeZone } from "@/lib/time-zone/calendar-day";
 
 import { DateRangeFilter, formatDateRange } from "./date-range-filter";
@@ -218,7 +217,6 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
             size="sm"
             value={[filters.category]}
             aria-label={intl.formatMessage(messages.categoryLabel)}
-            className="flex-wrap"
             onValueChange={([category]) => {
               if (category) {
                 updateFilters({ category });
@@ -275,10 +273,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
       {entries.length === 0 ? (
         <ReleasesNoMatches onClear={() => setFilters(EMPTY_FILTERS)} />
       ) : (
-        <div
-          className={cn("flex flex-col gap-4", query.isPlaceholderData && "opacity-60")}
-          aria-busy={query.isPlaceholderData}
-        >
+        <Box display="flex" flexDirection="column" spacing="2u" pending={query.isPlaceholderData}>
           {groupByDay(entries, timeZone).map((group, index) => (
             <Box tagName="section" key={group.day} display="grid" spacing="1u">
               <Row
@@ -334,7 +329,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
               <FormattedMessage {...messages.endOfActivity} />
             </TypographyP>
           )}
-        </div>
+        </Box>
       )}
     </Rows>
   );

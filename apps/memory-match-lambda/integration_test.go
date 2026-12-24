@@ -147,6 +147,19 @@ func TestHandleMatchesScopeInSlices(t *testing.T) {
 	require.Equal(t, whole.BestScore("Delete files"), response.Matches[0].Score)
 	require.Equal(t, whole.BestScore("Yas"), response.Matches[1].Score)
 
+	// A project can attach any number of memories, and all of them are matched.
+	many := request
+	many.MemoryIDs = make([]string, 0, 252)
+	for range 250 {
+		many.MemoryIDs = append(many.MemoryIDs, uuid.NewString())
+	}
+	many.MemoryIDs = append(many.MemoryIDs, memoryID, otherID)
+	response, err = (&memoryMatchHandler{logger: quietLogger(), database: staticDatabase{pool: f.pool}}).Handle(t.Context(), many)
+	require.NoError(t, err)
+	require.Equal(t, 100, response.Matches[0].Score)
+	require.Equal(t, whole.BestScore("Delete files"), response.Matches[2].Score)
+	require.Equal(t, 100, response.Matches[5].Score, "the last memory of the list is matched too")
+
 	// No memories: every text scores 0, encoded as null text.
 	empty := request
 	empty.MemoryIDs = nil

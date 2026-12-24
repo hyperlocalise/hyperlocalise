@@ -147,4 +147,52 @@ describe("a waiting task", () => {
     expect(activity.enqueueJobOpenedActivities).not.toHaveBeenCalled();
     expect(isOk(await finish(task!.id))).toBe(true);
   });
+
+  it("opens after a failed AI translation once its automatic follow-up succeeds", async () => {
+    const { organization, project } = await projectFixture.createStoredProjectFixture();
+    const addJob = async (values: Partial<typeof schema.jobs.$inferInsert>) => {
+      const id = `job_${randomUUID()}`;
+      await db.insert(schema.jobs).values({
+        id,
+        organizationId: organization.id,
+        projectId: project.id,
+        kind: "translation",
+        inputPayload: {},
+        ...values,
+      });
+      return id;
+    };
+    const statusOf = async (id: string) =>
+      (await db.select().from(schema.jobs).where(eq(schema.jobs.id, id)))[0]!.status;
+    const sweep = () => openWaitingTasks(db, { organizationId: organization.id });
+
+    const followUp = await addJob({ status: "running" });
+    const failed = await addJob({
+      status: "failed",
+      outcomePayload: { code: "file_translation_failed", followUpJobId: followUp },
+    });
+    const failedForGood = await addJob({ status: "failed", outcomePayload: { code: "timeout" } });
+    // Stopped by hand: nobody wants the steps after it to start.
+    const cancelled = await addJob({
+      status: "cancelled",
+      outcomePayload: { followUpJobId: followUp },
+    });
+    const waiting = (afterJobId: string) =>
+      addJob({ kind: "proofread", status: "queued", afterJobId });
+    const task = await waiting(failed);
+    const later = await waiting(task);
+    const stuck = [await waiting(failedForGood), await waiting(cancelled)];
+
+    expect(await sweep()).toBe(0);
+    await db.update(schema.jobs).set({ status: "failed" }).where(eq(schema.jobs.id, followUp));
+    expect(await sweep()).toBe(0);
+
+    await db.update(schema.jobs).set({ status: "succeeded" }).where(eq(schema.jobs.id, followUp));
+    expect(await sweep()).toBe(1);
+    expect(await statusOf(task)).toBe("waiting_for_review");
+    for (const id of [later, ...stuck]) {
+      expect(await statusOf(id)).toBe("queued");
+    }
+    expect(await sweep()).toBe(0);
+  });
 });

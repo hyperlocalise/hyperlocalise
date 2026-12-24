@@ -185,6 +185,7 @@ async function expectChatNotFound(session: Session, conversationId: string, text
 describe("chats are private", () => {
   useE2eBrowser();
 
+  // @journey flow.chat.private
   it(
     "shows a chat to its owner and a manager, and not found to a teammate on the same project",
     async () => {
@@ -250,6 +251,7 @@ describe("chats are private", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.chat.private
   it(
     "does not keep a chat open to a manager who replied in it after they lose the role",
     async () => {

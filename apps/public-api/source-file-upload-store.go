@@ -176,6 +176,9 @@ func (s *postgresStore) recordSourceUpload(ctx context.Context, actor principal,
 	if err := preScope.requireNative(); err != nil {
 		return uploadedSourceFile{}, err
 	}
+	if err := nativeproject.AssertNotArchived(ctx, s.pool, preScope.ID); err != nil {
+		return uploadedSourceFile{}, err
+	}
 	if _, err := nativeproject.AssertWritable(ctx, s.pool, preScope.ID, input.Branch); err != nil {
 		// The transaction creates a missing default branch, so only that refusal waits for it.
 		code, _ := nativeproject.AsError(err)
@@ -195,6 +198,9 @@ func (s *postgresStore) recordSourceUpload(ctx context.Context, actor principal,
 
 	var result uploadedSourceFile
 	err = s.withNativeProject(ctx, actor, preScope.ID, func(tx pgx.Tx, scope projectScope) error {
+		if err := nativeproject.AssertNotArchived(ctx, tx, scope.ID); err != nil {
+			return err
+		}
 		if err := nativeproject.EnsureDefaultBranch(ctx, tx, actor.OrganizationID, scope.ID, actor.UserID); err != nil {
 			return fmt.Errorf("ensure default branch: %w", err)
 		}

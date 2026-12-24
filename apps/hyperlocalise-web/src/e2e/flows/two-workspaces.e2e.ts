@@ -244,6 +244,7 @@ async function signInMcpClientTo(page: Page, member: EmulatorIdentity) {
 describe("a person in two workspaces", () => {
   useE2eBrowser();
 
+  // @journey people.workspaces
   it(
     "keeps the translator workspace's admin pages and routes closed, after a switch and beside a tab of the admin workspace",
     async () => {
@@ -294,6 +295,7 @@ describe("a person in two workspaces", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.workspaces.apart
   it(
     "binds each API key to the workspace it was made in, with that workspace's role",
     async () => {
@@ -363,6 +365,7 @@ describe("a person in two workspaces", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.workspaces.apart
   it(
     "gives an MCP session the projects of the workspace it signed in to only",
     async () => {
@@ -390,6 +393,7 @@ describe("a person in two workspaces", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.workspaces.removed
   it(
     "keeps membership, key and MCP session in one workspace when removed from the other",
     async () => {

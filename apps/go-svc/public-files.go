@@ -319,6 +319,9 @@ func uploadedBy(actor projectActor) *string {
 }
 
 func (api *publicFilesAPI) uploadNative(ctx context.Context, actor projectActor, project publicProject, files *storedFileService, upload publicSourceUpload) (map[string]any, error) {
+	if err := refuseArchivedProject(ctx, api.projects.pool, project.id); err != nil {
+		return nil, err
+	}
 	if _, err := api.projects.writableProjectBranch(ctx, actor, project.id, upload.branch); err != nil {
 		return nil, err
 	}
@@ -654,6 +657,9 @@ func (api *publicFilesAPI) sendTranslationAsSource(w http.ResponseWriter, r *htt
 	}
 	if source.source != "native" || destination.source != "native" {
 		return projectFailure(http.StatusBadRequest, "project_not_native", "Both projects must store their files in the workspace.")
+	}
+	if err := refuseArchivedProject(ctx, api.projects.pool, destination.id); err != nil {
+		return err
 	}
 	// A send always writes the destination's default branch.
 	if _, err := api.projects.writableProjectBranch(ctx, actor, destination.id, ""); err != nil {

@@ -656,6 +656,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
     // A file whose format reports an order writes every key's place; one that reports none
     // leaves the places alone, so writing a subset of keys does not clear them.
     const writesPositions = input.entries.some((entry) => entry.position != null);
+    // A note that a person wrote or removed in the editor outlives the file's own.
+    const importedContext = sql`case when ${schema.projectTranslationKeys.contextEditedAt} is null then excluded.context else ${schema.projectTranslationKeys.context} end`;
 
     await database
       .insert(schema.projectTranslationKeys)
@@ -695,7 +697,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           sourceText: sql`excluded.source_text`,
           normalizedSourceText: sql`excluded.normalized_source_text`,
           importedSourceText: sql`excluded.imported_source_text`,
-          context: sql`excluded.context`,
+          context: importedContext,
           type: sql`excluded.type`,
           pluralCategory: sql`excluded.plural_category`,
           pluralTargetOnly: sql`excluded.plural_target_only`,
@@ -707,7 +709,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           // version that last changed it, and so does an import that names no version.
           sourceChangedVersionId: sql`case when ${schema.projectTranslationKeys.sourceText} is distinct from excluded.source_text then coalesce(excluded.source_changed_version_id, ${schema.projectTranslationKeys.sourceChangedVersionId}) else ${schema.projectTranslationKeys.sourceChangedVersionId} end`,
           // Settling an unchanged file revisits keys without changing them; those keep their time.
-          updatedAt: sql`case when ${schema.projectTranslationKeys.sourceText} is distinct from excluded.source_text or ${schema.projectTranslationKeys.importedSourceText} is distinct from excluded.imported_source_text or ${schema.projectTranslationKeys.context} is distinct from excluded.context or ${schema.projectTranslationKeys.type} is distinct from excluded.type or ${schema.projectTranslationKeys.maxLength} is distinct from coalesce(excluded.max_length, ${schema.projectTranslationKeys.maxLength}) or ${schema.projectTranslationKeys.sourceFileVersionId} is distinct from excluded.source_file_version_id then now() else ${schema.projectTranslationKeys.updatedAt} end`,
+          updatedAt: sql`case when ${schema.projectTranslationKeys.sourceText} is distinct from excluded.source_text or ${schema.projectTranslationKeys.importedSourceText} is distinct from excluded.imported_source_text or ${schema.projectTranslationKeys.context} is distinct from ${importedContext} or ${schema.projectTranslationKeys.type} is distinct from excluded.type or ${schema.projectTranslationKeys.maxLength} is distinct from coalesce(excluded.max_length, ${schema.projectTranslationKeys.maxLength}) or ${schema.projectTranslationKeys.sourceFileVersionId} is distinct from excluded.source_file_version_id then now() else ${schema.projectTranslationKeys.updatedAt} end`,
         },
       });
     if (input.sendApprovedToReviewOnSourceChange) {

@@ -120,6 +120,7 @@ async function translateKeyBatchStep(input: {
   organizationId: string;
   sourceLocale: string;
   overwriteUnapproved: boolean;
+  replaceRejected?: boolean;
   knowledgeMemoryEnabled: boolean;
   strictTerminology?: boolean;
   pretranslation?: PretranslationPolicy;
@@ -427,6 +428,7 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
         organizationId: plan.organizationId,
         sourceLocale: plan.sourceLocale,
         overwriteUnapproved: plan.overwriteUnapproved,
+        replaceRejected: plan.replaceRejected,
         knowledgeMemoryEnabled: plan.knowledgeMemoryEnabled || job.knowledgeMemoryEnabled,
         strictTerminology: plan.strictTerminology,
         pretranslation: plan.pretranslation,

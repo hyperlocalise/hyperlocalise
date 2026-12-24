@@ -31,6 +31,7 @@ import { projectOverviewPanelsMessages as panelsMessages } from "@/app/[lang]/(a
 import { jobActivityViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-activity-view.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-flag-entities";
+import { updateJobs } from "@/lib/job-change-events/job-writes";
 
 import { E2E_DEFAULT_LOCALE } from "../constants";
 import { getE2ePage, useE2eBrowser } from "../fixtures/browser";
@@ -243,6 +244,7 @@ describe("retrying the languages of a job that did not finish", () => {
   useE2eBrowser();
 
   describe("on an image", () => {
+    // @journey ai.failed.languages
     it.each([
       {
         name: "the one of three languages that failed",
@@ -317,6 +319,7 @@ describe("retrying the languages of a job that did not finish", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey ai.failed.languages
     it(
       "keeps the finished languages when the retry fails too, and offers the same retry again",
       async () => {
@@ -350,6 +353,7 @@ describe("retrying the languages of a job that did not finish", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey ai.failed.retry
     it(
       "offers only Retry job when no language finished",
       async () => {
@@ -384,6 +388,7 @@ describe("retrying the languages of a job that did not finish", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey manage.refused
     it(
       "refuses an unknown scope, and any retry by a translator, who is offered none",
       async () => {
@@ -442,6 +447,7 @@ describe("retrying the languages of a job that did not finish", () => {
       }
     }, 180_000);
 
+    // @journey ai.failed.languages
     it(
       "keeps a person's edit in a finished language, and counts each string once",
       async () => {
@@ -463,10 +469,10 @@ describe("retrying the languages of a job that did not finish", () => {
         expect((await waitForFileJob(first.outcome.followUpJobId!)).status).toBe("failed");
         // The job had saved two languages, and so succeeded. It fails with languages saved only when
         // its run breaks off at the end, which a test cannot time.
-        await db
-          .update(schema.jobs)
-          .set({ status: "failed", lastError: "The run broke off", outcomePayload: null })
-          .where(eq(schema.jobs.id, jobId));
+        await updateJobs(db, {
+          set: { status: "failed", lastError: "The run broke off", outcomePayload: null },
+          where: eq(schema.jobs.id, jobId),
+        });
 
         await translateByHand(file, "welcome", "Ravi de vous revoir");
         // Someone corrects the string in the project. It keeps the text the file had, which is how

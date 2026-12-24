@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { useId } from "react";
 import { observer } from "mobx-react-lite";
 import { ArrowLeftIcon, XIcon } from "@phosphor-icons/react";
@@ -109,7 +110,7 @@ export const TeamStep = observer(function TeamStep() {
         title={<FormattedMessage {...messages.teamTitle} />}
         detail={<FormattedMessage {...messages.teamDetail} />}
       />
-      <div className="flex w-full max-w-[460px] flex-col gap-4">
+      <Box width="full" maxWidth="step" display="flex" flexDirection="column" spacing="2u">
         <form
           className="flex flex-col gap-2"
           onSubmit={(event) => {
@@ -185,7 +186,7 @@ export const TeamStep = observer(function TeamStep() {
         <Text size="small" tone="subtle">
           <FormattedMessage {...messages.languagesHint} />
         </Text>
-      </div>
+      </Box>
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         {store.canGoBack ? (
           <Button

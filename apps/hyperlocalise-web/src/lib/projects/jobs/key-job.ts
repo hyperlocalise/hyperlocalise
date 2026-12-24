@@ -76,6 +76,8 @@ export function keyJobInputPayload(
     sourceLocale: input.sourceLocale,
     targetLocales: input.targetLocales,
     ...(input.overwriteUnapproved ? { overwriteUnapproved: true } : {}),
+    // The job takes rejected strings as untranslated, so AI translation must replace their text.
+    ...(input.needing === "translation" ? { replaceRejected: true } : {}),
     ...(input.pretranslation && Object.keys(input.pretranslation).length > 0
       ? { pretranslation: input.pretranslation }
       : {}),
@@ -129,6 +131,25 @@ export function stringNeedsWorkIn(locales: string[], needing: KeyJobNeeding) {
       where ${translations.translationKeyId} = ${keyId}
         and ${translations.targetLocale} = wanted.locale
         and ${done}
+    )
+  )`;
+}
+
+/**
+ * SQL for whether a string is left to do in one language, by the rules the Create job dialog counts
+ * with: a rejected translation is no translation, and a plural form the language does not use is no
+ * work. `key` names the row of `project_translation_keys`, `locale` a SQL expression.
+ */
+export function stringLeftToDoSql(needing: KeyJobNeeding, key: string, locale: string) {
+  const done =
+    needing === "approval"
+      ? "t.status = 'approved'"
+      : "t.status <> 'rejected' and btrim(t.text) <> ''";
+  return `(
+    (not ${key}.plural_target_only or plural_category_used(${key}.plural_category, ${locale}))
+    and not exists (
+      select 1 from project_translations t
+      where t.translation_key_id = ${key}.id and t.target_locale = ${locale} and ${done}
     )
   )`;
 }
@@ -188,9 +209,16 @@ export function keyJobStringsWhere(input: {
         )
       : undefined,
     sourceVersionIds ? inArray(keys.sourceChangedVersionId, sourceVersionIds) : undefined,
-    sourceFileIds && needing
-      ? stringNeedsWorkIn(input.selection.targetLocales, needing)
-      : undefined,
+    ...(sourceFileIds && needing
+      ? [
+          // Markup, not text: the dialog does not count it either.
+          sql`(trim(${keys.sourceText}) <> ':::' and trim(${keys.sourceText}) not like ':::callout%')`,
+          sql`exists (
+            select 1 from unnest(${sql.param(input.selection.targetLocales)}::text[]) as wanted(locale)
+            where ${sql.raw(stringLeftToDoSql(needing, "project_translation_keys", "wanted.locale"))}
+          )`,
+        ]
+      : []),
   );
 }
 

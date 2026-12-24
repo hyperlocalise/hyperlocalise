@@ -38,8 +38,10 @@ import { Text, Title } from "@/components/ui/typography";
 import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
 import { Skeleton } from "@/components/ui/skeleton";
+import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
 import { useContentEditorSegmentTarget } from "@/components/content-editor/project-file/use-content-editor-segment-target";
 import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
+import { ContentEditorSourceChangedBadge } from "@/components/content-editor/segment/content-editor-source-changed-badge";
 import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
@@ -311,11 +313,16 @@ const LocaleImageCard = observer(function LocaleImageCard({
         <GalleryCard
           locale={locale}
           badge={
-            isApproved && !isGenerating ? (
-              <Badge variant="outline" weight="regular">
-                <CheckIcon className="size-3 text-primary" aria-hidden />
-                {intl.formatMessage(multilingualMessages.approved)}
-              </Badge>
+            !isGenerating && (isApproved || target?.sourceOutdated) ? (
+              <Row spacing="0.5u" alignY="center" width="auto">
+                {target?.sourceOutdated ? <ContentEditorSourceChangedBadge file /> : null}
+                {isApproved ? (
+                  <Badge variant="outline" weight="regular">
+                    <CheckIcon className="size-3 text-primary" aria-hidden />
+                    {intl.formatMessage(multilingualMessages.approved)}
+                  </Badge>
+                ) : null}
+              </Row>
             ) : null
           }
           footer={
@@ -355,9 +362,11 @@ const LocaleImageCard = observer(function LocaleImageCard({
               {intl.formatMessage(
                 generation.aiCreditExhausted
                   ? aiCreditExhaustedMessages.exhausted
-                  : lastAction === "edit"
-                    ? imageEditMessages.editError
-                    : messages.generationError,
+                  : generation.imageChanged
+                    ? contentEditorStaleFileNoticeMessages.imageEditRefused
+                    : lastAction === "edit"
+                      ? imageEditMessages.editError
+                      : messages.generationError,
               )}
             </Text>
           ) : null}

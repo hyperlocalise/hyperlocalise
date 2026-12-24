@@ -376,10 +376,7 @@ export function ContentEditorQueueToolbar({
                 // Tag filters sit in the box as pills before the text, as fields do in a
                 // visual workflow's settings.
                 <InputGroup size="sm">
-                  <InputGroupAddon
-                    align="inline-start"
-                    className="max-w-[60%] gap-1 overflow-x-auto py-0 ps-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                  >
+                  <InputGroupAddon align="inline-start" overflow="scroll">
                     <MagnifyingGlassIcon className="size-4 shrink-0 text-muted-foreground" />
                     {tagSearch.chips}
                   </InputGroupAddon>

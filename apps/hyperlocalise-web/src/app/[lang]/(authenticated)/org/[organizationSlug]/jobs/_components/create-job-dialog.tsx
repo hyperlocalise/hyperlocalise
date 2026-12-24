@@ -884,6 +884,8 @@ export function CreateJobDialog({
     mutationFn: async (): Promise<{
       count: number;
       jobIds: string[];
+      /** Strings left out of the jobs because an open task already has them. */
+      skippedStrings?: number;
       /** Set when some jobs were not made, after a failure or a stop. */
       unfinished?: {
         total: number;
@@ -1043,14 +1045,18 @@ export function CreateJobDialog({
             intl.formatMessage(createJobDialogMessages.createNativeFailed),
           );
         }
-        const body = (await response.json()) as { job: { id: string } };
+        const body = (await response.json()) as {
+          job: { id: string };
+          skippedStringCount?: number;
+        };
         createdIds.push(body.job.id);
-        return body.job.id;
+        return { jobId: body.job.id, skippedStrings: body.skippedStringCount ?? 0 };
       }
 
       // A file with its main job leaves the selection, even if its review step failed, so creating
       // the rest never makes that job twice.
       const filesWithJob = new Set<string>();
+      let skippedStrings = 0;
       const units = planGroups.flatMap((group) =>
         scope === "all"
           ? group.files.map((file) => ({ assigneeId: group.assigneeId, files: [file] }))
@@ -1065,7 +1071,7 @@ export function CreateJobDialog({
         owner: { ownerWorkosUserId?: string },
       ) {
         const fileInput = fileInputOf(file);
-        const jobId = await postJob({
+        const { jobId } = await postJob({
           type: "file",
           ...sharedFields,
           kind,
@@ -1104,7 +1110,7 @@ export function CreateJobDialog({
         needing: (typeof scopeNeeding)[keyof typeof scopeNeeding],
         owner: { ownerWorkosUserId?: string },
       ) {
-        const jobId = await postJob({
+        const { jobId, skippedStrings: skipped } = await postJob({
           type: "keys",
           ...sharedFields,
           kind,
@@ -1114,9 +1120,11 @@ export function CreateJobDialog({
           ...owner,
           keysInput: agentKeysInputOf(files, needing),
         });
+        skippedStrings += skipped;
         for (const file of files) filesWithJob.add(file.id);
         if (reviewStep) {
-          // Everything the translation step takes is not approved yet, so this matches it.
+          // Everything the translation step takes is not approved yet, so this matches it. The server
+          // leaves out what another open task is still translating.
           await postJob({
             type: "keys",
             ...reviewFields,
@@ -1141,11 +1149,12 @@ export function CreateJobDialog({
       }
 
       if (run.failed.length + run.skipped.length === 0) {
-        return { count: createdIds.length, jobIds: createdIds };
+        return { count: createdIds.length, jobIds: createdIds, skippedStrings };
       }
       return {
         count: createdIds.length,
         jobIds: createdIds,
+        skippedStrings,
         unfinished: {
           total: jobCount,
           filesWithJob,
@@ -1170,6 +1179,13 @@ export function CreateJobDialog({
         queryClient.invalidateQueries({ queryKey: ["project-files", organizationSlug, projectId] }),
       ]);
       onCreated?.(result.jobIds);
+      if (result.skippedStrings) {
+        toast.info(
+          intl.formatMessage(createJobDialogMessages.skippedStrings, {
+            count: result.skippedStrings,
+          }),
+        );
+      }
       if (result.unfinished) {
         const { total, filesWithJob, filesLeft, errorMessage } = result.unfinished;
         const counts = { createdCount: result.count, totalCount: total, filesLeft };

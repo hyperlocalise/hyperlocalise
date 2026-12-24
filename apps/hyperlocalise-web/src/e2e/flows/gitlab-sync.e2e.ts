@@ -86,6 +86,7 @@ function approved(text: string) {
 describe("GitLab sync", { timeout: FLOW_TIMEOUT_MS }, () => {
   useE2eBrowser();
 
+  // @journey connect.gitlab
   it("sends only approved text, and a second sync changes nothing", async () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);
@@ -160,6 +161,7 @@ describe("GitLab sync", { timeout: FLOW_TIMEOUT_MS }, () => {
       .waitFor({ state: "visible", timeout: RUN_SHOWN_TIMEOUT_MS });
   });
 
+  // @journey connect.gitlab
   it("adds new approvals to the open merge request, and respects a closed one", async () => {
     const world = await provisionGitLabSync(getE2ePage(), FILES);
     const { gitlab, project } = world;
@@ -199,6 +201,7 @@ describe("GitLab sync", { timeout: FLOW_TIMEOUT_MS }, () => {
     expect((await readGitLabFiles(gitlab, branch))[FRENCH_FILE]).toContain("Votre panier est vide");
   });
 
+  // @journey connect.gitlab.changes
   it("keeps the repository's own translations, and follows a colleague's changes", async () => {
     const world = await provisionGitLabSync(getE2ePage(), {
       ...FILES,
@@ -272,6 +275,7 @@ describe("GitLab sync", { timeout: FLOW_TIMEOUT_MS }, () => {
 `);
   });
 
+  // @journey connect.gitlab.failed
   it("pulls with a read-only token, and says why nothing was sent", async () => {
     const world = await provisionGitLabSync(getE2ePage(), FILES, { scopes: ["read_api"] });
     const { page, gitlab, project } = world;
@@ -297,6 +301,7 @@ describe("GitLab sync", { timeout: FLOW_TIMEOUT_MS }, () => {
       .waitFor({ state: "visible", timeout: RUN_SHOWN_TIMEOUT_MS });
   });
 
+  // @journey connect.gitlab.failed
   it("fails with a reason when GitLab refuses the token or is down, then recovers", async () => {
     const world = await provisionGitLabSync(getE2ePage(), FILES);
     const { page, gitlab, project } = world;

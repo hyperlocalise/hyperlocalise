@@ -404,6 +404,13 @@ export const createJobDialogMessages = defineMessages({
     id: "RnytY3tpCg",
     description: "Action that deselects files that already have open jobs",
   },
+  skippedStrings: {
+    defaultMessage:
+      "{count, plural, one {# string was left out: it is already in an open task.} other {# strings were left out: they are already in open tasks.}}",
+    id: "Yxy5OZO+Rp",
+    description:
+      "Notice after creating a job for the strings left to do, when some already belong to another unfinished task",
+  },
   splitHint: {
     defaultMessage:
       "{count, plural, one {Files are split between # person by string count.} other {Files are split between # people by string count.}}",

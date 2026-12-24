@@ -127,6 +127,7 @@ function sampleAppProject(
 describe("sample data", () => {
   useE2eBrowser();
 
+  // @journey people.sample
   it(
     "loads every kind of sample content, removes it with its files, and loads it again",
     async () => {
@@ -176,6 +177,7 @@ describe("sample data", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.sample
   it(
     "gives one set when two tabs load it at once, and refuses another load",
     async () => {
@@ -235,6 +237,7 @@ describe("sample data", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.sample.failed
   it(
     "deletes nothing on Cancel or when a guideline cannot be deleted, and removes all on a retry",
     async () => {
@@ -270,6 +273,7 @@ describe("sample data", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.sample.real
   it(
     "deletes a real file in a sample project, and leaves a real project that used the sample glossary and memory working",
     async () => {
@@ -327,6 +331,7 @@ describe("sample data", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.sample
   it(
     "skips the guidelines on a plan without them, and loads and removes the rest",
     async () => {
@@ -353,6 +358,7 @@ describe("sample data", () => {
   );
 
   // A localization manager has `workspace:update`, as an admin does.
+  // @journey people.sample.roles
   it(
     "lets a localization manager load and remove it, and refuses every role below",
     async () => {

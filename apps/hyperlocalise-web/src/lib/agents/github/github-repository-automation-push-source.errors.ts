@@ -18,6 +18,7 @@ import type { GithubRepositoryAutomationPushSourceSummary } from "./github-repos
 export type GithubRepositoryAutomationPushSourceError =
   | { code: "push_source_workflow_disabled" }
   | { code: "project_not_linked" }
+  | { code: "project_archived" }
   | { code: "i18n_config_not_found" }
   | { code: "source_patterns_not_configured" }
   | {
@@ -36,6 +37,7 @@ export function isPushSourceSkipError(error: GithubRepositoryAutomationPushSourc
   return (
     error.code === "push_source_workflow_disabled" ||
     error.code === "project_not_linked" ||
+    error.code === "project_archived" ||
     error.code === "i18n_config_not_found" ||
     error.code === "source_patterns_not_configured" ||
     error.code === "no_relevant_source_file_changes"

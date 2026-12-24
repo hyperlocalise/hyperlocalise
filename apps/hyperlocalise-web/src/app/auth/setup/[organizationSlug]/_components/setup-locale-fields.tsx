@@ -134,7 +134,6 @@ export function SetupSourceLocaleField({
         <ComboboxInput
           id={fieldId}
           triggerLabel={intl.formatMessage(messages.sourceLanguageLabel)}
-          className="w-full"
           placeholder={intl.formatMessage(messages.sourceLanguageSearch)}
           disabled={disabled}
         >

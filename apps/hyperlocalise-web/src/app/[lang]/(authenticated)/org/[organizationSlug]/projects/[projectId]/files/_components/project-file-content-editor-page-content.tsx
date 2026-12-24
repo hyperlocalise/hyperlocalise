@@ -887,6 +887,7 @@ function ProjectFileContentEditorPageContentInner({
         highlightLocale={highlightLocale}
         repositoryScope={repositoryScope.lookupScope}
         canLookupFreshContext={repositoryScope.canLookupFreshContext}
+        isRepositoryMissing={repositoryScope.isRepositoryMissing}
         initialSegmentKey={initialSegmentKey}
         initialQueueFilter={initialQueueFilter}
         initialQueueSort={initialQueueSort}

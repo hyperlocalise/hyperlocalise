@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 	"github.com/hyperlocalise/hyperlocalise/internal/taskaudience"
 	"github.com/jackc/pgx/v5"
@@ -37,6 +38,10 @@ func (s *postgresStore) createJob(ctx context.Context, actor principal, input jo
 		if earlier, found, err := findIdempotentJob(ctx, s.pool, actor.OrganizationID, *idempotency); err != nil || found {
 			return earlier, found, err
 		}
+	}
+
+	if err := nativeproject.AssertNotArchived(ctx, s.pool, scope.ID); err != nil {
+		return createdJobResult{}, false, err
 	}
 
 	payload, sourceLocale, targetLocales := jobInputPayload(input, scope)

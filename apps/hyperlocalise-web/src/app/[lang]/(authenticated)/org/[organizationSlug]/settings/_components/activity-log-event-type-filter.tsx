@@ -12,12 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { RemovableChip } from "@/components/ui/removable-chip";
 import { createElement, useMemo, useState } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import {
   BookOpenTextIcon,
   BuildingOfficeIcon,
-  XIcon,
   DatabaseIcon,
   FileIcon,
   FunnelIcon,
@@ -578,21 +578,13 @@ export function ActivityLogEventTypeFilter({
           {value.slice(0, 3).map((eventType) => {
             const label = formatEventType(eventType);
             return (
-              <Badge key={eventType} variant="secondary" maxWidth="full">
-                <Text tagName="span" lineClamp={1} size="inherit">
-                  {label}
-                </Text>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  shape="pill"
-                  aria-label={intl.formatMessage(messages.removeEventType, { eventType: label })}
-                  onClick={() => toggleEventType(eventType)}
-                >
-                  <XIcon />
-                </Button>
-              </Badge>
+              <RemovableChip
+                key={eventType}
+                removeLabel={intl.formatMessage(messages.removeEventType, { eventType: label })}
+                onRemove={() => toggleEventType(eventType)}
+              >
+                {label}
+              </RemovableChip>
             );
           })}
           {value.length > 3 ? (

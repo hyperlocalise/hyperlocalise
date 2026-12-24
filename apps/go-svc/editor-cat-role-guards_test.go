@@ -295,3 +295,46 @@ func TestEditorCatReviewerCanReplaceApprovedTranslation(t *testing.T) {
 	require.Equal(t, "Salut", text)
 	require.Equal(t, "draft", status)
 }
+
+func TestEditorCatImageLanguagesOfSharedProject(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "reviewer")
+	fileID := mustEditorCatSourceFile(t, scope, "hero.png")
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into project_image_variants (
+            organization_id, project_id, repository_source_file_id, source_path, target_locale, status
+        ) values ($1, $2, $3, 'hero.png', 'fr', 'needs_review'), ($1, $2, $3, 'hero.png', 'de', 'needs_review')`,
+		scope.OrganizationID, scope.ProjectID, fileID)
+	require.NoError(t, err)
+	// The project belongs to a team the reviewer is not in; a grant shares French only.
+	theirs := scope.MustTeam(t, "theirs", "Theirs", "")
+	_, err = scope.Pool.Exec(t.Context(), `update projects set team_id=$2 where id=$1`, scope.ProjectID, theirs)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into project_access_grants (organization_id, project_id, user_id, role, locales)
+        values ($1, $2, $3, 'reviewer', '{fr}')`, scope.OrganizationID, scope.ProjectID, scope.UserID)
+	require.NoError(t, err)
+
+	approve := func(locale string) *httptest.ResponseRecorder {
+		return editorCatRequestScope(api, scope, http.MethodPatch, editorCatPathFor(scope, "/files/detail/cat/images/status"),
+			`{"sourcePath":"hero.png","targetLocale":"`+locale+`","status":"approved"}`)
+	}
+	rec := approve("fr")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	requireEditorCatError(t, approve("de"), http.StatusForbidden, "forbidden")
+
+	rec = editorCatMultipartScope(t, api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/images/upload"),
+		map[string]string{"sourcePath": "hero.png", "targetLocale": "de"}, map[string][]byte{"file": []byte("image")}, nil)
+	requireEditorCatError(t, rec, http.StatusForbidden, "forbidden")
+
+	statuses := map[string]string{}
+	rows, err := scope.Pool.Query(t.Context(), `select target_locale, status from project_image_variants where project_id=$1`, scope.ProjectID)
+	require.NoError(t, err)
+	defer rows.Close()
+	for rows.Next() {
+		var locale, status string
+		require.NoError(t, rows.Scan(&locale, &status))
+		statuses[locale] = status
+	}
+	require.NoError(t, rows.Err())
+	require.Equal(t, map[string]string{"fr": "approved", "de": "needs_review"}, statuses)
+}

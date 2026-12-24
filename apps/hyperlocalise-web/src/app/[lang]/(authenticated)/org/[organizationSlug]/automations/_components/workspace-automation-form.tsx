@@ -537,7 +537,7 @@ function DeleteToolButton({
             </Badge>
           }
         />
-        <TooltipContent side="top" align="end" className="max-w-xs">
+        <TooltipContent side="top" align="end">
           {intl.formatMessage(workspaceAutomationFormMessages.requiredForSkillTooltip, {
             skills: intl.formatList(requiredBySkills, { type: "conjunction" }),
           })}
@@ -2400,11 +2400,7 @@ function SkillsSettings({
                                 ) : null}
                               </DropdownMenuItem>
                             </TooltipTrigger>
-                            <TooltipContent
-                              side="right"
-                              sideOffset={8}
-                              className="max-w-64 py-2 text-pretty"
-                            >
+                            <TooltipContent side="right" sideOffset={8}>
                               {skill.description}
                             </TooltipContent>
                           </Tooltip>

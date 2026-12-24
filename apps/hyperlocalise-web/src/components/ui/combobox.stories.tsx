@@ -109,7 +109,6 @@ export const Default: Story = {
           disabled={disabled}
           showClear
           clearLabel="Clear"
-          className="w-full"
         />
         <LocaleOptions />
       </Combobox>
@@ -135,11 +134,11 @@ export const States: Story = {
   render: () => (
     <div className="flex w-96 flex-col gap-4">
       <Combobox {...ITEM_PROPS} defaultValue={LOCALES[0]}>
-        <ComboboxInput aria-invalid aria-label="Invalid locale" className="w-full" />
+        <ComboboxInput aria-invalid aria-label="Invalid locale" />
         <LocaleOptions />
       </Combobox>
       <Combobox {...ITEM_PROPS} defaultValue={LOCALES[0]} disabled>
-        <ComboboxInput aria-label="Disabled locale" disabled className="w-full" />
+        <ComboboxInput aria-label="Disabled locale" disabled />
         <LocaleOptions />
       </Combobox>
     </div>

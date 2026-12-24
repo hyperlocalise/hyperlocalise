@@ -120,6 +120,7 @@ function stepPosition(page: Page, stepId: string) {
 describe("building a visual workflow", () => {
   useE2eBrowser();
 
+  // @journey flow.build
   it(
     "builds a workflow on an empty canvas, publishes it and runs it",
     async () => {
@@ -203,6 +204,7 @@ describe("building a visual workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.build.template
   it(
     "starts from a template, changes a step, and cannot publish it before it is set up",
     async () => {
@@ -241,6 +243,7 @@ describe("building a visual workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.build.try
   it(
     "tries a workflow with test data, which changes nothing",
     async () => {
@@ -308,6 +311,7 @@ describe("building a visual workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.build.undo
   it(
     "undoes and redoes changes, and asks before someone leaves without saving them",
     async () => {
@@ -377,6 +381,7 @@ describe("building a visual workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.build.assistant
   it(
     "sets up a workflow with the assistant and takes that back",
     async () => {
@@ -438,6 +443,7 @@ describe("building a visual workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.history
   it(
     "finds a failed run in the history and runs what was left of it",
     async () => {
@@ -501,6 +507,7 @@ describe("building a visual workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.build.manage
   it(
     "keeps what someone else saved, and renames, turns off and deletes a workflow",
     async () => {
@@ -571,6 +578,7 @@ describe("building a visual workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.build.refused
   it(
     "refuses to publish a loop or a step nothing leads to, and keeps translators out",
     async () => {

@@ -358,7 +358,7 @@ func (m Mutator) edit(ctx context.Context, tx pgx.Tx, identity harmoniagateway.I
 		if uuid.Validate(commentID) != nil {
 			return 0, invalid
 		}
-		err := tx.QueryRow(ctx, `select translation_key_id::text,target_locale from project_translation_comments where id=$1 and type='comment'`, commentID).Scan(&key, &locale)
+		err := tx.QueryRow(ctx, `select translation_key_id::text,target_locale from project_translation_comments where id=$1 and type='comment' and translation_key_id is not null`, commentID).Scan(&key, &locale)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return 0, harmoniagateway.ErrNotFound
 		}

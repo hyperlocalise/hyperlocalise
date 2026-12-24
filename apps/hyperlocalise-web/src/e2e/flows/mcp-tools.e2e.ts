@@ -118,6 +118,7 @@ async function countRows(
 describe("MCP tools", () => {
   useE2eBrowser();
 
+  // @journey dev.assistant-file
   it(
     "translates a file from upload to download, and refuses a dropped placeholder",
     async () => {
@@ -191,6 +192,7 @@ describe("MCP tools", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-file
   it(
     "downloads a translated Word file that opens",
     async () => {
@@ -236,6 +238,7 @@ describe("MCP tools", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-library
   it(
     "finds the project's glossary term and translation memory entry",
     async () => {
@@ -281,6 +284,7 @@ describe("MCP tools", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-query
   it(
     "raises a query, comments on it and updates it, and the app shows it",
     async () => {
@@ -355,6 +359,8 @@ describe("MCP tools", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.claim.back
+  // @journey dev.assistant-task
   it(
     "lists, claims and releases a team's task, for one person at a time",
     async () => {
@@ -418,6 +424,7 @@ describe("MCP tools", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-workflow
   it(
     "runs a translation workflow to the end, once per idempotency key",
     async () => {
@@ -467,6 +474,7 @@ describe("MCP tools", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-strings
   it(
     "lets a translator draft in their language, but not approve or write in another",
     async () => {
@@ -533,6 +541,7 @@ describe("MCP tools", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-strings
   it(
     "refuses a translator's write to a string outside their open task",
     async () => {
@@ -623,6 +632,7 @@ describe("MCP tools", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-access
   it(
     "gives the costs report only to someone with billing access",
     async () => {
@@ -644,6 +654,7 @@ describe("MCP tools", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-access
   it(
     "keeps another team's project out of every tool that takes a project",
     async () => {

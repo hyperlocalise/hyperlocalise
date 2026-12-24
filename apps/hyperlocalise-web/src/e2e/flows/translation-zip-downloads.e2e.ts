@@ -152,6 +152,7 @@ async function expectLeftOut(page: Page, files: { sourcePath: string; locale: st
 describe("downloading translations as a zip", () => {
   useE2eBrowser();
 
+  // @journey deliver.zip
   it(
     "puts two files in one language into the zip",
     async () => {
@@ -181,6 +182,7 @@ describe("downloading translations as a zip", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.zip
   it(
     "puts one file in every language into the zip",
     async () => {
@@ -201,6 +203,7 @@ describe("downloading translations as a zip", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.zip.approved
   it(
     "keeps text nobody approved out of every file when asked for approved translations only",
     async () => {
@@ -241,6 +244,7 @@ describe("downloading translations as a zip", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.zip.approved
   it(
     "leaves untranslated strings out of JSON and YAML files when asked",
     async () => {
@@ -273,6 +277,7 @@ describe("downloading translations as a zip", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.zip.missing
   it(
     "leaves out a file with no translations when asked, and names it",
     async () => {
@@ -299,6 +304,7 @@ describe("downloading translations as a zip", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.zip.missing
   it(
     "leaves out a language with no translations when asked, and names it",
     async () => {
@@ -323,6 +329,7 @@ describe("downloading translations as a zip", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.zip.missing
   it(
     "downloads nothing, and says so, when no chosen file has translations",
     async () => {
@@ -360,6 +367,7 @@ describe("downloading translations as a zip", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.zip.clash
   it(
     "keeps both files when two would get the same path in the zip",
     async () => {
@@ -398,6 +406,7 @@ describe("downloading translations as a zip", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.zip
   it(
     "writes a Word file in the zip that opens as a document",
     async () => {
@@ -431,6 +440,7 @@ describe("downloading translations as a zip", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.zip.branch
   it(
     "builds the selected branch's text and names the zip after the branch",
     async () => {
@@ -456,6 +466,7 @@ describe("downloading translations as a zip", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.zip.missing
   it(
     "does not offer all languages in a project with one",
     async () => {

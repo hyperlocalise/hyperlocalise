@@ -160,6 +160,7 @@ const ROLE_ACTIONS: readonly RoleAction[] = [
 describe("role-based access", () => {
   useE2eBrowser();
 
+  // @journey people.role
   it("keeps a translator out of admin settings and hides admin actions", async () => {
     const page = getE2ePage();
     const identity = await loginWithRole(page, "translator");
@@ -199,6 +200,7 @@ describe("role-based access", () => {
     ).toBe(0);
   }, 180_000);
 
+  // @journey people.role
   it("lets a localization manager open workspace settings", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -219,6 +221,7 @@ describe("role-based access", () => {
       });
   }, 180_000);
 
+  // @journey people.role
   it("lets each role do only what it may, through the API and on the Members page", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();

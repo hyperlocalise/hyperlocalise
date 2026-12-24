@@ -584,9 +584,16 @@ function ReceiptRow({
     <div className="grid gap-1 py-2 sm:grid-cols-[10rem_1fr] sm:items-center sm:gap-3">
       <dt className="text-xs text-muted-foreground">{labelText}</dt>
       <dd className="flex min-w-0 items-center gap-1">
-        <span className={copyable ? "min-w-0 flex-1 font-mono text-xs break-all" : "text-sm"}>
+        <Text
+          tagName="span"
+          size={copyable ? "xsmall" : "small"}
+          font={copyable ? "mono" : "sans"}
+          breakBehavior={copyable ? "all" : "normal"}
+          flexSize={copyable ? "grow" : undefined}
+          minWidth={copyable ? "0" : undefined}
+        >
           {value}
-        </span>
+        </Text>
         {copyable ? (
           <CopyButton
             value={value}
@@ -888,7 +895,6 @@ function ReviewBody({
           size="sm"
           value={[filters.change]}
           aria-label={intl.formatMessage(messages.changeFilterLabel)}
-          className="flex-wrap"
           onValueChange={(next) => {
             const [choice] = next;
             if (choice) {

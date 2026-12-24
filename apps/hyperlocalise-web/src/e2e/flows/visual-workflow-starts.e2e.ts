@@ -84,6 +84,7 @@ async function reachSlot(workflowId: string, slot: Date) {
 describe("workflows that start by themselves", () => {
   useE2eBrowser();
 
+  // @journey flow.time
   it(
     "starts at its time in the chosen time zone, once, and not while it is off",
     async () => {
@@ -135,6 +136,7 @@ describe("workflows that start by themselves", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.push
   it(
     "starts once for a push to a branch it watches, and not for a forged one",
     async () => {
@@ -195,6 +197,7 @@ describe("workflows that start by themselves", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.crash
   it(
     "goes on after the web app stopped in a run, without repeating what was done",
     async () => {

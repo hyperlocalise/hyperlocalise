@@ -59,7 +59,6 @@ describe("ProjectSelector", () => {
         projectsIsLoading={false}
         selectedProjectId=""
         onSelectProject={onSelectProject}
-        triggerStyle="button"
       />,
     );
 
@@ -81,7 +80,6 @@ describe("ProjectSelector", () => {
         selectedProjectId="proj_web"
         locked
         onSelectProject={vi.fn()}
-        triggerStyle="button"
       />,
     );
 

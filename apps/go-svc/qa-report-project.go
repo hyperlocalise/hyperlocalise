@@ -516,6 +516,15 @@ func (api *qaReportAPI) getProjectQaRunDetail(ctx context.Context, actor qaRepor
 		filters = append(filters, status)
 		arg++
 	}
+	search, err := qaFindingSearch(r)
+	if err != nil {
+		return nil, 0, err
+	}
+	if search != "" {
+		filterSQL += " and " + qaFindingSearchSQL("", arg)
+		filters = append(filters, search)
+		arg++
+	}
 	var total int
 	countSQL := `select count(*)::int from translation_qa_findings where ` + filterSQL
 	if err := api.pool.QueryRow(ctx, countSQL, filters...).Scan(&total); err != nil {

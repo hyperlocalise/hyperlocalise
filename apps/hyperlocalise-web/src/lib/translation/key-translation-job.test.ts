@@ -156,7 +156,10 @@ type KeySpec = {
   key: string;
   sourceText?: string;
   isHidden?: boolean;
-  translations?: Record<string, { text: string; status: "needs_review" | "approved" | "draft" }>;
+  translations?: Record<
+    string,
+    { text: string; status: "approved" | "draft" | "needs_review" | "rejected" }
+  >;
   lockedIn?: string[];
 };
 
@@ -319,6 +322,31 @@ describe("planKeyTranslationJob", () => {
     expect(
       plan!.items.find((item) => item.translationKeyId === ids.approved)?.targetLocales,
     ).toEqual(["de-DE"]);
+  });
+
+  it("plans rejected translations again only for a job that takes them as untranslated", async () => {
+    const { jobId, projectId, ids } = await createJob([
+      { key: "rejected", translations: { "fr-FR": { text: "Non", status: "rejected" } } },
+      { key: "draft", translations: { "fr-FR": { text: "Brouillon", status: "draft" } } },
+    ]);
+    const plannedFor = async (key: string) =>
+      (await planKeyTranslationJob({ jobId, projectId }))!.items.find(
+        (item) => item.translationKeyId === ids[key],
+      )?.targetLocales;
+
+    expect(await plannedFor("rejected")).toEqual(["de-DE"]);
+    await db
+      .update(schema.jobs)
+      .set({
+        inputPayload: {
+          sourceLocale: "en-US",
+          targetLocales: ["fr-FR", "de-DE"],
+          replaceRejected: true,
+        },
+      })
+      .where(eq(schema.jobs.id, jobId));
+    expect(await plannedFor("rejected")).toEqual(["fr-FR", "de-DE"]);
+    expect(await plannedFor("draft")).toEqual(["de-DE"]);
   });
 
   it("plans a Needs review copy of a multi-word source again, but not a one-word copy", async () => {
@@ -546,6 +574,7 @@ describe("key jobs and the project's pre-translation settings", () => {
       organizationId: job.organizationId,
       sourceLocale: "en-US",
       overwriteUnapproved: false,
+      replaceRejected: plan!.replaceRejected,
       knowledgeMemoryEnabled: false,
       strictTerminology: plan!.strictTerminology,
       pretranslation: plan!.pretranslation,
@@ -681,6 +710,53 @@ describe("key jobs and the project's pre-translation settings", () => {
     expect(mocks.enqueueAgentTranslationActivities).toHaveBeenCalledWith(
       expect.objectContaining({ segmentId: ids.exact, modelId: null, nextStatus: "approved" }),
     );
+  });
+
+  it("leaves an exact match that replaces a rejected text for review, unlocked", async () => {
+    const pretranslation = { confirmExactMatches: true, lockExactMatches: true };
+    const job = await createJob(
+      [
+        { key: "rejected", translations: { "fr-FR": { text: "Non", status: "rejected" } } },
+        { key: "empty" },
+      ],
+      false,
+      [],
+      pretranslation,
+    );
+    await db
+      .update(schema.jobs)
+      .set({
+        inputPayload: {
+          sourceLocale: "en-US",
+          targetLocales: ["fr-FR"],
+          replaceRejected: true,
+          pretranslation,
+        },
+      })
+      .where(eq(schema.jobs.id, job.jobId));
+    const { ids } = job;
+    memoryFor({
+      "fr-FR": {
+        [ids.rejected!]: { text: "Oui", score: 100 },
+        [ids.empty!]: { text: "Vide", score: 100 },
+      },
+    });
+    echoModel();
+
+    await runBatch(job, [ids.rejected!, ids.empty!]);
+
+    await expect(readTranslation(ids.rejected!, "fr-FR")).resolves.toMatchObject({
+      text: "Oui",
+      status: "needs_review",
+    });
+    expect(await readLockedLocales(ids.rejected!)).toEqual([]);
+    expect(mocks.enqueueAgentTranslationActivities).toHaveBeenCalledWith(
+      expect.objectContaining({ segmentId: ids.rejected, nextStatus: "needs_review" }),
+    );
+    await expect(readTranslation(ids.empty!, "fr-FR")).resolves.toMatchObject({
+      status: "approved",
+    });
+    expect(await readLockedLocales(ids.empty!)).toEqual(["fr-FR"]);
   });
 
   it("confirms in-context matches, keeps fuzzy ones for review, and labels memory fills as memory", async () => {

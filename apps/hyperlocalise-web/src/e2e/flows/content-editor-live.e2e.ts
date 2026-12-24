@@ -186,6 +186,7 @@ async function controlConnection(page: Page) {
 describe("two people in one file, live", () => {
   useE2eBrowser();
 
+  // @journey editor.live
   it(
     "keeps both up to date, loses no text, and lets them choose when they collide",
     async () => {

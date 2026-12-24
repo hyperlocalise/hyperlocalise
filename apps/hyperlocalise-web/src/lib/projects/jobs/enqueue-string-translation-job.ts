@@ -28,6 +28,7 @@ import { db, schema } from "@/lib/database/client";
 import { insertJobs, updateJobs } from "@/lib/job-change-events/job-writes";
 import { validateJobLocalesAgainstProject } from "@/lib/i18n/project-job-locales";
 import { isErr } from "@/lib/primitives/result/results";
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import {
   assertOrganizationCanEnqueueTranslationJobInTransaction,
   OrganizationJobBudgetExceededError,
@@ -135,6 +136,9 @@ export async function enqueueStringTranslationJob(
     .limit(1);
   if (!project) {
     return { ok: false, code: "project_not_found", message: "Project not found." };
+  }
+  if (await projectIsArchived(input.projectId)) {
+    return { ok: false, ...PROJECT_ARCHIVED_ERROR };
   }
 
   const aiFeatures = await ensureTranslationAiFeaturesAllowed({

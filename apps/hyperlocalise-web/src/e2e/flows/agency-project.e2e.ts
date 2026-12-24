@@ -492,6 +492,7 @@ describe.skipIf(!REPORTS_ENABLED)(
       }
     });
 
+    // @journey people.agency
     step(
       "0. sets up a company with a reviewer, and an agency of a lead and two freelancers",
       async () => {
@@ -538,6 +539,7 @@ describe.skipIf(!REPORTS_ENABLED)(
       },
     );
 
+    // @journey report.rates
     step("1. the manager uploads the files and adds the agency's rate cards", async () => {
       const page = getE2ePage();
       await upload(BOOKING, sourceFile(STRINGS.delay.source));
@@ -549,6 +551,8 @@ describe.skipIf(!REPORTS_ENABLED)(
       });
     });
 
+    // @journey start.template > assign.agency
+    // @journey report.rates
     step(
       "2. the manager gives a post-edit and a proofread to the agency, and prices them",
       async () => {
@@ -577,6 +581,7 @@ describe.skipIf(!REPORTS_ENABLED)(
       },
     );
 
+    // @journey report.quote
     step("3. the manager estimates the job and creates the quote", async () => {
       const page = getE2ePage();
       const { project, postEdit, proofread } = w();
@@ -625,6 +630,7 @@ describe.skipIf(!REPORTS_ENABLED)(
       expect(rows.find((row) => row.includes("Total"))?.at(-1)).toBe(total);
     });
 
+    // @journey assign.agency
     step(
       "4. the agency's lead hands each task to a freelancer, who sees only that one",
       async () => {
@@ -644,6 +650,7 @@ describe.skipIf(!REPORTS_ENABLED)(
       },
     );
 
+    // @journey report.cost.hidden
     step(
       "5. nobody at the agency sees rates, budgets or costs, in the app or the API",
       async () => {
@@ -661,6 +668,7 @@ describe.skipIf(!REPORTS_ENABLED)(
       },
     );
 
+    // @journey edit.done
     step("6. the first freelancer post-edits every string and marks the task done", async () => {
       const { postEditor, postEdit, proofread } = w();
       await openTaskStrings(postEditor, postEdit);
@@ -675,6 +683,7 @@ describe.skipIf(!REPORTS_ENABLED)(
       expect((await readJob(proofread.id)).status).toBe("waiting_for_review");
     });
 
+    // @journey review.approve > review.back
     step(
       "7. the second freelancer proofreads, and sends one string back with a reason",
       async () => {
@@ -727,6 +736,7 @@ describe.skipIf(!REPORTS_ENABLED)(
       },
     );
 
+    // @journey edit.work.source
     step("8. a source text changes while the agency is still working", async () => {
       await upload(BOOKING, sourceFile(NEW_DELAY.source));
       // Its French was approved. It now needs a person again; the other strings are as they were.
@@ -739,6 +749,7 @@ describe.skipIf(!REPORTS_ENABLED)(
       expect(saved.seats).toMatchObject({ status: "rejected" });
     });
 
+    // @journey edit.done > review.done
     step("9. the first freelancer fixes both strings, and the second goes over them", async () => {
       const { postEditor, proofreader, postEdit, proofread } = w();
       await openTaskStrings(postEditor, postEdit);
@@ -754,6 +765,7 @@ describe.skipIf(!REPORTS_ENABLED)(
       await finishTask(proofreader, proofread);
     });
 
+    // @journey review.approve > after.download
     step(
       "10. the company's reviewer approves, and the approved file has the agency's text",
       async () => {
@@ -769,6 +781,8 @@ describe.skipIf(!REPORTS_ENABLED)(
       },
     );
 
+    // @journey after.pay
+    // @journey report.cost
     step(
       "11. Contributors shows each freelancer's words and cost, as worked out by hand",
       async () => {
@@ -813,6 +827,7 @@ describe.skipIf(!REPORTS_ENABLED)(
       },
     );
 
+    // @journey people.agency.leaves
     step(
       "12. the agency leaves: its people lose access, their work and its cost stay",
       async () => {

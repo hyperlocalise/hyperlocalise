@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { RemovableChip } from "@/components/ui/removable-chip";
 import { observer } from "mobx-react-lite";
 import { useEffect, useState, type ReactNode } from "react";
 import {
@@ -1168,27 +1169,16 @@ export function ViewToolbarActiveFilters<TField extends string = string>({
     >
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         {filters.map((filter) => (
-          <Tooltip whenTruncated key={filter.id}>
-            <TooltipTrigger
-              render={
-                <span className="inline-flex max-w-72 items-center gap-1 rounded-full bg-primary-muted ps-2.5 pe-1 py-0.5 text-xs text-primary" />
-              }
-            >
-              <span className="max-w-28 shrink-0 truncate leading-5">{filter.fieldLabel}</span>
-              <span className="min-w-0 truncate leading-5 font-medium">{filter.valueLabel}</span>
-              <button
-                type="button"
-                aria-label={intl.formatMessage(viewToolbarMessages.removeFilter, {
-                  field: filter.fieldLabel,
-                })}
-                onClick={() => onRemove(filter.field)}
-                className="inline-flex size-4 shrink-0 items-center justify-center rounded-full transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background/60"
-              >
-                <XIcon className="size-3" aria-hidden />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>{`${filter.fieldLabel}: ${filter.valueLabel}`}</TooltipContent>
-          </Tooltip>
+          <RemovableChip
+            key={filter.id}
+            label={filter.fieldLabel}
+            removeLabel={intl.formatMessage(viewToolbarMessages.removeFilter, {
+              field: filter.fieldLabel,
+            })}
+            onRemove={() => onRemove(filter.field)}
+          >
+            {filter.valueLabel}
+          </RemovableChip>
         ))}
         <button
           type="button"

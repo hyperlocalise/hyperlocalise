@@ -158,6 +158,7 @@ async function provisionFile(input: Parameters<typeof addSourceFile>[1]) {
 describe("the localization steps of a visual workflow", () => {
   useE2eBrowser();
 
+  // @journey flow.languages
   it(
     "translates into the languages of a group, and into its new languages once it changes",
     async () => {
@@ -259,6 +260,7 @@ describe("the localization steps of a visual workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.languages
   it(
     "lets only a workspace admin change language groups, and shows them to everyone",
     async () => {
@@ -311,6 +313,7 @@ describe("the localization steps of a visual workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.people
   it(
     "gives a job template's steps to its people, changes a task, and stops once one has left",
     async () => {
@@ -417,6 +420,7 @@ describe("the localization steps of a visual workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.data
   it(
     "reads a file, saves it in another format and saves a new one, and refuses more than 5 MB",
     async () => {
@@ -491,6 +495,7 @@ describe("the localization steps of a visual workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.deliver
   it(
     "opens one pull request for a branch, and uses it again while it is open",
     async () => {
@@ -566,6 +571,7 @@ describe("the localization steps of a visual workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.deliver
   it(
     "puts approved translations in a merge request, updates it, and opens none without them",
     async () => {
@@ -657,6 +663,7 @@ describe("the localization steps of a visual workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.context
   it(
     "looks up what strings are for in the repository, and the editor shows the note",
     async () => {
@@ -664,10 +671,10 @@ describe("the localization steps of a visual workflow", () => {
       const owner = await loginAsAdmin(page);
       const { project, file } = await provisionEditorFixture(owner, [
         { key: "checkout.pay", sourceText: "Pay now" },
-        { key: "checkout.old", sourceText: "Pay later MOCK_AI_NO_CONTEXT" },
+        { key: "checkout.old", sourceText: "Pay later" },
       ]);
       const repository = await createGithubRepository({
-        "src/checkout.tsx": "export const pay = t('checkout.pay');",
+        "src/checkout.tsx": 'export const pay = "Pay now";\n',
       });
       await connectGithub(page, owner, repository);
       await enableGithubRepository(page, repository);
@@ -706,7 +713,7 @@ describe("the localization steps of a visual workflow", () => {
       await openRow(editorRow(page, "Pay now"));
       await openPanel(page, "key");
       await page
-        .getByText("the string checkout.pay")
+        .getByText("src/checkout.tsx:1", { exact: true })
         .first()
         .waitFor({ state: "visible", timeout: 30_000 });
     },

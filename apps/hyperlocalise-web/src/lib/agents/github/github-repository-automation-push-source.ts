@@ -13,6 +13,7 @@
 import { createLogger } from "@/lib/log";
 import { uploadRepositorySourceFilesFromSandbox } from "@/lib/file-storage/upload-repository-source-files";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 
 import {
   resolveGithubRepositoryAutomationCommitRange,
@@ -115,6 +116,9 @@ export async function runGithubRepositoryAutomationPushSource(input: {
 
   if (!projectId) {
     return err({ code: "project_not_linked" });
+  }
+  if (await projectIsArchived(projectId)) {
+    return err({ code: PROJECT_ARCHIVED_ERROR.code });
   }
 
   const commitRangeResult: Result<

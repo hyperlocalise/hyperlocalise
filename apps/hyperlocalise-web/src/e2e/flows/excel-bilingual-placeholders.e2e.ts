@@ -223,6 +223,7 @@ const FORMATS = [
 describe("placeholders in a workbook translated in a bilingual file", () => {
   useE2eBrowser();
 
+  // @journey offline.excel
   it.each(FORMATS)(
     "delivers exactly the text entered in the $format",
     async ({ format, mimeType, fill }) => {
@@ -261,6 +262,7 @@ describe("placeholders in a workbook translated in a bilingual file", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.excel
   it(
     "delivers a placeholder that was moved to the front in the editor",
     async () => {
@@ -285,6 +287,7 @@ describe("placeholders in a workbook translated in a bilingual file", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.excel
   it(
     "names a row over its limit, flags a lost placeholder, and imports a copy of the source only when asked",
     async () => {

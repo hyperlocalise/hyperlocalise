@@ -231,6 +231,16 @@ export const qaMessages = defineMessages({
     description: "QA review: clean",
     id: "u3BZBQaICF",
   },
+  searchFindings: {
+    defaultMessage: "Search findings",
+    id: "u1qekB+Ja8",
+    description: "QA review: accessible label of the search field above the findings",
+  },
+  searchFindingsPlaceholder: {
+    defaultMessage: "Search keys and text",
+    id: "YkPEk8fC7N",
+    description: "QA review: placeholder of the search field above the findings",
+  },
   noMatches: {
     defaultMessage: "No findings match these filters.",
     description: "QA review: noMatches",

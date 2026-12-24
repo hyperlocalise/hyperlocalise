@@ -27,6 +27,7 @@ import {
   normalizeSourcePath,
 } from "@/lib/file-storage/records";
 import { validateJobLocalesAgainstProject } from "@/lib/i18n/project-job-locales";
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import { countNativeSourceWords } from "@/lib/projects/locale-progress/native-project-locale-progress";
 import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
 import {
@@ -794,6 +795,9 @@ export async function collectCanvaDesign(input: {
   fileStorageAdapter?: FileStorageAdapter;
 }): Promise<CollectCanvaDesignResult> {
   const { apiKey, project } = await resolveCanvaWorkContext(input);
+  if (await projectIsArchived(project.id)) {
+    throw new Error(PROJECT_ARCHIVED_ERROR.code);
+  }
   const grouped = groupSegmentsByPage(input.segments);
   if (grouped.length === 0) {
     throw new Error("canva_no_text_segments");

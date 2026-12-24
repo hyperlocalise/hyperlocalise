@@ -77,6 +77,7 @@ async function readLockedKeyIds(projectId: string) {
 describe("moving and deleting project files", () => {
   useE2eBrowser();
 
+  // @journey files.move
   it(
     "moves a file with its translations, but not onto another file",
     async () => {
@@ -138,6 +139,7 @@ describe("moving and deleting project files", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.delete
   it(
     "deletes a file with its strings and translations, and leaves the other file alone",
     async () => {

@@ -24,6 +24,7 @@ import { uiText } from "../helpers/ui-text";
 describe("issue bulk actions", () => {
   useE2eBrowser();
 
+  // @journey query.work.many
   it("selects loaded issues and bulk sets status from the project issue sheet", async () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);

@@ -148,6 +148,7 @@ async function openInbox(page: Page, project: NativeProjectFixture) {
 describe("query comments and deletion", () => {
   useE2eBrowser();
 
+  // @journey query.work.reply
   it(
     "keeps a reply under its comment and tells the people who follow the query",
     async () => {
@@ -201,6 +202,7 @@ describe("query comments and deletion", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.reply.change
   it(
     "lets the author and an admin change or delete a comment, and nobody else",
     async () => {
@@ -269,6 +271,7 @@ describe("query comments and deletion", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.delete
   it(
     "takes a deleted query out of the lists, links, inbox and addresses, but not the activity log",
     async () => {
@@ -365,6 +368,7 @@ describe("query comments and deletion", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.delete
   it(
     "leaves the string of a deleted query as it was, without a dead link",
     async () => {

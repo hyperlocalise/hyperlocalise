@@ -44,7 +44,14 @@ import {
 import { Checkbox } from "./checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./collapsible";
 import { Input } from "./input";
-import { InputGroupInput, InputGroupTextarea } from "./input-group";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+  InputGroupText,
+  InputGroupTextarea,
+} from "./input-group";
 import {
   Popover,
   PopoverClose,
@@ -54,6 +61,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "./popover";
+import { ToggleGroup, ToggleGroupItem } from "./toggle-group";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
 import { Textarea } from "./textarea";
 import {
@@ -127,6 +135,7 @@ import { Separator } from "./separator";
 import { SidebarSeparator } from "./sidebar";
 import { Skeleton } from "./skeleton";
 import { Spinner } from "./spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
@@ -192,6 +201,62 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to a toggle group and its items", () => {
+    render(
+      // @ts-expect-error A toggle group takes no className
+      <ToggleGroup aria-label="Locales" className="p-9">
+        {/* @ts-expect-error A toggle group item takes no className */}
+        <ToggleGroupItem value="fr" className="p-9" style={{ color: "red" }}>
+          French
+        </ToggleGroupItem>
+      </ToggleGroup>,
+    );
+
+    expect(screen.getByRole("group", { name: "Locales" })).not.toHaveClass("p-9");
+    const item = screen.getByRole("button", { name: "French" });
+    expect(item).not.toHaveClass("p-9");
+    expect(item).not.toHaveAttribute("style");
+  });
+
+  it("ignores styling passed to the parts of an input group", () => {
+    render(
+      // @ts-expect-error className and style are not props
+      <InputGroup data-testid="group" className="p-9" style={{ color: "red" }}>
+        {/* @ts-expect-error className is not a prop */}
+        <InputGroupAddon data-testid="addon" className="p-9">
+          {/* @ts-expect-error className is not a prop */}
+          <InputGroupText data-testid="text" className="p-9">
+            https://
+          </InputGroupText>
+          {/* @ts-expect-error className is not a prop */}
+          <InputGroupButton className="p-9">Copy</InputGroupButton>
+        </InputGroupAddon>
+      </InputGroup>,
+    );
+    for (const part of ["group", "addon", "text"]) {
+      expect(screen.getByTestId(part)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("group")).not.toHaveAttribute("style");
+    expect(screen.getByRole("button", { name: "Copy" })).not.toHaveClass("p-9");
+  });
+
+  it("ignores styling passed to the parts of a tooltip", () => {
+    render(
+      <Tooltip defaultOpen>
+        {/* @ts-expect-error className is not a prop */}
+        <TooltipTrigger className="p-9">Sync</TooltipTrigger>
+        {/* @ts-expect-error className and style are not props */}
+        <TooltipContent className="p-9" style={{ color: "red" }}>
+          Syncs source strings
+        </TooltipContent>
+      </Tooltip>,
+    );
+    expect(screen.getByRole("button", { name: "Sync" })).not.toHaveClass("p-9");
+    const content = document.querySelector<HTMLElement>("[data-slot=tooltip-content]");
+    expect(content).not.toHaveClass("p-9");
+    expect(content?.style.color).toBe("");
   });
 
   it("ignores styling passed to a separator", () => {

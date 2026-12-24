@@ -497,12 +497,18 @@ export function TeamDetailPageView({
                       <Tooltip>
                         <TooltipTrigger
                           render={
-                            <span className="block max-w-full cursor-default truncate text-sm text-foreground">
+                            <Text
+                              tagName="span"
+                              display="block"
+                              lineClamp={1}
+                              size="small"
+                              tone="content"
+                            >
                               {getTeamRoleLabel(member.role, intl)}
-                            </span>
+                            </Text>
                           }
                         />
-                        <TooltipContent side="bottom" align="start" className="max-w-xs">
+                        <TooltipContent side="bottom" align="start">
                           {getTeamRoleDescription(member.role, intl, team?.isVendor === true)}
                         </TooltipContent>
                       </Tooltip>

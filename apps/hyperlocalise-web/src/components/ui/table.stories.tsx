@@ -10,8 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
 import { Badge } from "./badge";
@@ -21,6 +21,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableDetailRow,
   TableGroupRow,
   TableHead,
   TableHeader,
@@ -41,6 +42,7 @@ const meta = {
     TableHead,
     TableCell,
     TableRowHeader,
+    TableDetailRow,
     TableGroupRow,
     TableStateRow,
     TableLoadingRows,
@@ -274,6 +276,51 @@ export const Groups: Story = {
         </TableBody>
       </Table>
     );
+  },
+};
+
+/** `TableDetailRow` slides open under a row. The row's name is the button that opens it. */
+export const DetailRows: Story = {
+  render: function Render(args) {
+    const [open, setOpen] = useState<string | null>("ja-JP");
+    return (
+      <Table {...args} aria-label="Languages">
+        <LanguageHeader />
+        <TableBody>
+          {LANGUAGES.flatMap((language) => [
+            <TableRow key={language.code}>
+              <TableRowHeader>
+                <Button
+                  variant="link"
+                  size="xs"
+                  aria-expanded={open === language.code}
+                  onClick={() => setOpen(open === language.code ? null : language.code)}
+                >
+                  {language.name}
+                </Button>
+              </TableRowHeader>
+              <TableCell mono>{language.code}</TableCell>
+              <TableCell numeric>{language.strings}</TableCell>
+              <TableCell numeric>{language.reviewed}</TableCell>
+              <TableCell>{language.status}</TableCell>
+            </TableRow>,
+            <TableDetailRow
+              key={`${language.code}-details`}
+              colSpan={5}
+              open={open === language.code}
+            >
+              {`${language.strings - language.reviewed} strings still need review.`}
+            </TableDetailRow>,
+          ])}
+        </TableBody>
+      </Table>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("644 strings still need review.")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "French" }));
+    await expect(canvas.getByText("94 strings still need review.")).toBeInTheDocument();
   },
 };
 
