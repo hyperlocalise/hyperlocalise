@@ -130,9 +130,9 @@ const OPEN_WAITING_TASKS_BATCH = 500;
 /**
  * Opens every waiting task whose earlier job is now done, itself or through its follow-up. Run
  * once a minute with the job change events, whichever service finished the earlier job; safe to
- * repeat, and a task missed by one run is found by the next. Each opened task records its own status change, so
- * webhooks and Job changed workflows hear that it can start, and the activity log records
- * `job_opened`. Returns how many it opened.
+ * repeat, and a task missed by one run is found by the next. Each opened task records its own
+ * status change, so webhooks and Job changed workflows hear that it can start, and the activity
+ * log records `job_opened`. Returns how many it opened.
  */
 export async function openWaitingTasks(
   database: DatabaseClient,
