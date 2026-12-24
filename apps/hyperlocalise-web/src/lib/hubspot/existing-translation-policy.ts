@@ -60,6 +60,11 @@ export function decideHubspotExistingTranslationAction(input: {
   presence: HubspotLocaleTranslationPresence;
   incomingHash: string;
 }): "import" | "skip" {
+  // The same text again is not news: people may have changed it here since.
+  if (input.presence.hasExistingTranslation && input.presence.contentHash === input.incomingHash) {
+    return "skip";
+  }
+
   if (input.policy === "overwrite_all") {
     return "import";
   }
@@ -76,33 +81,38 @@ export function decideHubspotExistingTranslationAction(input: {
     return "skip";
   }
 
-  if (
-    input.presence.importProvenanceOnly &&
-    input.presence.contentHash != null &&
-    input.presence.contentHash !== input.incomingHash
-  ) {
-    return "import";
-  }
-
-  return "skip";
+  return input.presence.contentHash != null ? "import" : "skip";
 }
 
+/**
+ * Whether approved text goes out. A copy that is missing or still in the source language always gets
+ * it, and so does a copy that a push made before. The policy is about copies that others made.
+ */
 export function decideHubspotPushLocaleAction(input: {
   policy: HubspotExistingTranslationPolicy;
   remoteEmpty: boolean;
+  /** Hash of the text that the copy has in HubSpot now. */
+  remoteHash?: string | null;
   lastPushHash?: string;
+  /** Whether a push made the copy, or filled it before. */
+  isOwnCopy?: boolean;
+  /** Whether an import took over the copy's translations. */
+  isImportedCopy?: boolean;
   contentHash: string;
 }): "push" | "skip" {
+  if (input.remoteEmpty) {
+    return "push";
+  }
+  if (input.remoteHash === input.contentHash) {
+    return "skip";
+  }
   if (input.policy === "overwrite_all") {
     return "push";
   }
-  if (input.policy === "seed_empty") {
-    return input.remoteEmpty ? "push" : "skip";
+  if (input.isOwnCopy || (input.policy === "refresh_imported" && input.isImportedCopy)) {
+    return input.lastPushHash !== input.contentHash ? "push" : "skip";
   }
-  if (!input.lastPushHash) {
-    return "skip";
-  }
-  return input.lastPushHash !== input.contentHash ? "push" : "skip";
+  return "skip";
 }
 
 /**

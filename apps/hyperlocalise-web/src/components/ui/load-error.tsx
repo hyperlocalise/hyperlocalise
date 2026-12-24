@@ -123,7 +123,11 @@ export function LoadError({
         <EmptyMedia variant="icon" tone="critical">
           <WarningCircleIcon aria-hidden />
         </EmptyMedia>
-        <EmptyTitle id={titleId} tagName={TitleTag}>
+        <EmptyTitle
+          id={titleId}
+          tagName={TitleTag}
+          typographyRole={TitleTag === "h1" ? "page-title" : undefined}
+        >
           {title}
         </EmptyTitle>
         {description ? <EmptyDescription>{description}</EmptyDescription> : null}

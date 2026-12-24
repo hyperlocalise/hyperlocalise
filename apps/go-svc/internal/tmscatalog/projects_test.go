@@ -3,6 +3,7 @@ package tmscatalog
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -235,7 +236,7 @@ func TestPhrasePaths(t *testing.T) {
 
 func TestNewProjectReaderRejectsPhraseOAuth(t *testing.T) {
 	t.Parallel()
-	if _, err := NewProjectReader("phrase", Credentials{AuthMode: "oauth"}, http.DefaultClient); err != ErrUnsupported {
+	if _, err := NewProjectReader("phrase", Credentials{AuthMode: "oauth"}, http.DefaultClient); !errors.Is(err, ErrUnsupported) {
 		t.Fatalf("err = %v, want ErrUnsupported", err)
 	}
 }

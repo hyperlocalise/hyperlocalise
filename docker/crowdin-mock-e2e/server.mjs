@@ -14,16 +14,24 @@
 //   the chosen files and languages, as "[fr] text", and approve nothing. One is finished after its
 //   status has been asked for as often as the project's `preTranslationPolls` says, or once.
 // A write changes the token's data, so the next read shows it.
+// - The profile of the token's owner, which the app reads when a person connects.
+// - The OAuth sign-in (https://support.crowdin.com/developer/authorizing-oauth-apps/): the page where
+//   a person agrees, and the tokens for the code it hands out.
 //
 // - The API is at https://api.crowdin-mock.test/api/v2 inside the stack. docker/mock-gateway-e2e
-//   answers there, and at the real https://api.crowdin.com, and passes each call on to port 4051.
+//   answers there, at the real https://api.crowdin.com, and at Crowdin's OAuth server
+//   https://accounts.crowdin.com, and passes each call on to port 4051.
 // - Each Crowdin connection is a personal access token. Everything the API answers comes from the
 //   data a test loaded for that token, so tests never see each other's projects or glossaries. An
-//   unknown token gets 401, as Crowdin does.
+//   unknown token gets 401, as Crowdin does. A connection with an `oauthApp` also takes the access
+//   tokens that app was given.
 // - Tests use the control API on plain HTTP port 4050:
-//     PUT    /connections/{token}           load { projects, glossaries, memories, userId }, back to "normal".
+//     PUT    /connections/{token}           load { projects, glossaries, memories, userId, user,
+//                                         oauthApp }, back to "normal".
 //                                         `userId` is the member whose token it is: their own
 //                                         tasks are the ones that name them as an assignee.
+//                                         `user` is their profile: { id, username, email, fullName }.
+//                                         `oauthApp` is { clientId, clientSecret, accessTokenSeconds }.
 //                                         A project may hold members, branches, directories,
 //                                         files, strings, translations, approvals, comments and
 //                                         tasks, each a flat list
@@ -34,6 +42,9 @@
 //     GET    /connections/{token}/requests  every API request made with the token, oldest first,
 //                                           with the body of each write
 //     DELETE /connections/{token}           forget the token
+//   The browser is outside the stack, so tests send the sign-in page to
+//   http://localhost:4050/oauth/authorize with `account` added, the connection's token. It agrees at
+//   once.
 //   "empty": the account has no glossaries. "fail": every API call answers 503, as in an outage.
 //   "unauthorized": every call answers 401, as once a token has expired. "read-only": every write
 //   answers 403, as for an account that may only look.
@@ -43,7 +54,7 @@
 //   recorded, so a test can see that nothing tried to change Crowdin.
 // - Strings are filtered by the few CroQL conditions in `croqlCondition`. Any other gets 400.
 // - There are no labels, screenshots or task comments: listing them answers an empty list.
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 
 const API_PORT = 4051;
@@ -66,8 +77,11 @@ const PRE_TRANSLATION_METHODS = { tm: null, mt: "engineId", ai: "aiPromptId" };
 /** Where exported files are downloaded, on the API's host but outside the API. */
 const DOWNLOAD_PREFIX = "/downloads/";
 
-/** token -> { projects, glossaries, memories, userId, exports, mode, requests } */
+/** token -> { projects, glossaries, memories, userId, user, oauthApp, exports, mode, requests } */
 const connections = new Map();
+
+/** Codes and tokens the OAuth server handed out -> { token, kind, redirectUri, challenge }. */
+const grants = new Map();
 
 /** Download id -> the exported file. The id is the only secret, as in Crowdin's signed links. */
 const downloads = new Map();
@@ -99,6 +113,79 @@ function readJson(req) {
     });
     req.on("error", reject);
   });
+}
+
+// ---- OAuth --------------------------------------------------------------------------------------
+
+function grant(token, kind, extra = {}) {
+  const value = `crowdin-${kind}-${randomUUID()}`;
+  grants.set(value, { token, kind, ...extra });
+  return value;
+}
+
+/** The page where a person agrees. It sends them back with a code, or with why it can't. */
+function authorize(query, res) {
+  const token = query.get("account");
+  const app = connections.get(token)?.oauthApp;
+  const redirectUri = query.get("redirect_uri");
+  if (!app || !redirectUri || query.get("response_type") !== "code") {
+    return send(res, 400, { error: "invalid_request" });
+  }
+  const back = new URL(redirectUri);
+  back.searchParams.set("state", query.get("state") ?? "");
+  if (query.get("client_id") !== app.clientId) {
+    back.searchParams.set("error", "invalid_client");
+  } else {
+    const challenge = query.get("code_challenge");
+    back.searchParams.set("code", grant(token, "code", { redirectUri, challenge }));
+  }
+  res.writeHead(302, { location: back.toString() });
+  return res.end();
+}
+
+async function handleToken(req, res) {
+  const body = await readJson(req);
+  const refresh = body.grant_type === "refresh_token";
+  const used = grants.get(refresh ? body.refresh_token : body.code);
+  const connection = used && connections.get(used.token);
+  if (!connection?.oauthApp || used.kind !== (refresh ? "refresh" : "code")) {
+    return send(res, 400, { error: "invalid_grant" });
+  }
+  connection.requests.push({
+    method: req.method,
+    path: "/oauth/token",
+    query: {},
+    body: { grant_type: body.grant_type },
+  });
+  const { clientId, clientSecret, accessTokenSeconds = 7200 } = connection.oauthApp;
+  if (body.client_id !== clientId || body.client_secret !== clientSecret) {
+    return send(res, 401, { error: "invalid_client" });
+  }
+  if (!refresh) {
+    // A code works once, only for the address it was made for, and only for who asked for it.
+    grants.delete(body.code);
+    const challenge = createHash("sha256")
+      .update(body.code_verifier ?? "")
+      .digest("base64url");
+    if (body.redirect_uri !== used.redirectUri || challenge !== used.challenge) {
+      return send(res, 400, { error: "invalid_grant" });
+    }
+  }
+  return send(res, 200, {
+    token_type: "bearer",
+    expires_in: accessTokenSeconds,
+    access_token: grant(used.token, "access", {
+      expiresAt: Date.now() + accessTokenSeconds * 1000,
+    }),
+    refresh_token: grant(used.token, "refresh"),
+  });
+}
+
+/** The connection behind an API token: a personal access token, or a live one an app was given. */
+function connectionOf(bearer) {
+  const used = grants.get(bearer);
+  if (used?.kind === "access" && used.expiresAt > Date.now()) return connections.get(used.token);
+  return connections.get(bearer);
 }
 
 // ---- Crowdin data -------------------------------------------------------------------------------
@@ -1140,6 +1227,12 @@ function routeApi(connection, method, path, query, body, res) {
   // Everything below is read-only.
   if (method !== "GET") return noRoute(method, path, res);
 
+  if (path === "/user") {
+    return connection.user
+      ? send(res, 200, { data: { avatarUrl: "", createdAt: CREATED_AT, ...connection.user } })
+      : noRoute(method, path, res);
+  }
+
   if (path === "/projects") {
     return send(res, 200, page(connection.projects.map(projectResource), query, 25));
   }
@@ -1216,12 +1309,13 @@ async function handleApi(req, res) {
   if (url.pathname.startsWith(DOWNLOAD_PREFIX)) {
     return sendDownload(req, url.pathname.slice(DOWNLOAD_PREFIX.length), res);
   }
+  if (url.pathname === "/oauth/token" && req.method === "POST") return handleToken(req, res);
   if (!url.pathname.startsWith(API_PREFIX)) {
     return crowdinError(res, 404, "Not Found");
   }
   const path = url.pathname.slice(API_PREFIX.length) || "/";
   const token = (req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
-  const connection = connections.get(token);
+  const connection = connectionOf(token);
   if (!connection) {
     return crowdinError(res, 401, "Unauthorized");
   }
@@ -1242,6 +1336,7 @@ async function handleApi(req, res) {
 async function handleControl(req, res) {
   const url = new URL(req.url ?? "/", "http://localhost");
   if (url.pathname === "/health") return send(res, 200, { ok: true });
+  if (url.pathname === "/oauth/authorize") return authorize(url.searchParams, res);
 
   const match = url.pathname.match(/^\/connections\/([^/]+)(?:\/(mode|projects|requests|tasks))?$/);
   if (!match) return send(res, 404, { error: "not_found" });
@@ -1270,6 +1365,8 @@ async function handleControl(req, res) {
       glossaries: body.glossaries ?? [],
       memories: body.memories ?? [],
       userId: body.userId ?? null,
+      user: body.user ?? null,
+      oauthApp: body.oauthApp ?? null,
       exports: new Map(),
       mode: "normal",
       requests: [],

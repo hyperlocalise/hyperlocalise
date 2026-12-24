@@ -17,13 +17,14 @@ import {
   NavigationMenu,
   NavigationMenuContent,
   NavigationMenuItem,
+  NavigationMenuLabel,
   NavigationMenuLink,
   NavigationMenuList,
   NavigationMenuTrigger,
 } from "./navigation-menu";
 
 // Without this the table also lists every HTML attribute.
-const OWN_PROPS = ["align", "current", "href", "children"];
+const OWN_PROPS = ["align", "surface", "hideBelow", "current", "href", "children"];
 
 const meta = {
   title: "UI/Navigation Menu",
@@ -34,6 +35,7 @@ const meta = {
     NavigationMenuTrigger,
     NavigationMenuContent,
     NavigationMenuLink,
+    NavigationMenuLabel,
   },
   tags: ["autodocs"],
   parameters: { controls: { include: OWN_PROPS }, docs: { controls: { include: OWN_PROPS } } },
@@ -52,6 +54,7 @@ export const Default: Story = {
           <NavigationMenuTrigger>Projects</NavigationMenuTrigger>
           <NavigationMenuContent>
             <div className="grid w-72 gap-1">
+              <NavigationMenuLabel href="#">All projects</NavigationMenuLabel>
               <NavigationMenuLink href="#">Mobile checkout</NavigationMenuLink>
               <NavigationMenuLink href="#">Marketing site</NavigationMenuLink>
             </div>
@@ -68,5 +71,33 @@ export const Default: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Projects" }));
     await expect(await screen.findByRole("link", { name: "Marketing site" })).toBeInTheDocument();
+  },
+};
+
+/** `surface="dark"` is for a bar over a dark picture. The panel it opens looks the same as always. */
+export const OnDarkPicture: Story = {
+  args: { surface: "dark" },
+  render: (args) => (
+    <div className="rounded-2xl bg-navy p-4">
+      <NavigationMenu {...args}>
+        <NavigationMenuList>
+          <NavigationMenuItem>
+            <NavigationMenuTrigger>Product</NavigationMenuTrigger>
+            <NavigationMenuContent>
+              <NavigationMenuLink href="#">Content editor</NavigationMenuLink>
+            </NavigationMenuContent>
+          </NavigationMenuItem>
+          <NavigationMenuItem>
+            <NavigationMenuLink href="#">Pricing</NavigationMenuLink>
+          </NavigationMenuItem>
+        </NavigationMenuList>
+      </NavigationMenu>
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const bar = canvas.getByRole("link", { name: "Pricing" });
+    await userEvent.click(canvas.getByRole("button", { name: "Product" }));
+    const inPanel = await screen.findByRole("link", { name: "Content editor" });
+    await expect(getComputedStyle(inPanel).color).not.toBe(getComputedStyle(bar).color);
   },
 };

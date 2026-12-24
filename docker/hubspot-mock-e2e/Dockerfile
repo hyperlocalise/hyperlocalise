@@ -3,5 +3,6 @@
 FROM node:24-alpine
 COPY docker/hubspot-mock-e2e/server.mjs /app/server.mjs
 USER node
-EXPOSE 4061
+# 4061: HubSpot. 4062: the test controls.
+EXPOSE 4061 4062
 CMD ["node", "/app/server.mjs"]

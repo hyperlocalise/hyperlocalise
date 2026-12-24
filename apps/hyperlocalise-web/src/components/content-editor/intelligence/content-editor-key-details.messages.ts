@@ -166,8 +166,8 @@ export const contentEditorKeyDetailsMessages = defineMessages({
     description: "Toast after removing the note that tells translators where a string is used",
   },
   askQuestion: {
-    defaultMessage: "Ask a question",
-    id: "aTrI4Uqq3o",
+    defaultMessage: "New query",
+    id: "EDrgwa0eKV",
     description:
       "Button for a string without any context. Opens the New query dialog to ask the team how the string is used",
   },

@@ -18,6 +18,8 @@ import type { ComponentProps } from "react";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
+
 import { HubspotResourceTree } from "./hubspot-resource-tree";
 
 const mocks = vi.hoisted(() => ({ load: vi.fn(), tokenLoading: false }));
@@ -115,6 +117,20 @@ describe("HubspotResourceTree", () => {
     mocks.load.mockRejectedValue(new Error("down"));
     renderTree();
     expect(await screen.findByText("Could not load HubSpot content.")).toBeInTheDocument();
+  });
+
+  it("asks to reconnect when HubSpot refuses the connection", async () => {
+    mocks.load.mockRejectedValue(
+      new GoSvcClientError({
+        code: "hubspot_pipes_needs_reauthorization",
+        message: "Reconnect HubSpot in Integrations, then try again.",
+        status: 400,
+      }),
+    );
+    renderTree();
+    expect(
+      await screen.findByText("HubSpot refused the connection. Reconnect HubSpot in Integrations."),
+    ).toBeInTheDocument();
   });
 
   it("shows neither content nor an error while loading", async () => {

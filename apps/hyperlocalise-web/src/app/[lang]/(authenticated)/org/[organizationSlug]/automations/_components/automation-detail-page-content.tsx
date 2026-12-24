@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeaderTitle } from "@/components/ui/page-header";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { LoadError } from "@/components/ui/load-error";
@@ -743,6 +744,7 @@ export function AutomationDetailPageContent({
       data-undo-root="automation"
       data-testid="page-automation"
     >
+      <PageHeaderTitle visibility="shell">{automation.name}</PageHeaderTitle>
       <WorkspaceAutomationEditor
         mode="detail"
         organizationSlug={organizationSlug}

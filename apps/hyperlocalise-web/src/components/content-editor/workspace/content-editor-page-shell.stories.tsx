@@ -49,6 +49,10 @@ import {
 import { ContentEditorIntercomPushButton } from "@/components/content-editor/page/content-editor-intercom-push-button";
 import { createContentEditorIntercomPushMswHandlers } from "@/components/content-editor/page/content-editor-intercom-push-msw-handlers";
 
+import {
+  DEFAULT_CONTENT_EDITOR_DENSITY,
+  writeContentEditorDensity,
+} from "./content-editor-density";
 import { ContentEditorPageShellStoryView } from "./content-editor-page-shell.story-view";
 import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
 import { clearSavedContentEditorLayouts } from "./store/content-editor-layout-store.fixture";
@@ -275,6 +279,20 @@ export const Default: Story = {
     await expect(
       await canvas.findByText(segmentKeyText("dashboard.reviews.pending.card")),
     ).toBeInTheDocument();
+  },
+};
+
+/** Compact rows. */
+export const CompactRows: Story = {
+  args: Default.args,
+  beforeEach: () => {
+    writeContentEditorDensity("compact");
+    return () => writeContentEditorDensity(DEFAULT_CONTENT_EDITOR_DENSITY);
+  },
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(canvasElement.querySelector("[data-density='compact']")).toBeVisible(),
+    );
   },
 };
 

@@ -510,7 +510,7 @@ func (api *pipesAPI) providerAvailability(ctx context.Context, actor pipesActor,
 	}
 	integration, err := api.accounts.GetDataIntegration(ctx, provider)
 	if err != nil {
-		return pipesAvailability{
+		return pipesAvailability{ //nolint:nilerr // connecting is offered as not configured while WorkOS cannot answer
 			WorkosConfigured:     true,
 			SupportedAuthMethods: methods,
 		}, nil

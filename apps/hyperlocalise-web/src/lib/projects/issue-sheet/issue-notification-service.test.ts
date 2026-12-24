@@ -19,6 +19,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { db, schema } from "@/lib/database/client";
+import { insertJobs } from "@/lib/job-change-events/job-writes";
 import { IssueNotificationService } from "@/lib/projects/issue-sheet/issue-notification-service";
 import { IssueSheetCommentService } from "@/lib/projects/issue-sheet/issue-sheet-comment-service";
 import { IssueSheetService } from "@/lib/projects/issue-sheet/issue-sheet-service";
@@ -912,5 +913,166 @@ describe("IssueNotificationService", () => {
     // Removing mentions must not emit another notification row.
     expect(rowsAfterClear).toHaveLength(1);
     expect(rowsAfterClear[0]?.recipientUserId).toBe(replacementUserId);
+  });
+
+  describe("an answer to the query of someone who has only their task", () => {
+    async function createVendorQuery(jobValues: Partial<typeof schema.jobs.$inferInsert> = {}) {
+      const setup = await createProjectWithAssignee();
+      const { actor, assigneeUserId: vendorUserId, organization, project } = setup;
+      await db
+        .delete(schema.teamMemberships)
+        .where(eq(schema.teamMemberships.userId, vendorUserId));
+      const [team] = await db
+        .insert(schema.teams)
+        .values({
+          organizationId: organization.id,
+          slug: `vendor-${randomUUID().slice(0, 8)}`,
+          name: "Vendor",
+          isVendor: true,
+        })
+        .returning();
+      await db
+        .insert(schema.teamMemberships)
+        .values({ teamId: team!.id, userId: vendorUserId, role: "member" });
+
+      const storedFileId = `file_${randomUUID()}`;
+      await db.insert(schema.storedFiles).values({
+        id: storedFileId,
+        organizationId: organization.id,
+        projectId: project!.id,
+        role: "source",
+        sourceKind: "repository_file",
+        storageProvider: "test",
+        storageKey: storedFileId,
+        storageUrl: storedFileId,
+        filename: "app.json",
+        contentType: "application/json",
+        byteSize: 10,
+        sha256: "deadbeef",
+      });
+      const [file] = await db
+        .insert(schema.repositorySourceFiles)
+        .values({
+          organizationId: organization.id,
+          projectId: project!.id,
+          sourcePath: "locales/app.json",
+        })
+        .returning();
+      const [version] = await db
+        .insert(schema.repositorySourceFileVersions)
+        .values({
+          organizationId: organization.id,
+          projectId: project!.id,
+          repositorySourceFileId: file!.id,
+          storedFileId,
+          sourcePath: "locales/app.json",
+          sourceHash: "deadbeef",
+        })
+        .returning();
+      const [key] = await db
+        .insert(schema.projectTranslationKeys)
+        .values({
+          organizationId: organization.id,
+          projectId: project!.id,
+          repositorySourceFileId: file!.id,
+          key: "greeting",
+          sourceText: "Hello",
+          normalizedSourceText: "hello",
+        })
+        .returning();
+      const jobId = `job_${randomUUID()}`;
+      await insertJobs(db, {
+        values: {
+          id: jobId,
+          organizationId: organization.id,
+          projectId: project!.id,
+          createdByUserId: actor.id,
+          kind: "proofread",
+          status: "waiting_for_review",
+          assigneeType: "user",
+          ownerUserId: vendorUserId,
+          inputPayload: { sourceFileId: storedFileId, targetLocales: ["fr-FR"] },
+          ...jobValues,
+        },
+      });
+      await db
+        .insert(schema.translationJobDetails)
+        .values({ jobId, type: "file", sourceFileVersionId: version!.id });
+      const [query] = await db
+        .insert(schema.issueSheetIssues)
+        .values({
+          organizationId: organization.id,
+          projectId: project!.id,
+          identifier: "NOT-1",
+          number: 1,
+          title: "Is this a greeting?",
+          issueType: "context_request",
+          targetLocale: "fr-FR",
+          translationKeyId: key!.id,
+          reporterUserId: vendorUserId,
+        })
+        .returning();
+      const answers = () =>
+        db
+          .select()
+          .from(schema.issueNotifications)
+          .where(eq(schema.issueNotifications.recipientUserId, vendorUserId));
+      const answer = {
+        organizationId: organization.id,
+        projectId: project!.id,
+        issueId: query!.id,
+        commentId: randomUUID(),
+        commentBody: "Yes, on the **home** page.",
+      };
+      return { ...setup, answer, answers, jobId, keyId: key!.id, queryId: query!.id };
+    }
+
+    it("tells them about their task when a person or the agent answers", async () => {
+      const { actor, answer, answers, jobId, keyId, queryId } = await createVendorQuery();
+
+      await notificationService.notifyCommentCreated({
+        ...answer,
+        actorUserId: actor.id,
+        mentionedUserIds: [],
+      });
+      const [fromPerson] = await answers();
+      expect(fromPerson).toMatchObject({
+        type: "query_answered",
+        jobId,
+        issueId: null,
+        actorUserId: actor.id,
+        payload: {
+          issueTitle: "Is this a greeting?",
+          queryId,
+          commentExcerpt: "Yes, on the home page.",
+          translationKeyId: keyId,
+          targetLocale: "fr-FR",
+        },
+      });
+
+      await notificationService.notifyAgentReplied({
+        ...answer,
+        commentId: randomUUID(),
+        recipientUserId: actor.id,
+      });
+      const all = await answers();
+      expect(all).toHaveLength(2);
+      const fromAgent = all.find((row) => row.actorUserId === null);
+      expect(fromAgent).toMatchObject({ type: "query_answered", payload: { actorKind: "agent" } });
+    });
+
+    it.each([
+      ["has ended", { status: "succeeded" as const }],
+      ["is in another language", { inputPayload: { targetLocales: ["de-DE"] } }],
+      ["is someone else's", { ownerUserId: null }],
+    ])("tells nobody when the task %s", async (_name, jobValues) => {
+      const { actor, answer, answers } = await createVendorQuery(jobValues);
+      await notificationService.notifyCommentCreated({
+        ...answer,
+        actorUserId: actor.id,
+        mentionedUserIds: [],
+      });
+      expect(await answers()).toHaveLength(0);
+    });
   });
 });

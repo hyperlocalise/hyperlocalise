@@ -62,7 +62,7 @@ export const Default: Story = {
         <Title tagName="h3" typographyRole="card-title">
           Strings by locale
         </Title>
-        <ChartContainer className="h-64" config={chartConfig}>
+        <ChartContainer config={chartConfig}>
           <BarChart accessibilityLayer data={chartData}>
             <CartesianGrid vertical={false} />
             <XAxis dataKey="locale" tickLine={false} axisLine={false} />
@@ -73,8 +73,10 @@ export const Default: Story = {
       </Rows>
     </Box>
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByText("Strings by locale")).toBeInTheDocument();
+    const chart = canvasElement.querySelector('[data-slot="chart"]')!;
+    await expect(chart.getBoundingClientRect().height).toBe(224);
   },
 };
 
@@ -83,7 +85,6 @@ export const WithLegend: Story = {
   render: () => (
     <Box maxWidth="form">
       <ChartContainer
-        className="h-64"
         config={{ ...chartConfig, reviewed: { label: "Reviewed", color: "var(--success-solid)" } }}
       >
         <BarChart accessibilityLayer data={chartData}>

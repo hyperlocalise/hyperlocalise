@@ -661,7 +661,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                   aria-expanded={isActive}
                   onClick={() => openFinding(isActive ? null : finding.id)}
                   className={cn(
-                    "text-start text-sm font-semibold outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset",
+                    "text-start text-sm font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset",
                     tone === "error"
                       ? "text-destructive"
                       : tone === "warning"
@@ -1153,7 +1153,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
             {groups.map(([severity, rows]) => (
               <Box key={severity} tagName="section">
                 <Box background="faint" border="bottom" paddingX="1.5u" paddingY="0.5u">
-                  <Text tagName="span" size="xsmall" weight="semibold" tone="content">
+                  <Text tagName="span" size="xsmall" weight="medium" tone="content">
                     {intl.formatMessage(severity === "error" ? m.errorsFilter : m.warningsFilter)}
                     {hasMore ? null : ` ${intl.formatNumber(rows.length)}`}
                   </Text>

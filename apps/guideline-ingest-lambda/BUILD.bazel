@@ -54,6 +54,7 @@ go_integration_test(
         "//internal/guidelines/ingest",
         "//internal/objectstore",
         "//internal/objectstore/memory",
+        "//internal/testenv",
         "//internal/textextract",
         "@com_github_aws_aws_lambda_go//events",
         "@com_github_aws_aws_sdk_go_v2//aws",

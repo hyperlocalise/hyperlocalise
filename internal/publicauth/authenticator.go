@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/background"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -207,6 +208,7 @@ func (a Authenticator) touchLastUsedAt(ctx context.Context, apiKeyID string) {
 		return
 	}
 	go func() {
+		defer background.Recover(ctx, "touch_api_key")
 		touchCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), lastUsedTimeout)
 		defer cancel()
 		if _, err := a.DB.Exec(touchCtx, `update organization_api_keys set last_used_at = now(), updated_at = now()

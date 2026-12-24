@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"sort"
 	"strconv"
@@ -21,7 +22,7 @@ func (api *dictionaryAPI) ownedProject(ctx context.Context, actor dictionaryActo
 	}
 	var found string
 	err := api.pool.QueryRow(ctx, `select p.id from projects p where p.id=$1 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))) or `+projectGrantAccessSQLParams("p.id", 4, 2)+`)`, id, actor.organizationID, actor.canWrite(), actor.userID).Scan(&found)
-	if err == pgx.ErrNoRows {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return "", missingDictionaryProject()
 	}
 	return found, err
@@ -93,7 +94,7 @@ func (api *dictionaryAPI) attachDictionary(ctx context.Context, actor dictionary
 		return 0, false, err
 	}
 	if err := tx.QueryRow(ctx, `select priority from project_spellcheck_word_libraries where project_id=$1 and library_id=$2 and organization_id=$3`, projectID, dictionaryID, actor.organizationID).Scan(&value); err != nil {
-		if err == pgx.ErrNoRows {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return 0, false, missingDictionary()
 		}
 		return 0, false, err

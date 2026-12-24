@@ -55,7 +55,7 @@ export function ReportSection({
         >
           {title ? (
             <Rows spacing="0.25u">
-              <Title tagName="h2" typographyRole="group-title" tone="content">
+              <Title tagName="h2" typographyRole="row-title" tone="content">
                 {title}
               </Title>
               {description ? (

@@ -119,11 +119,6 @@ export const integrationsPageContentMessages = defineMessages({
     id: "PNU13RfDla",
     description: "Phrase TMS integration name on the integrations page",
   },
-  tmsPhraseDetail: {
-    defaultMessage: "Connect to browse Phrase projects and jobs with user OAuth.",
-    id: "HsI1Rbh6Cp",
-    description: "Phrase TMS integration description on the integrations page",
-  },
   tmsSmartlingName: {
     defaultMessage: "Smartling",
     id: "7nMUUnudcv",

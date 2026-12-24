@@ -18,6 +18,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/background"
+
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
@@ -387,6 +389,58 @@ func TestIrisGenerationReviewFixes(t *testing.T) {
 		})
 		require.Equal(t, http.StatusServiceUnavailable, rec.Code)
 		require.Equal(t, 0, provider.calls)
+	})
+
+	t.Run("fails a job that panics, so a restart does not run it again", func(t *testing.T) {
+		provider := &stubIrisProvider{during: func() { panic("a bug") }}
+		api := newIrisGenerationFixture(t, provider)
+		rec := irisRequest(api, http.MethodPost, irisTestPath+"/generate", map[string]any{
+			"idempotencyKey": "88888888-8888-8888-8888-888888888888",
+			"request":        map[string]any{"model": "flux-2-klein", "prompt": "a cat"},
+		})
+		require.Equal(t, http.StatusOK, rec.Code)
+		var queued, job irisJobRecord
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &queued))
+		got := irisRequest(api, http.MethodGet, irisTestPath+"/jobs/"+queued.ID, nil)
+		require.NoError(t, json.Unmarshal(got.Body.Bytes(), &job))
+		require.Equal(t, "failed", job.Status)
+
+		api.recoverPending(t.Context())
+		require.Equal(t, 1, provider.calls)
+	})
+
+	t.Run("puts a job that a shutdown cut off back in the queue", func(t *testing.T) {
+		provider := &stubIrisProvider{blockUntilDone: true}
+		api := newIrisGenerationFixture(t, provider)
+		api.run = func(func()) {}
+		rec := irisRequest(api, http.MethodPost, irisTestPath+"/generate", map[string]any{
+			"idempotencyKey": "99999999-9999-9999-9999-999999999999",
+			"request":        map[string]any{"model": "flux-2-klein", "prompt": "a cat"},
+		})
+		require.Equal(t, http.StatusOK, rec.Code)
+		var job irisJobRecord
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &job))
+		job, err := api.loadJob(t.Context(), "org_local", job.ID)
+		require.NoError(t, err)
+
+		ctx, interrupt := context.WithCancelCause(t.Context())
+		provider.during = func() { interrupt(background.ErrInterrupted) }
+		api.runJob(ctx, job)
+		job, err = api.loadJob(t.Context(), "org_local", job.ID)
+		require.NoError(t, err)
+		require.Equal(t, "queued", job.Status)
+		require.Nil(t, job.Error)
+		require.Nil(t, job.StartedAt)
+
+		// The next instance can start it at once: the run lock is gone.
+		provider.during, provider.blockUntilDone = nil, false
+		provider.outputs = []irisProviderOutput{{Bytes: []byte("png-bytes"), Filename: "image.png", ContentType: "image/png"}}
+		api.run = func(fn func()) { fn() }
+		api.recoverPending(t.Context())
+		job, err = api.loadJob(t.Context(), "org_local", job.ID)
+		require.NoError(t, err)
+		require.Equal(t, "succeeded", job.Status)
+		require.Equal(t, 2, provider.calls)
 	})
 
 	t.Run("recovers queued jobs after a restart", func(t *testing.T) {

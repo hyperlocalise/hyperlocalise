@@ -85,7 +85,3 @@ export const tmsProviderProjectFetchers: Partial<
 export const tmsProviderFileKeyFetchers = Object.fromEntries(
   Object.entries(tmsProviders).map(([kind, provider]) => [kind, asFileKeyFetcher(provider)]),
 ) as Record<ExternalTmsProviderKind, ExternalTmsFileKeyFetcher>;
-
-export function providerSupportsCommentPush(providerKind: ExternalTmsProviderKind): boolean {
-  return getTmsProviderFeature(providerKind, "comments.write").state === "implemented";
-}

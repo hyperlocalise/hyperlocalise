@@ -24,16 +24,21 @@ export type FigmaSegment = {
   maxLength?: number;
 };
 
+/** The language Apply last wrote onto a page, and the project it came from. */
+export type AppliedPageLocale = { projectId: string; locale: string };
+
 export type FigmaFileInfo = {
   fileKey: string;
   fileName: string;
   pageId: string;
   pageName: string;
+  appliedLocale?: AppliedPageLocale | null;
 };
 
 export type FigmaPageOption = {
   pageId: string;
   pageName: string;
+  appliedLocale?: AppliedPageLocale | null;
 };
 
 export type PluginSettings = {
@@ -104,6 +109,8 @@ export type UiToSandboxMessage =
       pageId: string;
       translations: Record<string, string>;
       sourceByKey: Record<string, string>;
+      /** The project the translations come from. Kept on the page with the locale. */
+      projectId: string;
       preserveFormatting: boolean;
       /** Render ICU placeholders and plurals with sample values in this locale. */
       format?: { locale: string; sampleValues: SampleValues; placeholders: boolean };

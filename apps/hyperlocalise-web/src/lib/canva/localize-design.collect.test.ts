@@ -105,7 +105,10 @@ import { sourceTextKey } from "./segment-file";
 describe("collectCanvaDesign", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    resolveApiKeyTeamAccessContextMock.mockResolvedValue({ user: { localUserId: "user_1" } });
+    resolveApiKeyTeamAccessContextMock.mockResolvedValue({
+      user: { localUserId: "user_1" },
+      membership: { role: "admin" },
+    });
     getAccessibleProjectForApiKeyMock.mockResolvedValue({
       id: "project_1",
       sourceLocale: "en-US",
@@ -128,6 +131,7 @@ describe("collectCanvaDesign", () => {
     const collected = collectCanvaDesign({
       organizationId: "org_1",
       apiKeyId: "key_1",
+      userId: null,
       canvaConnectionId: "conn_1",
       projectId: "project_1",
       designId: "DAFtest",
@@ -143,6 +147,7 @@ describe("collectCanvaDesign", () => {
     const collected = await collectCanvaDesign({
       organizationId: "org_1",
       apiKeyId: "key_1",
+      userId: null,
       canvaConnectionId: "conn_1",
       projectId: "project_1",
       designId: "DAFtest",
@@ -222,6 +227,7 @@ describe("collectCanvaDesign", () => {
       collectCanvaDesign({
         organizationId: "org_1",
         apiKeyId: "key_1",
+        userId: null,
         canvaConnectionId: "conn_1",
         projectId: "project_1",
         designId: "DAFtest",

@@ -96,6 +96,7 @@ describe("typography components", () => {
     ["section-title", "text-lg"],
     ["card-title", "text-base"],
     ["group-title", "text-sm"],
+    ["row-title", "text-sm"],
     ["label-title", "text-xs"],
     ["display", "text-3xl"],
   ] as const)("keeps the requested h2 with the %s role", (typographyRole, sizeClass) => {

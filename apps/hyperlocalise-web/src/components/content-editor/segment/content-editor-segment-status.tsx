@@ -114,7 +114,7 @@ export function SegmentStatusBadge({ status }: { status: ContentEditorSegmentSta
       data-slot="segment-status-badge"
       data-status={status}
       className={cn(
-        "inline-flex h-6 w-fit shrink-0 items-center gap-1.5 rounded-full ps-2 pe-2.5 text-xs font-semibold whitespace-nowrap",
+        "inline-flex h-6 w-fit shrink-0 items-center gap-1.5 rounded-full ps-2 pe-2.5 text-xs font-medium whitespace-nowrap",
         segmentStatusPillClassName(status),
       )}
     >

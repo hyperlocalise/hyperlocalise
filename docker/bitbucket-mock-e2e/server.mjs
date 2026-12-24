@@ -17,7 +17,7 @@
 //                                  files }] }. `permission` is read, write (the default) or admin.
 //                                  `files` is text by path, and makes the repository. Without it,
 //                                  the repository must exist.
-//     PUT  /tokens/{token}/mode    { "mode": "normal" | "expired" | "down" }
+//     PUT  /tokens/{token}/mode    { "mode": "normal" | "expired" | "down" | "held" }
 //     GET  /repositories/{path}    { uuid, branches, pullRequests, hooks, deliveries }
 //     GET  /repositories/{path}/files?ref=<branch or commit>    every file, as text by path
 //     POST /repositories/{path}/commits    { branch, message, files } from a colleague. A null text
@@ -28,13 +28,16 @@
 //     POST /repositories/{path}/deliveries    { branch, secret } sends a push event once more,
 //                                  signed with `secret` in place of the webhook's when it is given.
 //                                  Answers { status } of the app
-//   "expired": every call answers 401. "down": every call answers 503, as in an outage. A
+//   "expired": every call answers 401. "down": every call answers 503, as in an outage. "held":
+//   calls that list or read files wait until the mode changes, and are then answered in the new
+//   one, so a sync stops after it has read which commit the branch is at. A
 //   repository's path is one encoded segment, such as acme%2Fweb. Webhooks are deleted with the
 //   repository, and never called again after they are removed.
 // - Any other call gets 404 and a log line.
 // - WEBHOOK_ORIGIN replaces the origin of a webhook's address. The app gives its public one, which
 //   leads nowhere from inside the stack.
 import { createHmac, randomUUID } from "node:crypto";
+import { EventEmitter, once } from "node:events";
 import { createServer } from "node:http";
 
 import { GitServer, temporaryGitRoot } from "./git-server.mjs";
@@ -45,7 +48,7 @@ const API_ORIGIN = "https://api.bitbucket.org";
 const WEB_ORIGIN = "https://bitbucket.org";
 const API_PREFIX = "/2.0";
 const { WEBHOOK_ORIGIN } = process.env;
-const MODES = new Set(["normal", "expired", "down"]);
+const MODES = new Set(["normal", "expired", "down", "held"]);
 const DEFAULT_PAGE_SIZE = 10;
 const MAX_PAGE_SIZE = 100;
 const MAX_PULL_REQUEST_PAGE_SIZE = 50;
@@ -55,6 +58,8 @@ const PERMISSIONS = ["read", "write", "admin"];
 const git = new GitServer(await temporaryGitRoot());
 /** token -> { username, mode, access: Map of repository path to permission } */
 const tokens = new Map();
+/** Wakes the calls that are held when a token gets a new mode. */
+const modeChanges = new EventEmitter().setMaxListeners(0);
 /** path -> { uuid, path, mainBranch, pullRequests, hooks, deliveries, updatedAt } */
 const repositories = new Map();
 
@@ -412,6 +417,8 @@ function deleteHook({ repository, res }, [uuid]) {
   send(res, 204);
 }
 
+/** Calls that list or read files at a commit. */
+const READS_FILES = /^\/2\.0\/repositories\/[^/]+\/[^/]+\/src\/./;
 const REPOSITORY = "/repositories/([^/]+)/([^/]+)";
 /** Method, path under the repository, handler, and the permission it takes. */
 const REPOSITORY_ROUTES = [
@@ -457,6 +464,9 @@ const REPOSITORY_ROUTES = [
 async function handleRest(req, res) {
   const url = new URL(req.url, API_ORIGIN);
   const token = tokens.get(/^Bearer (.+)$/i.exec(req.headers.authorization ?? "")?.[1]);
+  while (token?.mode === "held" && READS_FILES.test(url.pathname)) {
+    await once(modeChanges, "changed");
+  }
   if (token?.mode === "down") throw new HttpError(503, "Service unavailable");
   if (!token || token.mode === "expired") {
     throw new HttpError(401, "Access token expired. Use your refresh token to obtain a new one.");
@@ -603,6 +613,7 @@ async function handleControl(req, res) {
     if (!token) throw notFound("Token");
     if (!MODES.has(mode)) throw badRequest("invalid mode");
     token.mode = mode;
+    modeChanges.emit("changed");
     return send(res, 204);
   }
   if (kind === "repositories") {

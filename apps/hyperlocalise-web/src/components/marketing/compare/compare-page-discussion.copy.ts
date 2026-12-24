@@ -440,8 +440,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
       language: {
         competitor: defineMessage({
           defaultMessage:
-            "Smartling pairs a translation platform with human translation services. It offers a CAT tool with visual context, an AI hub with 20+ engines, an AI quality agent that scores against MQM, and a website proxy. Version branches, webhooks and OTA delivery aren't listed, and memory is kept for 180 days on the Core plan.",
-          id: "FyP95wQkCF",
+            "Smartling pairs a translation platform with human translation services. It offers a CAT tool with visual context, an AI hub with 20+ engines, an AI quality agent that scores against MQM, signed webhooks, and a website proxy. Version branches and OTA delivery aren't listed, and memory is kept for 180 days on the Core plan.",
+          id: "DroQUSZWx9",
           description: "Compare page discussion of how Smartling handles language work",
         }),
         hyperlocalise: defineMessage({

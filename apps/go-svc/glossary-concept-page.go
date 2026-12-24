@@ -569,7 +569,7 @@ func (api *glossaryAPI) pageConceptTerms(r *http.Request, g glossaryRecord, conc
 	}
 	var exists string
 	err = api.pool.QueryRow(r.Context(), `select id from glossary_concepts where id=$1 and glossary_id=$2`, conceptID, g.ID).Scan(&exists)
-	if errorsIsNoRows(err) {
+	if isNoRows(err) {
 		return nil, 0, missingGlossary()
 	}
 	if err != nil {

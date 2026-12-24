@@ -19,7 +19,6 @@ import type {
   ExternalTmsSourceFileUploadError,
   ExternalTmsSourceFileUploadResult,
 } from "@/lib/providers/jobs/tms-provider-types";
-import type {} from "@/lib/providers/shared/provider-feedback-types";
 import type { ExternalTmsCredential } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 
 import type { ExternalTmsProviderKind } from "./external-tms-provider-kind";

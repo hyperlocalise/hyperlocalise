@@ -12,12 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeaderTitle } from "@/components/ui/page-header";
 import { Box } from "@/components/ui/layout/box";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { TypographyP } from "@/components/ui/typography";
+import { Title } from "@/components/ui/typography";
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import { cn } from "@/lib/primitives/cn";
 
@@ -88,9 +89,9 @@ export function IssueDetailPageContent({
   if (isMissing) {
     return (
       <Box tagName="main" centered width="full" maxWidth="article" paddingY="8u">
-        <TypographyP alignment="center" tone="subtle">
+        <Title tagName="h1" typographyRole="page-title" alignment="center" wrapStyle="balance">
           <FormattedMessage {...messages.notFound} />
-        </TypographyP>
+        </Title>
       </Box>
     );
   }
@@ -102,6 +103,7 @@ export function IssueDetailPageContent({
       aria-busy={isLoading}
       aria-label={isLoading ? intl.formatMessage(messages.loadingAria) : undefined}
     >
+      {issueTitle ? <PageHeaderTitle visibility="shell">{issueTitle}</PageHeaderTitle> : null}
       <IssueDetailLinkScopeProvider scope={detailScope}>
         <IssueDetailNavigationGuard panelRef={panelRef} isDirty={isDraftDirty}>
           {resolvedProjectId ? (

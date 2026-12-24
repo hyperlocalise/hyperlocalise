@@ -42,6 +42,7 @@ const meta = {
         "section-title",
         "card-title",
         "group-title",
+        "row-title",
         "label-title",
       ],
     },

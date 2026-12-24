@@ -97,7 +97,7 @@ export function OauthConsentCard({
         </Box>
 
         <Rows spacing="0.5u" textAlign="center">
-          <Title tagName="h1" typographyRole="section-title">
+          <Title tagName="h1" typographyRole="page-title">
             {title}
           </Title>
           {description ? (

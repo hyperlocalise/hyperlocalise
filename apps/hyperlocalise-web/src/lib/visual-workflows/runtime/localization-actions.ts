@@ -1141,16 +1141,21 @@ export function evaluateInlineTranslationQa(input: {
 }): VisualWorkflowNodeExecutionResult {
   const policies = input.projectPolicies ?? {};
   const selected = new Set(input.selectedChecks ?? []);
-  const checks = validateTranslationSegment({
-    sourceText: input.source,
-    targetText: input.translation,
-    targetLocale: input.targetLocale,
-    maxLength: optionalPositiveNumber(policies.maxLength),
-    glossaryTerms: inlineGlossaryTerms(input.glossaryReferences ?? [], input.targetLocale),
-    placeholderPatterns: Array.isArray(policies.placeholderPatterns)
-      ? policies.placeholderPatterns.filter((value): value is string => typeof value === "string")
-      : undefined,
-  }).filter((check) => selected.size === 0 || selected.has(check.checkType));
+  const runs = (checkType: TranslationQaCheckType) =>
+    selected.size === 0 || selected.has(checkType);
+  const checks = validateTranslationSegment(
+    {
+      sourceText: input.source,
+      targetText: input.translation,
+      targetLocale: input.targetLocale,
+      maxLength: optionalPositiveNumber(policies.maxLength),
+      glossaryTerms: inlineGlossaryTerms(input.glossaryReferences ?? [], input.targetLocale),
+      placeholderPatterns: Array.isArray(policies.placeholderPatterns)
+        ? policies.placeholderPatterns.filter((value): value is string => typeof value === "string")
+        : undefined,
+    },
+    runs,
+  ).filter((check) => runs(check.checkType));
 
   const deterministicFindings: InlineQaFinding[] = checks.map((check) => ({
     checkType: check.checkType,

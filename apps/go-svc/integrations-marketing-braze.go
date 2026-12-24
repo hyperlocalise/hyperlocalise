@@ -174,7 +174,7 @@ func (api *pipesAPI) brazeProjectSuffixes(ctx context.Context, organizationID, p
 	}
 	var values []any
 	if json.Unmarshal(targetsJSON, &values) != nil {
-		return nil, nil
+		return nil, nil //nolint:nilerr // without readable target languages there are no suffixes
 	}
 	targets := make([]string, 0, len(values))
 	for _, value := range values {
