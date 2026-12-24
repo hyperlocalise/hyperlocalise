@@ -105,7 +105,7 @@ describe("live status of a project's work", () => {
     return { jobId, report };
   }
 
-  // @journey ai
+  // @journey ai.progress
   it(
     "shows a job's progress as it happens, and does not poll",
     async () => {
@@ -123,7 +123,7 @@ describe("live status of a project's work", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey ai
+  // @journey ai.progress
   it(
     "polls a running job in a workspace without the flag",
     async () => {

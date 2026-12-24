@@ -286,7 +286,13 @@
               "title": "A repository sync that used their account asks for a reconnect",
               "who": "Admin",
               "missing": "The case is written down in the test file, but Bitbucket has no stand-in to run it against.",
-              "ticket": "HL-1674"
+              "ticket": "HL-1674",
+              "bugs": [
+                {
+                  "ticket": "HL-1430",
+                  "title": "A connection of the workspace stops working when the member who set it up leaves, and nothing asks for a reconnect"
+                }
+              ]
             }
           ]
         }

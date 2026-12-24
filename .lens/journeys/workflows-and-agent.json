@@ -166,9 +166,23 @@
           "who": "Anyone",
           "steps": [
             {
+              "id": "flow.chat.work",
+              "title": "Ask it to translate a file, or stop its reply",
+              "who": "Anyone",
+              "missing": "Only a greeting is tested. No test attaches a file, has it start a job or stops a reply.",
+              "ticket": "HL-1670"
+            },
+            {
               "id": "flow.chat.private",
               "title": "A chat is private to its owner and managers",
               "who": "Anyone"
+            },
+            {
+              "id": "flow.chat.public",
+              "title": "A visitor asks on the public chat page",
+              "who": "Anyone",
+              "missing": "No test opens the public chat page.",
+              "ticket": "HL-1279"
             }
           ]
         }
