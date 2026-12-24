@@ -57,6 +57,7 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/team-tasks.e2e.ts",
   // Runs the global job-change-events job, and counts who it gives tasks to and tells.
   "src/e2e/flows/task-auto-assignment.e2e.ts",
+  "src/e2e/flows/task-accept-decline.e2e.ts",
   "src/e2e/flows/job-notifications.e2e.ts",
   // The same two jobs, for tasks whose owner leaves, or that nobody claims before they are due.
   "src/e2e/flows/task-changes.e2e.ts",
