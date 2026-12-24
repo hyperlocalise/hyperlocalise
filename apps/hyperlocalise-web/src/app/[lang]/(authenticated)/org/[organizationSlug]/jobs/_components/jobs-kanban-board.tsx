@@ -73,6 +73,7 @@ import {
   sortBoardJobs,
   type KanbanStatus,
 } from "./jobs-view-helpers";
+import { JobUrgentBadge } from "./urgent-badge";
 import { jobsKanbanBoardMessages } from "./jobs-kanban-board.messages";
 import { getJobStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
 import { formatLocaleList } from "./provider-crowdin-job-display";
@@ -430,6 +431,7 @@ function JobBoardCard({
             }}
           />
         </Text>
+        <JobUrgentBadge job={job} />
         {contentEditorHref
           ? renderJobLink({
               href: contentEditorHref,

@@ -5932,6 +5932,7 @@ components:
         - job.status_changed
         - job.assignee_changed
         - job.due_date_changed
+        - job.urgency_changed
         - job.details_changed
         - source_file.uploaded
         - string.added

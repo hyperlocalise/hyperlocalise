@@ -37,6 +37,7 @@ import {
   NeedsReviewIcon,
   OverdueIcon,
   QueriesIcon,
+  UrgentIcon,
 } from "@/components/ui/app-icons";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import type { IconTileTone } from "@/components/ui/icon-tile";
@@ -325,6 +326,13 @@ export function getNotificationListItemVisual(
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobDueChangedType),
         badgeClassName: inboxBadgeIconBlue,
         tone: "blue",
+      };
+    case "job_marked_urgent":
+      return {
+        typeIcon: UrgentIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobUrgentType),
+        badgeClassName: inboxBadgeIconAmber,
+        tone: "amber",
       };
     case "job_late":
       return {

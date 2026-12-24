@@ -250,6 +250,7 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/decline", bindActor(api, (*projectAPI).orgJobDeclineHandler))
 	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/audience", bindActor(api, (*projectAPI).orgJobAudienceHandler))
 	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/after", bindActor(api, (*projectAPI).orgJobAfterHandler))
+	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/urgent", bindActor(api, (*projectAPI).orgJobUrgentHandler))
 	route("GET "+orgRoutePrefix+"/jobs/{jobId}/after-candidates", bindActor(api, (*projectAPI).orgJobAfterCandidatesHandler))
 	route("POST "+orgRoutePrefix+"/jobs/bulk", bindActor(api, (*projectAPI).orgJobsBulkHandler))
 	route("POST "+project+"/jobs/{jobId}/keys", bindActor(api, (*projectAPI).projectJobAddKeysHandler))

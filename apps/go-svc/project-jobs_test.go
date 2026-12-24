@@ -294,7 +294,7 @@ func TestProjectJobReadsShape(t *testing.T) {
         "externalProviderKind":null,"externalJobId":null,"externalTaskId":null,"externalStatus":null,"externalTitle":null,
         "externalDueDate":null,"externalTargetLocales":null,"externalAssignedUsers":null,"externalUrl":null,
         "externalSyncState":null,"externalProviderPayload":null,"linkedJobId":null,"afterJobId":null,"assignmentMode":"direct","audience":[],
-        "createdAt":"2026-01-02T03:04:05.123Z","updatedAt":"2026-01-02T03:04:05.123Z","completedAt":"2026-01-02T03:04:05.123Z","dueAt":null,
+        "createdAt":"2026-01-02T03:04:05.123Z","updatedAt":"2026-01-02T03:04:05.123Z","completedAt":"2026-01-02T03:04:05.123Z","dueAt":null,"urgent":false,"urgentFileCount":0,
         "generationModel":{"provider":"lara","model":"lara","credentialSource":"gateway"},
         "sourceFilename":null,"sourcePath":null`
 
@@ -591,7 +591,7 @@ func TestOrgJobReadsShape(t *testing.T) {
 	require.Equal(t, float64(0), detail.Job["laterOpenJobCount"])
 	require.Contains(t, detail.Job, "ownerAcceptedAt")
 	require.Nil(t, detail.Job["ownerAcceptedAt"])
-	require.Len(t, detail.Job, 51)
+	require.Len(t, detail.Job, 53)
 
 	requireProjectJobsError(t, f.get(t, "/jobs/"+url.PathEscape(mirrorID)), http.StatusNotFound, "job_not_found", "Job not found")
 }

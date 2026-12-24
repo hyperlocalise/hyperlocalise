@@ -20,3 +20,16 @@ export function resolveFileTranslationSourceTexts(source: string) {
     guidelineSourceText: source.slice(0, FILE_GUIDELINE_SOURCE_MAX_CHARS),
   };
 }
+
+/**
+ * What the agent is told about the job. People write the description as the job's context in New
+ * job, and callers of the API can add `metadata.context`.
+ */
+export function fileTranslationJobContext(
+  metadata: Readonly<Record<string, string>> | undefined,
+): string | null {
+  const parts = new Set(
+    [metadata?.description, metadata?.context].flatMap((part) => part?.trim() || []),
+  );
+  return parts.size > 0 ? [...parts].join("\n\n") : null;
+}

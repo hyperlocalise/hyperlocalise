@@ -134,6 +134,13 @@ export const jobs = pgTable(
       .default(sql`'{}'::uuid[]`),
     // Tell the creator and project managers if nobody has claimed the task this long after it opened.
     claimWithinHours: integer("claim_within_hours"),
+    // A manager marked the whole job as urgent.
+    isUrgent: boolean("is_urgent").notNull().default(false),
+    // Files of a job on chosen strings that a manager marked as urgent (repositorySourceFiles).
+    urgentSourceFileIds: uuid("urgent_source_file_ids")
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
   },
   (table) => [
     index("idx_jobs_org_created_at").on(table.organizationId, table.createdAt),

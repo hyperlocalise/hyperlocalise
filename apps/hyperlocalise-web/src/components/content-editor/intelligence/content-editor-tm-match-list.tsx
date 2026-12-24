@@ -39,7 +39,7 @@ import { Columns } from "@/components/ui/layout/columns";
 import { Rows } from "@/components/ui/layout/rows";
 
 import { ContentEditorEditTmSegmentButton } from "./content-editor-edit-tm-segment";
-import { ContentEditorShowLessButton } from "./content-editor-show-more-fade";
+import { ShowLessButton } from "@/components/ui/expandable-content";
 import { tmMatchBand, type TmMatchBand } from "./tm-match-quality";
 
 /** Text longer than this, or on several lines, is clamped to two lines until expanded. */
@@ -353,7 +353,7 @@ export function ContentEditorTmMatchList({
         </Box>
       ) : null}
       {canCollapse && isExpanded ? (
-        <ContentEditorShowLessButton
+        <ShowLessButton
           className="border-t border-border py-2"
           label={<FormattedMessage {...messages.translationMemoryShowLess} />}
           onClick={() => setIsExpanded(false)}

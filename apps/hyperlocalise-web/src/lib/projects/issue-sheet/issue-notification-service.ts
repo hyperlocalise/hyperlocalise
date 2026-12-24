@@ -678,6 +678,7 @@ export class IssueNotificationService extends ProjectServiceBase {
       | "job_due_soon"
       | "job_overdue"
       | "job_due_changed"
+      | "job_marked_urgent"
       | "job_late"
       | "job_failed"
     >;

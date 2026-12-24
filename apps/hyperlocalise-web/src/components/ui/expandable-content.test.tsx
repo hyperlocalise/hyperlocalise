@@ -18,23 +18,21 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 
-import { ContentEditorExpandableContent } from "./content-editor-show-more-fade";
+import { ExpandableContent } from "./expandable-content";
 
 function mockLayout({ content, clip }: { content: number; clip: number }) {
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(content);
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(clip);
 }
 
-describe("ContentEditorExpandableContent", () => {
+describe("ExpandableContent", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("does not offer show more when the content fits in five lines", () => {
+  it("does not offer show more when the content fits", () => {
     mockLayout({ content: 80, clip: 80 });
-    renderWithContentEditorProviders(
-      <ContentEditorExpandableContent>Short context</ContentEditorExpandableContent>,
-    );
+    renderWithContentEditorProviders(<ExpandableContent>Short context</ExpandableContent>);
 
     expect(screen.queryByRole("button", { name: /Show more/i })).not.toBeInTheDocument();
   });
@@ -42,9 +40,7 @@ describe("ContentEditorExpandableContent", () => {
   it("collapses long content behind show more and expands it", async () => {
     const user = userEvent.setup();
     mockLayout({ content: 240, clip: 114 });
-    renderWithContentEditorProviders(
-      <ContentEditorExpandableContent>Long context</ContentEditorExpandableContent>,
-    );
+    renderWithContentEditorProviders(<ExpandableContent>Long context</ExpandableContent>);
 
     await user.click(screen.getByRole("button", { name: /Show more/i }));
     expect(screen.getByRole("button", { name: /Show less/i })).toBeInTheDocument();

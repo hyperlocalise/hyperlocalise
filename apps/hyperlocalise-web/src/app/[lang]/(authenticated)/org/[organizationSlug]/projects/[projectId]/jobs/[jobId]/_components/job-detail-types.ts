@@ -15,6 +15,14 @@ import type { IntlShape } from "react-intl";
 import { isMarkableTask } from "@/lib/projects/jobs/person-task";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
+export type JobFile = {
+  id: string;
+  path: string;
+  branch: string;
+  stringCount: number;
+  urgent: boolean;
+};
+
 export type JobDetailRecord = {
   id: string;
   projectId: string | null;
@@ -52,6 +60,9 @@ export type JobDetailRecord = {
   externalTitle: string | null;
   externalDueDate: string | null;
   dueAt?: string | null;
+  /** A manager marked the whole job, or this many of its files, as urgent. */
+  urgent?: boolean;
+  urgentFileCount?: number;
   externalTargetLocales: string[] | null;
   externalAssignedUsers: string[] | null;
   externalUrl: string | null;
@@ -86,6 +97,8 @@ export type JobDetailRecord = {
   ownerAcceptedAt?: string | null;
   /** On a task's own page, for people on its project: who declined it, latest first. */
   declinedBy?: Array<{ userId: string; name: string; reason: string | null; declinedAt: string }>;
+  /** On the page of a job on chosen strings: the files they are in, urgent ones first. */
+  files?: JobFile[];
   /** On a job's own page: the file the job is on, as the editor names it, on its branch. */
   taskFile?: { sourcePath: string; branch: string } | null;
   providerSourceFiles?: Array<{

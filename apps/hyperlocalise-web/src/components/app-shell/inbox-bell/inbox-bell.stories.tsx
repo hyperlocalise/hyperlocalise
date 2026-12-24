@@ -84,6 +84,13 @@ const DAY = [
     actor: MIA,
     hoursAgo: 1,
   }),
+  update("job_marked_urgent", {
+    title: "Proofread the spring sale strings",
+    task: { targetLocales: ["fr-FR"] },
+    payload: { urgentFiles: [{ id: "file-1", path: "locales/en/checkout.json" }] },
+    actor: MIA,
+    hoursAgo: 1,
+  }),
   update("job_unclaimed", {
     title: "Post-edit help-center.md",
     task: { isReaders: false, targetLocales: ["fr-FR", "fr-CA", "fr-BE"] },
@@ -160,11 +167,12 @@ async function openInbox(canvas: Canvas, name: string) {
 /** A manager's day. The pill "Needs you" opens first, and "Other" has a dot while something is unread. */
 export const Default: Story = {
   play: async ({ canvas }) => {
-    const inbox = await openInbox(canvas, "Inbox, 12 unread");
-    await expect(await inbox.findByRole("radio", { name: "Needs you 9" })).toBeChecked();
+    const inbox = await openInbox(canvas, "Inbox, 13 unread");
+    await expect(await inbox.findByRole("radio", { name: "Needs you 10" })).toBeChecked();
     const rows = inbox.getAllByRole("listitem");
     await expect(rows.map((row) => within(row).getByRole("link").textContent)).toEqual([
       "Review pricing.json",
+      "Proofread the spring sale strings",
       "locales/checkout.json",
       "Publish the spring campaign",
       "Post-edit help/returns.md",
@@ -174,14 +182,14 @@ export const Default: Story = {
       "Review onboarding.json",
       "checkout.summary.cta",
     ]);
-    await expect(rows[1]).toHaveTextContent("Source text changed on 12 approved strings · fr-FR");
-    await expect(rows[2]).toHaveTextContent("Waits for your approval, 6 hours left");
-    await expect(rows[3]).toHaveTextContent("Jonas Weber is late by 1 day · fr-FR");
-    await expect(rows[4]).toHaveTextContent("Failed: open it to see why");
-    await expect(rows[5]).toHaveTextContent("Jonas Weber declined this task · de-DE");
-    await expect(rows[5]).toHaveTextContent("I'm away until Monday");
-    await expect(rows[8]).toHaveTextContent("@Minh can “Place order” stay in English");
-    await expect(within(rows[8]!).getByRole("link")).toHaveAttribute(
+    await expect(rows[2]).toHaveTextContent("Source text changed on 12 approved strings · fr-FR");
+    await expect(rows[3]).toHaveTextContent("Waits for your approval, 6 hours left");
+    await expect(rows[4]).toHaveTextContent("Jonas Weber is late by 1 day · fr-FR");
+    await expect(rows[5]).toHaveTextContent("Failed: open it to see why");
+    await expect(rows[6]).toHaveTextContent("Jonas Weber declined this task · de-DE");
+    await expect(rows[6]).toHaveTextContent("I'm away until Monday");
+    await expect(rows[9]).toHaveTextContent("@Minh can “Place order” stay in English");
+    await expect(within(rows[9]!).getByRole("link")).toHaveAttribute(
       "href",
       "/org/acme/inbox/notifications/mentioned-checkout.summary.cta",
     );
@@ -191,7 +199,7 @@ export const Default: Story = {
 /** The rest: answers and comments, then news. */
 export const Other: Story = {
   play: async ({ canvas }) => {
-    const inbox = await openInbox(canvas, "Inbox, 12 unread");
+    const inbox = await openInbox(canvas, "Inbox, 13 unread");
     await userEvent.click(await inbox.findByRole("radio", { name: "Other unread" }));
     const replies = within(inbox.getByRole("region", { name: "Replies and comments" }));
     await expect(replies.getAllByRole("listitem")).toHaveLength(2);
@@ -208,22 +216,22 @@ export const Other: Story = {
 export const ReadInPlace: Story = {
   parameters: { msw: { handlers: inboxHandlers(DAY) } },
   play: async ({ canvas }) => {
-    const inbox = await openInbox(canvas, "Inbox, 12 unread");
+    const inbox = await openInbox(canvas, "Inbox, 13 unread");
     const mention = () =>
       inbox.getByRole("link", { name: "checkout.summary.cta" }).closest("li") as HTMLElement;
     await inbox.findByRole("link", { name: "checkout.summary.cta" });
     await userEvent.click(within(mention()).getByRole("button", { name: "Mark as read" }));
-    await canvas.findByRole("button", { name: "Inbox, 11 unread", hidden: true });
+    await canvas.findByRole("button", { name: "Inbox, 12 unread", hidden: true });
     await expect(mention()).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
-    const again = await openInbox(canvas, "Inbox, 11 unread");
-    await expect(await again.findByRole("radio", { name: "Needs you 8" })).toBeChecked();
+    const again = await openInbox(canvas, "Inbox, 12 unread");
+    await expect(await again.findByRole("radio", { name: "Needs you 9" })).toBeChecked();
   },
 };
 
 /** No work waits, so "Other" opens. */
 export const NothingUrgent: Story = {
-  parameters: { msw: { handlers: inboxHandlers(DAY.slice(11, 15)) } },
+  parameters: { msw: { handlers: inboxHandlers(DAY.slice(12, 16)) } },
   play: async ({ canvas }) => {
     const inbox = await openInbox(canvas, "Inbox, 2 unread");
     await expect(await inbox.findByRole("radio", { name: "Other unread" })).toBeChecked();

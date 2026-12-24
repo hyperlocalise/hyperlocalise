@@ -1020,18 +1020,6 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     id: "7IPdyrPeiO",
     description: "Badge on the Translation Memory section showing how many matches were found",
   },
-  contextShowMore: {
-    defaultMessage: "Show more",
-    id: "O/htGSC21+",
-    description:
-      "Button under a collapsed Translation Intelligence context section that reveals the full text",
-  },
-  contextShowLess: {
-    defaultMessage: "Show less",
-    id: "aGw44T5/+G",
-    description:
-      "Button under an expanded Translation Intelligence context section that collapses it to the first lines",
-  },
   translationMemoryShowMore: {
     defaultMessage: "Show {count, plural, one {# more match} other {# more matches}}",
     id: "ycOxkP3sSp",

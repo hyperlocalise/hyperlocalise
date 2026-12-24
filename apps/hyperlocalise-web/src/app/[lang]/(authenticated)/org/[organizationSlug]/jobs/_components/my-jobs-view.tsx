@@ -53,7 +53,14 @@ import {
   type JobsLinkRenderer,
 } from "./job-row";
 import { getJobDisplayStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
-import { buildJobDetailHref, getDueUrgency, isKanbanStatus, jobDueDate } from "./jobs-view-helpers";
+import {
+  buildJobDetailHref,
+  compareUrgentFirst,
+  getDueUrgency,
+  isKanbanStatus,
+  jobDueDate,
+} from "./jobs-view-helpers";
+import { JobUrgentBadge } from "./urgent-badge";
 import {
   buildMyJobsSections,
   countActiveJobs,
@@ -301,6 +308,7 @@ function MyJobRow({ context, job }: { context: RowContext; job: JobRow }) {
             </Text>
             <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
               <JobStatusText job={job} />
+              <JobUrgentBadge job={job} />
               {context.tab === "assigned" && isUnansweredTask(job) ? (
                 <Badge intent="info" appearance="muted" size="xs">
                   <FormattedMessage {...messages.acceptOrDecline} />
@@ -402,6 +410,7 @@ function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsIt
             </Text>
             <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
               <JobStatusText job={first} />
+              <JobUrgentBadge job={first} />
               <Text tagName="span" size="inherit" aria-hidden>
                 ·
               </Text>
@@ -752,7 +761,7 @@ function AvailableJobsCard({
         </Box>
       </Box>
       <Rows tagName="ul" role="list" spacing="0" dividers="faint">
-        {jobs.map((job) => {
+        {jobs.toSorted(compareUrgentFirst).map((job) => {
           const detailHref = context.buildDetailHref(
             context.organizationSlug,
             job.projectId,
@@ -774,7 +783,20 @@ function AvailableJobsCard({
                   ? context.renderJobLink({
                       href: detailHref,
                       kind: "title",
-                      children: myJobTitle(job, intl),
+                      children: (
+                        <Row
+                          tagName="span"
+                          spacing="0.5u"
+                          alignY="center"
+                          constrainChildren={false}
+                          width="auto"
+                        >
+                          <Text tagName="span" lineClamp={1} size="inherit">
+                            {myJobTitle(job, intl)}
+                          </Text>
+                          <JobUrgentBadge job={job} />
+                        </Row>
+                      ),
                     })
                   : myJobTitle(job, intl)}
                 <Text lineClamp={1} size="xsmall" tone="subtle">

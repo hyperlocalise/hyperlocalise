@@ -34,6 +34,7 @@ import {
   NeedsReviewIcon,
   OverdueIcon,
   QueriesIcon,
+  UrgentIcon,
 } from "@/components/ui/app-icons";
 import Link from "next/link";
 import type { MouseEvent } from "react";
@@ -80,6 +81,7 @@ const KINDS: Record<InboxUpdateKind, KindLook> = {
   dueSoon: { label: messages.dueSoon, icon: CalendarBlankIcon, tone: "warning" },
   dueLater: { label: messages.dueRemoved, icon: CalendarBlankIcon, tone: "subtle" },
   dueChanged: { label: messages.dueRemoved, icon: CalendarBlankIcon, tone: "info" },
+  urgent: { label: messages.taskUrgent, icon: UrgentIcon, tone: "warning" },
   answered: { label: messages.queryAnswered, icon: QueriesIcon, tone: "success" },
   assigned: { label: messages.assigned, icon: BriefcaseIcon, tone: "info" },
   claimed: { label: messages.claimed, icon: BriefcaseIcon, tone: "info" },
@@ -188,6 +190,19 @@ export function formatNewDueDate(
     : intl.formatMessage(messages.nowDue, { dueAt: format(dueAt) });
 }
 
+/** "This task is urgent", or which of its files are. */
+export function formatUrgent(
+  { urgent, urgentFiles = [] }: Pick<InboxNotification["payload"], "urgent" | "urgentFiles">,
+  intl: IntlShape,
+) {
+  return urgent || urgentFiles.length === 0
+    ? intl.formatMessage(messages.taskUrgent)
+    : intl.formatMessage(messages.filesUrgent, {
+        count: urgentFiles.length,
+        file: urgentFiles[0]!.path,
+      });
+}
+
 function formatLanguages(locales: readonly string[], intl: IntlShape) {
   const languages = locales.slice(0, SHOWN_LANGUAGES).join(", ");
   const count = locales.length - SHOWN_LANGUAGES;
@@ -256,21 +271,23 @@ function UpdateStatus({
   const status =
     kind === "dueChanged" && dueAt
       ? formatNewDueDate(dueAt, payload.previousDueAt, intl)
-      : DUE_KINDS.has(kind) && dueAt
-        ? formatDue(dueAt, now, intl)
-        : bySomeone && actor
-          ? intl.formatMessage(bySomeone.label, {
-              name: actor.displayName,
-              duration: dueAt ? formatDuration(Date.parse(dueAt) - now, intl) : "",
-            })
-          : intl.formatMessage(kindLook(kind, audience).label, {
-              duration: dueAt ? formatDuration(Date.parse(dueAt) - now, intl) : "",
-              count:
-                payload.errorsChange ??
-                payload.stringCount ??
-                payload.proposalCount ??
-                (kind === "qaErrors" ? 0 : 1),
-            });
+      : kind === "urgent"
+        ? formatUrgent(payload, intl)
+        : DUE_KINDS.has(kind) && dueAt
+          ? formatDue(dueAt, now, intl)
+          : bySomeone && actor
+            ? intl.formatMessage(bySomeone.label, {
+                name: actor.displayName,
+                duration: dueAt ? formatDuration(Date.parse(dueAt) - now, intl) : "",
+              })
+            : intl.formatMessage(kindLook(kind, audience).label, {
+                duration: dueAt ? formatDuration(Date.parse(dueAt) - now, intl) : "",
+                count:
+                  payload.errorsChange ??
+                  payload.stringCount ??
+                  payload.proposalCount ??
+                  (kind === "qaErrors" ? 0 : 1),
+              });
   const isLate = kind === "overdue" || kind === "late";
   const locales = notification.task?.targetLocales ?? payload.targetLocales ?? [];
   const about = isAboutString(notification)

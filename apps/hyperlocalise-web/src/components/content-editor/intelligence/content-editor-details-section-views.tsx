@@ -78,7 +78,7 @@ import {
 import { contentEditorKeyDetailsMessages } from "./content-editor-key-details.messages";
 import { ContentEditorKeyContextEditor } from "./content-editor-key-context-editor";
 import { ContentEditorStringQuestionsSection } from "./content-editor-string-questions";
-import { ContentEditorExpandableContent } from "./content-editor-show-more-fade";
+import { ExpandableContent } from "@/components/ui/expandable-content";
 import { splitAgentContext } from "./split-agent-context";
 import {
   ContentEditorHtmlPreview,
@@ -332,7 +332,7 @@ function ContentEditorFileNote(props: ContentEditorDetailsSectionProps) {
         </StatusPanelTitle>
       }
     >
-      <ContentEditorExpandableContent>
+      <ExpandableContent>
         <ContentEditorMergedRowContext
           segmentId={props.segmentId}
           occurrenceCount={props.occurrenceCount}
@@ -353,7 +353,7 @@ function ContentEditorFileNote(props: ContentEditorDetailsSectionProps) {
             )
           }
         />
-      </ContentEditorExpandableContent>
+      </ExpandableContent>
     </ContentEditorKeyContextEditor>
   );
 }

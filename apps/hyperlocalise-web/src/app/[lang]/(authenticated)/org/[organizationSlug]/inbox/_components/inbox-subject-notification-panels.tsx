@@ -157,7 +157,8 @@ export function InboxJobNotificationPanel({
       ? intl.formatMessage(messages.jobFactDeclinedBy)
       : notification.type === "job_late"
         ? intl.formatMessage(messages.jobFactAssignedTo)
-        : notification.type === "job_due_changed" && notification.actor
+        : (notification.type === "job_due_changed" || notification.type === "job_marked_urgent") &&
+            notification.actor
           ? intl.formatMessage(messages.jobFactChangedBy)
           : notification.actor && notification.type !== "job_assigned"
             ? intl.formatMessage(messages.jobFactTriggeredBy)
@@ -242,6 +243,11 @@ export function InboxJobNotificationPanel({
           {previousDueAt ? (
             <JobFact label={intl.formatMessage(messages.jobFactPreviousDue)}>
               {previousDueAt}
+            </JobFact>
+          ) : null}
+          {!notification.payload.urgent && notification.payload.urgentFiles?.length ? (
+            <JobFact label={intl.formatMessage(messages.jobFactUrgentFiles)}>
+              {intl.formatList(notification.payload.urgentFiles.map((file) => file.path))}
             </JobFact>
           ) : null}
           {notification.type === "job_declined" && notification.payload.declineReason ? (

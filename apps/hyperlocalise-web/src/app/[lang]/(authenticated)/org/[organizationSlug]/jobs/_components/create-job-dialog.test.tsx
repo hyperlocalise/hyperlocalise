@@ -571,6 +571,21 @@ describe("CreateJobDialog", () => {
     );
   });
 
+  it("asks to shorten a context over the limit", async () => {
+    const user = userEvent.setup();
+    renderDialog();
+
+    await user.type(screen.getByLabelText("Title"), "Release notes");
+    await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
+    expect(screen.getByRole("button", { name: "Create job" })).toBeEnabled();
+
+    await user.click(screen.getByLabelText("Description"));
+    await user.paste("a".repeat(20_001));
+
+    expect(screen.getByText("Shorten the context to 20,000 characters")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
+  });
+
   it("creates a native job from the composer", async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();

@@ -19,6 +19,7 @@ import {
   createElement,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
   type KeyboardEvent,
@@ -27,6 +28,8 @@ import { isComposing } from "@ui-sdk/core";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, type IntlShape, useIntl } from "react-intl";
 import {
+  ArrowsInSimpleIcon,
+  ArrowsOutSimpleIcon,
   CalendarBlankIcon,
   FunnelSimpleIcon,
   type Icon,
@@ -69,6 +72,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
+import {
+  JOB_DESCRIPTION_MAX_LENGTH,
+  PROVIDER_JOB_DESCRIPTION_MAX_LENGTH,
+} from "@/lib/projects/jobs/job-description-limits";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -131,6 +138,8 @@ import {
 
 /** Long enough to read the count and the reason. */
 const PARTIAL_CREATE_TOAST_MS = 10_000;
+/** Longer than this, about five lines, the context can fill the dialog. */
+const EXPAND_DESCRIPTION_LENGTH = 400;
 
 /** The TMS made some jobs before it failed. It doesn't say for which files. */
 class PartialCreateJobsError extends Error {
@@ -445,6 +454,20 @@ export function CreateJobDialog({
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const descriptionMaxLength = isProviderProject
+    ? PROVIDER_JOB_DESCRIPTION_MAX_LENGTH
+    : JOB_DESCRIPTION_MAX_LENGTH;
+  const descriptionTooLong = description.trim().length > descriptionMaxLength;
+  // A long context gets the whole dialog to itself while it is being written.
+  const [descriptionExpanded, setDescriptionExpanded] = useState(false);
+  const descriptionFieldRef = useRef<HTMLDivElement>(null);
+  const toggleDescriptionExpanded = () => {
+    setDescriptionExpanded((current) => !current);
+    // The button that was pressed goes away, so the text takes the focus.
+    requestAnimationFrame(() =>
+      descriptionFieldRef.current?.querySelector<HTMLElement>("[contenteditable]")?.focus(),
+    );
+  };
   const [selectedLocales, setSelectedLocales] = useState<string[]>(targetLocales);
   const [selectedFileIds, setSelectedFileIds] = useState<string[]>([]);
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>([]);
@@ -1305,16 +1328,22 @@ export function CreateJobDialog({
     selectedLocales.length > 0 &&
     selectedFileIds.length > 0 &&
     targetLocales.length > 0 &&
+    !descriptionTooLong &&
     !nothingToDo;
 
-  const footerHint =
-    titleRequired && !title.trim()
-      ? intl.formatMessage(createJobDialogMessages.needTitleHint)
-      : selectedFileIds.length === 0
-        ? intl.formatMessage(createJobDialogMessages.needFilesHint)
-        : selectedLocales.length === 0
-          ? intl.formatMessage(createJobDialogMessages.needLocalesHint)
-          : null;
+  const footerHint = descriptionTooLong
+    ? intl.formatMessage(createJobDialogMessages.descriptionTooLongHint, {
+        max: descriptionMaxLength,
+      })
+    : descriptionExpanded
+      ? null
+      : titleRequired && !title.trim()
+        ? intl.formatMessage(createJobDialogMessages.needTitleHint)
+        : selectedFileIds.length === 0
+          ? intl.formatMessage(createJobDialogMessages.needFilesHint)
+          : selectedLocales.length === 0
+            ? intl.formatMessage(createJobDialogMessages.needLocalesHint)
+            : null;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -1337,10 +1366,21 @@ export function CreateJobDialog({
     <Dialog
       open={open}
       onOpenChange={(next) => {
+        // Escape goes back to the job first, so a long text isn't lost.
+        if (!next && descriptionExpanded) {
+          toggleDescriptionExpanded();
+          return;
+        }
         if (next || !createJob.isPending) onOpenChange(next);
       }}
     >
-      <DialogContent size="xl" scroll="body" padding="0" spacing="0">
+      <DialogContent
+        size={descriptionExpanded ? "3xl" : "xl"}
+        height={descriptionExpanded ? "tall" : "auto"}
+        scroll="body"
+        padding="0"
+        spacing="0"
+      >
         <form
           onSubmit={submit}
           onKeyDown={handleFormKeyDown}
@@ -1348,7 +1388,11 @@ export function CreateJobDialog({
         >
           <DialogHeader inset="compact">
             <DialogTitle variant="label">
-              <FormattedMessage {...createJobDialogMessages.title} />
+              <FormattedMessage
+                {...(descriptionExpanded
+                  ? createJobDialogMessages.expandedTitle
+                  : createJobDialogMessages.title)}
+              />
             </DialogTitle>
             <DialogDescription visuallyHidden>
               <FormattedMessage {...createJobDialogMessages.description} />
@@ -1363,356 +1407,390 @@ export function CreateJobDialog({
               paddingX="2u"
               paddingBottom="1.5u"
             >
-              <Input
-                id="create-job-title"
-                name="title"
-                value={title}
-                onChange={(event) => setTitle(event.currentTarget.value)}
-                placeholder={intl.formatMessage(createJobDialogMessages.titlePlaceholder)}
-                aria-label={intl.formatMessage(createJobDialogMessages.titleLabel)}
-                required={titleRequired}
-                autoFocus
-                maxLength={256}
-                variant="title"
-              />
+              <Box display={descriptionExpanded ? "none" : "block"}>
+                <Input
+                  id="create-job-title"
+                  name="title"
+                  value={title}
+                  onChange={(event) => setTitle(event.currentTarget.value)}
+                  placeholder={intl.formatMessage(createJobDialogMessages.titlePlaceholder)}
+                  aria-label={intl.formatMessage(createJobDialogMessages.titleLabel)}
+                  required={titleRequired}
+                  autoFocus
+                  maxLength={256}
+                  variant="title"
+                />
+              </Box>
 
-              <MarkdownEditor
-                value={description}
-                onChange={setDescription}
-                disabled={createJob.isPending}
-                placeholder={intl.formatMessage(createJobDialogMessages.descriptionPlaceholder)}
-                ariaLabel={intl.formatMessage(createJobDialogMessages.descriptionLabel)}
-                images={organizationImages({ organizationSlug, projectId })}
-                className="min-h-28"
-              />
-
-              <CreateJobFileTree
-                files={fileOptions}
-                selectedIds={selectedFileIds}
-                onSelectedIdsChange={setSelectedFileIds}
-                isLoading={filesLoading}
-                disabled={createJob.isPending}
-                fileMeta={fileMeta}
-              />
-
-              {selectedOpenJobFileIds.length > 0 ? (
-                <div
-                  role="status"
-                  className="flex items-center gap-2 rounded-md border border-warning-border bg-warning-muted px-2.5 py-1.5 text-xs text-warning"
-                >
-                  <WarningIcon className="size-3.5 shrink-0" weight="fill" />
-                  <Column tagName="span" alignY="center">
-                    {intl.formatMessage(createJobDialogMessages.openJobsWarning, {
-                      count: selectedOpenJobFileIds.length,
-                    })}
-                  </Column>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    className="text-warning hover:bg-warning-muted"
+              <Box display="flex" flexDirection="column" spacing="0.5u" ref={descriptionFieldRef}>
+                <ScrollArea maxHeight={descriptionExpanded ? "none" : "medium"}>
+                  <MarkdownEditor
+                    value={description}
+                    onChange={setDescription}
                     disabled={createJob.isPending}
-                    onClick={() =>
-                      setSelectedFileIds((current) =>
-                        current.filter((id) => !selectedOpenJobFileIds.includes(id)),
-                      )
-                    }
-                  >
-                    {intl.formatMessage(createJobDialogMessages.leaveOutOpenJobFiles)}
-                  </Button>
-                </div>
-              ) : null}
+                    placeholder={intl.formatMessage(createJobDialogMessages.descriptionPlaceholder)}
+                    ariaLabel={intl.formatMessage(createJobDialogMessages.descriptionLabel)}
+                    images={organizationImages({ organizationSlug, projectId })}
+                    variant="minimal"
+                  />
+                </ScrollArea>
+                {!descriptionExpanded && description.length > EXPAND_DESCRIPTION_LENGTH ? (
+                  <Row spacing="0" alignX="end">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="compact"
+                      disabled={createJob.isPending}
+                      onClick={toggleDescriptionExpanded}
+                    >
+                      <ArrowsOutSimpleIcon data-icon="inline-start" />
+                      <FormattedMessage {...createJobDialogMessages.expandDescription} />
+                    </Button>
+                  </Row>
+                ) : null}
+              </Box>
 
-              <Box display="flex" flexWrap="wrap" alignY="center" spacing="0.25u" paddingTop="0.5u">
-                <Select
-                  value={kind}
-                  items={kindItems}
-                  onValueChange={(value) => {
-                    if (value === "translation" || value === "proofread") {
-                      setKind(value);
-                    }
-                  }}
+              <Box
+                display={descriptionExpanded ? "none" : "flex"}
+                flexDirection="column"
+                spacing="1.5u"
+              >
+                <CreateJobFileTree
+                  files={fileOptions}
+                  selectedIds={selectedFileIds}
+                  onSelectedIdsChange={setSelectedFileIds}
+                  isLoading={filesLoading}
                   disabled={createJob.isPending}
-                >
-                  <SelectTrigger
-                    aria-label={intl.formatMessage(createJobDialogMessages.taskTypeLabel)}
-                    showIcon={false}
-                    variant="ghost"
-                    size="compact"
-                    tone="subtle"
-                  >
-                    <Row tagName="span" spacing="1u" alignY="center" width="auto">
-                      {createElement(kind === "proofread" ? ListChecksIcon : TranslateIcon, {
-                        className: cn("size-3.5", KIND_ICON_CLASS_NAMES[kind]),
-                      })}
-                      {intl.formatMessage(
-                        kind === "proofread"
-                          ? createJobDialogMessages.taskTypeProofread
-                          : createJobDialogMessages.taskTypeTranslation,
-                      )}
-                    </Row>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {kindItems.map((item) => (
-                        <SelectItem key={item.value} value={item.value} label={item.label}>
-                          <Row tagName="span" spacing="1u" alignY="center" width="auto">
-                            {createElement(
-                              item.value === "proofread" ? ListChecksIcon : TranslateIcon,
-                              {},
-                            )}
-                            {item.label}
-                          </Row>
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
+                  fileMeta={fileMeta}
+                />
 
-                {!isProviderProject ? (
+                {selectedOpenJobFileIds.length > 0 ? (
+                  <div
+                    role="status"
+                    className="flex items-center gap-2 rounded-md border border-warning-border bg-warning-muted px-2.5 py-1.5 text-xs text-warning"
+                  >
+                    <WarningIcon className="size-3.5 shrink-0" weight="fill" />
+                    <Column tagName="span" alignY="center">
+                      {intl.formatMessage(createJobDialogMessages.openJobsWarning, {
+                        count: selectedOpenJobFileIds.length,
+                      })}
+                    </Column>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      className="text-warning hover:bg-warning-muted"
+                      disabled={createJob.isPending}
+                      onClick={() =>
+                        setSelectedFileIds((current) =>
+                          current.filter((id) => !selectedOpenJobFileIds.includes(id)),
+                        )
+                      }
+                    >
+                      {intl.formatMessage(createJobDialogMessages.leaveOutOpenJobFiles)}
+                    </Button>
+                  </div>
+                ) : null}
+
+                <Box
+                  display="flex"
+                  flexWrap="wrap"
+                  alignY="center"
+                  spacing="0.25u"
+                  paddingTop="0.5u"
+                >
                   <Select
-                    value={scope}
-                    items={scopeItems}
+                    value={kind}
+                    items={kindItems}
                     onValueChange={(value) => {
-                      if (value === "all" || value === "untranslated" || value === "unapproved") {
-                        setScope(value);
+                      if (value === "translation" || value === "proofread") {
+                        setKind(value);
                       }
                     }}
                     disabled={createJob.isPending}
                   >
                     <SelectTrigger
-                      aria-label={intl.formatMessage(createJobDialogMessages.scopeLabel)}
+                      aria-label={intl.formatMessage(createJobDialogMessages.taskTypeLabel)}
                       showIcon={false}
                       variant="ghost"
                       size="compact"
-                      tone={scope === "all" ? "subtle" : "default"}
+                      tone="subtle"
                     >
                       <Row tagName="span" spacing="1u" alignY="center" width="auto">
-                        <FunnelSimpleIcon className="size-3.5" />
-                        {scopeItems.find((item) => item.value === scope)?.label}
+                        {createElement(kind === "proofread" ? ListChecksIcon : TranslateIcon, {
+                          className: cn("size-3.5", KIND_ICON_CLASS_NAMES[kind]),
+                        })}
+                        {intl.formatMessage(
+                          kind === "proofread"
+                            ? createJobDialogMessages.taskTypeProofread
+                            : createJobDialogMessages.taskTypeTranslation,
+                        )}
                       </Row>
                     </SelectTrigger>
-                    <SelectContent width="content">
+                    <SelectContent>
                       <SelectGroup>
-                        {scopeItems.map((item) => (
-                          <SelectItem
-                            key={item.value}
-                            value={item.value}
-                            label={item.label}
-                            description={item.hint}
-                          >
-                            {item.label}
+                        {kindItems.map((item) => (
+                          <SelectItem key={item.value} value={item.value} label={item.label}>
+                            <Row tagName="span" spacing="1u" alignY="center" width="auto">
+                              {createElement(
+                                item.value === "proofread" ? ListChecksIcon : TranslateIcon,
+                                {},
+                              )}
+                              {item.label}
+                            </Row>
                           </SelectItem>
                         ))}
                       </SelectGroup>
                     </SelectContent>
                   </Select>
-                ) : null}
 
-                <CreateJobPropertyPicker
-                  icon={TranslateIcon}
-                  ariaLabel={intl.formatMessage(createJobDialogMessages.targetLocalesLabel)}
-                  triggerLabel={localeTriggerLabel}
-                  items={localeItems}
-                  selectedIds={selectedLocales}
-                  onToggle={(locale) =>
-                    setSelectedLocales((current) => toggleValue(current, locale))
-                  }
-                  onSelectAll={() => setSelectedLocales(targetLocales)}
-                  onClear={() => setSelectedLocales([])}
-                  emptyLabel={intl.formatMessage(
-                    targetLocales.length === 0
-                      ? createJobDialogMessages.noTargetLocalesConfigured
-                      : createJobDialogMessages.noLocalesAvailable,
-                  )}
-                  searchPlaceholder={intl.formatMessage(createJobDialogMessages.searchLocales)}
-                  disabled={createJob.isPending}
-                />
-
-                <CreateJobPropertyPicker
-                  icon={UserIcon}
-                  ariaLabel={intl.formatMessage(createJobDialogMessages.assigneesLabel)}
-                  triggerLabel={assigneeTriggerLabel}
-                  items={assigneePickerItems}
-                  selectedIds={agentOnJob ? [AGENT_ASSIGNEE_ID] : selectedAssignees}
-                  onToggle={(assigneeId) => {
-                    // The agent or people do a translation, never both.
-                    if (assigneeId === AGENT_ASSIGNEE_ID) {
-                      setAgentAssigned(!agentOnJob);
-                      setSelectedAssignees([]);
-                      return;
-                    }
-                    setAgentAssigned(false);
-                    setSelectedAssignees((current) => toggleValue(current, assigneeId));
-                  }}
-                  onSelectAll={() => {
-                    setAgentAssigned(false);
-                    setSelectedAssignees(assigneeOptions.map((assignee) => assignee.id));
-                  }}
-                  onClear={() => {
-                    setAgentAssigned(false);
-                    setSelectedAssignees([]);
-                  }}
-                  emptyLabel={intl.formatMessage(
-                    isProviderProject
-                      ? createJobDialogMessages.noCrowdinMembers
-                      : createJobDialogMessages.noOrgMembers,
-                  )}
-                  searchPlaceholder={intl.formatMessage(createJobDialogMessages.searchAssignees)}
-                  isLoading={assigneesLoading}
-                  loadError={assigneesLoadError}
-                  disabled={createJob.isPending}
-                />
-
-                {!isProviderProject ? (
-                  <DatePickerButton
-                    label={intl.formatMessage(createJobDialogMessages.dueDateLabel)}
-                    value={dueDate}
-                    min={calendarDay(new Date(), timeZone)}
-                    disabled={createJob.isPending}
-                    onValueChange={setDueDate}
-                    trigger={
-                      <Button
-                        type="button"
+                  {!isProviderProject ? (
+                    <Select
+                      value={scope}
+                      items={scopeItems}
+                      onValueChange={(value) => {
+                        if (value === "all" || value === "untranslated" || value === "unapproved") {
+                          setScope(value);
+                        }
+                      }}
+                      disabled={createJob.isPending}
+                    >
+                      <SelectTrigger
+                        aria-label={intl.formatMessage(createJobDialogMessages.scopeLabel)}
+                        showIcon={false}
                         variant="ghost"
-                        className={cn(propertyTriggerClassName, dueDate && "text-foreground")}
-                      />
+                        size="compact"
+                        tone={scope === "all" ? "subtle" : "default"}
+                      >
+                        <Row tagName="span" spacing="1u" alignY="center" width="auto">
+                          <FunnelSimpleIcon className="size-3.5" />
+                          {scopeItems.find((item) => item.value === scope)?.label}
+                        </Row>
+                      </SelectTrigger>
+                      <SelectContent width="content">
+                        <SelectGroup>
+                          {scopeItems.map((item) => (
+                            <SelectItem
+                              key={item.value}
+                              value={item.value}
+                              label={item.label}
+                              description={item.hint}
+                            >
+                              {item.label}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  ) : null}
+
+                  <CreateJobPropertyPicker
+                    icon={TranslateIcon}
+                    ariaLabel={intl.formatMessage(createJobDialogMessages.targetLocalesLabel)}
+                    triggerLabel={localeTriggerLabel}
+                    items={localeItems}
+                    selectedIds={selectedLocales}
+                    onToggle={(locale) =>
+                      setSelectedLocales((current) => toggleValue(current, locale))
                     }
-                  >
-                    <CalendarBlankIcon data-icon="inline-start" />
-                    {dueAt
-                      ? intl.formatMessage(createJobDialogMessages.dueDateValue, {
-                          date: intl.formatDate(dueAt, { month: "short", day: "numeric" }),
-                        })
-                      : intl.formatMessage(createJobDialogMessages.noDueDate)}
-                  </DatePickerButton>
-                ) : null}
+                    onSelectAll={() => setSelectedLocales(targetLocales)}
+                    onClear={() => setSelectedLocales([])}
+                    emptyLabel={intl.formatMessage(
+                      targetLocales.length === 0
+                        ? createJobDialogMessages.noTargetLocalesConfigured
+                        : createJobDialogMessages.noLocalesAvailable,
+                    )}
+                    searchPlaceholder={intl.formatMessage(createJobDialogMessages.searchLocales)}
+                    disabled={createJob.isPending}
+                  />
 
-                {canSplitByWords ? (
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          aria-pressed={splitByWords}
-                          disabled={createJob.isPending}
-                          className={cn(
-                            propertyTriggerClassName,
-                            splitByWords &&
-                              "bg-category-2-muted text-category-2 hover:bg-category-2-muted hover:text-category-2",
-                          )}
-                          onClick={() => setWithSplitByWords((current) => !current)}
-                        />
-                      }
-                    >
-                      <ScissorsIcon data-icon="inline-start" />
-                      {intl.formatMessage(createJobDialogMessages.splitByWordsLabel)}
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      {intl.formatMessage(createJobDialogMessages.splitByWordsHint)}
-                    </TooltipContent>
-                  </Tooltip>
-                ) : null}
-
-                {!isProviderProject && kind === "translation" && humanSteps === "none" ? (
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          aria-pressed={withReviewStep}
-                          disabled={createJob.isPending}
-                          className={cn(
-                            propertyTriggerClassName,
-                            withReviewStep &&
-                              "bg-category-2-muted text-category-2 hover:bg-category-2-muted hover:text-category-2",
-                          )}
-                          onClick={() => setWithReviewStep((current) => !current)}
-                        />
-                      }
-                    >
-                      <ListChecksIcon data-icon="inline-start" />
-                      {intl.formatMessage(createJobDialogMessages.reviewStepLabel)}
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      {intl.formatMessage(createJobDialogMessages.reviewStepHint)}
-                    </TooltipContent>
-                  </Tooltip>
-                ) : null}
-
-                {reviewStep ? (
                   <CreateJobPropertyPicker
                     icon={UserIcon}
-                    ariaLabel={intl.formatMessage(createJobDialogMessages.reviewerLabel)}
-                    triggerLabel={
-                      reviewerOptions.find((assignee) => assignee.id === reviewerIds[0])?.label ??
-                      intl.formatMessage(createJobDialogMessages.noReviewer)
-                    }
-                    items={reviewerOptions}
-                    selectedIds={reviewerIds}
-                    onToggle={(assigneeId) =>
-                      setReviewerIds((current) =>
-                        current.includes(assigneeId) ? [] : [assigneeId],
-                      )
-                    }
-                    onClear={() => setReviewerIds([])}
-                    emptyLabel={intl.formatMessage(createJobDialogMessages.noOrgMembers)}
+                    ariaLabel={intl.formatMessage(createJobDialogMessages.assigneesLabel)}
+                    triggerLabel={assigneeTriggerLabel}
+                    items={assigneePickerItems}
+                    selectedIds={agentOnJob ? [AGENT_ASSIGNEE_ID] : selectedAssignees}
+                    onToggle={(assigneeId) => {
+                      // The agent or people do a translation, never both.
+                      if (assigneeId === AGENT_ASSIGNEE_ID) {
+                        setAgentAssigned(!agentOnJob);
+                        setSelectedAssignees([]);
+                        return;
+                      }
+                      setAgentAssigned(false);
+                      setSelectedAssignees((current) => toggleValue(current, assigneeId));
+                    }}
+                    onSelectAll={() => {
+                      setAgentAssigned(false);
+                      setSelectedAssignees(assigneeOptions.map((assignee) => assignee.id));
+                    }}
+                    onClear={() => {
+                      setAgentAssigned(false);
+                      setSelectedAssignees([]);
+                    }}
+                    emptyLabel={intl.formatMessage(
+                      isProviderProject
+                        ? createJobDialogMessages.noCrowdinMembers
+                        : createJobDialogMessages.noOrgMembers,
+                    )}
                     searchPlaceholder={intl.formatMessage(createJobDialogMessages.searchAssignees)}
                     isLoading={assigneesLoading}
                     loadError={assigneesLoadError}
                     disabled={createJob.isPending}
-                    multiple={false}
+                  />
+
+                  {!isProviderProject ? (
+                    <DatePickerButton
+                      label={intl.formatMessage(createJobDialogMessages.dueDateLabel)}
+                      value={dueDate}
+                      min={calendarDay(new Date(), timeZone)}
+                      disabled={createJob.isPending}
+                      onValueChange={setDueDate}
+                      trigger={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className={cn(propertyTriggerClassName, dueDate && "text-foreground")}
+                        />
+                      }
+                    >
+                      <CalendarBlankIcon data-icon="inline-start" />
+                      {dueAt
+                        ? intl.formatMessage(createJobDialogMessages.dueDateValue, {
+                            date: intl.formatDate(dueAt, { month: "short", day: "numeric" }),
+                          })
+                        : intl.formatMessage(createJobDialogMessages.noDueDate)}
+                    </DatePickerButton>
+                  ) : null}
+
+                  {canSplitByWords ? (
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            aria-pressed={splitByWords}
+                            disabled={createJob.isPending}
+                            className={cn(
+                              propertyTriggerClassName,
+                              splitByWords &&
+                                "bg-category-2-muted text-category-2 hover:bg-category-2-muted hover:text-category-2",
+                            )}
+                            onClick={() => setWithSplitByWords((current) => !current)}
+                          />
+                        }
+                      >
+                        <ScissorsIcon data-icon="inline-start" />
+                        {intl.formatMessage(createJobDialogMessages.splitByWordsLabel)}
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        {intl.formatMessage(createJobDialogMessages.splitByWordsHint)}
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : null}
+
+                  {!isProviderProject && kind === "translation" && humanSteps === "none" ? (
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            aria-pressed={withReviewStep}
+                            disabled={createJob.isPending}
+                            className={cn(
+                              propertyTriggerClassName,
+                              withReviewStep &&
+                                "bg-category-2-muted text-category-2 hover:bg-category-2-muted hover:text-category-2",
+                            )}
+                            onClick={() => setWithReviewStep((current) => !current)}
+                          />
+                        }
+                      >
+                        <ListChecksIcon data-icon="inline-start" />
+                        {intl.formatMessage(createJobDialogMessages.reviewStepLabel)}
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        {intl.formatMessage(createJobDialogMessages.reviewStepHint)}
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : null}
+
+                  {reviewStep ? (
+                    <CreateJobPropertyPicker
+                      icon={UserIcon}
+                      ariaLabel={intl.formatMessage(createJobDialogMessages.reviewerLabel)}
+                      triggerLabel={
+                        reviewerOptions.find((assignee) => assignee.id === reviewerIds[0])?.label ??
+                        intl.formatMessage(createJobDialogMessages.noReviewer)
+                      }
+                      items={reviewerOptions}
+                      selectedIds={reviewerIds}
+                      onToggle={(assigneeId) =>
+                        setReviewerIds((current) =>
+                          current.includes(assigneeId) ? [] : [assigneeId],
+                        )
+                      }
+                      onClear={() => setReviewerIds([])}
+                      emptyLabel={intl.formatMessage(createJobDialogMessages.noOrgMembers)}
+                      searchPlaceholder={intl.formatMessage(
+                        createJobDialogMessages.searchAssignees,
+                      )}
+                      isLoading={assigneesLoading}
+                      loadError={assigneesLoadError}
+                      disabled={createJob.isPending}
+                      multiple={false}
+                    />
+                  ) : null}
+                </Box>
+
+                {agentOnJob && !applyOnly && (
+                  <JobModelField
+                    organizationSlug={organizationSlug}
+                    projectId={projectId}
+                    estimateJobs={estimateJobs}
+                    value={model}
+                    onChange={setModel}
+                    disabled={createJob.isPending}
+                  />
+                )}
+                {canUseHumanSteps ? (
+                  <CreateJobHumanStepsSection
+                    organizationSlug={organizationSlug}
+                    projectId={projectId}
+                    templates={jobTemplates}
+                    templatesLoading={jobTemplatesQuery.isLoading}
+                    templatesError={jobTemplatesQuery.isError}
+                    selectedTemplate={humanStepsTemplate}
+                    onSelectTemplate={(id) => setTemplateChoice({ id })}
+                    drafts={atApplyDrafts}
+                    onDraftsChange={(drafts) => {
+                      setAtApplyDrafts(drafts);
+                      setAtApplyErrors({});
+                    }}
+                    draftErrors={atApplyErrors}
+                    assigneeOptions={assigneeOptionsQuery.data ?? { people: [], teams: [] }}
+                    sourceFileIds={humanStepFiles.map((file) => file.storedFileId)}
+                    sourceLocale={sourceLocale}
+                    targetLocales={selectedLocales}
+                    branch={branch}
+                    dueAt={dueAt}
+                    disabled={createJob.isPending}
                   />
                 ) : null}
+
+                {!isProviderProject && !applyOnly && selectedAssignees.length > 1 ? (
+                  <Box tagName="p" paddingX="1u" textSize="xsmall" textTone="subtle">
+                    {intl.formatMessage(
+                      splitByWords
+                        ? createJobDialogMessages.splitByWordsSummary
+                        : createJobDialogMessages.splitHint,
+                      { count: selectedAssignees.length },
+                    )}
+                  </Box>
+                ) : null}
               </Box>
-
-              {agentOnJob && !applyOnly && (
-                <JobModelField
-                  organizationSlug={organizationSlug}
-                  projectId={projectId}
-                  estimateJobs={estimateJobs}
-                  value={model}
-                  onChange={setModel}
-                  disabled={createJob.isPending}
-                />
-              )}
-              {canUseHumanSteps ? (
-                <CreateJobHumanStepsSection
-                  organizationSlug={organizationSlug}
-                  projectId={projectId}
-                  templates={jobTemplates}
-                  templatesLoading={jobTemplatesQuery.isLoading}
-                  templatesError={jobTemplatesQuery.isError}
-                  selectedTemplate={humanStepsTemplate}
-                  onSelectTemplate={(id) => setTemplateChoice({ id })}
-                  drafts={atApplyDrafts}
-                  onDraftsChange={(drafts) => {
-                    setAtApplyDrafts(drafts);
-                    setAtApplyErrors({});
-                  }}
-                  draftErrors={atApplyErrors}
-                  assigneeOptions={assigneeOptionsQuery.data ?? { people: [], teams: [] }}
-                  sourceFileIds={humanStepFiles.map((file) => file.storedFileId)}
-                  sourceLocale={sourceLocale}
-                  targetLocales={selectedLocales}
-                  branch={branch}
-                  dueAt={dueAt}
-                  disabled={createJob.isPending}
-                />
-              ) : null}
-
-              {!isProviderProject && !applyOnly && selectedAssignees.length > 1 ? (
-                <Box tagName="p" paddingX="1u" textSize="xsmall" textTone="subtle">
-                  {intl.formatMessage(
-                    splitByWords
-                      ? createJobDialogMessages.splitByWordsSummary
-                      : createJobDialogMessages.splitHint,
-                    { count: selectedAssignees.length },
-                  )}
-                </Box>
-              ) : null}
             </Box>
           </ScrollArea>
 
@@ -1743,42 +1821,53 @@ export function CreateJobDialog({
               aria-live="polite"
               className={cn(
                 "me-auto min-w-0 truncate text-xs text-muted-foreground tabular-nums",
-                nothingToDo && "text-warning",
+                (nothingToDo || descriptionTooLong) && "text-warning",
               )}
             >
               {footerHint ??
-                (nothingToDo
-                  ? intl.formatMessage(createJobDialogMessages.nothingToDo)
-                  : isProviderProject
-                    ? null
-                    : [
-                        intl.formatMessage(createJobDialogMessages.summaryJobs, {
-                          count: jobCount,
-                        }),
-                        plannedStrings > 0
-                          ? intl.formatMessage(
-                              allCountsKnown && scope === "all"
-                                ? createJobDialogMessages.summaryStrings
-                                : createJobDialogMessages.summaryStringsAtLeast,
-                              { count: plannedStrings },
-                            )
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · "))}
+                (descriptionExpanded
+                  ? null
+                  : nothingToDo
+                    ? intl.formatMessage(createJobDialogMessages.nothingToDo)
+                    : isProviderProject
+                      ? null
+                      : [
+                          intl.formatMessage(createJobDialogMessages.summaryJobs, {
+                            count: jobCount,
+                          }),
+                          plannedStrings > 0
+                            ? intl.formatMessage(
+                                allCountsKnown && scope === "all"
+                                  ? createJobDialogMessages.summaryStrings
+                                  : createJobDialogMessages.summaryStringsAtLeast,
+                                { count: plannedStrings },
+                              )
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · "))}
             </p>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={createJob.isPending}
-              onClick={() => onOpenChange(false)}
-            >
-              <FormattedMessage {...createJobDialogMessages.cancel} />
-            </Button>
-            <Button type="submit" pending={createJob.isPending} disabled={!canSubmit}>
-              <PlusIcon data-icon="inline-start" />
-              <FormattedMessage {...createJobDialogMessages.submit} />
-            </Button>
+            {descriptionExpanded ? (
+              <Button type="button" variant="outline" onClick={toggleDescriptionExpanded}>
+                <ArrowsInSimpleIcon data-icon="inline-start" />
+                <FormattedMessage {...createJobDialogMessages.backToJob} />
+              </Button>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={createJob.isPending}
+                  onClick={() => onOpenChange(false)}
+                >
+                  <FormattedMessage {...createJobDialogMessages.cancel} />
+                </Button>
+                <Button type="submit" pending={createJob.isPending} disabled={!canSubmit}>
+                  <PlusIcon data-icon="inline-start" />
+                  <FormattedMessage {...createJobDialogMessages.submit} />
+                </Button>
+              </>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>

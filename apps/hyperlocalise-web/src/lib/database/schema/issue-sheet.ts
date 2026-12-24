@@ -457,6 +457,8 @@ export type IssueNotificationType =
   | "job_overdue"
   /** The task's due date was changed or removed; for its owner. */
   | "job_due_changed"
+  /** A manager marked the task, or some of its files, as urgent; for its owner. */
+  | "job_marked_urgent"
   /** A task the reader made is past its due date in someone else's hands (actor: its owner). */
   | "job_late"
   /** A job the reader started ended with an error. */
@@ -512,6 +514,9 @@ export type IssueNotificationPayload = {
   dueAt?: string | null;
   /** `job_due_changed`: the due date the reader was last told, null when there was none. */
   previousDueAt?: string | null;
+  /** `job_marked_urgent`: whether the whole task is urgent, and which of its files are. */
+  urgent?: boolean;
+  urgentFiles?: { id: string; path: string }[];
   targetLocale?: string | null;
   targetLocales?: string[];
   translationKeyId?: string;

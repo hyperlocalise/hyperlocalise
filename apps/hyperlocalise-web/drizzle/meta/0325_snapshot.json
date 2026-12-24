@@ -1,5 +1,5 @@
 {
-  "id": "6d866204-09b3-4090-8159-5ac0bb62ee91",
+  "id": "00800252-738f-4f96-844f-39e6c218bdda",
   "prevId": "f22f65ac-cea3-4b11-97a0-0cda2df757d5",
   "version": "7",
   "dialect": "postgresql",
@@ -22495,6 +22495,20 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false
+        },
+        "is_urgent": {
+          "name": "is_urgent",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "urgent_source_file_ids": {
+          "name": "urgent_source_file_ids",
+          "type": "uuid[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::uuid[]"
         }
       },
       "indexes": {
@@ -30566,22 +30580,6 @@
           "method": "gin",
           "with": {}
         },
-        "idx_project_translations_source_changed": {
-          "name": "idx_project_translations_source_changed",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"project_translations\".\"source_outdated\" and \"project_translations\".\"status\" = 'needs_review'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "idx_project_translations_source_job": {
           "name": "idx_project_translations_source_job",
           "columns": [
@@ -33899,7 +33897,7 @@
       "checkConstraints": {
         "issue_notifications_single_subject": {
           "name": "issue_notifications_single_subject",
-          "value": "num_nonnulls(\"issue_notifications\".\"issue_id\", \"issue_notifications\".\"qa_run_id\", \"issue_notifications\".\"job_id\", \"issue_notifications\".\"translation_comment_id\", \"issue_notifications\".\"glossary_id\", \"issue_notifications\".\"approval_request_id\") = case when \"issue_notifications\".\"type\" = 'source_changed' and \"issue_notifications\".\"job_id\" is null then 0 else 1 end"
+          "value": "num_nonnulls(\"issue_notifications\".\"issue_id\", \"issue_notifications\".\"qa_run_id\", \"issue_notifications\".\"job_id\", \"issue_notifications\".\"translation_comment_id\", \"issue_notifications\".\"glossary_id\", \"issue_notifications\".\"approval_request_id\") = 1"
         },
         "issue_notifications_project_or_organization_subject": {
           "name": "issue_notifications_project_or_organization_subject",

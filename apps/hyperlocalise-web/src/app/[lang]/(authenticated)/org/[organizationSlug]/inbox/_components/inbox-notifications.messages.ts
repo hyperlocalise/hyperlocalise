@@ -522,6 +522,16 @@ export const inboxNotificationsMessages = defineMessages({
     id: "7EfgbZQn3C",
     description: "Inbox badge label for notifications that a task's due date changed",
   },
+  jobUrgentType: {
+    defaultMessage: "Urgent",
+    id: "StWOPSZoVx",
+    description: "Inbox badge label for notifications that a manager marked a task as urgent",
+  },
+  jobFactUrgentFiles: {
+    defaultMessage: "Urgent files",
+    id: "IIPO/dGGM3",
+    description: "Label in the inbox task notification panel for the files marked as urgent",
+  },
   jobLateType: {
     defaultMessage: "Late task",
     id: "39xDeh6zO8",

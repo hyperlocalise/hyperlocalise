@@ -15,6 +15,7 @@ import { expect, userEvent } from "storybook/test";
 
 import { organizationImagesMswHandlers } from "@/lib/files/organization-images-msw-handlers";
 
+import { longJobContext } from "./long-job-context.fixture";
 import { ProviderJobDescriptionFieldView } from "./provider-job-description-field";
 
 const description = [
@@ -146,5 +147,36 @@ export const SaveError: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Save description" }));
     await expect(canvas.getByRole("button", { name: "Save description" })).toBeEnabled();
+  },
+};
+
+/** Twelve lines of a long brief show, so the job's properties below stay close. */
+export const LongText: Story = {
+  args: {
+    description: longJobContext,
+    editable: true,
+    maxLength: 20_000,
+    onSaveDescription: async (nextDescription) => nextDescription,
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Show more" }));
+    await expect(canvas.getByRole("button", { name: "Show less" })).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Show less" }));
+  },
+};
+
+/** Over the limit, saving is off and the reason shows above the buttons. */
+export const TooLong: Story = {
+  args: {
+    description,
+    initialDraft: longJobContext.repeat(2),
+    initialIsEditing: true,
+    editable: true,
+    maxLength: 2_048,
+    onSaveDescription: async (nextDescription) => nextDescription,
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("2,048 characters");
+    await expect(canvas.getByRole("button", { name: "Save description" })).toBeDisabled();
   },
 };
