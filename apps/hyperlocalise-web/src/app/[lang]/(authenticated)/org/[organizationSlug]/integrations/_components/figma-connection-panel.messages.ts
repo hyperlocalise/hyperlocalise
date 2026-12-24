@@ -61,11 +61,6 @@ export const figmaConnectionPanelMessages = defineMessages({
     id: "+hYvvi6oXu",
     description: "Cancel adding Figma connection",
   },
-  delete: {
-    defaultMessage: "Delete",
-    id: "q8XoGsQB0C",
-    description: "Delete Figma connection button",
-  },
   regenerate: {
     defaultMessage: "Regenerate token",
     id: "h4LTn78oL0",
@@ -80,11 +75,6 @@ export const figmaConnectionPanelMessages = defineMessages({
     defaultMessage: "Couldn't save the Figma connection.",
     id: "bONKkEGUt2",
     description: "Error when Figma connection save fails",
-  },
-  deleteFailed: {
-    defaultMessage: "Couldn't delete the Figma connection.",
-    id: "G/b8gmo4Cz",
-    description: "Error when Figma connection delete fails",
   },
   regenerateFailed: {
     defaultMessage: "Couldn't regenerate the Figma connection token.",
@@ -171,5 +161,17 @@ export const figmaConnectionPanelMessages = defineMessages({
     defaultMessage: "This Figma connect request is missing or expired.",
     id: "UwAnfXP81g",
     description: "Error when a Figma claim id is missing",
+  },
+  disconnectBody: {
+    defaultMessage:
+      "Designers who signed in from Figma with it are signed out. Files and jobs that are already here stay.",
+    id: "2pTmvOWCLO",
+    description: "What happens after a Figma connection is removed, in the question before it",
+  },
+  disconnectWarning: {
+    defaultMessage:
+      "To connect again, create a new connection. Designers then need to sign in again.",
+    id: "0ltg7FvhBn",
+    description: "What people need to connect Figma again, in the question before it is removed",
   },
 });

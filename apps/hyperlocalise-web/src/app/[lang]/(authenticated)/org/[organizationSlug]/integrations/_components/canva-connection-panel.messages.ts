@@ -61,11 +61,6 @@ export const canvaConnectionPanelMessages = defineMessages({
     id: "6A1bUgl3t/",
     description: "Cancel adding Canva connection",
   },
-  delete: {
-    defaultMessage: "Delete",
-    id: "JHq50CfofL",
-    description: "Delete Canva connection button",
-  },
   regenerate: {
     defaultMessage: "Regenerate token",
     id: "8y3Le4FJl2",
@@ -80,11 +75,6 @@ export const canvaConnectionPanelMessages = defineMessages({
     defaultMessage: "Couldn't save the Canva connection.",
     id: "C84UaUwgzf",
     description: "Error when Canva connection save fails",
-  },
-  deleteFailed: {
-    defaultMessage: "Couldn't delete the Canva connection.",
-    id: "cKqvU/xyCj",
-    description: "Error when Canva connection delete fails",
   },
   regenerateFailed: {
     defaultMessage: "Couldn't regenerate the Canva connection token.",
@@ -176,5 +166,17 @@ export const canvaConnectionPanelMessages = defineMessages({
     defaultMessage: "This Canva connect request is missing or expired.",
     id: "D1ORmqTKWQ",
     description: "Error when a Canva claim id is missing",
+  },
+  disconnectBody: {
+    defaultMessage:
+      "Designers who signed in from Canva with it are signed out. Files and jobs that are already here stay.",
+    id: "cyIDo3ONDb",
+    description: "What happens after a Canva connection is removed, in the question before it",
+  },
+  disconnectWarning: {
+    defaultMessage:
+      "To connect again, create a new connection. Designers then need to sign in again.",
+    id: "Un3qwoDhEv",
+    description: "What people need to connect Canva again, in the question before it is removed",
   },
 });
