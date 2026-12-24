@@ -369,6 +369,10 @@ export const glossaryTerms = pgTable(
       table.id,
     ),
     index("idx_glossary_terms_review_status").on(table.glossaryId, table.reviewStatus),
+    // The sweep that tells reviewers of proposals looks for recent ones in every workspace.
+    index("idx_glossary_terms_proposed")
+      .on(table.createdAt)
+      .where(sql`${table.reviewStatus} = 'proposed' and ${table.archivedAt} is null`),
     index("idx_glossary_terms_provenance").on(table.glossaryId, table.provenance),
     index("idx_glossary_terms_created_by_user_id").on(table.glossaryId, table.createdByUserId),
     index("idx_glossary_terms_reviewed_by_user_id").on(table.glossaryId, table.reviewedByUserId),

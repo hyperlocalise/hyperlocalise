@@ -24,6 +24,7 @@ import {
   createStreamedAssistantMessage,
   currentUserFixture,
   issueNotificationsFixture,
+  glossaryProposalsWaitingFixture,
   runFailedNotificationFixture,
   sourceChangedNotificationFixture,
   taskNotificationsFixture,
@@ -337,6 +338,25 @@ export const TaskNotificationSelected: Story = {
     await expect(within(panel).getByRole("link", { name: "Open task" })).toBeInTheDocument();
     await expect(within(panel).getByRole("heading", { name: "History" })).toBeInTheDocument();
     await expect(within(panel).getAllByRole("listitem")).toHaveLength(4);
+  },
+};
+
+export const GlossaryProposalsWaitingSelected: Story = {
+  args: {
+    conversations: [],
+    notifications: [glossaryProposalsWaitingFixture, ...taskNotificationsFixture],
+    unreadNotificationCount: 4,
+    selection: { kind: "notification", id: glossaryProposalsWaitingFixture.id },
+    selectedConversation: undefined,
+    selectedNotification: glossaryProposalsWaitingFixture,
+    messages: [],
+    jobs: [],
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("link", { name: "Review proposals" })).toHaveAttribute(
+      "href",
+      "/org/acme/glossaries/glossary_product?tab=proposals",
+    );
   },
 };
 

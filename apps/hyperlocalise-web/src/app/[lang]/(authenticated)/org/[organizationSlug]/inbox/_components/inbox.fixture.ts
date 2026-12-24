@@ -448,6 +448,22 @@ export const sourceChangedNotificationFixture = createInboxIssueNotification({
   createdAt: fromNow(-0.5 * HOUR_MS),
 });
 
+/** Translators proposed terms in a glossary the reader manages. */
+export const glossaryProposalsWaitingFixture = createInboxIssueNotification({
+  id: "notification_glossary_waiting_001",
+  type: "glossary_proposals_waiting",
+  projectId: "",
+  issueId: null,
+  glossaryId: "glossary_product",
+  actor: null,
+  payload: {
+    issueTitle: "Acme product terms",
+    glossaryId: "glossary_product",
+    proposalCount: 4,
+  },
+  createdAt: fromNow(-0.5 * HOUR_MS),
+});
+
 /** The nightly run of a workflow the reader made failed. */
 export const runFailedNotificationFixture = createInboxIssueNotification({
   id: "notification_run_failed_001",

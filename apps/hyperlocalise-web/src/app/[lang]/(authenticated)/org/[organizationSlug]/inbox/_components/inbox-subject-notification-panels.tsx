@@ -25,6 +25,7 @@ import { buildProjectFileContentEditorAllFilesHref } from "@/lib/projects/projec
 import { FailedIcon, NeedsReviewIcon } from "@/components/ui/app-icons";
 import { Alert } from "@/components/ui/alert";
 import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
+import { glossaryReviewPath } from "@/lib/notifications/glossary-review-path";
 import { failedRunPath } from "@/lib/notifications/failed-run-path";
 import { List, ListItem } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
@@ -304,6 +305,52 @@ export function InboxJobNotificationPanel({
               })}
             </List>
           </div>
+        ) : null}
+      </Box>
+    </Box>
+  );
+}
+
+/** People proposed glossary terms, and the reader can approve or reject them. */
+export function InboxGlossaryReviewPanel({
+  notification,
+  organizationSlug,
+}: {
+  notification: InboxIssueNotification;
+  organizationSlug: string;
+}) {
+  const intl = useIntl();
+  const { glossaryId, payload } = notification;
+
+  return (
+    <Box
+      tagName="section"
+      aria-label={intl.formatMessage(messages.glossaryPanelLabel)}
+      display="flex"
+      height="full"
+      minHeight="0"
+      flexSize="grow"
+      flexDirection="column"
+      overflow="scrollY"
+      paddingX="3u"
+      paddingY="2u"
+    >
+      <Box display="flex" maxWidth="form" flexDirection="column" spacing="2u">
+        <PanelHeader notification={notification} icon={<NeedsReviewIcon className="size-4" />} />
+        <Text size="small" wrapStyle="pretty">
+          {intl.formatMessage(inboxBellMessages.termsWaiting, {
+            count: payload.proposalCount ?? 1,
+          })}
+        </Text>
+        {glossaryId ? (
+          <Button
+            render={<Link href={glossaryReviewPath(organizationSlug, glossaryId)} />}
+            size="sm"
+            variant="outline"
+            width="content"
+          >
+            {intl.formatMessage(messages.reviewProposals)}
+          </Button>
         ) : null}
       </Box>
     </Box>

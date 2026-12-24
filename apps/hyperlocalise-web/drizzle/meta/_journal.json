@@ -2297,6 +2297,13 @@
       "when": 1798114131097,
       "tag": "0327_failed_run_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 328,
+      "version": "7",
+      "when": 1798114499428,
+      "tag": "0328_glossary_proposals_waiting",
+      "breakpoints": true
     }
   ]
 }

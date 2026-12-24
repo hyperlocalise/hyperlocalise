@@ -40,6 +40,7 @@ import { InboxGlossaryProposalPanel } from "./glossary-proposal-notification";
 import { InboxQaNotificationPanel } from "./inbox-qa-notification-panel";
 import {
   InboxJobNotificationPanel,
+  InboxGlossaryReviewPanel,
   InboxRunFailedNotificationPanel,
   InboxSourceChangedNotificationPanel,
   InboxStringCommentNotificationPanel,
@@ -218,6 +219,11 @@ export function InboxPageView({
                     issueId={selectedNotification.issueId}
                     canDelete={canDeleteQueries}
                     onDeleted={onDeletedQuery}
+                  />
+                ) : selectedNotification.type === "glossary_proposals_waiting" ? (
+                  <InboxGlossaryReviewPanel
+                    notification={selectedNotification}
+                    organizationSlug={organizationSlug}
                   />
                 ) : selectedNotification.glossaryId ? (
                   <InboxGlossaryProposalPanel

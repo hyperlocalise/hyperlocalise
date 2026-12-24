@@ -1,0 +1,1 @@
+CREATE INDEX "idx_glossary_terms_proposed" ON "glossary_terms" USING btree ("created_at") WHERE "glossary_terms"."review_status" = 'proposed' and "glossary_terms"."archived_at" is null;

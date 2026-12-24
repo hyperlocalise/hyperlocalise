@@ -82,6 +82,7 @@ type NotificationEmailRow = {
     targetLocale?: string | null;
     errorsChange?: number;
     stringCount?: number;
+    proposalCount?: number;
     visualWorkflowId?: string;
     dueAt?: string | null;
     previousDueAt?: string | null;
@@ -239,6 +240,7 @@ function toEmailItem(row: NotificationEmailRow, organizationSlug: string): Email
     excerpt: row.payload.commentExcerpt ?? row.payload.declineReason ?? null,
     errorsChange: row.payload.errorsChange ?? null,
     stringCount: row.payload.stringCount ?? null,
+    proposalCount: row.payload.proposalCount ?? null,
     dueAt: row.payload.dueAt ?? null,
     previousDueAt: row.payload.previousDueAt ?? null,
     urgentFiles: row.payload.urgent ? [] : row.payload.urgentFiles?.map((file) => file.path),
@@ -476,7 +478,8 @@ export class IssueNotificationEmailService {
             { approvalRequestId: row.approvalRequestId, recipientUserId: row.recipientUserId },
             database,
           ))) ||
-        (row.type === "run_failed" && (await recipientIsOperator(row, database))) ||
+        ((row.type === "run_failed" || row.type === "glossary_proposals_waiting") &&
+          (await recipientIsOperator(row, database))) ||
         (row.projectId !== null &&
           (await userHasIssueProjectAccess({
             organizationId: row.organizationId,
