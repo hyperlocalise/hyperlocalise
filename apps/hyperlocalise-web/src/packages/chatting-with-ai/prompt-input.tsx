@@ -292,6 +292,10 @@ export type PromptInputProps = Omit<HTMLAttributes<HTMLFormElement>, "onSubmit" 
   ) => void | Promise<void>;
 };
 
+/**
+ * The box where people write to an agent. It takes text and files, and gives the words back when
+ * sending fails. For other text, use `Textarea`.
+ */
 export const PromptInput = ({
   className,
   accept,

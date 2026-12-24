@@ -31,6 +31,9 @@ const note = [
 const meta = {
   title: "Packages/Editing markdown/Markdown Content",
   component: MarkdownContent,
+  subcomponents: { MarkdownPreview },
+  tags: ["autodocs"],
+  argTypes: { value: { control: "text" } },
   decorators: [
     (Story) => (
       <Box maxWidth="form" padding="3u">
@@ -53,7 +56,7 @@ export const Default: Story = {
   },
 };
 
-/** In a box, for a saved description. */
+/** `MarkdownPreview` is a box around it, for a saved description. */
 export const Preview: Story = {
   render: ({ value, onOpenMention }) => (
     <MarkdownPreview value={value} onOpenMention={onOpenMention} />
@@ -65,6 +68,7 @@ export const Preview: Story = {
   },
 };
 
+/** `MarkdownPreview` also says when there is nothing. */
 export const EmptyPreview: Story = {
   args: { value: "" },
   render: ({ value }) => <MarkdownPreview value={value} />,
@@ -75,6 +79,7 @@ export const EmptyPreview: Story = {
 
 /** A long word and an address wrap instead of widening the page. */
 export const LongText: Story = {
+  tags: ["!autodocs"],
   args: {
     value: [
       "Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft".repeat(3),

@@ -18,26 +18,23 @@ import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "./tool";
 const onRenderError = fn();
 const input = { query: "checkout.pay", locale: "de" };
 
+// Without this the table also lists every HTML attribute.
+const OWN_PROPS = ["defaultOpen", "children"];
+
 const meta = {
   title: "Packages/Chatting with AI/Tool",
   component: Tool,
+  subcomponents: { ToolHeader, ToolContent, ToolInput, ToolOutput },
+  tags: ["autodocs"],
+  parameters: { controls: { include: OWN_PROPS }, docs: { controls: { include: OWN_PROPS } } },
+  argTypes: { children: { control: false } },
 } satisfies Meta<typeof Tool>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Running: Story = {
-  render: (args) => (
-    <Tool {...args}>
-      <ToolHeader title="Search strings" type="tool-search" state="input-available" input={input} />
-      <ToolContent>
-        <ToolInput input={input} onRenderError={onRenderError} />
-      </ToolContent>
-    </Tool>
-  ),
-};
-
-export const Finished: Story = {
+/** Closed when it is finished. Open it to see what went in and what came out. */
+export const Default: Story = {
   render: (args) => (
     <Tool {...args}>
       <ToolHeader
@@ -62,6 +59,19 @@ export const Finished: Story = {
   },
 };
 
+/** While it runs, there is no result yet. */
+export const Running: Story = {
+  render: (args) => (
+    <Tool {...args}>
+      <ToolHeader title="Search strings" type="tool-search" state="input-available" input={input} />
+      <ToolContent>
+        <ToolInput input={input} onRenderError={onRenderError} />
+      </ToolContent>
+    </Tool>
+  ),
+};
+
+/** `errorText` says what went wrong. Open it with `defaultOpen`. */
 export const Failed: Story = {
   args: { defaultOpen: true },
   render: (args) => (
@@ -78,6 +88,7 @@ export const Failed: Story = {
   ),
 };
 
+/** A result that is a picture shows as one. */
 export const Screenshot: Story = {
   args: { defaultOpen: true },
   render: (args) => (

@@ -21,6 +21,10 @@ import { markdownPlugins } from "./showing-code/markdown-plugins";
 
 export type MessageResponseProps = ComponentProps<typeof Markdown>;
 
+/**
+ * The text of an AI reply, formatted while it arrives. For markdown that people wrote, use
+ * `MarkdownContent`.
+ */
 export const MessageResponse = memo(
   ({ className, ...props }: MessageResponseProps) => (
     <Markdown

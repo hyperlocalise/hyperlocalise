@@ -158,6 +158,7 @@ function ConcordanceResults({
   );
 }
 
+/** Helps to translate the block in focus of a `DocumentEditor`: its source, matches and terms. */
 export function DocumentEditorAssistantPanel({
   services,
   focus,

@@ -73,6 +73,10 @@ function TodoStatusIcon({ status }: { status: AgentTodoItem["status"] }) {
   return <CircleIcon className="size-4 text-subtle-foreground" />;
 }
 
+/**
+ * The plan an agent works through, step by step. For one number that says how far an agent is, use
+ * `AgentProgress`.
+ */
 export function AgentTodoProgress({ items }: { items: AgentTodoItem[] }) {
   return (
     <section

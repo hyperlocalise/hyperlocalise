@@ -25,7 +25,10 @@ import { markdownBaseExtensions } from "./showing-markdown/markdown-extensions";
 import { markdownTextStyles } from "./showing-markdown/markdown-styles";
 import { useMarkdownValue } from "./showing-markdown/use-markdown-value";
 
-/** Shows markdown as formatted text. */
+/**
+ * Shows markdown that people wrote as formatted text. For a reply from an agent, use
+ * `MessageResponse`.
+ */
 export function MarkdownContent({
   value,
   className,

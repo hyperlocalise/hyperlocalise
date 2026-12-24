@@ -90,6 +90,10 @@ function AiElementErrorFallback({
   );
 }
 
+/**
+ * Goes around each part of an AI reply. When one part can't be drawn, it says so and offers to try
+ * again, and the rest of the conversation stays.
+ */
 export function AiElementErrorBoundary({
   children,
   scope,

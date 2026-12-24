@@ -17,10 +17,13 @@ import { Shimmer } from "./shimmer";
 const meta = {
   title: "Packages/Chatting with AI/Shimmer",
   component: Shimmer,
+  tags: ["autodocs"],
+  argTypes: { as: { control: false }, children: { control: "text" } },
   args: { children: "Reading the style guide…" },
 } satisfies Meta<typeof Shimmer>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Say what is happening, not only that something is. */
 export const Default: Story = {};

@@ -49,6 +49,12 @@ const MDX = `# Set up your team
 const meta = {
   title: "Packages/Editing documents/Document Editor",
   component: DocumentEditor,
+  tags: ["autodocs"],
+  argTypes: {
+    value: { control: false },
+    selectionAi: { control: false },
+    flaggedBlocks: { control: false },
+  },
   decorators: [
     (Story) => (
       <Box padding="3u">
@@ -68,6 +74,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Markdown with a heading, a list, a tip and a table. */
 export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(
@@ -86,6 +93,7 @@ export const Mdx: Story = {
   },
 };
 
+/** `editable={false}` for people who may only read. */
 export const ReadOnly: Story = {
   args: { editable: false },
   play: async ({ canvas }) => {
@@ -94,6 +102,7 @@ export const ReadOnly: Story = {
   },
 };
 
+/** An empty document says how to start. */
 export const Empty: Story = {
   args: { value: "" },
   play: async ({ canvas }) => {
@@ -103,6 +112,7 @@ export const Empty: Story = {
 
 /** Typing / lists the blocks to add. */
 export const AddBlock: Story = {
+  tags: ["!autodocs"],
   args: { value: "", onTranslateBlock: fn() },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByLabelText("Translated document"));

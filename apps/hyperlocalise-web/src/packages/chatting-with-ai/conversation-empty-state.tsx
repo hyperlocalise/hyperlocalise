@@ -26,6 +26,7 @@ export type ConversationEmptyStateProps = ComponentProps<"div"> & {
   icon?: React.ReactNode;
 };
 
+/** Fills a conversation that has no messages yet. For an empty list or page, use `Empty`. */
 export const ConversationEmptyState = ({
   className,
   title,
