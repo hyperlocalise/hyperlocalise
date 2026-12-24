@@ -1,6 +1,6 @@
 {
   "title": "Translation memories",
-  "order": 12,
+  "order": 13,
   "about": "What was translated before: building it up, cleaning it and reusing it.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
   "tickets": "https://linear.app/hyperlocalise/issue/",

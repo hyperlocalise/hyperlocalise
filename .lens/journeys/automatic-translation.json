@@ -1,6 +1,6 @@
 {
   "title": "Automatic translation",
-  "order": 6,
+  "order": 7,
   "about": "What AI and the memory do with a file, before people see it.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
   "tickets": "https://linear.app/hyperlocalise/issue/",

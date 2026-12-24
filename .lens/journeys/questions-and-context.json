@@ -1,6 +1,6 @@
 {
   "title": "Questions and context",
-  "order": 9,
+  "order": 10,
   "about": "How a translator finds out what a string means, and how a manager answers.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
   "tickets": "https://linear.app/hyperlocalise/issue/",

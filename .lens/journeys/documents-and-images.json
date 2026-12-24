@@ -1,6 +1,6 @@
 {
   "title": "Documents and images",
-  "order": 8,
+  "order": 9,
   "about": "Translating Word, Markdown, HTML, PDF and images where the text is seen in its place.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
   "tickets": "https://linear.app/hyperlocalise/issue/",
