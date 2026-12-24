@@ -47,6 +47,23 @@ describe("GlossaryDetailPageStore", () => {
     expect(store.conceptCursor).toBeUndefined();
   });
 
+  it("opens a saved view on the first page, with its period counted from now", () => {
+    const store = createStore();
+    store.goToNextConceptPage("cursor-2");
+    store.openConceptListState({
+      search: "checkout",
+      usageStatus: "deprecated",
+      filters: { ...EMPTY_CONCEPT_FILTERS, modified: "7d" },
+      sort: "desc",
+    });
+    expect(store.conceptCursor).toBeUndefined();
+    expect(store.conceptModifiedFrom).toBeDefined();
+    expect(store.activeFilterCount).toBe(3);
+
+    store.openConceptListState({ ...store.conceptListState, filters: EMPTY_CONCEPT_FILTERS });
+    expect(store.conceptModifiedFrom).toBeUndefined();
+  });
+
   it("walks concept pages forward and back", () => {
     const store = createStore();
     store.goToNextConceptPage("page-2");

@@ -80,6 +80,7 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 
+import { GlossaryConceptSavedViews } from "./glossary-concept-saved-views";
 import {
   GlossaryConceptActiveFilters,
   GlossaryConceptFilterMenu,
@@ -982,6 +983,10 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           <VisuallyHidden tagName="h2" id="glossary-terms-heading">
             <FormattedMessage {...tableMessages.termsTitle} />
           </VisuallyHidden>
+          <GlossaryConceptSavedViews
+            organizationSlug={organizationSlug}
+            locales={glossary.languages.map((language) => language.locale)}
+          />
           <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
             <GlossaryTermStatusChips
               active={store.conceptUsageStatus}
