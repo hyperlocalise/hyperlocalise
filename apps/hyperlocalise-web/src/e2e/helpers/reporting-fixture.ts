@@ -14,13 +14,16 @@ import { randomUUID } from "node:crypto";
 
 import { and, eq, gt, inArray, sql } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
+import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
+import { budgetsTabMessages } from "@/components/reports/budgets-tab.messages";
 import { contributorsTabMessages } from "@/components/reports/contributors-tab.messages";
 import { costEstimateTabMessages } from "@/components/reports/cost-estimate-tab.messages";
 import { reportsPageMessages } from "@/components/reports/reports-page.messages";
 import { timeTabMessages } from "@/components/reports/time-tab.messages";
 import { wordCountsTabMessages } from "@/components/reports/word-counts-tab.messages";
+import type { PostEditBucket } from "@/lib/go-svc/go-svc-reports-api";
 import { parseCsvRows } from "@/lib/csv/parse-csv-rows";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
@@ -511,7 +514,7 @@ function minutesOf(text: string | undefined) {
 export async function openReport(
   page: Page,
   organizationSlug: string,
-  tab: "activity" | "words" | "contributors" | "time" | "estimate",
+  tab: "activity" | "words" | "contributors" | "time" | "estimate" | "budgets",
   query: Record<string, string> = {},
 ) {
   await openPage(
@@ -671,6 +674,90 @@ export async function readEstimateTable(page: Page): Promise<EstimateLine[]> {
       costUsd: usd(row[uiText(costEstimateTabMessages.costColumn)]),
     }))
     .sort(byText((line) => line.pricedBy));
+}
+
+/** Finished words by post-edit band, as the page names the bands. Bands without words are left out. */
+export type PostEditLines = Partial<Record<PostEditBucket, number>>;
+
+/** The lightest edit first; "" is work with no given text to compare. */
+const POST_EDIT_BUCKETS = ["100", "95-99", "85-94", "75-84", "50-74", "new", ""] as const;
+
+const POST_EDIT_LABELS = Object.fromEntries(
+  POST_EDIT_BUCKETS.map((bucket) => [
+    bucket,
+    uiText(contributorsTabMessages[`postEdit_${bucket || "none"}` as const]),
+  ]),
+) as Record<PostEditBucket, string>;
+
+/** The Post-edit analysis under the open Contributors report. */
+export async function readPostEditTable(page: Page): Promise<PostEditLines> {
+  const table = page.getByRole("table", {
+    name: uiText(contributorsTabMessages.postEditTableLabel),
+    exact: true,
+  });
+  await table.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  const rows = await readTable(table);
+  return Object.fromEntries(
+    rows.map((row) => {
+      const label = row[uiText(contributorsTabMessages.bandColumn)]!;
+      const bucket = POST_EDIT_BUCKETS.find((band) => POST_EDIT_LABELS[band] === label);
+      if (bucket === undefined) throw new Error(`Not a post-edit band: "${label}"`);
+      return [bucket, count(row[uiText(contributorsTabMessages.unitsColumn)])];
+    }),
+  );
+}
+
+/** Each person's words by post-edit band in the CSV of the open Contributors report. */
+export async function downloadPostEdit(page: Page): Promise<Record<string, PostEditLines>> {
+  const rows = await downloadRows(page);
+  return Object.fromEntries(
+    rows.map((row) => [
+      row.Person!,
+      Object.fromEntries(
+        POST_EDIT_BUCKETS.flatMap((bucket) => {
+          const words = row[`Post-edit ${bucket || "none"}`];
+          return words === undefined || count(words) === 0 ? [] : [[bucket, count(words)]];
+        }),
+      ),
+    ]),
+  );
+}
+
+/** A line of the Budgets report, in US dollars. Null for work that is not priced at all. */
+export type BudgetLine = {
+  budget: number;
+  spent: number;
+  toCome: number | null;
+  /** Some unfinished work has no price, so what is to come is not exact. */
+  incomplete: boolean;
+  forecast: number;
+  remaining: number;
+  status: string;
+};
+
+/** The line of one project in the open Budgets report. */
+export async function readBudget(page: Page, projectName: string): Promise<BudgetLine> {
+  const table = page.getByRole("table", {
+    name: uiText(budgetsTabMessages.tableLabel),
+    exact: true,
+  });
+  await table.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  const row = (await readTable(table)).find(
+    (line) => line[uiText(budgetsTabMessages.projectColumn)] === projectName,
+  );
+  if (!row) throw new Error(`No budget of ${projectName}`);
+  const cell = (message: MessageDescriptor) => row[uiText(message)]!.trim();
+  const toCome = cell(budgetsTabMessages.toComeColumn);
+  const amount = toCome.replace("*", "").trim();
+  return {
+    budget: usd(cell(budgetsTabMessages.budgetColumn)),
+    spent: usd(cell(budgetsTabMessages.spentColumn)),
+    toCome: amount === uiText(budgetsTabMessages.notPriced) ? null : usd(amount),
+    incomplete: toCome.endsWith("*"),
+    forecast: usd(cell(budgetsTabMessages.forecastColumn)),
+    remaining: usd(cell(budgetsTabMessages.remainingColumn)),
+    status: cell(budgetsTabMessages.statusColumn),
+  };
 }
 
 /** Waits until Reports has counted this many strings of each task, which a workflow does. */

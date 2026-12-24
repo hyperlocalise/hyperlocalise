@@ -29,17 +29,21 @@ import { organizationPath } from "../constants";
 import {
   getE2ePage,
   loginAsAdmin,
+  loginAsIdentity,
   openPage,
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
+import { openSecondBrowser } from "../helpers/access-fixture";
 import {
   chooseDisplayOption,
   contentEditorUrl,
   mergeIdenticalStrings,
   openContentEditor,
+  openRow,
   provisionEditorFixture,
   readTranslations,
+  readUploadedFile,
   saveDraft,
   SAVED,
   seedTranslations,
@@ -60,8 +64,10 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
-import { uploadFileInBrowser } from "../helpers/project-files";
+import { seedMyJobs } from "../helpers/my-jobs-fixture";
+import { downloadTranslations, openFilesPage, uploadFileInBrowser } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
+import { addTeammate } from "../helpers/job-template-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
@@ -96,12 +102,8 @@ async function openEditor(strings: SeededString[]) {
   return { page, project, file };
 }
 
-/** Turns on Automatically merge identical strings and checks the counts it asks to confirm. */
-async function turnOnMerging(
-  page: Page,
-  project: NativeProjectFixture,
-  counts: { occurrences: number; groups: number },
-) {
+/** Presses the switch of Automatically merge identical strings, and returns what it asks. */
+async function pressMergingSwitch(page: Page, project: NativeProjectFixture) {
   await openPage(
     page,
     organizationPath(
@@ -115,17 +117,36 @@ async function turnOnMerging(
   await page
     .getByRole("switch", { name: uiText(behaviorMessages.settingLabel), exact: true })
     .click({ timeout: UI_TIMEOUT_MS });
-  const dialog = page.getByRole("alertdialog");
-  await dialog
-    .getByText(uiText(behaviorMessages.enableDescription, counts), { exact: true })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-  await dialog
-    .getByRole("button", { name: uiText(behaviorMessages.confirmEnable), exact: true })
-    .click();
+  return page.getByRole("alertdialog");
+}
+
+async function confirmMerging(page: Page, answer: "confirmEnable" | "confirmDisable") {
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: uiText(behaviorMessages[answer]), exact: true })
+    .click({ timeout: UI_TIMEOUT_MS });
   await page
     .locator("[data-sonner-toast]")
     .filter({ hasText: uiText(behaviorMessages.saved) })
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+}
+
+/** Turns on Automatically merge identical strings and checks the counts it asks to confirm. */
+async function turnOnMerging(
+  page: Page,
+  project: NativeProjectFixture,
+  counts: { occurrences: number; groups: number },
+) {
+  const dialog = await pressMergingSwitch(page, project);
+  await dialog
+    .getByText(uiText(behaviorMessages.enableDescription, counts), { exact: true })
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await confirmMerging(page, "confirmEnable");
+}
+
+async function turnOffMerging(page: Page, project: NativeProjectFixture) {
+  await pressMergingSwitch(page, project);
+  await confirmMerging(page, "confirmDisable");
 }
 
 /** The part of an open merged row for the wording that this copy has. */
@@ -223,6 +244,98 @@ describe("merged rows", () => {
         "dialog.save": saved,
         "internal.save": internalSave,
       });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey editor.merged.setting
+  it(
+    "saves a repeat that a translator types once to every copy, up to the download, also after a new upload",
+    async () => {
+      const { page, identity } = await signIn();
+      const project = await provisionNativeProjectFixture(identity, "Merged rows E2E");
+      const tess = await addTeammate(identity, project.organizationId, "translator", {
+        firstName: "Tess",
+        lastName: "Repeat",
+      });
+      const name = "app.json";
+      const upload = async (content: Record<string, string>) => {
+        await uploadFileInBrowser(page, project, {
+          name,
+          mimeType: "application/json",
+          content: JSON.stringify(content),
+        });
+        await vi.waitFor(async () => {
+          expect((await readVisibleSourceTexts(project.projectId, name)).sort()).toEqual(
+            Object.values(content).sort(),
+          );
+        }, BACKGROUND_WORK);
+      };
+      const first = { header: "Save changes", footer: "Save changes", title: "Your account" };
+      await upload(first);
+      await turnOnMerging(page, project, { occurrences: 2, groups: 1 });
+      await seedMyJobs(project, [
+        {
+          title: "Translate the app",
+          status: "waiting_for_review",
+          step: "edit",
+          makerUserId: project.userId,
+          ownerUserId: tess.userId,
+          file: await readUploadedFile(project.projectId, name),
+        },
+      ]);
+
+      const other = await openSecondBrowser(page);
+      try {
+        await loginAsIdentity(other.page, tess.identity);
+        await openContentEditor(other.page, project, name);
+        await saveDraft(other.page, await waitForMergedRow(other.page, 2), "Enregistrer");
+        const title = other.page.locator("[data-segment-row]").filter({ hasText: first.title });
+        await saveDraft(other.page, title, "Votre compte");
+        const saved = { text: "Enregistrer", status: "draft" };
+        const savedTitle = { text: "Votre compte", status: "draft" };
+        await expectSaved(project, { header: saved, footer: saved, title: savedTitle });
+        const download = async () => {
+          await openFilesPage(page, project, name);
+          const { content } = await downloadTranslations(page, name, "fr-FR");
+          return JSON.parse(content.toString("utf8")) as unknown;
+        };
+        expect(await download()).toEqual({
+          header: "Enregistrer",
+          footer: "Enregistrer",
+          title: "Votre compte",
+        });
+
+        // One more copy comes with the next version: it joins the row, and has no text yet.
+        await upload({ ...first, dialog: "Save changes" });
+        await openContentEditor(other.page, project, name);
+        const row = await waitForMergedRow(other.page, 3);
+        await openRow(row);
+        const shared = wordingOf(row, "header");
+        await typeWording(other.page, shared, "Sauvegarder");
+        await wordingButton(shared, "applyToAll").click();
+        const applied = { text: "Sauvegarder", status: "draft" };
+        const allSaved = { header: applied, footer: applied, dialog: applied, title: savedTitle };
+        await expectSaved(project, allSaved);
+        const downloaded = {
+          header: "Sauvegarder",
+          footer: "Sauvegarder",
+          dialog: "Sauvegarder",
+          title: "Votre compte",
+        };
+        expect(await download()).toEqual(downloaded);
+
+        // Off again: a row for each copy, and the texts stay.
+        await turnOffMerging(page, project);
+        await openContentEditor(other.page, project, name);
+        await vi.waitFor(async () => {
+          expect(await other.page.locator("[data-segment-row]").count()).toBe(4);
+        }, SAVED);
+        await expectSaved(project, allSaved);
+        expect(await download()).toEqual(downloaded);
+      } finally {
+        await other.close();
+      }
     },
     TEST_TIMEOUT_MS,
   );
