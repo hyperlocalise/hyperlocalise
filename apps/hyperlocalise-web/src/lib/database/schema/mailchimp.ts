@@ -65,6 +65,11 @@ export const mailchimpContentSyncStates = pgTable(
       .$type<Record<string, string>>()
       .notNull()
       .default(sql`'{}'::jsonb`),
+    /** Per locale, a hash of the copy's text at the last import or push. */
+    importedTranslationHashes: jsonb("imported_translation_hashes")
+      .$type<Record<string, string>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     status: text("status")
       .$type<"active" | "archived" | "import_failed" | "push_failed">()
       .notNull()

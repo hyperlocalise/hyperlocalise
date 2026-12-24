@@ -17,6 +17,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import {
   buildHomepageFaqJsonLd,
   type HomepageFaqItem,
@@ -80,13 +81,15 @@ export function HomepageFaqSection({
             >
               {heading ?? <FormattedMessage {...homepageFaqSectionMessages.heading} />}
             </TypographyH2>
-            <TypographyP
-              size="large"
-              tone="subtle"
-              className={useCase ? "mt-4" : "mt-4 text-2xl font-medium tracking-tight sm:text-3xl"}
-            >
-              {subheading ?? <FormattedMessage {...homepageFaqSectionMessages.subheading} />}
-            </TypographyP>
+            <Box paddingTop="2u">
+              <TypographyP
+                size={useCase ? "large" : "xxlarge"}
+                weight={useCase ? "regular" : "medium"}
+                tone="subtle"
+              >
+                {subheading ?? <FormattedMessage {...homepageFaqSectionMessages.subheading} />}
+              </TypographyP>
+            </Box>
           </div>
 
           <div className="space-y-3">

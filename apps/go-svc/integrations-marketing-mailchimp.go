@@ -104,9 +104,13 @@ func (t mailchimpTemplate) skipReason() string {
 	}
 }
 
+// mailchimpPreviewCampaignTitle starts the title of the drafts that an import makes to read a template
+// (MAILCHIMP_PREVIEW_CAMPAIGN_TITLE in the web app's remote-html.ts), and deletes again.
+const mailchimpPreviewCampaignTitle = "HL template preview "
+
 func visibleMailchimpItem(id, name string) (marketingItem, bool) {
 	id, name = strings.TrimSpace(id), strings.TrimSpace(name)
-	if id == "" || isBracketedLocaleCopyName(name) {
+	if id == "" || isBracketedLocaleCopyName(name) || strings.HasPrefix(name, mailchimpPreviewCampaignTitle) {
 		return marketingItem{}, false
 	}
 	if name == "" {

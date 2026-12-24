@@ -42,7 +42,7 @@ export function CompanyPage({ locale }: CompanyPageProps) {
         <section className="px-5 pt-16 pb-16 sm:px-8 sm:pt-20 sm:pb-20 lg:px-10">
           <div className="max-w-4xl space-y-6">
             <TypographyH1>{copy.headline}</TypographyH1>
-            <TypographyP className="max-w-2xl" size="large" tone="subtle">
+            <TypographyP maxWidth="42rem" size="large" tone="subtle">
               {copy.subcopy}
             </TypographyP>
             <Box paddingTop="1u">
@@ -109,7 +109,7 @@ export function CompanyPage({ locale }: CompanyPageProps) {
             </TypographyH2>
             <Rows spacing="2.5u">
               {copy.foundersNoteParagraphs.map((paragraph) => (
-                <TypographyP key={paragraph} className="sm:text-lg" tone="subtle">
+                <TypographyP size="large" key={paragraph} tone="subtle">
                   {paragraph}
                 </TypographyP>
               ))}

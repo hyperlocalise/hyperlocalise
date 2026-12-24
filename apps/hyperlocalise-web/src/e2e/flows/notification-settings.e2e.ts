@@ -20,7 +20,7 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { notificationPreferencesFormMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/notification-preferences-form.messages";
-import { vendorTaskNotificationsMessages } from "@/components/app-shell/vendor-task-notifications.messages";
+import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 import { issueInboxNotificationsSubject } from "@/emails/issue-inbox-notifications-email";
 import { db, schema } from "@/lib/database/client";
@@ -445,7 +445,7 @@ describe("notification settings", () => {
         waitUntil: "domcontentloaded",
       });
       const toggle = page.getByRole("switch", {
-        name: uiText(vendorTaskNotificationsMessages.emailMe),
+        name: uiText(inboxBellMessages.emailMe),
         exact: true,
       });
       await toggle.waitFor({ state: "visible", timeout: SAVED.timeout });

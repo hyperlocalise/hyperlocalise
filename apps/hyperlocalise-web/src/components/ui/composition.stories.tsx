@@ -108,7 +108,7 @@ export const TypePairs: Story = {
           <Text size="xsmall" weight="medium" tone="subtle">
             Words left
           </Text>
-          <Text numeric="tabular" weight="semibold" className="text-3xl leading-none">
+          <Text size="xxlarge" lineHeight="none" numeric="tabular" weight="semibold">
             1,248
           </Text>
         </Rows>

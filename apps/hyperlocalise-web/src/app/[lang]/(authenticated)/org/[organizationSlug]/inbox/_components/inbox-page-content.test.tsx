@@ -453,12 +453,45 @@ describe("InboxPageContent item switching", () => {
       injectedNotificationsApi,
     );
 
+    await user.click(await screen.findByRole("radio", { name: "Needs you 1" }));
     await user.click(await screen.findByRole("link", { name: /Checkout CTA tone feels off/i }));
 
     await waitFor(() => expect(navigation.notificationId).toBe(secondNotificationId));
     await waitFor(() => expect(markRead).toHaveBeenCalledWith("acme", secondNotificationId));
     await waitFor(() => expect(list).toHaveBeenCalledTimes(3));
     expect(await screen.findByText("Issue panel: issue_002")).toBeInTheDocument();
+  });
+
+  it("opens what needs the reader first when the URL names nothing", async () => {
+    navigation.conversationId = undefined;
+    navigation.pathname = "/org/acme/inbox";
+    const markRead = vi.fn();
+    renderInbox(
+      createInboxApi(async () => messagesFixture),
+      { ...notificationsApi, markRead },
+    );
+
+    const mention = await screen.findByRole("link", { name: /Checkout CTA tone feels off/i });
+    await waitFor(() => expect(mention).toHaveAttribute("aria-current", "page"));
+    expect(screen.getByRole("radio", { name: "Needs you 1" })).toBeChecked();
+    // Nobody opened it, so it stays unread.
+    expect(markRead).not.toHaveBeenCalled();
+  });
+
+  it("marks a row read from its dot, without opening it", async () => {
+    const user = userEvent.setup();
+    const markRead = vi.fn(async (_organizationSlug: string, id: string) => ({
+      id,
+      readAt: new Date().toISOString(),
+    }));
+    renderInbox(
+      createInboxApi(async () => messagesFixture),
+      { ...notificationsApi, markRead },
+    );
+
+    await user.click(await screen.findByRole("button", { name: "Mark as read" }));
+    expect(markRead).toHaveBeenCalledWith("acme", issueNotificationsFixture[0]!.id);
+    expect(navigation.push).not.toHaveBeenCalled();
   });
 
   it("leaves modified clicks to the browser without changing inbox state", async () => {
@@ -626,7 +659,7 @@ describe("InboxPageContent item switching", () => {
     expect(getById).toHaveBeenCalledWith("acme", "notification_gone");
     expect(markRead).not.toHaveBeenCalled();
     // The rest of the inbox still works.
-    expect(screen.getByRole("link", { name: /Otto Klein assigned you/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Checkout CTA tone feels off/i })).toBeInTheDocument();
   });
 
   it("offers a retry when a linked notification fails to load", async () => {

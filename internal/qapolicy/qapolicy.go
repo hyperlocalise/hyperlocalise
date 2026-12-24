@@ -9,6 +9,8 @@ import (
 	"errors"
 	"math"
 	"strings"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 )
 
 // CheckTypes are the QA checks a check policy must configure.
@@ -17,7 +19,11 @@ var CheckTypes = map[string]struct{}{
 	"length": {}, "placeholder_mismatch": {}, "glossary_violation": {}, "format": {}, "spelling": {},
 	"numbers_mismatch": {}, "punctuation_mismatch": {}, "character_case_mismatch": {},
 	"unreachable_plural_case": {}, "guideline": {}, "quality_estimate": {}, "whitespace_mismatch": {},
+	CustomCheckType: {},
 }
+
+// CustomCheckType is the check that runs the rules a project wrote itself.
+const CustomCheckType = "custom_check"
 
 // Domains mirrors qaDomains in apps/hyperlocalise-web/src/lib/qa/quality-domains.ts.
 var Domains = map[string]struct{}{"general": {}, "medical": {}, "legal": {}, "financial": {}}
@@ -56,6 +62,8 @@ type CheckSetting struct {
 	Dismissible *bool `json:"dismissible,omitempty"`
 	// Locales replaces Enabled and Severity for the target locales it names.
 	Locales map[string]CheckLocaleSetting `json:"locales,omitempty"`
+	// Rules are the project's own rules. Only custom_check has them.
+	Rules []segmentvalidate.CustomCheck `json:"rules,omitempty"`
 }
 
 // CheckLocaleSetting is a check's level for one target locale.
@@ -119,6 +127,7 @@ func DefaultCheckPolicy() map[string]CheckSetting {
 		"guideline":               {Enabled: false, Severity: "warning"},
 		"quality_estimate":        {Enabled: false, Severity: "warning"},
 		"whitespace_mismatch":     {Enabled: true, Severity: "warning"},
+		CustomCheckType:           {Enabled: true, Severity: "warning"},
 	}
 }
 
@@ -202,12 +211,22 @@ func ValidCheckPolicy(checks map[string]CheckSetting) bool {
 		format, hasFormat := checks["format"]
 		checks["whitespace_mismatch"] = WhitespaceFromFormat(format, hasFormat)
 	}
+	if _, ok := checks[CustomCheckType]; !ok {
+		checks[CustomCheckType] = CheckSetting{Enabled: true, Severity: "warning"}
+	}
 	if len(checks) != len(CheckTypes) {
 		return false
 	}
 	for key, rule := range checks {
 		if _, ok := CheckTypes[key]; !ok || !validSeverity(rule.Severity) {
 			return false
+		}
+		if len(rule.Rules) > 0 {
+			rules, err := segmentvalidate.NormalizeCustomChecks(rule.Rules)
+			if err != nil || key != CustomCheckType {
+				return false
+			}
+			rule.Rules = rules
 		}
 		if len(rule.Locales) > MaxCheckLocaleOverrides {
 			return false
@@ -228,6 +247,25 @@ func ValidCheckPolicy(checks map[string]CheckSetting) bool {
 		checks[key] = rule
 	}
 	return true
+}
+
+// CustomChecks is the project's own rules of a stored check policy, ready to run on strings in
+// locale. It has none when the policy is missing or unreadable, or turns the check off there.
+func CustomChecks(policy []byte, locale string) []segmentvalidate.CompiledCustomCheck {
+	var stored struct {
+		Custom CheckSetting `json:"custom_check"`
+	}
+	if len(policy) == 0 || json.Unmarshal(policy, &stored) != nil || len(stored.Custom.Rules) == 0 {
+		return nil
+	}
+	enabled := stored.Custom.Enabled
+	if override, ok := stored.Custom.Locales[NormalizeLocale(locale)]; ok {
+		enabled = override.Enabled
+	}
+	if !enabled {
+		return nil
+	}
+	return segmentvalidate.CompileCustomChecks(stored.Custom.Rules)
 }
 
 // ValidScoring reports whether setting is a valid scoring policy, filling empty maps and the

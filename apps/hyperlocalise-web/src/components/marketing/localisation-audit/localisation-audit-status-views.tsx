@@ -443,9 +443,11 @@ export function LocalisationAuditRunningView({
         <TypographyH1 breakBehavior="word" className="mt-2 border-none">
           {copy.runningHeading({ domain: domainKey })}
         </TypographyH1>
-        <TypographyP className="mt-4 max-w-2xl" size="large" tone="subtle">
-          {copy.runningBody}
-        </TypographyP>
+        <Box paddingTop="2u">
+          <TypographyP maxWidth="42rem" size="large" tone="subtle">
+            {copy.runningBody}
+          </TypographyP>
+        </Box>
         <p className="mt-2 text-sm text-muted-foreground">{copy.expectedDuration}</p>
 
         <div className="mt-10 rounded-2xl border border-border bg-background p-5 shadow-resting sm:p-8">
@@ -559,9 +561,9 @@ export function LocalisationAuditStaleView({
       domainKey={domainKey}
       title={copy.staleTitle}
     >
-      <TypographyP className="mt-3" tone="subtle">
-        {copy.staleBody}
-      </TypographyP>
+      <Box paddingTop="1.5u">
+        <TypographyP tone="subtle">{copy.staleBody}</TypographyP>
+      </Box>
       {error ? <p className="mt-4 text-sm text-destructive">{error}</p> : null}
       <Button className="mt-6" onClick={onRetry} pending={pending} pendingLabel={copy.retrying}>
         {copy.retry}
@@ -592,9 +594,9 @@ export function LocalisationAuditFailedView({
       domainKey={domainKey}
       title={copy.failedTitle}
     >
-      <TypographyP className="mt-3" tone="subtle">
-        {copy.failedBody}
-      </TypographyP>
+      <Box paddingTop="1.5u">
+        <TypographyP tone="subtle">{copy.failedBody}</TypographyP>
+      </Box>
       <p className="mt-3 rounded-lg bg-muted-faint p-3 text-sm text-muted-foreground">
         {errorMessage ?? copy.failedFallback}
       </p>
@@ -622,12 +624,12 @@ export function LocalisationAuditBlockedView({
       domainKey={domainKey}
       title={copy.blockedTitle}
     >
-      <TypographyP className="mt-3" tone="subtle">
-        {copy.blockedBody}
-      </TypographyP>
-      <TypographyP className="mt-2" tone="subtle">
-        {copy.blockedGuidance}
-      </TypographyP>
+      <Box paddingTop="1.5u">
+        <TypographyP tone="subtle">{copy.blockedBody}</TypographyP>
+      </Box>
+      <Box paddingTop="1u">
+        <TypographyP tone="subtle">{copy.blockedGuidance}</TypographyP>
+      </Box>
       <p className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
         <Text tagName="span" tone="subtle" size="inherit">
           {copy.blockedUserAgent}:

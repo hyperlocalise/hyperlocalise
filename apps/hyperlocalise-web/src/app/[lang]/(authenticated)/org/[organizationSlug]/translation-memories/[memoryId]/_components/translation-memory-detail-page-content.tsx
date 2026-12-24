@@ -347,16 +347,20 @@ const TranslationMemoryDetailPageContentView = observer(
 
     if (memoryQuery.isLoading) {
       return (
-        <TypographyP className="py-8" size="small" tone="subtle">
-          <FormattedMessage {...messages.loading} />
-        </TypographyP>
+        <Box paddingY="4u">
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.loading} />
+          </TypographyP>
+        </Box>
       );
     }
     if (!memory) {
       return (
-        <TypographyP className="py-8" size="small" tone="subtle">
-          <FormattedMessage {...messages.notFound} />
-        </TypographyP>
+        <Box paddingY="4u">
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.notFound} />
+          </TypographyP>
+        </Box>
       );
     }
 

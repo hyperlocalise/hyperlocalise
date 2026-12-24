@@ -54,6 +54,7 @@ export async function findTranslationMustFixViolation(input: {
   const settings = await getRepositorySourceFilePlaceholderSettings(input);
   const violations = await findMustFixViolations({
     mustFixTypes,
+    customChecks: project?.qaCheckPolicy?.custom_check?.rules,
     targetLocale: input.targetLocale,
     rows: [
       {

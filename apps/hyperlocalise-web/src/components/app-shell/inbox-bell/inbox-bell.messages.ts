@@ -15,7 +15,7 @@
 
 import { defineMessages } from "react-intl";
 
-export const vendorTaskNotificationsMessages = defineMessages({
+export const inboxBellMessages = defineMessages({
   open: {
     defaultMessage: "{count, plural, =0 {Inbox} one {Inbox, # unread} other {Inbox, # unread}}",
     id: "NbLaN/MFIP",
@@ -207,5 +207,172 @@ export const vendorTaskNotificationsMessages = defineMessages({
     defaultMessage: "Your task",
     id: "eq9Dg0ibGE",
     description: "Stands in for the name of a task or string in the vendor's Inbox that has none",
+  },
+  other: {
+    defaultMessage: "Other",
+    id: "OHrArZVlKH",
+    description:
+      "Pill above the Inbox list that shows updates that ask for nothing urgent; the pill beside it is Needs you",
+  },
+  otherUnread: {
+    defaultMessage: "unread",
+    id: "glvaN6LMjw",
+    description: "Read out after the pill Other when some of its updates are unread",
+  },
+  views: {
+    defaultMessage: "Show",
+    id: "rGaWhKTLmb",
+    description: "Accessible name of the two pills above the Inbox list, Needs you and Other",
+  },
+  needsYouHint: {
+    defaultMessage: "Work that waits for you",
+    id: "amzezMXidm",
+    description: "Tooltip of the pill Needs you above the Inbox list",
+  },
+  otherHint: {
+    defaultMessage: "Answers, comments and other updates",
+    id: "hhkvHz88HL",
+    description: "Tooltip of the pill Other above the Inbox list",
+  },
+  nothingNeedsYou: {
+    defaultMessage: "Nothing needs you right now",
+    id: "NjCH+Jc1Bg",
+    description: "Shown in the Inbox under the pill Needs you when no work waits for the reader",
+  },
+  nothingOther: {
+    defaultMessage: "No other updates",
+    id: "RWMLOUtp1m",
+    description: "Shown in the Inbox under the pill Other when everything is under Needs you",
+  },
+  emptyMember: {
+    defaultMessage: "No updates yet",
+    id: "HR3u/jyijh",
+    description: "Shown in the Inbox panel under the bell when there are none",
+  },
+  replies: {
+    defaultMessage: "Replies and comments",
+    id: "ZNwQJUhuw2",
+    description: "Heading in the Inbox panel over answers to queries, comments and mentions",
+  },
+  news: {
+    defaultMessage: "Updates",
+    id: "/oWRXsst+U",
+    description:
+      "Heading in the Inbox panel over news about tasks, queries, QA and glossaries that asks for nothing urgent",
+  },
+  openInbox: {
+    defaultMessage: "Open Inbox",
+    id: "4JQmDuWpFB",
+    description: "Button in the Inbox panel under the bell that opens the full Inbox page",
+  },
+  settings: {
+    defaultMessage: "Notification settings",
+    id: "AkgcOMY5wp",
+    description:
+      "Button in the Inbox panel under the bell that opens the reader's notification settings",
+  },
+  cancelledMember: {
+    defaultMessage: "Cancelled",
+    id: "P4W6Vagb1J",
+    description: "Inbox update: a task was cancelled",
+  },
+  unclaimed: {
+    defaultMessage: "Nobody has claimed this task yet",
+    id: "BUxCXhVbXT",
+    description: "Inbox update for managers: a task offered to a team is still free",
+  },
+  declined: {
+    defaultMessage: "Declined: give it to someone else",
+    id: "Ykrl1dXmQX",
+    description: "Inbox update for managers: the person who had the task declined it",
+  },
+  declinedBy: {
+    defaultMessage: "{name} declined this task",
+    id: "jYvPLDIVuv",
+    description:
+      "Inbox update for managers: the named person declined the task, so it needs someone else",
+  },
+  mentioned: {
+    defaultMessage: "You were mentioned",
+    id: "a48Up/Ivxj",
+    description: "Inbox update: someone mentioned the reader in a comment, shown below",
+  },
+  mentionedBy: {
+    defaultMessage: "{name} mentioned you",
+    id: "SzjvDc+XK2",
+    description: "Inbox update: the named person mentioned the reader in a comment, shown below",
+  },
+  commented: {
+    defaultMessage: "New comment",
+    id: "WoLG0Y9SyW",
+    description: "Inbox update: someone commented on a query or string the reader follows",
+  },
+  commentedBy: {
+    defaultMessage: "{name} commented",
+    id: "8GWy2dYciw",
+    description: "Inbox update: the named person commented on a query or string the reader follows",
+  },
+  queryAssigned: {
+    defaultMessage: "Query assigned to you",
+    id: "L01V8Rbfo3",
+    description: "Inbox update: a query was assigned to the reader",
+  },
+  queryAssignedBy: {
+    defaultMessage: "{name} assigned you this query",
+    id: "s4JrGvl16N",
+    description: "Inbox update: the named person assigned a query to the reader",
+  },
+  statusChanged: {
+    defaultMessage: "Query status changed",
+    id: "5m/v/6qTsp",
+    description: "Inbox update: the status of a query changed",
+  },
+  statusChangedBy: {
+    defaultMessage: "{name} changed the status",
+    id: "cKt2TyIdhF",
+    description: "Inbox update: the named person changed the status of a query",
+  },
+  assigneeChanged: {
+    defaultMessage: "Query assignee changed",
+    id: "fU8Xh2tWL2",
+    description: "Inbox update: a query was assigned to someone else",
+  },
+  assigneeChangedBy: {
+    defaultMessage: "{name} changed the assignee",
+    id: "cTD5taxkhq",
+    description: "Inbox update: the named person assigned a query to someone else",
+  },
+  sourceMistake: {
+    defaultMessage: "Source mistake raised",
+    id: "8wQXNBeYwW",
+    description: "Inbox update: someone reported a mistake in a source string",
+  },
+  sourceMistakeBy: {
+    defaultMessage: "{name} raised a source mistake",
+    id: "e+h9h8EkiE",
+    description: "Inbox update: the named person reported a mistake in a source string",
+  },
+  qaErrors: {
+    defaultMessage:
+      "{count, plural, =0 {More QA errors} one {# more QA error} other {# more QA errors}}",
+    id: "Lp3Y9GXUms",
+    description: "Inbox update: a QA scan found more errors than the one before it",
+  },
+  qaFailed: {
+    defaultMessage: "QA scan failed",
+    id: "tQAFV+82Ts",
+    description: "Inbox update: a QA scan did not finish, so its results may be out of date",
+  },
+  termApproved: {
+    defaultMessage: "{count, plural, one {Term approved} other {# terms approved}}",
+    id: "gw78XuIF9M",
+    description:
+      "Inbox update: glossary terms the reader proposed were approved; the glossary is shown after it",
+  },
+  termRejected: {
+    defaultMessage: "{count, plural, one {Term rejected} other {# terms rejected}}",
+    id: "IjGiHOo1ox",
+    description:
+      "Inbox update: glossary terms the reader proposed were rejected; the glossary is shown after it",
   },
 });

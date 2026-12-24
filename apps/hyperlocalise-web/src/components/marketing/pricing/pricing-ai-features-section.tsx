@@ -59,7 +59,7 @@ export function PricingAiFeaturesSection({
         >
           {heading}
         </TypographyH2>
-        <TypographyP className="sm:text-lg" tone="subtle">
+        <TypographyP size="large" tone="subtle">
           {subcopy}
         </TypographyP>
       </div>
