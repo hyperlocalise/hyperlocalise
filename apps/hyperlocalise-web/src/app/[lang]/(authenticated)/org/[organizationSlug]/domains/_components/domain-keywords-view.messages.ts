@@ -85,11 +85,6 @@ export const domainKeywordsViewMessages = defineMessages({
     id: "lnpu+nisbE",
     description: "Open the SERP sheet for a keyword",
   },
-  selectedCount: {
-    defaultMessage: "{count, plural, one {# selected} other {# selected}}",
-    id: "DukW+nZE9G",
-    description: "Count of selected keyword ideas",
-  },
   save: {
     defaultMessage: "Save",
     id: "RvIRC+2k01",

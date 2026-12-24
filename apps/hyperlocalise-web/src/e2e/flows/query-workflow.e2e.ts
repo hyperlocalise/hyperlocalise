@@ -87,6 +87,7 @@ import {
   viewForm,
 } from "../helpers/saved-views";
 import { emulatorAccessToken } from "../helpers/session-cookie";
+import { selectionBar } from "../helpers/selection-bar";
 import { uiText } from "../helpers/ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
@@ -115,9 +116,7 @@ async function selectQueries(page: Page, queries: readonly Query[]) {
       })
       .check();
   }
-  const bar = page.locator('[aria-live="polite"]').filter({
-    hasText: uiText(issueBulkActionBarMessages.selectedCount, { count: queries.length }),
-  });
+  const bar = selectionBar(page, queries.length);
   await bar.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   return bar;
 }

@@ -15,8 +15,10 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
+import { IssueBulkActionBar } from "../../_components/issue-bulk-action-bar";
 import { IssueListToolbar } from "../../_components/issue-list-toolbar";
 import type { IssueListUrlState } from "../../_components/issue-list-url-state";
+import { useIssueListSelection } from "../../_components/use-issue-list-selection";
 import { IssuesActions } from "./issues-actions";
 import {
   issuesOrganizationSlug,
@@ -195,5 +197,48 @@ export const QaTriageView: Story = {
       canvas.getByRole("button", { name: "QA triage", pressed: true }),
     ).toBeInTheDocument();
     await expect(canvas.getByText("QA failure on hero headline")).toBeInTheDocument();
+  },
+};
+
+export const SelectedRows: Story = {
+  args: { canEditIssues: true },
+  render: function SelectedRowsPage(args) {
+    const selection = useIssueListSelection(args.issues);
+    return (
+      <IssuesPageView
+        {...args}
+        selectionEnabled
+        isIssueSelected={selection.isIssueSelected}
+        onIssueSelectionChange={selection.toggleIssue}
+        bulkActionBar={
+          <IssueBulkActionBar
+            organizationSlug={args.organizationSlug}
+            selectedCount={selection.selectedCount}
+            loadedCount={args.issues.length}
+            selectedProjectIds={selection.selectedProjectIds}
+            selectionLimitReached={selection.selectionLimitReached}
+            isPending={false}
+            pendingCount={0}
+            countedProgress={{}}
+            onSelectAllLoaded={selection.selectAllLoaded}
+            onClearSelection={selection.clearSelection}
+            onAssign={fn()}
+            onUnassign={fn()}
+            onSetStatus={fn()}
+            onSetPriority={fn()}
+            onSetIssueType={fn()}
+          />
+        }
+      />
+    );
+  },
+  play: async ({ canvas }) => {
+    const rows = await canvas.findAllByRole("checkbox");
+    await userEvent.click(rows[0]!);
+    await userEvent.keyboard("{Shift>}");
+    await userEvent.click(rows[1]!);
+    await userEvent.keyboard("{/Shift}");
+    const bar = within(canvas.getByRole("toolbar", { name: "Actions for selected rows" }));
+    await expect(bar.getByText("2 selected")).toBeInTheDocument();
   },
 };

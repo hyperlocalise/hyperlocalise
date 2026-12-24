@@ -24,6 +24,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useRangeSelection } from "@/hooks/use-range-selection";
 import { cn } from "@/lib/primitives/cn";
 import { RelativeTime } from "@/components/ui/relative-time";
 
@@ -102,6 +103,10 @@ function StatusGroupHeader({
   );
 }
 
+function issueRowKey(issue: IssueGroupedListItem) {
+  return `${issue.projectId}:${issue.id}`;
+}
+
 export function IssueListRow({
   organizationSlug,
   issue,
@@ -123,7 +128,7 @@ export function IssueListRow({
   selected?: boolean;
   selectionDisabled?: boolean;
   disableInlineEdits?: boolean;
-  onSelectionChange?: (issue: IssueGroupedListItem, checked: boolean) => void;
+  onSelectionChange?: (issue: IssueGroupedListItem, checked: boolean, shiftKey: boolean) => void;
 }) {
   const intl = useIntl();
   const emptyValue = intl.formatMessage(messages.emptyValue);
@@ -132,13 +137,21 @@ export function IssueListRow({
   };
 
   return (
-    <div className="flex h-9 items-center gap-2.5 border-t border-border-faint px-3 text-sm first:border-t-0 hover:bg-accent-muted">
+    <div
+      data-selected={selected || undefined}
+      className={cn(
+        "flex h-9 items-center gap-2.5 border-t border-border-faint px-3 text-sm first:border-t-0",
+        selected ? "bg-primary-muted/40" : "hover:bg-accent-muted",
+      )}
+    >
       {selectionEnabled ? (
         <Checkbox
           checked={selected}
           disabled={selectionDisabled}
           aria-label={intl.formatMessage(messages.rowSelectAria, { title: issue.title })}
-          onCheckedChange={(checked) => onSelectionChange?.(issue, checked === true)}
+          onCheckedChange={(checked, { shiftKey }) =>
+            onSelectionChange?.(issue, checked === true, shiftKey)
+          }
           onClick={stopPropagation}
         />
       ) : null}
@@ -255,6 +268,19 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
   // Only a single-status filter hides headers. Do not use groups.length —
   // pagination may have loaded only one status so far while summary spans more.
   const hideHeaders = Boolean(activeStatus);
+  const shownIssues = groups.flatMap((group) =>
+    !hideHeaders && collapsed[group.status] ? [] : group.issues,
+  ) as T[];
+  const select = useRangeSelection({
+    ids: shownIssues.map(issueRowKey),
+    selectedCount: isIssueSelected ? issues.filter(isIssueSelected).length : 0,
+    onSelect: (keys, checked) => {
+      const inRange = new Set(keys);
+      for (const issue of shownIssues) {
+        if (inRange.has(issueRowKey(issue))) onIssueSelectionChange?.(issue, checked);
+      }
+    },
+  });
 
   if (isLoading) {
     return (
@@ -335,7 +361,7 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
                 <Box border={hideHeaders ? undefined : "top"} borderTone="faint">
                   {group.issues.map((issue) => (
                     <IssueListRow
-                      key={`${issue.projectId}:${issue.id}`}
+                      key={issueRowKey(issue)}
                       organizationSlug={organizationSlug}
                       issue={issue}
                       showProject={showProject}
@@ -344,8 +370,8 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
                       selected={isIssueSelected?.(issue as T) ?? false}
                       selectionDisabled={selectionDisabled}
                       disableInlineEdits={disableInlineEdits}
-                      onSelectionChange={(item, checked) =>
-                        onIssueSelectionChange?.(item as T, checked)
+                      onSelectionChange={(item, checked, shiftKey) =>
+                        select(issueRowKey(item), checked, shiftKey)
                       }
                       onActivate={(item) => onIssueActivate(item as T)}
                     />

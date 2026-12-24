@@ -691,20 +691,18 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   const pageTo = store.conceptPageOffset * CONCEPT_PAGE_SIZE + concepts.length;
   const isBulkDeleting = bulkRun.action === "delete";
   const bulkProgress =
-    bulkRun.progress && bulkRun.progress.total > 1 ? (
-      <OperationProgress
-        label={
-          isBulkDeleting
+    bulkRun.progress && bulkRun.progress.total > 1
+      ? {
+          label: isBulkDeleting
             ? intl.formatMessage(tableMessages.deleting)
             : intl.formatMessage(tableMessages.changingStatus, {
                 language: getLocaleLabel(changingLocale),
-              })
+              }),
+          ...bulkRun.progress,
+          onStop: bulkRun.stop,
+          isStopping: bulkRun.isStopping,
         }
-        {...bulkRun.progress}
-        onStop={bulkRun.stop}
-        isStopping={bulkRun.isStopping}
-      />
-    ) : null;
+      : null;
 
   return (
     <Box
@@ -1034,22 +1032,6 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               retrying={conceptsQuery.isFetching}
             />
           ) : null}
-          {store.selectedConceptCount > 0 ? (
-            <GlossaryConceptBulkBar
-              count={store.selectedConceptCount}
-              languages={targetLanguages}
-              busy={bulkRun.isRunning}
-              canDelete={canManage}
-              onClear={() => store.clearSelection()}
-              onChangeStatus={(locale, status) => {
-                // Only each concept's lead term: alternatives keep their own statuses.
-                const { terms, skipped } = leadTermsForBulkStatus(selectedConcepts, locale);
-                void changeTermStatus({ locale, status, terms, alternativesKept: skipped });
-              }}
-              onDelete={() => store.setBulkDeleteDialogOpen(true)}
-            />
-          ) : null}
-          {store.bulkDeleteDialogOpen ? null : bulkProgress}
           <div
             className={cn(
               "transition-opacity",
@@ -1067,7 +1049,10 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               allSelected={concepts.length > 0 && selectedOnPage.length === concepts.length}
               someSelected={selectedOnPage.length > 0}
               selectionLocked={bulkRun.isRunning}
-              onToggleSelected={(conceptId) => store.toggleConceptSelected(conceptId)}
+              selectedCount={store.selectedConceptCount}
+              onSelectConcepts={(conceptIds, selected) =>
+                store.setConceptsSelected(conceptIds, selected)
+              }
               onTogglePage={() => store.togglePageSelected(conceptIdsOnPage)}
               onOpen={(conceptId) => router.push(store.conceptHref(conceptId))}
               onDelete={(concept) => {
@@ -1155,6 +1140,23 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               }
             />
           </div>
+          <GlossaryConceptBulkBar
+            count={store.selectedConceptCount}
+            pageCount={concepts.length}
+            hasOtherPages={Boolean(conceptsQuery.data?.pagination.hasMore || store.conceptCursor)}
+            languages={targetLanguages}
+            busy={bulkRun.isRunning}
+            progress={store.bulkDeleteDialogOpen ? null : bulkProgress}
+            canDelete={canManage}
+            onSelectPage={() => store.setConceptsSelected(conceptIdsOnPage, true)}
+            onClear={() => store.clearSelection()}
+            onChangeStatus={(locale, status) => {
+              // Only each concept's lead term: alternatives keep their own statuses.
+              const { terms, skipped } = leadTermsForBulkStatus(selectedConcepts, locale);
+              void changeTermStatus({ locale, status, terms, alternativesKept: skipped });
+            }}
+            onDelete={() => store.setBulkDeleteDialogOpen(true)}
+          />
         </Box>
       ) : null}
 
@@ -1163,7 +1165,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         concepts={isBulkDeleting ? deletingConcepts : selectedConcepts}
         glossaryName={glossary.name}
         pending={isBulkDeleting}
-        progress={bulkProgress}
+        progress={bulkProgress ? <OperationProgress {...bulkProgress} /> : undefined}
         onOpenChange={(open) => store.setBulkDeleteDialogOpen(open)}
         onConfirm={() => void deleteConcepts(selectedConcepts)}
       />

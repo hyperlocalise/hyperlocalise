@@ -32,6 +32,7 @@ import {
   storedStatusLabel,
 } from "../helpers/glossary-search-fixture";
 import { localIds, seedGlossary } from "../helpers/library-fixture";
+import { selectionBar } from "../helpers/selection-bar";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
@@ -185,9 +186,7 @@ async function changeFrenchUsage(page: Page, status: GlossaryTermUsageStatus) {
     name: uiText(tableMessages.selectConcept, { term: CHECKOUT }),
     exact: true,
   });
-  const toolbar = page.getByRole("toolbar", {
-    name: uiText(tableMessages.selectedCount, { count: 1 }),
-  });
+  const toolbar = selectionBar(page, 1);
   // A click before the page hydrates does nothing, so click until the bulk bar shows.
   await vi.waitFor(async () => {
     if (!(await toolbar.isVisible())) {

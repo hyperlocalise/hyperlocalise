@@ -17,6 +17,7 @@ import { useDomainResearchCatalog } from "./domain-research-context";
 import { useEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { useQueryClient } from "@tanstack/react-query";
+import { BookmarkIcon, ChartLineUpIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
@@ -29,6 +30,8 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
+import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
+import { useRangeSelection } from "@/hooks/use-range-selection";
 import {
   Select,
   SelectContent,
@@ -143,6 +146,13 @@ const KeywordScreen = observer(function KeywordScreen({
   const active = store.active(catalog, live);
   const selectedRows = store.selectedRows(catalog, live);
   const allSelected = store.allSelected(catalog, live);
+  const select = useRangeSelection({
+    ids: rows.map((row) => row.id),
+    selectedCount: selectedRows.length,
+    onSelect: (ids, selected) => {
+      for (const id of ids) store.toggleSelected(id, selected);
+    },
+  });
   const activeFilterCount = store.activeFilterCount;
   const columns = [
     { field: "keyword", label: shared.columnKeyword },
@@ -153,8 +163,8 @@ const KeywordScreen = observer(function KeywordScreen({
   ] as const;
   const serpResults = store.serpResults(catalog, live);
 
-  function exportCsv() {
-    const csv = keywordIdeasCsv(selectedRows.length ? selectedRows : rows, catalog.cpcCurrency);
+  function exportCsv(exported: KeywordIdea[]) {
+    const csv = keywordIdeasCsv(exported, catalog.cpcCurrency);
     const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" }));
     const link = document.createElement("a");
     link.href = url;
@@ -275,9 +285,9 @@ const KeywordScreen = observer(function KeywordScreen({
                 variant="ghost"
                 selfAlign="end"
                 disabled={!rows.length}
-                onClick={exportCsv}
+                onClick={() => exportCsv(rows)}
               >
-                {t(selectedRows.length ? messages.exportSelected : messages.export)}
+                {t(messages.export)}
               </Button>
             </Box>
             {store.showFilters ? (
@@ -359,47 +369,6 @@ const KeywordScreen = observer(function KeywordScreen({
                 </Grid>
               </Box>
             ) : null}
-            {selectedRows.length ? (
-              <Box
-                display="flex"
-                flexWrap="wrap"
-                alignY="center"
-                alignX="spaceBetween"
-                spacing="1u"
-                border="bottom"
-                background="faint"
-                paddingX="2u"
-                paddingY="1u"
-              >
-                <Text tagName="span" size="xsmall">
-                  {t(shared.selectedCount, { count: selectedRows.length })}
-                </Text>
-                <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-                  <Button size="sm" variant="ghost" onClick={() => store.clearSelection()}>
-                    {t(messages.clearSelection)}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={store.isSaving}
-                    onClick={() => {
-                      void controller.saveSelected(catalog, "keywords");
-                    }}
-                  >
-                    {t(shared.save)}
-                  </Button>
-                  <Button
-                    size="sm"
-                    disabled={store.isSaving}
-                    onClick={() => {
-                      void controller.saveSelected(catalog, "ranks");
-                    }}
-                  >
-                    {t(shared.sendToRanks)}
-                  </Button>
-                </Row>
-              </Box>
-            ) : null}
             <Table density="comfortable" rowHover>
               <TableHeader background="muted">
                 <TableRow>
@@ -444,8 +413,8 @@ const KeywordScreen = observer(function KeywordScreen({
                       <Checkbox
                         checked={store.selected.includes(row.id)}
                         aria-label={t(shared.selectKeyword, { keyword: row.keyword })}
-                        onCheckedChange={(checked) =>
-                          store.toggleSelected(row.id, checked === true)
+                        onCheckedChange={(checked, { shiftKey }) =>
+                          select(row.id, checked === true, shiftKey)
                         }
                       />
                     </TableCell>
@@ -490,6 +459,37 @@ const KeywordScreen = observer(function KeywordScreen({
               </TableBody>
             </Table>
           </Box>
+          <SelectionBar
+            count={selectedRows.length}
+            total={rows.length}
+            onSelectAll={() => store.setSelectedIds(rows.map((row) => row.id))}
+            onClear={() => store.clearSelection()}
+            busy={store.isSaving}
+          >
+            <SelectionBarAction
+              icon={<BookmarkIcon />}
+              onClick={() => {
+                void controller.saveSelected(catalog, "keywords");
+              }}
+            >
+              {t(shared.save)}
+            </SelectionBarAction>
+            <SelectionBarAction
+              icon={<ChartLineUpIcon />}
+              tone="success"
+              onClick={() => {
+                void controller.saveSelected(catalog, "ranks");
+              }}
+            >
+              {t(shared.sendToRanks)}
+            </SelectionBarAction>
+            <SelectionBarAction
+              icon={<DownloadSimpleIcon />}
+              onClick={() => exportCsv(selectedRows)}
+            >
+              {t(messages.exportSelected)}
+            </SelectionBarAction>
+          </SelectionBar>
         </Rows>
         <DomainKeywordAnalysis
           keyword={active}

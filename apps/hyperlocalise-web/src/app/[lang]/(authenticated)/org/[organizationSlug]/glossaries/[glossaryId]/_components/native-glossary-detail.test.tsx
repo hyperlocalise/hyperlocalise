@@ -178,7 +178,7 @@ describe("NativeGlossaryDetail", () => {
         expect.anything(),
       ),
     );
-    expect(await screen.findByRole("toolbar", { name: /1 / })).toBeTruthy();
+    expect(await screen.findByRole("toolbar")).toHaveTextContent("1 selected");
   });
 
   it("counts the concepts and locks the dialog while it deletes them", async () => {
