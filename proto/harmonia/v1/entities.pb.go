@@ -2076,7 +2076,8 @@ type LanguageResources struct {
 	CaseSensitiveWords []string `protobuf:"bytes,4,rep,name=case_sensitive_words,json=caseSensitiveWords,proto3" json:"case_sensitive_words,omitempty"`
 	// The project's glossaries hold too many concepts to sync. Look terms up over
 	// REST, and ignore any concepts received. This row is then sent again when a
-	// term changes.
+	// term changes. When it turns false, subscribe again without a cursor: the
+	// concepts are not sent otherwise.
 	GlossaryTooLarge bool `protobuf:"varint,5,opt,name=glossary_too_large,json=glossaryTooLarge,proto3" json:"glossary_too_large,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache

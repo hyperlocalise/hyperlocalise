@@ -122,7 +122,8 @@ func (s LanguageStore) Snapshot(ctx context.Context, scope *harmoniav1.Scope, pa
 
 // Changes sends each changed concept once, as it is now, and the scope's own row when a dictionary
 // changed. It sends that row for a term too when the glossaries are too large to sync, so that
-// clients know to look terms up again.
+// clients know to look terms up again, and when a concept is gone, since the glossaries may be small
+// enough again: a client that was told otherwise then loads the terms it never got.
 func (s LanguageStore) Changes(ctx context.Context, scope *harmoniav1.Scope, changes []harmoniafeed.Change) ([]*harmoniav1.Change, error) {
 	// Terms and words are read from one point in time, as the snapshot does.
 	tx, _, err := beginSnapshot(ctx, s.Pool)
@@ -148,34 +149,36 @@ func (s LanguageStore) Changes(ctx context.Context, scope *harmoniav1.Scope, cha
 		}
 		last[c.EntityID] = c
 	}
-	var out []*harmoniav1.Change
-	if words != nil {
-		out = append(out, &harmoniav1.Change{
-			MutationId: words.OperationID, Attribution: attribution(words.Actor), Change: &harmoniav1.Change_Upsert{Upsert: resources},
-		})
-	}
-	if len(ids) == 0 {
-		return out, nil
-	}
-	concepts, err := readConcepts(ctx, tx, scope, ids)
-	if err != nil {
-		return nil, err
-	}
 	rows := map[string]*harmoniav1.Record{}
-	for _, record := range concepts {
-		rows[recordID(record)] = record
+	if len(ids) > 0 {
+		concepts, err := readConcepts(ctx, tx, scope, ids)
+		if err != nil {
+			return nil, err
+		}
+		for _, record := range concepts {
+			rows[recordID(record)] = record
+		}
 	}
+	var out []*harmoniav1.Change
 	for _, id := range ids {
 		change := &harmoniav1.Change{MutationId: last[id].OperationID, Attribution: attribution(last[id].Actor)}
 		if record := rows[id]; record != nil {
 			change.Change = &harmoniav1.Change_Upsert{Upsert: record}
 		} else {
 			// Deleted, or it has no approved term in the source language any more.
+			if words == nil {
+				words = new(last[id])
+			}
 			change.Change = &harmoniav1.Change_Tombstone{Tombstone: &harmoniav1.Tombstone{
 				Kind: harmoniav1.EntityKind_ENTITY_KIND_GLOSSARY_CONCEPT, Id: id,
 			}}
 		}
 		out = append(out, change)
+	}
+	if words != nil {
+		out = append(out, &harmoniav1.Change{
+			MutationId: words.OperationID, Attribution: attribution(words.Actor), Change: &harmoniav1.Change_Upsert{Upsert: resources},
+		})
 	}
 	return out, nil
 }

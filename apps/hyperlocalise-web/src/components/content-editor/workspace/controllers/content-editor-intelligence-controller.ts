@@ -113,6 +113,8 @@ export class ContentEditorIntelligenceController {
   private visibleViewsDisposer?: IReactionDisposer;
   private syncedGlossary?: ContentEditorWorkspaceServices["lookupSyncedGlossaryTerms"];
   private glossaryRefresh?: ReturnType<typeof setTimeout>;
+  /** Goes up when terms change, so that an answer from before it does not count as loaded. */
+  private glossaryVersion = 0;
 
   constructor(
     private readonly workspace: ContentEditorIntelligenceWorkspace,
@@ -248,6 +250,7 @@ export class ContentEditorIntelligenceController {
     }
 
     const generation = this.nextConcordanceGeneration(segmentId);
+    const { glossaryVersion } = this;
     const promise = (async () => {
       this.workspace.beginConcordanceLoad(segmentId);
       try {
@@ -255,7 +258,7 @@ export class ContentEditorIntelligenceController {
         if (this.disposed || !this.isCurrentConcordanceGeneration(segmentId, generation)) {
           return undefined;
         }
-        this.loadedSegmentIds.add(segmentId);
+        this.markConcordanceLoaded(segmentId, glossaryVersion);
         this.workspace.mergeSegmentIntelligence(segmentId, concordance);
         this.workspace.removeFormatCheck(segmentId, concordanceFailedCheckId(segmentId));
         return concordance;
@@ -513,17 +516,22 @@ export class ContentEditorIntelligenceController {
     const lookup = this.ports.services?.lookupSyncedGlossaryTerms;
     // Without one, sync is down. The next one is new too, for what changed in the meantime.
     if (!lookup || lookup === this.syncedGlossary) return;
-    const isFirst = this.syncedGlossary === undefined;
     this.syncedGlossary = lookup;
-    if (isFirst || this.disposed) return;
+    // The first one too: a term can change after a string was looked up and before sync is ready.
+    const hasLookedUp = this.concordanceGenerationBySegmentId.size > 0;
+    if (!hasLookedUp || this.disposed) return;
     this.glossaryRefresh ??= setTimeout(() => {
       this.glossaryRefresh = undefined;
       const { selectedSegmentId } = this.workspace.queue;
-      const isSelectedLoaded = this.loadedSegmentIds.has(selectedSegmentId);
       // The other strings are looked up again when they are next selected.
+      this.glossaryVersion += 1;
       this.loadedSegmentIds.clear();
       this.concordanceAttempts.clear();
-      if (isSelectedLoaded) void this.refreshConcordance(selectedSegmentId);
+      if (this.inFlight.has(selectedSegmentId)) {
+        void this.reloadConcordance(selectedSegmentId);
+      } else if (this.concordanceGenerationBySegmentId.has(selectedSegmentId)) {
+        void this.refreshConcordance(selectedSegmentId);
+      }
     }, GLOSSARY_REFRESH_DELAY_MS);
   }
 
@@ -534,14 +542,20 @@ export class ContentEditorIntelligenceController {
     if (!lookup || !segment) return;
     this.concordanceAttempts.add(segmentId);
     const generation = this.nextConcordanceGeneration(segmentId);
+    const { glossaryVersion } = this;
     const concordance = await lookup(segment).catch(() => undefined);
     if (this.disposed || !this.isCurrentConcordanceGeneration(segmentId, generation)) return;
     if (!concordance) {
       this.concordanceAttempts.delete(segmentId);
       return;
     }
-    this.loadedSegmentIds.add(segmentId);
+    this.markConcordanceLoaded(segmentId, glossaryVersion);
     this.workspace.mergeSegmentIntelligence(segmentId, concordance);
+    this.workspace.removeFormatCheck(segmentId, concordanceFailedCheckId(segmentId));
+  }
+
+  private markConcordanceLoaded(segmentId: string, glossaryVersion: number) {
+    if (glossaryVersion === this.glossaryVersion) this.loadedSegmentIds.add(segmentId);
   }
 
   private nextConcordanceGeneration(segmentId: string) {

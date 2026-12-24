@@ -1068,7 +1068,8 @@ export type LanguageResources = Message<"harmonia.v1.LanguageResources"> & {
   /**
    * The project's glossaries hold too many concepts to sync. Look terms up over
    * REST, and ignore any concepts received. This row is then sent again when a
-   * term changes.
+   * term changes. When it turns false, subscribe again without a cursor: the
+   * concepts are not sent otherwise.
    *
    * @generated from field: bool glossary_too_large = 5;
    */

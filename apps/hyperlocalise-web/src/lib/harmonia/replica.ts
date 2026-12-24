@@ -107,6 +107,15 @@ export type Queue = {
   rejected?: RejectedEdit[];
 };
 
+/** Whether a change brings back terms that were too many to sync, which it does not include. */
+export function bringsTermsBack({ languageResources }: Cache, { changes }: Delta) {
+  return changes.some(({ change }) => {
+    if (change.case !== "upsert" || change.value.entity.case !== "languageResources") return false;
+    const { id, glossaryTooLarge } = change.value.entity.value;
+    return !glossaryTooLarge && languageResources.get(id)?.glossaryTooLarge;
+  });
+}
+
 export function emptyCache(cursor = ""): Cache {
   const maps = Object.fromEntries(CACHE_KINDS.map((kind) => [kind, new Map()]));
   return { cursor, ...maps } as Cache;

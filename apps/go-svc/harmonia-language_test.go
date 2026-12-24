@@ -175,6 +175,18 @@ func TestHarmoniaGlossaryTooLargeToSync(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, changes, 1)
 	require.True(t, changes[0].GetUpsert().GetLanguageResources().GetGlossaryTooLarge())
+
+	// Without one concept they fit again, which clients have to hear about.
+	var gone string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `with gone as (
+            delete from glossary_terms where id = (select id from glossary_terms where glossary_id=$1 limit 1) returning concept_id
+        ) select concept_id::text from gone`, glossaryID).Scan(&gone))
+	changes, err = store.Changes(t.Context(), french, []harmoniafeed.Change{{Kind: harmoniafeed.KindGlossaryConcept, EntityID: gone}})
+	require.NoError(t, err)
+	require.Len(t, changes, 2)
+	require.Equal(t, gone, changes[0].GetTombstone().GetId())
+	require.NotNil(t, changes[1].GetUpsert().GetLanguageResources())
+	require.False(t, changes[1].GetUpsert().GetLanguageResources().GetGlossaryTooLarge())
 }
 
 func TestHarmoniaDictionaryEditsSync(t *testing.T) {

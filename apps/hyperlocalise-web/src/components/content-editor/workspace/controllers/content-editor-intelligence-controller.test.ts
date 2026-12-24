@@ -486,15 +486,16 @@ describe("ContentEditorIntelligenceController", () => {
       const other = open === "seg-03" ? "seg-02" : "seg-03";
       await controller.loadConcordance(open);
       await controller.loadConcordance(other);
+      // A term may have changed between those lookups and the first sync.
       configure("first");
       await vi.advanceTimersByTimeAsync(GLOSSARY_REFRESH_DELAY_MS);
-      expect(lookupSegmentConcordance).toHaveBeenCalledTimes(2);
+      expect(lookupSegmentConcordance).toHaveBeenCalledTimes(3);
 
       lookupSegmentConcordance.mockResolvedValue(answer("new"));
       configure("second");
       configure("third");
       await vi.advanceTimersByTimeAsync(GLOSSARY_REFRESH_DELAY_MS);
-      expect(lookupSegmentConcordance).toHaveBeenCalledTimes(3);
+      expect(lookupSegmentConcordance).toHaveBeenCalledTimes(4);
       expect(shown(workspace, open)).toEqual([term("new")]);
       expect(shown(workspace, other)).toEqual([term("old")]);
       await controller.loadConcordance(other);
@@ -504,7 +505,62 @@ describe("ContentEditorIntelligenceController", () => {
       configure();
       configure("fourth");
       await vi.advanceTimersByTimeAsync(GLOSSARY_REFRESH_DELAY_MS);
-      expect(lookupSegmentConcordance).toHaveBeenCalledTimes(5);
+      expect(lookupSegmentConcordance).toHaveBeenCalledTimes(6);
+    });
+
+    it("does not look strings up again when sync was ready first", async () => {
+      const lookupSegmentConcordance = vi.fn().mockResolvedValue(answer("server"));
+      const { controller } = createController(undefined, {
+        intl,
+        services: { lookupSegmentConcordance },
+      });
+      controller.configure({
+        intl,
+        services: { lookupSegmentConcordance, lookupSyncedGlossaryTerms: synced("server") },
+      });
+      await controller.loadConcordance(selected());
+      await vi.advanceTimersByTimeAsync(GLOSSARY_REFRESH_DELAY_MS);
+      expect(lookupSegmentConcordance).toHaveBeenCalledOnce();
+    });
+
+    it("drops an answer that was still on its way when terms changed", async () => {
+      const answers: ((result: ContentEditorSegmentConcordanceResult) => void)[] = [];
+      const lookupSegmentConcordance = vi.fn(
+        () => new Promise<ContentEditorSegmentConcordanceResult>((resolve) => answers.push(resolve)),
+      );
+      const services = { lookupSegmentConcordance, lookupSyncedGlossaryTerms: synced("old") };
+      const { controller, workspace } = createController(undefined, { intl, services });
+      const change = async (target: string) => {
+        controller.configure({
+          intl,
+          services: { ...services, lookupSyncedGlossaryTerms: synced(target) },
+        });
+        await vi.advanceTimersByTimeAsync(GLOSSARY_REFRESH_DELAY_MS);
+      };
+      const open = selected();
+      const other = open === "seg-03" ? "seg-02" : "seg-03";
+      void controller.loadConcordance(open);
+      const otherLoad = controller.loadConcordance(other);
+      await change("new");
+      expect(answers).toHaveLength(3);
+      answers[2](answer("new"));
+      answers[0](answer("old"));
+      answers[1](answer("old"));
+      await otherLoad;
+      expect(shown(workspace, open)).toEqual([term("new")]);
+      // The other string shows its answer, and is looked up again when it is next selected.
+      expect(shown(workspace, other)).toEqual([term("old")]);
+      void controller.loadConcordance(other);
+      expect(answers).toHaveLength(4);
+
+      // A quiet lookup is replaced in the same way.
+      await change("newer");
+      await change("newest");
+      expect(answers).toHaveLength(6);
+      answers[5](answer("newest"));
+      answers[4](answer("newer"));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(shown(workspace, open)).toEqual([term("newest")]);
     });
 
     it("keeps what is shown when it cannot ask again", async () => {
@@ -522,6 +578,15 @@ describe("ContentEditorIntelligenceController", () => {
       });
       await vi.advanceTimersByTimeAsync(GLOSSARY_REFRESH_DELAY_MS);
       expect(shown(workspace, open)).toEqual([term("old")]);
+
+      // The next change still reaches the open string.
+      lookupSegmentConcordance.mockResolvedValue(answer("newer"));
+      controller.configure({
+        intl,
+        services: { lookupSegmentConcordance, lookupSyncedGlossaryTerms: synced("newer") },
+      });
+      await vi.advanceTimersByTimeAsync(GLOSSARY_REFRESH_DELAY_MS);
+      expect(shown(workspace, open)).toEqual([term("newer")]);
     });
   });
 
