@@ -27,7 +27,12 @@ import { contentEditorTranslatedByMessages } from "./content-editor-translated-b
 const TRANSLATED_BY_JOB_LIMIT = 20;
 const TRANSLATED_BY_STALE_TIME_MS = 60_000;
 
-export type TranslatedByOption = { qualifier: string; label: string };
+export type TranslatedByOption = {
+  qualifier: string;
+  label: string;
+  /** Set for a member, whose avatar goes before the name. */
+  person?: { userId: string; avatarUrl: string | null };
+};
 
 export type TranslatedByJob = { id: string; inputPayload?: unknown };
 
@@ -85,6 +90,7 @@ export function useContentEditorTranslatedByOptions({
     .map((member) => ({
       qualifier: translatedByMemberQualifier(member.userId),
       label: member.displayName.trim() || member.email,
+      person: { userId: member.userId, avatarUrl: member.avatarUrl },
     }));
   const jobs: TranslatedByOption[] = (jobsQuery.data ?? []).map((job) => ({
     qualifier: translatedByJobQualifier(job.id),

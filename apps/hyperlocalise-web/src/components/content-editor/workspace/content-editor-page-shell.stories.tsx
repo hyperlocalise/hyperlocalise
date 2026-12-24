@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { http, HttpResponse } from "msw";
 import { segmentKeyText } from "@/components/content-editor/segment/segment-key-text.story-helpers";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState, type ComponentProps, type ReactNode } from "react";
@@ -380,6 +381,26 @@ function StoryFilteredQueue(props: ComponentProps<typeof ContentEditorPageShellS
  */
 export const FilteredQueue: Story = {
   decorators: Docked.decorators,
+  parameters: {
+    msw: {
+      handlers: [
+        // Who "Translated by" lists.
+        http.get("*/v1/orgs/:organizationSlug/members", () =>
+          HttpResponse.json({
+            members: [
+              { userId: "user-linh", displayName: "Linh Tran", status: "active" },
+              { userId: "user-sam", displayName: "Sam Keller", status: "active" },
+            ],
+          }),
+        ),
+        http.get("*/v1/orgs/:organizationSlug/projects/:projectId/jobs", () =>
+          HttpResponse.json({
+            jobs: [{ id: "job-1", inputPayload: { metadata: { title: "Dashboard to French" } } }],
+          }),
+        ),
+      ],
+    },
+  },
   render: (args) => <StoryFilteredQueue {...args} />,
   args: {
     ...Docked.args,

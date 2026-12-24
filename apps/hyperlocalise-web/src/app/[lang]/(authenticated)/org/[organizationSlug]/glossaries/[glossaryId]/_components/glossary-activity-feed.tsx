@@ -17,6 +17,8 @@ import Link from "next/link";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { toast } from "sonner";
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -59,11 +61,7 @@ import {
   toGlossaryHistoryError,
 } from "./glossary-history-error";
 import { glossaryHistoryPageMessages as historyMessages } from "./glossary-history-page.messages";
-import {
-  GlossaryCategoryBadge,
-  GlossaryChangeList,
-  GlossaryPersonAvatar,
-} from "./glossary-history-visuals";
+import { GlossaryCategoryBadge, GlossaryChangeList } from "./glossary-history-visuals";
 
 const PAGE_SIZE = 50;
 const HOUR_MS = 3_600_000;
@@ -187,7 +185,9 @@ export function GlossaryActivityFeed({
       id: "actor",
       label: intl.formatMessage(messages.filterPerson),
       loading: actorsQuery.isPending,
-      options: actors.map((actor) => ({ value: actor.userId, label: actor.displayName })),
+      options: actors.map(({ displayName, ...actor }) =>
+        personFilterOption({ ...actor, name: displayName }),
+      ),
     },
     {
       id: "type",
@@ -215,6 +215,7 @@ export function GlossaryActivityFeed({
             field: id,
             fieldLabel: label,
             valueLabel: options.find((option) => option.value === value)?.label ?? value,
+            valueIcon: options.find((option) => option.value === value)?.icon,
           },
         ]
       : [];
@@ -379,7 +380,7 @@ function ActivityRow({
             {intl.formatDate(event.occurredAt, { dateStyle: "medium", timeStyle: "short" })}
           </TooltipContent>
         </Tooltip>
-        <GlossaryPersonAvatar
+        <PersonAvatar
           name={event.actorDisplayName}
           userId={event.actorUserId}
           avatarUrl={event.actorAvatarUrl}
