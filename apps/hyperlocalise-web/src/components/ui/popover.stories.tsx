@@ -109,20 +109,26 @@ export const WidthAndSpacing: Story = {
   },
 };
 
-/** Content taller than the room on the screen scrolls inside the popover. */
+/**
+ * `overflow="auto"` scrolls content that is taller than the room on the screen. It needs something to
+ * focus in it, such as these buttons, so that people can scroll it with the keyboard.
+ */
 export const LongContent: Story = {
   render: () => (
-    <Popover defaultOpen>
+    <Popover>
       <PopoverTrigger render={<Button variant="outline" />}>Show variants</PopoverTrigger>
       <PopoverContent width="sm" overflow="auto">
         <PopoverTitle>Variants</PopoverTitle>
         {Array.from({ length: 60 }, (_, index) => (
-          <p key={index}>Variant {index + 1}</p>
+          <Button key={index} variant="ghost" align="start">
+            Variant {index + 1}
+          </Button>
         ))}
       </PopoverContent>
     </Popover>
   ),
   play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Show variants" }));
     const popup = await screen.findByRole("dialog", { name: "Variants" });
     await waitFor(() => expect(popup.scrollHeight).toBeGreaterThan(popup.clientHeight));
     await expect(popup.clientHeight).toBeLessThan(window.innerHeight);

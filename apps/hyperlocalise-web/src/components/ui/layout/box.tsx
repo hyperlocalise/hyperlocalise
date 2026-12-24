@@ -279,6 +279,10 @@ export type BoxProps = LayoutProps & {
   pushToEnd?: boolean;
 };
 
+/**
+ * Padding, a border, a background or a size for what is inside. To place things in a line use `Row`,
+ * in a stack `Rows`, and in a grid `Grid`. Like all layout components it takes no `className`.
+ */
 function Box({
   padding,
   paddingX,

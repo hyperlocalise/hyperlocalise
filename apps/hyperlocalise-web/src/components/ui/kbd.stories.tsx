@@ -14,18 +14,27 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor } from "storybook/test";
 
 import { Kbd, KbdGroup } from "./kbd";
+import { Row } from "./layout/row";
 
 const meta = {
   title: "UI/Kbd",
   component: Kbd,
+  subcomponents: { KbdGroup },
+  tags: ["autodocs"],
+  args: { children: "Esc" },
+  argTypes: { children: { control: "text" } },
 } satisfies Meta<typeof Kbd>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
+/** One key. */
+export const Default: Story = {};
+
+/** `KbdGroup` holds keys that are pressed together, or one after another. */
+export const Group: Story = {
   render: () => (
-    <div className="flex items-center gap-3 p-6">
+    <Row spacing="1.5u" alignY="center">
       <KbdGroup>
         <Kbd>Ctrl</Kbd>
         <Kbd>K</Kbd>
@@ -34,8 +43,7 @@ export const Overview: Story = {
         <Kbd>G</Kbd>
         <Kbd>P</Kbd>
       </KbdGroup>
-      <Kbd>Esc</Kbd>
-    </div>
+    </Row>
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Ctrl").closest("kbd")).toHaveAttribute("data-slot", "kbd");
@@ -45,7 +53,8 @@ export const Overview: Story = {
 
 /** Keys keep their left-to-right order on a right-to-left page. */
 export const RightToLeft: Story = {
-  ...Overview,
+  tags: ["!autodocs"],
+  render: Group.render,
   globals: { direction: "rtl" },
   play: async ({ canvas }) => {
     await waitFor(() => expect(document.documentElement.dir).toBe("rtl"));

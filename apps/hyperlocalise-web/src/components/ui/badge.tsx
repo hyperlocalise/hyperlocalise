@@ -123,6 +123,10 @@ export type BadgeProps = WithoutStyling<React.ComponentProps<"span">> &
   BadgeIntentProps &
   Omit<VariantProps<typeof legacyBadgeVariants>, "class" | "className"> & { render?: RenderProp };
 
+/**
+ * A short label for a state, a kind or a count. It isn't a control: for something to press use
+ * `Button`. For a state in a dense list, `StatusDot` with its name is quieter.
+ */
 function Badge({
   variant = "default",
   intent,

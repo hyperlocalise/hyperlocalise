@@ -176,6 +176,10 @@ function SidebarProvider({
   );
 }
 
+/**
+ * The navigation at the side of the app. On a phone it is a sheet. It goes in a `SidebarProvider`,
+ * which remembers whether it is open. For a panel that belongs to one page, use `Columns`.
+ */
 function Sidebar({
   side = "start",
   variant = "sidebar",

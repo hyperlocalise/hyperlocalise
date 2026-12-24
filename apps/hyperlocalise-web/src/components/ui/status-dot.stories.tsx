@@ -21,6 +21,8 @@ import { Text } from "./typography";
 const meta = {
   title: "UI/StatusDot",
   component: StatusDot,
+  tags: ["autodocs"],
+  args: { tone: "success", appearance: "fill", size: "medium", align: "center" },
 } satisfies Meta<typeof StatusDot>;
 
 export default meta;
@@ -35,26 +37,43 @@ const STATES: { tone: StatusDotTone; name: string }[] = [
   { tone: "neutral", name: "Archived" },
 ];
 
-export const Overview: Story = {
-  render: () => (
-    <Row spacing="4u" alignY="start">
-      <Rows spacing="1u">
-        {STATES.map(({ tone, name }) => (
-          <Row key={tone} spacing="1u" alignY="center">
-            <StatusDot tone={tone} />
-            <Text size="small">{name}</Text>
-          </Row>
-        ))}
-      </Rows>
-      <Rows spacing="1u">
-        {STATES.map(({ tone, name }) => (
-          <Row key={tone} spacing="1u" alignY="center">
-            <StatusDot tone={tone} appearance="ring" size="small" />
-            <Text size="small">{name}</Text>
-          </Row>
-        ))}
-      </Rows>
+/** Beside the name of the state. */
+export const Default: Story = {
+  render: (args) => (
+    <Row spacing="1u" alignY="center">
+      <StatusDot {...args} />
+      <Text size="small">Reviewed</Text>
     </Row>
+  ),
+};
+
+/** The tone says how good or bad a state is. */
+export const Tones: Story = {
+  render: () => (
+    <Rows spacing="1u">
+      {STATES.map(({ tone, name }) => (
+        <Row key={tone} spacing="1u" alignY="center">
+          <StatusDot tone={tone} />
+          <Text size="small">{name}</Text>
+        </Row>
+      ))}
+    </Rows>
+  ),
+};
+
+/** `ring` is for something not started or not saved, and `small` for dense rows. */
+export const Ring: Story = {
+  render: () => (
+    <Rows spacing="1u">
+      <Row spacing="1u" alignY="center">
+        <StatusDot appearance="ring" />
+        <Text size="small">Not started</Text>
+      </Row>
+      <Row spacing="1u" alignY="center">
+        <StatusDot appearance="ring" size="small" tone="warning" />
+        <Text size="small">Not saved</Text>
+      </Row>
+    </Rows>
   ),
 };
 
