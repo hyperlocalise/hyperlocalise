@@ -136,3 +136,30 @@ export const StepWithoutPage: Story = {
     await expect(canvas.getByText("Members")).toHaveAttribute("aria-current", "page");
   },
 };
+
+/** A narrow screen shows the page people are on. The pages above it come back as there is room. */
+export const NarrowScreen: Story = {
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  render: () => (
+    <Breadcrumb>
+      <BreadcrumbList>
+        <BreadcrumbItem>
+          <BreadcrumbLink href="#">Projects</BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator />
+        <BreadcrumbItem>
+          <BreadcrumbLink href="#">Mobile checkout</BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator />
+        <BreadcrumbItem>
+          <BreadcrumbPage>French review</BreadcrumbPage>
+        </BreadcrumbItem>
+      </BreadcrumbList>
+    </Breadcrumb>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("French review")).toBeVisible();
+    await expect(canvas.getByText("Mobile checkout")).not.toBeVisible();
+    await expect(canvas.getByText("Projects")).not.toBeVisible();
+  },
+};

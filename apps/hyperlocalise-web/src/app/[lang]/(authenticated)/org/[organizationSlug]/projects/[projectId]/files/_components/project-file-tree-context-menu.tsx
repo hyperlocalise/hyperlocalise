@@ -87,6 +87,9 @@ type AnchorRect = { top: number; right: number; bottom: number; left: number };
  * scroll/focus ownership it holds) can fully unmount first. Otherwise the modal
  * would return focus to a menu item that no longer exists.
  */
+/** Time for the tree to draw itself with its menu open. */
+const TREE_REDRAW_MS = 50;
+
 function runAfterMenuClose(action: () => void) {
   window.setTimeout(action, 0);
 }
@@ -264,10 +267,20 @@ export function ProjectFileTreeContextMenu({
   }, [context, mounted, settingsOpen]);
 
   useEffect(() => {
-    if (mounted) {
-      // Focus the menu itself, so arrow keys work without highlighting a row for pointer users.
-      menuRef.current?.focus({ preventScroll: true });
+    if (!mounted) {
+      return;
     }
+    // Focus the menu itself, so arrow keys work without highlighting a row for pointer users.
+    const focusMenu = () => {
+      if (menuRef.current && !menuRef.current.contains(document.activeElement)) {
+        menuRef.current.focus({ preventScroll: true });
+      }
+    };
+    focusMenu();
+    // The tree focuses its row again when it draws the open menu, which leaves a person who opened
+    // the menu with the keyboard outside it.
+    const timer = window.setTimeout(focusMenu, TREE_REDRAW_MS);
+    return () => window.clearTimeout(timer);
   }, [mounted]);
 
   const closeMenu = () => {
@@ -275,7 +288,8 @@ export function ProjectFileTreeContextMenu({
   };
 
   const closeThen = (action: (() => void) | undefined) => () => {
-    closeMenu();
+    // Back to the file's row first: the dialog that opens next returns focus there when it closes.
+    context.close({ restoreFocus: true });
     runAfterMenuClose(() => {
       action?.();
     });

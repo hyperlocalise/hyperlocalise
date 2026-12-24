@@ -32,6 +32,18 @@ import { loadErrorMessages } from "@/components/ui/load-error.messages";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { errorAlerts } from "../helpers/alerts";
 import { seedTranslations } from "../helpers/content-editor-fixture";
+import {
+  DESKTOP,
+  LONG_TEXT,
+  LONG_WORD,
+  MIN_CONTRAST,
+  PHONE,
+  expectDialogFits,
+  expectFocusReturns,
+  expectInsideWindow,
+  expectNoSidewaysScroll,
+  textContrast,
+} from "../helpers/accessibility";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import {
   changeTranslation,
@@ -48,89 +60,6 @@ import {
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT = 120_000;
-const DESKTOP = { width: 1280, height: 720 };
-const PHONE = { width: 375, height: 812 };
-/** WCAG AA for text of a normal size. */
-const MIN_CONTRAST = 4.5;
-const LONG_WORD = "Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamten".repeat(4);
-const LONG_TEXT = `${"Une traduction bien plus longue que le texte source. ".repeat(12)}${LONG_WORD}`;
-
-/** The page itself must not scroll sideways: only a table may, inside its own box. */
-async function expectNoSidewaysScroll(page: Page) {
-  const { content, width } = await page.evaluate(() => ({
-    content: document.documentElement.scrollWidth,
-    width: document.documentElement.clientWidth,
-  }));
-  expect(content).toBeLessThanOrEqual(width);
-}
-
-async function expectInsideWindow(page: Page, locator: Locator) {
-  const box = (await locator.boundingBox())!;
-  const { width, height } = page.viewportSize()!;
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.y).toBeGreaterThanOrEqual(0);
-  expect(box.x + box.width).toBeLessThanOrEqual(width);
-  expect(box.y + box.height).toBeLessThanOrEqual(height);
-}
-
-/** An open dialog fits the window, does not scroll sideways, and its last button can be reached. */
-async function expectDialogFits(page: Page, dialog: Locator, action: Locator) {
-  // The dialog may still be growing into place.
-  await dialog.evaluate((element) =>
-    Promise.all(element.getAnimations({ subtree: false }).map((animation) => animation.finished)),
-  );
-  await expectInsideWindow(page, dialog);
-  const overflow = await dialog.evaluate((element) => {
-    const parts = [element, ...element.querySelectorAll<HTMLElement>(".overflow-y-auto")];
-    return Math.max(...parts.map((part) => part.scrollWidth - part.clientWidth));
-  });
-  expect(overflow).toBeLessThanOrEqual(0);
-  await action.scrollIntoViewIfNeeded();
-  await expectInsideWindow(page, action);
-}
-
-/** The contrast of an element's text with the first solid background behind it. */
-async function textContrast(locator: Locator) {
-  return locator.evaluate((element) => {
-    const context = document.createElement("canvas").getContext("2d", {
-      willReadFrequently: true,
-    })!;
-    const paint = (colors: string[]) => {
-      context.clearRect(0, 0, 1, 1);
-      for (const color of colors) {
-        context.fillStyle = color;
-        context.fillRect(0, 0, 1, 1);
-      }
-      return [...context.getImageData(0, 0, 1, 1).data] as [number, number, number, number];
-    };
-    const layers: string[] = [];
-    for (let node: Element | null = element; node; node = node.parentElement) {
-      const color = getComputedStyle(node).backgroundColor;
-      layers.unshift(color);
-      if (paint([color])[3] === 255) {
-        break;
-      }
-    }
-    const luminance = (rgb: number[]) => {
-      const [red, green, blue] = rgb.slice(0, 3).map((value) => {
-        const channel = value / 255;
-        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-      });
-      return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!;
-    };
-    const background = luminance(paint(layers));
-    const text = luminance(paint([...layers, getComputedStyle(element).color]));
-    return {
-      background,
-      ratio: (Math.max(background, text) + 0.05) / (Math.min(background, text) + 0.05),
-    };
-  });
-}
-
-const hasFocusInside = (locator: Locator) =>
-  locator.evaluate((element) => element.contains(document.activeElement));
-const isFocused = (locator: Locator) =>
-  locator.evaluate((element) => element === document.activeElement);
 
 describe("Releases: keyboard and announcements", () => {
   useE2eBrowser();
@@ -145,38 +74,21 @@ describe("Releases: keyboard and announcements", () => {
       const project = await provisionReleasesFixture(identity);
       const { id } = await createLiveDistribution(page, project, { name: "Keyboard" });
 
-      async function expectFocusReturns(trigger: Locator, title: string) {
-        await trigger.focus();
-        await page.keyboard.press("Enter");
-        const dialog = page.getByRole("dialog", { name: title });
-        await dialog.waitFor();
-        await expect.poll(() => hasFocusInside(dialog)).toBe(true);
-        // Focus stays in the dialog, however far a person tabs.
-        for (let press = 0; press < 25; press += 1) {
-          await page.keyboard.press("Tab");
-        }
-        expect(await hasFocusInside(dialog)).toBe(true);
-        await page.keyboard.press("Escape");
-        // On a button with a tooltip, the first Escape only closes the tooltip.
-        await dialog.waitFor({ state: "hidden", timeout: 1_000 }).catch(async () => {
-          await page.keyboard.press("Escape");
-          await dialog.waitFor({ state: "hidden" });
-        });
-        await expect.poll(() => isFocused(trigger)).toBe(true);
-      }
-
       await openReleases(page, project);
       await expectFocusReturns(
+        page,
         page.getByRole("button", { name: uiText(tabMessages.addButton) }),
         uiText(tabMessages.dialogTitle),
       );
       await expectFocusReturns(
+        page,
         page.getByRole("button", {
           name: uiText(settingsMessages.openSettingsLabel, { name: "Keyboard" }),
         }),
         uiText(settingsMessages.title),
       );
       await expectFocusReturns(
+        page,
         page.getByRole("button", { name: uiText(reviewMessages.openReview), exact: true }),
         uiText(reviewMessages.title, { name: "Keyboard" }),
       );
@@ -188,6 +100,7 @@ describe("Releases: keyboard and announcements", () => {
         [tabMessages.revoke, uiText(changeMessages.revokeTitle, { name: "Keyboard" })],
       ] as const) {
         await expectFocusReturns(
+          page,
           page.getByRole("button", { name: uiText(button), exact: true }),
           title,
         );

@@ -35,7 +35,13 @@ function Breadcrumb(props: WithoutStyling<React.ComponentProps<"nav">>) {
   );
 }
 
-/** Keeps the path on one line. */
+/**
+ * A narrow screen has room for the page itself, then for the page above it. The items and the
+ * separators are siblings, so from the end they are: page, separator, page above, separator.
+ */
+const hiddenWhenNarrow = "max-md:nth-last-[n+4]:hidden max-sm:nth-last-[n+2]:hidden";
+
+/** Keeps the path on one line. On a narrow screen only its last steps show. */
 function BreadcrumbList(props: WithoutStyling<React.ComponentProps<"ol">>) {
   return (
     <ol
@@ -55,6 +61,7 @@ function BreadcrumbItem(props: WithoutStyling<React.ComponentProps<"li">>) {
       className={cn(
         "inline-flex max-w-28 min-w-0 shrink-0 items-center gap-1.5 sm:max-w-36",
         "last:max-w-[min(100%,14rem)] last:shrink sm:last:max-w-xs md:last:max-w-sm",
+        hiddenWhenNarrow,
       )}
     />
   );
@@ -103,7 +110,7 @@ function BreadcrumbSeparator({ children, ...props }: WithoutStyling<React.Compon
       data-slot="breadcrumb-separator"
       role="presentation"
       aria-hidden="true"
-      className="[&>svg]:size-3.5"
+      className={cn("[&>svg]:size-3.5", hiddenWhenNarrow)}
     >
       {children ?? <ArrowRightIcon className="rtl:rotate-180" />}
     </li>

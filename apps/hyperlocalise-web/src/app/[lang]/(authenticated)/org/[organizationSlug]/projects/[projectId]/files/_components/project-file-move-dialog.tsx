@@ -136,7 +136,6 @@ export function ProjectFileMoveDialog({
               id={pathFieldId}
               value={newSourcePath}
               maxLength={2048}
-              autoFocus
               disabled={moveFile.isPending}
               onChange={(event) => setNewSourcePath(event.target.value)}
             />

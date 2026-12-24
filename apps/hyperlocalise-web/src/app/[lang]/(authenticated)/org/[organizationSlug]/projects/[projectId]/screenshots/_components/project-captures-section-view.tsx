@@ -630,7 +630,7 @@ function UploadQueue({
           </Button>
         ) : null}
       </Box>
-      <List variant="divided" density="compact" size="small">
+      <List variant="divided" density="compact" size="small" aria-live="polite">
         {uploads.map((row) => (
           <ListItem key={row.id}>
             <Box display="flex" flexDirection="column" spacing="0.5u" paddingX="1.5u">

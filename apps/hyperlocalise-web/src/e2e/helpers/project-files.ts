@@ -40,7 +40,7 @@ const FILE_JOB_WORK = { timeout: 180_000, interval: 1_000 };
 export type UploadFile = { name: string; mimeType: string; content: string | Buffer };
 
 /** The address of a project's Files page, on `main` or on the version branch named here. */
-function filesPageUrl(project: NativeProjectFixture, branch?: string) {
+export function filesPageUrl(project: NativeProjectFixture, branch?: string) {
   const query = branch ? `?${new URLSearchParams({ branch })}` : "";
   return e2eUrl(
     organizationPath(project.organizationSlug, `/projects/${project.projectId}/files${query}`),

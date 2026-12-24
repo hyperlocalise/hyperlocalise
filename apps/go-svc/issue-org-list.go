@@ -233,7 +233,7 @@ func buildOrgIssueListWhere(organizationID string, orgWide bool, actorUserID str
 		add("i.metadata #>> '{qaFinding,checkType}' = $%d", query.qaCheckType)
 	}
 	if query.search != "" {
-		pattern := "%" + query.search + "%"
+		pattern := containsPattern(query.search)
 		args = append(args, pattern)
 		n := len(args)
 		parts = append(parts, fmt.Sprintf(

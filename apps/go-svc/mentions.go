@@ -27,7 +27,7 @@ func parseMentionSuggestionsQuery(r *http.Request) (mentionSuggestionsQuery, err
 		issueID:   strings.TrimSpace(q.Get("issueId")),
 		limit:     5,
 	}
-	if len(out.q) > 100 {
+	if utf16Length(out.q) > 100 {
 		return out, invalidMentionSuggestionsQuery()
 	}
 	if len(out.projectID) > 128 {
@@ -75,7 +75,7 @@ func (api *notificationsAPI) mentionSuggestionUsers(ctx context.Context, actor n
 	args := []any{actor.organizationID}
 	where := []string{"m.organization_id = $1", activeOrgMembershipSQL}
 	if query.q != "" {
-		pattern := "%" + query.q + "%"
+		pattern := containsPattern(query.q)
 		args = append(args, pattern)
 		n := len(args)
 		where = append(where, fmt.Sprintf(
@@ -143,7 +143,7 @@ func (api *notificationsAPI) mentionSuggestionIssues(ctx context.Context, actor 
 		where = append(where, fmt.Sprintf("i.id != $%d", len(args)))
 	}
 	if query.q != "" {
-		pattern := "%" + query.q + "%"
+		pattern := containsPattern(query.q)
 		args = append(args, pattern)
 		n := len(args)
 		where = append(where, fmt.Sprintf("(i.title ilike $%d or i.external_ref ilike $%d)", n, n))

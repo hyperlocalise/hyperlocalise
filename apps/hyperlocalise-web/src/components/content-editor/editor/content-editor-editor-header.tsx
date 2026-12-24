@@ -140,7 +140,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
               />
             }
           >
-            <ArrowLeftIcon className="size-4" />
+            <ArrowLeftIcon className="size-4 rtl:rotate-180" />
             <ContentEditorShortcutHint shortcut="previous" placement="below" />
           </TooltipTrigger>
           <TooltipContent>
@@ -162,7 +162,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
               />
             }
           >
-            <ArrowRightIcon className="size-4" />
+            <ArrowRightIcon className="size-4 rtl:rotate-180" />
             <ContentEditorShortcutHint shortcut="next" placement="below" />
           </TooltipTrigger>
           <TooltipContent>

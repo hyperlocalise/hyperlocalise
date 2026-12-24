@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const contentEditorSyncStatusMessages = defineMessages({
+  saved: {
+    defaultMessage: "Saved",
+    id: "ESjROYqrke",
+    description: "Read out by a screen reader when a save in the editor has reached the server",
+  },
   unsynced: {
     defaultMessage: "{count, plural, one {# unsynced change} other {# unsynced changes}}",
     id: "F7KMXUWl3s",
