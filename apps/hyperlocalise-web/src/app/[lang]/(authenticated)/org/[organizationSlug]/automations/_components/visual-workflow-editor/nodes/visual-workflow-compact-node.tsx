@@ -424,7 +424,6 @@ function DataPortLabel({
           <>
             {onAdd && addLabel ? (
               <VisualWorkflowQuickAddButton
-                className="pointer-events-auto size-4"
                 handleId={canvasDataHandleId(port.id)}
                 label={addLabel}
                 onAdd={onAdd}
@@ -724,7 +723,6 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
             >
               {showAddButtons ? (
                 <VisualWorkflowQuickAddButton
-                  className="pointer-events-auto size-5"
                   handleId={output.id}
                   label={
                     output.label === null

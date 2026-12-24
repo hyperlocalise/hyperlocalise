@@ -123,7 +123,7 @@ function DatePickerPopup({
       <div className="flex w-full items-center justify-between gap-2">
         <SDK.DatePickerPreset
           value={today ?? calendarDay(new Date(), displayTimeZone(intl))}
-          render={<Button type="button" variant="ghost" size="xs" className="disabled:invisible" />}
+          render={<Button type="button" variant="ghost" size="xs" disabledLook="hidden" />}
         >
           {intl.formatMessage(messages.today)}
         </SDK.DatePickerPreset>

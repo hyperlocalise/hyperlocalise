@@ -99,7 +99,7 @@ function ImageLightboxViewport({
   workspace = false,
 }: ImageLightboxViewportProps) {
   const intl = useIntl();
-  const controlClass = workspace ? undefined : "text-white hover:bg-white/10 hover:text-white";
+  const surface = workspace ? undefined : "dark";
   const viewportRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const [scale, setScale] = useState(MIN_LIGHTBOX_SCALE);
@@ -487,7 +487,7 @@ function ImageLightboxViewport({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className={controlClass}
+                surface={surface}
                 onClick={zoomOut}
                 disabled={scale <= MIN_LIGHTBOX_SCALE}
                 aria-label={intl.formatMessage(imageLightboxMessages.zoomOut)}
@@ -505,15 +505,17 @@ function ImageLightboxViewport({
           type="button"
           variant="ghost"
           size="sm"
-          className={cn("min-w-16", controlClass)}
+          surface={surface}
           onClick={resetView}
           disabled={scale === MIN_LIGHTBOX_SCALE && translate.x === 0 && translate.y === 0}
         >
           <span className="sr-only">{intl.formatMessage(imageLightboxMessages.resetZoom)} </span>
-          <FormattedMessage
-            {...imageLightboxMessages.zoomLevel}
-            values={{ percent: Math.round(scale * 100) }}
-          />
+          <span className="min-w-10 text-center tabular-nums">
+            <FormattedMessage
+              {...imageLightboxMessages.zoomLevel}
+              values={{ percent: Math.round(scale * 100) }}
+            />
+          </span>
         </Button>
 
         <Tooltip>
@@ -523,7 +525,7 @@ function ImageLightboxViewport({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className={controlClass}
+                surface={surface}
                 onClick={zoomIn}
                 disabled={scale >= MAX_LIGHTBOX_SCALE}
                 aria-label={intl.formatMessage(imageLightboxMessages.zoomIn)}
@@ -652,7 +654,7 @@ export function ImageLightbox({
                         type="button"
                         variant="ghost"
                         size="icon-sm"
-                        className="text-white hover:bg-white/10 hover:text-white"
+                        surface="dark"
                         aria-label={intl.formatMessage(imageLightboxMessages.close)}
                       >
                         <XIcon />

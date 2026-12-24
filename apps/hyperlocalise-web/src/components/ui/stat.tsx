@@ -113,10 +113,9 @@ export function Stat({
                 <Button
                   type="button"
                   variant="quiet"
-                  size="icon-xs"
+                  size="icon-2xs"
                   aria-label={intl.formatMessage(messages.aboutMetric, { metric: label })}
                   shape="pill"
-                  className="size-5 text-subtle-foreground"
                 />
               }
             >

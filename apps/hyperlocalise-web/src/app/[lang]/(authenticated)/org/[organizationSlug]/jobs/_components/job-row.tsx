@@ -92,7 +92,13 @@ export type JobsStatusFilter = (typeof jobsStatusOptions)[number];
  * `quiet` is a low-emphasis editor link for finished or background work, so the rows that need
  * someone keep the only primary buttons.
  */
-type JobLinkKind = "title" | "card" | "details" | "content-editor" | "quiet";
+type JobLinkKind =
+  | "title"
+  | "card"
+  | "details"
+  | "content-editor"
+  | "card-content-editor"
+  | "quiet";
 
 export type JobsLinkRenderer = (props: {
   href: string;

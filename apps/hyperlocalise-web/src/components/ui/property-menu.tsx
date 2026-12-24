@@ -39,7 +39,7 @@ export function PropertyPill({
   empty = false,
   children,
   ...props
-}: Omit<ComponentProps<typeof Button>, "variant" | "size" | "shape" | "tone" | "className"> & {
+}: Omit<ComponentProps<typeof Button>, "variant" | "size" | "shape" | "tone"> & {
   icon?: ReactNode;
   empty?: boolean;
 }) {
@@ -50,20 +50,24 @@ export function PropertyPill({
       size="compact"
       shape="pill"
       data-slot="property-pill"
-      className={cn(
-        "max-w-full min-w-0 justify-start gap-2 px-2 text-sm font-normal hover:bg-accent disabled:opacity-100",
-        empty && "text-subtle-foreground",
-      )}
+      width="shrink"
+      align="start"
+      weight="regular"
+      tone={empty ? "muted" : undefined}
+      disabledLook="plain"
       {...props}
     >
-      {icon ? (
-        // As wide as the icon of a `StatusPanelRow`, so all text starts on one line. A picture is a
-        // little larger and reaches past it on both sides.
-        <span className="flex w-3.5 shrink-0 items-center justify-center *:shrink-0 [&_svg:not([class*=size-])]:size-3.5 [&>[data-slot=avatar]]:size-4 [&>[data-slot=avatar]]:text-[0.5rem]">
-          {icon}
-        </span>
-      ) : null}
-      <span className="min-w-0 truncate">{children}</span>
+      {/* A field list counts on 8px of padding, 2px less than the button has. */}
+      <span className="-mx-0.5 flex min-w-0 items-center gap-2 text-sm">
+        {icon ? (
+          // As wide as the icon of a `StatusPanelRow`, so all text starts on one line. A picture is a
+          // little larger and reaches past it on both sides.
+          <span className="flex w-3.5 shrink-0 items-center justify-center *:shrink-0 [&_svg:not([class*=size-])]:size-3.5 [&>[data-slot=avatar]]:size-4 [&>[data-slot=avatar]]:text-[0.5rem]">
+            {icon}
+          </span>
+        ) : null}
+        <span className="min-w-0 truncate">{children}</span>
+      </span>
     </Button>
   );
 }

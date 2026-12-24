@@ -21,6 +21,7 @@ import {
   type IssueListView,
   type IssuePriority,
 } from "@/lib/projects/issue-sheet/issue-list-constants";
+import { savedViewSearchParams, type SavedViewFormat } from "@/packages/saving-views/saved-view";
 import { translationQaScanCheckTypes, type TranslationQaCheckType } from "@/lib/qa/types";
 
 export const ISSUE_STATUS_FILTERS = ["open", "in_progress", "resolved", "wont_fix"] as const;
@@ -159,12 +160,37 @@ export function buildIssueListHref(
   return query ? `${pathname}?${query}` : pathname;
 }
 
+/** The sort of a list nobody changed. */
+export const DEFAULT_ISSUE_LIST_SORT = {
+  sort: DEFAULT_STATE.sort,
+  sortDir: DEFAULT_STATE.sortDir,
+};
+
 export function clearIssueListFilters(state: IssueListUrlState): IssueListUrlState {
   return {
     view: state.view,
     search: "",
     sort: state.sort,
     sortDir: state.sortDir,
+  };
+}
+
+/**
+ * How a view of the queries is saved: as the fields of the list's address. The workspace's list and
+ * each project's list share their views, except that a view of one project only shows in the
+ * workspace's list.
+ */
+export function issueListViewFormat(options?: {
+  includeProject?: boolean;
+}): SavedViewFormat<IssueListUrlState> {
+  return {
+    write: (state) => Object.fromEntries(buildIssueListSearchParams(state, options)),
+    read: (saved) =>
+      saved.projectId && !options?.includeProject
+        ? null
+        : parseIssueListSearchParams(savedViewSearchParams(saved), options),
+    // Only a built-in view, such as Mine, is there already.
+    isWorthSaving: (written) => Object.keys(written).some((key) => key !== "view"),
   };
 }
 

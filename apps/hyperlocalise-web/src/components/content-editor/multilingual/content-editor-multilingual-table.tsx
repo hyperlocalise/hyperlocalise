@@ -25,6 +25,7 @@ import { useIntl } from "react-intl";
 import { ListIcon, QuestionIcon, RowsIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
+import { MultilingualCellRow } from "@/components/content-editor/multilingual/content-editor-multilingual-cell-row";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { useDirection } from "@/components/ui/direction";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
@@ -311,27 +312,29 @@ const TranslationCell = observer(function TranslationCell({
   }, [active]);
   if (pending || query.isPending)
     return (
-      <div className="row-start-2 self-center px-4">
+      <MultilingualCellRow>
         <Skeleton height={4} width="3/4" />
-      </div>
+      </MultilingualCellRow>
     );
   if (query.isError && query.data === undefined) {
     return (
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="sm"
-              className="row-start-2 mx-2 self-center justify-self-start"
-              onClick={() => void query.refetch()}
-            />
-          }
-        >
-          {intl.formatMessage(messages.retry)}
-        </TooltipTrigger>
-        <TooltipContent>{intl.formatMessage(messages.failed)}</TooltipContent>
-      </Tooltip>
+      <MultilingualCellRow>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="sm"
+
+                onClick={() => void query.refetch()}
+              />
+            }
+          >
+            {intl.formatMessage(messages.retry)}
+          </TooltipTrigger>
+          <TooltipContent>{intl.formatMessage(messages.failed)}</TooltipContent>
+        </Tooltip>
+      </MultilingualCellRow>
     );
   }
   const text = draft?.dirty || draft?.error ? draft.text : query.data?.text;

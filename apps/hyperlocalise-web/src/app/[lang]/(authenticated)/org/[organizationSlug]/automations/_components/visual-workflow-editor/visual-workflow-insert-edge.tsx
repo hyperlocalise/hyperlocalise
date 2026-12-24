@@ -61,28 +61,33 @@ export function VisualWorkflowInsertEdge({
       <BaseEdge id={id} path={edgePath} markerEnd={markerEnd} style={style} />
       {canInsert ? (
         <EdgeLabelRenderer>
-          <Button
-            type="button"
-            variant="pill"
-            size="icon-xs"
-            data-visual-workflow-insert-edge={id}
-            className="nodrag nopan pointer-events-auto absolute size-5 text-foreground shadow-resting"
+          {}
+          <div
+            className="nodrag nopan pointer-events-auto absolute"
             style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
-            aria-label={intl.formatMessage(messages.insertOnWire)}
-            onClick={(event) => {
-              event.stopPropagation();
-              onInsertOnEdge?.({
-                edgeId: id,
-                client: { x: event.clientX, y: event.clientY },
-                position: reactFlow.screenToFlowPosition({
-                  x: event.clientX,
-                  y: event.clientY,
-                }),
-              });
-            }}
           >
-            <PlusIcon className="size-3" />
-          </Button>
+            <Button
+              type="button"
+              variant="floating"
+              shape="pill"
+              size="icon-2xs"
+              data-visual-workflow-insert-edge={id}
+              aria-label={intl.formatMessage(messages.insertOnWire)}
+              onClick={(event) => {
+                event.stopPropagation();
+                onInsertOnEdge?.({
+                  edgeId: id,
+                  client: { x: event.clientX, y: event.clientY },
+                  position: reactFlow.screenToFlowPosition({
+                    x: event.clientX,
+                    y: event.clientY,
+                  }),
+                });
+              }}
+            >
+              <PlusIcon className="size-3" />
+            </Button>
+          </div>
         </EdgeLabelRenderer>
       ) : null}
       {isStored && selected ? (

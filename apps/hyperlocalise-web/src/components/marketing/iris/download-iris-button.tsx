@@ -99,25 +99,18 @@ type DownloadIrisButtonProps = {
   source: string;
   size?: "default" | "lg";
   showBadge?: boolean;
-  className?: string;
 };
 
 export function DownloadIrisButton({
   source,
   size = "default",
   showBadge = true,
-  className,
 }: DownloadIrisButtonProps) {
   const linkElement = useDownloadIrisLinkElement();
   const handleClick = useDownloadIrisClick(source);
 
   return (
-    <Button
-      className={cn("gap-2", className)}
-      size={size}
-      render={linkElement}
-      onClick={handleClick}
-    >
+    <Button size={size} render={linkElement} onClick={handleClick}>
       <DownloadIrisLabel showBadge={showBadge} />
     </Button>
   );

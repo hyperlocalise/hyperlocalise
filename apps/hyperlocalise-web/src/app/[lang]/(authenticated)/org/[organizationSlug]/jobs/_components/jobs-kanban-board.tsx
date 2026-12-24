@@ -394,7 +394,7 @@ function JobBoardCard({
   return (
     <article
       className={cn(
-        "group/card relative rounded-lg border bg-background p-3 shadow-resting transition-[border-color,box-shadow] duration-feedback hover:shadow-resting",
+        "group relative rounded-lg border bg-background p-3 shadow-resting transition-[border-color,box-shadow] duration-feedback hover:shadow-resting",
         job.status === "failed"
           ? "border-destructive-border hover:border-destructive-border"
           : "border-border hover:border-foreground/25",
@@ -435,10 +435,8 @@ function JobBoardCard({
         {contentEditorHref
           ? renderJobLink({
               href: contentEditorHref,
-              kind: "content-editor",
+              kind: "card-content-editor",
               ariaLabel: openEditorLabel,
-              className:
-                "relative z-10 -my-1 size-7 shrink-0 px-0 opacity-0 transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100",
               children: <VisuallyHidden>{openEditorLabel}</VisuallyHidden>,
             })
           : null}
@@ -588,7 +586,7 @@ function BoardColumn({
           type="button"
           variant="quiet"
           size="icon-xs"
-          className="ms-auto opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+          selfAlign="end"
           aria-label={intl.formatMessage(jobsKanbanBoardMessages.collapseColumn, { status: label })}
           onClick={onCollapse}
         >

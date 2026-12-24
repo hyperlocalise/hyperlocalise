@@ -16,9 +16,6 @@ import type { ReactNode } from "react";
 
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 
-/** Icon-only toolbar triggers: round, 32px, with 18px glyphs. */
-export const VIEW_TOOLBAR_TRIGGER_CLASS = "rounded-full [&_svg:not([class*='size-'])]:size-[18px]";
-
 /** A control's name in its tooltip, with its shortcut. */
 export function ViewToolbarTooltipBody({
   label,

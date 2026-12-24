@@ -112,13 +112,14 @@ function ComboboxInput({
       />
       <InputGroupAddon align="inline-end">
         {showTrigger ? (
-          <SDK.ComboboxTrigger
-            aria-label={triggerLabel ?? props["aria-label"]}
-            render={<Button type="button" size="icon-xs" variant="ghost" disabled={disabled} />}
-            className="group-has-data-[slot=combobox-clear]/input-group:hidden"
-          >
-            <CaretDownIcon className="pointer-events-none size-4 text-muted-foreground" />
-          </SDK.ComboboxTrigger>
+          <span className="flex group-has-data-[slot=combobox-clear]/input-group:hidden">
+            <SDK.ComboboxTrigger
+              aria-label={triggerLabel ?? props["aria-label"]}
+              render={<Button type="button" size="icon-xs" variant="ghost" disabled={disabled} />}
+            >
+              <CaretDownIcon className="pointer-events-none size-4 text-muted-foreground" />
+            </SDK.ComboboxTrigger>
+          </span>
         ) : null}
         {showClear ? (
           <SDK.ComboboxClear

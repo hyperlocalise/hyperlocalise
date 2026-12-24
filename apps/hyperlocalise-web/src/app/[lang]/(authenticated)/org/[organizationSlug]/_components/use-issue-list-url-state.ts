@@ -79,6 +79,12 @@ export function useIssueListUrlState(options?: { includeProject?: boolean }) {
     });
   }, []);
 
+  /** Shows another state in full, such as a saved view. */
+  const replaceState = useCallback((next: IssueListUrlState) => {
+    setState(next);
+    setSearchDraft(next.search);
+  }, []);
+
   const clearFilters = useCallback(() => {
     setState((current) => clearIssueListFilters(current));
     setSearchDraft("");
@@ -89,6 +95,7 @@ export function useIssueListUrlState(options?: { includeProject?: boolean }) {
     searchDraft,
     setSearchDraft,
     updateState,
+    replaceState,
     clearFilters,
   };
 }

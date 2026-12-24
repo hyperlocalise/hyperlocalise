@@ -337,7 +337,6 @@ function StagePanel({ activeStageIndex }: { activeStageIndex: number }) {
         <Button
           size="lg"
           render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
-          className="cursor-pointer rounded-sm"
         >
           <FormattedMessage {...knowledgeMockMessages.requestDemo} />
         </Button>

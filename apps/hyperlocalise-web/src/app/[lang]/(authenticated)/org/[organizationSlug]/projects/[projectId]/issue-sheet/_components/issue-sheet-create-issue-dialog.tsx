@@ -116,9 +116,6 @@ const CREATE_COMPACT_COLUMN_TYPES = new Set(["select", "user", "text"]);
 const CREATE_EXCLUDED_COLUMN_KEYS = new Set(["priority", "owner_note"]);
 const NO_TEMPLATE_VALUE = "__no_template__";
 
-const propertyTriggerClassName =
-  "h-7 gap-1.5 rounded-md border-0 bg-transparent px-1.5 text-xs font-normal text-muted-foreground shadow-none hover:bg-accent-muted hover:text-foreground";
-
 function isCreateCompactCustomColumn(column: IssueSheetColumn) {
   return (
     !column.hidden &&
@@ -882,8 +879,7 @@ export function IssueSheetCreateIssueDialog({
                       assigneeManuallySetRef.current = true;
                       setAssigneeUserId(userId);
                     }}
-                    size="ghost"
-                    triggerClassName={propertyTriggerClassName}
+                    size="compact"
                   />
                 ) : null}
 

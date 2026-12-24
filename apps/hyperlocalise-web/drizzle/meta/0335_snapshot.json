@@ -1,5 +1,5 @@
 {
-  "id": "7a531311-bb3c-4be8-b206-34d910f2ea2a",
+  "id": "27df601c-c58a-4e27-a332-bc2704839208",
   "prevId": "1ce66dc4-c47f-4c04-9b7a-7dde5ceec949",
   "version": "7",
   "dialect": "postgresql",
@@ -4399,13 +4399,6 @@
         },
         "source_text_editable": {
           "name": "source_text_editable",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "source_review_required": {
-          "name": "source_review_required",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -8833,13 +8826,6 @@
         },
         "source_text_editable": {
           "name": "source_text_editable",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "source_review_required": {
-          "name": "source_review_required",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -28707,12 +28693,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "source_review_hold": {
-          "name": "source_review_hold",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "sync_report": {
           "name": "sync_report",
           "type": "jsonb",
@@ -28866,22 +28846,6 @@
           ],
           "isUnique": false,
           "where": "\"repository_source_file_versions\".\"automation_batch_dispatched_at\" is null and \"repository_source_file_versions\".\"automation_batch_claim_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_repository_source_file_versions_source_review_hold": {
-          "name": "idx_repository_source_file_versions_source_review_hold",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"repository_source_file_versions\".\"source_review_hold\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -30112,18 +30076,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "source_approved_at": {
-          "name": "source_approved_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "source_approved_by_user_id": {
-          "name": "source_approved_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "imported_source_text": {
           "name": "imported_source_text",
           "type": "text",
@@ -30412,22 +30364,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "idx_project_translation_keys_source_approved_by": {
-          "name": "idx_project_translation_keys_source_approved_by",
-          "columns": [
-            {
-              "expression": "source_approved_by_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"project_translation_keys\".\"source_approved_by_user_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -30468,19 +30404,6 @@
             "id"
           ],
           "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "project_translation_keys_source_approved_by_user_id_users_id_fk": {
-          "name": "project_translation_keys_source_approved_by_user_id_users_id_fk",
-          "tableFrom": "project_translation_keys",
-          "tableTo": "users",
-          "columnsFrom": [
-            "source_approved_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "project_translation_keys_source_file_version_id_repository_source_file_versions_id_fk": {
@@ -50340,6 +50263,169 @@
           ]
         }
       },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.saved_views": {
+      "name": "saved_views",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "list": {
+          "name": "list",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "icon": {
+          "name": "icon",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "state": {
+          "name": "state",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "saved_views_owner_list_name_key": {
+          "name": "saved_views_owner_list_name_key",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "list",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "coalesce(\"project_id\", '')",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "lower(\"name\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "saved_views_organization_id_organizations_id_fk": {
+          "name": "saved_views_organization_id_organizations_id_fk",
+          "tableFrom": "saved_views",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "saved_views_user_id_users_id_fk": {
+          "name": "saved_views_user_id_users_id_fk",
+          "tableFrom": "saved_views",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "saved_views_project_id_projects_id_fk": {
+          "name": "saved_views_project_id_projects_id_fk",
+          "tableFrom": "saved_views",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},

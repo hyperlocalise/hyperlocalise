@@ -110,6 +110,7 @@ export const PROJECT_ICON_SWATCHES: Record<ProjectIconColor, ProjectIconSwatch> 
 };
 
 export type ProjectIconCategory =
+  | "work"
   | "smileysPeople"
   | "animalsNature"
   | "foodDrink"
@@ -119,6 +120,7 @@ export type ProjectIconCategory =
   | "symbols";
 
 export const PROJECT_ICON_CATEGORIES: readonly ProjectIconCategory[] = [
+  "work",
   "smileysPeople",
   "animalsNature",
   "foodDrink",
@@ -130,6 +132,18 @@ export const PROJECT_ICON_CATEGORIES: readonly ProjectIconCategory[] = [
 
 /** Icons people can pick, by category. Search matches the name and the keywords. */
 export const PROJECT_ICON_GLYPHS = [
+  { name: "bookmark", category: "work", keywords: "save view" },
+  { name: "list-checks", category: "work", keywords: "tasks todo list" },
+  { name: "check-circle", category: "work", keywords: "done approved complete" },
+  { name: "eye", category: "work", keywords: "review watch look" },
+  { name: "warning", category: "work", keywords: "alert problem risk" },
+  { name: "bug", category: "work", keywords: "issue error qa" },
+  { name: "clock", category: "work", keywords: "time due late" },
+  { name: "hourglass", category: "work", keywords: "wait time pending" },
+  { name: "funnel", category: "work", keywords: "filter" },
+  { name: "tag", category: "work", keywords: "label" },
+  { name: "stack", category: "work", keywords: "layers all" },
+  { name: "magnifying-glass", category: "work", keywords: "search find look" },
   { name: "smiley", category: "smileysPeople", keywords: "happy face" },
   { name: "smiley-wink", category: "smileysPeople", keywords: "wink face" },
   { name: "heart", category: "smileysPeople", keywords: "love like" },

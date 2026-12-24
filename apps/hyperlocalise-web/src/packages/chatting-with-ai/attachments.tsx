@@ -335,12 +335,7 @@ export type AttachmentRemoveProps = ComponentProps<typeof Button> & {
   label?: string;
 };
 
-export const AttachmentRemove = ({
-  label,
-  className,
-  children,
-  ...props
-}: AttachmentRemoveProps) => {
+export const AttachmentRemove = ({ label, children, ...props }: AttachmentRemoveProps) => {
   const intl = useIntl();
   const resolvedLabel = label ?? intl.formatMessage(attachmentsMessages.remove);
   const { onRemove, variant } = useAttachmentContext();
@@ -360,25 +355,13 @@ export const AttachmentRemove = ({
   return (
     <Button
       aria-label={resolvedLabel}
-      className={cn(
-        variant === "grid" && [
-          "absolute top-2 end-2 size-6 rounded-full p-0",
-          "bg-background/80 backdrop-blur-sm",
-          "opacity-0 transition-opacity group-hover:opacity-100",
-          "hover:bg-background",
-          "[&>svg]:size-3",
-        ],
-        variant === "inline" && [
-          "size-5 rounded-sm p-0",
-          "opacity-0 transition-opacity group-hover:opacity-100",
-          "[&>svg]:size-2.5",
-        ],
-        variant === "list" && ["size-8 shrink-0 rounded-sm p-0", "[&>svg]:size-4"],
-        className,
-      )}
+      size={variant === "list" ? "icon-sm" : variant === "grid" ? "icon-xs" : "icon-2xs"}
+      corner={variant === "grid" ? "near" : undefined}
+      shape={variant === "grid" ? "pill" : undefined}
+      revealOnHover={variant !== "list"}
       onClick={handleClick}
       type="button"
-      variant="ghost"
+      variant={variant === "grid" ? "floating" : "ghost"}
       {...props}
     >
       {children ?? <XIcon />}
