@@ -25,6 +25,10 @@ type SlotProps<T extends React.ElementType> = Omit<
   className?: string;
 };
 
+/**
+ * A thin line between parts. Between all the items of a stack use `dividers` on `Rows`, and at the
+ * edge of a panel a `border` on `Box`.
+ */
 function Separator({
   className,
   orientation = "horizontal",

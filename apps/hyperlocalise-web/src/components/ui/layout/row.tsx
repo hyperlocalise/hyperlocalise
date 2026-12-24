@@ -59,6 +59,7 @@ const widthClassNames = {
   auto: undefined,
 } as const;
 
+/** Things side by side, with an even gap. For parts with set widths, use `Columns`. */
 function Row({
   spacing,
   spacingY,

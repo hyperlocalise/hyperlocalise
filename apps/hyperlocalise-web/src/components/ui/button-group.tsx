@@ -33,6 +33,10 @@ const buttonGroupVariants = cva(
   },
 );
 
+/**
+ * Buttons that belong together, joined into one shape. To choose one of a few values, use
+ * `SegmentedControl`. For buttons that only stand next to each other, use `Row`.
+ */
 function ButtonGroup({
   className,
   orientation,

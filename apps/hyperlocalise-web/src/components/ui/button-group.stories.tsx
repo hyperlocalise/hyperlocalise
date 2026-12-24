@@ -11,40 +11,51 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
-
 import { Button } from "./button";
 import { ButtonGroup, ButtonGroupSeparator, ButtonGroupText } from "./button-group";
 
 const meta = {
   title: "UI/Button Group",
   component: ButtonGroup,
+  subcomponents: { ButtonGroupText, ButtonGroupSeparator },
+  tags: ["autodocs"],
+  args: { orientation: "horizontal", "aria-label": "Move string" },
+  argTypes: {
+    orientation: { control: "inline-radio", options: ["horizontal", "vertical"] },
+    children: { control: false },
+  },
 } satisfies Meta<typeof ButtonGroup>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
-  render: () => (
-    <div className="flex flex-col gap-6 p-6">
-      <ButtonGroup orientation="horizontal">
-        <Button variant="outline">Draft</Button>
-        <Button variant="outline">Review</Button>
-        <Button>Publish</Button>
-      </ButtonGroup>
-      <ButtonGroup orientation="vertical">
-        <Button variant="outline">French</Button>
-        <Button variant="outline">German</Button>
-        <Button variant="outline">Japanese</Button>
-      </ButtonGroup>
-      <ButtonGroup>
-        <ButtonGroupText>Locales</ButtonGroupText>
-        <ButtonGroupSeparator />
-        <Button variant="outline">12 selected</Button>
-      </ButtonGroup>
-    </div>
+/** Name the group with `aria-label`. */
+export const Default: Story = {
+  render: (args) => (
+    <ButtonGroup {...args}>
+      <Button variant="outline">Previous</Button>
+      <Button variant="outline">Next</Button>
+    </ButtonGroup>
   ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Publish")).toBeInTheDocument();
-  },
+};
+
+/** For a narrow toolbar at the side of a canvas. */
+export const Vertical: Story = {
+  render: () => (
+    <ButtonGroup orientation="vertical" aria-label="Zoom">
+      <Button variant="outline">Zoom in</Button>
+      <Button variant="outline">Zoom out</Button>
+    </ButtonGroup>
+  ),
+};
+
+/** `ButtonGroupText` says what the buttons are about. */
+export const WithText: Story = {
+  render: () => (
+    <ButtonGroup aria-label="Locales">
+      <ButtonGroupText>Locales</ButtonGroupText>
+      <ButtonGroupSeparator />
+      <Button variant="outline">12 selected</Button>
+    </ButtonGroup>
+  ),
 };

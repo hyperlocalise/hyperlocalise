@@ -16,12 +16,13 @@ import { expect } from "storybook/test";
 
 import { IconTile, type IconTileTone } from "./icon-tile";
 import { Row } from "./layout/row";
-import { Rows } from "./layout/rows";
 
 const meta = {
   title: "UI/IconTile",
   component: IconTile,
-  args: { children: <FileTextIcon className="size-4" /> },
+  tags: ["autodocs"],
+  args: { children: <FileTextIcon className="size-4" />, tone: "subtle", size: "md" },
+  argTypes: { children: { control: false } },
 } satisfies Meta<typeof IconTile>;
 
 export default meta;
@@ -41,30 +42,46 @@ const TONES: IconTileTone[] = [
   "category-4",
 ];
 
-export const Overview: Story = {
+/** Beside a title that says what the icon means. */
+export const Default: Story = {};
+
+/** The quiet tones, the tones with a meaning, and the `category` tones that tell kinds apart. */
+export const Tones: Story = {
   render: () => (
-    <Rows spacing="2u">
-      <Row spacing="1.5u" alignY="center">
-        {TONES.map((tone) => (
-          <IconTile key={tone} tone={tone}>
-            <FileTextIcon className="size-4" />
-          </IconTile>
-        ))}
-      </Row>
-      <Row spacing="1.5u" alignY="center">
-        {(["2xs", "xs", "sm", "md", "lg", "xl"] as const).map((size) => (
-          <IconTile key={size} size={size} shape="circle">
-            <FileTextIcon className="size-3.5" />
-          </IconTile>
-        ))}
-        <IconTile size="sm" shape="circle" tone="primary" appearance="solid">
-          <CheckIcon className="size-3.5" />
+    <Row spacing="1.5u" alignY="center" wrap="wrap">
+      {TONES.map((tone) => (
+        <IconTile key={tone} tone={tone}>
+          <FileTextIcon className="size-4" />
         </IconTile>
-        <IconTile size="sm" shape="circle" tone="outline">
-          2
+      ))}
+    </Row>
+  ),
+};
+
+/** From 20px to 40px. */
+export const Sizes: Story = {
+  render: () => (
+    <Row spacing="1.5u" alignY="center">
+      {(["2xs", "xs", "sm", "md", "lg", "xl"] as const).map((size) => (
+        <IconTile key={size} size={size}>
+          <FileTextIcon className="size-3.5" />
         </IconTile>
-      </Row>
-    </Rows>
+      ))}
+    </Row>
+  ),
+};
+
+/** Circles for the steps of a task: `solid` when a step is finished, `outline` when it isn't. */
+export const Steps: Story = {
+  render: () => (
+    <Row spacing="1.5u" alignY="center">
+      <IconTile size="sm" shape="circle" tone="primary" appearance="solid">
+        <CheckIcon className="size-3.5" />
+      </IconTile>
+      <IconTile size="sm" shape="circle" tone="outline">
+        2
+      </IconTile>
+    </Row>
   ),
 };
 

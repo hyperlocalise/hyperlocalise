@@ -20,6 +20,10 @@ import {
   type TitleTypographyRole,
 } from "./typography";
 
+/**
+ * One thing with a title, its details and its actions, set apart from the page. For a plain area with
+ * a border, use `Box`. For many things of one kind, use `List` or `Table`.
+ */
 function Card({
   className,
   size = "default",

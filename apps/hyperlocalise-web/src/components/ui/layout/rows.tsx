@@ -38,6 +38,7 @@ export type RowsProps = LayoutProps & {
   dividers?: boolean | "faint";
 };
 
+/** Things in a stack, with an even gap. For things people read as a list, use `List`. */
 function Rows({
   spacing,
   align = "stretch",

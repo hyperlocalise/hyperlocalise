@@ -54,6 +54,10 @@ const collapseBelowClassNames = {
     "max-lg:flex-col max-lg:[&>[data-slot=column]]:w-full max-lg:[&>[data-slot=column]]:flex-none max-lg:[&>[data-slot=column]]:basis-auto",
 } as const;
 
+/**
+ * Parts of a page or panel side by side, each in a `Column` with its width. For a few controls on one
+ * line, use `Row`.
+ */
 function Columns({
   spacing,
   align = "start",

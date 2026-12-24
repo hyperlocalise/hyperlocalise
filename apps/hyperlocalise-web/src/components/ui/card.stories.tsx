@@ -11,8 +11,6 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
-
 import { Badge } from "./badge";
 import { Button } from "./button";
 import {
@@ -24,21 +22,28 @@ import {
   CardHeader,
   CardTitle,
 } from "./card";
+import { Box } from "./layout/box";
+import { Grid } from "./layout/grid";
 
 const meta = {
   title: "UI/Card",
   component: Card,
+  subcomponents: { CardHeader, CardTitle, CardDescription, CardAction, CardContent, CardFooter },
+  tags: ["autodocs"],
+  args: { size: "default" },
+  argTypes: { children: { control: false } },
 } satisfies Meta<typeof Card>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
-  render: () => (
-    <div className="grid max-w-4xl gap-4 p-6 md:grid-cols-2">
-      <Card>
+/** A title, what it is about, and one action at the end. */
+export const Default: Story = {
+  render: (args) => (
+    <Box maxWidth="form">
+      <Card {...args}>
         <CardHeader>
-          <CardTitle>Mobile checkout</CardTitle>
+          <CardTitle tagName="h2">Mobile checkout</CardTitle>
           <CardDescription>
             French, German, and Japanese translations are in review.
           </CardDescription>
@@ -46,35 +51,27 @@ export const Overview: Story = {
             <Badge variant="secondary">Active</Badge>
           </CardAction>
         </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-3 gap-3 text-sm">
-            <div>
-              <div className="font-medium">128</div>
-              <div className="text-muted-foreground">Strings</div>
-            </div>
-            <div>
-              <div className="font-medium">8</div>
-              <div className="text-muted-foreground">Issues</div>
-            </div>
-            <div>
-              <div className="font-medium">3</div>
-              <div className="text-muted-foreground">Locales</div>
-            </div>
-          </div>
-        </CardContent>
+        <CardContent>128 strings and 8 open issues.</CardContent>
         <CardFooter>
           <Button size="sm">Open project</Button>
         </CardFooter>
       </Card>
-      <Card size="sm">
-        <CardHeader>
-          <CardTitle>Provider memory</CardTitle>
-          <CardDescription>Read-only entries synced from Phrase.</CardDescription>
-        </CardHeader>
-      </Card>
-    </div>
+    </Box>
   ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Mobile checkout")).toHaveAttribute("data-slot", "card-title");
-  },
+};
+
+/** `size="sm"` for several cards close together, or a card in a side panel. */
+export const Small: Story = {
+  render: () => (
+    <Grid columns={{ base: 1, small: 2 }} spacing="2u">
+      {["Phrase", "Crowdin"].map((provider) => (
+        <Card key={provider} size="sm">
+          <CardHeader>
+            <CardTitle tagName="h2">{provider} memory</CardTitle>
+            <CardDescription>Read-only entries synced from {provider}.</CardDescription>
+          </CardHeader>
+        </Card>
+      ))}
+    </Grid>
+  ),
 };

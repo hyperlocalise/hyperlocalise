@@ -97,8 +97,7 @@ when migrating a semantic wrapper. `className` and `style` remain unavailable.
 Box's `maxWidth="page"` / `"article"`, `centered`, `minHeight="screen"`, and
 `textColor="foreground"` cover the blog containers without extra DOM wrappers.
 
-The Layout stories demonstrate wrapping groups, content width, grid spacing,
-and semantic containers. Run focused markup and API checks with:
+The stories under UI/Layout show each component and what its props are for. Run focused markup and API checks with:
 
 ```sh
 vp test src/components/ui/layout/layout.test.tsx

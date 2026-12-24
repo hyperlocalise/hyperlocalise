@@ -158,6 +158,7 @@ function getColumnStyles(columns: GridProps["columns"]) {
   };
 }
 
+/** Things in rows and columns that line up both ways. For data with headings, use `Table`. */
 function Grid({
   columns,
   spacing,
