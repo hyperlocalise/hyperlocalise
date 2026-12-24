@@ -42,7 +42,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "./breadcrumb";
-import { ButtonGroupSeparator } from "./button-group";
+import { ButtonGroup, ButtonGroupSeparator, ButtonGroupText } from "./button-group";
 import {
   Card,
   CardAction,
@@ -317,6 +317,20 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a button group", () => {
+    render(
+      // @ts-expect-error A button group takes no className
+      <ButtonGroup className="p-9" style={{ color: "red" }}>
+        {/* @ts-expect-error Button group text takes no className */}
+        <ButtonGroupText className="p-9">Locales</ButtonGroupText>
+      </ButtonGroup>,
+    );
+
+    expect(screen.getByText("Locales")).not.toHaveClass("p-9");
+    expect(screen.getByRole("group")).not.toHaveClass("p-9");
+    expect(screen.getByRole("group").style.color).toBe("");
   });
 
   it("ignores styling passed to the parts of a navigation menu", async () => {
