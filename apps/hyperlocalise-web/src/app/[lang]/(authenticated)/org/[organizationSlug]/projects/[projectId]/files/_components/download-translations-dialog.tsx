@@ -441,7 +441,7 @@ export function DownloadTranslationsDialog({
                         <Box id={deliveryHintId} paddingStart="3u">
                           <Rows spacing="0.5u">
                             <DeliveryNeeds requirement={heldBackUntil} />
-                            <Text size="xsmall" tone="subtle">
+                            <Text size="small" tone="subtle">
                               <FormattedMessage {...messages.deliveryHint} />
                             </Text>
                           </Rows>
@@ -460,7 +460,7 @@ export function DownloadTranslationsDialog({
                     </AlertDescription>
                   </Alert>
                 ) : null}
-                <Text size="xsmall" tone="subtle">
+                <Text size="small" tone="subtle">
                   <FormattedMessage {...messages.zipHint} />
                 </Text>
               </Rows>

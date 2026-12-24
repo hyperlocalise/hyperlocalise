@@ -354,7 +354,7 @@ export function CanvaConnectionPanel({
                       </Text>
                     ) : null}
                     {connection.canvaBrandId ? (
-                      <Text size="xsmall" tone="subtle">
+                      <Text size="small" tone="subtle">
                         {intl.formatMessage(canvaConnectionPanelMessages.brandBound, {
                           brandId: connection.canvaBrandId,
                         })}
@@ -463,7 +463,7 @@ export function CanvaConnectionPanel({
                     ))}
                   </SelectContent>
                 </Select>
-                <Text size="xsmall" tone="subtle">
+                <Text size="small" tone="subtle">
                   {apiKeys.length === 0 ? (
                     <FormattedMessage {...canvaConnectionPanelMessages.noEligibleApiKeys} />
                   ) : (

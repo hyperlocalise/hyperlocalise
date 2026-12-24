@@ -76,6 +76,8 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/visual-workflow-jobs.e2e.ts",
   // Goes on with waiting runs through the same scheduled job.
   "src/e2e/flows/visual-workflow-crowdin.e2e.ts",
+  // Runs the global job that goes on with waiting runs and starts scheduled workflows.
+  "src/e2e/flows/visual-workflow-tms.e2e.ts",
   "src/e2e/flows/visual-workflow-starts.e2e.ts",
   // Runs the global job that starts every workspace's scheduled automations.
   "src/e2e/flows/automation-setup.e2e.ts",

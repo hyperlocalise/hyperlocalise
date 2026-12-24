@@ -457,7 +457,7 @@ function EditModeSidePanel({
           {" · "}
           <FormattedMessage {...messages.reviewCount} values={{ count: autoCount }} />
         </Text>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...(canManage ? messages.hint : messages.readOnlyHint)} />
         </Text>
       </Box>

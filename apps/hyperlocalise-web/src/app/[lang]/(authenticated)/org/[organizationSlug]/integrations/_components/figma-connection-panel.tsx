@@ -387,7 +387,7 @@ export function FigmaConnectionPanel({
                     ))}
                   </SelectContent>
                 </Select>
-                <Text size="xsmall" tone="subtle">
+                <Text size="small" tone="subtle">
                   {apiKeys.length === 0 ? (
                     <FormattedMessage {...figmaConnectionPanelMessages.noEligibleApiKeys} />
                   ) : (

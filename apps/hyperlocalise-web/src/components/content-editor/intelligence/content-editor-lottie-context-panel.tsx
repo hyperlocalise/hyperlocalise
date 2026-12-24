@@ -96,7 +96,7 @@ function ContentEditorLottieContextPanelContent({
         <Title tagName="h3" typographyRole="label-title" tone="subtle">
           <FormattedMessage {...contentEditorLottieContextPanelMessages.title} />
         </Title>
-        <Text size="xsmall" lineHeight="relaxed" tone="subtle">
+        <Text size="small" lineHeight="relaxed" tone="subtle">
           <FormattedMessage {...contentEditorLottieContextPanelMessages.description} />
         </Text>
       </Rows>

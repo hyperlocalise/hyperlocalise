@@ -51,7 +51,7 @@ import {
   issueTypeLabel,
 } from "./issue-detail-utils";
 import { IssueRelationshipKindIcon } from "./issue-relationship-kind";
-import { IssueStatusIcon } from "./issue-status-icon";
+import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
 import { useIssueCommentMutations, type IssueComment } from "./use-issue-comments";
 import { useIssueFeedQuery } from "./use-issue-feed";
 import { useIssueMentionSearch } from "./use-issue-mention-search";

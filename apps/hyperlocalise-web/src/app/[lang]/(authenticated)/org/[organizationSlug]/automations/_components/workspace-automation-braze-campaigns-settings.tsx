@@ -137,7 +137,7 @@ export function WorkspaceAutomationBrazeCampaignsSettings({
 
   return (
     <Rows spacing="2u">
-      <Text size="xsmall" tone="subtle">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...connectorSettingsMessages.brazeCampaignPermissions} />
       </Text>
       <Rows spacing="1u">
@@ -244,7 +244,7 @@ export function WorkspaceAutomationBrazeCampaignsSettings({
             ))}
           </SelectContent>
         </Select>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...connectorSettingsMessages.existingBrazeTranslationsHint} />
         </Text>
       </Rows>
@@ -357,7 +357,7 @@ function LibraryPicker({
           </PopoverContent>
         </Popover>
       )}
-      <Text size="xsmall" tone="subtle">
+      <Text size="small" tone="subtle">
         {hint}
       </Text>
     </Rows>

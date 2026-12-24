@@ -213,7 +213,7 @@ export function ContentEditorSourceTextEditor({
             <label htmlFor={smallFixId} className="text-sm font-medium">
               <FormattedMessage {...messages.smallFix} />
             </label>
-            <Text id={`${smallFixId}-help`} size="xsmall" tone="subtle">
+            <Text id={`${smallFixId}-help`} size="small" tone="subtle">
               <FormattedMessage {...messages.smallFixHelp} />
             </Text>
           </Box>

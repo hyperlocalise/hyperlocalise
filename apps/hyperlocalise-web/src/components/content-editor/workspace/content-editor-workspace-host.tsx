@@ -326,7 +326,7 @@ const ContentEditorWorkspaceSidebarHeader = observer(function ContentEditorWorks
         minWidth="0"
         flexSize="grow"
         lineClamp={1}
-        typographyRole="group-title"
+        typographyRole="row-title"
         tone="content"
       >
         <FormattedMessage {...view.title} />

@@ -141,7 +141,9 @@ describe("ContentEditorPageBody", () => {
     // Content stays mounted so tree state survives, but is removed from the
     // tab order and the handle is hidden until the viewport can show the pane.
     expect(screen.getByText("File tree").closest("[inert]")).not.toBeNull();
-    expect(screen.getByRole("separator", { name: "Resize files panel" })).toHaveClass("hidden");
+    expect(screen.getByRole("separator", { name: "Resize files panel" })).toHaveClass(
+      "max-lg:hidden",
+    );
     expect(screen.getByText("Workspace")).toBeInTheDocument();
   });
 

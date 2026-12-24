@@ -14,6 +14,7 @@ import (
 // Statements counts what a pool sends to PostgreSQL. A test compares the counts for a small and
 // a large input, so one query per row fails the test on any machine, however fast it is.
 type Statements struct {
+	heldConnections
 	sent       atomic.Int64
 	roundTrips atomic.Int64
 }
@@ -35,18 +36,15 @@ func (s *Statements) During(run func()) StatementCount {
 
 // PoolWithConnections opens a pool with exactly the given number of connections, and counts its
 // statements. With the number a service has in production, requests that wait for each other's
-// connection hang in the test as they would there.
+// connection hang in the test as they would there. Like NewPool, it fails the test if the code
+// it calls asks for a second connection while it holds one.
 func PoolWithConnections(t testing.TB, connections int32) (*pgxpool.Pool, *Statements) {
 	t.Helper()
 	config, err := pgxpool.ParseConfig(os.Getenv(EnvDatabaseURL))
 	require.NoError(t, err)
 	config.MaxConns = connections
-	statements := &Statements{}
-	config.ConnConfig.Tracer = statements
-	pool, err := pgxpool.NewWithConfig(t.Context(), config)
-	require.NoError(t, err)
-	t.Cleanup(pool.Close)
-	return pool, statements
+	statements := &Statements{heldConnections: heldConnections{off: isBenchmark(t)}}
+	return newWatchedPool(t, config, statements), statements
 }
 
 // The methods below are pgx's tracer interfaces.

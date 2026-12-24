@@ -167,6 +167,16 @@ export type LokaliseFileDownloadRequest = {
   bundleStructure?: string;
   filterLangs?: string[];
   filterFilenames?: string[];
+  /** What a string without a translation becomes in the file; `skip` leaves it out. */
+  exportEmptyAs?: "empty" | "base" | "skip";
+};
+
+export type LokaliseTaskCreateInput = {
+  title: string;
+  description?: string;
+  keyIds: number[];
+  languages: Array<{ languageIso: string; userIds: number[] }>;
+  dueAt?: Date | null;
 };
 
 export type LokaliseFileDownloadResult = {
@@ -392,6 +402,7 @@ export class LokaliseApiClient {
       includeTranslations?: boolean;
       filterKeyIds?: number[];
       filterTranslationLangIds?: number[];
+      filterFilenames?: string[];
       maxKeys?: number;
     },
   ): Promise<LokaliseKey[]> {
@@ -419,6 +430,9 @@ export class LokaliseApiClient {
       }
       if (filterTranslationLangIds) {
         params.set("filter_translation_lang_ids", filterTranslationLangIds);
+      }
+      if (options?.filterFilenames?.length) {
+        params.set("filter_filenames", options.filterFilenames.join(","));
       }
 
       const { body, nextCursor } = await this.getWithPagination<LokaliseKeysListResponse>(
@@ -539,6 +553,41 @@ export class LokaliseApiClient {
     return normalizeLokaliseDetailedTask(response.task);
   }
 
+  async createTask(projectId: string, input: LokaliseTaskCreateInput): Promise<LokaliseTask> {
+    const response = await this.post<LokaliseTaskGetResponse>(
+      `/projects/${encodeURIComponent(projectId)}/tasks`,
+      {
+        title: input.title,
+        ...(input.description ? { description: input.description } : {}),
+        keys: input.keyIds,
+        languages: input.languages.map((language) => ({
+          language_iso: language.languageIso,
+          ...(language.userIds.length > 0 ? { users: language.userIds } : {}),
+        })),
+        ...(input.dueAt ? { due_date: formatLokaliseDate(input.dueAt) } : {}),
+      },
+    );
+    if (!response.task) {
+      throw new LokaliseApiError("Lokalise did not return the created task", 502, response);
+    }
+    return normalizeLokaliseTask(response.task);
+  }
+
+  async getProject(projectId: string): Promise<LokaliseProject> {
+    return normalizeLokaliseProject(await this.get(`/projects/${encodeURIComponent(projectId)}`));
+  }
+
+  /** The status of queued work, such as an upload: `finished`, `failed`, `cancelled` or on its way. */
+  async getProcess(
+    projectId: string,
+    processId: string,
+  ): Promise<{ status: string; message: string | null }> {
+    const { process } = await this.get<LokaliseFileUploadResponse>(
+      `/projects/${encodeURIComponent(projectId)}/processes/${encodeURIComponent(processId)}`,
+    );
+    return { status: process?.status ?? "", message: process?.message?.trim() || null };
+  }
+
   async requestFileDownload(
     projectId: string,
     request: LokaliseFileDownloadRequest,
@@ -551,6 +600,7 @@ export class LokaliseApiClient {
         bundle_structure: request.bundleStructure ?? LOKALISE_DEFAULT_BUNDLE_STRUCTURE,
         ...(request.filterLangs?.length ? { filter_langs: request.filterLangs } : {}),
         ...(request.filterFilenames?.length ? { filter_filenames: request.filterFilenames } : {}),
+        ...(request.exportEmptyAs ? { export_empty_as: request.exportEmptyAs } : {}),
       },
     );
 
@@ -577,6 +627,8 @@ export class LokaliseApiClient {
       sourceLocale: string;
       format: string;
       branch?: string | null;
+      /** Also updates strings that are already in the project. */
+      replaceModified?: boolean;
     },
   ): Promise<LokaliseSourceUploadResult> {
     const response = await this.post<LokaliseFileUploadResponse>(
@@ -587,6 +639,7 @@ export class LokaliseApiClient {
         lang_iso: input.sourceLocale,
         format: input.format,
         queue: true,
+        ...(input.replaceModified ? { replace_modified: true } : {}),
       },
     );
 
@@ -1223,6 +1276,11 @@ function normalizeLokaliseDetailedTaskLanguage(
     ...normalizeLokaliseTaskLanguage(record),
     keyIds: record.keys ?? [],
   };
+}
+
+/** Lokalise takes dates as `2026-05-01 17:00:00`, in UTC. */
+function formatLokaliseDate(date: Date): string {
+  return date.toISOString().slice(0, 19).replace("T", " ");
 }
 
 function normalizeLokaliseTask(record: LokaliseTaskApiRecord): LokaliseTask {

@@ -132,7 +132,7 @@ import type {
   VisualWorkflowValidationIssue,
   WorkflowValueType,
 } from "@/lib/visual-workflows/schema/types";
-import { JOB_CHANGED_JOB_KINDS } from "@/lib/visual-workflows/schema/types";
+import { JOB_CHANGED_JOB_KINDS, VISUAL_TMS_PROVIDERS } from "@/lib/visual-workflows/schema/types";
 import type { VisualWorkflowV3ValidationIssue } from "@/lib/visual-workflows/validation/validate-workflow-v3";
 
 import {
@@ -3336,7 +3336,7 @@ export function VisualWorkflowConfigPanel({
                 />
                 <Box display="grid" spacing="1u">
                   <Label>{intl.formatMessage(messages.runQaSelectedChecks)}</Label>
-                  <TypographyP size="xsmall" tone="subtle">
+                  <TypographyP size="small" tone="subtle">
                     <FormattedMessage {...messages.runQaSelectedChecksHint} />
                   </TypographyP>
                   <Grid columns={2} spacing="1u">
@@ -3411,7 +3411,7 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {config.kind === "action.translation_as_source" ? (
           <>
-            <TypographyP size="xsmall" tone="subtle">
+            <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.translationAsSourceHint} />
             </TypographyP>
             <TextField
@@ -3463,7 +3463,7 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {config.kind === "action.find_string_context" ? (
           <>
-            <TypographyP size="xsmall" tone="subtle">
+            <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.findStringContextHint} />
             </TypographyP>
             <TextField
@@ -3577,7 +3577,7 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {config.kind === "action.update_job" ? (
           <>
-            <TypographyP size="xsmall" tone="subtle">
+            <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.updateJobHint} />
             </TypographyP>
             <TextField
@@ -3646,7 +3646,7 @@ export function VisualWorkflowConfigPanel({
         !config.scope ? (
           <>
             {config.kind === "action.run_qa" ? (
-              <TypographyP size="xsmall" tone="subtle">
+              <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.runQaScopeHint} />
               </TypographyP>
             ) : null}
@@ -3937,6 +3937,138 @@ export function VisualWorkflowConfigPanel({
             placeholder="{{ nodes.machine_translate.jobId }}"
           />
         ) : null}
+        {config.kind === "action.tms_create_job" ||
+        config.kind === "action.tms_check_progress" ||
+        config.kind === "action.tms_get_translations" ? (
+          <>
+            <SelectField
+              id="vw-tms-provider"
+              label={intl.formatMessage(messages.tmsProvider)}
+              description={intl.formatMessage(messages.tmsProviderHint)}
+              placeholder={intl.formatMessage(messages.tmsProviderPlaceholder)}
+              value={config.provider}
+              invalid={invalidFields.has("provider")}
+              items={[
+                {
+                  value: "smartling",
+                  label: intl.formatMessage(messages.tmsProviderSmartling),
+                },
+                { value: "phrase", label: intl.formatMessage(messages.tmsProviderPhrase) },
+                { value: "lokalise", label: intl.formatMessage(messages.tmsProviderLokalise) },
+              ]}
+              onValueChange={(value) => {
+                const provider = VISUAL_TMS_PROVIDERS.find((entry) => entry === value);
+                if (provider) onChangeConfig({ ...config, provider });
+              }}
+            />
+            <TextField
+              id="vw-tms-project"
+              label={intl.formatMessage(messages.tmsProjectId)}
+              description={intl.formatMessage(messages.tmsProjectIdHint)}
+              value={config.tmsProjectId}
+              {...connectedInputProps("tmsProjectId")}
+              onChange={(value) => onChangeConfig({ ...config, tmsProjectId: value })}
+            />
+          </>
+        ) : null}
+        {config.kind === "action.tms_check_progress" ||
+        config.kind === "action.tms_get_translations" ? (
+          <TextField
+            id="vw-tms-jobs"
+            label={intl.formatMessage(
+              config.kind === "action.tms_check_progress"
+                ? messages.tmsJobIdsOptional
+                : messages.tmsJobIds,
+            )}
+            description={
+              config.kind === "action.tms_check_progress"
+                ? intl.formatMessage(messages.tmsProgressHint)
+                : undefined
+            }
+            value={config.jobIds}
+            {...connectedInputProps("jobIds")}
+            onChange={(value) => onChangeConfig({ ...config, jobIds: value })}
+            placeholder="{{ nodes.tms_create_job.jobIds }}"
+          />
+        ) : null}
+        {config.kind === "action.tms_create_job" ||
+        config.kind === "action.tms_get_translations" ? (
+          <>
+            <TextField
+              id="vw-tms-source-file"
+              label={intl.formatMessage(messages.localizationSourceFileId)}
+              value={config.sourceFileId}
+              {...connectedInputProps("sourceFileId")}
+              onChange={(value) => onChangeConfig({ ...config, sourceFileId: value })}
+              placeholder="{{ trigger.sourceFileId }}"
+            />
+            <TextField
+              id="vw-tms-languages"
+              label={intl.formatMessage(messages.tmsLanguageIds)}
+              description={intl.formatMessage(
+                config.kind === "action.tms_create_job"
+                  ? messages.tmsLanguageIdsHint
+                  : messages.tmsJobLanguageIdsHint,
+              )}
+              value={config.languageIds}
+              {...connectedInputProps("languageIds")}
+              onChange={(value) => onChangeConfig({ ...config, languageIds: value })}
+              placeholder="fr, de"
+            />
+          </>
+        ) : null}
+        {config.kind === "action.tms_create_job" ? (
+          <>
+            <TextField
+              id="vw-tms-job-title"
+              label={intl.formatMessage(messages.tmsJobTitle)}
+              description={
+                config.provider === "phrase"
+                  ? intl.formatMessage(messages.tmsJobTitlePhraseHint)
+                  : undefined
+              }
+              value={config.title}
+              {...connectedInputProps("title")}
+              onChange={(value) => onChangeConfig({ ...config, title: value })}
+            />
+            <TextAreaField
+              id="vw-tms-job-description"
+              label={intl.formatMessage(messages.tmsJobDescription)}
+              value={config.description}
+              {...connectedInputProps("description")}
+              onChange={(value) => onChangeConfig({ ...config, description: value })}
+            />
+            {config.provider === "lokalise" ? (
+              <TextField
+                id="vw-tms-assignees"
+                label={intl.formatMessage(messages.tmsAssigneeIds)}
+                value={config.assigneeIds}
+                {...connectedInputProps("assigneeIds")}
+                onChange={(value) => onChangeConfig({ ...config, assigneeIds: value })}
+              />
+            ) : null}
+          </>
+        ) : null}
+        {config.kind === "action.tms_get_translations" ? (
+          <SelectField
+            id="vw-tms-import-mode"
+            label={intl.formatMessage(messages.tmsImportMode)}
+            description={intl.formatMessage(messages.tmsImportModeHint)}
+            value={config.importMode}
+            items={[
+              { value: "needs_review", label: intl.formatMessage(messages.tmsImportModeReview) },
+              {
+                value: "approve_changed",
+                label: intl.formatMessage(messages.tmsImportModeApprove),
+              },
+            ]}
+            onValueChange={(value) => {
+              if (value === "needs_review" || value === "approve_changed") {
+                onChangeConfig({ ...config, importMode: value });
+              }
+            }}
+          />
+        ) : null}
         {config.kind === "action.crowdin_pre_translate" ||
         config.kind === "action.crowdin_create_task" ||
         config.kind === "action.crowdin_check_progress" ? (
@@ -4051,7 +4183,8 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {config.kind === "action.create_task" ||
         config.kind === "action.update_job" ||
-        config.kind === "action.crowdin_create_task" ? (
+        config.kind === "action.crowdin_create_task" ||
+        config.kind === "action.tms_create_job" ? (
           <TextField
             id="vw-task-due-at"
             label={intl.formatMessage(messages.taskDueAt)}
@@ -4354,7 +4487,7 @@ function AiAgentSkillsAndTools({
           <Label>
             <FormattedMessage {...messages.aiSkills} />
           </Label>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.aiSkillsHint} />
           </Text>
         </Box>
@@ -4380,7 +4513,7 @@ function AiAgentSkillsAndTools({
           <Label>
             <FormattedMessage {...messages.aiTools} />
           </Label>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.aiToolsHint} />
           </Text>
         </Box>
@@ -4792,7 +4925,7 @@ function PickAssigneeFields({
             </TabsList>
           </Tabs>
         </Row>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.pickAssigneeFirstMatchHint} />
         </Text>
         {peopleSource === "crowdin" ? (
@@ -4917,7 +5050,7 @@ function PickAssigneeFields({
             />
           </CollapsibleTrigger>
           <CollapsibleContent inset paddingTop="0.5u" spacing="2u">
-            <Text size="xsmall" tone="subtle">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...messages.pickAssigneeWorkDetailsHint} />
             </Text>
             <TextField
@@ -5048,7 +5181,7 @@ function CreateTaskRulesFields({
       <Label id="vw-create-task-rules-label">
         <FormattedMessage {...workWhatMessages.rulesLabel} />
       </Label>
-      <Text size="xsmall" tone="subtle">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...workWhatMessages.rulesHint} />
       </Text>
       <ol
@@ -5531,7 +5664,7 @@ function RuleLocalesField({
           <FormattedMessage {...messages.pickAssigneeLocaleInvalid} values={{ value: invalid }} />
         </Text>
       ) : (
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.pickAssigneeLocalesRegionHint} />
         </Text>
       )}
@@ -5754,7 +5887,7 @@ function TaskAudienceRowsField({
       <Label>
         <FormattedMessage {...messages.createTaskAssignTo} />
       </Label>
-      <Text size="xsmall" tone="subtle">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...messages.createTaskAssignToHint} />
       </Text>
       {rows.map((row, index) => {
@@ -6214,10 +6347,10 @@ function WebhookTriggerFields({
               disabled={!url}
             />
           </Row>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.webhookUrlHint} />
           </Text>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.webhookIdempotencyHint} />
           </Text>
           <Row spacing="1u" alignY="center" width="auto">
@@ -6231,7 +6364,7 @@ function WebhookTriggerFields({
               <FormattedMessage {...messages.webhookRotate} />
             </Button>
           </Row>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.webhookRotateHint} />
           </Text>
         </>
@@ -6873,7 +7006,7 @@ function JobChangedTriggerFields({
         values={config.toStatuses}
         onChange={(toStatuses) => onChangeConfig({ ...config, toStatuses })}
       />
-      <TypographyP size="xsmall" tone="subtle">
+      <TypographyP size="small" tone="subtle">
         <FormattedMessage {...messages.jobChangedFiltersHint} />
       </TypographyP>
     </>
@@ -7557,7 +7690,7 @@ function ApplyJobTemplateFields({
           >
             <FormattedMessage {...jobTemplateMessages.expandButton} />
           </Button>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...jobTemplateMessages.expandHint} />
           </Text>
         </Box>

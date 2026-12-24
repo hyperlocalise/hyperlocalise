@@ -78,7 +78,7 @@ function WordProgressRing({ totals }: { totals: WordProgressTotals }) {
         ) : null}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <Text tagName="span" size="xxlarge" weight="bold" numeric="tabular">
+        <Text tagName="span" size="xxlarge" weight="semibold" numeric="tabular">
           <FormattedMessage
             {...messages.percentValue}
             values={{ percent: totals.translatedPercent }}
@@ -100,7 +100,7 @@ function LegendRow({ tone, label, value }: { tone: MeterTone; label: string; val
       <Text tagName="span" size="small" lineClamp={1} minWidth="0" flexSize="grow">
         {label}
       </Text>
-      <Text tagName="span" size="small" weight="bold" numeric="tabular">
+      <Text tagName="span" size="small" weight="medium" numeric="tabular">
         {intl.formatNumber(value)}
       </Text>
     </Row>

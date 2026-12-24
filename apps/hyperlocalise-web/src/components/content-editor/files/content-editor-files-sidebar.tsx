@@ -346,7 +346,6 @@ export function ContentEditorPageBody({
     <ResizablePanelGroup
       id={CAT_FILES_LAYOUT_ID}
       orientation="horizontal"
-      className="min-h-0 flex-1 overflow-hidden"
       defaultLayout={defaultLayout}
       onLayoutChanged={onLayoutChanged}
     >
@@ -362,7 +361,6 @@ export function ContentEditorPageBody({
             collapsedSize={CAT_PANEL_COLLAPSED_SIZE}
             panelRef={filesPanel.panelRef}
             onResize={filesPanel.onResize}
-            className="min-h-0 min-w-0 overflow-hidden"
           >
             <Box
               display="flex"
@@ -378,7 +376,7 @@ export function ContentEditorPageBody({
           </ResizablePanel>
           <ResizableHandle
             withHandle
-            className="hidden lg:flex"
+            hideBelow="large"
             aria-label={intl.formatMessage(contentEditorWorkspaceViewMessages.resizeFilesPanel)}
           />
         </Fragment>
@@ -387,7 +385,6 @@ export function ContentEditorPageBody({
         key="workspace"
         id="workspace"
         minSize={isSidebarAvailable && hasSidebar ? WORKSPACE_MIN_SIZE : undefined}
-        className="min-h-0 min-w-0 overflow-hidden"
       >
         <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden px-3 py-2 sm:px-4 lg:px-6 lg:ps-2">
           {children}

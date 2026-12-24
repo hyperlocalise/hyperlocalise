@@ -2,12 +2,11 @@ package main
 
 import (
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -15,14 +14,8 @@ import (
 // database named by DATABASE_URL, and skips the test without one.
 func newEditorCatOriginFixture(t *testing.T) (*editorCatAPI, editorCatActor, editorCatProject, string) {
 	t.Helper()
-	url := strings.TrimSpace(os.Getenv("DATABASE_URL"))
-	if url == "" {
-		t.Skip("set DATABASE_URL to run go-svc database tests")
-	}
 	ctx := t.Context()
-	pool, err := pgxpool.New(ctx, url)
-	require.NoError(t, err)
-	t.Cleanup(pool.Close)
+	pool := testenv.NewPool(t)
 	suffix := uuid.NewString()
 	actor := editorCatActor{UserID: uuid.NewString(), OrganizationID: uuid.NewString(), OrganizationSlug: "org-" + suffix[:8], Role: "admin"}
 	project := editorCatProject{ID: "project_" + strings.ReplaceAll(suffix[:8], "-", ""), Source: "native", SourceLocale: "en"}

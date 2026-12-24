@@ -147,6 +147,21 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
     purpose:
       "Report Crowdin translation and approval progress, task statuses, and a pre-translation's status. Use it as the condition of a Wait to pause until Crowdin work is done.",
   },
+  "action.tms_create_job": {
+    title: "TMS job",
+    purpose:
+      "Send a source file to Smartling, Phrase or Lokalise and open a translation job for it there, with languages and an optional due date. Crowdin has its own Crowdin task step.",
+  },
+  "action.tms_check_progress": {
+    title: "TMS progress",
+    purpose:
+      "Report how far Smartling, Phrase or Lokalise jobs are, or which open jobs of the project are late. Use jobsEnded as the condition of a Wait to pause until the jobs are done or cancelled.",
+  },
+  "action.tms_get_translations": {
+    title: "Get translations from TMS",
+    purpose:
+      "Bring the translated files of Smartling, Phrase or Lokalise jobs back and import them into the project's source file. Approved translations are never replaced.",
+  },
   "logic.if": { title: "If", purpose: "Branch on a condition." },
   "logic.switch": { title: "Switch", purpose: "Route to one of several branches." },
   "logic.set": { title: "Set fields", purpose: "Assign values into the workflow context." },

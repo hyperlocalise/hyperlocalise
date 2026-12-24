@@ -147,7 +147,7 @@ func main() {
 	if visualContextMatchErr != nil {
 		slog.Warn("configure visual context match publisher failed", "error", visualContextMatchErr)
 	}
-	h.contentEditor = &editorCatAPI{matchPublisher: visualContextMatchPublisher, spellChecker: spellChecker}
+	h.contentEditor = &editorCatAPI{matchPublisher: visualContextMatchPublisher, spellChecker: spellChecker, queries: h.issueSheets}
 	h.projects = &projectAPI{activityLog: activityLogPublisher, tms: tms}
 	h.conversations = &conversationAPI{}
 	h.automations = &automationAPI{activityLog: activityLogPublisher}

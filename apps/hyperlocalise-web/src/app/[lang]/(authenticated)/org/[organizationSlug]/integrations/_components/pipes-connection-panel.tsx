@@ -143,7 +143,7 @@ export function PipesConnectionPanel({
     >
       <Rows spacing="1.5u">
         {needsReauthorization ? (
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage
               {...pipesConnectionPanelMessages.reconnectHint}
               values={{ providerName }}

@@ -2,6 +2,8 @@
 // live Smartling projects and the copies of a glossary or a translation memory:
 // - The sign-in with a user identifier and a user secret, which answers a token.
 // - An account's projects, with their files and source strings.
+// - A project's jobs: a file is uploaded and read, put in a job, and the job is started. Published
+//   translations of the file are downloaded for each language.
 // - The account's glossaries, downloaded as TBX, and its translation memories with their entries.
 //
 // - docker/mock-gateway-e2e answers at the real https://api.smartling.com and passes each call on to
@@ -10,6 +12,8 @@
 //     PUT    /accounts/{id}           load { userIdentifier, userSecret, projects, glossaries,
 //                                     memories }, back to "normal"
 //     PUT    /accounts/{id}/mode      { "mode": "normal" | "fail" | "revoked" }
+//     PUT    /accounts/{id}/jobs/{jobId}  { status, files }: people finish or cancel a job. `files`
+//                                     holds the published file for each locale, as text
 //     GET    /accounts/{id}/requests  every request of the account, oldest first
 //     DELETE /accounts/{id}           forget the account
 //   "fail": every call answers 503, as in an outage. "revoked": Smartling refuses the user secret and
@@ -44,21 +48,29 @@ function smartlingError(res, status, code, message) {
   send(res, status, { response: { code, errors: [{ key: null, message, details: null }] } });
 }
 
-function readJson(req) {
-  return new Promise((resolve, reject) => {
-    const chunks = [];
-    req.on("data", (chunk) => chunks.push(chunk));
-    req.on("end", () => {
-      const text = Buffer.concat(chunks).toString("utf8");
-      if (!text) return resolve({});
-      try {
-        resolve(JSON.parse(text));
-      } catch (error) {
-        reject(error);
-      }
-    });
-    req.on("error", reject);
-  });
+async function readBytes(req) {
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  return Buffer.concat(chunks);
+}
+
+async function readJson(req) {
+  const text = (await readBytes(req)).toString("utf8");
+  return text ? JSON.parse(text) : {};
+}
+
+/** The body of an API call: JSON, or the fields of a form with its file as text. */
+async function readBody(req) {
+  const contentType = req.headers["content-type"] ?? "";
+  if (!contentType.startsWith("multipart/form-data")) return readJson(req);
+  const form = await new Response(await readBytes(req), {
+    headers: { "content-type": contentType },
+  }).formData();
+  const fields = {};
+  for (const [name, value] of form) {
+    fields[name] = typeof value === "string" ? value : await value.text();
+  }
+  return fields;
 }
 
 /** One page of a list, with the number of all its items. */
@@ -149,6 +161,11 @@ function memoryEntry(memory, entry, localeIds) {
   };
 }
 
+/** A job as Smartling answers it. `files` stays out. */
+function jobResource({ files: _files, percentComplete: _percentComplete, ...job }) {
+  return { createdDate: CHANGED_AT, ...job };
+}
+
 const XML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
 
 function xml(text) {
@@ -203,8 +220,100 @@ async function authenticate(req, res) {
 
 const notFound = Symbol("not found");
 
+/** What Smartling answers when it refuses a call, or takes it and goes on working. */
+const refuse = (status, code, message) => ({ refused: { status, code, message } });
+const accepted = (data) => ({ accepted: data });
+
+/** The calls behind a job. A file and what is added to a job are ready from the second look on. */
+function workResource(project, method, path, query, body) {
+  const rest = path.replace(/^\/(files|jobs)-api\/v\d\/projects\/[^/]+/, "");
+  const uri = query.get("fileUri");
+  if (`${method} ${rest}` === "POST /file") {
+    const file = { uri: body.fileUri, type: body.fileType, content: body.file, strings: [] };
+    project.files = [...project.files.filter((item) => item.uri !== file.uri), file];
+    return accepted({});
+  }
+  if (`${method} ${rest}` === "GET /file/status") {
+    const file = project.files.find((item) => item.uri === uri);
+    if (!file) return notFound;
+    file.looks = (file.looks ?? 0) + 1;
+    return file.looks > 1 ? { fileUri: uri, items: [] } : notFound;
+  }
+  const published = method === "GET" && rest.match(/^\/locales\/([^/]+)\/file$/);
+  if (published) {
+    const jobs = project.jobs.filter((item) => item.files[published[1]] !== undefined);
+    const job = jobs.findLast((item) => item.fileUris.includes(uri));
+    return job ? { file: job.files[published[1]] } : notFound;
+  }
+
+  if (`${method} ${rest}` === "GET /jobs") {
+    const statuses = query.getAll("translationJobStatus");
+    const name = (query.get("jobName") ?? "").toLowerCase();
+    const jobs = project.jobs.filter(
+      (item) =>
+        (statuses.length === 0 || statuses.includes(item.jobStatus)) &&
+        item.jobName.toLowerCase().includes(name),
+    );
+    return page(jobs.map(jobResource), query);
+  }
+  if (`${method} ${rest}` === "POST /jobs") {
+    if (project.jobs.some((item) => item.jobName === body.jobName)) {
+      return refuse(400, "VALIDATION_ERROR", "Job name must be unique in the project");
+    }
+    const job = {
+      translationJobUid: randomUUID().slice(0, 12),
+      jobStatus: "DRAFT",
+      dueDate: null,
+      ...body,
+      fileUris: [],
+      files: {},
+    };
+    project.jobs.push(job);
+    return jobResource(job);
+  }
+
+  const [, jobId, action = ""] = rest.match(/^\/jobs\/([^/]+)(?:\/(.*))?$/) ?? [];
+  if (!jobId) return undefined;
+  const job = project.jobs.find((item) => item.translationJobUid === jobId);
+  if (!job) return notFound;
+  switch (`${method} ${action.replace(/^processes\/.*/, "processes")}`) {
+    case "GET ":
+      return jobResource(job);
+    case "POST file/add":
+      if (!project.files.some((item) => item.uri === body.fileUri)) return notFound;
+      job.fileUris.push(body.fileUri);
+      job.adding = { uid: randomUUID(), looks: 0 };
+      return accepted({ processUid: job.adding.uid });
+    case "GET processes":
+      if (!action.endsWith(`/${job.adding?.uid}`)) return notFound;
+      job.adding.looks += 1;
+      return { processState: job.adding.looks > 1 ? "COMPLETED" : "IN_PROGRESS" };
+    case "POST authorize":
+      if (!job.adding || job.adding.looks < 2) {
+        return refuse(400, "VALIDATION_ERROR", "The job has no content to authorize");
+      }
+      job.jobStatus = "IN_PROGRESS";
+      return null;
+    case "GET progress": {
+      const progress = {
+        totalWordCount: 10,
+        percentComplete: job.jobStatus === "COMPLETED" ? 100 : (job.percentComplete ?? 0),
+      };
+      return {
+        progress,
+        contentProgressReport: job.targetLocaleIds.map((targetLocaleId) => ({
+          targetLocaleId,
+          progress,
+        })),
+      };
+    }
+    default:
+      return undefined;
+  }
+}
+
 /** Answers with what the call reads, `notFound`, or undefined for a call this mock does not know. */
-function readResource(account, method, path, query) {
+function readResource(account, method, path, query, body) {
   const [api, version, scope, id, ...rest] = path.split("/").slice(1).map(decodeURIComponent);
   const call = `${method} ${api}/${version}/${scope} ${rest.map((part, index) => (index % 2 ? ":id" : part)).join("/")}`;
 
@@ -256,10 +365,10 @@ function readResource(account, method, path, query) {
         file.strings.map((string) => sourceString(file, string)),
         query,
       );
-    case "GET jobs-api/v3/projects jobs":
-      return page([], query);
     default:
-      return undefined;
+      return /^(files|jobs)-api$/.test(api)
+        ? workResource(project, method, path, query, body)
+        : undefined;
   }
 }
 
@@ -275,7 +384,7 @@ async function handleApi(req, res) {
   if (!account || account.mode === "revoked") {
     return smartlingError(res, 401, "AUTHENTICATION_ERROR", "Invalid access token");
   }
-  const body = req.method === "GET" ? undefined : await readJson(req);
+  const body = req.method === "GET" ? undefined : await readBody(req);
   const query = Object.fromEntries(url.searchParams);
   account.requests.push({
     method: req.method,
@@ -295,12 +404,23 @@ async function handleApi(req, res) {
     return res.end(glossaryTbx(glossary, body.localeIds ?? glossary.localeIds));
   }
 
-  const data = readResource(account, req.method, url.pathname, url.searchParams);
+  const data = readResource(account, req.method, url.pathname, url.searchParams, body);
   if (data === undefined || data === notFound) {
     if (data === undefined) {
       console.error(`smartling-mock: no answer for ${req.method} ${url.pathname}${url.search}`);
     }
     return smartlingError(res, 404, "NOT_FOUND_ERROR", "The resource was not found");
+  }
+  if (data?.refused) {
+    const { status, code, message } = data.refused;
+    return smartlingError(res, status, code, message);
+  }
+  if (data?.accepted) {
+    return send(res, 202, { response: { code: "ACCEPTED", data: data.accepted } });
+  }
+  if (data?.file !== undefined) {
+    res.writeHead(200, { "content-type": "application/octet-stream" });
+    return res.end(data.file);
   }
   return success(res, data);
 }
@@ -311,7 +431,10 @@ async function handleControl(req, res) {
   const url = new URL(req.url, "http://localhost");
   if (req.method === "GET" && url.pathname === "/health") return send(res, 200, { ok: true });
 
-  const [collection, id, action = ""] = url.pathname.split("/").slice(1).map(decodeURIComponent);
+  const [collection, id, action = "", jobId] = url.pathname
+    .split("/")
+    .slice(1)
+    .map(decodeURIComponent);
   if (collection !== "accounts" || !id) return send(res, 404, { error: "not_found" });
   const call = `${req.method} ${action}`;
   if (call === "PUT ") {
@@ -322,7 +445,10 @@ async function handleControl(req, res) {
       uid: id,
       userIdentifier,
       userSecret,
-      projects,
+      projects: projects.map((project) => ({
+        ...project,
+        jobs: (project.jobs ?? []).map((job) => ({ fileUris: [], files: {}, ...job })),
+      })),
       glossaries,
       memories,
       mode: "normal",
@@ -340,6 +466,15 @@ async function handleControl(req, res) {
     const { mode } = await readJson(req);
     if (!MODES.has(mode)) return send(res, 400, { error: "invalid_mode" });
     account.mode = mode;
+    return send(res, 204);
+  }
+  if (call === "PUT jobs") {
+    const job = account.projects
+      .flatMap((project) => project.jobs)
+      .find((item) => item.translationJobUid === jobId);
+    if (!job) return send(res, 404, { error: "unknown_job" });
+    const { status, files = {} } = await readJson(req);
+    Object.assign(job, { jobStatus: status, files: { ...job.files, ...files } });
     return send(res, 204);
   }
   if (call === "GET requests") return send(res, 200, { requests: account.requests });

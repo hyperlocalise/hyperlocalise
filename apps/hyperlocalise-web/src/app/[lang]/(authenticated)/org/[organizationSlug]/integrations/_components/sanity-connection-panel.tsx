@@ -390,7 +390,7 @@ export function SanityConnectionPanel({
                   </List>
                 </Rows>
               ) : projectsQuery.isSuccess ? (
-                <Text size="xsmall" tone="subtle">
+                <Text size="small" tone="subtle">
                   <FormattedMessage {...sanityConnectionPanelMessages.noProjects} />
                 </Text>
               ) : null}

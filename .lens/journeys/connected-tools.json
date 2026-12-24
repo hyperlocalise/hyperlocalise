@@ -161,16 +161,12 @@
             {
               "id": "connect.crowdin.connect",
               "title": "Connect Crowdin",
-              "who": "Admin",
-              "missing": "Tests start with a saved connection.",
-              "ticket": "HL-1284"
+              "who": "Admin"
             },
             {
               "id": "connect.crowdin.disconnect",
               "title": "Disconnect it, and access ends",
-              "who": "Admin",
-              "missing": "No test disconnects it.",
-              "ticket": "HL-1284"
+              "who": "Admin"
             }
           ]
         },

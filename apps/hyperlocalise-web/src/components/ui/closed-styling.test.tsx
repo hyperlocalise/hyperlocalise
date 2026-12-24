@@ -52,6 +52,14 @@ import {
   CardHeader,
   CardTitle,
 } from "./card";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "./carousel";
+import { ChartContainer, ChartLegendContent, ChartTooltipContent } from "./chart";
 import { Checkbox } from "./checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./collapsible";
 import {
@@ -172,6 +180,7 @@ import { Kbd, KbdGroup } from "./kbd";
 import { Label } from "./label";
 import { Marker, MarkerContent, MarkerIcon } from "./marker";
 import { PageShell } from "./page-shell";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./resizable";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -300,6 +309,70 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a carousel", () => {
+    render(
+      <IntlProvider locale="en">
+        {/* @ts-expect-error A carousel takes no className */}
+        <Carousel className="p-9" style={{ color: "red" }}>
+          {/* @ts-expect-error Carousel content takes no className */}
+          <CarouselContent className="p-9">
+            {/* @ts-expect-error A carousel item takes no className */}
+            <CarouselItem className="p-9">Slide</CarouselItem>
+          </CarouselContent>
+          {/* @ts-expect-error A carousel button takes no className */}
+          <CarouselPrevious className="p-9" />
+          {/* @ts-expect-error A carousel button takes no className */}
+          <CarouselNext className="p-9" />
+        </Carousel>
+      </IntlProvider>,
+    );
+
+    expect(screen.getByText("Slide")).toBeInTheDocument();
+    expect(document.querySelector(".p-9")).toBeNull();
+    expect(screen.getByRole("region").style.color).toBe("");
+  });
+
+  it("ignores styling passed to the parts of a chart", () => {
+    // Recharts draws nothing in a box without a size.
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(320);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(224);
+    render(
+      <IntlProvider locale="en">
+        {/* @ts-expect-error A chart takes no className */}
+        <ChartContainer data-testid="chart" config={{}} className="p-9" style={{ color: "red" }}>
+          <div>
+            {/* @ts-expect-error A chart tooltip takes no className */}
+            <ChartTooltipContent active payload={[{ name: "Tip", value: 1 }]} className="p-9" />
+            {/* @ts-expect-error A chart legend takes no className */}
+            <ChartLegendContent payload={[{ value: "Legend" }]} className="p-9" />
+          </div>
+        </ChartContainer>
+      </IntlProvider>,
+    );
+
+    expect(screen.getByText("Tip")).toBeInTheDocument();
+    expect(document.querySelector(".p-9")).toBeNull();
+    expect(screen.getByTestId("chart").style.color).toBe("");
+  });
+
+  it("ignores styling passed to the parts of a resizable group", () => {
+    render(
+      // @ts-expect-error A resizable group takes no className
+      <ResizablePanelGroup data-testid="group" className="p-9">
+        {/* @ts-expect-error A resizable panel takes no className */}
+        <ResizablePanel id="panel" className="p-9">
+          Files
+        </ResizablePanel>
+        {/* @ts-expect-error A resizable handle takes no className */}
+        <ResizableHandle className="p-9" />
+        <ResizablePanel>Editor</ResizablePanel>
+      </ResizablePanelGroup>,
+    );
+
+    expect(screen.getByRole("separator")).toBeInTheDocument();
+    expect(document.querySelector(".p-9")).toBeNull();
   });
 
   it("ignores styling passed to a page shell", () => {

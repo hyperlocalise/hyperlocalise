@@ -925,7 +925,7 @@ function InboxListItemContent({
 
 function InboxListChip({ tone = "neutral", children }: { tone?: InboxTone; children: ReactNode }) {
   return (
-    <Badge intent={INBOX_BADGE_INTENTS[tone]} appearance="muted" size="xs">
+    <Badge intent={INBOX_BADGE_INTENTS[tone]} appearance="muted">
       {children}
     </Badge>
   );

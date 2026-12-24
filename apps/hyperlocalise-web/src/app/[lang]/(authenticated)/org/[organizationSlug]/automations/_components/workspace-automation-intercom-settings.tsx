@@ -307,7 +307,7 @@ export function WorkspaceAutomationIntercomSettings({
       padding="2u"
     >
       {connectedRestEndpoint ? (
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage
             {...connectorSettingsMessages.connectedRegion}
             values={{ region: intl.formatMessage(INTERCOM_REGION_MESSAGES[connectedRestEndpoint]) }}
@@ -414,12 +414,12 @@ export function WorkspaceAutomationIntercomSettings({
             {errors.intercomSourceLocale}
           </Text>
         ) : (
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...connectorSettingsMessages.intercomSourceLocaleHint} />
           </Text>
         )}
         {localeMappingRows.length > 0 ? (
-          <List size="xsmall" tone="subtle" spacing="0.5u">
+          <List size="small" tone="subtle" spacing="0.5u">
             {localeMappingRows.map((row) => (
               <ListItem key={`${row.role}-${row.projectLocale}`}>
                 {row.role === "source"
@@ -517,7 +517,7 @@ export function WorkspaceAutomationIntercomSettings({
             </PopoverContent>
           </Popover>
         )}
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...connectorSettingsMessages.intercomCollectionsHint} />
         </Text>
       </Rows>
@@ -568,7 +568,7 @@ export function WorkspaceAutomationIntercomSettings({
             ))}
           </SelectContent>
         </Select>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...connectorSettingsMessages.existingIntercomTranslationsHint} />
         </Text>
       </Rows>

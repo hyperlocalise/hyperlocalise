@@ -1291,7 +1291,7 @@ export function ProjectFilesPageContentView({
                 <label htmlFor="keep-approved-translations" className="text-sm font-medium">
                   <FormattedMessage {...messages.keepApprovedTranslations} />
                 </label>
-                <TypographyP id="keep-approved-translations-help" size="xsmall" tone="subtle">
+                <TypographyP id="keep-approved-translations-help" size="small" tone="subtle">
                   <FormattedMessage {...messages.keepApprovedTranslationsHelp} />
                 </TypographyP>
               </Box>
@@ -1311,7 +1311,7 @@ export function ProjectFilesPageContentView({
                 <label htmlFor="delete-missing-keys" className="text-sm font-medium">
                   <FormattedMessage {...messages.deleteMissingKeys} />
                 </label>
-                <TypographyP id="delete-missing-keys-help" size="xsmall" tone="subtle">
+                <TypographyP id="delete-missing-keys-help" size="small" tone="subtle">
                   <FormattedMessage {...messages.deleteMissingKeysHelp} />
                 </TypographyP>
               </Box>
@@ -1570,7 +1570,7 @@ function BilingualUploadControl({
             />
           )}
         </label>
-        <TypographyP id={helpId} size="xsmall" tone="subtle">
+        <TypographyP id={helpId} size="small" tone="subtle">
           {isCatalog ? (
             <FormattedMessage
               {...messages.catalogAlsoImportHelp}

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeaderTitle } from "@/components/ui/page-header";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -238,6 +239,9 @@ export function AutomationsNewPageContent({
       data-undo-root="automation"
       data-testid="page-automation-new"
     >
+      <PageHeaderTitle visibility="shell">
+        <FormattedMessage {...automationsNewPageContentMessages.createAutomation} />
+      </PageHeaderTitle>
       <WorkspaceAutomationEditor
         mode="create"
         organizationSlug={organizationSlug}

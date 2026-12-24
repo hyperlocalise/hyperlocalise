@@ -589,7 +589,7 @@ export function JobActivityView({
 
   return (
     <Rows tagName="section" spacing="2u">
-      <Title tagName="h2" typographyRole="section-title">
+      <Title tagName="h2" typographyRole="card-title">
         <FormattedMessage {...messages.heading} />
       </Title>
 

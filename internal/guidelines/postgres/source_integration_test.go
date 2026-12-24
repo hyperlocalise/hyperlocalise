@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
@@ -22,9 +23,7 @@ func newGuidelineFixture(t *testing.T) (guidelineFixture, string) {
 	if url == "" {
 		t.Skip("set DATABASE_URL to run guideline database tests")
 	}
-	pool, err := pgxpool.New(t.Context(), url)
-	require.NoError(t, err)
-	t.Cleanup(pool.Close)
+	pool := testenv.NewPool(t)
 	require.NoError(t, pool.Ping(t.Context()))
 	return guidelineFixture{pool: pool}, url
 }

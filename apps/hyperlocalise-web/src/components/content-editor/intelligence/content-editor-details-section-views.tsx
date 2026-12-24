@@ -82,6 +82,7 @@ import {
 } from "./content-editor-key-details";
 import { contentEditorKeyDetailsMessages } from "./content-editor-key-details.messages";
 import { ContentEditorKeyContextEditor } from "./content-editor-key-context-editor";
+import { ContentEditorStringQuestionsSection } from "./content-editor-string-questions";
 import { ContentEditorExpandableContent } from "./content-editor-show-more-fade";
 import { splitAgentContext } from "./split-agent-context";
 import {
@@ -435,6 +436,8 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
           <ContentEditorFileNote {...props} />
           {limitRow}
         </Rows>
+
+        <ContentEditorStringQuestionsSection segmentId={props.segmentId} />
 
         {showCodeContext ? (
           <ContentEditorAgentContext

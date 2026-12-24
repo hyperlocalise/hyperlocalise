@@ -242,7 +242,6 @@ function FinishedWordsChart({
     >
       <ChartContainer
         config={config}
-        className="aspect-auto h-56 w-full"
         role="img"
         aria-label={intl.formatMessage(messages.chartSummary, {
           finished: Math.round(finished),
@@ -283,7 +282,7 @@ function FinishedWordsChart({
       </ChartContainer>
       {/* How much of what people finished at this step was the text they were given, kept as it was. */}
       {data.current.finishedByPerson > 0 ? (
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           {intl.formatMessage(messages.unchangedNote, {
             people: Math.round(data.current.finishedByPerson),
             step: stepLabel(intl, data.step),

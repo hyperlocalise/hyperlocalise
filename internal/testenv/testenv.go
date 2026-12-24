@@ -27,6 +27,7 @@ var (
 	startErr  error
 	pool      *pgxpool.Pool
 	valkey    *gosvcvalkey.Client
+	poolHeld  heldConnections
 )
 
 // Require fails the test when GO_SVC_INTEGRATION=1 and dependencies are missing.
@@ -54,13 +55,21 @@ func missingDeps() []string {
 	return missing
 }
 
-// Open returns the process-wide pool and Valkey client.
+// Open returns the process-wide pool and Valkey client. Like NewPool, it fails the test if the
+// code it calls asks for a second connection while it holds one.
 func Open(t testing.TB) (*pgxpool.Pool, *gosvcvalkey.Client) {
 	t.Helper()
 	Require(t)
 	startOnce.Do(func() {
 		ctx := context.Background()
-		pool, startErr = pgxpool.New(ctx, os.Getenv(EnvDatabaseURL))
+		config, err := pgxpool.ParseConfig(os.Getenv(EnvDatabaseURL))
+		if err != nil {
+			startErr = err
+			return
+		}
+		poolHeld.off = isBenchmark(t)
+		config.ConnConfig.Tracer = &poolHeld
+		pool, startErr = pgxpool.NewWithConfig(ctx, config)
 		if startErr != nil {
 			return
 		}
@@ -87,6 +96,7 @@ func Open(t testing.TB) (*pgxpool.Pool, *gosvcvalkey.Client) {
 	require.NoError(t, startErr)
 	require.NotNil(t, pool)
 	require.NotNil(t, valkey)
+	t.Cleanup(func() { poolHeld.report(t) })
 	return pool, valkey
 }
 

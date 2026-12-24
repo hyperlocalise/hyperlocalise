@@ -42,7 +42,7 @@ export function ContentEditorViewUnavailable({ view }: { view: ContentEditorView
       <Text size="small" weight="medium" tone="content">
         <FormattedMessage {...messages.title} />
       </Text>
-      <Text size="xsmall" tone="subtle" maxWidth="16rem">
+      <Text size="small" tone="subtle" maxWidth="16rem">
         <FormattedMessage
           {...messages.description}
           values={{ panel: intl.formatMessage(view.title) }}

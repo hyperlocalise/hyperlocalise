@@ -350,7 +350,7 @@ services:
       timeout: 5s
       retries: 30
 
-  # Stands in for the Crowdin API v2, behind mock-gateway. The Crowdin connections tests save have
+  # Stands in for Crowdin's sign-in and API v2, behind mock-gateway. The Crowdin connections tests save have
   # the base URL https://api.crowdin-mock.test/api/v2. docker/crowdin-mock-e2e/server.mjs keeps each
   # connection's projects, jobs and glossaries in memory, by its token. Tests load them, make Crowdin
   # fail or come back, and read the requests it received on the published control port.
@@ -695,6 +695,7 @@ services:
         # Every host in routes.mjs. The gateway does not start when one is missing.
         aliases:
           - api.crowdin.com
+          - accounts.crowdin.com
           - api.crowdin-mock.test
           - ai-gateway-mock.test
           - api.hubapi.com

@@ -33,8 +33,9 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   <!-- 2026-12-24: same request as the type pairs -->
 
 - **What a translator reads is dark. Grey is only for text that supports something dark beside it, and 11px only for badges and counts.**
+  Whole sentences are 14px, also help under a field. So are translations, sources and messages about them. 12px is for labels, dates, counts and the second line of a row.
   Why: translators read the app all day, and grey small text costs them time on every string.
-  <!-- 2026-12-24: same request as the type pairs -->
+  <!-- 2026-12-24: same request as the type pairs, then "Matches and help text" for the 14px sentence -->
 
 - **Keys and code are one size smaller than the text beside them.**
   Why: the code font looks larger than the text font at the same size.

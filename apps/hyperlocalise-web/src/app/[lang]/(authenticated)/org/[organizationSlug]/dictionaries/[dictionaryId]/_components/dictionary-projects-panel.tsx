@@ -172,7 +172,7 @@ export function DictionaryProjectsPanel({
       )}
 
       {showPriority ? (
-        <Text lineHeight="loose" size="xsmall" tone="subtle">
+        <Text lineHeight="loose" size="small" tone="subtle">
           <FormattedMessage {...messages.priorityHelp} />
         </Text>
       ) : null}
@@ -259,7 +259,7 @@ function AssignProjectPicker({
             <Text size="small" weight="semibold">
               <FormattedMessage {...messages.noOtherProjects} />
             </Text>
-            <Text size="xsmall" tone="subtle">
+            <Text size="small" tone="subtle">
               <FormattedMessage
                 {...(workspaceHasProjects ? messages.noOtherProjectsHelp : messages.noProjectsHelp)}
               />

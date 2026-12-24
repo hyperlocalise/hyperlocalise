@@ -37,7 +37,9 @@ make check-build
 
 ### Tests and benchmarks for speed
 
-Tests that need Postgres and Valkey use `internal/testenv`. Three helpers catch code that is slow only in production:
+Tests that need Postgres and Valkey use `internal/testenv`. Its pools (`testenv.Seed`, `testenv.NewPool` and `testenv.PoolWithConnections`) fail a test when the code it calls asks for a second database connection while it holds one, in an open transaction or in rows it is still reading. A service task has few connections, so requests that do this at the same time can wait for each other until they time out. Run the query on the open transaction, or read and close the rows first. Open test pools with these helpers, not with `pgxpool.New`. The check does not follow work that a caller hands to other goroutines.
+
+Three helpers catch code that is slow only in production:
 
 - `testenv.PoolWithConnections` gives the test as few database connections as one production task has. Send several requests with `testenv.AtOnce` to find code that waits for a second connection.
 - The same helper counts statements. Check that a page of a large project, or an import, needs only a few.
