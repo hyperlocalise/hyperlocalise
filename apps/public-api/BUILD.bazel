@@ -203,6 +203,7 @@ go_integration_test(
         "screenshots-store_test.go",
         "server_test.go",
         "stored-file-conversations_test.go",
+        "string-metadata_test.go",
         "strings-search_test.go",
         "strings-source-review_test.go",
         "strings-store_test.go",

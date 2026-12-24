@@ -44,7 +44,14 @@ import { createTeam, localIds, moveToTeam, setProjectTeam } from "../helpers/lib
 import { changeMemberRole, openMembersPage } from "../helpers/members";
 import { waitForImport } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
-import { askFigma, FigmaFile, type FigmaPage, figmaPage } from "../plugins/figma-app";
+import {
+  askFigma,
+  FigmaFile,
+  type FigmaPage,
+  figmaPage,
+  FigmaVariable,
+  FigmaVariableCollection,
+} from "../plugins/figma-app";
 
 type Plugin = ReturnType<typeof openFigmaPlugin>;
 
@@ -75,7 +82,7 @@ async function uploadPage(
 }
 
 /** Translates an uploaded page with AI and waits for the result. */
-async function translatePage(plugin: Plugin, page: FigmaPage, locales = ["fr-FR"]) {
+async function translatePage(plugin: Plugin, page: Pick<FigmaPage, "id">, locales = ["fr-FR"]) {
   const jobId = await plugin.translate(page, locales);
   await vi.waitFor(async () => {
     expect((await plugin.readJob(jobId)).status).not.toMatch(/^(queued|running)$/);
@@ -411,6 +418,105 @@ describe("Translating designs with the Figma plugin", () => {
       await expect(plugin.statuses([home], "fr-FR")).rejects.toMatchObject({
         code: "figma_project_not_found",
       });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey connect.figma.variables
+  it(
+    "translates a collection of variables, and writes each language into a mode of its own",
+    async () => {
+      const locales = ["fr-FR", "de-DE"];
+      const { page, project, accessToken } = await provisionPlugin(locales);
+      const title = new FigmaVariable("cart/title", "Your cart", "Above the list of items");
+      const pay = new FigmaVariable("cart/pay", "Pay now");
+      const copy = new FigmaVariableCollection("Copy", "English", [
+        title,
+        pay,
+        // Nothing to translate: a number, an empty text, and one that repeats another variable.
+        new FigmaVariable("cart/columns", 2),
+        new FigmaVariable("cart/note", ""),
+        new FigmaVariable("cart/heading", { type: "VARIABLE_ALIAS", id: title.id }),
+      ]);
+      // A designer has made a mode for French, and writes the language in another way.
+      copy.addMode("fr_FR");
+      copy.modeLimit = 2;
+      const file = new FigmaFile("Mobile app", [figmaPage("Checkout", {})]);
+      file.variableCollections.push(
+        copy,
+        new FigmaVariableCollection("Spacing", "Default", [new FigmaVariable("small", 4)]),
+        new FigmaVariableCollection("Library", "Default", [new FigmaVariable("ok", "OK")], true),
+      );
+      const english = copy.valuesIn("English");
+      const plugin = openFigmaPlugin(file, { accessToken }, project.projectId);
+      expect(await plugin.listVariables()).toEqual([
+        {
+          id: copy.id,
+          name: "Copy",
+          defaultModeName: "English",
+          modeNames: ["fr_FR"],
+          stringCount: 2,
+        },
+      ]);
+
+      const { sourcePath } = await plugin.sendVariables(copy);
+      const untranslated = { text: null, status: null };
+      await vi.waitFor(async () => {
+        expect(await readStrings(project.projectId, sourcePath)).toEqual({
+          "Your cart": {
+            context: "Variable Copy / cart/title — Above the list of items",
+            ...untranslated,
+          },
+          "Pay now": { context: "Variable Copy / cart/pay", ...untranslated },
+        });
+      }, BACKGROUND_WORK);
+
+      // Without translations, no mode is added and none is changed.
+      expect(await plugin.syncVariables(copy, locales)).toEqual({
+        modesCreated: [],
+        modesUpdated: [],
+        valuesWritten: 0,
+        skippedLocales: locales.map((locale) => ({ locale, reason: "no_translations" })),
+      });
+      expect(copy.valuesIn("fr_FR")).toEqual(english);
+
+      expect((await translatePage(plugin, copy, locales)).lastError).toBeNull();
+      await openContentEditor(page, project, sourcePath);
+      const row = editorRow(page, "Pay now");
+      await typeTranslation(page, row, "Payer");
+      await approveTranslation(row);
+      await vi.waitFor(async () => {
+        expect(await readTexts(project.projectId, sourcePath)).toMatchObject({
+          "Pay now": { text: "Payer", status: "approved" },
+        });
+      }, SAVED);
+
+      // The plan has no room for a third mode, so German has to wait.
+      expect(await plugin.syncVariables(copy, locales)).toEqual({
+        modesCreated: [],
+        modesUpdated: ["fr-FR"],
+        valuesWritten: 2,
+        skippedLocales: [{ locale: "de-DE", reason: "mode_limit" }],
+      });
+      const french = { ...english, "cart/title": "[fr-FR] Your cart", "cart/pay": "Payer" };
+      expect(copy.valuesIn("fr_FR")).toEqual(french);
+
+      copy.modeLimit = 4;
+      expect(await plugin.syncVariables(copy, locales)).toEqual({
+        modesCreated: ["de-DE"],
+        modesUpdated: ["fr-FR"],
+        valuesWritten: 4,
+        skippedLocales: [],
+      });
+      expect(copy.modes.map(({ name }) => name)).toEqual(["English", "fr_FR", "de-DE"]);
+      expect(copy.valuesIn("de-DE")).toEqual({
+        ...english,
+        "cart/title": "[de-DE] Your cart",
+        "cart/pay": "[de-DE] Pay now",
+      });
+      // The translations never touch the source text.
+      expect(copy.valuesIn("fr_FR")).toEqual(french);
+      expect(copy.valuesIn("English")).toEqual(english);
     },
     TEST_TIMEOUT_MS,
   );

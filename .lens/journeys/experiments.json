@@ -42,8 +42,7 @@
             {
               "id": "deliver.experiment.leave",
               "title": "Leave with unsaved changes",
-              "who": "Manager",
-              "missing": "No test."
+              "who": "Manager"
             }
           ]
         }

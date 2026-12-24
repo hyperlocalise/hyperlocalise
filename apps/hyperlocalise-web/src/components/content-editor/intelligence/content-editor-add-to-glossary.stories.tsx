@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { http, HttpResponse } from "msw";
 import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 
@@ -206,6 +207,27 @@ export const ResetsDraftsOnSegmentChange: Story = {
     await expect(definition).toHaveValue("Keep this segment-specific");
     await userEvent.click(canvas.getByRole("button", { name: "Switch segment" }));
     await expect(canvas.getByRole("textbox", { name: "Definition" })).toHaveValue("");
+    await expect(canvas.getByRole("textbox", { name: "Primary term" })).toHaveValue("Dashboard");
+  },
+};
+
+/** What was typed stays, and the reason shows under the button. */
+export const NotAdded: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.post("*/v1/orgs/:organizationSlug/*", () =>
+          HttpResponse.json(
+            { error: "glossary_locked", message: "Someone locked this glossary. Ask its owner." },
+            { status: 409 },
+          ),
+        ),
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Add concept" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't");
     await expect(canvas.getByRole("textbox", { name: "Primary term" })).toHaveValue("Dashboard");
   },
 };

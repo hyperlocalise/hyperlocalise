@@ -132,8 +132,7 @@
             {
               "id": "project.edit.leave",
               "title": "Leave the settings with unsaved changes",
-              "who": "Manager",
-              "missing": "No test."
+              "who": "Manager"
             }
           ]
         },

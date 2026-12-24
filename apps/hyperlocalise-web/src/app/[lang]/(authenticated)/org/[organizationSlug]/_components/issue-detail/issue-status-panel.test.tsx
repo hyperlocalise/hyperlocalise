@@ -123,7 +123,7 @@ describe("the status panel of a query", () => {
       {},
       { onAskAgent, agentReply: { ...REPLY, status: "done", replyCommentId: "comment_2" } },
     );
-    expect(done.row("Hyperlocalise").dataset.status).toBe("finished");
+    expect(done.row("Hyperlocalise").dataset.status).toBe("passed");
     expect(done.row("Hyperlocalise").textContent).toContain("Replied in the comments");
     cleanup();
 

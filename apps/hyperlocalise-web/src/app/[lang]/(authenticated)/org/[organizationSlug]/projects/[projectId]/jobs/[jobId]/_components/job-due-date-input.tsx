@@ -12,11 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CalendarBlankIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { DatePickerButton } from "@/components/ui/date-input";
+import { DueDate, DueDateIcon } from "@/components/ui/due-date";
 import { PropertyPill } from "@/components/ui/property-menu";
 import { Text } from "@/components/ui/typography";
 import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
@@ -34,12 +34,15 @@ function toDay(dueAt: string | null | undefined, timeZone: string) {
 /** A job's due date as text, which opens a calendar. */
 export function JobDueDateInput({
   dueAt,
+  closed,
   disabled,
   onSave,
   onClear,
   appearance = "text",
 }: {
   dueAt: string | null | undefined;
+  /** The job is finished or cancelled, so its date no longer warns. */
+  closed?: boolean;
   disabled?: boolean;
   onSave: (nextDueAt: string) => void;
   /** Left out where the date can be changed but not removed. */
@@ -62,7 +65,7 @@ export function JobDueDateInput({
       }}
       trigger={
         appearance === "pill" ? (
-          <PropertyPill icon={<CalendarBlankIcon aria-hidden />} empty={!dueAt} />
+          <PropertyPill icon={<DueDateIcon value={dueAt} closed={closed} />} empty={!dueAt} />
         ) : (
           <Button
             type="button"
@@ -76,7 +79,12 @@ export function JobDueDateInput({
       }
     >
       {dueAt ? (
-        intl.formatDate(dueAt, { dateStyle: "medium" })
+        <DueDate
+          value={dueAt}
+          closed={closed}
+          showIcon={appearance === "text"}
+          showTooltip={false}
+        />
       ) : appearance === "pill" ? (
         intl.formatMessage(messages.setDueDate)
       ) : (

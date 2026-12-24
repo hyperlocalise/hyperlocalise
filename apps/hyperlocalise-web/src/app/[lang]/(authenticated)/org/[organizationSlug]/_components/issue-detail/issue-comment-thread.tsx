@@ -791,6 +791,7 @@ export function IssueCommentThread({
         ) : null}
 
         <IssueCommentComposer
+          key={issueId}
           organizationSlug={organizationSlug}
           projectId={projectId}
           issueId={issueId}

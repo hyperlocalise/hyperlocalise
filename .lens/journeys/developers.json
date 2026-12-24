@@ -260,8 +260,7 @@
         {
           "id": "dev.metadata",
           "title": "Keep your own data on strings",
-          "who": "Developer",
-          "missing": "No test."
+          "who": "Developer"
         },
         {
           "id": "dev.report",
@@ -295,8 +294,7 @@
             {
               "id": "dev.hook.test",
               "title": "Send a test event",
-              "who": "Developer",
-              "missing": "No test of one that arrives. A refused one is tested."
+              "who": "Developer"
             },
             {
               "id": "dev.hook.content",
@@ -356,8 +354,7 @@
         {
           "id": "dev.assistant-screenshot",
           "title": "Add a screenshot to a string, and look at it",
-          "who": "Developer",
-          "missing": "No journey test."
+          "who": "Developer"
         },
         { "id": "dev.assistant-task", "title": "Claim and release a task", "who": "Translator" },
         { "id": "dev.assistant-workflow", "title": "Run a workflow once", "who": "Developer" },

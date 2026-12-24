@@ -15,6 +15,7 @@ import {
   resolveDefaultJobContentEditorQueueFilter,
   type JobContentEditorTarget,
 } from "@/lib/projects/job-content-editor-routing";
+import { getDueUrgency } from "@/lib/time-zone/due-urgency";
 import { isWaitingTask } from "@/lib/projects/jobs/person-task";
 import type { ProjectLocaleProgressRow } from "@/lib/projects/locale-progress/project-locale-progress";
 import type {
@@ -32,7 +33,6 @@ import {
   buildJobContentEditorHref,
   buildJobDetailHref,
   compareDueSoonestFirst,
-  getDueUrgency,
   jobDueDate,
 } from "../../jobs/_components/jobs-view-helpers";
 import { isClosedJob, isStaleJob } from "../../jobs/_components/my-jobs-model";

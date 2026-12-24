@@ -12,36 +12,36 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Alert } from "@/components/ui/alert";
-import { FileDropArea } from "@/components/ui/file-drop-area";
-import { useMemo, useState } from "react";
-import { ArrowLeftIcon, CheckIcon, EyeIcon, UploadSimpleIcon } from "@phosphor-icons/react";
+import { useMemo, useState, type ReactNode } from "react";
+import {
+  ArrowLeftIcon,
+  EyeIcon,
+  HashIcon,
+  KeyIcon,
+  LinkIcon,
+  ListIcon,
+  PlusIcon,
+  ProhibitIcon,
+  TagIcon,
+  TextAlignLeftIcon,
+  TextTIcon,
+  TranslateIcon,
+  UploadSimpleIcon,
+  UserIcon,
+} from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
-import { toast } from "sonner";
 
-import { Badge } from "@/components/ui/badge";
+import { IssueColumnIcon } from "@/components/issue-column-icon/issue-column-icon";
+import { ProjectFilesIcon, QueuedIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { StatusIcon } from "@/components/ui/status-panel";
-import { Rows } from "@/components/ui/layout/rows";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Text, TypographyP } from "@/components/ui/typography";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FileDropArea, FileRow } from "@/components/ui/file-drop-area";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { List, ListItem } from "@/components/ui/list";
+import { OptionRow, OptionSelect } from "@/components/ui/option-row";
+import { PropertyMenu, type PropertyMenuOption } from "@/components/ui/property-menu";
+import { ResultList, type ResultLine } from "@/components/ui/result-list";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import type { GoSvcIssueSheetImportResult } from "@/lib/go-svc/go-svc-issue-sheet-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -61,17 +61,6 @@ import {
   issueSheetImportFormatFromFilename,
   type IssueSheetImportFormat,
 } from "@/lib/projects/issue-sheet/issue-sheet-import-format";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableRowHeader,
-} from "@/components/ui/table";
-import { List, ListItem } from "@/components/ui/list";
-
 import { issueSheetImportDialogMessages as messages } from "./issue-sheet-import-dialog.messages";
 import { issueSheetSharedMessages as sharedMessages } from "./issue-sheet-shared.messages";
 
@@ -80,11 +69,36 @@ type IssueSheetColumn = {
   key: string;
   label: string;
   type: string;
+  icon?: string | null;
 };
 
 type ImportStep = "upload" | "map" | "preview" | "done";
 
+/** How many rows with a problem are listed. The rest are counted. */
+const MAX_LISTED_ROWS = 50;
+
+const MAX_SAMPLE_LENGTH = 100;
+
 const createTypeValues: IssueSheetImportColumnType[] = ["text", "long_text", "select"];
+
+const CREATE_TYPE_ICONS: Record<IssueSheetImportColumnType, ReactNode> = {
+  text: <TextTIcon aria-hidden className="size-3.5" />,
+  long_text: <TextAlignLeftIcon aria-hidden className="size-3.5" />,
+  select: <ListIcon aria-hidden className="size-3.5" />,
+};
+
+const SYSTEM_FIELD_ICONS: Record<IssueSheetSystemField, ReactNode> = {
+  title: <TextTIcon />,
+  description: <TextAlignLeftIcon />,
+  status: <QueuedIcon />,
+  issue_type: <TagIcon />,
+  target_locale: <TranslateIcon />,
+  source_path: <ProjectFilesIcon />,
+  segment_id: <KeyIcon />,
+  external_ref: <HashIcon />,
+  link_url: <LinkIcon />,
+  assignee: <UserIcon />,
+};
 
 function systemFieldLabel(intl: IntlShape, field: IssueSheetSystemField) {
   switch (field) {
@@ -122,35 +136,35 @@ function createTypeLabel(intl: IntlShape, type: IssueSheetImportColumnType) {
   }
 }
 
+type MappingOption = {
+  value: string;
+  label: string;
+  icon: ReactNode;
+  target: IssueSheetImportColumnMapping;
+};
+
 function buildMappingOptions(columns: IssueSheetColumn[], intl: IntlShape) {
-  const options: { value: string; label: string; target: IssueSheetImportColumnMapping }[] = [
-    {
-      value: "skip",
-      label: intl.formatMessage(messages.skipMapping),
-      target: { kind: "skip" },
-    },
-  ];
-
-  for (const field of issueSheetSystemFields()) {
-    options.push({
-      value: `system:${field}`,
-      label: systemFieldLabel(intl, field),
-      target: { kind: "system", field },
-    });
-  }
-
-  for (const column of columns) {
-    if (column.type === "enrichment") {
-      continue;
-    }
-    options.push({
+  const skip: MappingOption = {
+    value: "skip",
+    label: intl.formatMessage(messages.skipMapping),
+    icon: <ProhibitIcon />,
+    target: { kind: "skip" },
+  };
+  const fields = issueSheetSystemFields().map((field): MappingOption => ({
+    value: `system:${field}`,
+    label: systemFieldLabel(intl, field),
+    icon: SYSTEM_FIELD_ICONS[field],
+    target: { kind: "system", field },
+  }));
+  const ownColumns = columns
+    .filter((column) => column.type !== "enrichment")
+    .map((column): MappingOption => ({
       value: `column:${column.id}`,
       label: column.label,
+      icon: <IssueColumnIcon iconId={column.icon ?? null} />,
       target: { kind: "column", columnId: column.id },
-    });
-  }
-
-  return options;
+    }));
+  return { skip, fields, ownColumns };
 }
 
 function mappingToSelectValue(target: IssueSheetImportColumnMapping) {
@@ -174,6 +188,8 @@ export function IssueSheetImportDialog({
   columns,
   onImported,
   format,
+  projectPicker,
+  fileDisabled = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -182,33 +198,40 @@ export function IssueSheetImportDialog({
   columns: IssueSheetColumn[];
   onImported: () => Promise<void>;
   format?: IssueSheetImportFormat;
+  /** Above the file, when the project isn't known yet: an `OptionRow` to choose one. */
+  projectPicker?: ReactNode;
+  /** Until there is a project, and its columns are known. */
+  fileDisabled?: boolean;
 }) {
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
   const [step, setStep] = useState<ImportStep>("upload");
+  const [file, setFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [csvContent, setCsvContent] = useState("");
-  const [headers, setHeaders] = useState<string[]>([]);
-  const [previewRows, setPreviewRows] = useState<string[][]>([]);
+  const [rows, setRows] = useState<string[][]>([]);
   const [mappings, setMappings] = useState<IssueSheetSuggestedMapping[]>([]);
+  /** What each column was going to become, which stays in its list. */
+  const [suggestions, setSuggestions] = useState<IssueSheetSuggestedMapping[]>([]);
   const [previewResult, setPreviewResult] = useState<GoSvcIssueSheetImportResult | null>(null);
-
-  const emptyValue = intl.formatMessage(sharedMessages.emptyValue);
+  const failure = useFailureNotice();
   const importFailed = intl.formatMessage(messages.importFailed);
 
   const mappingOptions = useMemo(() => buildMappingOptions(columns, intl), [columns, intl]);
-
-  const createTypeItems = createTypeValues.map((value) => ({
-    value,
-    label: createTypeLabel(intl, value),
-  }));
+  const hasTitle = mappings.some(
+    ({ target }) => target.kind === "system" && target.field === "title",
+  );
 
   const reset = () => {
     setStep("upload");
+    setFile(null);
+    setFileError(null);
     setCsvContent("");
-    setHeaders([]);
-    setPreviewRows([]);
+    setRows([]);
     setMappings([]);
+    setSuggestions([]);
     setPreviewResult(null);
+    failure.clear();
   };
 
   const close = () => {
@@ -236,17 +259,19 @@ export function IssueSheetImportDialog({
         );
       }
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : importFailed),
+    onMutate: failure.clear,
+    onError: (error) => failure.show(importFailed, error.message),
   });
 
   const handleFile = async (file: File) => {
+    setFileError(null);
     const detectedFormat = issueSheetImportFormatFromFilename(file.name);
     if (!detectedFormat || (format && detectedFormat !== format)) {
-      toast.error(intl.formatMessage(messages.uploadFileRequired));
+      setFileError(intl.formatMessage(messages.uploadFileRequired));
       return;
     }
     if (file.size > ISSUE_SHEET_IMPORT_MAX_CONTENT_BYTES) {
-      toast.error(intl.formatMessage(messages.parseFileFailed));
+      setFileError(intl.formatMessage(messages.fileTooLarge));
       return;
     }
 
@@ -267,7 +292,7 @@ export function IssueSheetImportDialog({
         content = workbook.content;
       }
 
-      const suggestions = suggestIssueSheetImportMappings({
+      const suggested = suggestIssueSheetImportMappings({
         headers: parsed.headers,
         rows: parsed.rows,
         columns: columns.map((column) => ({
@@ -277,39 +302,27 @@ export function IssueSheetImportDialog({
         })),
       });
       setCsvContent(content);
-      setHeaders(parsed.headers);
-      setPreviewRows(parsed.rows.slice(0, 5));
-      setMappings(suggestions);
+      setFile(file);
+      setRows(parsed.rows);
+      setMappings(suggested);
+      setSuggestions(suggested);
       setPreviewResult(null);
       setStep("map");
     } catch (error) {
       const code = error instanceof Error ? error.message : "";
-      toast.error(
-        code === "issue_sheet_import_invalid_spreadsheet" ||
-          code === "issue_sheet_import_file_too_large" ||
-          code === "issue_sheet_import_too_many_rows" ||
-          code === "issue_sheet_import_unclosed_quote" ||
-          code === "issue_sheet_import_empty_csv"
-          ? intl.formatMessage(messages.parseFileFailed)
-          : error instanceof Error
-            ? error.message
-            : intl.formatMessage(messages.parseFileFailed),
+      setFileError(
+        code === "issue_sheet_import_file_too_large" || code === "issue_sheet_import_too_many_rows"
+          ? intl.formatMessage(messages.fileTooLarge)
+          : code === "" || code.startsWith("issue_sheet_import_")
+            ? intl.formatMessage(messages.parseFileFailed)
+            : code,
       );
     }
   };
 
-  const updateMapping = (columnIndex: number, optionValue: string) => {
+  const updateMapping = (columnIndex: number, target: IssueSheetImportColumnMapping) => {
     setMappings((current) =>
-      current.map((entry, index) => {
-        if (index !== columnIndex) {
-          return entry;
-        }
-        const option = mappingOptions.find((item) => item.value === optionValue);
-        if (option) {
-          return { csvHeader: entry.csvHeader, target: option.target };
-        }
-        return entry;
-      }),
+      current.map((entry, index) => (index === columnIndex ? { ...entry, target } : entry)),
     );
   };
 
@@ -327,344 +340,276 @@ export function IssueSheetImportDialog({
     );
   };
 
-  const runPreview = async () => {
-    const result = await importMutation.mutateAsync(true);
-    setPreviewResult(result.import);
-    setStep("preview");
-  };
+  const run = (dryRun: boolean) =>
+    importMutation.mutate(dryRun, {
+      onSuccess: async (result) => {
+        setPreviewResult(result.import);
+        setStep(dryRun ? "preview" : "done");
+        if (!dryRun) await onImported();
+      },
+    });
 
-  const runImport = async () => {
-    const result = await importMutation.mutateAsync(false);
-    setPreviewResult(result.import);
-    await onImported();
-    setStep("done");
-  };
+  const isPreview = step === "preview";
+  const created = previewResult?.created ?? 0;
 
   return (
-    <Dialog
+    <FormDialog
       open={open}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen) {
-          close();
-          return;
-        }
-        onOpenChange(true);
-      }}
+      onOpenChange={(nextOpen) => (nextOpen ? onOpenChange(true) : close())}
+      size="2xl"
+      title={
+        <FormattedMessage
+          {...(isPreview
+            ? messages.previewTitle
+            : step === "done"
+              ? messages.doneTitle
+              : messages.title)}
+        />
+      }
+      description={<FormattedMessage {...messages.description} />}
+      top={
+        step === "map" && file ? (
+          <FileRow
+            file={file}
+            detail={
+              <FormattedMessage
+                {...messages.fileSummary}
+                values={{
+                  columns: intl.formatMessage(messages.columnsBadge, { count: mappings.length }),
+                  rows: intl.formatMessage(messages.rowsBadge, { count: rows.length }),
+                }}
+              />
+            }
+            disabled={importMutation.isPending}
+            onRemove={reset}
+          />
+        ) : null
+      }
+      failure={failure.notice}
+      note={step === "map" && !hasTitle ? <FormattedMessage {...messages.titleMissing} /> : null}
+      otherAction={
+        isPreview ? (
+          <Button
+            variant="ghost"
+            disabled={importMutation.isPending}
+            onClick={() => {
+              failure.clear();
+              setStep("map");
+            }}
+          >
+            <ArrowLeftIcon data-icon="inline-start" />
+            <FormattedMessage {...messages.back} />
+          </Button>
+        ) : null
+      }
+      closeOnly={step === "done" ? <FormattedMessage {...messages.done} /> : null}
+      submitIcon={
+        isPreview ? (
+          <UploadSimpleIcon data-icon="inline-start" />
+        ) : (
+          <EyeIcon data-icon="inline-start" />
+        )
+      }
+      submitLabel={
+        isPreview ? (
+          <FormattedMessage {...messages.importIssues} values={{ count: created }} />
+        ) : (
+          <FormattedMessage {...messages.previewImport} />
+        )
+      }
+      submitDisabled={isPreview ? created === 0 : step !== "map" || !hasTitle}
+      pending={importMutation.isPending}
+      onSubmit={() => run(!isPreview)}
     >
-      <DialogContent size="3xl" scroll="content">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.title} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.description} />
-          </DialogDescription>
-        </DialogHeader>
-
-        {step === "upload" ? (
+      {step === "upload" ? (
+        <>
+          {projectPicker}
           <FileDropArea
             accept={format ? ISSUE_SHEET_IMPORT_ACCEPT[format] : ISSUE_SHEET_IMPORT_ACCEPT_ALL}
             hint={<FormattedMessage {...messages.fileLimits} />}
-            onFiles={([file]) => {
-              if (file) void handleFile(file);
+            disabled={fileDisabled}
+            error={fileError}
+            onFiles={([picked]) => {
+              if (picked) void handleFile(picked);
             }}
           />
-        ) : null}
+        </>
+      ) : null}
+      {step === "map"
+        ? mappings.map((entry, columnIndex) => (
+            <MappingRow
+              key={`${columnIndex}:${entry.csvHeader}`}
+              entry={entry}
+              suggestion={suggestions[columnIndex]?.target}
+              sample={rows.map((row) => row[columnIndex]?.trim()).find(Boolean)}
+              options={mappingOptions}
+              disabled={importMutation.isPending}
+              onTargetChange={(target) => updateMapping(columnIndex, target)}
+              onTypeChange={(type) => updateCreateType(columnIndex, type)}
+            />
+          ))
+        : null}
+      {(isPreview || step === "done") && previewResult ? (
+        <ResultList lines={importLines(intl, previewResult, step === "done")} />
+      ) : null}
+    </FormDialog>
+  );
+}
 
-        {step === "map" ? (
-          <Rows spacing="2u">
-            <Row spacing="1u" wrap="wrap" constrainChildren={false}>
-              <Badge variant="secondary">
-                <FormattedMessage {...messages.columnsBadge} values={{ count: headers.length }} />
-              </Badge>
-              <Badge variant="secondary">
-                <FormattedMessage
-                  {...messages.previewRowsBadge}
-                  values={{ count: previewRows.length }}
-                />
-              </Badge>
-            </Row>
+/** What the import will do, or did. */
+function importLines(
+  intl: IntlShape,
+  result: GoSvcIssueSheetImportResult,
+  done: boolean,
+): ResultLine[] {
+  const rowMessages = (list: readonly { row: number; message: string }[]) => (
+    <List spacing="0.5u">
+      {list.slice(0, MAX_LISTED_ROWS).map(({ row, message }, index) => (
+        <ListItem key={`${row}-${index}`}>
+          {row > 0 ? intl.formatMessage(messages.rowMessage, { row, message }) : message}
+        </ListItem>
+      ))}
+      {list.length > MAX_LISTED_ROWS ? (
+        <ListItem>
+          <FormattedMessage
+            {...messages.moreRows}
+            values={{ count: list.length - MAX_LISTED_ROWS }}
+          />
+        </ListItem>
+      ) : null}
+    </List>
+  );
+  const lines: ResultLine[] = [
+    {
+      id: "created",
+      status: result.created > 0 ? "done" : "stopped",
+      text: intl.formatMessage(done ? messages.importSuccess : messages.toImportBadge, {
+        count: result.created,
+      }),
+      detail:
+        result.columnsCreated.length > 0
+          ? intl.formatMessage(messages.newColumns, {
+              columns: result.columnsCreated.map((column) => column.label).join(", "),
+            })
+          : null,
+    },
+  ];
+  if (result.skippedDuplicates > 0) {
+    lines.push({
+      id: "duplicates",
+      status: "stopped",
+      text: intl.formatMessage(messages.duplicatesSkippedBadge, {
+        count: result.skippedDuplicates,
+      }),
+    });
+  }
+  if (result.warnings.length > 0) {
+    lines.push({
+      id: "warnings",
+      status: "problem",
+      text: intl.formatMessage(messages.warningsTitle),
+      detail: rowMessages(result.warnings),
+    });
+  }
+  if (result.skippedInvalid > 0 || result.errors.length > 0) {
+    lines.push({
+      id: "invalid",
+      status: "failed",
+      text: intl.formatMessage(messages.invalidSkippedBadge, { count: result.skippedInvalid }),
+      detail: result.errors.length > 0 ? rowMessages(result.errors) : null,
+    });
+  }
+  return lines;
+}
 
-            <Table frame="outline">
-              <TableHeader background="muted">
-                <TableRow>
-                  <TableHead>
-                    <FormattedMessage {...messages.csvColumnHeader} />
-                  </TableHead>
-                  <TableHead>
-                    <FormattedMessage {...messages.mapsToHeader} />
-                  </TableHead>
-                  <TableHead>
-                    <FormattedMessage {...messages.sampleHeader} />
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {mappings.map((entry, columnIndex) => {
-                  const sample =
-                    previewRows
-                      .map((row) => row[columnIndex] ?? "")
-                      .find((value) => value.trim()) ?? emptyValue;
-                  const createLabel =
-                    entry.target.kind === "create"
-                      ? intl.formatMessage(messages.createMapping, {
-                          label: entry.target.label,
-                        })
-                      : null;
-                  return (
-                    <TableRow key={`${columnIndex}:${entry.csvHeader}`}>
-                      <TableRowHeader>{entry.csvHeader}</TableRowHeader>
-                      <TableCell>
-                        <Rows spacing="1u">
-                          <Select
-                            value={mappingToSelectValue(entry.target)}
-                            items={
-                              createLabel
-                                ? [
-                                    ...mappingOptions,
-                                    {
-                                      value: mappingToSelectValue(entry.target),
-                                      label: createLabel,
-                                    },
-                                  ]
-                                : mappingOptions
-                            }
-                            onValueChange={(value) => updateMapping(columnIndex, value ?? "skip")}
-                          >
-                            <SelectTrigger
-                              aria-label={intl.formatMessage(messages.mappingFor, {
-                                column: entry.csvHeader,
-                              })}
-                              width="sm"
-                            >
-                              <SelectValue
-                                placeholder={intl.formatMessage(messages.chooseMapping)}
-                              />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {mappingOptions.map((option) => (
-                                <SelectItem
-                                  key={option.value}
-                                  value={option.value}
-                                  label={option.label}
-                                >
-                                  {option.label}
-                                </SelectItem>
-                              ))}
-                              {entry.target.kind === "create" && createLabel ? (
-                                <SelectItem
-                                  value={`create:${entry.target.key}`}
-                                  label={createLabel}
-                                >
-                                  {createLabel}
-                                </SelectItem>
-                              ) : null}
-                            </SelectContent>
-                          </Select>
-                          {entry.target.kind === "create" ? (
-                            <Select
-                              value={entry.target.type}
-                              items={createTypeItems}
-                              onValueChange={(value) =>
-                                updateCreateType(
-                                  columnIndex,
-                                  (value ?? "text") as IssueSheetImportColumnType,
-                                )
-                              }
-                            >
-                              <SelectTrigger
-                                aria-label={intl.formatMessage(messages.columnTypeFor, {
-                                  column: entry.csvHeader,
-                                })}
-                                width="sm"
-                              >
-                                <SelectValue
-                                  placeholder={intl.formatMessage(messages.columnTypePlaceholder)}
-                                />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {createTypeItems.map((type) => (
-                                  <SelectItem
-                                    key={type.value}
-                                    value={type.value}
-                                    label={type.label}
-                                  >
-                                    {type.label}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          ) : null}
-                        </Rows>
-                      </TableCell>
-                      <TableCell tone="subtle" overflow="truncate" maxWidth="medium">
-                        {sample}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </Rows>
-        ) : null}
+/** One column of the file, with an example of what is in it, and what it becomes. */
+function MappingRow({
+  entry,
+  suggestion,
+  sample,
+  options,
+  disabled,
+  onTargetChange,
+  onTypeChange,
+}: {
+  entry: IssueSheetSuggestedMapping;
+  suggestion: IssueSheetImportColumnMapping | undefined;
+  sample: string | undefined;
+  options: ReturnType<typeof buildMappingOptions>;
+  disabled: boolean;
+  onTargetChange: (target: IssueSheetImportColumnMapping) => void;
+  onTypeChange: (type: IssueSheetImportColumnType) => void;
+}) {
+  const intl = useIntl();
+  const shortSample =
+    sample && sample.length > MAX_SAMPLE_LENGTH ? `${sample.slice(0, MAX_SAMPLE_LENGTH)}…` : sample;
+  const suggested = suggestion?.kind === "create" ? suggestion : null;
+  const chosenValue = mappingToSelectValue(entry.target);
+  const create: MappingOption[] = suggested
+    ? [
+        {
+          value: mappingToSelectValue(suggested),
+          label: intl.formatMessage(messages.createMapping, { label: suggested.label }),
+          icon: <PlusIcon />,
+          target: suggested,
+        },
+      ]
+    : [];
+  const first = [options.skip, ...create];
+  const chosen = [...first, ...options.fields, ...options.ownColumns].find(
+    ({ value }) => value === chosenValue,
+  );
+  const asRows = (list: readonly MappingOption[]) =>
+    list.map(({ value, label, icon, target }): PropertyMenuOption => ({
+      value,
+      label,
+      icon,
+      checked: value === chosenValue,
+      onSelect: () => onTargetChange(target),
+    }));
 
-        {step === "preview" && previewResult ? (
-          <Rows spacing="2u">
-            <Row spacing="1u" wrap="wrap" constrainChildren={false}>
-              <Badge variant="secondary">
-                <FormattedMessage
-                  {...messages.rowsBadge}
-                  values={{ count: previewResult.totalRows }}
-                />
-              </Badge>
-              <Badge intent="success" appearance="muted">
-                <FormattedMessage
-                  {...messages.toImportBadge}
-                  values={{ count: previewResult.created }}
-                />
-              </Badge>
-              <Badge variant="outline">
-                <FormattedMessage
-                  {...messages.duplicatesSkippedBadge}
-                  values={{ count: previewResult.skippedDuplicates }}
-                />
-              </Badge>
-              <Badge variant="warning">
-                <FormattedMessage
-                  {...messages.invalidSkippedBadge}
-                  values={{ count: previewResult.skippedInvalid }}
-                />
-              </Badge>
-            </Row>
-            {previewResult.columnsCreated.length > 0 ? (
-              <TypographyP size="small" tone="subtle">
-                <FormattedMessage
-                  {...messages.newColumns}
-                  values={{
-                    columns: previewResult.columnsCreated.map((column) => column.label).join(", "),
-                  }}
-                />
-              </TypographyP>
-            ) : null}
-            {previewResult.warnings.length > 0 ? (
-              <Box
-                display="flex"
-                flexDirection="column"
-                spacing="1u"
-                borderRadius="panel"
-                border="standard"
-                background="faint"
-                padding="1.5u"
-                textSize="small"
-              >
-                <Text weight="medium" size="inherit">
-                  <FormattedMessage {...messages.warningsTitle} />
-                </Text>
-                <Box>
-                  <List spacing="0.5u" tone="subtle">
-                    {previewResult.warnings.slice(0, 8).map((warning, index) => (
-                      <ListItem key={`${warning.row}-${index}`}>
-                        {warning.row > 0
-                          ? intl.formatMessage(messages.rowMessage, {
-                              row: warning.row,
-                              message: warning.message,
-                            })
-                          : warning.message}
-                      </ListItem>
-                    ))}
-                  </List>
-                </Box>
-              </Box>
-            ) : null}
-            {previewResult.errors.length > 0 ? (
-              <Alert announce="static" intent="destructive" size="compact">
-                <Rows spacing="1u">
-                  <Text weight="medium" tone="critical" size="inherit">
-                    <FormattedMessage {...messages.errorsTitle} />
-                  </Text>
-                  <Box>
-                    <List spacing="0.5u" tone="subtle">
-                      {previewResult.errors.slice(0, 8).map((error, index) => (
-                        <ListItem key={`${error.row}-${index}`}>
-                          {intl.formatMessage(messages.rowMessage, {
-                            row: error.row,
-                            message: error.message,
-                          })}
-                        </ListItem>
-                      ))}
-                    </List>
-                  </Box>
-                </Rows>
-              </Alert>
-            ) : null}
-          </Rows>
-        ) : null}
-
-        {step === "done" && previewResult ? (
-          <Rows spacing="1.5u">
-            <Row spacing="1u" alignY="start">
-              <StatusIcon status="finished" />
-              <TypographyP size="small">
-                {[
-                  intl.formatMessage(messages.importSummaryCreated, {
-                    count: previewResult.created,
-                  }),
-                  intl.formatMessage(messages.importSummaryDuplicates, {
-                    count: previewResult.skippedDuplicates,
-                  }),
-                  intl.formatMessage(messages.importSummaryInvalid, {
-                    count: previewResult.skippedInvalid,
-                  }),
-                ].join(" ")}
-              </TypographyP>
-            </Row>
-          </Rows>
-        ) : null}
-
-        <DialogFooter align="spaceBetween">
-          <Button variant="ghost" onClick={close}>
-            <FormattedMessage {...messages.close} />
-          </Button>
-          <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-            {step === "map" ? (
-              <>
-                <Button variant="outline" onClick={() => setStep("upload")}>
-                  <ArrowLeftIcon data-icon="inline-start" />
-                  <FormattedMessage {...messages.back} />
-                </Button>
-                <Button onClick={() => void runPreview()} disabled={importMutation.isPending}>
-                  <EyeIcon data-icon="inline-start" />
-                  <FormattedMessage {...messages.previewImport} />
-                </Button>
-              </>
-            ) : null}
-            {step === "preview" ? (
-              <>
-                <Button variant="outline" onClick={() => setStep("map")}>
-                  <ArrowLeftIcon data-icon="inline-start" />
-                  <FormattedMessage {...messages.back} />
-                </Button>
-                <Button
-                  onClick={() => void runImport()}
-                  disabled={importMutation.isPending || previewResult?.created === 0}
-                >
-                  <UploadSimpleIcon data-icon="inline-start" />
-                  <FormattedMessage
-                    {...messages.importIssues}
-                    values={{ count: previewResult?.created ?? 0 }}
-                  />
-                </Button>
-              </>
-            ) : null}
-            {step === "done" ? (
-              <Button onClick={close}>
-                <CheckIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.done} />
-              </Button>
-            ) : null}
-          </Row>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+  return (
+    <OptionRow
+      label={entry.csvHeader}
+      help={
+        sample ? <FormattedMessage {...messages.sample} values={{ sample: shortSample }} /> : null
+      }
+    >
+      <PropertyMenu
+        name={intl.formatMessage(messages.mappingFor, { column: entry.csvHeader })}
+        value={chosen?.label ?? intl.formatMessage(messages.chooseMapping)}
+        icon={chosen?.icon}
+        empty={entry.target.kind === "skip"}
+        showCaret
+        disabled={disabled}
+        searchPlaceholder={intl.formatMessage(messages.searchMapping)}
+        groups={[
+          { id: "first", options: asRows(first) },
+          {
+            id: "fields",
+            heading: intl.formatMessage(messages.fieldsHeading),
+            options: asRows(options.fields),
+          },
+          {
+            id: "columns",
+            heading: intl.formatMessage(messages.ownColumnsHeading),
+            options: asRows(options.ownColumns),
+          },
+        ]}
+      />
+      {entry.target.kind === "create" ? (
+        <OptionSelect
+          label={intl.formatMessage(messages.columnTypeFor, { column: entry.csvHeader })}
+          value={entry.target.type}
+          disabled={disabled}
+          onValueChange={onTypeChange}
+          options={createTypeValues.map((value) => ({
+            value,
+            label: createTypeLabel(intl, value),
+            icon: CREATE_TYPE_ICONS[value],
+          }))}
+        />
+      ) : null}
+    </OptionRow>
   );
 }

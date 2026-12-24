@@ -57,6 +57,7 @@ import {
   ProjectScreenshotsPageContentView,
   type ProjectScreenshotsQueryState,
 } from "./project-screenshots-page-content-view";
+import { ProjectScreenshotsSavedViews } from "./project-screenshots-saved-views";
 
 const SEARCH_DEBOUNCE_MS = 300;
 const MATCH_POLL_MS = 3000;
@@ -501,6 +502,20 @@ export function ProjectScreenshotsPageContent({
         onOffsetChange={setOffset}
         query={query}
         onQueryChange={onQueryChange}
+        savedViews={
+          isProviderProject ? null : (
+            <ProjectScreenshotsSavedViews
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              state={query}
+              onOpen={(view) => {
+                onQueryChange(view);
+                // Its search is whole, so there is no typing to wait for.
+                setDebouncedSearch(view.search);
+              }}
+            />
+          )
+        }
         files={filesQuery.data ?? []}
         matchStatusById={matchStatusById}
         selectedIds={selectedIds}

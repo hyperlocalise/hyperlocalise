@@ -262,36 +262,6 @@ export const overviewStateMessages = defineMessages({
     id: "VRZIq0yjxp",
     description: "Accessible name of a row's button: the button text, then what it acts on",
   },
-  overdue: {
-    defaultMessage: "Overdue",
-    id: "6se122Pml5",
-    description: "Due less than a day ago",
-  },
-  daysOverdue: {
-    defaultMessage: "{count, plural, one {# day overdue} other {# days overdue}}",
-    id: "C66FPjnXHZ",
-    description: "How late a job is",
-  },
-  dueToday: {
-    defaultMessage: "Due today",
-    id: "PCA57b0Sj8",
-    description: "Deadline of a job",
-  },
-  dueTodayAt: {
-    defaultMessage: "Due today, {time}",
-    id: "tQUN6+zRkz",
-    description: "Deadline of a job with its time",
-  },
-  dueTomorrow: {
-    defaultMessage: "Due tomorrow",
-    id: "EiIJBwkW3m",
-    description: "Deadline of a job",
-  },
-  dueOn: {
-    defaultMessage: "Due {date}",
-    id: "Fjqxx9M7Dm",
-    description: "Deadline of a job; date is a weekday or a calendar date",
-  },
   assignedLabel: {
     defaultMessage: "Assigned to you",
     id: "oh7PtEZPgq",

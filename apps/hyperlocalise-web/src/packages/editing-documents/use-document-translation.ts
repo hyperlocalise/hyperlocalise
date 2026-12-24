@@ -15,8 +15,8 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 
 import type { DocumentAssistantServices } from "./document-assistant.types";
@@ -49,6 +49,8 @@ export function useDocumentTranslation({
   services: DocumentAssistantServices | null;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const { show: showFailure, clear: clearFailure } = failure;
   const [progress, setProgress] = useState<DocumentTranslationProgress | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
 
@@ -58,6 +60,7 @@ export function useDocumentTranslation({
     async (tasks: DocumentTranslationTask[], instructions?: string) => {
       if (!editor || !sourceDoc || !sourceManager || !services || tasks.length === 0) return;
       controllerRef.current?.abort();
+      clearFailure();
       const controller = new AbortController();
       controllerRef.current = controller;
       const sourceBlocks = documentBlocksFromJson(sourceDoc);
@@ -112,10 +115,10 @@ export function useDocumentTranslation({
         setProgress(null);
       }
       if (failed > 0 && !controller.signal.aborted) {
-        toast.error(refusal ?? intl.formatMessage(messages.translateFailed, { count: failed }));
+        showFailure(intl.formatMessage(messages.translateFailed, { count: failed }), refusal);
       }
     },
-    [editor, intl, services, sourceDoc, sourceManager],
+    [clearFailure, editor, intl, services, showFailure, sourceDoc, sourceManager],
   );
 
   const stop = useCallback(() => {
@@ -124,5 +127,5 @@ export function useDocumentTranslation({
     setProgress(null);
   }, []);
 
-  return { progress, start, stop };
+  return { failure: failure.notice, progress, start, stop };
 }
