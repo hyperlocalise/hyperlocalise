@@ -69,15 +69,19 @@ export function newTmEntryLocales(input: {
   };
 }
 
+/** The dialogs of the memory's page. Only one is open at a time. */
+export type TranslationMemoryDialog =
+  | "add-entry"
+  | "projects"
+  | "import-history"
+  | "find-replace"
+  | "details"
+  | "delete";
+
 export class TranslationMemoryDetailStore {
   entryForm: TmEntryForm = emptyTmEntryForm();
   sourceLocaleOrigin: TmEntrySourceLocaleOrigin | null = null;
-  selectedProjectId = "";
-  addEntryOpen = false;
-  projectsOpen = false;
-  importHistoryOpen = false;
-  findReplaceOpen = false;
-  deleteMemoryOpen = false;
+  dialog: TranslationMemoryDialog | null = null;
   selectedEntryIds: string[] = [];
   // True when the user chose every entry matching the filters, not only this page.
   allMatchingSelected = false;
@@ -115,9 +119,16 @@ export class TranslationMemoryDetailStore {
     this.entryForm = emptyTmEntryForm();
   }
 
-  setAddEntryOpen(open: boolean) {
-    this.addEntryOpen = open;
-    if (!open) {
+  openDialog(dialog: TranslationMemoryDialog) {
+    this.dialog = dialog;
+  }
+
+  /** Closes this dialog. Another one that has opened since stays open. */
+  closeDialog(dialog: TranslationMemoryDialog) {
+    if (this.dialog === dialog) {
+      this.dialog = null;
+    }
+    if (dialog === "add-entry") {
       this.entryForm = emptyTmEntryForm();
     }
   }
@@ -128,31 +139,7 @@ export class TranslationMemoryDetailStore {
       this.entryForm = { ...this.entryForm, ...values };
       this.sourceLocaleOrigin = origin;
     }
-    this.addEntryOpen = true;
-  }
-
-  setSelectedProjectId(selectedProjectId: string) {
-    this.selectedProjectId = selectedProjectId;
-  }
-
-  clearSelectedProject() {
-    this.selectedProjectId = "";
-  }
-
-  setProjectsOpen(open: boolean) {
-    this.projectsOpen = open;
-  }
-
-  setImportHistoryOpen(open: boolean) {
-    this.importHistoryOpen = open;
-  }
-
-  setFindReplaceOpen(open: boolean) {
-    this.findReplaceOpen = open;
-  }
-
-  setDeleteMemoryOpen(open: boolean) {
-    this.deleteMemoryOpen = open;
+    this.dialog = "add-entry";
   }
 
   setSelectedEntryIds(selectedEntryIds: string[]) {

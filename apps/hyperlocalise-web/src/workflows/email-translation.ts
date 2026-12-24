@@ -12,6 +12,7 @@
  */
 import { getWorkflowMetadata } from "workflow";
 
+import { aiDisabledMessage } from "@/lib/ai/ai-disabled";
 import type { LaraCharacters } from "@/lib/billing/lara-characters";
 import { failureCauseMessage, type FailureCause } from "@/lib/job-events/failure-cause";
 import { providerKeyRejectedMessage } from "@/lib/projects/jobs/job-failure-details";
@@ -173,6 +174,8 @@ async function runTranslationCommand(
   const { appendHlRunReportOutput } = await import("@/lib/translation/cli-token-usage");
   const { loadSandboxByokCredentialForJob } = await import("@/lib/translation/sandbox-byok");
   const { isSandboxMachineTranslation } = await import("@/lib/translation/sandbox-llm");
+  const { assertAiSwitchedOnForJob } = await import("@/lib/ai/ai-policy");
+  await assertAiSwitchedOnForJob(jobId);
   const byok = await loadSandboxByokCredentialForJob(jobId);
   const machineTranslation = isSandboxMachineTranslation(byok);
   let sourceLocale = requestedSourceLocale;
@@ -465,6 +468,11 @@ export function userFacingFailureReason(error: unknown): string {
   const message = error instanceof Error ? error.message : "Unknown translation failure";
 
   if (error instanceof EngineTranslationError) return error.reason;
+
+  // The step's error reaches the workflow as its message only, without its class.
+  if (message.includes(aiDisabledMessage("workspace"))) {
+    return aiDisabledMessage("workspace");
+  }
 
   if (message.includes(MACHINE_TRANSLATION_NOT_SUPPORTED)) {
     return MACHINE_TRANSLATION_NOT_SUPPORTED_MESSAGE;

@@ -190,7 +190,8 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 - **A person is shown with their avatar and their name, everywhere: lists, filters, pickers, comments and the filters that are on. Use [`PersonAvatar`](apps/hyperlocalise-web/src/components/ui/person-avatar.tsx), or [`personFilterOption`](apps/hyperlocalise-web/src/components/ui/view-toolbar-person-option.tsx) in a filter. Without a picture it shows initials in the person's own color. The agent has [`AgentAvatar`](apps/hyperlocalise-web/src/components/unicorn-icon/agent-avatar.tsx).**
   Why: people find a face or a color faster than they read a name, and it tells a person from a label, a team or a job in the same list.
   <!-- 2026-12-24: "we need to have a design rule that display human/people need to have avatar, current the filters don't show any cue, just name" -->
-- **Offer dates as Today, Last 7 days and Last 30 days before custom dates.**
+- **Offer dates as Today, Last 7 days and Last 30 days before custom dates. Keep the period itself in the link, and turn it into a day with [`firstDayOf`](apps/hyperlocalise-web/src/lib/time-zone/date-periods.ts) only when asking the server.**
+  Why: a link or a saved view with "Last 7 days" should still mean the last 7 days next week.
   Example: [`view-toolbar.tsx`](apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx) and [`view-toolbar.stories.tsx`](apps/hyperlocalise-web/src/components/ui/view-toolbar.stories.tsx).
   <!-- 2026-12-19: "this isn't just workspace header, but rather a design system component / pattern" -->
 

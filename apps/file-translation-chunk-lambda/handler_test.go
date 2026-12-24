@@ -13,18 +13,23 @@ import (
 	"time"
 
 	"github.com/aws/aws-lambda-go/events"
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
 )
 
 type fakeStore struct {
-	mu       sync.Mutex
-	work     chunkWork
-	found    bool
-	items    []pendingString
-	result   settleResult
-	received int
-	outcomes []chunkOutcome
+	// AI is switched off after this many reads of the switch; 0 leaves it on.
+	offAfterReads int
+	policyReads   int
+	policyErr     error
+	mu            sync.Mutex
+	work          chunkWork
+	found         bool
+	items         []pendingString
+	result        settleResult
+	received      int
+	outcomes      []chunkOutcome
 }
 
 func (s *fakeStore) LoadChunk(context.Context, string) (chunkWork, bool, error) {
@@ -38,6 +43,16 @@ func (s *fakeStore) MarkReceived(context.Context, string) error {
 
 func (s *fakeStore) PendingStrings(context.Context, chunkWork) ([]pendingString, error) {
 	return s.items, nil
+}
+
+func (s *fakeStore) AIDisabledBy(context.Context, chunkWork) (aipolicy.DisabledBy, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.policyReads++
+	if s.offAfterReads > 0 && s.policyReads > s.offAfterReads {
+		return aipolicy.Project, nil
+	}
+	return aipolicy.On, s.policyErr
 }
 
 func (s *fakeStore) Settle(_ context.Context, outcome chunkOutcome) (settleResult, error) {
@@ -508,5 +523,98 @@ func TestEntryKeyContextStripsControlCharacters(t *testing.T) {
 	}
 	if got := entryKeyContext(" "); got != "" {
 		t.Fatalf("got %q", got)
+	}
+}
+
+func TestHandleStopsAtTheNextCallWhenAIIsSwitchedOffMidway(t *testing.T) {
+	for _, test := range []struct {
+		name  string
+		items []pendingString
+		// answer is what the model gives before the switch.
+		answer      string
+		wantAnswers int
+	}{
+		{
+			name:   "between strings",
+			items:  []pendingString{{Key: "a", SourceText: "Hello"}, {Key: "b", SourceText: "Hello"}, {Key: "c", SourceText: "Hello"}},
+			answer: "Bonjour", wantAnswers: 1,
+		},
+		{
+			name:   "before a correction",
+			items:  []pendingString{{Key: "a", SourceText: "Hello {name}"}},
+			answer: "Bonjour {", wantAnswers: 0,
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			store := &fakeStore{work: testWork(), found: true, items: test.items, result: settleResult{Lease: true, Settled: true}, offAfterReads: 1}
+			calls := 0
+			handler := testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
+				calls++
+				return test.answer, nil
+			}, &bytes.Buffer{})
+			handler.concurrency = 1
+
+			response, err := handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
+			if err != nil || len(response.BatchItemFailures) != 0 {
+				t.Fatalf("response = %+v, err = %v; want the message settled at once", response, err)
+			}
+			if calls != 1 {
+				t.Errorf("model calls = %d, want only the one before the switch", calls)
+			}
+			accepted, refused := 0, 0
+			for _, decision := range decisionsByKey(store.outcomes[0]) {
+				switch {
+				case decision.Status == promptctx.SegmentAccepted:
+					accepted++
+				case decision.Status == promptctx.SegmentFailed && decision.FailureCode == aipolicy.CodeDisabled:
+					refused++
+				}
+			}
+			if accepted != test.wantAnswers || refused != len(test.items)-test.wantAnswers {
+				t.Errorf("accepted %d and refused %d of %d strings, want %d accepted", accepted, refused, len(test.items), test.wantAnswers)
+			}
+		})
+	}
+}
+
+func TestHandleAsksNoModelWhenTheSwitchCannotBeRead(t *testing.T) {
+	store := &fakeStore{
+		work: testWork(), found: true, items: []pendingString{{Key: "a", SourceText: "Hello"}},
+		result: settleResult{Lease: true}, policyErr: errors.New("database unavailable"),
+	}
+	handler := testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
+		t.Error("asked the model without knowing the switch")
+		return "", nil
+	}, &bytes.Buffer{})
+	response, err := handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
+	if err != nil || len(response.BatchItemFailures) != 1 {
+		t.Fatalf("response = %+v, err = %v; want the message delivered again", response, err)
+	}
+}
+
+func TestHandleStopsWhenAIWasSwitchedOff(t *testing.T) {
+	work := testWork()
+	work.AIDisabledBy = aipolicy.Team
+	store := &fakeStore{
+		work: work, found: true, items: []pendingString{{Key: "a", SourceText: "Hello"}, {Key: "b", SourceText: "Goodbye"}},
+		result: settleResult{Lease: true, Settled: true, ChunkFailed: true},
+	}
+	var logs bytes.Buffer
+	handler := testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
+		t.Error("asked the model while AI is switched off")
+		return "", nil
+	}, &logs)
+
+	response, err := handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
+	if err != nil || len(response.BatchItemFailures) != 0 {
+		t.Fatalf("response = %+v, err = %v; want the message settled at once", response, err)
+	}
+	if len(store.outcomes) != 1 || !store.outcomes[0].Final {
+		t.Fatalf("outcomes = %+v, want one final outcome", store.outcomes)
+	}
+	for key, decision := range decisionsByKey(store.outcomes[0]) {
+		if decision.Status != promptctx.SegmentFailed || decision.FailureCode != aipolicy.CodeDisabled {
+			t.Errorf("%s = %+v, want failed with %s", key, decision, aipolicy.CodeDisabled)
+		}
 	}
 }

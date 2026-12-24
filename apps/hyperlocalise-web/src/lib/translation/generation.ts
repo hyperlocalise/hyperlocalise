@@ -34,6 +34,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "@/lib/app-i18n/locales";
+import { AI_DISABLED_CODE, aiDisabledMessage, readAiDisabledBy } from "@/lib/ai/ai-policy";
 import { db, schema } from "@/lib/database/client";
 import type { LlmProvider } from "@/lib/database/types";
 import {
@@ -482,6 +483,19 @@ export class OrganizationModelResolver {
         ok: false as const,
         code: "translation_project_not_found" as const,
         message: `translation project ${projectId} was not found`,
+      };
+    }
+
+    // The engines and models below all send text to a service, so this holds for each of them.
+    const disabledBy = await readAiDisabledBy({
+      organizationId: project.organizationId,
+      projectId,
+    });
+    if (disabledBy) {
+      return {
+        ok: false as const,
+        code: AI_DISABLED_CODE,
+        message: aiDisabledMessage(disabledBy),
       };
     }
 

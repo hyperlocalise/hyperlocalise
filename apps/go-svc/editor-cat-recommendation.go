@@ -11,6 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/hyperlocalise/hyperlocalise/internal/webworkflow"
@@ -310,6 +311,11 @@ func (api *editorCatAPI) recommendTranslation(r *http.Request, actor editorCatAc
 	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
+	if disabledBy, err := aipolicy.Read(r.Context(), api.Pool, actor.OrganizationID, project.ID); err != nil {
+		return nil, 0, err
+	} else if disabledBy != aipolicy.On {
+		return nil, 0, editorCatFailure(403, aipolicy.CodeDisabled, disabledBy.Message())
+	}
 	onEngine, err := api.usesMachineTranslation(r.Context(), actor.OrganizationID)
 	if err != nil {
 		return nil, 0, err
@@ -329,7 +335,7 @@ func (api *editorCatAPI) recommendTranslation(r *http.Request, actor editorCatAc
 	if api.ai == nil || api.ai.text == nil {
 		return nil, 0, editorCatFailure(503, "provider_unavailable", "Translation is not configured (set AI_GATEWAY_API_KEY or OPENAI_API_KEY)")
 	}
-	if status, code, message, ok := api.ai.ensureAIAllowed(r.Context(), actor.OrganizationID); !ok {
+	if status, code, message, ok := api.ai.ensureAIAllowed(r.Context(), actor.OrganizationID, project.ID); !ok {
 		return nil, 0, editorCatFailure(status, code, message)
 	}
 

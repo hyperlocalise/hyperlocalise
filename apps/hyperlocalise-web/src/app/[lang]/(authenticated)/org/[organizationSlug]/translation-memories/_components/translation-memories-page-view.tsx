@@ -168,14 +168,17 @@ export function TranslationMemoriesPageView({
   externalHasMore,
   externalIsLoadingMore,
   onExternalLoadMore,
-  createDialogOpen,
-  onCreateDialogOpenChange,
+  importDialogOpen,
+  onImportDialogOpenChange,
   createForm,
   onCreateFormChange,
   createErrors,
   isCreating,
   onSubmitCreateMemory,
+  onCreateMemory,
   onImportMemory,
+  onRenameMemory,
+  onDeleteMemory,
 }: {
   organizationSlug: string;
   nativeMemories: MemoryListRow[];
@@ -213,17 +216,23 @@ export function TranslationMemoriesPageView({
   externalHasMore: boolean;
   externalIsLoadingMore: boolean;
   onExternalLoadMore: () => void;
-  createDialogOpen: boolean;
-  onCreateDialogOpenChange: (open: boolean) => void;
+  importDialogOpen: boolean;
+  onImportDialogOpenChange: (open: boolean) => void;
   createForm: MemoryCreateForm;
   onCreateFormChange: (form: MemoryCreateForm) => void;
   createErrors: { name?: string; importFile?: string };
   isCreating: boolean;
   onSubmitCreateMemory: () => void;
+  onCreateMemory: () => void;
   onImportMemory: () => void;
+  onRenameMemory: (memory: MemoryListRow) => void;
+  onDeleteMemory: (memory: MemoryListRow) => void;
 }) {
   const intl = useIntl();
-  const columns = useTranslationMemoriesTableColumns(organizationSlug);
+  const columns = useTranslationMemoriesTableColumns(organizationSlug, {
+    onRename: onRenameMemory,
+    onDelete: onDeleteMemory,
+  });
   const liveProjectSelectionRequired = useLiveProviderMemories && !selectedExternalProjectId;
   const showNativeSection = sourceFilter === "all" || sourceFilter === "native";
   const showExternalSection = sourceFilter === "all" || sourceFilter === "external_tms";
@@ -299,12 +308,7 @@ export function TranslationMemoriesPageView({
                 <UploadSimpleIcon />
                 <FormattedMessage {...translationMemoriesPageViewMessages.importMemory} />
               </Button>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => onCreateDialogOpenChange(true)}
-                width="full-on-mobile"
-              >
+              <Button type="button" size="sm" onClick={onCreateMemory} width="full-on-mobile">
                 <PlusIcon />
                 <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
               </Button>
@@ -369,7 +373,7 @@ export function TranslationMemoriesPageView({
 
       {showFirstRunExplainer ? (
         <TranslationMemoriesEmptyState
-          onCreate={() => onCreateDialogOpenChange(true)}
+          onCreate={onCreateMemory}
           onImport={onImportMemory}
           connectAction={providerConnectAction}
         />
@@ -402,11 +406,7 @@ export function TranslationMemoriesPageView({
                         constrainChildren={false}
                         width="auto"
                       >
-                        <Button
-                          type="button"
-                          size="sm"
-                          onClick={() => onCreateDialogOpenChange(true)}
-                        >
+                        <Button type="button" size="sm" onClick={onCreateMemory}>
                           <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
                         </Button>
                         <Button type="button" size="sm" variant="outline" onClick={onImportMemory}>
@@ -478,14 +478,14 @@ export function TranslationMemoriesPageView({
         />
       ) : null}
 
-      <Dialog open={createDialogOpen} onOpenChange={onCreateDialogOpenChange}>
+      <Dialog open={importDialogOpen} onOpenChange={onImportDialogOpenChange}>
         <DialogContent size="lg">
           <DialogHeader>
             <DialogTitle>
-              <FormattedMessage {...translationMemoriesPageViewMessages.createDialogTitle} />
+              <FormattedMessage {...translationMemoriesPageViewMessages.importDialogTitle} />
             </DialogTitle>
             <DialogDescription>
-              <FormattedMessage {...translationMemoriesPageViewMessages.createDialogDescription} />
+              <FormattedMessage {...translationMemoriesPageViewMessages.importDialogDescription} />
             </DialogDescription>
           </DialogHeader>
           <Box display="grid" spacing="2u">
@@ -561,7 +561,7 @@ export function TranslationMemoriesPageView({
           <DialogFooter>
             <Button
               variant="outline"
-              onClick={() => onCreateDialogOpenChange(false)}
+              onClick={() => onImportDialogOpenChange(false)}
               disabled={isCreating}
             >
               <FormattedMessage {...translationMemoriesPageViewMessages.cancel} />

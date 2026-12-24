@@ -71,6 +71,8 @@ vi.mock("@/lib/translation/sandbox", () => ({
     ),
   ),
 }));
+const assertAiSwitchedOnForJob = vi.hoisted(() => vi.fn(async (_jobId: string) => {}));
+vi.mock("@/lib/ai/ai-policy", () => ({ assertAiSwitchedOnForJob }));
 vi.mock("@/lib/translation/sandbox-byok", () => ({
   loadSandboxByokCredentialForJob: vi.fn(async () => run.credential),
 }));
@@ -132,6 +134,20 @@ describe("an emailed file on Lara", () => {
 
     expect(steps.markEmailTranslationJobSucceeded).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ laraCharacters: { lara: { fr: 8 } }, tokenUsage: null }),
+    );
+  });
+
+  it("sends no text to an engine when AI was switched off after the email came in", async () => {
+    run.credential = { managed: false, provider: "deepl", apiKey: "deepl-key" };
+    const message = "AI is switched off for this workspace.";
+    assertAiSwitchedOnForJob.mockRejectedValueOnce(new Error(message));
+
+    await expect(emailTranslationWorkflow(task)).rejects.toThrow(message);
+
+    expect(assertAiSwitchedOnForJob).toHaveBeenCalledExactlyOnceWith("job_1");
+    expect(detectLanguage).not.toHaveBeenCalled();
+    expect(steps.markEmailTranslationJobFailed).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ reason: message }),
     );
   });
 

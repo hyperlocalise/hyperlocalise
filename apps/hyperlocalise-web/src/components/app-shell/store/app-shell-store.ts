@@ -52,6 +52,11 @@ export class AppShellStore {
     );
   }
 
+  /** Keeps the open pages in step after an admin switches AI off or on for the workspace. */
+  setAiDisabled(aiDisabled: boolean) {
+    this.workspaceFeatureFlags = { ...this.workspaceFeatureFlags, aiDisabled };
+  }
+
   resetPageScope() {
     this.breadcrumb.clearOverrides();
     this.headerActions.clearAll();

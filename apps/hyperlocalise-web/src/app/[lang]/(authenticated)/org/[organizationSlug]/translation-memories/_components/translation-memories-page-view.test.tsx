@@ -74,14 +74,17 @@ function renderPage(overrides: Partial<Parameters<typeof TranslationMemoriesPage
         externalHasMore={false}
         externalIsLoadingMore={false}
         onExternalLoadMore={vi.fn()}
-        createDialogOpen={false}
-        onCreateDialogOpenChange={vi.fn()}
+        importDialogOpen={false}
+        onImportDialogOpenChange={vi.fn()}
         createForm={createEmptyMemoryFormFixture()}
         onCreateFormChange={vi.fn()}
         createErrors={{}}
         isCreating={false}
         onSubmitCreateMemory={vi.fn()}
+        onCreateMemory={vi.fn()}
         onImportMemory={vi.fn()}
+        onRenameMemory={vi.fn()}
+        onDeleteMemory={vi.fn()}
         {...overrides}
       />
     </IntlProvider>

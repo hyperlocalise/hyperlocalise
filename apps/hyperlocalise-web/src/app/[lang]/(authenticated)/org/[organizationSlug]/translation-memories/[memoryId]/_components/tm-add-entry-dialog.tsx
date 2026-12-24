@@ -94,14 +94,19 @@ export const TmAddEntryDialog = observer(function TmAddEntryDialog({
     },
     onSuccess: async () => {
       await onAdded();
-      store.setAddEntryOpen(false);
+      store.closeDialog("add-entry");
       toast.success(intl.formatMessage(messages.entryAdded));
     },
     onError: (error) => toast.error(error.message),
   });
 
   return (
-    <Dialog open={store.addEntryOpen} onOpenChange={(open) => store.setAddEntryOpen(open)}>
+    <Dialog
+      open={store.dialog === "add-entry"}
+      onOpenChange={(open) => {
+        if (!open) store.closeDialog("add-entry");
+      }}
+    >
       <DialogContent size="2xl">
         <DialogHeader>
           <DialogTitle>
@@ -193,7 +198,7 @@ export const TmAddEntryDialog = observer(function TmAddEntryDialog({
           />
         </Rows>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => store.setAddEntryOpen(false)}>
+          <Button type="button" variant="outline" onClick={() => store.closeDialog("add-entry")}>
             <FormattedMessage {...messages.cancelAddEntry} />
           </Button>
           <Button

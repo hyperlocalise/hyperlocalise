@@ -184,7 +184,10 @@ async function interpretWithWorkspaceModel(
 ): Promise<EmailRequestIntent> {
   let languageModel: ResolvedAgentLanguageModel;
   try {
-    languageModel = await resolveHyperlocaliseAgentLanguageModel({ organizationId });
+    languageModel = await resolveHyperlocaliseAgentLanguageModel({
+      organizationId,
+      projectId: null,
+    });
   } catch (error) {
     logger.warn({ err: serializeErrorForLog(error) }, "workspace model could not be loaded");
     return unreadEmailRequestIntent;

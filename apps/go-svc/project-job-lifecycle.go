@@ -772,7 +772,7 @@ func (api *projectAPI) retryJob(ctx context.Context, actor projectActor, scope j
 	if err != nil {
 		return nil, err
 	}
-	if err := api.ensureJobAIAllowed(ctx, actor.organizationID, job.ModelSource); err != nil {
+	if err := api.ensureJobAIAllowed(ctx, actor.organizationID, job.projectID(), job.ModelSource); err != nil {
 		return nil, err
 	}
 	// The plan check above calls the billing provider, so it runs between two short

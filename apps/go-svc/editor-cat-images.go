@@ -104,7 +104,7 @@ func (api *editorCatAPI) regenerateImage(r *http.Request, actor editorCatActor, 
 	if !actor.CanEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
-	if err := api.ensureEditorCatImageAI(r.Context(), actor.OrganizationID); err != nil {
+	if err := api.ensureEditorCatImageAI(r.Context(), actor.OrganizationID, project.ID); err != nil {
 		return nil, 0, err
 	}
 	var body editorCatImageRegenerateBody
@@ -246,7 +246,7 @@ func (api *editorCatAPI) editImage(r *http.Request, actor editorCatActor, projec
 	if !actor.CanEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
-	if err := api.ensureEditorCatImageAI(r.Context(), actor.OrganizationID); err != nil {
+	if err := api.ensureEditorCatImageAI(r.Context(), actor.OrganizationID, project.ID); err != nil {
 		return nil, 0, err
 	}
 	if err := api.rejectProtectedBranchQuery(r, project.ID); err != nil {
@@ -341,11 +341,11 @@ func (api *editorCatAPI) editImage(r *http.Request, actor editorCatActor, projec
 	return api.storeEditorCatImageVariantOutput(r, actor, project, sourcePath, targetLocale, sourceFileID, storedFileID, edited, request.Kind, "agent", usage)
 }
 
-func (api *editorCatAPI) ensureEditorCatImageAI(ctx context.Context, organizationID string) error {
+func (api *editorCatAPI) ensureEditorCatImageAI(ctx context.Context, organizationID, projectID string) error {
 	if api.ai == nil || api.ai.provider == nil {
 		return editorCatFailure(503, "provider_unavailable", "Image AI is not configured (set AI_GATEWAY_API_KEY or OPENAI_API_KEY)")
 	}
-	if status, code, message, ok := api.ai.ensureAIAllowed(ctx, organizationID); !ok {
+	if status, code, message, ok := api.ai.ensureAIAllowed(ctx, organizationID, projectID); !ok {
 		return editorCatFailure(status, code, message)
 	}
 	return nil

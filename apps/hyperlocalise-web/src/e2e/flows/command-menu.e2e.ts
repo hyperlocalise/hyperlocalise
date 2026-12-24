@@ -27,7 +27,7 @@ import { glossariesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[or
 import { issueSheetCreateIssueDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
 import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
 import { settingsItemMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/settings-nav-items";
-import { translationMemoriesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-view.messages";
+import { createMemoryDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/create-memory-dialog.messages";
 import { appShellCommandMenuMessages as messages } from "@/components/app-shell/app-shell-command-menu.messages";
 import { commandMenuMessages } from "@/components/ui/command-menu/command-menu.messages";
 import { workspaceListHeaderMessages } from "@/components/workspace-list-header.messages";
@@ -178,7 +178,7 @@ const CREATE_DIALOGS = {
   },
   "translation-memories": {
     command: messages.newTranslationMemory,
-    title: translationMemoriesPageViewMessages.createDialogTitle,
+    title: createMemoryDialogMessages.title,
   },
   dictionaries: {
     command: messages.newDictionary,

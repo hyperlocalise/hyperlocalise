@@ -40,6 +40,11 @@ export const issueAgentReplyMessages = defineMessages({
     id: "YKNxwGKmS9",
     description: "Why the AI agent did not reply in a query: the plan has no AI features",
   },
+  aiSwitchedOff: {
+    defaultMessage: "AI is switched off for this project.",
+    id: "HEICMj6PFD",
+    description: "Why the AI agent did not reply in a query: an admin has switched AI off",
+  },
   timedOut: {
     defaultMessage: "Finding context took too long and stopped.",
     id: "7NoD+MVSD5",

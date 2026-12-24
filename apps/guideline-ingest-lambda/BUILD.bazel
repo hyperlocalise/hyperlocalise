@@ -15,6 +15,7 @@ go_library(
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/guideline-ingest-lambda",
     visibility = ["//visibility:private"],
     deps = [
+        "//internal/aipolicy",
         "//internal/guidelines",
         "//internal/guidelines/ingest",
         "//internal/guidelines/postgres",

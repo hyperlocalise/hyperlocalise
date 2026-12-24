@@ -24,14 +24,8 @@ import { tmImportExportPanelMessages } from "@/app/[lang]/(authenticated)/org/[o
 import { tmImportReviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-review.messages";
 import { db, schema } from "@/lib/database/client";
 
-import { organizationPath } from "../constants";
-import {
-  dismissUpdateAnnouncer,
-  getE2ePage,
-  loginAsAdmin,
-  openPage,
-  useE2eBrowser,
-} from "../fixtures/browser";
+import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import { openMemoryFromFileDialog } from "../helpers/create-memory-fixture";
 import { callGoSvc, goSvcOrgUrl } from "../helpers/glossary-access-fixture";
 import { downloadWith } from "../helpers/glossary-interchange-fixture";
 import { csvFile, localIds, seedMemory, waitForPathId } from "../helpers/library-fixture";
@@ -183,13 +177,7 @@ describe("translation memory import steps", () => {
       const kept = await seedMemory(organizationId);
       const name = `Cancelled ${randomUUID().slice(0, 8)}`;
 
-      await openPage(
-        page,
-        organizationPath(slug, "/translation-memories?create=1"),
-        "page-translation-memories",
-      );
-      await dismissUpdateAnnouncer(page, 1_000);
-      const dialog = page.getByRole("dialog");
+      const dialog = await openMemoryFromFileDialog(page, slug);
       await dialog.locator('input[type="file"]').setInputFiles({ ...FILE, name: `${name}.csv` });
       await dialog
         .getByRole("button", {

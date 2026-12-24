@@ -17,6 +17,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { aiSwitchMessages } from "@/components/ai-switch/ai-switch.messages";
+import { useOptionalAppShellStore } from "@/components/app-shell/store/app-shell-store-context";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { TeamRole } from "@/lib/teams/team.schema";
@@ -49,6 +51,7 @@ export function TeamDetailPageContent({
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
+  const appShell = useOptionalAppShellStore();
   const defaultTeamsApi = useMemo(() => createTeamsApi(goSvcClient), [goSvcClient]);
   const activeTeamsApi = injectedTeamsApi ?? defaultTeamsApi;
   const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
@@ -111,6 +114,27 @@ export function TeamDetailPageContent({
         goSvcErrorMessage(error, intl.formatMessage(teamDetailPageContentMessages.updateFailed)),
       );
     },
+  });
+
+  const updateAiDisabled = useMutation({
+    mutationFn: (aiDisabled: boolean) =>
+      activeTeamsApi.updateTeam(organizationSlug, teamId, { aiDisabled }),
+    onSuccess: async (team) => {
+      await Promise.all([
+        invalidateTeam(),
+        // The team's projects say which wider switch has AI off.
+        queryClient.invalidateQueries({
+          queryKey: ["project-content-editor-behavior", organizationSlug],
+        }),
+      ]);
+      toast.success(
+        intl.formatMessage(
+          team.aiDisabled ? aiSwitchMessages.switchedOff : aiSwitchMessages.switchedOn,
+        ),
+      );
+    },
+    onError: (error) =>
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(aiSwitchMessages.saveFailed))),
   });
 
   const addMember = useMutation({
@@ -189,6 +213,9 @@ export function TeamDetailPageContent({
       onEditingMemberChange={setEditingMember}
       onRemoveMember={(workosUserId) => removeMember.mutate(workosUserId)}
       onRemovingMemberChange={setRemovingMember}
+      workspaceAiDisabled={appShell?.workspaceFeatureFlags.aiDisabled ?? false}
+      isSavingAiSwitch={updateAiDisabled.isPending}
+      onAiDisabledChange={(aiDisabled) => updateAiDisabled.mutate(aiDisabled)}
       sharedProjects={sharedProjectsQuery.data ?? []}
     />
   );

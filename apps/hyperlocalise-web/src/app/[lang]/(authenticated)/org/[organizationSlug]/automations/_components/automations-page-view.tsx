@@ -24,11 +24,11 @@ import {
   WebhooksLogoIcon,
   type Icon,
 } from "@phosphor-icons/react";
-import { AutomationsIcon, ChatIcon } from "@/components/ui/app-icons";
+import { AutomationsIcon, ChatIcon, ProjectsIcon } from "@/components/ui/app-icons";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
 import { Badge } from "@/components/ui/badge";
@@ -36,16 +36,15 @@ import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Text, TypographyP } from "@/components/ui/typography";
+import {
+  ViewToolbarActiveFilters,
+  ViewToolbarFilterMenu,
+  type ViewToolbarFilterCategory,
+} from "@/components/ui/view-toolbar";
+import { activeFiltersOf } from "@/components/ui/view-toolbar-filter-values";
 import {
   isContentSyncAutomation,
   type WorkspaceAutomationRecord,
@@ -107,11 +106,61 @@ const STATUS_MESSAGES: Record<AutomationListStatus, MessageDescriptor> = {
   draft: automationsPageViewMessages.statusDraft,
 };
 
-const TYPE_FILTER_MESSAGES: Record<AutomationListFilters["type"], MessageDescriptor> = {
-  all: automationsPageViewMessages.filterAllTypes,
-  agent: automationsPageViewMessages.typeAgent,
-  workflow: automationsPageViewMessages.typeWorkflow,
-};
+type AutomationFilterField = "type" | "project";
+
+const WORKSPACE_VALUE = "workspace";
+
+/** The filters in the menu. The status has its own buttons above the list, with a count each. */
+function filterCategories(
+  intl: IntlShape,
+  items: readonly AutomationListItem[],
+  projectNames: ReadonlyMap<string, string> | undefined,
+  offersType: boolean,
+): ViewToolbarFilterCategory<AutomationFilterField>[] {
+  // Only projects that have an automation, as any other would empty the list.
+  const projects = [...new Set(items.map((item) => item.projectId))].flatMap((projectId) => {
+    const label = projectId ? projectNames?.get(projectId) : undefined;
+    return projectId && label ? [{ value: projectId, label }] : [];
+  });
+  return [
+    {
+      id: "project",
+      label: intl.formatMessage(automationsPageViewMessages.columnProject),
+      icon: <ProjectsIcon className="size-4" aria-hidden />,
+      choice: "one",
+      loading: projectNames === undefined,
+      options: [
+        {
+          value: WORKSPACE_VALUE,
+          label: intl.formatMessage(automationsPageViewMessages.projectWorkspace),
+        },
+        ...projects.toSorted((left, right) => left.label.localeCompare(right.label)),
+      ],
+    },
+    ...(offersType
+      ? [
+          {
+            id: "type" as const,
+            label: intl.formatMessage(automationsPageViewMessages.filterTypeLabel),
+            icon: <AutomationsIcon className="size-4" aria-hidden />,
+            choice: "one" as const,
+            options: [
+              {
+                value: "agent",
+                label: intl.formatMessage(automationsPageViewMessages.typeAgent),
+                icon: <UnicornIcon className="size-4" />,
+              },
+              {
+                value: "workflow",
+                label: intl.formatMessage(automationsPageViewMessages.typeWorkflow),
+                icon: <FlowArrowIcon className="size-4" aria-hidden />,
+              },
+            ],
+          },
+        ]
+      : []),
+  ];
+}
 
 /** The same icons the trigger menu in the editor uses. */
 const TRIGGER_MODE_ICONS: Record<WorkspaceAutomationTriggerConfig["mode"], Icon> = {
@@ -412,7 +461,6 @@ export function AutomationsPageView({
   });
   const automationsBasePath = buildAutomationsPath(organizationSlug, { projectId });
   const createHref = `${automationsBasePath}/create`;
-  const showTypeFilter = workflowsAvailable && !projectId;
 
   const items = useMemo(
     () => resolveAutomationListItems(automations, visualWorkflows, projectId),
@@ -430,10 +478,28 @@ export function AutomationsPageView({
   const statusFilters = (["all", "active", "paused", "draft"] as const).filter(
     (status) => status !== "draft" || counts.draft > 0,
   );
+  const categories = filterCategories(intl, items, projectNames, workflowsAvailable);
+  const selectedValues = {
+    type: filters.type === "all" ? [] : [filters.type],
+    project: filters.projectId === undefined ? [] : [filters.projectId ?? WORKSPACE_VALUE],
+  };
+  const activeFilters = showProject ? activeFiltersOf(categories, selectedValues) : [];
+  const setFilter = (field: AutomationFilterField, value: string | null) =>
+    setFilters((current) =>
+      field === "type"
+        ? { ...current, type: (value ?? "all") as AutomationListFilters["type"] }
+        : {
+            ...current,
+            projectId: value === null ? undefined : value === WORKSPACE_VALUE ? null : value,
+          },
+    );
+  const onToggleValue = (field: AutomationFilterField, value: string) =>
+    setFilter(field, selectedValues[field][0] === value ? null : value);
   const isEmpty = !isLoading && !error && items.length === 0;
   const filtersApplied =
     filters.status !== EMPTY_FILTERS.status ||
     filters.type !== EMPTY_FILTERS.type ||
+    filters.projectId !== undefined ||
     filters.query !== EMPTY_FILTERS.query;
 
   return (
@@ -461,36 +527,13 @@ export function AutomationsPageView({
               label={intl.formatMessage(automationsPageViewMessages.searchPlaceholder)}
               placeholder={intl.formatMessage(automationsPageViewMessages.searchPlaceholder)}
             />
-            {showTypeFilter ? (
-              <Select
-                value={filters.type}
-                onValueChange={(value) =>
-                  setFilters((current) => ({
-                    ...current,
-                    type: value as AutomationListFilters["type"],
-                  }))
-                }
-              >
-                <SelectTrigger
-                  width="xs"
-                  aria-label={intl.formatMessage(automationsPageViewMessages.filterTypeLabel)}
-                >
-                  <SelectValue>
-                    {intl.formatMessage(TYPE_FILTER_MESSAGES[filters.type])}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {(["all", "agent", "workflow"] as const).map((type) => (
-                    <SelectItem
-                      key={type}
-                      value={type}
-                      label={intl.formatMessage(TYPE_FILTER_MESSAGES[type])}
-                    >
-                      <FormattedMessage {...TYPE_FILTER_MESSAGES[type]} />
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            {showProject ? (
+              <ViewToolbarFilterMenu<AutomationFilterField>
+                categories={categories}
+                selectedValues={selectedValues}
+                onToggleValue={onToggleValue}
+                activeCount={activeFilters.length}
+              />
             ) : null}
           </Row>
         )}
@@ -553,6 +596,17 @@ export function AutomationsPageView({
               </ToggleGroup>
             </div>
           )}
+          <ViewToolbarActiveFilters<AutomationFilterField>
+            filters={activeFilters}
+            categories={categories}
+            selectedValues={selectedValues}
+            onToggleValue={onToggleValue}
+            onRemove={(field) => setFilter(field, null)}
+            onClearAll={() =>
+              setFilters((current) => ({ ...current, type: "all", projectId: undefined }))
+            }
+            variant="page"
+          />
           <Box borderRadius="panel" border="standard">
             <div
               className={`${listGridClass} hidden border-b border-border px-4 py-3 text-xs font-medium text-muted-foreground sm:grid`}

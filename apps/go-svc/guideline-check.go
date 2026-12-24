@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/aisdk"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
@@ -344,7 +345,26 @@ func (api *guidelineCheckAPI) normalizedRequest(ctx context.Context, organizatio
 		}
 		scope.ProjectID = projectID
 	}
+	if err := api.ensureAISwitchedOn(ctx, scope); err != nil {
+		return check.Request{}, guidelines.Scope{}, err
+	}
 	return request, scope, nil
+}
+
+// ensureAISwitchedOn refuses a check when AI is switched off for the workspace, the project's team
+// or the project: checks and explanations both ask a model.
+func (api *guidelineCheckAPI) ensureAISwitchedOn(ctx context.Context, scope guidelines.Scope) error {
+	if api.knowledge == nil || api.knowledge.workspace == nil || api.knowledge.workspace.pool == nil {
+		return nil
+	}
+	disabledBy, err := aipolicy.Read(ctx, api.knowledge.workspace.pool, scope.OrganizationID, scope.ProjectID)
+	if err != nil {
+		return err
+	}
+	if disabledBy != aipolicy.On {
+		return knowledgeMemoryFailure(403, aipolicy.CodeDisabled, disabledBy.Message())
+	}
+	return nil
 }
 
 func (api *guidelineCheckAPI) maybeExplain(ctx context.Context, organizationID string, scope guidelines.Scope, request check.Request, result check.Result) check.Result {

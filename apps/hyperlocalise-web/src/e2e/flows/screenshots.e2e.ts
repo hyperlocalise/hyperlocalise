@@ -36,6 +36,7 @@ import {
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import { openPanel } from "../helpers/editor-actions";
+import { toggleFilter } from "../helpers/filter-menu";
 import {
   confirmMerge,
   createBranch,
@@ -339,8 +340,7 @@ describe("project Screenshots page", () => {
       await search.fill("");
       await expectListed(page, ["Cart page", "Order summary"], { anyOrder: true });
 
-      await page.getByRole("combobox", { name: uiText(messages.filterLabel), exact: true }).click();
-      await page.getByRole("option", { name: uiText(messages.filterUnbound), exact: true }).click();
+      await toggleFilter(page, uiText(messages.stringsLabel), uiText(messages.filterUnbound));
       await expectListed(page, ["Order summary"]);
     },
     TEST_TIMEOUT_MS,

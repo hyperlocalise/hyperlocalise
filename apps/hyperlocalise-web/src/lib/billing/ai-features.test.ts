@@ -12,10 +12,13 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { autumnCheckMock, organizationHasOwnModelKeyMock } = vi.hoisted(() => ({
-  autumnCheckMock: vi.fn(),
-  organizationHasOwnModelKeyMock: vi.fn(),
-}));
+const { autumnCheckMock, organizationHasOwnModelKeyMock, readAiDisabledByMock } = vi.hoisted(
+  () => ({
+    autumnCheckMock: vi.fn(),
+    organizationHasOwnModelKeyMock: vi.fn(),
+    readAiDisabledByMock: vi.fn(),
+  }),
+);
 
 vi.mock("autumn-js", () => ({
   Autumn: class Autumn {
@@ -23,6 +26,11 @@ vi.mock("autumn-js", () => ({
       return autumnCheckMock(...args);
     }
   },
+}));
+
+vi.mock("@/lib/ai/ai-policy", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/ai/ai-policy")>()),
+  readAiDisabledBy: readAiDisabledByMock,
 }));
 
 vi.mock("@/lib/billing/autumn-config", () => ({
@@ -53,6 +61,7 @@ function mockAutumnChecks(allowed: { aiFeatures: boolean; aiCredit: boolean }) {
 
 describe("ensureAiFeaturesAllowed", () => {
   beforeEach(() => {
+    readAiDisabledByMock.mockResolvedValue(null);
     organizationHasOwnModelKeyMock.mockResolvedValue(false);
   });
 
@@ -62,15 +71,49 @@ describe("ensureAiFeaturesAllowed", () => {
   });
 
   it("allows in tests when no Autumn key is provided", async () => {
-    const result = await ensureAiFeaturesAllowed({ organizationId: "org_123" });
+    const result = await ensureAiFeaturesAllowed({
+      organizationId: "org_123",
+      projectId: "project_1",
+    });
 
     expect(result.ok).toBe(true);
     expect(autumnCheckMock).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["workspace", "AI is switched off for this workspace."],
+    ["team", "AI is switched off for this project's team."],
+    ["project", "AI is switched off for this project."],
+  ])("denies when AI is off for the %s, before it looks at the plan", async (level, message) => {
+    readAiDisabledByMock.mockResolvedValue(level);
+
+    const result = await ensureAiFeaturesAllowed({
+      organizationId: "org_123",
+      projectId: "project_1",
+      autumnApiKey: "autumn_key",
+      modelSource: "byok",
+    });
+
+    expect(result).toMatchObject({ ok: false, error: { code: "ai_disabled", message } });
+    if (!result.ok) expect(formatAiFeaturesRefusal(result.error)).toBe(message);
+    expect(readAiDisabledByMock).toHaveBeenCalledWith(
+      expect.objectContaining({ organizationId: "org_123", projectId: "project_1" }),
+    );
+    expect(autumnCheckMock).not.toHaveBeenCalled();
+  });
+
+  it("denies when the switches cannot be read", async () => {
+    readAiDisabledByMock.mockRejectedValue(new Error("connection lost"));
+
+    const result = await ensureAiFeaturesAllowed({ organizationId: "org_123", projectId: null });
+
+    expect(result).toMatchObject({ ok: false, error: { code: AI_FEATURES_CHECK_FAILED_CODE } });
+  });
+
   it("denies when the Autumn key is empty", async () => {
     const result = await ensureAiFeaturesAllowed({
       organizationId: "org_123",
+      projectId: "project_1",
       autumnApiKey: "",
     });
 
@@ -86,6 +129,7 @@ describe("ensureAiFeaturesAllowed", () => {
 
     const result = await ensureAiFeaturesAllowed({
       organizationId: "org_123",
+      projectId: "project_1",
       autumnApiKey: "am_sk_test",
     });
 
@@ -108,6 +152,7 @@ describe("ensureAiFeaturesAllowed", () => {
       mockAutumnChecks({ aiFeatures: true, aiCredit: false });
       const result = await ensureAiFeaturesAllowed({
         organizationId: "org_123",
+        projectId: "project_1",
         autumnApiKey: "am_sk_test",
         modelSource,
       });
@@ -121,6 +166,7 @@ describe("ensureAiFeaturesAllowed", () => {
 
     const result = await ensureAiFeaturesAllowed({
       organizationId: "org_123",
+      projectId: "project_1",
       autumnApiKey: "am_sk_test",
     });
 
@@ -137,6 +183,7 @@ describe("ensureAiFeaturesAllowed", () => {
 
     const result = await ensureAiFeaturesAllowed({
       organizationId: "org_123",
+      projectId: "project_1",
       autumnApiKey: "am_sk_test",
     });
 
@@ -153,6 +200,7 @@ describe("ensureAiFeaturesAllowed", () => {
 
     const result = await ensureAiFeaturesAllowed({
       organizationId: "org_123",
+      projectId: "project_1",
       autumnApiKey: "am_sk_test",
     });
 
@@ -167,6 +215,7 @@ describe("ensureAiFeaturesAllowed", () => {
 
     const result = await ensureAiFeaturesAllowed({
       organizationId: "org_123",
+      projectId: "project_1",
       autumnApiKey: "am_sk_test",
     });
 
@@ -181,6 +230,7 @@ describe("ensureAiFeaturesAllowed", () => {
 
     const result = await ensureAiFeaturesAllowed({
       organizationId: "org_123",
+      projectId: "project_1",
       autumnApiKey: "am_sk_test",
     });
 
@@ -203,6 +253,7 @@ describe("ensureAiFeaturesAllowed", () => {
 
     const result = await ensureAiFeaturesAllowed({
       organizationId: "org_123",
+      projectId: "project_1",
       autumnApiKey: "am_sk_test",
     });
 
@@ -218,6 +269,7 @@ describe("ensureAiFeaturesAllowed", () => {
 
     const result = await ensureAiFeaturesAllowed({
       organizationId: "org_123",
+      projectId: "project_1",
       autumnApiKey: "am_sk_test",
     });
 
@@ -237,6 +289,7 @@ describe("ensureAiFeaturesAllowed", () => {
 
     const result = await ensureAiFeaturesAllowed({
       organizationId: "org_123",
+      projectId: "project_1",
       autumnApiKey: "am_sk_test",
     });
 
@@ -258,6 +311,7 @@ describe("ensureTranslationAiFeaturesAllowed", () => {
 
     const result = await ensureTranslationAiFeaturesAllowed({
       organizationId: "org_123",
+      projectId: "project_1",
       autumnApiKey: "am_sk_test",
     });
 
@@ -271,6 +325,7 @@ describe("ensureTranslationAiFeaturesAllowed", () => {
 
     const result = await ensureTranslationAiFeaturesAllowed({
       organizationId: "org_123",
+      projectId: "project_1",
       autumnApiKey: "am_sk_test",
       metadata: { modelSource: "byok", modelProvider: "openai", modelId: "gpt-6-luna" },
     });
@@ -285,6 +340,7 @@ describe("ensureTranslationAiFeaturesAllowed", () => {
 
     const result = await ensureTranslationAiFeaturesAllowed({
       organizationId: "org_123",
+      projectId: "project_1",
       autumnApiKey: "am_sk_test",
       metadata: { modelSource: "managed", modelProvider: "lara", modelId: "lara" },
     });
@@ -295,6 +351,7 @@ describe("ensureTranslationAiFeaturesAllowed", () => {
   it("refuses a pinned model that no longer validates", async () => {
     const result = await ensureTranslationAiFeaturesAllowed({
       organizationId: "org_123",
+      projectId: "project_1",
       autumnApiKey: "am_sk_test",
       metadata: { modelSource: "managed", modelProvider: "openai", modelId: "retired" },
     });

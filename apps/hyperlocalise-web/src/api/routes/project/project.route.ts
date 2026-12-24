@@ -1927,6 +1927,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         // Open to the owner of an open task in the project, a vendor included
         // (`vendor-access.ts`): lookup only, for the task's languages.
         let lookupOnly = false;
+        let canReadFallbackLocale: ((locale: string) => boolean) | undefined;
         if (target.kind === "native") {
           const access = await resolveTaskRouteProjectAccess(c.var.auth, params.projectId);
           if (
@@ -1943,6 +1944,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             return projectNotFoundResponse(c);
           }
           lookupOnly = taskRouteAccessIsTaskScoped(access, body.targetLocale);
+          canReadFallbackLocale = (locale) => !taskRouteAccessIsTaskScoped(access, locale);
         }
 
         try {
@@ -1959,6 +1961,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
               body.key || body.context
                 ? { segmentKey: body.key ?? null, context: body.context ?? null }
                 : undefined,
+            canReadFallbackLocale,
           });
           const concordance = lookupOnly ? toLookupOnlyConcordance(found) : found;
 
@@ -2156,6 +2159,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
           c,
           c.var.auth.organization.localOrganizationId,
+          c.req.valid("param").projectId,
           undefined,
           "translation",
         );
@@ -2508,6 +2512,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
           c,
           c.var.auth.organization.localOrganizationId,
+          c.req.valid("param").projectId,
         );
         if (aiFeaturesDenied) {
           return aiFeaturesDenied;
@@ -2937,6 +2942,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
           c,
           c.var.auth.organization.localOrganizationId,
+          c.req.valid("param").projectId,
         );
         if (aiFeaturesDenied) {
           return aiFeaturesDenied;
@@ -4241,6 +4247,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
             c,
             c.var.auth.organization.localOrganizationId,
+            c.req.valid("param").projectId,
           );
           if (aiFeaturesDenied) {
             return aiFeaturesDenied;

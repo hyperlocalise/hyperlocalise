@@ -101,8 +101,10 @@ export function registerGuidelineMcpTools(registry: WorkspaceToolRegistry) {
       ]);
       const projectIds = new Map(assignments.map((row) => [row.documentId, row.projectIds]));
       const needle = search?.toLowerCase();
+      const hidden = await context.hiddenFromAi.guidelines();
       return {
         documents: documents
+          .filter((document) => !hidden.has(document.id))
           .filter(
             ({ title, filename }) =>
               !needle ||

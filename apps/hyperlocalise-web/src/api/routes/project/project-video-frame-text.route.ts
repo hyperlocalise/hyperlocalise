@@ -84,7 +84,7 @@ export function createProjectVideoFrameTextRoutes() {
         content.readUInt32BE(20) > 1280
       )
         return badRequestResponse(c, "invalid_video_frame");
-      const denied = await rejectIfAiFeaturesUnavailable(c, file.organizationId);
+      const denied = await rejectIfAiFeaturesUnavailable(c, file.organizationId, params.projectId);
       if (denied) return denied;
       const extracted = await extractImageText({
         content,

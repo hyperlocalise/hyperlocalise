@@ -618,6 +618,7 @@ describe("enqueueFileTranslationJob", () => {
     });
     expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({
       organizationId: "org_1",
+      projectId: "project_1",
       metadata: undefined,
     });
     expect(getStoredFileForJobScopeMock).not.toHaveBeenCalled();
@@ -663,7 +664,11 @@ describe("enqueueExistingFileTranslationJob", () => {
       code: AI_FEATURES_REQUIRED_CODE,
       message: AI_FEATURES_REQUIRED_MESSAGE,
     });
-    expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({ organizationId: "org_1", metadata });
+    expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({
+      organizationId: "org_1",
+      projectId: "project_1",
+      metadata,
+    });
     expect(updateSetMock).not.toHaveBeenCalled();
     expect(jobQueueEnqueueMock).not.toHaveBeenCalled();
   });

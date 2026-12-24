@@ -13,6 +13,7 @@
 import { resolveHyperlocaliseAgentLanguageModel } from "@/lib/providers/organization-language-model";
 import { and, asc, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
 
+import { readAiDisabledBy } from "@/lib/ai/ai-policy";
 import { env } from "@/lib/env";
 import { trackAiCallTokenUsage } from "@/lib/billing/agent-runtime-usage";
 import { db, schema, type DatabaseTransaction } from "@/lib/database/client";
@@ -1087,6 +1088,8 @@ export async function estimateTranslationQaQualityPage(input: {
   const projectPolicy = resolveQaPolicy(run.checkPolicy ?? DEFAULT_QA_POLICY);
   const setting = qaPolicyForAnyLocale(projectPolicy).quality_estimate;
   if (!setting.enabled) return commitEstimatePage(input, { done: true });
+  // Estimates come from a model, the rest of the scan does not: without AI it finishes without them.
+  if (await readAiDisabledBy(input)) return commitEstimatePage(input, { done: true });
 
   const project = await loadNativeQaProject(input);
   if (!project.ok) {
@@ -1201,6 +1204,7 @@ export async function estimateTranslationQaQualityPage(input: {
     !input.generate && misses.length
       ? await resolveHyperlocaliseAgentLanguageModel({
           organizationId: input.organizationId,
+          projectId: input.projectId,
           capability: "proofreading",
         })
       : null;

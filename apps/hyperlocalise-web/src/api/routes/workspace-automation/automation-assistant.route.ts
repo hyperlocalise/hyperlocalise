@@ -285,7 +285,7 @@ export function createAutomationAssistantRoutes() {
       ) {
         return badRequestResponse(c, "page_context_mismatch");
       }
-      const aiFeaturesRejection = await rejectIfAiFeaturesUnavailable(c, organizationId);
+      const aiFeaturesRejection = await rejectIfAiFeaturesUnavailable(c, organizationId, null);
       if (aiFeaturesRejection) {
         return aiFeaturesRejection;
       }
@@ -298,7 +298,10 @@ export function createAutomationAssistantRoutes() {
           await endAutomationAssistantTurn(session.id);
           return conflictResponse(c, "session_out_of_date");
         }
-        const languageModel = await resolveHyperlocaliseAgentLanguageModel({ organizationId });
+        const languageModel = await resolveHyperlocaliseAgentLanguageModel({
+          organizationId,
+          projectId: null,
+        });
         return createAutomationAssistantTurnResponse({
           session,
           organizationId,

@@ -93,7 +93,8 @@ export type LanguageRowAction =
   | { kind: "translate"; locale: string }
   | { kind: "view-files"; locale: string };
 
-export type LanguagesMode = "edit" | "view-only" | "external";
+/** `no-ai` is `edit` where AI is switched off: people translate in the editor instead. */
+export type LanguagesMode = "edit" | "no-ai" | "view-only" | "external";
 
 /** What the trailing link on a row does. External TMS rows only open files. */
 export function languageRowAction(status: LanguageStatus, locale: string, mode: LanguagesMode) {
@@ -112,7 +113,7 @@ export function languageRowAction(status: LanguageStatus, locale: string, mode: 
       return { kind: "open-editor", locale } satisfies LanguageRowAction;
     case "not-started":
     case "words-left":
-      return mode === "view-only"
+      return mode !== "edit"
         ? ({ kind: "open-editor", locale } satisfies LanguageRowAction)
         : ({ kind: "translate", locale } satisfies LanguageRowAction);
     default:

@@ -44,7 +44,7 @@ type issueSheetAPI struct {
 	activityLog activityLogPublisher
 	flags       workspaceFlagChecker
 	// checkAIAllowed refuses a workspace whose plan or credits do not cover AI work.
-	checkAIAllowed func(ctx context.Context, organizationID string) error
+	checkAIAllowed func(ctx context.Context, organizationID, projectID string) error
 
 	testForceBulkActionError func() error
 	testAfterBulkCommit      func()

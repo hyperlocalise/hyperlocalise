@@ -87,6 +87,8 @@ export type AutomationListItem =
 export type AutomationListFilters = {
   status: AutomationListStatus | "all";
   type: AutomationListType | "all";
+  /** A project, `null` for automations of the whole workspace, or left out for all of them. */
+  projectId?: string | null;
   query: string;
 };
 
@@ -184,6 +186,7 @@ export function filterAutomationListItems(
     (item) =>
       (filters.status === "all" || item.status === filters.status) &&
       (filters.type === "all" || item.type === filters.type) &&
+      (filters.projectId === undefined || item.projectId === filters.projectId) &&
       matchesQuery(item),
   );
 }
