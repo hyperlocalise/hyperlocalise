@@ -73,6 +73,11 @@
 //   find that string and raise the query, with what follows the colon as its title
 // - the assistant, when files come with a message, looks for the project the message names, attaches it
 //   to the conversation and starts a translation job for each file. It says which it queued, or why not
+// - `hl` on a person's computer sends its own prompt, and gets the same translations as above. A model
+//   with "careless" in its name leaves out the placeholders, such as {name}
+// - `hl check --ai` finds a wrong meaning in a translation with one of the MOCK_AI_MQM_ markers above,
+//   and nothing in any other. `hl eval` gives a translation 1, or the marker's score: 0.8 for minor,
+//   0.4 for major and 0.2 for critical, whether it asks a language model or a decision model
 // - a request that matches nothing here gets an error, so a new kind of call does not pass unnoticed
 //
 // It answers at two kinds of address and records which one each request used, and with which key:
@@ -92,6 +97,7 @@
 // - POST /rejected-keys { "key": "..." }: the providers refuse this key from now on, with 401
 // - POST /released { "name": "..." }: the replies held by MOCK_AI_HOLD_<name> go on, and later ones
 //   are not held
+// - GET /ca.pem: the CA certificate of the providers, for a program outside the stack to trust
 import { copyFileSync, readFileSync } from "node:fs";
 import { createServer as createHttpServer, request as httpRequest } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
@@ -147,6 +153,8 @@ const ONE_PIXEL_PNG = Buffer.from(
 const MQM_MARKER = /MOCK_AI_MQM_(minor|major|critical)/;
 /** The quality level of each severity: an index in `QE_QUALITY_LEVELS` in the web app. */
 const QUALITY_LEVELS = { critical: 0, major: 1, minor: 2, none: 4 };
+/** The rating, from 1 to 5, that `hl eval` gets for a translation with this severity. */
+const EVAL_RATINGS = { critical: 1, major: 2, minor: 4, none: 5 };
 const REFUSE_MARKER = "MOCK_AI_REFUSE";
 /** An answer for a workflow's Decide step: question ID, answer and likelihood. */
 const ANSWER_MARKER = /MOCK_AI_ANSWER_([a-z][a-z0-9_]*)=([\w.-]+)(?:@([\d.]+))?/g;
@@ -220,6 +228,8 @@ function suggest(locale, source, system) {
     ? translateMarkdown(locale, source)
     : translate(locale, source);
 }
+
+const withoutPlaceholders = (text) => text.replace(/\s*\{\w+\}/g, "");
 
 const json = (value) => ({ content: JSON.stringify(value) });
 const line = (text, label) => new RegExp(`^${label}: (.+)$`, "m").exec(text)?.[1].trim();
@@ -323,6 +333,12 @@ function decide({ stateParts, questions }) {
   const ids = Object.keys(questions ?? {});
   if (ids.length > 0 && state?.segments && state.passages) {
     return decideGuidelines(state, questions, ids);
+  }
+  if (state?.segments && ids.includes("s1_mistranslation")) {
+    return decideFileCheck(state.segments, questions, ids);
+  }
+  if (state?.candidate && ids.includes("accuracy")) {
+    return decideEvalRating(state.candidate, questions, ids);
   }
   if (ids.length > 0 && Array.isArray(state) && ids.includes("s0_quality")) {
     return decideQuality(state, questions, ids);
@@ -454,6 +470,38 @@ function decideQuality(segments, questions, ids) {
       answers[id] = { type, probability: about === "accuracy" && severity !== "none" ? 1 : 0 };
     }
   }
+  return { answers, usage: { inputTokens: 1, outputTokens: 1 } };
+}
+
+/**
+ * The AI checks of `hl check --ai`: `checkQuestion` in apps/cli/internal/i18n/aiqa. For the first
+ * string it asks "s1_mistranslation", "s1_quality" and so on.
+ */
+function decideFileCheck(segments, questions, ids) {
+  if (FAIL_MARKER.test(JSON.stringify(segments))) {
+    return refuse("The AI mock was asked to fail");
+  }
+  const answers = {};
+  for (const id of ids) {
+    const [, segmentId, check] = /^(s\d+)_(.+)$/.exec(id) ?? [];
+    const segment = segments.find((candidate) => candidate.id === segmentId);
+    if (!segment) {
+      return refuse(`The AI mock does not know the question ${id}`);
+    }
+    const severity = severityOf(segment.target);
+    const { type } = questions[id];
+    answers[id] =
+      type === "score"
+        ? { type, score: QUALITY_LEVELS[severity] }
+        : { type, probability: check === "mistranslation" && severity !== "none" ? 1 : 0 };
+  }
+  return { answers, usage: { inputTokens: 1, outputTokens: 1 } };
+}
+
+/** The decision judge of `hl eval`: `ScoreRubric` in the same package. Levels count from 0. */
+function decideEvalRating(candidate, questions, ids) {
+  const score = EVAL_RATINGS[severityOf(candidate)] - 1;
+  const answers = Object.fromEntries(ids.map((id) => [id, { type: questions[id].type, score }]));
   return { answers, usage: { inputTokens: 1, outputTokens: 1 } };
 }
 
@@ -1031,10 +1079,16 @@ function reply(request) {
   }
   // `hl run` in a sandbox: `buildMultiFileConfig` in src/lib/translation/sandbox.ts.
   const fileString = /^Translate from \S+ to (\S+)\.\n\n([\s\S]+)$/.exec(prompt);
+  // `hl run` and `hl eval` with their own prompt: `buildUserPrompt` in internal/i18n/translator.
+  const ownPrompt =
+    /^Translate only the following source text [^\n]+\n\nTarget language: (\S+)\nSource text:\n([\s\S]+)$/.exec(
+      prompt,
+    );
   // A string job (`stringTranslationPrompt`) and an editor suggestion (`editorCatRecommendationUser`
   // in go-svc) both end with the source text.
-  const source = fileString?.[2] ?? /\n\nSource text:\n\n([\s\S]+)$/.exec(prompt)?.[1];
-  const error = trouble(source ?? prompt, prompt, fileString?.[1]);
+  const source =
+    (fileString ?? ownPrompt)?.[2] ?? /\n\nSource text:\n\n([\s\S]+)$/.exec(prompt)?.[1];
+  const error = trouble(source ?? prompt, prompt, (fileString ?? ownPrompt)?.[1]);
   if (error) {
     return error;
   }
@@ -1047,6 +1101,16 @@ function reply(request) {
   if (fileString) {
     const translation = translate(fileString[1], source);
     return { content: dropsTags(source, request) ? withoutTags(translation) : translation };
+  }
+  if (ownPrompt) {
+    const isCareless = request.model?.includes("careless");
+    return { content: translate(ownPrompt[1], isCareless ? withoutPlaceholders(source) : source) };
+  }
+  // The judge of `hl eval`: `buildLLMJudgeUserPrompt` in apps/cli/internal/i18n/evalsvc.
+  if (prompt.startsWith("Evaluate this translation and return only the requested JSON.")) {
+    const candidate = /\n\nCandidate translation:\n([\s\S]+)$/.exec(prompt)?.[1] ?? "";
+    const severity = severityOf(candidate);
+    return json({ score: EVAL_RATINGS[severity] / 5, rationale: `Severity: ${severity}` });
   }
   const targetLocales = line(prompt, "Target locales");
   if (source && targetLocales) {
@@ -1365,6 +1429,11 @@ async function handleProvider(req, res) {
 
 async function handleControl(req, res) {
   const url = new URL(req.url, "http://localhost");
+  if (req.method === "GET" && url.pathname === "/ca.pem") {
+    res.writeHead(200, { "content-type": "application/x-pem-file" });
+    res.end(readFileSync(`${CERT_DIR}/ca.pem`));
+    return;
+  }
   if (req.method === "GET" && url.pathname === "/requests") {
     const texts = url.searchParams.getAll("contains").filter(Boolean);
     const key = url.searchParams.get("key");

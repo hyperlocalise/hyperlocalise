@@ -8,7 +8,7 @@
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock customer-io-mock dataforseo-mock deepl-google-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock jira-mock iterable-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock phrase-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver website-mock zendesk-mock mock-gateway pgbouncer go-svc public-api harmonia workers
+#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock customer-io-mock dataforseo-mock deepl-google-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock jira-mock iterable-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock phrase-mock poeditor-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver website-mock zendesk-mock mock-gateway pgbouncer go-svc public-api harmonia workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -175,6 +175,8 @@ x-app: &app
       condition: service_healthy
     phrase-mock:
       condition: service_healthy
+    poeditor-mock:
+      condition: service_healthy
     smartling-mock:
       condition: service_healthy
     resend-mock:
@@ -306,6 +308,8 @@ services:
       - ai-mock-ca:/ca
     ports:
       - "127.0.0.1:4060:4060"
+      # The gateway, for the `hl` that tests run outside the stack. It also plays a model on their computer.
+      - "127.0.0.1:4010:4010"
     healthcheck:
       test:
         - CMD
@@ -422,9 +426,10 @@ services:
       timeout: 5s
       retries: 30
 
-  # Stands in for Phrase TMS's sign-in and API, behind mock-gateway. docker/phrase-mock-e2e/server.mjs
-  # keeps each account's term bases and translation memories in memory. Tests load them, make Phrase
-  # fail or take the app's access away, and read the requests it received on the published control port.
+  # Stands in for Phrase TMS's sign-in and API, and for Phrase Strings, behind mock-gateway.
+  # docker/phrase-mock-e2e/server.mjs keeps each account's term bases and translation memories in memory.
+  # Tests load them, make Phrase fail or take the app's access away, and read the requests it received
+  # on the published control port.
   phrase-mock:
     build:
       context: .
@@ -434,6 +439,21 @@ services:
       - "127.0.0.1:4200:4200"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4200/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for POEditor's API, behind mock-gateway. docker/poeditor-mock-e2e/server.mjs keeps each
+  # project's terms in memory. Tests load and read them on the published control port.
+  poeditor-mock:
+    build:
+      context: .
+      dockerfile: docker/poeditor-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4380:4380"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4380/health"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -886,6 +906,8 @@ services:
       - mock-gateway-ca:/ca
     ports:
       - "127.0.0.1:4070:4070"
+      # The way in for the `hl` that tests run outside the stack.
+      - "127.0.0.1:4071:4071"
     networks:
       default:
         # Fixed, because `dns:` takes no name.
@@ -913,6 +935,8 @@ services:
           - app.lokalise.com
           - api.smartling.com
           - cloud.memsource.com
+          - api.phrase.com
+          - api.poeditor.com
           - slack.com
           - api.github.com
           - github.com

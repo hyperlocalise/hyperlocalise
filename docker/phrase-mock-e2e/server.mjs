@@ -5,13 +5,20 @@
 //   and the translated file of a job is written in the background and downloaded once.
 // - The account's term bases, exported as TBX, and its translation memories, exported as TMX. A
 //   memory's export runs in the background: the app asks for the file until it is there.
+// - For `hl phrase`, a person's own API token, new translation memories, and TMX files imported into
+//   them in the background.
+// strings.mjs stands in for Phrase Strings, a product with its own API.
 //
 // - docker/mock-gateway-e2e answers at the real https://cloud.memsource.com and passes each call on
-//   to port 4201. The app accepts no other host for Phrase TMS.
+//   to port 4201. The app accepts no other host for Phrase TMS. Phrase Strings is at the real
+//   https://api.phrase.com, which leads to port 4202.
 // - Tests use the control API on plain HTTP port 4200 (browsers and fetch refuse 4190). An account is
-//   a person in Phrase with one OAuth app; `id` is any name a test chooses:
+//   a person in Phrase with one OAuth app, an API token, or both; `id` is any name a test chooses:
 //     PUT    /accounts/{id}           load { clientId, clientSecret, user, projects, termBases,
-//                                     memories, accessTokenSeconds }, back to "normal"
+//                                     memories, accessTokenSeconds }, back to "normal". For `hl`,
+//                                     load { apiToken, stringsProjects }
+//     PUT    /accounts/{id}/texts     { projectId, branch, locale, texts }: people translate keys of
+//                                     a Phrase Strings project
 //     PUT    /accounts/{id}/mode      { "mode": "normal" | "fail" | "revoked" }
 //     PUT    /accounts/{id}/jobs/{jobId}  { status, file }: people finish or cancel a job. `file` is
 //                                     the translated file, as text
@@ -25,20 +32,30 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 
+import { findLocale, handleStrings, inBranch, setTexts, stringsProject } from "./strings.mjs";
+
 const API_PORT = 4201;
+const STRINGS_PORT = 4202;
 const CONTROL_PORT = 4200;
 const OAUTH_PREFIX = "/web/oauth";
 const API_PREFIX = "/web/api2";
 const MODES = new Set(["normal", "fail", "revoked"]);
 
-/** id -> { id, clientId, clientSecret, user, projects, termBases, memories, ... } */
+/** id -> { id, clientId, clientSecret, user, projects, termBases, memories, apiToken, ... } */
 const accounts = new Map();
+
+function accountWithToken(apiToken) {
+  return [...accounts.values()].find((item) => apiToken && item.apiToken === apiToken);
+}
 
 /** Codes and tokens the OAuth server handed out -> { accountId, kind, redirectUri, challenge }. */
 const grants = new Map();
 
 /** Exports of translation memories -> { memory, targetLangs, pollsLeft }. */
 const memoryExports = new Map();
+
+/** Imports into translation memories -> { accountId, looks }. */
+const memoryImports = new Map();
 
 /** Files Phrase writes in the background -> { accountId, job, looks }. */
 const targetFiles = new Map();
@@ -248,6 +265,21 @@ function memoryTmx(memory, targetLangs) {
 `;
 }
 
+function unescapeXml(text) {
+  return Object.entries(XML_ESCAPES)
+    .toReversed()
+    .reduce((result, [character, escaped]) => result.replaceAll(escaped, character), text);
+}
+
+/** Adds the units of a TMX file to a memory. */
+function importTmx(memory, tmx) {
+  for (const [unit] of tmx.matchAll(/<tu\b[^>]*>[\s\S]*?<\/tu>/g)) {
+    const variants = unit.matchAll(/<tuv[^>]*xml:lang="([^"]+)"[^>]*>\s*<seg>([\s\S]*?)<\/seg>/g);
+    const texts = Object.fromEntries([...variants].map(([, lang, seg]) => [lang, unescapeXml(seg)]));
+    memory.segments.push({ id: randomUUID(), texts });
+  }
+}
+
 // ---- API ----------------------------------------------------------------------------------------
 
 /** Answers a call below `/projects/{uid}`, or returns undefined for one this mock does not know. */
@@ -305,8 +337,13 @@ async function handleApi(req, res) {
   if (req.method === "POST" && url.pathname === `${OAUTH_PREFIX}/token`) {
     return handleToken(req, res);
   }
-  const token = grants.get((req.headers.authorization ?? "").replace(/^Bearer /, ""));
-  const account = token?.kind === "access" && accounts.get(token.accountId);
+  // An app has an access token, and a person their own API token.
+  const [scheme, value] = (req.headers.authorization ?? "").split(" ");
+  const token = grants.get(value);
+  const account =
+    scheme === "ApiToken"
+      ? accountWithToken(value)
+      : token?.kind === "access" && accounts.get(token.accountId);
   if (!account || account.mode === "revoked") {
     return phraseError(res, 401, "AuthUnauthorized", "The access token is not valid");
   }
@@ -347,7 +384,7 @@ async function handleApi(req, res) {
   }
 
   if (version === "v1" && collection === "async") {
-    const written = targetFiles.get(id);
+    const written = targetFiles.get(id) ?? memoryImports.get(id);
     if (!written || written.accountId !== account.id) return missing();
     written.looks += 1;
     return send(res, 200, { id, asyncResponse: written.looks > 1 ? WRITTEN : null });
@@ -370,9 +407,22 @@ async function handleApi(req, res) {
       if (!termBase) return missing();
       return send(res, 200, termBaseTbx(termBase), "application/octet-stream");
     case "GET v1 transMemories":
+    case "GET v2 transMemories":
       return send(res, 200, page(account.memories.map(memoryResource), url.searchParams));
     case "GET v1 transMemories :id":
       return memory ? send(res, 200, memoryResource(memory)) : missing();
+    case "POST v1 transMemories": {
+      const { name, sourceLang, targetLangs } = body;
+      account.memories.push({ uid: randomUUID(), name, sourceLang, targetLangs, segments: [] });
+      return send(res, 201, memoryResource(account.memories.at(-1)));
+    }
+    case "POST v2 transMemories :id import": {
+      if (!memory) return missing();
+      const importId = randomUUID();
+      importTmx(memory, body);
+      memoryImports.set(importId, { accountId: account.id, looks: 0 });
+      return send(res, 200, { asyncRequest: { id: importId } });
+    }
     case "POST v2 transMemories :id export": {
       if (!memory) return missing();
       const exportId = randomUUID();
@@ -407,7 +457,10 @@ async function handleControl(req, res) {
   const call = `${req.method} ${action}`;
   if (call === "PUT ") {
     const { clientId, clientSecret, user, ...data } = await readJson(req);
-    if (!clientId || !clientSecret || !user) return send(res, 400, { error: "invalid_account" });
+    const { apiToken, stringsProjects = [] } = data;
+    if (!apiToken && (!clientId || !clientSecret || !user)) {
+      return send(res, 400, { error: "invalid_account" });
+    }
     const { projects = [], termBases = [], memories = [], accessTokenSeconds = 3600 } = data;
     accounts.set(id, {
       id,
@@ -418,6 +471,9 @@ async function handleControl(req, res) {
       termBases,
       memories,
       accessTokenSeconds,
+      apiToken,
+      stringsProjects: stringsProjects.map(stringsProject),
+      glossaries: [],
       mode: "normal",
       requests: [],
     });
@@ -444,6 +500,15 @@ async function handleControl(req, res) {
     Object.assign(job, { status, ...(file === undefined ? {} : { file }) });
     return send(res, 204);
   }
+  if (call === "PUT texts") {
+    const { projectId, branch, locale, texts } = await readJson(req);
+    const main = account.stringsProjects.find((item) => item.id === projectId);
+    const project = main && inBranch(main, branch);
+    const found = project && findLocale(project, locale);
+    if (!found) return send(res, 404, { error: "unknown_locale" });
+    setTexts(project, found, texts);
+    return send(res, 204);
+  }
   if (call === "GET requests") return send(res, 200, { requests: account.requests });
   return send(res, 405, { error: "method_not_allowed" });
 }
@@ -459,6 +524,11 @@ function guard(handler) {
 
 createServer(guard(handleApi)).listen(API_PORT, () =>
   console.log(`phrase-mock: API on port ${API_PORT}`),
+);
+
+createServer(guard((req, res) => handleStrings(req, res, accountWithToken))).listen(
+  STRINGS_PORT,
+  () => console.log(`phrase-mock: Phrase Strings on port ${STRINGS_PORT}`),
 );
 
 createServer(guard(handleControl)).listen(CONTROL_PORT, () =>
