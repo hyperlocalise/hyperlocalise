@@ -12,7 +12,8 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { expect, fn, within } from "storybook/test";
+import { http, HttpResponse } from "msw";
+import { expect, fn, screen, within } from "storybook/test";
 
 import { type JobRow } from "./job-row";
 import { JobsPageStore } from "./jobs-page-store";
@@ -466,5 +467,32 @@ export const SelectedRows: Story = {
     await userEvent.keyboard("{/Shift}");
     const bar = within(canvas.getByRole("toolbar", { name: "Actions for selected rows" }));
     await expect(bar.getByText("3 selected")).toBeInTheDocument();
+  },
+};
+
+/** Nothing changed, so the rows stay selected and the bar says why. */
+export const SelectedRowsNotUpdated: Story = {
+  ...SelectedRows,
+  parameters: {
+    msw: {
+      handlers: [
+        http.post("*/v1/orgs/:organizationSlug/jobs/bulk", () =>
+          HttpResponse.json(
+            { error: "internal", message: "The server is busy. Try again in a minute." },
+            { status: 500 },
+          ),
+        ),
+      ],
+    },
+  },
+  play: async (context) => {
+    await SelectedRows.play?.(context);
+    const { canvas, userEvent } = context;
+    const bar = within(canvas.getByRole("toolbar", { name: "Actions for selected rows" }));
+    await userEvent.click(bar.getByRole("button", { name: "Urgent" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Mark as urgent" }));
+    await expect(await bar.findByRole("alert")).toHaveTextContent(
+      "Couldn't update the selected jobs",
+    );
   },
 };

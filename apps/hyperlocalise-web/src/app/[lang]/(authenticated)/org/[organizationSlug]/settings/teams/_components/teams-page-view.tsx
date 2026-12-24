@@ -193,6 +193,7 @@ export function TeamsPageView({
   isCreating,
   editingTeam,
   isUpdatingTeam,
+  teamFailure,
   deletingTeam,
   isDeletingTeam,
   onCreateOpenChange,
@@ -212,6 +213,8 @@ export function TeamsPageView({
   isCreating: boolean;
   editingTeam: TeamSummaryRow | null;
   isUpdatingTeam: boolean;
+  /** Why the last save of the team dialog didn't work. */
+  teamFailure?: ReactNode;
   deletingTeam: TeamSummaryRow | null;
   isDeletingTeam: boolean;
   onCreateOpenChange: (open: boolean) => void;
@@ -377,6 +380,7 @@ export function TeamsPageView({
         description={intl.formatMessage(teamsPageViewMessages.createTeamDescription)}
         initialValues={createEmptyTeamForm()}
         isSaving={isCreating}
+        failure={teamFailure}
         onOpenChange={onCreateOpenChange}
         onSubmit={onCreateTeam}
       />
@@ -388,6 +392,7 @@ export function TeamsPageView({
         description={intl.formatMessage(teamsPageViewMessages.editTeamDescription)}
         initialValues={editingTeam ? createTeamFormFromSummary(editingTeam) : createEmptyTeamForm()}
         isSaving={isUpdatingTeam}
+        failure={teamFailure}
         onOpenChange={(open) => !open && onEditingTeamChange(null)}
         onSubmit={onUpdateTeam}
       />

@@ -14,8 +14,8 @@
  */
 import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
 import { AgentLoader } from "@/components/ui/agent-progress";
 import { Alert } from "@/components/ui/alert";
@@ -66,6 +66,7 @@ export function IssueAgentReplyStatus({
   issueId: string;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const canAskAgent = useOptionalAppShellSession()?.canAskAgentInQueries ?? false;
   const { retryAgentReply } = useIssueCommentMutations({ organizationSlug, projectId, issueId });
   const errorCode = comment.agentReply?.errorCode ?? null;
@@ -109,11 +110,12 @@ export function IssueAgentReplyStatus({
                     variant="outline"
                     size="sm"
                     pending={retryAgentReply.isPending}
-                    onClick={() =>
+                    onClick={() => {
+                      failure.clear();
                       retryAgentReply.mutate(comment.id, {
-                        onError: () => toast.error(intl.formatMessage(messages.retryError)),
-                      })
-                    }
+                        onError: () => failure.show(intl.formatMessage(messages.retryError)),
+                      });
+                    }}
                   >
                     <FormattedMessage {...messages.tryAgain} />
                   </Button>
@@ -129,6 +131,7 @@ export function IssueAgentReplyStatus({
             </Text>
           </Row>
         )}
+        {failure.notice}
       </Rows>
     </>
   );

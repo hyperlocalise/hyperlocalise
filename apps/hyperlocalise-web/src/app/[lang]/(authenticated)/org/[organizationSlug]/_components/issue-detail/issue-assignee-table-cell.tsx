@@ -14,8 +14,8 @@
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import type { FailureNoticeState } from "@/components/ui/failure-notice";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -36,6 +36,7 @@ export function IssueAssigneeTableCell({
   assigneeUserId,
   assigneeLabel,
   disabled = false,
+  failure,
 }: {
   organizationSlug: string;
   projectId: string;
@@ -43,6 +44,8 @@ export function IssueAssigneeTableCell({
   assigneeUserId: string | null;
   assigneeLabel: string | null;
   disabled?: boolean;
+  /** Shown under the row, because the cell has room for one icon. */
+  failure: FailureNoticeState;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -54,6 +57,7 @@ export function IssueAssigneeTableCell({
   const actorUserId = membersQuery.data?.members.find((member) => member.isCurrentUser)?.userId;
 
   const updateAssignee = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (nextAssigneeUserId: string | null) => {
       const failed = intl.formatMessage(issueDetailPanelMessages.updateFailed);
       try {
@@ -95,13 +99,8 @@ export function IssueAssigneeTableCell({
         }),
       ]);
     },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(issueDetailPanelMessages.updateFailed),
-      );
-    },
+    onError: (error) =>
+      failure.show(intl.formatMessage(issueDetailPanelMessages.updateFailed), error),
   });
 
   return (

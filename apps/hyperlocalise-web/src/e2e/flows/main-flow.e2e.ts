@@ -124,7 +124,7 @@ async function createProject(page: Page, identity: EmulatorIdentity) {
   await dialog
     .getByRole("textbox", { name: uiText(projectDialogMessages.nameLabel) })
     .pressSequentially(name);
-  await dialog.getByRole("button", { name: uiText(projectDialogMessages.saveProject) }).click();
+  await dialog.getByRole("button", { name: uiText(projectDialogMessages.createProject) }).click();
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
 
   const [project] = await db

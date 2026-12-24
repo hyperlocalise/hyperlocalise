@@ -21,9 +21,9 @@ export const teamDialogMessages = defineMessages({
     description: "Label for the team name field",
   },
   namePlaceholder: {
-    defaultMessage: "Localization",
-    id: "jwBq0AHFrW",
-    description: "Placeholder for the team name field",
+    defaultMessage: "Team name",
+    id: "WLSeZl1y2K",
+    description: "Shown in the empty name field of the team dialog",
   },
   slugLabel: {
     defaultMessage: "Slug",
@@ -41,16 +41,6 @@ export const teamDialogMessages = defineMessages({
     id: "zg0fvgxUv4",
     description: "Helper text under the team slug field",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "kA73rJ1hM2",
-    description: "Cancel button in the team dialog footer",
-  },
-  saving: {
-    defaultMessage: "Saving...",
-    id: "U+Ll/sGDKs",
-    description: "Submit button label while a team is being saved",
-  },
   createTeam: {
     defaultMessage: "Create team",
     id: "NkvwsDHwcu",
@@ -61,15 +51,41 @@ export const teamDialogMessages = defineMessages({
     id: "+HZaUMLm0i",
     description: "Submit button to save team edits",
   },
-  vendorLabel: {
-    defaultMessage: "Vendor team",
-    id: "bPNs2bH81K",
-    description: "Label of the checkbox that makes a new team an outside vendor's team",
+  typeLabel: {
+    defaultMessage: "Team type",
+    id: "kbSK23kHnI",
+    description:
+      "Names the field that says if a new team is of the workspace itself or of an outside vendor",
   },
-  vendorDescription: {
+  typeSearch: {
+    defaultMessage: "Search team types",
+    id: "w6GSldCYzu",
+    description: "Search field above the two types a new team can have",
+  },
+  ownTeam: {
+    defaultMessage: "Internal team",
+    id: "vwbvg2LESu",
+    description: "Type of a new team: people of the workspace itself, not of a vendor",
+  },
+  ownTeamDetail: {
+    defaultMessage: "People you work with",
+    id: "b35lRCzzP7",
+    description: "A word after the team type Internal team that says who is in it",
+  },
+  vendorTeam: {
+    defaultMessage: "Vendor team",
+    id: "JZFRVLhh22",
+    description: "Type of a new team: people of an outside vendor",
+  },
+  vendorTeamDetail: {
+    defaultMessage: "Agency or freelancer",
+    id: "qhpVZuasZL",
+    description: "A few words after the team type Vendor team that say who is in it",
+  },
+  vendorWarning: {
     defaultMessage:
-      "For an outside agency or freelancer. Its people see only the tasks given to them, and its Manager the team's tasks too. They leave their other teams when they join. It cannot be changed later.",
-    id: "KpItEVAT5b",
-    description: "Explains what making a team a vendor team does",
+      "People here see only the tasks given to them, and a Manager also sees the team's tasks. They leave their other teams when they join. A vendor team can't be changed back later.",
+    id: "MlfcrbBYG+",
+    description: "Warning in the dialog that creates a team, once it is a vendor team",
   },
 });

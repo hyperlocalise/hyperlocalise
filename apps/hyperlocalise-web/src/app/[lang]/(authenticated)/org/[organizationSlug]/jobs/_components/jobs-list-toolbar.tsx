@@ -58,7 +58,6 @@ function filterCategories(
       label: intl.formatMessage(getJobsStatusFilterMessage(status)),
       icon: createElement(columnStyles[status].icon, {
         "aria-hidden": true,
-        weight: columnStyles[status].iconWeight,
         className: cn("size-4", columnStyles[status].iconClassName),
       }),
     })),

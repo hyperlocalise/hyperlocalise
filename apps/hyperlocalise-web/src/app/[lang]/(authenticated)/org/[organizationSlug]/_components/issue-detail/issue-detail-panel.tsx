@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
 import { LoadError } from "@/components/ui/load-error";
@@ -24,6 +25,7 @@ import {
   useMemo,
   useRef,
   type ReactNode,
+  useState,
 } from "react";
 import { observer } from "mobx-react-lite";
 import {
@@ -236,8 +238,18 @@ const IssueDetailPanelView = observer(
       projectId,
       issueId: issueQuery.data?.id ?? "",
     });
+    const failure = useFailureNotice();
+    // The field that the notice is about, which shows it.
+    const [failedField, setFailedField] = useState("");
+    const showFailure = (field: string, title: string, cause?: Error | string) => {
+      setFailedField(field);
+      failure.show(title, cause);
+    };
+    const failureOf = (field: string) => (failedField === field ? failure.notice : null);
     const askAgent = () => {
-      const onError = () => toast.error(intl.formatMessage(statusPanelMessages.askAgentError));
+      const onError = () =>
+        showFailure("agent", intl.formatMessage(statusPanelMessages.askAgentError));
+      failure.clear();
       if (agentReply?.status === "failed") {
         retryAgentReply.mutate(agentReply.askedInCommentId, { onError });
         return;
@@ -259,6 +271,9 @@ const IssueDetailPanelView = observer(
       issueId,
       actorUserId,
       onSaved: () => toast.success(intl.formatMessage(messages.saved)),
+      onSaveStarted: failure.clear,
+      onSaveFailed: (field, error) =>
+        showFailure(field, intl.formatMessage(messages.updateFailed), error),
       onDeleted,
     });
 
@@ -339,7 +354,11 @@ const IssueDetailPanelView = observer(
 
         const plan = draftStore.buildSavePlan(current, detailColumnsRef.current);
         if (!plan.ok) {
-          toast.error(intl.formatMessage(messages.titleRequired));
+          showFailure(
+            "title",
+            intl.formatMessage(messages.updateFailed),
+            intl.formatMessage(messages.titleRequired),
+          );
           throw new Error(plan.error);
         }
 
@@ -477,11 +496,16 @@ const IssueDetailPanelView = observer(
       setValue.mutate({ columnKey: "owner_note", value: ownerNoteDraft });
     };
 
-    const confirmDelete = async () => {
+    const confirmDelete = () => {
       cancelPending();
-      await deleteIssue.mutateAsync();
-      draftStore.setDeleteOpen(false);
+      deleteIssue.mutate(undefined, { onSuccess: () => draftStore.setDeleteOpen(false) });
     };
+
+    // The other fields are in the side panel, or under the title while that is closed.
+    const failedInMain =
+      ["title", "description", "owner_note"].includes(failedField) ||
+      mainCustomColumns.some(({ key }) => key === failedField);
+    const sidebarFailure = failedInMain ? null : failure.notice;
 
     return (
       <>
@@ -576,6 +600,7 @@ const IssueDetailPanelView = observer(
                 {issue.title}
               </Title>
             )}
+            {failureOf("title") ?? (sidebarOpen ? null : sidebarFailure)}
 
             <IssueMarkdownField
               key={`${issue.id}-description`}
@@ -589,6 +614,7 @@ const IssueDetailPanelView = observer(
               ariaLabel={intl.formatMessage(messages.fieldDescription)}
               imageUpload={{ organizationSlug, projectId }}
             />
+            {failureOf("description")}
 
             {showOwnerNoteField ? (
               <Box paddingTop="1u">
@@ -608,6 +634,7 @@ const IssueDetailPanelView = observer(
                     ariaLabel={intl.formatMessage(messages.fieldOwnerNote)}
                     imageUpload={{ organizationSlug, projectId }}
                   />
+                  {failureOf("owner_note")}
                 </Box>
               </Box>
             ) : null}
@@ -639,6 +666,7 @@ const IssueDetailPanelView = observer(
                         onCommit={() => saveCustomColumnDraft(column.key)}
                         onChange={(value) => saveCustomColumnValue(column.key, value)}
                       />
+                      {failureOf(column.key)}
                     </Box>
                   </Box>
                 ))
@@ -715,6 +743,10 @@ const IssueDetailPanelView = observer(
                   />
                 ) : null}
 
+                {sidebarFailure && !sidebarCustomColumns.some(({ key }) => key === failedField) ? (
+                  <Box paddingBottom="1u">{sidebarFailure}</Box>
+                ) : null}
+
                 <Rows spacing="3u">
                   <IssueStatusPanel
                     organizationSlug={organizationSlug}
@@ -778,6 +810,7 @@ const IssueDetailPanelView = observer(
                               onCommit={() => saveCustomColumnDraft(column.key)}
                               onChange={(value) => saveCustomColumnValue(column.key, value)}
                             />
+                            {failureOf(column.key)}
                           </StatusPanelProperty>
                         ))}
                       </StatusPanelProperties>
@@ -792,6 +825,7 @@ const IssueDetailPanelView = observer(
           open={canDelete && canEdit && isDeleteOpen}
           onOpenChange={(open) => {
             draftStore.setDeleteOpen(open);
+            if (!open) deleteIssue.reset();
           }}
           title={<FormattedMessage {...messages.deleteConfirmTitle} />}
           description={<FormattedMessage {...messages.deleteConfirmDescription} />}
@@ -800,7 +834,8 @@ const IssueDetailPanelView = observer(
           icon={TrashIcon}
           destructive
           pending={deleteIssue.isPending}
-          onConfirm={() => void confirmDelete()}
+          error={deleteIssue.error?.message}
+          onConfirm={confirmDelete}
         />
       </>
     );

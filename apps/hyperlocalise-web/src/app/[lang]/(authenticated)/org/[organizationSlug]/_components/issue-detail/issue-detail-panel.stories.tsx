@@ -210,6 +210,35 @@ export const AssigneeMenu: Story = {
   },
 };
 
+const saveFails = http.patch(
+  "*/v1/orgs/:organizationSlug/projects/:projectId/issue-sheet/:issueId",
+  () =>
+    HttpResponse.json(
+      { error: "internal", message: "The server is busy. Try again in a minute." },
+      { status: 500 },
+    ),
+);
+
+/** What they wrote stays, with the reason right under it. */
+export const TitleNotSaved: Story = {
+  parameters: { msw: { handlers: [saveFails, ...issueSheetMswHandlers] } },
+  play: async ({ canvas }) => {
+    await userEvent.type(await canvas.findByDisplayValue("Source string needs context"), " soon");
+    await userEvent.tab();
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't save changes");
+  },
+};
+
+/** The fields of the side panel say it at its top. */
+export const StatusNotSaved: Story = {
+  parameters: { msw: { handlers: [saveFails, ...issueSheetMswHandlers] } },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: /^Status: / }));
+    await userEvent.click(await screen.findByRole("option", { name: "Resolved" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't save changes");
+  },
+};
+
 /** Someone mentioned the agent, which is searching the project's repositories. */
 export const AgentFindingContext: Story = {
   decorators: [withAgent],

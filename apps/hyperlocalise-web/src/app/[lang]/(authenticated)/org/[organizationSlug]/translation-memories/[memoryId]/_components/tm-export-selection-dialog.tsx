@@ -18,6 +18,7 @@ import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
 import { OperationProgress } from "@/components/ui/operation-progress";
@@ -70,7 +71,9 @@ export function TmExportSelectionDialog({
   );
   const abortRef = useRef<AbortController | null>(null);
 
+  const failure = useFailureNotice();
   const exportSelection = useMutation({
+    onMutate: failure.clear,
     mutationFn: () => {
       const controller = new AbortController();
       abortRef.current = controller;
@@ -92,7 +95,8 @@ export function TmExportSelectionDialog({
       onClose();
     },
     onError: (error) => {
-      if (!abortRef.current?.signal.aborted) toast.error(error.message);
+      if (abortRef.current?.signal.aborted) return;
+      failure.show(intl.formatMessage(messages.failed), error);
     },
     onSettled: () =>
       queryClient.invalidateQueries({
@@ -119,6 +123,7 @@ export function TmExportSelectionDialog({
       submitIcon={<DownloadSimpleIcon data-icon="inline-start" />}
       pending={pending}
       cancelWhilePending
+      failure={failure.notice}
       warning={tmExportMetadataWarning(metadata)}
       onSubmit={() => exportSelection.mutate()}
     >
