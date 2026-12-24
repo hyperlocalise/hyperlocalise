@@ -43,11 +43,11 @@ type Story = StoryObj<typeof meta>;
 /** Give it a height. The button appears when the latest message is out of sight. */
 export const Default: Story = {
   render: () => (
-    <div className="h-80 max-w-lg">
+    <div className="h-80 max-w-lg rounded-xl border border-border">
       <MessageScrollerProvider defaultScrollPosition="start">
-        <MessageScroller className="rounded-xl border border-border">
+        <MessageScroller>
           <MessageScrollerViewport>
-            <MessageScrollerContent className="p-4">
+            <MessageScrollerContent>
               {Array.from({ length: 16 }, (_, index) => (
                 <MessageScrollerItem key={index} messageId={`message-${index}`}>
                   <Message>

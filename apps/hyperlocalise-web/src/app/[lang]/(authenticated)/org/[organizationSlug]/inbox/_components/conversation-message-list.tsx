@@ -158,9 +158,9 @@ export function ConversationMessageList({
       defaultScrollPosition="last-anchor"
       scrollPreviousItemPeek={64}
     >
-      <MessageScroller className="min-h-0 flex-1">
+      <MessageScroller>
         <MessageScrollerViewport>
-          <MessageScrollerContent className="mx-auto w-full max-w-4xl gap-4 px-4 py-5 sm:px-6">
+          <MessageScrollerContent>
             {isLoading ? (
               <MessageScrollerItem messageId="loading">
                 <MessageListSkeleton />

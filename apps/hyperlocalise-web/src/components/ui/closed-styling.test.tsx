@@ -170,6 +170,14 @@ import {
 } from "./item";
 import { Kbd, KbdGroup } from "./kbd";
 import { Label } from "./label";
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+} from "./message-scroller";
 import { DROPPED_STYLES_MESSAGE } from "./layout/tokens";
 import { ScrollArea, ScrollBar } from "./scroll-area";
 import {
@@ -290,6 +298,39 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a message scroller", () => {
+    render(
+      <IntlProvider locale="en" onError={() => undefined}>
+        <MessageScrollerProvider>
+          {/* @ts-expect-error A message scroller takes no className */}
+          <MessageScroller data-testid="root" className="p-9">
+            {/* @ts-expect-error A message scroller viewport takes no className */}
+            <MessageScrollerViewport data-testid="viewport" className="p-9">
+              <MessageScrollerContent
+                data-testid="content"
+                // @ts-expect-error A message scroller content takes no className
+                className="p-9"
+                style={{ color: "red" }}
+              >
+                {/* @ts-expect-error A message scroller item takes no className */}
+                <MessageScrollerItem data-testid="item" messageId="one" className="p-9">
+                  Translated
+                </MessageScrollerItem>
+              </MessageScrollerContent>
+            </MessageScrollerViewport>
+            {/* @ts-expect-error A message scroller button takes no className */}
+            <MessageScrollerButton data-testid="button" className="p-9" />
+          </MessageScroller>
+        </MessageScrollerProvider>
+      </IntlProvider>,
+    );
+
+    for (const part of ["root", "viewport", "content", "item", "button"]) {
+      expect(screen.getByTestId(part)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("content").style.color).toBe("");
   });
 
   it("ignores styling passed to the parts of a hover card", () => {
