@@ -27,6 +27,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { PropertyMenu } from "@/components/ui/property-menu";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
+import { WithFailureNotice } from "@/components/ui/failure-notice";
 import { shortcutsMessages } from "@/components/ui/shortcuts/shortcuts.messages";
 import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
 import {
@@ -71,7 +72,7 @@ import type { IssueCurrentAgentReply } from "./use-issue-feed";
 const AGENT_REPLY_ROW = {
   queued: { status: "working" },
   running: { status: "working" },
-  done: { status: "finished", label: messages.agentDone },
+  done: { status: "passed", label: messages.agentDone },
   failed: { status: "failed", label: messages.agentFailed },
 } as const satisfies Record<
   IssueCommentAgentReply["status"],
@@ -193,6 +194,7 @@ export function IssueStatusPanel({
   contentEditorHref,
   relationshipRows,
   statusSince = null,
+  markAt,
   priority,
   projectLocales = [],
   agentReply,
@@ -215,6 +217,8 @@ export function IssueStatusPanel({
   relationshipRows?: ReactNode;
   /** When it got its status. Null while that is not known. */
   statusSince?: string | null;
+  /** The `markAt` of `useDoneMark`, with the key of the field that was saved. */
+  markAt?: (field: string) => ReactNode;
   /** Left out where the project hides priorities. */
   priority?: string;
   projectLocales?: string[];
@@ -290,6 +294,7 @@ export function IssueStatusPanel({
       link={externalLink}
       canEdit={canEdit}
       disabled={disabled}
+      done={markAt?.("linkUrl")}
       onChange={(link) =>
         onChange({
           linkUrl: link?.url ?? null,
@@ -308,78 +313,84 @@ export function IssueStatusPanel({
         {canEdit ? (
           <>
             <StatusPanelControl>
-              <PropertyMenu
-                {...menu("status")}
-                name={intl.formatMessage(issueDetailPanelMessages.fieldStatus)}
-                value={issueStatusLabel(intl, issue.status)}
-                icon={<IssueStatusIcon status={issue.status} className="size-3.5" />}
-                searchPlaceholder={intl.formatMessage(messages.searchStatus)}
-                shortcut={SHORTCUTS.status}
-                hint={<TimeInStatus status={issue.status} since={statusSince} />}
-                groups={[
-                  {
-                    id: "statuses",
-                    options: issueStatusValues.map((value) => ({
-                      value,
-                      label: issueStatusLabel(intl, value),
-                      icon: <IssueStatusIcon status={value} className="size-3.5" />,
-                      checked: value === issue.status,
-                      onSelect: () => {
-                        if (value !== issue.status) onChange({ status: value });
-                      },
-                    })),
-                  },
-                ]}
-              />
-            </StatusPanelControl>
-            {priority === undefined ? null : (
-              <StatusPanelControl>
+              <WithFailureNotice notice={null} done={markAt?.("status")}>
                 <PropertyMenu
-                  {...menu("priority")}
-                  name={intl.formatMessage(issueDetailPanelMessages.fieldPriority)}
-                  value={priority || intl.formatMessage(messages.setPriority)}
-                  empty={!priority}
-                  icon={
-                    priority ? (
-                      <IssuePriorityIcon priority={priority} size="sm" className="size-4" />
-                    ) : (
-                      <FlagIcon aria-hidden />
-                    )
-                  }
-                  searchPlaceholder={intl.formatMessage(messages.searchPriority)}
-                  shortcut={SHORTCUTS.priority}
-                  hint={<ShortcutLine label={changePriority} keys={SHORTCUTS.priority} />}
+                  {...menu("status")}
+                  name={intl.formatMessage(issueDetailPanelMessages.fieldStatus)}
+                  value={issueStatusLabel(intl, issue.status)}
+                  icon={<IssueStatusIcon status={issue.status} className="size-3.5" />}
+                  searchPlaceholder={intl.formatMessage(messages.searchStatus)}
+                  shortcut={SHORTCUTS.status}
+                  hint={<TimeInStatus status={issue.status} since={statusSince} />}
                   groups={[
                     {
-                      id: "priorities",
-                      options: issuePriorityValues.map((value) => ({
+                      id: "statuses",
+                      options: issueStatusValues.map((value) => ({
                         value,
-                        label: value,
-                        icon: <IssuePriorityIcon priority={value} size="sm" />,
-                        checked: value === priority,
+                        label: issueStatusLabel(intl, value),
+                        icon: <IssueStatusIcon status={value} className="size-3.5" />,
+                        checked: value === issue.status,
                         onSelect: () => {
-                          if (value !== priority) onPriorityChange?.(value);
+                          if (value !== issue.status) onChange({ status: value });
                         },
                       })),
                     },
                   ]}
                 />
+              </WithFailureNotice>
+            </StatusPanelControl>
+            {priority === undefined ? null : (
+              <StatusPanelControl>
+                <WithFailureNotice notice={null} done={markAt?.("priority")}>
+                  <PropertyMenu
+                    {...menu("priority")}
+                    name={intl.formatMessage(issueDetailPanelMessages.fieldPriority)}
+                    value={priority || intl.formatMessage(messages.setPriority)}
+                    empty={!priority}
+                    icon={
+                      priority ? (
+                        <IssuePriorityIcon priority={priority} size="sm" className="size-4" />
+                      ) : (
+                        <FlagIcon aria-hidden />
+                      )
+                    }
+                    searchPlaceholder={intl.formatMessage(messages.searchPriority)}
+                    shortcut={SHORTCUTS.priority}
+                    hint={<ShortcutLine label={changePriority} keys={SHORTCUTS.priority} />}
+                    groups={[
+                      {
+                        id: "priorities",
+                        options: issuePriorityValues.map((value) => ({
+                          value,
+                          label: value,
+                          icon: <IssuePriorityIcon priority={value} size="sm" />,
+                          checked: value === priority,
+                          onSelect: () => {
+                            if (value !== priority) onPriorityChange?.(value);
+                          },
+                        })),
+                      },
+                    ]}
+                  />
+                </WithFailureNotice>
               </StatusPanelControl>
             )}
             <StatusPanelControl>
-              <IssueAssigneeMenu
-                {...menu("assignee")}
-                value={issue.assigneeUserId ?? (issue.assignee ? "" : null)}
-                currentLabel={issue.assignee}
-                members={members}
-                isLoading={membersLoading}
-                shortcut={SHORTCUTS.assignee}
-                hint={<ShortcutLine label={changeAssignee} keys={SHORTCUTS.assignee} />}
-                onAskAgent={agentWorking || askingAgent ? undefined : onAskAgent}
-                onChange={(assigneeUserId) => {
-                  if (assigneeUserId !== issue.assigneeUserId) onChange({ assigneeUserId });
-                }}
-              />
+              <WithFailureNotice notice={null} done={markAt?.("assigneeUserId")}>
+                <IssueAssigneeMenu
+                  {...menu("assignee")}
+                  value={issue.assigneeUserId ?? (issue.assignee ? "" : null)}
+                  currentLabel={issue.assignee}
+                  members={members}
+                  isLoading={membersLoading}
+                  shortcut={SHORTCUTS.assignee}
+                  hint={<ShortcutLine label={changeAssignee} keys={SHORTCUTS.assignee} />}
+                  onAskAgent={agentWorking || askingAgent ? undefined : onAskAgent}
+                  onChange={(assigneeUserId) => {
+                    if (assigneeUserId !== issue.assigneeUserId) onChange({ assigneeUserId });
+                  }}
+                />
+              </WithFailureNotice>
             </StatusPanelControl>
           </>
         ) : (
@@ -408,63 +419,67 @@ export function IssueStatusPanel({
         {canEdit ? (
           <>
             <StatusPanelControl>
-              <PropertyMenu
-                {...menu("type")}
-                name={intl.formatMessage(issueDetailPanelMessages.fieldType)}
-                value={issueTypeLabel(intl, issue.issueType)}
-                icon={<IssueTypeDot type={issue.issueType} />}
-                searchPlaceholder={intl.formatMessage(messages.searchType)}
-                groups={[
-                  {
-                    id: "types",
-                    options: issueTypeValues.map((value) => ({
-                      value,
-                      label: issueTypeLabel(intl, value),
-                      icon: <IssueTypeDot type={value} />,
-                      checked: value === issue.issueType,
-                      onSelect: () => {
-                        if (value !== issue.issueType) onChange({ issueType: value });
-                      },
-                    })),
-                  },
-                ]}
-              />
+              <WithFailureNotice notice={null} done={markAt?.("issueType")}>
+                <PropertyMenu
+                  {...menu("type")}
+                  name={intl.formatMessage(issueDetailPanelMessages.fieldType)}
+                  value={issueTypeLabel(intl, issue.issueType)}
+                  icon={<IssueTypeDot type={issue.issueType} />}
+                  searchPlaceholder={intl.formatMessage(messages.searchType)}
+                  groups={[
+                    {
+                      id: "types",
+                      options: issueTypeValues.map((value) => ({
+                        value,
+                        label: issueTypeLabel(intl, value),
+                        icon: <IssueTypeDot type={value} />,
+                        checked: value === issue.issueType,
+                        onSelect: () => {
+                          if (value !== issue.issueType) onChange({ issueType: value });
+                        },
+                      })),
+                    },
+                  ]}
+                />
+              </WithFailureNotice>
             </StatusPanelControl>
             <StatusPanelControl>
-              <PropertyMenu
-                {...menu("locale")}
-                name={intl.formatMessage(issueDetailPanelMessages.fieldLocale)}
-                value={localeLabel ?? intl.formatMessage(messages.addLocale)}
-                empty={!localeLabel}
-                icon={localeIcon}
-                searchPlaceholder={intl.formatMessage(messages.searchLocale)}
-                firstNumber={0}
-                groups={[
-                  {
-                    id: "locales",
-                    options: [
-                      {
-                        value: "__no_locale__",
-                        label: intl.formatMessage(messages.noLocale),
-                        checked: !issue.targetLocale,
-                        onSelect: () => {
-                          if (issue.targetLocale) onChange({ targetLocale: null });
-                        },
-                      },
-                      ...buildIssueLocaleOptions(projectLocales, issue.targetLocale).map(
-                        (value) => ({
-                          value,
-                          label: formatLocaleOptionLabel(intl, value),
-                          checked: value === issue.targetLocale,
+              <WithFailureNotice notice={null} done={markAt?.("targetLocale")}>
+                <PropertyMenu
+                  {...menu("locale")}
+                  name={intl.formatMessage(issueDetailPanelMessages.fieldLocale)}
+                  value={localeLabel ?? intl.formatMessage(messages.addLocale)}
+                  empty={!localeLabel}
+                  icon={localeIcon}
+                  searchPlaceholder={intl.formatMessage(messages.searchLocale)}
+                  firstNumber={0}
+                  groups={[
+                    {
+                      id: "locales",
+                      options: [
+                        {
+                          value: "__no_locale__",
+                          label: intl.formatMessage(messages.noLocale),
+                          checked: !issue.targetLocale,
                           onSelect: () => {
-                            if (value !== issue.targetLocale) onChange({ targetLocale: value });
+                            if (issue.targetLocale) onChange({ targetLocale: null });
                           },
-                        }),
-                      ),
-                    ],
-                  },
-                ]}
-              />
+                        },
+                        ...buildIssueLocaleOptions(projectLocales, issue.targetLocale).map(
+                          (value) => ({
+                            value,
+                            label: formatLocaleOptionLabel(intl, value),
+                            checked: value === issue.targetLocale,
+                            onSelect: () => {
+                              if (value !== issue.targetLocale) onChange({ targetLocale: value });
+                            },
+                          }),
+                        ),
+                      ],
+                    },
+                  ]}
+                />
+              </WithFailureNotice>
             </StatusPanelControl>
           </>
         ) : (
@@ -513,18 +528,23 @@ export function IssueStatusPanel({
         ) : null}
         {canEdit ? (
           <StatusPanelControl detail={stringLinked ? null : editorLink}>
-            <IssueSourcePathPicker
-              organizationSlug={organizationSlug}
-              projectId={projectId}
-              value={issue.sourcePath}
-              emptyValue={intl.formatMessage(messages.addFile)}
-              disabled={disabled}
-              onChange={(sourcePath) => {
-                if (sourcePath === issue.sourcePath) return;
-                // The string is one of the old file's.
-                onChange({ sourcePath, segmentId: null, translationKeyId: null });
-              }}
-            />
+            <WithFailureNotice
+              notice={null}
+              done={markAt?.("sourcePath") ?? markAt?.("translationKeyId")}
+            >
+              <IssueSourcePathPicker
+                organizationSlug={organizationSlug}
+                projectId={projectId}
+                value={issue.sourcePath}
+                emptyValue={intl.formatMessage(messages.addFile)}
+                disabled={disabled}
+                onChange={(sourcePath) => {
+                  if (sourcePath === issue.sourcePath) return;
+                  // The string is one of the old file's.
+                  onChange({ sourcePath, segmentId: null, translationKeyId: null });
+                }}
+              />
+            </WithFailureNotice>
           </StatusPanelControl>
         ) : issue.sourcePath ? (
           <StatusPanelRow

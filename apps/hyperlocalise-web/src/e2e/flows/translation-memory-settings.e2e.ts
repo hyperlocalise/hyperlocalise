@@ -17,6 +17,7 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { translationMemoryDetailPageContentMessages as memoryPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
+import { translationMemoriesPageViewMessages as memoriesPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-view.messages";
 import { tmSettingsPageMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/settings/_components/tm-settings-page.messages";
 import {
   contentEditorIntelligencePanelMessages,
@@ -50,6 +51,7 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
+import { expectAsksBeforeLeaving } from "../helpers/leave-guard";
 import { chooseMenuItem, seedMemory } from "../helpers/library-fixture";
 import { attachMemoryWithRole } from "../helpers/memory-role-fixture";
 import {
@@ -327,6 +329,33 @@ describe("translation memory settings", () => {
         ...STARTING_SETTINGS,
         suggestionMinScore: 80,
       });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey tm.settings.leave
+  it(
+    "asks before it is left with changes that are not saved",
+    async () => {
+      const { page, slug, memory } = await provisionWorld("localization_manager");
+      await openSettings(page, slug, memory.id);
+      const otherPage = () =>
+        page
+          .getByRole("link", { name: uiText(memoriesPageMessages.pageTitle), exact: true })
+          .first();
+      const memoryLink = () => page.getByRole("link", { name: memory.name, exact: true }).first();
+      await minScoreBox(page).fill("75");
+      await expectAsksBeforeLeaving(page, otherPage(), async () =>
+        expect(await minScoreBox(page).inputValue()).toBe("75"),
+      );
+      await memoryLink().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(await readSettings(memory.id)).toEqual(STARTING_SETTINGS);
+
+      // What was left behind is gone, and a page without changes is left at once.
+      await openSettings(page, slug, memory.id);
+      expect(await minScoreBox(page).inputValue()).toBe("50");
+      await otherPage().click();
+      await memoryLink().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
     },
     TEST_TIMEOUT_MS,
   );

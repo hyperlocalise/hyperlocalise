@@ -28,12 +28,14 @@ export function NativeJobDueDateField({
   organizationSlug,
   jobId,
   dueAt,
+  closed,
   queryKey,
   disabled,
 }: {
   organizationSlug: string;
   jobId: string;
   dueAt: string | null | undefined;
+  closed?: boolean;
   queryKey: readonly unknown[];
   disabled?: boolean;
 }) {
@@ -70,6 +72,7 @@ export function NativeJobDueDateField({
       <JobDueDateInput
         appearance="pill"
         dueAt={dueAt}
+        closed={closed}
         disabled={disabled || saveDueAt.isPending}
         onSave={(nextDueAt) => saveDueAt.mutate(nextDueAt)}
         onClear={() => saveDueAt.mutate(null)}

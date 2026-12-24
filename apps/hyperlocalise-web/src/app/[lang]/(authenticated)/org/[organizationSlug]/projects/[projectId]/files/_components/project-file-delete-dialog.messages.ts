@@ -21,21 +21,15 @@ export const projectFileDeleteDialogMessages = defineMessages({
     description: "Title of the dialog that confirms deleting a project file",
   },
   description: {
-    defaultMessage:
-      "This removes the file, its strings, and their translations in every locale from this project. You can't undo this.",
-    id: "TaYVe0uJ/w",
+    defaultMessage: "Its strings go with it, and their translations in every language.",
+    id: "kk9p1ksaZL",
     description: "Body of the dialog that confirms deleting a project file",
   },
   branchDescription: {
     defaultMessage:
-      "This removes the file, its strings, and their translations in every locale from the {branch} branch. You can't undo this.",
-    id: "iy2wzMZjzX",
+      "It's deleted from the {branch} branch with its strings and their translations in every language. Other branches keep it.",
+    id: "+qc7yrYoLu",
     description: "Body of the dialog that confirms deleting a project file from one version branch",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "qKrjBCWYc1",
-    description: "Button that closes the delete file dialog without deleting",
   },
   confirm: {
     defaultMessage: "Delete file",
@@ -48,8 +42,8 @@ export const projectFileDeleteDialogMessages = defineMessages({
     description: "Toast shown after a project file is deleted",
   },
   deleteFailed: {
-    defaultMessage: "Couldn't delete {filename}. Try again.",
-    id: "QazU32bMOD",
-    description: "Fallback error shown when deleting a project file fails",
+    defaultMessage: "Couldn't delete {filename}",
+    id: "qmHpzy2X5i",
+    description: "In the question before deleting a file, when it fails",
   },
 });

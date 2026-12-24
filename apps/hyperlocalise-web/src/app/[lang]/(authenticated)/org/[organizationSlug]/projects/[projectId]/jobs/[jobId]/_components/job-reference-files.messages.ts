@@ -78,19 +78,14 @@ export const jobReferenceFilesMessages = defineMessages({
     description: "Title of the dialog that confirms removing a reference file from a job",
   },
   removeDescription: {
-    defaultMessage: "It's removed from every step of this job. You can't undo this.",
-    id: "zIWA2UOkMP",
+    defaultMessage: "It's removed from every step of this job.",
+    id: "m72hR5PU8p",
     description: "Text of the dialog that confirms removing a reference file from a job",
   },
   removeConfirm: {
     defaultMessage: "Remove file",
     id: "ULbw4vbSFq",
     description: "Button that confirms removing a reference file from a job",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "JdvmgT8lUQ",
-    description: "Button that closes the dialog and keeps the reference file",
   },
   notAttached: {
     defaultMessage:

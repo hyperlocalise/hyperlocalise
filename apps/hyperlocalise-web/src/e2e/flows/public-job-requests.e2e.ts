@@ -343,7 +343,7 @@ describe("requests to the public jobs API", () => {
         // The date follows the label in the name.
         name: uiText(nativeJobDueDateFieldMessages.dueDateAriaLabel),
       });
-      expect(await dueDate.textContent()).toMatch(/\b15\b.*\b2027\b/);
+      expect(await dueDate.textContent()).toMatch(/\bMar 15\b/);
       // The picker's name is "Select assignee"; the person it shows is its text.
       const assignee = page
         .getByRole("button", { name: uiText(issueAssigneePickerMessages.triggerAria) })

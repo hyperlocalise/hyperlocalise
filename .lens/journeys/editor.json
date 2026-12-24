@@ -130,8 +130,7 @@
             {
               "id": "editor.type.shortcuts",
               "title": "Look up the keyboard shortcuts",
-              "who": "Translator",
-              "missing": "No test."
+              "who": "Translator"
             },
             { "id": "editor.type.leave", "title": "Leave with unsaved text", "who": "Translator" },
             {
@@ -148,8 +147,7 @@
             {
               "id": "editor.type.characters",
               "title": "Insert a special character from a list",
-              "who": "Translator",
-              "missing": "No test."
+              "who": "Translator"
             },
             {
               "id": "editor.type.table",

@@ -15,11 +15,11 @@ import { useIntl } from "react-intl";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
+import { DueDate } from "@/components/ui/due-date";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 import { Meter, MeterSwatch, type MeterTone } from "@/components/ui/meter";
 
-import { formatDueLabel } from "./overview-format";
 import type { OverviewProgressState } from "./overview-state-model";
 import { overviewStateMessages as messages } from "./overview-state.messages";
 
@@ -61,7 +61,7 @@ export function OverviewProjectProgress({
   }
 
   const progress = state.status === "ready" ? state.progress : null;
-  const due = nextDueAt ? formatDueLabel(nextDueAt, now, intl) : null;
+  let due: string | null = null;
   let next: string[] = [];
   if (deliveryFailed) {
     next = [intl.formatMessage(messages.syncBlocked)];
@@ -73,8 +73,8 @@ export function OverviewProjectProgress({
     if (progress) {
       next.push(intl.formatMessage(messages.languageCount, { count: progress.locales.length }));
     }
-    if (due) {
-      next.push(due);
+    if (nextDueAt) {
+      due = nextDueAt;
     } else if (progress?.isComplete && progress.lastActivityAt) {
       next.push(
         intl.formatMessage(messages.updatedAgo, {
@@ -83,7 +83,7 @@ export function OverviewProjectProgress({
       );
     }
   }
-  if (!progress && next.length === 0) return null;
+  if (!progress && next.length === 0 && !due) return null;
 
   return (
     <Box display="flex" flexDirection="column" spacing="1u" paddingTop="0.5u">
@@ -143,6 +143,8 @@ export function OverviewProjectProgress({
         ) : null}
         <Text tagName="span" size="inherit">
           {next.join(" · ")}
+          {due && next.length > 0 ? " · " : null}
+          {due ? <DueDate value={due} now={now} /> : null}
         </Text>
       </Row>
     </Box>

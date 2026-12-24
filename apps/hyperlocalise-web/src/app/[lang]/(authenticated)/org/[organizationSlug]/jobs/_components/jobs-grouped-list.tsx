@@ -37,7 +37,7 @@ import {
 } from "@/lib/projects/jobs/job-failure-details";
 
 import { JOB_STATUS_KINDS } from "./job-status-kind";
-import { DueChip, JobAssignees, JobRowActions } from "./jobs-kanban-board";
+import { JobAssignees, JobDueDate, JobRowActions } from "./jobs-kanban-board";
 import { jobsGroupedListMessages as messages } from "./jobs-grouped-list.messages";
 import {
   formatJobKind,
@@ -346,13 +346,8 @@ function JobListRow({
         </div>
       ) : null}
       {job.externalAssignedUsers?.length ? <JobAssignees job={job} /> : null}
-      <span
-        className={cn(
-          "shrink-0 justify-end tabular-nums @5xl:flex @5xl:w-24",
-          dueDate ? "flex" : "hidden",
-        )}
-      >
-        {dueDate ? <DueChip job={job} now={now} /> : null}
+      <span className={cn("shrink-0 justify-end @5xl:flex @5xl:w-32", dueDate ? "flex" : "hidden")}>
+        {dueDate ? <JobDueDate job={job} now={now} /> : null}
       </span>
       <Column
         tagName="span"

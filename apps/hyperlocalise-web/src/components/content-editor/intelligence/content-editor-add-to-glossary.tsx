@@ -19,6 +19,7 @@ import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import {
   GlossaryTermMetadataFields,
   glossaryTermMetadataToPayload,
@@ -156,7 +157,10 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
     canContribute && organizationSlug && selectedGlossary && primaryTerm.trim(),
   );
 
+  const addFailure = useFailureNotice();
+  const createFailure = useFailureNotice();
   const createGlossary = useMutation({
+    onMutate: createFailure.clear,
     mutationFn: async () => {
       if (!organizationSlug || !projectId) {
         throw new Error(
@@ -200,11 +204,15 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
       );
     },
     onError: (error: Error) => {
-      toast.error(error.message);
+      createFailure.show(
+        intl.formatMessage(contentEditorIntelligencePanelMessages.addToGlossaryCreateFailed),
+        error,
+      );
     },
   });
 
   const addConcept = useMutation({
+    onMutate: addFailure.clear,
     mutationFn: async () => {
       if (!organizationSlug || !selectedGlossary) {
         throw new Error(
@@ -260,7 +268,10 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
       onAdded?.();
     },
     onError: (error: Error) => {
-      toast.error(error.message);
+      addFailure.show(
+        intl.formatMessage(contentEditorIntelligencePanelMessages.addToGlossaryFailed),
+        error,
+      );
     },
   });
 
@@ -448,10 +459,14 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
             <FormattedMessage {...contentEditorIntelligencePanelMessages.addToGlossaryAction} />
           </Button>
         </Row>
+        {addFailure.notice}
       </Box>
       <Dialog
         open={isCreateDialogOpen}
-        onOpenChange={(open) => store.setGlossaryCreateDialogOpen(open)}
+        onOpenChange={(open) => {
+          store.setGlossaryCreateDialogOpen(open);
+          createFailure.clear();
+        }}
       >
         <DialogContent>
           <DialogHeader>
@@ -477,12 +492,16 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
               />
             </Field>
           </FieldGroup>
+          {createFailure.notice}
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
               disabled={createGlossary.isPending}
-              onClick={() => store.setGlossaryCreateDialogOpen(false)}
+              onClick={() => {
+                store.setGlossaryCreateDialogOpen(false);
+                createFailure.clear();
+              }}
             >
               <FormattedMessage
                 {...contentEditorIntelligencePanelMessages.addToGlossaryCreateCancel}

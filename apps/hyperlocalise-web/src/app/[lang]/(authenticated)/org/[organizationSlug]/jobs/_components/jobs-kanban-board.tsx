@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { OverdueIcon, ProblemIcon } from "@/components/ui/app-icons";
+import { ProblemIcon } from "@/components/ui/app-icons";
 import { STATUS_STYLES } from "@/components/ui/status-badge";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
@@ -20,7 +20,6 @@ import { Badge } from "@/components/ui/badge";
 import { useState, type ComponentType } from "react";
 import {
   ArrowsInLineHorizontalIcon,
-  ClockIcon,
   DotsThreeCircleIcon,
   type IconProps,
 } from "@phosphor-icons/react";
@@ -35,7 +34,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Skeleton } from "@/components/ui/skeleton";
-import { RelativeTime } from "@/components/ui/relative-time";
+import { DueDate } from "@/components/ui/due-date";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { LanguageList } from "@/components/ui/language";
 import { formatLocaleNameList } from "@/lib/i18n/locale-display-names.messages";
@@ -50,7 +49,6 @@ import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-bran
 import { JOB_STATUS_KINDS } from "./job-status-kind";
 import {
   formatJobKind,
-  formatJobTime,
   getJobName,
   getJobTargetLocaleIds,
   type JobRow,
@@ -60,7 +58,6 @@ import {
   boardStatusColumns,
   buildJobContentEditorHref,
   buildJobDetailHref,
-  getDueUrgency,
   isKanbanStatus,
   isTerminalBoardStatus,
   jobDueDate,
@@ -200,45 +197,12 @@ function getInitials(name: string) {
     .join("");
 }
 
-export function DueChip({ job, now }: { job: JobRow; now?: number }) {
-  const intl = useIntl();
-  const dueDate = jobDueDate(job);
-  const urgency = getDueUrgency(dueDate, now ?? Date.now());
-  if (!dueDate || !urgency) return null;
-
-  const due = formatJobTime(dueDate, intl, now);
-  const isClosed = isTerminalBoardStatus(job.status);
-  const isOverdue = urgency === "overdue" && !isClosed;
-  const isSoon = urgency === "soon" && !isClosed;
-  const Icon = isOverdue ? OverdueIcon : ClockIcon;
-
+/** When a job is due. A finished or cancelled job shows its date without a warning. */
+export function JobDueDate({ job, now }: { job: JobRow; now?: number }) {
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <span
-            data-slot="due-chip"
-            className={cn(
-              "inline-flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-0.5 text-2xs leading-none font-medium",
-              isOverdue
-                ? "bg-destructive-muted text-destructive"
-                : isSoon
-                  ? "bg-warning-muted text-warning"
-                  : "text-muted-foreground",
-            )}
-          />
-        }
-      >
-        <Icon className="size-3" weight={isOverdue ? "fill" : "regular"} />
-        <RelativeTime value={dueDate} distant="relative" now={now} showTooltip={false} />
-      </TooltipTrigger>
-      <TooltipContent>
-        {intl.formatMessage(
-          isOverdue ? jobsKanbanBoardMessages.overdueMeta : jobsKanbanBoardMessages.dueMeta,
-          { due },
-        )}
-      </TooltipContent>
-    </Tooltip>
+    <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
+      <DueDate value={jobDueDate(job)} closed={isTerminalBoardStatus(job.status)} now={now} />
+    </Text>
   );
 }
 
@@ -424,7 +388,7 @@ function JobBoardCard({
             </Text>
           ) : null}
           <Box tagName="span" flexSize="grow" />
-          <DueChip job={job} now={now} />
+          {jobDueDate(job) ? <JobDueDate job={job} now={now} /> : null}
           <JobAssignees job={job} />
         </Box>
       ) : null}

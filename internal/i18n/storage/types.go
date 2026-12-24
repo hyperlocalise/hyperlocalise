@@ -26,6 +26,8 @@ type Entry struct {
 	Provenance EntryProvenance   `json:"provenance,omitempty"`
 	Remote     RemoteMeta        `json:"remote,omitempty"`
 	Metadata   map[string]string `json:"metadata,omitempty"`
+	// SyncedHash is set by a local store: the hash of the text that both sides had after the last sync.
+	SyncedHash string `json:"-"`
 }
 
 // EntryProvenance stores local state for LLM vs human-curated flows.

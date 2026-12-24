@@ -613,7 +613,7 @@ export const JobsPageView = observer(function JobsPageView({
           <JobsBulkActionBar
             organizationSlug={organizationSlug}
             selectedJobIds={pageStore.selectedJobIds}
-            jobCount={visibleNativeJobIds.length}
+            jobs={visibleNativeJobs}
             onSelectAll={() => pageStore.setJobsSelected(visibleNativeJobIds, true)}
             onClearSelection={() => pageStore.clearSelectedJobs()}
             onJobsSettled={(changedJobIds) => pageStore.setJobsSelected(changedJobIds, false)}

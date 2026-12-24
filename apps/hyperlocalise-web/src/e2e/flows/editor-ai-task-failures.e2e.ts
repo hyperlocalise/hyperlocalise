@@ -40,6 +40,7 @@ import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
 import { setWorkspacePlan } from "../helpers/billing";
 import {
   chooseAiTranslation,
+  replaceUnapproved,
   editorRow,
   openContentEditor,
   openKeyTaskDialog,
@@ -58,6 +59,7 @@ import {
   readTranslationJobs,
 } from "../helpers/job-page-fixture";
 import { BACKGROUND_WORK } from "../helpers/public-api";
+import { propertyField, toggleProperties } from "../helpers/property-menu";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -171,9 +173,7 @@ describe("AI translation of ticked strings that goes wrong", () => {
 
         const dialog = await openAiDialog(page, strings);
         // The job may replace the draft, so only the refusal can have kept it.
-        await dialog
-          .getByRole("checkbox", { name: uiText(dialogMessages.overwriteUnapproved) })
-          .click();
+        await replaceUnapproved(dialog);
         const jobId = await startTranslation(page, project, dialog);
 
         await expectToast(page, uiText(dialogMessages.aiStarted, { count: strings.length }));
@@ -239,9 +239,7 @@ describe("AI translation of ticked strings that goes wrong", () => {
         const { page, project } = await openEditorWith([refused, fine]);
 
         const dialog = await openAiDialog(page, [refused, fine]);
-        await dialog
-          .getByRole("checkbox", { name: uiText(dialogMessages.overwriteUnapproved) })
-          .click();
+        await replaceUnapproved(dialog);
         const jobId = await startTranslation(page, project, dialog);
 
         expect(await waitForEnd(jobId)).toMatchObject({
@@ -390,18 +388,19 @@ describe("AI translation of ticked strings that goes wrong", () => {
       const before = await readTranslations(projectId);
       const dialog = await openAiDialog(page, [cart, cancel]);
       // The editor's own language is ticked already.
-      const german = dialog.getByRole("checkbox", { name: GERMAN, exact: true });
-      await german.click();
+      const languages = uiText(dialogMessages.languages);
+      await toggleProperties(dialog, languages, [GERMAN]);
+      const chosen = await propertyField(dialog, languages).textContent();
 
       await refuse(project);
       const refused = await clickTranslate(page, project, dialog);
       expect(refused.status).toBe(status);
       expect(refused.body).toMatchObject(answer);
-      await expectToast(page, answer.message);
+      await dialog.getByRole("alert").filter({ hasText: answer.message }).waitFor();
 
       // The dialog keeps what was chosen, so the person can try again.
       expect(await dialog.isVisible()).toBe(true);
-      expect(await german.isChecked()).toBe(true);
+      expect(await propertyField(dialog, languages).textContent()).toBe(chosen);
       await vi.waitFor(async () => expect(await translateButton(dialog).isEnabled()).toBe(true), {
         timeout: UI_TIMEOUT_MS,
       });

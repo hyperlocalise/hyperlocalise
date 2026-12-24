@@ -13,12 +13,7 @@
 import { createIntl } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  calendarDaysUntil,
-  formatDueLabel,
-  formatNextDelivery,
-  overviewProjectDueAt,
-} from "./overview-format";
+import { calendarDaysUntil, formatNextDelivery, overviewProjectDueAt } from "./overview-format";
 import { overviewStateMessages as messages } from "./overview-state.messages";
 
 const now = Date.parse("2031-01-05T20:00:00Z");
@@ -34,22 +29,12 @@ describe("overview days", () => {
     expect(calendarDaysUntil(due, now, tokyo)).toBe(0);
   });
 
-  it("names the due day in that zone", () => {
-    expect(formatDueLabel(due, now, utc)).toBe(utc.formatMessage(messages.dueTomorrow));
-    expect(formatDueLabel(due, now, tokyo)).toBe(tokyo.formatMessage(messages.dueToday));
+  it("names the delivery day in that zone", () => {
     expect(formatNextDelivery(due, now, utc)).toBe(
       utc.formatMessage(messages.nextDeliveryTomorrow),
     );
     expect(formatNextDelivery(due, now, tokyo)).toBe(
       tokyo.formatMessage(messages.nextDeliveryToday),
-    );
-  });
-
-  it("counts days overdue in that zone", () => {
-    const past = "2031-01-05T14:00:00Z";
-    expect(formatDueLabel(past, now, utc)).toBe(utc.formatMessage(messages.overdue));
-    expect(formatDueLabel(past, now, tokyo)).toBe(
-      tokyo.formatMessage(messages.daysOverdue, { count: 1 }),
     );
   });
 });

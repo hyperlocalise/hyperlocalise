@@ -61,8 +61,8 @@ export const addingImagesMessages = defineMessages({
     description: "Toast when an uploaded image exceeds the size limit",
   },
   imageUploadFailed: {
-    defaultMessage: "Couldn't upload the image",
-    id: "pVpijISw3X",
+    defaultMessage: "Couldn't upload {filename}",
+    id: "oizd+BhCXo",
     description: "Toast when image upload to storage fails",
   },
   imageUploading: {

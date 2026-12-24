@@ -11,6 +11,7 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
 import { useState } from "react";
@@ -170,7 +171,9 @@ export function SegmentRevisions({
     ]);
   };
 
-  const showError = (fallback: MessageDescriptor, error: unknown) => {
+  const restoreFailure = useFailureNotice();
+  const undoFailure = useFailureNotice();
+  const showError = (place: FailureNoticeState, title: MessageDescriptor, error: unknown) => {
     const code = errorCode(error);
     const message =
       code === "cat_revision_conflict"
@@ -181,14 +184,20 @@ export function SegmentRevisions({
             ? messages.restoreSourceReview
             : code === "cat_operation_too_large"
               ? messages.undoTooLarge
-              : fallback;
-    toast.error(intl.formatMessage(message));
+              : null;
+    place.show(intl.formatMessage(title), message ? intl.formatMessage(message) : undefined);
   };
 
   const items = revisions.data?.pages.flatMap((page) => page.revisions) ?? [];
   const currentId = items.find((revision) => revision.isCurrent)?.id;
 
+  const clearFailures = () => {
+    restoreFailure.clear();
+    undoFailure.clear();
+  };
+
   const restore = useMutation({
+    onMutate: clearFailures,
     mutationFn: (revisionId: string) =>
       scope.client.cat.restoreSegmentRevision(
         scope.organizationSlug,
@@ -198,11 +207,12 @@ export function SegmentRevisions({
         { sourcePath, targetLocale, expectedCurrentRevisionId: currentId },
       ),
     onSuccess: () => toast.success(intl.formatMessage(messages.restored)),
-    onError: (error) => showError(messages.restoreFailed, error),
+    onError: (error) => showError(restoreFailure, messages.restoreFailed, error),
     onSettled: () => refreshEditor({ segmentIds: [segmentId] }),
   });
 
   const undo = useMutation({
+    onMutate: clearFailures,
     mutationFn: (operationId: string) =>
       scope.client.cat.undoOperation(scope.organizationSlug, scope.projectId, operationId),
     onSuccess: (result) => {
@@ -213,7 +223,7 @@ export function SegmentRevisions({
           skipped > 0 ? intl.formatMessage(messages.undoSkipped, { count: skipped }) : undefined,
       });
     },
-    onError: (error) => showError(messages.undoFailed, error),
+    onError: (error) => showError(undoFailure, messages.undoFailed, error),
     onSettled: () => refreshEditor({}),
   });
 
@@ -325,6 +335,12 @@ export function SegmentRevisions({
                     </Button>
                   ) : null}
                 </Box>
+                {restore.variables === revision.id && restoreFailure.notice ? (
+                  <Box paddingTop="1u">{restoreFailure.notice}</Box>
+                ) : null}
+                {undo.variables === revision.operationId && undoFailure.notice ? (
+                  <Box paddingTop="1u">{undoFailure.notice}</Box>
+                ) : null}
               </Box>
             );
           })}

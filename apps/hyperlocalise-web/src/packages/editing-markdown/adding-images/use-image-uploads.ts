@@ -13,7 +13,8 @@
 import { useCallback, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
+
+import { useFailureNotice } from "@/components/ui/failure-notice";
 
 import type { MarkdownImages } from "../markdown-editor.types";
 import { addingImagesMessages } from "./adding-images.messages";
@@ -27,6 +28,8 @@ import {
 /** Uploads images that someone picks, pastes or drops, one group at a time. */
 export function useImageUploads(images: MarkdownImages | null) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const { show: showFailure, clear: clearFailure } = failure;
   const imagesRef = useRef(images);
   imagesRef.current = images;
   const [isUploading, setIsUploading] = useState(false);
@@ -39,6 +42,7 @@ export function useImageUploads(images: MarkdownImages | null) {
         return false;
       }
       isUploadingRef.current = true;
+      clearFailure();
       setIsUploading(true);
       const insertPosTracker = createMarkdownEditorMappedPosTracker(
         editorInstance,
@@ -59,13 +63,16 @@ export function useImageUploads(images: MarkdownImages | null) {
             }
           } catch (error) {
             const code = error instanceof Error ? error.message : "image_upload_failed";
-            if (code === "unsupported_image_type") {
-              toast.error(intl.formatMessage(addingImagesMessages.imageUnsupportedType));
-            } else if (code === "image_too_large") {
-              toast.error(intl.formatMessage(addingImagesMessages.imageTooLarge));
-            } else {
-              toast.error(intl.formatMessage(addingImagesMessages.imageUploadFailed));
-            }
+            const reason =
+              code === "unsupported_image_type"
+                ? intl.formatMessage(addingImagesMessages.imageUnsupportedType)
+                : code === "image_too_large"
+                  ? intl.formatMessage(addingImagesMessages.imageTooLarge)
+                  : undefined;
+            showFailure(
+              intl.formatMessage(addingImagesMessages.imageUploadFailed, { filename: file.name }),
+              reason,
+            );
           }
         }
         return true;
@@ -75,7 +82,7 @@ export function useImageUploads(images: MarkdownImages | null) {
         setIsUploading(false);
       }
     },
-    [intl],
+    [clearFailure, intl, showFailure],
   );
 
   /** Takes the images from a paste or a drop. Returns false to let the editor handle it. */
@@ -99,5 +106,5 @@ export function useImageUploads(images: MarkdownImages | null) {
     [uploadImageFiles],
   );
 
-  return { isUploading, takeImages, uploadImageFiles };
+  return { failure: failure.notice, isUploading, takeImages, uploadImageFiles };
 }

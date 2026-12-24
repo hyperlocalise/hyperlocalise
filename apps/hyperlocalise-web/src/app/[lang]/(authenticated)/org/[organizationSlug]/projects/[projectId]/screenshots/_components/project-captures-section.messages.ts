@@ -191,20 +191,26 @@ export const projectCapturesSectionMessages = defineMessages({
     description: "Menu item that deletes a capture",
   },
   deleteTitle: {
-    defaultMessage: "Delete this preview?",
-    id: "WIJjng/1z5",
+    defaultMessage: "Delete {name}?",
+    id: "p6PJNwej6Q",
     description: "Title of the dialog that confirms deleting a capture",
   },
   deleteDescription: {
     defaultMessage:
-      "This deletes {name} at {viewport} with every revision. Reviewers will no longer see it. A new upload or CI run can add it again.",
-    id: "6jMc1wfVeR",
+      "The preview at {viewport} goes with every revision of it, and reviewers no longer see it.",
+    id: "YLhUsGzJsE",
     description: "Body of the dialog that confirms deleting a capture",
   },
   cancel: {
     defaultMessage: "Cancel",
     id: "qz9XeGmw0N",
     description: "Cancel button",
+  },
+  deleteWarning: {
+    defaultMessage:
+      "You can't undo this. A new upload or CI run can add the preview again, without its old revisions.",
+    id: "ph3iq9emuH",
+    description: "Warning in the question before deleting a capture",
   },
   deleteConfirm: {
     defaultMessage: "Delete preview",

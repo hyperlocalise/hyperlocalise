@@ -24,6 +24,11 @@ export const doneMarkMessages = defineMessages({
     id: "kh+bsQqepn",
     description: "Shown for two seconds beside a control or row after an item was added to a list",
   },
+  created: {
+    defaultMessage: "Created",
+    id: "Utqc7i30nh",
+    description: "Shown for two seconds beside or in a control after it made something new",
+  },
   removed: {
     defaultMessage: "Removed",
     id: "gCAz66fp+C",

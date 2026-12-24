@@ -13,6 +13,7 @@
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
 import { jobsBulkActionBarMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-bulk-action-bar.messages";
 
 import { organizationPath } from "../constants";
@@ -250,7 +251,7 @@ describe("bulk actions on the jobs list", () => {
 
   // @journey manage.cancel > manage.delete
   it(
-    "changes nothing on Keep jobs or Clear selection",
+    "changes nothing on Keep jobs, Cancel or Clear selection",
     async () => {
       const { page, fixture } = await signInWithTasks();
       const ticked = [await seedTask(fixture, "Keep one"), await seedTask(fixture, "Keep two")];
@@ -263,9 +264,12 @@ describe("bulk actions on the jobs list", () => {
 
       await openJobsList(page, fixture.organizationSlug);
       await tickTasks(page, ticked);
-      for (const label of ["cancelJobs", "deleteJobs"] as const) {
+      for (const [label, cancel] of [
+        ["cancelJobs", messages.keepJobs],
+        ["deleteJobs", deleteDialogMessages.cancel],
+      ] as const) {
         const dialog = await openConfirm(page, label, 2);
-        await dialog.getByRole("button", { name: uiText(messages.keepJobs), exact: true }).click();
+        await dialog.getByRole("button", { name: uiText(cancel), exact: true }).click();
         await dialog.waitFor({ state: "hidden" });
         await selectionBar(page, 2).waitFor({ state: "visible" });
       }

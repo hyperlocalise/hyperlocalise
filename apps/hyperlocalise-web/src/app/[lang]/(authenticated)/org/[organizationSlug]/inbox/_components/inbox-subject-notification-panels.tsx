@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DueDate } from "@/components/ui/due-date";
 import { ChangedText } from "@/components/ui/changed-text";
 import { Badge } from "@/components/ui/badge";
 import { IconTile } from "@/components/ui/icon-tile";
@@ -237,7 +238,11 @@ export function InboxJobNotificationPanel({
           ) : null}
           {dueAt || previousDueAt ? (
             <JobFact label={intl.formatMessage(messages.jobFactDue)}>
-              {previousDueAt ? <ChangedText whole before={previousDueAt} after={dueAt} /> : dueAt}
+              {previousDueAt ? (
+                <ChangedText whole before={previousDueAt} after={dueAt} />
+              ) : (
+                <DueDate value={notification.payload.dueAt} />
+              )}
             </JobFact>
           ) : null}
           {!notification.payload.urgent && notification.payload.urgentFiles?.length ? (

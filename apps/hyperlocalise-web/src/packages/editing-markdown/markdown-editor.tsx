@@ -134,7 +134,12 @@ export function MarkdownEditor({
   const blurCommitScheduledRef = useRef(false);
   const linkPromptOpenRef = useRef(false);
   const editorRef = useRef<Editor | null>(null);
-  const { isUploading, takeImages, uploadImageFiles } = useImageUploads(images);
+  const {
+    failure: uploadFailure,
+    isUploading,
+    takeImages,
+    uploadImageFiles,
+  } = useImageUploads(images);
   const onBlurRef = useRef(onBlur);
   onBlurRef.current = onBlur;
   const slashConfigRef = useRef<MarkdownSlashCommandConfig>({
@@ -325,6 +330,7 @@ export function MarkdownEditor({
             : "max-h-[32rem] min-h-[8rem] resize-y overflow-auto",
         )}
       />
+      {uploadFailure ? <Box padding="1u">{uploadFailure}</Box> : null}
       {isUploading ? (
         <div
           className="absolute inset-0 z-10 flex items-center justify-center rounded-[inherit] bg-background/70 backdrop-blur-[1px]"

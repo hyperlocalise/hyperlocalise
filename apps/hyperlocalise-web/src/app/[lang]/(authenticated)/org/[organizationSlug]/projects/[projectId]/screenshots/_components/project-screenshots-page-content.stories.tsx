@@ -12,6 +12,7 @@
  */
 import { FailureNotice } from "@/components/ui/failure-notice";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { http, HttpResponse } from "msw";
 import { useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
@@ -24,6 +25,7 @@ import {
   DEFAULT_PROJECT_SCREENSHOTS_QUERY,
   ProjectScreenshotsPageContentView,
 } from "./project-screenshots-page-content-view";
+import { ProjectScreenshotsSavedViews } from "./project-screenshots-saved-views";
 
 const meta = {
   title: "App/Project/Screenshots/Page",
@@ -129,6 +131,70 @@ export const FilterBySource: Story = {
     await userEvent.click(await body.findByRole("menuitem", { name: "Source" }));
     await userEvent.click(await body.findByRole("menuitemradio", { name: "Figma" }));
     await expect(args.onQueryChange).toHaveBeenCalledWith({ source: "figma" });
+  },
+};
+
+const savedView = {
+  list: "screenshots",
+  projectId: null,
+  description: "",
+  createdAt: "2026-12-24T00:00:00Z",
+  updatedAt: "2026-12-24T00:00:00Z",
+};
+
+/** The person's views sit above the search. A view of a file shows only in the file's project. */
+export const SavedViews: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.get("*/v1/orgs/:organizationSlug/saved-views", () =>
+          HttpResponse.json({
+            savedViews: [
+              {
+                ...savedView,
+                id: "view_unbound",
+                name: "Figma without strings",
+                icon: { type: "icon", name: "warning", color: "butter" },
+                state: { filter: "unbound", source: "figma" },
+              },
+              {
+                ...savedView,
+                id: "view_file",
+                name: "Checkout file",
+                icon: null,
+                state: { sourcePath: "locales/en/checkout.json", projectId: "project_other" },
+              },
+            ],
+          }),
+        ),
+      ],
+    },
+  },
+  render: function SavedViewsStory(args) {
+    const [query, setQuery] = useState(args.query);
+    return (
+      <ProjectScreenshotsPageContentView
+        {...args}
+        query={query}
+        onQueryChange={(change) => setQuery((current) => ({ ...current, ...change }))}
+        savedViews={
+          <ProjectScreenshotsSavedViews
+            organizationSlug="acme"
+            projectId="project_web"
+            state={query}
+            onOpen={setQuery}
+          />
+        }
+      />
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Figma without strings" }));
+    await expect(
+      await canvas.findByRole("button", { name: "Figma without strings", pressed: true }),
+    ).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Source: Figma. Change" })).toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: "Checkout file" })).toBeNull();
   },
 };
 
@@ -246,10 +312,9 @@ export const BulkDelete: Story = {
     const dialog = within(canvasElement.ownerDocument.body);
     await expect(await dialog.findByText("Delete 2 screenshots?")).toBeInTheDocument();
     await expect(
-      dialog.getByText("19 string bindings will be removed with them. This can't be undone."),
+      dialog.getByText("19 links to strings go with them. The strings themselves stay."),
     ).toBeInTheDocument();
-    const deleteButtons = dialog.getAllByRole("button", { name: "Delete" });
-    await userEvent.click(deleteButtons[deleteButtons.length - 1] as HTMLElement);
+    await userEvent.click(dialog.getByRole("button", { name: "Delete 2 screenshots" }));
     await expect(args.onDelete).toHaveBeenCalledWith(["shot-checkout", "shot-settings"]);
   },
 };

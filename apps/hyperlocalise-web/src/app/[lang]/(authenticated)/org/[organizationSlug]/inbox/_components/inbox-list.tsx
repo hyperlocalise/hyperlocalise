@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { ChatCircleIcon, ChecksIcon } from "@phosphor-icons/react";
+import { DueDate } from "@/components/ui/due-date";
 import { ChatIcon, InboxIcon, UrgentIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { IconTile } from "@/components/ui/icon-tile";
@@ -75,7 +76,6 @@ import {
   type InboxListSection,
   type InboxListSectionId,
 } from "./inbox-list-grouping";
-import { getInboxJobDue } from "./inbox-job-due";
 import { InboxLocaleChip } from "./inbox-locale-chip";
 import {
   DEFAULT_INBOX_LIST_FILTERS,
@@ -1194,7 +1194,7 @@ const NotificationListItem = memo(function NotificationListItem({
   // Rows about the due date already say it in their subtitle.
   const due =
     notification.jobId && !isDueType(notification.type)
-      ? getInboxJobDue(notification.payload.dueAt, intl)
+      ? (notification.payload.dueAt ?? null)
       : null;
 
   const content = (
@@ -1223,7 +1223,11 @@ const NotificationListItem = memo(function NotificationListItem({
                 <InboxLocaleChip key={locale} locale={locale} />
               ))}
               {locales.length > 2 ? <InboxListChip>+{locales.length - 2}</InboxListChip> : null}
-              {due ? <InboxListChip tone={due.tone}>{due.label}</InboxListChip> : null}
+              {due ? (
+                <Text tagName="span" size="xsmall" tone="subtle">
+                  <DueDate value={due} showTooltip={false} />
+                </Text>
+              ) : null}
             </>
           ) : null
         }

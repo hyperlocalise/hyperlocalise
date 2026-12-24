@@ -26,16 +26,7 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { UrgentIcon } from "@/components/ui/app-icons";
+import { JobsIcon, UrgentIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -48,12 +39,15 @@ import {
   CommandSeparator,
 } from "@/components/ui/command";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog, DeleteDialogAffected } from "@/components/ui/delete-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { LanguageList } from "@/components/ui/language";
 import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -70,6 +64,7 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
 
+import { getJobName, getJobTargetLocaleIds, type JobRow } from "./job-row";
 import { jobsBulkActionBarMessages as messages } from "./jobs-bulk-action-bar.messages";
 
 /** Small enough that the count moves often; each job is saved on its own, so a split is safe. */
@@ -153,15 +148,15 @@ function memberLabel(member: { displayName: string; email: string }) {
 export function JobsBulkActionBar({
   organizationSlug,
   selectedJobIds,
-  jobCount,
+  jobs,
   onSelectAll,
   onClearSelection,
   onJobsSettled,
 }: {
   organizationSlug: string;
   selectedJobIds: readonly string[];
-  /** How many jobs the list shows. */
-  jobCount: number;
+  /** The jobs the list shows. */
+  jobs: readonly JobRow[];
   onSelectAll: () => void;
   onClearSelection: () => void;
   /** Called with the jobs the action changed, so they can be unticked. */
@@ -180,6 +175,10 @@ export function JobsBulkActionBar({
   // Cancel also cancels every unfinished task that comes after each ticked job.
   const [cancelLaterSteps, setCancelLaterSteps] = useState(false);
   const count = selectedJobIds.length;
+  const selectedJobs = jobs.filter((job) => selectedJobIds.includes(job.id));
+  // The server doesn't delete a job that is running or from a TMS.
+  const going = selectedJobs.filter((job) => job.status !== "running" && !job.externalProviderKind);
+  const staying = selectedJobs.length - going.length;
 
   const membersQuery = useQuery({
     queryKey: ["workspace-members", organizationSlug] as const,
@@ -297,6 +296,11 @@ export function JobsBulkActionBar({
     setConfirm(kind);
   };
 
+  const closeConfirm = () => {
+    setConfirm(null);
+    failure.clear();
+  };
+
   const setUrgent = (urgent: boolean) =>
     void runBulkAction({ action: "update", changes: { urgent } });
 
@@ -304,7 +308,7 @@ export function JobsBulkActionBar({
     <>
       <SelectionBar
         count={count}
-        total={jobCount}
+        total={jobs.length}
         onSelectAll={onSelectAll}
         onClear={onClearSelection}
         busy={isPending}
@@ -459,85 +463,88 @@ export function JobsBulkActionBar({
         </SelectionBarAction>
       </SelectionBar>
 
-      <AlertDialog
-        open={confirm !== null}
-        onOpenChange={(open) => {
-          if (open || isPending) return;
-          setConfirm(null);
-          failure.clear();
-        }}
+      <DeleteDialog
+        open={confirm === "delete"}
+        onOpenChange={closeConfirm}
+        title={
+          <FormattedMessage {...messages.deleteTitle} values={{ count: going.length || count }} />
+        }
+        description={<FormattedMessage {...messages.deleteDescription} />}
+        confirmLabel={
+          <FormattedMessage {...messages.confirmDelete} values={{ count: going.length || count }} />
+        }
+        pending={isPending}
+        failure={failure.notice}
+        confirmDisabled={going.length === 0}
+        // Only the jobs it names, because one that was running may have finished since.
+        onConfirm={() =>
+          void runBulkAction(
+            { action: "delete" },
+            going.map((job) => job.id),
+          )
+        }
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage
-                {...(confirm === "delete" ? messages.deleteTitle : messages.cancelTitle)}
-                values={{ count }}
-              />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage
-                {...(confirm === "delete"
-                  ? messages.deleteDescription
-                  : messages.cancelDescription)}
-              />
-            </AlertDialogDescription>
-            {confirm === "cancel" ? (
-              <Box display="flex" alignY="center" spacing="1u" paddingTop="1u">
-                <Checkbox
-                  id="jobs-bulk-cancel-later-steps"
-                  checked={cancelLaterSteps}
-                  disabled={isPending}
-                  onCheckedChange={(value) => setCancelLaterSteps(value === true)}
-                />
-                <Label htmlFor="jobs-bulk-cancel-later-steps">
-                  <FormattedMessage {...messages.cancelLaterSteps} />
-                </Label>
-              </Box>
-            ) : null}
-          </AlertDialogHeader>
-          {isPending ? (
-            <OperationProgress
-              label={
-                <FormattedMessage
-                  {...(confirm === "delete"
-                    ? messages.deletingProgress
-                    : messages.cancellingProgress)}
-                  values={{ count: pendingCount }}
-                />
-              }
-              {...countedProgress}
-            />
-          ) : null}
-          {failure.notice}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isPending}>
-              <FormattedMessage {...messages.keepJobs} />
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={isPending}
-              onClick={() => {
-                if (confirm === "cancel") {
-                  void runBulkAction({ action: "cancel", cascade: cancelLaterSteps });
-                } else if (confirm) {
-                  void runBulkAction({ action: confirm });
-                }
-              }}
-            >
-              {confirm === "delete" ? (
-                <TrashIcon data-icon="inline-start" />
-              ) : (
-                <ProhibitIcon data-icon="inline-start" />
-              )}
-              <FormattedMessage
-                {...(confirm === "delete" ? messages.confirmDelete : messages.confirmCancel)}
-                values={{ count }}
-              />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        <DeleteDialogAffected
+          title={<FormattedMessage {...messages.deleteList} values={{ count: going.length }} />}
+          items={going.map((job) => ({ id: job.id, name: <JobToDelete job={job} /> }))}
+          icon={JobsIcon}
+          note={
+            staying > 0 ? (
+              <FormattedMessage {...messages.deleteStaying} values={{ count: staying }} />
+            ) : null
+          }
+        />
+      </DeleteDialog>
+
+      <ConfirmDialog
+        open={confirm === "cancel"}
+        onOpenChange={closeConfirm}
+        title={<FormattedMessage {...messages.cancelTitle} values={{ count }} />}
+        description={<FormattedMessage {...messages.cancelDescription} />}
+        cancelLabel={<FormattedMessage {...messages.keepJobs} />}
+        confirmLabel={<FormattedMessage {...messages.confirmCancel} values={{ count }} />}
+        icon={ProhibitIcon}
+        destructive
+        pending={isPending}
+        failure={failure.notice}
+        onConfirm={() => void runBulkAction({ action: "cancel", cascade: cancelLaterSteps })}
+      >
+        <Box display="flex" alignY="center" spacing="1u">
+          <Checkbox
+            id="jobs-bulk-cancel-later-steps"
+            checked={cancelLaterSteps}
+            disabled={isPending}
+            onCheckedChange={(value) => setCancelLaterSteps(value === true)}
+          />
+          <Label htmlFor="jobs-bulk-cancel-later-steps">
+            <FormattedMessage {...messages.cancelLaterSteps} />
+          </Label>
+        </Box>
+        {isPending ? (
+          <OperationProgress
+            label={
+              <FormattedMessage {...messages.cancellingProgress} values={{ count: pendingCount }} />
+            }
+            {...countedProgress}
+          />
+        ) : null}
+      </ConfirmDialog>
+    </>
+  );
+}
+
+/** Jobs for one file often share a name, so the languages tell them apart. */
+function JobToDelete({ job }: { job: JobRow }) {
+  const intl = useIntl();
+  const locales = getJobTargetLocaleIds(job);
+  return (
+    <>
+      <bdi>{getJobName(job, intl)}</bdi>
+      {locales.length > 0 ? (
+        <Text tagName="span" size="xsmall" tone="subtle" display="block">
+          <LanguageList locales={locales} show="name" limit={4} />
+        </Text>
+      ) : null}
     </>
   );
 }

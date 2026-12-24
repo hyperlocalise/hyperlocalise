@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { PageHeaderTitle } from "@/components/ui/page-header";
 import { isStringComment } from "@/components/app-shell/inbox-bell/inbox-updates";
 import { inboxListMessages } from "./inbox-list.messages";
@@ -97,6 +98,7 @@ export function InboxPageView({
   selectedNotificationIsLoading,
   onRetrySelectedNotification,
   selection,
+  chatFailure,
   streamedAssistant,
   turnControls,
   unreadNotificationCount,
@@ -149,6 +151,8 @@ export function InboxPageView({
   onRetrySelectedNotification?: () => void;
   turnControls?: ChatTurnControls;
   selection: InboxSelection;
+  /** Says that a message was not sent, above the message box. */
+  chatFailure?: ReactNode;
   streamedAssistant: StreamedAssistantMessage | null;
   unreadNotificationCount: number;
 }) {
@@ -306,6 +310,7 @@ export function InboxPageView({
                 onDraftRepositoryChange={onDraftRepositoryChange}
                 onSendMessage={onSendMessage}
                 organizationSlug={organizationSlug}
+                failure={chatFailure}
                 streamedAssistant={streamedAssistant}
                 turnControls={turnControls}
               />

@@ -32,12 +32,14 @@ export function CrowdinJobDueDateField({
   organizationSlug,
   encodedJobId,
   dueDate,
+  closed,
   queryKey,
   disabled = false,
 }: {
   organizationSlug: string;
   encodedJobId: string;
   dueDate: string | null;
+  closed?: boolean;
   queryKey: readonly unknown[];
   disabled?: boolean;
 }) {
@@ -79,6 +81,7 @@ export function CrowdinJobDueDateField({
     <WithFailureNotice notice={failure.notice} done={done.markAt()}>
       <JobDueDateInput
         dueAt={dueDate}
+        closed={closed}
         disabled={disabled || saveDueDate.isPending}
         onSave={(nextDueDate) => saveDueDate.mutate(nextDueDate)}
       />
