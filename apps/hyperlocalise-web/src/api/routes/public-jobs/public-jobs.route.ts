@@ -528,7 +528,13 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
 
           const aiFeaturesDenied = isPersonTask
             ? null
-            : await rejectIfAiFeaturesUnavailable(c, organizationId, undefined, "translation");
+            : await rejectIfAiFeaturesUnavailable(
+                c,
+                organizationId,
+                project.id,
+                undefined,
+                "translation",
+              );
           if (aiFeaturesDenied) {
             return aiFeaturesDenied;
           }

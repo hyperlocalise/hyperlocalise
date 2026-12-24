@@ -153,12 +153,12 @@ func TestWorkspaceSettingsGetMatchesHonoShape(t *testing.T) {
 			want, err := json.Marshal(map[string]any{"workspace": map[string]any{
 				"id": f.scope.OrganizationID, "workosOrganizationId": f.scope.WorkOSOrganizationID,
 				"name": f.stored(t).name, "slug": f.scope.Slug, "lifecycleStatus": "active",
-				"archivedAt": nil, "identityProvider": "workos",
+				"archivedAt": nil, "identityProvider": "workos", "aiDisabled": false,
 			}})
 			require.NoError(t, err)
 			require.JSONEq(t, string(want), rec.Body.String())
 			require.True(t, strings.HasPrefix(rec.Body.String(), `{"workspace":{"id":`))
-			require.Contains(t, rec.Body.String(), `"lifecycleStatus":"active","archivedAt":null,"identityProvider":"workos"}}`)
+			require.Contains(t, rec.Body.String(), `"lifecycleStatus":"active","archivedAt":null,"identityProvider":"workos","aiDisabled":false}}`)
 		})
 	}
 }
@@ -269,7 +269,7 @@ func TestWorkspaceSettingsUpdateBodyDecodingMatchesHono(t *testing.T) {
 	}
 	for _, contentType := range []string{"", "text/plain"} {
 		rec := f.do(workspaceSettingsRequest{method: http.MethodPatch, body: `{"name":"Ignored Co"}`, contentType: contentType})
-		require.JSONEq(t, `{"error":"invalid_workspace_payload","message":"Workspace payload is invalid","details":{"issues":[{"path":[],"message":"Provide a name or slug"}]}}`, rec.Body.String())
+		require.JSONEq(t, `{"error":"invalid_workspace_payload","message":"Workspace payload is invalid","details":{"issues":[{"path":[],"message":"Provide a name, slug or aiDisabled"}]}}`, rec.Body.String())
 	}
 	require.Equal(t, before, f.stored(t))
 

@@ -40,10 +40,17 @@ export function aiFeaturesErrorResponse(c: JsonContext, error: AiFeaturesError) 
 export async function rejectIfAiFeaturesUnavailable(
   c: JsonContext,
   organizationId: string,
+  /** The project the work is about, or null for work on no project. */
+  projectId: string | null,
   modelSource?: "byok" | "managed",
   capability?: ModelCapability,
 ) {
-  const result = await ensureAiFeaturesAllowed({ organizationId, modelSource, capability });
+  const result = await ensureAiFeaturesAllowed({
+    organizationId,
+    projectId,
+    modelSource,
+    capability,
+  });
   if (result.ok) {
     return null;
   }

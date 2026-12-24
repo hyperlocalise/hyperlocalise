@@ -57,7 +57,7 @@ import {
 } from "@/lib/projects/content-editor/content-editor-workspace-query-params";
 import {
   advancedQueueTimeZoneParam,
-  serializeAdvancedQueueFilter,
+  advancedQueueFilterRequestParam,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 
@@ -239,7 +239,7 @@ export function useContentEditorSegmentQuery(input: {
     return input.externalResourceId ?? discoveredExternalResourceIdRef.current;
   }, [input.externalResourceId]);
 
-  const serializedQueueAdvanced = serializeAdvancedQueueFilter(queueAdvanced);
+  const serializedQueueAdvanced = advancedQueueFilterRequestParam(queueAdvanced);
   const baseQueryKey = useMemo(
     () =>
       projectFileCatBaseQueryKey({

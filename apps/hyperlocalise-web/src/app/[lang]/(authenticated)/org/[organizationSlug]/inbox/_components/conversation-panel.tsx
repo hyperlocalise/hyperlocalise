@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { LoadError } from "@/components/ui/load-error";
 import { ChatDockEmptyState } from "@/components/app-shell/chat-dock/chat-dock-empty-state";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
+import { AiSwitchedOffNotice } from "@/components/ai-switch/ai-switched-off-notice";
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
@@ -58,6 +59,16 @@ function InboxAiComposer({
 
   if (access.status === "loading") {
     return null;
+  }
+
+  if (access.status === "switched_off" && access.disabledBy) {
+    return (
+      <Box border="top">
+        <Box paddingX="3u" paddingY="1.5u">
+          <AiSwitchedOffNotice disabledBy={access.disabledBy} />
+        </Box>
+      </Box>
+    );
   }
 
   if (access.status === "denied") {

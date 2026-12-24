@@ -152,6 +152,7 @@ async function getLocalizedAssetId(input: {
   assetId: string;
   cache: LocalizedAssetCache;
   organizationId?: string;
+  projectId?: string;
   runId?: string;
 }) {
   const cacheKey = localizedAssetCacheKey(input.assetId, input.targetLocale);
@@ -167,6 +168,7 @@ async function getLocalizedAssetId(input: {
     targetLocale: input.targetLocale,
     fieldName: input.fieldName,
     organizationId: input.organizationId,
+    projectId: input.projectId,
     runId: input.runId,
   }).then((localizedResult) => {
     if (isErr(localizedResult)) {
@@ -192,6 +194,7 @@ export async function ensureLocalizedAssets(input: {
   assetIds: string[];
   cache: LocalizedAssetCache;
   organizationId?: string;
+  projectId?: string;
   runId?: string;
 }) {
   const localizedBySourceId = new Map<string, string>();
@@ -204,6 +207,7 @@ export async function ensureLocalizedAssets(input: {
       fieldName: input.fieldName,
       cache: input.cache,
       organizationId: input.organizationId,
+      projectId: input.projectId,
       runId: input.runId,
     });
     localizedBySourceId.set(assetId, localizedAssetId);
@@ -451,6 +455,7 @@ export async function translateTextUnit(input: {
           assetIds: input.unit.embeddedAssetIds,
           cache: input.localizedAssetCache,
           organizationId: input.organizationId,
+          projectId: input.projectId,
           runId: input.runId,
         });
       } catch (error) {
@@ -543,6 +548,7 @@ export async function translateTextUnit(input: {
 
 async function translateImageUnit(input: {
   organizationId: string;
+  projectId: string;
   runId: string;
   unit: ContentfulImageUnit;
   targetLocales: string[];
@@ -585,6 +591,7 @@ async function translateImageUnit(input: {
         fieldName: input.unit.fieldName,
         cache: input.localizedAssetCache,
         organizationId: input.organizationId,
+        projectId: input.projectId,
         runId: input.runId,
       });
       translations.push({
@@ -672,6 +679,7 @@ async function translateFieldUnit(input: {
     }
     return translateImageUnit({
       organizationId: input.organizationId,
+      projectId: input.projectId,
       runId: input.runId,
       unit: input.unit,
       targetLocales: input.targetLocales,

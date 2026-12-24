@@ -79,8 +79,10 @@ export function registerDictionaryMcpTools(registry: WorkspaceToolRegistry) {
         return { rows: answer.dictionaries, total: answer.total };
       });
       const needle = search?.toLowerCase();
+      const hidden = await context.hiddenFromAi.dictionaries();
       return {
         dictionaries: dictionaries
+          .filter(({ id }) => !hidden.has(id))
           .filter(
             ({ name, description }) =>
               !needle ||

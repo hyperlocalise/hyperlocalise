@@ -130,6 +130,8 @@ export const projects = pgTable(
       .$type<ProjectIssueTemplateConfig>()
       .notNull()
       .default(sql`'{}'::jsonb`),
+    // AI is off for this project, whatever its team and workspace say. See `organizations.aiDisabled`.
+    aiDisabled: boolean("ai_disabled").notNull().default(false),
     // Explicit opt-in for CAT grouping. HL-619 consumes this policy without rewriting string data.
     automaticallyGroupIdenticalStrings: boolean("automatically_group_identical_strings")
       .notNull()

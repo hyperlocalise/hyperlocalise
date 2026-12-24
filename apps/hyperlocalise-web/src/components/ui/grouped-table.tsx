@@ -55,7 +55,7 @@ export type GroupedTableAlign = TableAlign;
  */
 export type GroupedTableWidth = Extract<
   TableColumnWidth,
-  "fill" | "narrow" | "compact" | "medium" | "wide"
+  "fill" | "icon" | "narrow" | "compact" | "medium" | "wide"
 >;
 
 /** How a cell handles content wider than its column. */
@@ -69,6 +69,8 @@ export type GroupedTableOverflow = "truncate" | "wrap";
 export type GroupedTableColumn<T> = {
   id: string;
   label: ReactNode;
+  /** Keeps the heading for screen readers only, such as over a column of menus. */
+  hideLabel?: boolean;
   cell: (item: T) => ReactNode;
   /** Defaults to `end` for numeric columns and `start` otherwise. */
   align?: GroupedTableAlign;
@@ -227,6 +229,7 @@ export function GroupedTable<T>({
                         align={column.align}
                         numeric={column.numeric}
                         width={column.width}
+                        hideLabel={column.hideLabel}
                       >
                         {column.label}
                       </TableHead>

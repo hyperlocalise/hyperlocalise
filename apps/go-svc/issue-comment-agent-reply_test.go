@@ -104,7 +104,7 @@ func TestIssueCommentWithoutAgentReply(t *testing.T) {
 
 func TestIssueCommentAgentReplyRefusedByPlan(t *testing.T) {
 	api, scope, web, identifier := agentReplyTestAPI(t, "admin", automationWebAnswer{200, agentReplyStarted})
-	api.checkAIAllowed = func(context.Context, string) error {
+	api.checkAIAllowed = func(context.Context, string, string) error {
 		return projectFailure(http.StatusPaymentRequired, "ai_credit_exhausted", "No credits left")
 	}
 	comment := postIssueComment(t, api, scope, identifier, askAgentBody)

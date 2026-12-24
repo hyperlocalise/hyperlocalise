@@ -280,6 +280,9 @@ func (api *editorCatAPI) finalizeVisualContextScreenshot(r *http.Request, actor 
 		if api.matchPublisher == nil {
 			return nil, 0, visualContextMatchingUnavailable()
 		}
+		if err := api.ensureScreenshotTextDetection(r.Context(), actor, project); err != nil {
+			return nil, 0, err
+		}
 		resolved, resolveErr := api.resolveVisualContextMatch(r, actor, project, *body.Match)
 		if resolveErr != nil {
 			return nil, 0, resolveErr

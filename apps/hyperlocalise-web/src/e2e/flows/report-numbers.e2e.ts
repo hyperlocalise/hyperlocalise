@@ -36,6 +36,7 @@ import {
   SAVED,
   seedSourceFile,
 } from "../helpers/content-editor-fixture";
+import { toggleFilter } from "../helpers/filter-menu";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { openJobPage } from "../helpers/job-page-fixture";
@@ -99,11 +100,6 @@ async function openWorkspace() {
 async function signInAgain(page: Page, identity: EmulatorIdentity) {
   await page.context().clearCookies();
   await loginAsIdentity(page, identity);
-}
-
-/** The Filters button. Its name ends with the number of filters in use. */
-function filtersButton(page: Page) {
-  return page.getByRole("button", { name: new RegExp(`^${uiText(reportsPageMessages.filters)}`) });
 }
 
 /** The dates button. Its name goes on with the dates chosen. */
@@ -289,17 +285,10 @@ describe.skipIf(!REPORTS_ENABLED)("report numbers", () => {
       await openReport(page, shop.organizationSlug, "words");
       await expectWords([manualFrench, shopGerman, shopFrench], {});
 
-      const chooseFilter = async (label: string, option: string) => {
-        await filtersButton(page).click();
-        const field = page.getByRole("combobox", { name: label, exact: true });
-        await chooseOption(page, field, option);
-        await page.keyboard.press("Escape");
-        await field.waitFor({ state: "hidden" });
-      };
-      await chooseFilter(uiText(reportsPageMessages.project), shop.projectName);
+      await toggleFilter(page, uiText(reportsPageMessages.project), shop.projectName);
       await expectWords([shopGerman, shopFrench], { projectId: shop.projectId });
 
-      await chooseFilter(uiText(reportsPageMessages.language), FRENCH);
+      await toggleFilter(page, uiText(reportsPageMessages.language), new RegExp(FRENCH));
       await expectWords([shopFrench], { projectId: shop.projectId, targetLocale: FRENCH });
 
       await datesButton(page).click();

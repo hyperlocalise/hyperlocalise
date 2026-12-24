@@ -9,6 +9,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
@@ -97,6 +98,8 @@ func translateChunk(ctx context.Context, translate translateFunc, work chunkWork
 				answers.Translated[item.Key] = translated
 			case errors.As(err, &rejected):
 				answers.Rejected[item.Key] = joblifecycle.CauseValidationFailed
+			case errors.Is(err, errAIDisabled):
+				answers.Rejected[item.Key] = aipolicy.CodeDisabled
 			default:
 				failure := translator.ClassifyFailure(err)
 				answers.Failure = firstFailure(answers.Failure, failure)

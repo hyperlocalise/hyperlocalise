@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { AI_DISABLED_CODE } from "@/lib/ai/ai-policy";
 import type { GuidelineDocument } from "@/lib/go-svc/go-svc-guidelines-api";
 import type {
   DictionaryRecord,
@@ -64,11 +65,22 @@ export async function everyPage<T>(
   }
 }
 
+/** Refuses what belongs to a project that AI is switched off for. */
+export async function requireProjectForAi(
+  { hiddenFromAi }: WorkspaceToolContext,
+  projectId: string | null | undefined,
+) {
+  if (projectId && (await hiddenFromAi.projects()).has(projectId)) {
+    throw new WorkspaceToolError(AI_DISABLED_CODE, "AI is switched off for this project.");
+  }
+}
+
 /** A native project the caller can open. A project synced from another TMS is not found. */
 export async function resolveProject(
-  { client, org, signal }: WorkspaceToolContext,
+  context: WorkspaceToolContext,
   ref: string,
 ): Promise<ProjectRecord> {
+  const { client, org, signal } = context;
   const direct = await orNull(client.project.get(org, ref, { signal }));
   let project = direct?.project ?? null;
   if (!project) {
@@ -85,6 +97,7 @@ export async function resolveProject(
       "Project not found or inaccessible. Run list_projects to see the projects you can use.",
     );
   }
+  await requireProjectForAi(context, project.id);
   return project;
 }
 
@@ -93,7 +106,7 @@ export function resolveProjects(context: WorkspaceToolContext, refs: string[] = 
 }
 
 export async function resolveGlossary(
-  { client, org, signal }: WorkspaceToolContext,
+  { client, hiddenFromAi, org, signal }: WorkspaceToolContext,
   ref: string,
 ): Promise<GlossaryRecord> {
   const direct = await orNull(client.glossary.get(org, ref, { signal }));
@@ -109,7 +122,11 @@ export async function resolveGlossary(
     });
     glossary = byName(glossaries, ref, "glossary");
   }
-  if (!glossary || glossary.source !== "native") {
+  if (
+    !glossary ||
+    glossary.source !== "native" ||
+    (await hiddenFromAi.glossaries()).has(glossary.id)
+  ) {
     throw new WorkspaceToolError(
       "glossary_not_found",
       "Glossary not found, inaccessible, or synced from another TMS. Run list_glossaries to see glossaries.",
@@ -119,17 +136,19 @@ export async function resolveGlossary(
 }
 
 export async function resolveMemory(
-  { client, org, signal }: WorkspaceToolContext,
+  { client, hiddenFromAi, org, signal }: WorkspaceToolContext,
   ref: string,
 ): Promise<MemoryRecord> {
   const direct = await orNull(client.memory.get(org, ref, { signal }));
-  if (direct) return direct.memory;
-  const memories = await everyPage(async (page) => {
-    const answer = await client.memory.list(org, page, { signal });
-    return { rows: answer.memories, total: answer.total };
-  });
-  const memory = byName(memories, ref, "translation memory");
+  let memory = direct?.memory ?? null;
   if (!memory) {
+    const memories = await everyPage(async (page) => {
+      const answer = await client.memory.list(org, page, { signal });
+      return { rows: answer.memories, total: answer.total };
+    });
+    memory = byName(memories, ref, "translation memory");
+  }
+  if (!memory || (await hiddenFromAi.memories()).has(memory.id)) {
     throw new WorkspaceToolError(
       "memory_not_found",
       "Translation memory not found. Run translation_memories to see them.",
@@ -139,17 +158,19 @@ export async function resolveMemory(
 }
 
 export async function resolveDictionary(
-  { client, org, signal }: WorkspaceToolContext,
+  { client, hiddenFromAi, org, signal }: WorkspaceToolContext,
   ref: string,
 ): Promise<DictionaryRecord> {
   const direct = await orNull(client.dictionary.get(org, ref, { signal }));
-  if (direct) return direct.dictionary;
-  const dictionaries = await everyPage(async (page) => {
-    const answer = await client.dictionary.list(org, page, { signal });
-    return { rows: answer.dictionaries, total: answer.total };
-  });
-  const dictionary = byName(dictionaries, ref, "dictionary");
+  let dictionary = direct?.dictionary ?? null;
   if (!dictionary) {
+    const dictionaries = await everyPage(async (page) => {
+      const answer = await client.dictionary.list(org, page, { signal });
+      return { rows: answer.dictionaries, total: answer.total };
+    });
+    dictionary = byName(dictionaries, ref, "dictionary");
+  }
+  if (!dictionary || (await hiddenFromAi.dictionaries()).has(dictionary.id)) {
     throw new WorkspaceToolError(
       "dictionary_not_found",
       "Dictionary not found. Run dictionaries to see them.",
@@ -159,24 +180,26 @@ export async function resolveDictionary(
 }
 
 export async function resolveGuideline(
-  { client, org, signal }: WorkspaceToolContext,
+  { client, hiddenFromAi, org, signal }: WorkspaceToolContext,
   ref: string,
 ): Promise<GuidelineDocument> {
   const direct = await orNull(client.guidelines.getDocument(org, ref, undefined, { signal }));
-  if (direct) return direct;
-  const documents = await client.guidelines.listDocuments(org, undefined, { signal });
-  const found = byName(
-    documents.map((document) => ({ id: document.id, name: document.title })),
-    ref,
-    "guideline",
-  );
+  let found: { id: string } | null = direct;
   if (!found) {
+    const documents = await client.guidelines.listDocuments(org, undefined, { signal });
+    found = byName(
+      documents.map((document) => ({ id: document.id, name: document.title })),
+      ref,
+      "guideline",
+    );
+  }
+  if (!found || (await hiddenFromAi.guidelines()).has(found.id)) {
     throw new WorkspaceToolError(
       "guideline_not_found",
       "Guideline not found. Run guidelines to see them.",
     );
   }
-  return client.guidelines.getDocument(org, found.id, undefined, { signal });
+  return direct ?? client.guidelines.getDocument(org, found.id, undefined, { signal });
 }
 
 /** Attaches and detaches projects one at a time, skipping those already as asked. */

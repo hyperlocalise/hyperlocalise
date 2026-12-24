@@ -64,6 +64,8 @@ export type ViewToolbarFilterOption = {
   label: string;
   icon?: ReactNode;
   badge?: string;
+  /** A second, quieter line that tells options with the same name apart. */
+  description?: string;
 };
 
 /** The word between a filter's field and its values, such as `any of`. */
@@ -80,6 +82,15 @@ export type ViewToolbarFilterCategory<TField extends string = string> = {
   options: readonly ViewToolbarFilterOption[];
   /** Options are still arriving; shown in place of "No matching options". */
   loading?: boolean;
+  /**
+   * Finds the options on the server, for a list too long to load whole. The field then always has a
+   * search box, `options` holds what was found, and an empty query is sent when it closes.
+   */
+  onSearch?: (query: string) => void;
+  /** Set when the options did not load. */
+  loadError?: { title: string; onRetry: () => void };
+  /** In place of "No matching options", when that needs more words. */
+  emptyLabel?: string;
   /** Called when the category's options are first shown, to load them lazily. */
   onOpen?: () => void;
   /** `one` when a new choice replaces the last, such as a status or a period. `many` by default. */

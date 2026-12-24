@@ -14,6 +14,7 @@ import { Chat, emoji } from "chat";
 import { createSlackAdapter } from "@chat-adapter/slack";
 import type { Message, Thread, UserInfo } from "chat";
 
+import { AiDisabledError } from "@/lib/ai/ai-policy";
 import {
   classifyConversation,
   createConversationToolLoopAgent,
@@ -333,6 +334,7 @@ async function processSlackMessage(
     );
     const languageModel = await resolveHyperlocaliseAgentLanguageModel({
       organizationId,
+      projectId,
     });
     let classificationTokenUsage: AiTokenUsage | null = null;
     const classification = await classifyConversation({
@@ -648,7 +650,9 @@ async function processSlackMessage(
     wrapThreadPost(thread, interactionId);
     await thread.post({
       markdown:
-        "I'm having trouble processing that right now. Attach a supported file or image with a target language and I can help translate it.",
+        error instanceof AiDisabledError
+          ? error.message
+          : "I'm having trouble processing that right now. Attach a supported file or image with a target language and I can help translate it.",
     });
   }
 }
@@ -681,7 +685,10 @@ export async function handleNewConversation(thread: Thread<SlackBotState>, messa
     return;
   }
 
-  const aiFeatures = await ensureAiFeaturesAllowed({ organizationId: connector.organizationId });
+  const aiFeatures = await ensureAiFeaturesAllowed({
+    organizationId: connector.organizationId,
+    projectId: null,
+  });
   if (!aiFeatures.ok) {
     await thread.post({
       markdown: formatAiFeaturesRefusal(aiFeatures.error),

@@ -2311,6 +2311,27 @@
       "when": 1798116545549,
       "tag": "0329_job_reference_files",
       "breakpoints": true
+    },
+    {
+      "idx": 330,
+      "version": "7",
+      "when": 1798118408668,
+      "tag": "0330_memory_locales",
+      "breakpoints": true
+    },
+    {
+      "idx": 331,
+      "version": "7",
+      "when": 1798118568661,
+      "tag": "0331_memory_suggestion_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 332,
+      "version": "7",
+      "when": 1798118950327,
+      "tag": "0332_ai_switch",
+      "breakpoints": true
     }
   ]
 }

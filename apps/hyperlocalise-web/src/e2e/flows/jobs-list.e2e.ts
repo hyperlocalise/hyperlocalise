@@ -43,12 +43,8 @@ import {
   type JobsListStatus,
   type SeededListJob,
 } from "../helpers/jobs-list-fixture";
-import {
-  chooseStatus,
-  toggleFilter,
-  searchBox,
-  waitForListQuery,
-} from "../helpers/jobs-list-toolbar";
+import { chooseStatus, searchBox, waitForListQuery } from "../helpers/jobs-list-toolbar";
+import { toggleFilter } from "../helpers/filter-menu";
 import { uiText } from "../helpers/ui-text";
 
 /** Time for the first jobs to arrive from go-svc after the page opens. */

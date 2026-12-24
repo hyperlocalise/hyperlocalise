@@ -17,6 +17,7 @@ import {
   projectOverviewSourceChangesFixture,
 } from "./project-overview.fixture";
 import { untranslatedWords } from "./project-overview-languages-model";
+import { languageRowAction } from "./project-overview-languages";
 import { pickedTranslateTargets } from "./project-overview-page-content";
 
 const locales = projectOverviewLocaleProgressFixture;
@@ -40,5 +41,13 @@ describe("pickedTranslateTargets", () => {
     const targets = pickedTranslateTargets(locales, null, new Set(["de-DE"]));
     expect(targets).toHaveLength(1);
     expect(targets[0]).not.toHaveProperty("changesOnly");
+  });
+});
+
+describe("languageRowAction", () => {
+  it("offers the editor instead of AI where AI is switched off", () => {
+    const status = { kind: "not-started" } as const;
+    expect(languageRowAction(status, "de-DE", "edit").kind).toBe("translate");
+    expect(languageRowAction(status, "de-DE", "no-ai").kind).toBe("open-editor");
   });
 });

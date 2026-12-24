@@ -21,9 +21,10 @@ import { loadErrorMessages } from "@/components/ui/load-error.messages";
 
 import { getE2ePage, loginWithRole, openDialog, useE2eBrowser } from "../fixtures/browser";
 import { seedSourceFile } from "../helpers/content-editor-fixture";
+import { toggleFilter } from "../helpers/filter-menu";
 import { downloadWith } from "../helpers/glossary-interchange-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { addTeammate, chooseOption } from "../helpers/job-template-fixture";
+import { addTeammate } from "../helpers/job-template-fixture";
 import {
   captureWork,
   openReport,
@@ -101,20 +102,8 @@ async function failReport(page: Page, report: string, status: number, error: str
   return () => page.unroute(matches, handler);
 }
 
-function filtersButton(page: Page) {
-  return page.getByRole("button", { name: new RegExp(`^${uiText(reportsPageMessages.filters)}`) });
-}
-
-async function chooseProject(page: Page, name: string) {
-  await filtersButton(page).click();
-  const field = page.getByRole("combobox", {
-    name: uiText(reportsPageMessages.project),
-    exact: true,
-  });
-  await chooseOption(page, field, name);
-  await page.keyboard.press("Escape");
-  await field.waitFor({ state: "hidden" });
-}
+const chooseProject = (page: Page, name: string) =>
+  toggleFilter(page, uiText(reportsPageMessages.project), name);
 
 const searchParam = (page: Page, name: string) => new URL(page.url()).searchParams.get(name);
 

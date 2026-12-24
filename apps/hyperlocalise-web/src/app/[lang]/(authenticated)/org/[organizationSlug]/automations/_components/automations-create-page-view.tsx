@@ -267,7 +267,8 @@ export function AutomationsCreatePageView({
           <Section
             title={<FormattedMessage {...messages.describeTitle} />}
             description={
-              assistant.aiFeaturesStatus === "denied" ? undefined : (
+              assistant.aiFeaturesStatus === "denied" ||
+              assistant.aiFeaturesStatus === "switched_off" ? undefined : (
                 <FormattedMessage {...messages.describeDescription} />
               )
             }
