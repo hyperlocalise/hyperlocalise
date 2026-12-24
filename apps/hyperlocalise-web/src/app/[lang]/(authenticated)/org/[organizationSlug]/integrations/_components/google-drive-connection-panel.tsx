@@ -18,6 +18,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -58,6 +59,7 @@ export function GoogleDriveConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [expanded, setExpanded] = useState(false);
@@ -73,6 +75,7 @@ export function GoogleDriveConnectionPanel({
   const needsReauthorization = Boolean(statusQuery.data?.needsReauthorization);
 
   const connect = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       let url = "";
       try {
@@ -101,7 +104,7 @@ export function GoogleDriveConnectionPanel({
         GOOGLE_DRIVE_OAUTH_WINDOW_FEATURES,
       );
       if (!opened) {
-        toast.error(intl.formatMessage(googleDriveConnectionPanelMessages.popupBlockedToast));
+        failure.show(intl.formatMessage(googleDriveConnectionPanelMessages.popupBlockedToast));
         return;
       }
       authWindowRef.current = opened;
@@ -109,15 +112,15 @@ export function GoogleDriveConnectionPanel({
     onError: (error) => {
       authWindowRef.current?.close();
       authWindowRef.current = null;
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(googleDriveConnectionPanelMessages.authorizeUrlFailedToast),
+      failure.show(
+        intl.formatMessage(googleDriveConnectionPanelMessages.authorizeUrlFailedToast),
+        error,
       );
     },
   });
 
   const disconnect = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       try {
         await goSvcClient.pipes.disconnect(organizationSlug, GOOGLE_DRIVE_PIPES_SLUG);
@@ -133,11 +136,7 @@ export function GoogleDriveConnectionPanel({
       toast.success(intl.formatMessage(googleDriveConnectionPanelMessages.disconnectedToast));
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(googleDriveConnectionPanelMessages.disconnectFailed),
-      );
+      failure.show(intl.formatMessage(googleDriveConnectionPanelMessages.disconnectFailed), error);
     },
   });
 
@@ -195,12 +194,12 @@ export function GoogleDriveConnectionPanel({
       GOOGLE_DRIVE_OAUTH_WINDOW_FEATURES,
     );
     if (!popup) {
-      toast.error(intl.formatMessage(googleDriveConnectionPanelMessages.popupBlockedToast));
+      failure.show(intl.formatMessage(googleDriveConnectionPanelMessages.popupBlockedToast));
       return;
     }
     authWindowRef.current = popup;
     connect.mutate();
-  }, [connect, intl]);
+  }, [connect, failure, intl]);
 
   const action = !userCanManage ? "view-only" : isConnected ? "manage" : "connect";
   const description = statusQuery.isError
@@ -213,6 +212,8 @@ export function GoogleDriveConnectionPanel({
     <IntegrationRow
       name={providerName}
       description={description}
+      loadFailed={statusQuery.isError}
+      failure={failure.notice}
       icon={summary?.icon ? <SimpleBrandIcon icon={summary.icon} colored={isConnected} /> : null}
       iconMuted={!isConnected}
       action={action}

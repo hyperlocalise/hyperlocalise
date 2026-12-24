@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -74,6 +75,7 @@ export function ZernioConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const connectionsQuery = useZernioConnections(organizationSlug);
   const [expanded, setExpanded] = useState(false);
@@ -81,6 +83,7 @@ export function ZernioConnectionPanel({
   const [form, setForm] = useState<ZernioConnectionForm>(emptyForm);
 
   const saveMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (payload: ZernioConnectionForm) => {
       const apiKey = payload.apiKey.trim();
       if (!apiKey) {
@@ -114,15 +117,12 @@ export function ZernioConnectionPanel({
       await queryClient.invalidateQueries({ queryKey: ["zernio-connections", organizationSlug] });
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(zernioConnectionPanelMessages.saveFailed),
-      );
+      failure.show(intl.formatMessage(zernioConnectionPanelMessages.saveFailed), error);
     },
   });
 
   const deleteMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (connectionId: string) => {
       const response = await api.api.orgs[":organizationSlug"]["zernio-connections"][
         ":connectionId"
@@ -147,11 +147,7 @@ export function ZernioConnectionPanel({
       await queryClient.invalidateQueries({ queryKey: ["zernio-connections", organizationSlug] });
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(zernioConnectionPanelMessages.deleteFailed),
-      );
+      failure.show(intl.formatMessage(zernioConnectionPanelMessages.deleteFailed), error);
     },
   });
 
@@ -174,7 +170,13 @@ export function ZernioConnectionPanel({
   return (
     <CollapsibleIntegrationRow
       name={intl.formatMessage(zernioConnectionPanelMessages.rowName)}
-      description={intl.formatMessage(zernioConnectionPanelMessages.rowDescription)}
+      description={
+        connectionsQuery.isError
+          ? intl.formatMessage(zernioConnectionPanelMessages.fetchFailed)
+          : intl.formatMessage(zernioConnectionPanelMessages.rowDescription)
+      }
+      loadFailed={connectionsQuery.isError}
+      failure={failure.notice}
       icon={<IntegrationLogo src="/images/zernio-logo.svg" muted={!isConnected} />}
       isConnected={isConnected}
       userIsAdmin={!disabled}

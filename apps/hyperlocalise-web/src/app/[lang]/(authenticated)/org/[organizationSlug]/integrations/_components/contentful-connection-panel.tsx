@@ -18,6 +18,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import type { FailureNoticeState } from "@/components/ui/failure-notice";
+
 import { contentfulConnectionPanelMessages } from "./contentful-connection-panel.messages";
 import { createApiClient } from "@/lib/api-client";
 import {
@@ -186,11 +188,12 @@ function useDiscoverContentfulSpace(input: {
   });
 }
 
-export function useSaveContentfulConnection(organizationSlug: string) {
+export function useSaveContentfulConnection(organizationSlug: string, failure: FailureNoticeState) {
   const intl = useIntl();
   const queryClient = useQueryClient();
 
   return useMutation({
+    onMutate: failure.clear,
     mutationFn: async (payload: SaveContentfulConnectionPayload) => {
       const fieldConfig = { fieldMode: "auto" as const, overwriteDraftLocales: false };
       const accessToken = payload.accessToken?.trim();
@@ -268,16 +271,24 @@ export function useSaveContentfulConnection(organizationSlug: string) {
       }
     },
     onError: (error) => {
-      toast.error(error.message);
+      failure.show(
+        intl.formatMessage(contentfulConnectionPanelMessages.saveConnectionFailed),
+        error,
+      );
     },
   });
 }
 
-function useDisconnectContentful(organizationSlug: string, onDisconnected: () => void) {
+function useDisconnectContentful(
+  organizationSlug: string,
+  onDisconnected: () => void,
+  failure: FailureNoticeState,
+) {
   const intl = useIntl();
   const queryClient = useQueryClient();
 
   return useMutation({
+    onMutate: failure.clear,
     mutationFn: async (connectionId: string) => {
       const res = await api.api.orgs[":organizationSlug"]["contentful-connections"][
         ":connectionId"
@@ -295,7 +306,7 @@ function useDisconnectContentful(organizationSlug: string, onDisconnected: () =>
       });
     },
     onError: (error) => {
-      toast.error(error.message);
+      failure.show(intl.formatMessage(contentfulConnectionPanelMessages.disconnectFailed), error);
     },
   });
 }
@@ -305,14 +316,16 @@ function DisconnectContentful({
   disabled,
   onDisconnected,
   organizationSlug,
+  failure,
 }: {
   connection: ContentfulConnectionSummary;
+  failure: FailureNoticeState;
   disabled: boolean;
   onDisconnected: () => void;
   organizationSlug: string;
 }) {
   const [confirming, setConfirming] = useState(false);
-  const disconnect = useDisconnectContentful(organizationSlug, onDisconnected);
+  const disconnect = useDisconnectContentful(organizationSlug, onDisconnected, failure);
 
   return (
     <>
@@ -466,8 +479,10 @@ export function ContentfulConnectionPanel({
   form,
   onFormChange,
   organizationSlug,
+  failure,
 }: {
   connection?: ContentfulConnectionSummary;
+  failure: FailureNoticeState;
   disabled: boolean;
   lastWebhookSecret: string;
   onDisconnected: () => void;
@@ -719,6 +734,7 @@ export function ContentfulConnectionPanel({
             disabled={disabled || isSaving}
             onDisconnected={onDisconnected}
             organizationSlug={organizationSlug}
+            failure={failure}
           />
         ) : null}
         <Button

@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Button } from "@/components/ui/button";
 import {
@@ -60,6 +61,7 @@ export function BrazeConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const apiKeyFieldId = useId();
@@ -98,6 +100,7 @@ export function BrazeConnectionPanel({
   }, [settingsQuery.data?.restEndpoint]);
 
   const disconnect = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       try {
         await goSvcClient.pipes.disconnect(organizationSlug, BRAZE_PIPES_SLUG);
@@ -120,15 +123,12 @@ export function BrazeConnectionPanel({
       toast.success(intl.formatMessage(brazeConnectionPanelMessages.disconnectedToast));
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(brazeConnectionPanelMessages.disconnectFailed),
-      );
+      failure.show(intl.formatMessage(brazeConnectionPanelMessages.disconnectFailed), error);
     },
   });
 
   const saveConnection = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (payload: { restEndpoint: BrazeRestEndpoint; secret?: string }) => {
       try {
         await goSvcClient.marketing.saveSettings(organizationSlug, BRAZE_PIPES_SLUG, payload);
@@ -151,11 +151,7 @@ export function BrazeConnectionPanel({
       toast.success(intl.formatMessage(brazeConnectionPanelMessages.savedToast));
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(brazeConnectionPanelMessages.saveFailed),
-      );
+      failure.show(intl.formatMessage(brazeConnectionPanelMessages.saveFailed), error);
     },
   });
 
@@ -178,6 +174,8 @@ export function BrazeConnectionPanel({
             ? intl.formatMessage(pipesConnectionPanelMessages.reconnectHint, { providerName })
             : (summary?.detail ?? "")
       }
+      loadFailed={statusQuery.isError}
+      failure={failure.notice}
       icon={<IntegrationLogo src={summary?.logoSrc ?? "/images/braze-logo.svg"} />}
       isConnected={isConnected}
       userIsAdmin={userCanManage}

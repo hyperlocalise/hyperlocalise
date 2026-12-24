@@ -19,6 +19,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
+
 import { emailIntegrationRowMessages } from "./email-integration-row.messages";
 import { IntegrationRow } from "./integration-row";
 import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
@@ -67,6 +69,7 @@ export function EmailIntegrationRow({
   userCanManage,
 }: EmailIntegrationRowProps) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const [expanded, setExpanded] = useState(false);
   const { data: emailAgent, isPending: isLoading, isError } = useEmailAgentState(organizationSlug);
   const updateEmailAgentState = useUpdateEmailAgentState(organizationSlug);
@@ -74,6 +77,7 @@ export function EmailIntegrationRow({
   const emailAddress = useMemo(() => emailAgent?.inboundEmailAddress ?? "", [emailAgent]);
 
   const toggleEnabled = async (enabled: boolean) => {
+    failure.clear();
     try {
       await updateEmailAgentState.mutateAsync(enabled);
       toast.success(
@@ -87,7 +91,7 @@ export function EmailIntegrationRow({
         setExpanded(true);
       }
     } catch {
-      toast.error(intl.formatMessage(emailIntegrationRowMessages.updateFailedToast));
+      failure.show(intl.formatMessage(emailIntegrationRowMessages.updateFailedToast));
     }
   };
 
@@ -109,6 +113,7 @@ export function EmailIntegrationRow({
       icon={<SimpleBrandIcon icon={siGmail} colored={hasAddress} />}
       iconMuted={!hasAddress}
       action={action}
+      failure={failure.notice}
       expanded={expanded}
       onExpandedChange={setExpanded}
       onConnect={() => void toggleEnabled(true)}

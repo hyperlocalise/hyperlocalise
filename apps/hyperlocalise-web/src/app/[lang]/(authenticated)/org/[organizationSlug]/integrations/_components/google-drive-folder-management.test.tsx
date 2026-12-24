@@ -194,7 +194,7 @@ describe("GoogleDriveFolderManagement", () => {
     await waitFor(() => expect(mocks.listFolders).toHaveBeenCalledTimes(2));
   });
 
-  it("shows a toast when removing fails", async () => {
+  it("says why a folder was not removed", async () => {
     mocks.deleteFolder.mockRejectedValue(
       new GoSvcClientError({ code: "forbidden", message: "Insufficient permissions" }),
     );
@@ -202,7 +202,9 @@ describe("GoogleDriveFolderManagement", () => {
     renderManagement();
     await screen.findByText("My Drive/Docs");
     await user.click(screen.getAllByRole("button", { name: "Remove" })[0]!);
-    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith("Insufficient permissions"));
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("Insufficient permissions"),
+    );
   });
 
   it("turns the actions off when it is read-only", async () => {

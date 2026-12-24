@@ -23,6 +23,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
+
 import {
   addBranchPattern,
   AUTOMATION_WEEKDAY_OPTIONS,
@@ -161,6 +163,7 @@ export function RepositoryAutomationSettingsPanel({
   onSaved,
 }: RepositoryAutomationSettingsPanelProps) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [form, setForm] = useState<GithubRepositoryAutomationFormState | null>(null);
@@ -244,6 +247,7 @@ export function RepositoryAutomationSettingsPanel({
   }, [settingsQuery.data, form]);
 
   const saveSettings = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (nextForm: GithubRepositoryAutomationFormState) => {
       const res = await api.api.orgs[":organizationSlug"]["github-installation"].repositories[
         ":githubRepositoryId"
@@ -271,9 +275,9 @@ export function RepositoryAutomationSettingsPanel({
     onSuccess: (result) => {
       if (!result.ok) {
         setFieldErrors(mapAutomationApiErrorToFieldErrors(intl, result.code, result.message));
-        toast.error(
-          result.message ??
-            intl.formatMessage(repositoryAutomationSettingsPanelMessages.saveFailedToast),
+        failure.show(
+          intl.formatMessage(repositoryAutomationSettingsPanelMessages.saveFailedToast),
+          result.message,
         );
         return;
       }
@@ -292,7 +296,10 @@ export function RepositoryAutomationSettingsPanel({
       onSaved?.();
     },
     onError: (error) => {
-      toast.error(error.message);
+      failure.show(
+        intl.formatMessage(repositoryAutomationSettingsPanelMessages.saveFailedToast),
+        error,
+      );
     },
   });
 
@@ -332,9 +339,6 @@ export function RepositoryAutomationSettingsPanel({
         intl.formatMessage(repositoryAutomationSettingsPanelMessages.resetSuccessToast),
       );
       onSaved?.();
-    },
-    onError: (error) => {
-      toast.error(error.message);
     },
   });
 
@@ -1015,11 +1019,15 @@ export function RepositoryAutomationSettingsPanel({
             <FormattedMessage {...repositoryAutomationSettingsPanelMessages.saveSettings} />
           </Button>
         </Box>
+        {failure.notice}
       </Rows>
 
       <ConfirmDialog
         open={resetDialogOpen}
-        onOpenChange={setResetDialogOpen}
+        onOpenChange={(open) => {
+          setResetDialogOpen(open);
+          if (!open) resetSettings.reset();
+        }}
         title={<FormattedMessage {...repositoryAutomationSettingsPanelMessages.resetDialogTitle} />}
         description={
           <FormattedMessage {...repositoryAutomationSettingsPanelMessages.resetDialogDescription} />
@@ -1031,6 +1039,11 @@ export function RepositoryAutomationSettingsPanel({
         icon={ArrowCounterClockwiseIcon}
         destructive
         pending={resetSettings.isPending}
+        error={
+          resetSettings.isError
+            ? intl.formatMessage(repositoryAutomationSettingsPanelMessages.resetFailed)
+            : undefined
+        }
         onConfirm={() => resetSettings.mutate()}
       />
     </>

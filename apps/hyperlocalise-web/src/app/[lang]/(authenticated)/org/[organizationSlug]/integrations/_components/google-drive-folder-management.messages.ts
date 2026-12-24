@@ -109,4 +109,9 @@ export const googleDriveFolderManagementMessages = defineMessages({
     description:
       "Says that a folder is in the My Drive area of Google Drive. Use the name Google uses.",
   },
+  removeFailed: {
+    defaultMessage: "Couldn't remove the folder",
+    id: "sk/dmLCjao",
+    description: "Title of the message shown when removing a connected Google Drive folder failed",
+  },
 });
