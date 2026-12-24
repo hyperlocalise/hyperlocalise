@@ -83,6 +83,12 @@
       "title": "Command line without an account",
       "steps": [
         {
+          "id": "dev.init",
+          "title": "Set up a config file",
+          "who": "Developer",
+          "missing": "No journey test. Only its parts are tested on their own."
+        },
+        {
           "id": "dev.run",
           "title": "Translate files on your computer with your own AI key",
           "who": "Developer",
@@ -97,6 +103,38 @@
             {
               "id": "dev.run.changed",
               "title": "Translate only what is new or changed",
+              "who": "Developer",
+              "missing": "No journey test. Only its parts are tested on their own."
+            },
+            {
+              "id": "dev.run.prune",
+              "title": "Remove the translations of texts that are gone",
+              "who": "Developer",
+              "missing": "No journey test. Only its parts are tested on their own."
+            }
+          ]
+        },
+        {
+          "id": "dev.status",
+          "title": "See how much of each language is translated",
+          "who": "Developer",
+          "missing": "No journey test. Only its parts are tested on their own."
+        },
+        {
+          "id": "dev.check",
+          "title": "Check translation files for mistakes",
+          "who": "Developer",
+          "missing": "No journey test. Only its parts are tested on their own.",
+          "steps": [
+            {
+              "id": "dev.check.fix",
+              "title": "Let AI translate the wrong ones again",
+              "who": "Developer",
+              "missing": "No journey test. Only its parts are tested on their own."
+            },
+            {
+              "id": "dev.check.ai",
+              "title": "Let AI look for a wrong meaning",
               "who": "Developer",
               "missing": "No journey test. Only its parts are tested on their own."
             }
@@ -124,7 +162,21 @@
           "id": "dev.tms",
           "title": "Push and pull files of Crowdin, Phrase, Lokalise or Smartling",
           "who": "Developer",
-          "missing": "No journey test. Only its parts are tested on their own."
+          "missing": "No journey test. Only its parts are tested on their own.",
+          "steps": [
+            {
+              "id": "dev.tms.libraries",
+              "title": "Move glossaries, translation memories and branches",
+              "who": "Developer",
+              "missing": "No journey test. Only its parts are tested on their own."
+            },
+            {
+              "id": "dev.tms.others",
+              "title": "Push and pull the strings of POEditor or LILT",
+              "who": "Developer",
+              "missing": "No journey test. Only its parts are tested on their own."
+            }
+          ]
         }
       ]
     },
@@ -204,6 +256,20 @@
           "id": "dev.search",
           "title": "Read QA results, search strings and set custom fields",
           "who": "Developer"
+        },
+        {
+          "id": "dev.metadata",
+          "title": "Keep your own data on strings",
+          "who": "Developer",
+          "missing": "No test."
+        },
+        {
+          "id": "dev.report",
+          "title": "Read reports",
+          "who": "Developer",
+          "steps": [
+            { "id": "dev.report.task", "title": "Read the report of one task", "who": "Developer" }
+          ]
         }
       ]
     },
@@ -220,6 +286,17 @@
               "id": "dev.hook.retry",
               "title": "The receiver fails, and it is sent again",
               "who": "Developer"
+            },
+            {
+              "id": "dev.hook.again",
+              "title": "See past deliveries, and send one again",
+              "who": "Developer"
+            },
+            {
+              "id": "dev.hook.test",
+              "title": "Send a test event",
+              "who": "Developer",
+              "missing": "No test of one that arrives. A refused one is tested."
             },
             {
               "id": "dev.hook.content",
@@ -275,6 +352,7 @@
           "who": "Manager"
         },
         { "id": "dev.assistant-query", "title": "Raise and answer a query", "who": "Translator" },
+        { "id": "dev.assistant-report", "title": "Read a report", "who": "Developer" },
         {
           "id": "dev.assistant-screenshot",
           "title": "Add a screenshot to a string, and look at it",

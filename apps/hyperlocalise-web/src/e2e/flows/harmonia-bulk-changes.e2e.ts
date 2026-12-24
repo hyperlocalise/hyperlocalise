@@ -81,7 +81,7 @@ function recordMessages(page: Page) {
 describe("a bulk change while two people have a file open", () => {
   useE2eBrowser();
 
-  // @journey editor.live
+  // @journey editor.live > editor.live.many
   it(
     "loads the file again for its own rows only, and keeps text that is not saved",
     async () => {

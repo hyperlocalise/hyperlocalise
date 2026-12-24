@@ -112,6 +112,12 @@
           ]
         },
         {
+          "id": "connect.existing",
+          "title": "Take in the translations that the repository already has",
+          "who": "Manager",
+          "missing": "No test."
+        },
+        {
           "id": "connect.schedule.remove",
           "title": "Remove a sync, and keep the files",
           "who": "Developer"

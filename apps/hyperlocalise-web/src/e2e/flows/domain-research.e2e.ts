@@ -147,7 +147,7 @@ async function addTrackedKeywords(page: Page, keywords: string[]) {
 describe("search research", () => {
   useE2eBrowser();
 
-  // @journey connect.seo.keywords
+  // @journey connect.seo.keywords > connect.seo.overview
   it(
     "captures today's numbers, saves keyword ideas for one market, and says so when there are none",
     async () => {

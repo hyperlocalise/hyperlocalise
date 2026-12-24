@@ -236,7 +236,7 @@ describe("outgoing webhooks", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey dev.hook.retry
+  // @journey dev.hook.retry > dev.hook.again
   it(
     "gives up after the last attempt, and sends it again when a person asks",
     async () => {

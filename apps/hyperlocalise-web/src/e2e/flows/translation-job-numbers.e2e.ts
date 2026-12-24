@@ -227,7 +227,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
       return { jobId, job };
     }
 
-    // @journey translate.numbers
+    // @journey translate.numbers > dev.report.task
     it(
       "counts what the memory and AI translated, not what the project had, the same everywhere",
       async () => {

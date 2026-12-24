@@ -14,7 +14,13 @@
           "title": "Sign in",
           "who": "Anyone",
           "steps": [
-            { "id": "people.signin.out", "title": "Sign out", "who": "Anyone" }
+            { "id": "people.signin.out", "title": "Sign out", "who": "Anyone" },
+            {
+              "id": "people.signin.sso",
+              "title": "Sign in through the company's own sign-in service",
+              "who": "Anyone",
+              "missing": "No test."
+            }
           ]
         },
         {
@@ -137,6 +143,12 @@
               "id": "people.invite.refused",
               "title": "The invitation is refused, and nothing is left behind",
               "who": "Admin"
+            },
+            {
+              "id": "people.invite.many",
+              "title": "Invite several people at once",
+              "who": "Admin",
+              "missing": "No test. The tests invite one person at a time."
             }
           ]
         },
