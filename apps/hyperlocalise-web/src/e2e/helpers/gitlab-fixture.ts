@@ -26,6 +26,7 @@ import {
   PATH_TEMPLATE,
   REPOSITORY_FOLDER,
   type RepositoryFiles,
+  type SyncSchedule,
   type SyncWorld,
 } from "./content-sync-fixture";
 import type { EmulatorIdentity } from "./emulator-identity";
@@ -100,8 +101,14 @@ export async function createGitLabProject(
   return account;
 }
 
-/** How GitLab answers this token from now on. "expired" refuses it, "down" is an outage. */
-export async function setGitLabMode({ token }: GitLabAccount, mode: "normal" | "expired" | "down") {
+/**
+ * How GitLab answers this token from now on. "expired" refuses it, "down" is an outage. "held" lets
+ * every call wait until the next mode. The app gives up on a call after 15 seconds.
+ */
+export async function setGitLabMode(
+  { token }: GitLabAccount,
+  mode: "normal" | "expired" | "down" | "held",
+) {
   expect((await gitlabMock(`/tokens/${token}/mode`, "PUT", { mode })).status).toBe(204);
 }
 
@@ -193,7 +200,7 @@ export function syncedPath({ projectPath }: GitLabAccount, filename: string) {
 export async function provisionGitLabSync(
   page: Page,
   files: RepositoryFiles,
-  options?: { scopes?: string[] },
+  { schedule = "manual", ...options }: { scopes?: string[]; schedule?: SyncSchedule } = {},
 ): Promise<GitLabSyncWorld> {
   const identity = await loginAsAdmin(page);
   const project = await provisionNativeProjectFixture(identity, "GitLab sync");
@@ -205,7 +212,7 @@ export async function provisionGitLabSync(
   expect(connected.status(), await connected.text()).toBe(201);
   const saved = await page.request.put(contentSyncUrl(project), {
     data: {
-      schedule: "manual",
+      schedule,
       syncConfig: {
         provider: "gitlab",
         connectionId: String((await readGitLabProject(gitlab)).id),

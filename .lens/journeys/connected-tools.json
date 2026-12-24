@@ -115,15 +115,18 @@
           "id": "connect.schedule",
           "title": "Sync on a schedule",
           "who": "Developer",
-          "missing": "Tests start a sync by hand or by a push. None waits for a scheduled one.",
-          "ticket": "HL-2053"
+          "steps": [
+            {
+              "id": "connect.schedule.trouble",
+              "title": "A run fails or is still going, or its connection is removed",
+              "who": "System"
+            }
+          ]
         },
         {
           "id": "connect.schedule.remove",
           "title": "Remove a sync, and keep the files",
-          "who": "Developer",
-          "missing": "No test removes a sync.",
-          "ticket": "HL-2053"
+          "who": "Developer"
         }
       ]
     },

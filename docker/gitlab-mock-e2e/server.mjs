@@ -12,15 +12,18 @@
 //     PUT  /tokens/{token}         load { username, scopes, expiresAt, projects: [{ path,
 //                                  accessLevel, defaultBranch, files }] }. `files` is text by path,
 //                                  and makes the project. Without it, the project must exist.
-//     PUT  /tokens/{token}/mode    { "mode": "normal" | "expired" | "down" }
+//     PUT  /tokens/{token}/mode    { "mode": "normal" | "expired" | "down" | "held" }
 //     GET  /projects/{path}        { id, branches, mergeRequests }
 //     GET  /projects/{path}/files?ref=<branch or commit>    every file, as text by path
 //     POST /projects/{path}/commits    { branch, message, files } from a colleague. A null text
 //                                  deletes the file. A new branch starts from the default one.
 //     POST /projects/{path}/merge_requests/{iid}/{merge|close|reopen}    by a reviewer
-//   "expired": every call answers 401. "down": every call answers 503, as in an outage. A project's
-//   path is one encoded segment, such as acme%2Fweb.
+//   "expired": every call answers 401. "down": every call answers 503, as in an outage.
+//   "held": every API call waits until the mode changes, and is then answered in the new one. The
+//   app gives up on a call after 15 seconds.
+//   A project's path is one encoded segment, such as acme%2Fweb.
 // - Any other call gets 404 and a log line.
+import { EventEmitter, once } from "node:events";
 import { createServer } from "node:http";
 
 import {
@@ -34,7 +37,7 @@ const API_PORT = 4151;
 const CONTROL_PORT = 4150;
 const ORIGIN = "https://gitlab.com";
 const API_PREFIX = "/api/v4";
-const MODES = new Set(["normal", "expired", "down"]);
+const MODES = new Set(["normal", "expired", "down", "held"]);
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
 const REPORTER = 20;
@@ -46,6 +49,8 @@ const GIT_WRITE_SCOPES = ["api", "write_repository"];
 const git = new GitServer(await temporaryGitRoot());
 /** token -> { username, scopes, expiresAt, mode, access: Map of project path to role } */
 const tokens = new Map();
+/** Wakes the calls that are held when a token gets a new mode. */
+const modeChanges = new EventEmitter().setMaxListeners(0);
 /** path -> { id, path, name, defaultBranch, mergeRequests, updatedAt } */
 const projects = new Map();
 let lastProjectId = 1000;
@@ -403,6 +408,7 @@ const PROJECT_ROUTES = [
 async function handleRest(req, res, path, query) {
   const secret = /^Bearer (.+)$/i.exec(req.headers.authorization ?? "")?.[1];
   const token = tokens.get(secret ?? req.headers["private-token"]);
+  while (token?.mode === "held") await once(modeChanges, "changed");
   if (token?.mode === "down") throw new HttpError(503, { message: "503 Service Unavailable" });
   if (!token || token.mode === "expired") throw new HttpError(401, { message: "401 Unauthorized" });
 
@@ -564,6 +570,7 @@ async function handleControl(req, res) {
     if (!token) throw notFound("Token");
     if (!MODES.has(mode)) throw badRequest("invalid mode");
     token.mode = mode;
+    modeChanges.emit("changed");
     return send(res, 204);
   }
   if (kind === "projects") {
