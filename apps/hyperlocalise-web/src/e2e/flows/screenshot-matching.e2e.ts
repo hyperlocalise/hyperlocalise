@@ -13,13 +13,12 @@
  * Matching screenshots to strings. The real matching function runs. The AI mock stands in for the
  * text recognition of AWS: it reads the lines and their places from a chunk of the PNG.
  */
-import { and, asc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { projectScreenshotEditModeMessages as editMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshot-edit-mode.messages";
 import { projectScreenshotsPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content.messages";
-import { contextCoverageCardMessages } from "@/components/visual-context/context-coverage-card.messages";
 import { db, schema } from "@/lib/database/client";
 import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
 
@@ -32,17 +31,24 @@ import {
   signInMember,
   type SeededString,
 } from "../helpers/content-editor-fixture";
-import { pngWithText } from "../helpers/image-file";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { createBranch, uploadSource, type Strings } from "../helpers/project-branches";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import {
+  around,
+  type Box,
   button,
   card,
   closeEditMode,
+  expectCoverage,
   expectListed,
+  type Line,
+  link,
+  type Link,
   openEditMode,
   openScreenshotsPage,
+  readLinks,
+  screenshotOf,
   uploadScreenshots,
   type UploadFile,
 } from "../helpers/screenshot-fixture";
@@ -64,10 +70,7 @@ const STRINGS = [
   { key: "checkout.terms", sourceText: TERMS },
 ] as const satisfies SeededString[];
 
-/** Left, top, width and height, in percent of the image. */
-type Box = readonly [number, number, number, number];
 type Point = readonly [number, number];
-type Line = { text: string; at: Box };
 
 const CART_LINE: Line = { text: CART, at: [10, 10, 30, 6] };
 const PAY_LINE: Line = { text: PAY, at: [10, 80, 20, 6] };
@@ -82,25 +85,6 @@ async function provision(strings: readonly SeededString[] = STRINGS) {
   await page.context().clearCookies();
   const owner = await loginAsAdmin(page);
   return { page, owner, ...(await provisionEditorFixture(owner, strings)) };
-}
-
-/** A screenshot that shows these lines of text, large enough to draw boxes on. */
-function screenshotOf(
-  name: string,
-  lines: readonly Line[],
-  color: readonly [number, number, number] = [32, 96, 128],
-): UploadFile {
-  const text = lines.map((line) => `${line.text} @ ${line.at.join(",")}`).join("\n");
-  return {
-    name: `${name}.png`,
-    mimeType: "image/png",
-    buffer: Buffer.from(pngWithText(text, { width: 800, height: 600, color })),
-  };
-}
-
-/** The box that matching draws around a line: half a percent of space on each side. */
-function around([left, top, width, height]: Box): Box {
-  return [left - 0.5, top - 0.5, width + 1, height + 1];
 }
 
 /** Uploads these on the open Screenshots page, and waits until each was matched to strings. */
@@ -178,63 +162,6 @@ async function replaceImage(page: Page, dialog: Locator, file: UploadFile) {
 // The database
 // ---------------------------------------------------------------------------------------------
 
-type Link = {
-  key: string;
-  screenshot: string;
-  branch: string;
-  source: "auto" | "manual";
-  box: Box | null;
-  missing: boolean;
-};
-
-/** Every string linked to a screenshot of a project, by key. */
-async function readLinks(projectId: string): Promise<Link[]> {
-  const rows = await db
-    .select({
-      key: schema.projectTranslationKeys.key,
-      screenshot: screenshots.name,
-      branch: schema.projectTranslationKeys.branchName,
-      source: bindings.source,
-      left: bindings.markerLeft,
-      top: bindings.markerTop,
-      width: bindings.markerWidth,
-      height: bindings.markerHeight,
-      missing: bindings.missingFromImage,
-    })
-    .from(bindings)
-    .innerJoin(screenshots, eq(screenshots.id, bindings.screenshotId))
-    .innerJoin(
-      schema.projectTranslationKeys,
-      eq(schema.projectTranslationKeys.id, bindings.translationKeyId),
-    )
-    .where(eq(bindings.projectId, projectId))
-    .orderBy(asc(schema.projectTranslationKeys.key), asc(screenshots.name));
-  return rows.map(({ left, top, width, height, source, screenshot, ...row }) => ({
-    ...row,
-    screenshot: screenshot ?? "",
-    source: source === "auto" ? "auto" : "manual",
-    // Text recognition gives fractions, so a tenth of a percent is exact enough.
-    box:
-      left === null
-        ? null
-        : ([left, top!, width!, height!].map((value) => Math.round(value * 10) / 10) as [
-            number,
-            number,
-            number,
-            number,
-          ]),
-  }));
-}
-
-function link(
-  key: string,
-  source: Link["source"],
-  box: Box | null,
-  { screenshot = "Checkout", branch = MAIN, missing = false }: Partial<Link> = {},
-): Link {
-  return { key, screenshot, branch, source, box, missing };
-}
-
 async function expectLinks(projectId: string, expected: Link[], wait = SAVED) {
   await vi.waitFor(async () => expect(await readLinks(projectId)).toEqual(expected), wait);
 }
@@ -258,15 +185,6 @@ async function readImageSize(projectId: string) {
     .innerJoin(schema.storedFiles, eq(schema.storedFiles.id, screenshots.storedFileId))
     .where(and(eq(screenshots.projectId, projectId), eq(screenshots.name, "Checkout")));
   return row!.byteSize;
-}
-
-/** Expects this count of covered strings on the open Screenshots page. */
-async function expectCoverage(page: Page, covered: number, total: number) {
-  await page
-    .getByText(uiText(contextCoverageCardMessages.screenshotSummary, { covered, total }), {
-      exact: true,
-    })
-    .waitFor({ timeout: UI_TIMEOUT_MS });
 }
 
 describe("matching a screenshot to its strings", () => {

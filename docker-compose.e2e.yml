@@ -70,6 +70,12 @@ x-slack-env: &slack-env
   SLACK_CONNECT_BOT_TOKEN: xoxb-e2e-slack-connect
   SLACK_CONNECT_HOST_USER_IDS: U0SUPPORT
 
+# The Resend account, for web and resend-mock, which must agree on it. None of it is real, and it wins
+# over real keys in .env.e2e.
+x-resend-env: &resend-env
+  # Signs the webhooks that tell web about received emails.
+  RESEND_WEBHOOK_SECRET: whsec_ZTJlLXJlc2VuZC13ZWJob29rLXNlY3JldA==
+
 # Our Lara account, for web and lara-mock, which must agree on it. It is not real, and it wins over a real
 # key in .env.e2e.
 x-lara-env: &lara-env
@@ -503,13 +509,17 @@ services:
       timeout: 5s
       retries: 30
 
-  # Stands in for Resend: Vercel's emulator. It keeps every email the web app sends in memory. Tests
-  # read them on the published port.
+  # Stands in for Resend: Vercel's emulator. It keeps every email the web app sends in memory.
+  # docker/resend-mock-e2e/server.mjs says what it adds. It tells web about received emails with signed
+  # webhooks. Tests send emails to the app and read its emails on the published port.
   resend-mock:
     build:
       context: .
       dockerfile: docker/resend-mock-e2e/Dockerfile
     init: true
+    environment:
+      <<: *resend-env
+      RESEND_WEBHOOK_URL: http://web:3000/api/webhooks/resend
     ports:
       - "127.0.0.1:4080:4080"
     healthcheck:
@@ -858,7 +868,7 @@ services:
       dockerfile: Dockerfile.e2e
     env_file: *e2e-env-file
     environment:
-      <<: [*stack-env, *slack-env, *github-env, *lara-env]
+      <<: [*stack-env, *slack-env, *github-env, *lara-env, *resend-env]
       NODE_ENV: production
       PORT: "3000"
       DATABASE_POOLER_URL: postgresql://hyperlocalise:hyperlocalise@pgbouncer:6432/hyperlocalise?application_name=web

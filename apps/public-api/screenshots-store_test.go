@@ -88,6 +88,9 @@ func TestScreenshotStoreUploadBindAndList(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "ready", ready.Status)
 	require.Equal(t, "api", ready.Source)
+	require.NotNil(t, ready.SHA256)
+	_, err = f.store.finalizeScreenshot(t.Context(), f.actor, f.project, ready.ID, screenshotFinalize{})
+	require.ErrorIs(t, err, errScreenshotNotPending)
 	require.NotNil(t, ready.ImageURL)
 	require.Contains(t, *ready.ImageURL, "visual-context/")
 	require.Equal(t, 4, *ready.Width)
@@ -125,6 +128,44 @@ func TestScreenshotStoreUploadBindAndList(t *testing.T) {
 	require.NoError(t, f.store.deleteScreenshot(t.Context(), f.actor, f.project, ready.ID))
 	_, err = f.store.getScreenshot(t.Context(), f.actor, f.project, ready.ID)
 	require.ErrorIs(t, err, errScreenshotNotFound)
+}
+
+func TestScreenshotStoreRefusesChangesFromALimitedOwningTeam(t *testing.T) {
+	f := newDBFixture(t)
+	f.store.objects = screenshotObjects(t)
+	f.createString(t, "", "home.title", "Home", nil)
+	png := mustScreenshotPNG(t, 4, 4)
+	upload := screenshotCreate{
+		Filename: "home.png", ContentType: "image/png", ByteSize: int64(len(png)),
+		Markers: []screenshotMarkerInput{{Key: "home.title"}},
+	}
+	created, err := f.store.createScreenshot(t.Context(), f.actor, f.project, upload)
+	require.NoError(t, err)
+	id := created.Screenshot.ID
+
+	translator := f.member(t, "translator")
+	f.joinDefaultTeam(t, translator.UserID)
+	_, err = f.store.renameScreenshot(t.Context(), translator, f.project, id, strPtr("Home"))
+	require.NoError(t, err)
+
+	f.exec(t, `UPDATE projects SET owning_team_locales = '{fr}' WHERE id = $1`, f.project)
+	seen, err := f.store.getScreenshot(t.Context(), translator, f.project, id)
+	require.NoError(t, err)
+	require.Len(t, seen.Markers, 1)
+	markerID := seen.Markers[0].ID
+
+	_, err = f.store.createScreenshot(t.Context(), translator, f.project, upload)
+	require.ErrorIs(t, err, errLocaleForbidden)
+	_, err = f.store.finalizeScreenshot(t.Context(), translator, f.project, id, screenshotFinalize{})
+	require.ErrorIs(t, err, errLocaleForbidden)
+	_, err = f.store.renameScreenshot(t.Context(), translator, f.project, id, strPtr("Mine"))
+	require.ErrorIs(t, err, errLocaleForbidden)
+	_, err = f.store.upsertScreenshotMarkers(t.Context(), translator, f.project, id, upload.Markers)
+	require.ErrorIs(t, err, errLocaleForbidden)
+	_, err = f.store.acceptScreenshotMarker(t.Context(), translator, f.project, id, markerID)
+	require.ErrorIs(t, err, errLocaleForbidden)
+	require.ErrorIs(t, f.store.deleteScreenshotMarker(t.Context(), translator, f.project, id, markerID), errLocaleForbidden)
+	require.ErrorIs(t, f.store.deleteScreenshot(t.Context(), translator, f.project, id), errLocaleForbidden)
 }
 
 func TestScreenshotStoreRejectsInvalidUploadAndAmbiguousKeys(t *testing.T) {

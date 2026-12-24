@@ -51,6 +51,13 @@
 // - text recognition finds the lines of the same MockText chunk, from top to bottom. A line that
 //   ends with "@ 10,20,30,5" is found there: left, top, width and height in percent of the image.
 //   MOCK_AI_FAIL in the text makes the image one that cannot be read
+// - the email agent is asked what an email wants: to translate when it says "translate", else to
+//   "check" when it says "check", or something unknown. Its target language is the locale or the
+//   language in REQUEST_LOCALES that the email names, and MOCK_AI_UNSURE in it makes the answer unsure
+// - the Slack bot reads the target language of an image in the same way. When a message leaves it out,
+//   it is the last one the thread named
+// - the assistant, when files come with a message, looks for the project the message names, attaches it
+//   to the conversation and starts a translation job for each file. It says which it queued, or why not
 // - a request that matches nothing here gets an error, so a new kind of call does not pass unnoticed
 //
 // It answers at two kinds of address and records which one each request used, and with which key:
@@ -104,6 +111,13 @@ const VIDEO_PATH = "/v1/video-model";
 const TEXT_DETECTION_PATH = "/service/Textract/operation/DetectDocumentText";
 /** Where a line of an image's text is, in percent: left, top, width and height. */
 const LINE_POSITION = / @ ([\d.]+),([\d.]+),([\d.]+),([\d.]+)$/;
+/** The languages people name in a message to an agent. A locale such as "fr-FR" works too. */
+const REQUEST_LOCALES = {
+  French: "fr-FR",
+  German: "de-DE",
+  Japanese: "ja-JP",
+  Spanish: "es-ES",
+};
 const PNG_SIGNATURE = Buffer.from("89504e470d0a1a0a", "hex");
 /** The keyword of the PNG chunk that holds an image's text: `pngWithText` in the e2e helpers. */
 const IMAGE_TEXT_KEYWORD = "MockText";
@@ -763,6 +777,88 @@ function stringContext(id, text, status) {
   return `<string-context id="${id}"${status ? ` status="${status}"` : ""}>\n${text}\n</string-context>`;
 }
 
+/** The target locale a person names in a message, or null. */
+function requestedLocale(text) {
+  const named = Object.keys(REQUEST_LOCALES).find((language) => text.includes(language));
+  return named ? REQUEST_LOCALES[named] : (/\b[a-z]{2}-[A-Z]{2}\b/.exec(text)?.[0] ?? null);
+}
+
+/** What a Slack message with an image asks for: `slackImageRequestIntentSchema` in the web app. */
+function slackImageIntent(prompt) {
+  const [history, message] = prompt
+    .slice(prompt.indexOf("\nRecent conversation:\n"))
+    .split("\nCurrent Slack message:\n");
+  const asked = history.split("\n").filter((text) => text.startsWith("User: "));
+  const targetLocale =
+    requestedLocale(message) ?? asked.map(requestedLocale).findLast(Boolean) ?? null;
+  return json({
+    targetLocale,
+    // The bot is told to leave out what is not an instruction. The mock takes what is after a dash.
+    instructions: / - (.+)$/m.exec(message)?.[1] ?? null,
+    confidence: 1,
+    missingFields: targetLocale ? [] : ["targetLocale"],
+  });
+}
+
+/** Files that came with a chat message: `buildStoredFileContext` in the web app. */
+const CHAT_FILE = /^- (.+): sourceFileId=(\S+), fileFormat=(\w+), contentType=/gm;
+
+/** The assistant's work on files that came with a message, one tool call after another. */
+function chatFileReply(prompt, request) {
+  const files = [...prompt.matchAll(CHAT_FILE)];
+  const targetLocale = requestedLocale(prompt.slice(0, prompt.search(CHAT_FILE)));
+  if (files.length === 0 || !targetLocale) {
+    return null;
+  }
+  const asked = request.messages.findLastIndex(({ role }) => role === "user");
+  const results = request.messages
+    .slice(asked)
+    .filter(({ role }) => role === "tool")
+    .map((message) => JSON.parse(textOf(message)));
+  const call = (name, input) => ({ toolCalls: [{ name, arguments: JSON.stringify(input) }] });
+  const [list, attached, ...jobs] = results;
+  if (!list) {
+    return call("list_projects", { limit: 50 });
+  }
+  const project = list.projects.find(({ name }) => prompt.includes(name));
+  if (!project) {
+    return { content: "I can't find that project." };
+  }
+  if (!attached) {
+    return call("update_interaction_project", { projectId: project.id });
+  }
+  const next = files[jobs.length];
+  if (next) {
+    const [, , sourceFileId, fileFormat] = next;
+    return call("createTranslationJob", {
+      type: "file",
+      sourceFileId,
+      fileFormat,
+      sourceLocale: "auto",
+      targetLocales: [targetLocale],
+    });
+  }
+  const outcomes = files.map(([, name], index) =>
+    jobs[index].success
+      ? `I queued ${name} for ${targetLocale}.`
+      : `I can't translate ${name}: ${jobs[index].error}`,
+  );
+  return { content: outcomes.join("\n") };
+}
+
+/** What an email to the email agent asks for: `emailRequestIntentSchema` in the web app. */
+function emailIntent(text, kind) {
+  const targetLocale = requestedLocale(text);
+  return json({
+    kind,
+    sourceLocale: null,
+    targetLocale,
+    instructions: null,
+    confidence: text.includes("MOCK_AI_UNSURE") ? 0.5 : 1,
+    missingFields: targetLocale ? ["sourceLocale"] : ["sourceLocale", "targetLocale"],
+  });
+}
+
 function reply(request) {
   const prompt = textOf(request.messages.findLast((message) => message.role === "user"));
   const system = textOf(request.messages.find((message) => message.role === "system"));
@@ -821,6 +917,22 @@ function reply(request) {
     return { content: "pong" };
   }
 
+  // An email to the email agent, or the answer to its question: `buildIntentPrompt` and
+  // `buildClarificationPrompt` in the web app.
+  if (prompt.startsWith("Classify the user's email-agent request")) {
+    const email = prompt.slice(prompt.indexOf("\nSubject: "));
+    const kind = ["translate", "check"].find((word) => email.toLowerCase().includes(word));
+    return emailIntent(email, kind ?? "unknown");
+  }
+  if (prompt.startsWith("The user is replying to a request for missing translation locale")) {
+    return emailIntent(prompt.slice(prompt.indexOf("\nUser reply:\n")), "translate");
+  }
+
+  // `buildSlackImageRequestPrompt` in the web app.
+  if (prompt.startsWith("Extract the target locale and actionable localization instructions")) {
+    return slackImageIntent(prompt);
+  }
+
   // `classifyConversation` before a chat turn.
   if (prompt.startsWith("Classify this Hyperlocalise agent conversation")) {
     return json({
@@ -855,6 +967,10 @@ function reply(request) {
   }
   // The assistant, which always has tools.
   if (request.tools?.length) {
+    const fileReply = chatFileReply(prompt, request);
+    if (fileReply) {
+      return fileReply;
+    }
     return { content: `Mock reply to: ${prompt.trim()}` };
   }
   return refuse(`The AI mock has no reply for this request: ${prompt.slice(0, 200)}`);

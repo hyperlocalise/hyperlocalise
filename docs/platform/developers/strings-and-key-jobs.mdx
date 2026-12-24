@@ -148,6 +148,8 @@ curl --fail-with-body \
   -d '{}'
 ```
 
+Finalizing a screenshot that is already finalized returns `409 screenshot_not_pending`. A screenshot's `sha256` is the checksum of its image, so you can skip an image that did not change. When the owning team may edit only some of the project's languages, its people's keys can't change screenshots: `403 locale_forbidden`.
+
 Each marker picks a string with `stringId`, or `key` (and `filePath` when the key exists in more than one file). A missing `filePath` on an ambiguous key returns `400 ambiguous_key`. List a screenshot's markers with `GET .../screenshots/{screenshotId}/markers`, and add or replace them later with `POST` on the same path. Delete one marker or the whole screenshot with `DELETE`.
 
 To replace a screenshot's image and keep its markers, `POST .../screenshots/{screenshotId}/replacement` with `filename`, `contentType`, and `byteSize`. PUT the image to `upload.url`, then `POST .../replacement/{replacementId}/finalize` with the `filename` the response returned. Boxes stay where they were; post new markers to move them. The CLI's [`screenshots upload`](/cli/commands/screenshots) does this for you when a screenshot with the same name exists.
