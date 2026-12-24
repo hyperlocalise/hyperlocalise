@@ -169,16 +169,6 @@ export async function fetchContentEditorMailchimpPushCandidates(input: {
   return details.filter((entry): entry is ContentEditorMailchimpPushCandidate => entry != null);
 }
 
-export function defaultSelectedMailchimpPushSourcePaths(
-  items: readonly ContentEditorMailchimpPushItem[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !items.some((item) => item.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
-}
-
 export async function fetchContentEditorMailchimpPushItems(input: {
   organizationSlug: string;
   automationId: string;

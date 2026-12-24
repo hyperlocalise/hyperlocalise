@@ -42,14 +42,18 @@ export function selectedPushRowsHaveEligibleLocales<
   return selectedSourcePaths.some((path) => (byPath.get(path)?.eligibleLocaleCount ?? 0) > 0);
 }
 
-export function allSelectedPushRowsHaveEligibleLocales<
-  T extends { sourcePath: string; eligibleLocaleCount: number },
->(items: readonly T[], selectedSourcePaths: readonly string[]): boolean {
-  if (selectedSourcePaths.length === 0) {
-    return false;
-  }
-  const byPath = new Map(items.map((item) => [item.sourcePath, item]));
-  return selectedSourcePaths.every((path) => (byPath.get(path)?.eligibleLocaleCount ?? 0) > 0);
+/** A file without approved text has nothing to push. */
+export function canPushItem(item: { eligibleLocaleCount: number }): boolean {
+  return item.eligibleLocaleCount > 0;
+}
+
+/** The file that is open in the editor starts selected, when it can be pushed. */
+export function defaultPushSelection(
+  items: readonly { sourcePath: string; eligibleLocaleCount: number }[],
+  sourcePath: string | null,
+): string[] {
+  const openItem = items.find((item) => item.sourcePath === sourcePath);
+  return openItem && canPushItem(openItem) ? [openItem.sourcePath] : [];
 }
 
 export function contentEditorPushDialogCandidates<

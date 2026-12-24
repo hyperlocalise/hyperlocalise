@@ -205,16 +205,6 @@ export function intercomArticleTitleFromSourcePath(sourcePath: string): string {
   return filename.replace(/\.md$/i, "") || sourcePath;
 }
 
-export function defaultSelectedIntercomPushSourcePaths(
-  articles: readonly ContentEditorIntercomPushArticle[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !articles.some((article) => article.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
-}
-
 export async function fetchContentEditorIntercomPushArticles(input: {
   organizationSlug: string;
   automationId: string;

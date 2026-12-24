@@ -42,11 +42,6 @@ export const customerIoPushUiMessages = defineMessages({
       "Choose which mapped messages to update with approved translations. This only writes content and never sends.",
     description: "Description of the Customer.io message picker dialog",
   },
-  pushPolicyLabel: {
-    id: "fRRpr4ssH/",
-    defaultMessage: "Push policy",
-    description: "Label for the selected automation Customer.io overwrite rule",
-  },
   pushPolicyOverwrite: {
     id: "ZAH2OIgqxD",
     defaultMessage: "Overwrite Customer.io locales when the remote locale is newer.",
@@ -57,30 +52,10 @@ export const customerIoPushUiMessages = defineMessages({
     defaultMessage: "Keep Customer.io locales that teammates edited after the last push.",
     description: "Explains the selected automation keeps newer Customer.io locales",
   },
-  automationLabel: {
-    id: "Zqf++rV/7O",
-    defaultMessage: "Automation",
-    description: "Label for choosing which Customer.io automation to push with",
-  },
-  searchItemsPlaceholder: {
-    id: "AHSytQUJk6",
-    defaultMessage: "Search messages",
-    description: "Placeholder for filtering mapped Customer.io messages",
-  },
   searchItemsLabel: {
     id: "Ea8ZaaJ1HR",
     defaultMessage: "Search messages",
     description: "Accessible label for the Customer.io message search field",
-  },
-  selectAllItems: {
-    id: "nP5/XmJ2o7",
-    defaultMessage: "Select all",
-    description: "Select every mapped Customer.io message in the push dialog",
-  },
-  clearItemSelection: {
-    id: "jE6/WhmKkH",
-    defaultMessage: "Clear",
-    description: "Clear the Customer.io message selection",
   },
   loadingItems: {
     id: "oCa8hcO5ye",
@@ -101,16 +76,6 @@ export const customerIoPushUiMessages = defineMessages({
     id: "Celg5IKRG3",
     defaultMessage: "No matching messages",
     description: "Empty state when message search matches nothing",
-  },
-  lastPushFailed: {
-    id: "1aTRVgALBt",
-    defaultMessage: "Last push failed",
-    description: "Hint that the previous Customer.io push for this message failed",
-  },
-  cancelItemSelection: {
-    id: "T+VDvnW8FQ",
-    defaultMessage: "Cancel",
-    description: "Cancel the Customer.io message picker",
   },
   pushSelectedItems: {
     id: "NPbgrkRohR",

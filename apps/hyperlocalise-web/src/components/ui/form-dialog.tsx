@@ -46,7 +46,9 @@ export function FormDialog({
   onOpenChange,
   title,
   description,
+  showDescription = false,
   size = "xl",
+  top,
   properties,
   errors = [],
   failure,
@@ -68,7 +70,11 @@ export function FormDialog({
   title: ReactNode;
   /** Read out, not shown. What people have to know goes in a field's help text or in `note`. */
   description: ReactNode;
+  /** For one line that people need before they choose, such as "Nothing is published". */
+  showDescription?: boolean;
   size?: DialogSize;
+  /** Stays in place above the part that scrolls, such as the search field of a list. */
+  top?: ReactNode;
   /** One line of `PropertyMenu`s above the buttons, up to about five. Use `OptionRow`s for more. */
   properties?: ReactNode;
   /** What is wrong with `properties`. The name shows its own error. */
@@ -137,8 +143,11 @@ export function FormDialog({
         >
           <DialogHeader inset="compact">
             <DialogTitle variant="label">{expanded?.title ?? title}</DialogTitle>
-            <DialogDescription visuallyHidden>{description}</DialogDescription>
+            <DialogDescription visuallyHidden={!showDescription}>{description}</DialogDescription>
           </DialogHeader>
+          {top && !expanded ? (
+            <div className="flex shrink-0 flex-col gap-2 px-5 pt-1 pb-2">{top}</div>
+          ) : null}
           <ScrollArea overscroll="contain" height="fill">
             <div className="flex flex-col gap-2 px-5 pt-1 pb-4">{children}</div>
           </ScrollArea>
