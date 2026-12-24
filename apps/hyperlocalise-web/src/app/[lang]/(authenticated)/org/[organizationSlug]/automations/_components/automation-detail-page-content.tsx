@@ -12,12 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { PageHeaderTitle } from "@/components/ui/page-header";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import Link from "next/link";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import {
@@ -933,7 +934,7 @@ export function AutomationDetailPageContent({
         </DialogContent>
       </Dialog>
 
-      <ConfirmDialog
+      <DeleteDialog
         open={deleteDialogOpen}
         onOpenChange={(open) => {
           if (open && saveInFlight) {
@@ -944,18 +945,22 @@ export function AutomationDetailPageContent({
             deleteMutation.reset();
           }
         }}
-        title={<FormattedMessage {...automationDetailPageContentMessages.deleteTitle} />}
-        description={intl.formatMessage(automationDetailPageContentMessages.deleteDescription, {
-          automationName: automation.name,
-        })}
-        cancelLabel={<FormattedMessage {...automationDetailPageContentMessages.deleteCancel} />}
+        title={
+          <FormattedMessage
+            {...automationDetailPageContentMessages.deleteTitle}
+            values={{ automationName: automation.name }}
+          />
+        }
+        description={
+          <FormattedMessage {...automationDetailPageContentMessages.deleteDescription} />
+        }
         confirmLabel={<FormattedMessage {...automationDetailPageContentMessages.deleteConfirm} />}
-        icon={TrashIcon}
-        destructive
         pending={deleteInFlight}
-        error={
+        failure={
           deleteMutation.isError && deleteMutation.error.message !== "save_in_progress" ? (
-            <FormattedMessage {...automationDetailPageContentMessages.deleteError} />
+            <FailureNotice
+              title={intl.formatMessage(automationDetailPageContentMessages.deleteError)}
+            />
           ) : null
         }
         confirmDisabled={writeInFlight}
