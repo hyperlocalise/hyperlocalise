@@ -14,21 +14,9 @@ import { and, eq, type SQL, sql } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 
-/** The error code of every refusal, for clients to tell it from a plan or credit one. */
-export const AI_DISABLED_CODE = "ai_disabled" as const;
+import { AI_DISABLED_CODE, type AiDisabledBy, aiDisabledMessage } from "./ai-disabled";
 
-/** The levels at which AI can be switched off, widest first. */
-export type AiDisabledBy = "workspace" | "team" | "project";
-
-const AI_DISABLED_MESSAGES: Record<AiDisabledBy, string> = {
-  workspace: "AI is switched off for this workspace.",
-  team: "AI is switched off for this project's team.",
-  project: "AI is switched off for this project.",
-};
-
-export function aiDisabledMessage(disabledBy: AiDisabledBy) {
-  return AI_DISABLED_MESSAGES[disabledBy];
-}
+export { AI_DISABLED_CODE, type AiDisabledBy, aiDisabledMessage };
 
 /**
  * The widest switch that has AI off for a project, or for the workspace alone when `projectId` is
@@ -82,6 +70,17 @@ export async function assertAiSwitchedOn(input: {
 }): Promise<void> {
   const disabledBy = await readAiDisabledBy(input);
   if (disabledBy) throw new AiDisabledError(disabledBy);
+}
+
+/** The same for a queued job about to call a model: AI may have been switched off since. */
+export async function assertAiSwitchedOnForJob(jobId: string): Promise<void> {
+  const [job] = await db
+    .select({ organizationId: schema.jobs.organizationId, projectId: schema.jobs.projectId })
+    .from(schema.jobs)
+    .where(eq(schema.jobs.id, jobId))
+    .limit(1);
+  if (!job?.organizationId) throw new Error(`job ${jobId} has no organization`);
+  await assertAiSwitchedOn({ organizationId: job.organizationId, projectId: job.projectId });
 }
 
 /**

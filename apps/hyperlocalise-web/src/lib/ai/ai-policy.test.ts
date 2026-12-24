@@ -32,7 +32,7 @@ import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
 import { resolveHyperlocaliseAgentLanguageModel } from "@/lib/providers/organization-language-model";
 import { loadOrganizationTranslationGenerator } from "@/lib/translation/generation";
 
-import { readAiDisabledBy } from "./ai-policy";
+import { assertAiSwitchedOnForJob, readAiDisabledBy } from "./ai-policy";
 
 const fixture = createAuthTestFixture();
 afterEach(() => fixture.cleanup());
@@ -80,7 +80,14 @@ async function createWorkspace() {
     }
   }
 
-  return { auth, forAi: { ...auth, readsForAi: true as const }, organizationId, legal, website, setAi };
+  return {
+    auth,
+    forAi: { ...auth, readsForAi: true as const },
+    organizationId,
+    legal,
+    website,
+    setAi,
+  };
 }
 
 describe("the AI switch", () => {
@@ -143,6 +150,24 @@ describe("the AI switch", () => {
       });
     },
   );
+
+  it("stops a queued job once its project has AI off", async () => {
+    const { auth, organizationId, legal, setAi } = await createWorkspace();
+    const jobId = `job_${randomUUID()}`;
+    await db.insert(schema.jobs).values({
+      id: jobId,
+      organizationId,
+      projectId: legal.id,
+      createdByUserId: auth.user.localUserId,
+      kind: "translation",
+      status: "queued",
+      inputPayload: {},
+    });
+
+    await expect(assertAiSwitchedOnForJob(jobId)).resolves.toBeUndefined();
+    await setAi("project", true);
+    await expect(assertAiSwitchedOnForJob(jobId)).rejects.toMatchObject({ disabledBy: "project" });
+  });
 });
 
 describe("what a model may read", () => {
