@@ -13,13 +13,15 @@
 import { createMiddleware } from "hono/factory";
 
 import { forbiddenResponse, unauthorizedResponse } from "@/api/response.schema";
-import { getCanvaConnectionByToken } from "@/lib/canva/connections";
+import { assertApiKeyUsableForCanva, getCanvaConnectionByToken } from "@/lib/canva/connections";
 import { getCanvaConnectionByOauthAccessToken } from "@/lib/canva/oauth";
 import type { CanvaVerifiedUser } from "@/lib/canva/types";
 
 export type CanvaConnectionVariables = {
   canvaConnection: {
     id: string;
+    /** The person who signed in. Null for a connection token, which belongs to no one person. */
+    userId: string | null;
     organizationId: string;
     apiKeyId: string;
     projectId: string | null;
@@ -64,8 +66,30 @@ export const canvaConnectionAuthMiddleware = createMiddleware<{
     return forbiddenResponse(c, "canva_connection_disabled", "This Canva connection is disabled.");
   }
 
+  try {
+    await assertApiKeyUsableForCanva({
+      organizationId: connection.organizationId,
+      apiKeyId: connection.apiKeyId,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "canva_api_key_not_found";
+    if (message === "canva_api_key_missing_permissions") {
+      return forbiddenResponse(
+        c,
+        message,
+        "The API key backing this Canva connection is missing required permissions.",
+      );
+    }
+    return unauthorizedResponse(
+      c,
+      "canva_api_key_not_found",
+      "The API key backing this Canva connection is no longer valid.",
+    );
+  }
+
   c.set("canvaConnection", {
     id: connection.id,
+    userId: "userId" in connection ? connection.userId : null,
     organizationId: connection.organizationId,
     apiKeyId: connection.apiKeyId,
     projectId: connection.projectId,

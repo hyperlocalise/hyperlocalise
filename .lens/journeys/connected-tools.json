@@ -437,15 +437,11 @@
           "id": "connect.figma",
           "title": "Send pages from Figma, and put the translations back",
           "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2042",
           "steps": [
             {
               "id": "connect.figma.signin",
               "title": "Sign in from the Figma plugin",
-              "who": "Manager",
-              "missing": "No test goes through the consent page.",
-              "ticket": "HL-1667"
+              "who": "Manager"
             }
           ]
         },
@@ -453,15 +449,11 @@
           "id": "connect.canva",
           "title": "Send designs from Canva, and put the translations back",
           "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2042",
           "steps": [
             {
               "id": "connect.canva.signin",
               "title": "Sign in from the Canva app",
-              "who": "Manager",
-              "missing": "No test goes through the consent page.",
-              "ticket": "HL-1667"
+              "who": "Manager"
             }
           ]
         },
