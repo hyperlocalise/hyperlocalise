@@ -46,7 +46,6 @@ import type { CatSegmentRevision } from "@/lib/go-svc/go-svc-cat-revisions.types
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Rows } from "@/components/ui/layout/rows";
-import { cn } from "@/lib/primitives/cn";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
@@ -160,27 +159,34 @@ function RevisionChange({ before, after }: { before: string; after: string }) {
     return null;
   }
   return (
-    <p
-      role="group"
-      className="mt-1.5 line-clamp-4 rounded-md bg-muted-faint px-2 py-1.5 text-xs leading-relaxed text-foreground"
-      aria-label={intl.formatMessage(messages.changeLabel)}
-    >
-      {parts.map((part, index) =>
-        part.kind === "removed" ? (
-          <del key={index} className="rounded-sm bg-destructive-muted text-destructive">
-            {part.text}
-          </del>
-        ) : part.kind === "added" ? (
-          <ins key={index} className="rounded-sm bg-success-muted text-success no-underline">
-            {part.text}
-          </ins>
-        ) : (
-          <Text tagName="span" size="inherit" key={index}>
-            {part.text}
-          </Text>
-        ),
-      )}
-    </p>
+    <Box paddingTop="0.75u">
+      <Box borderRadius="standard" background="faint" paddingX="1u" paddingY="0.75u">
+        <Text
+          role="group"
+          size="xsmall"
+          lineHeight="relaxed"
+          lineClamp={4}
+          tone="content"
+          aria-label={intl.formatMessage(messages.changeLabel)}
+        >
+          {parts.map((part, index) =>
+            part.kind === "removed" ? (
+              <del key={index} className="rounded-sm bg-destructive-muted text-destructive">
+                {part.text}
+              </del>
+            ) : part.kind === "added" ? (
+              <ins key={index} className="rounded-sm bg-success-muted text-success no-underline">
+                {part.text}
+              </ins>
+            ) : (
+              <Text tagName="span" size="inherit" key={index}>
+                {part.text}
+              </Text>
+            ),
+          )}
+        </Text>
+      </Box>
+    </Box>
   );
 }
 
@@ -309,15 +315,19 @@ export function ContentEditorSegmentActivityList({
           className="sticky top-0 z-10 -mx-2 border-b border-border bg-background px-2 pt-1 pb-2"
           role="status"
         >
-          <p
-            className={cn(
-              "flex items-center gap-1.5 text-sm font-medium",
+          <Row
+            tagName="p"
+            spacing="0.75u"
+            alignY="center"
+            textSize="small"
+            textWeight="medium"
+            textTone={
               status.kind === "approved"
-                ? "text-success"
+                ? "positive"
                 : status.kind === "needs_review"
-                  ? "text-warning"
-                  : "text-foreground",
-            )}
+                  ? "warn"
+                  : "content"
+            }
           >
             {createElement(
               status.kind === "approved"
@@ -346,7 +356,7 @@ export function ContentEditorSegmentActivityList({
                       time: formatRelativeTimestamp(status.item.createdAt, intl, now),
                     })}
             </Text>
-          </p>
+          </Row>
           {status.kind === "approved" && editsSinceApproval > 0 ? (
             <Box
               tagName="p"

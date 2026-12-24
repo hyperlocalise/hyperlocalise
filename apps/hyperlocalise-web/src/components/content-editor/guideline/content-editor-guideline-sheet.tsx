@@ -119,7 +119,9 @@ function GuidelineEmpty({
         <IconTile size="xl">
           <BookOpenTextIcon className="size-5" />
         </IconTile>
-        <p className="max-w-xs text-sm text-pretty text-muted-foreground">{emptyMessage}</p>
+        <Text size="small" wrapStyle="pretty" tone="subtle" maxWidth="20rem">
+          {emptyMessage}
+        </Text>
         {action}
       </Box>
     </GuidelinePanel>

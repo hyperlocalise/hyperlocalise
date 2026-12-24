@@ -191,7 +191,7 @@ export function ContentEditorHubspotPushDialog({
           </Box>
         ) : null}
         <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" spacing="1u">
-          <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
+          <Box display="flex" flexSize="fixed" alignY="center" spacing="1u" collapseBelow="small">
             <Box minWidth="0" flexSize="grow">
               <SearchField
                 value={search}
@@ -229,7 +229,7 @@ export function ContentEditorHubspotPushDialog({
                 }}
               />
             </Row>
-          </div>
+          </Box>
           <ScrollArea overscroll="contain" height="fill" frame="outline">
             {itemsQuery.isLoading ? (
               <Box

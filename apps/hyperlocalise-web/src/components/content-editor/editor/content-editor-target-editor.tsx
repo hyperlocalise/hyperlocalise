@@ -745,12 +745,20 @@ export function ContentEditorIcuStructureSummary({
             </div>
             <Row spacing="0.5u" wrap="wrap" constrainChildren={false}>
               {block.options.map((option) => (
-                <span
+                <Box
+                  tagName="span"
                   key={option}
-                  className="rounded-sm border border-border bg-background px-1.5 py-0.5 font-mono text-2xs text-subtle-foreground"
+                  borderRadius="standard"
+                  border="standard"
+                  background="canvas"
+                  paddingX="0.75u"
+                  paddingY="0.25u"
+                  display="flex"
                 >
-                  {option}
-                </span>
+                  <Text tagName="span" font="mono" size="xxsmall" tone="subtlest">
+                    {option}
+                  </Text>
+                </Box>
               ))}
             </Row>
           </Rows>
@@ -1101,9 +1109,15 @@ export function ContentEditorTargetEditor({
 
       {sourceTokens.length > 0 && !inline && !officeRunMode ? (
         <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-          <span className="me-1 text-xs font-medium text-muted-foreground">
+          <Box
+            tagName="span"
+            paddingEnd="0.5u"
+            textSize="xsmall"
+            textWeight="medium"
+            textTone="subtle"
+          >
             <FormattedMessage {...contentEditorTargetEditorMessages.requiredTokens} />
-          </span>
+          </Box>
           {sourceTokens.map((token) => {
             const isMissing = missingTokens.some((missingToken) => missingToken.id === token.id);
             const isPresent = targetSignatures.has(contentEditorMessageTokenSignature(token));

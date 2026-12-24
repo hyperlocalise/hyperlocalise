@@ -41,6 +41,7 @@ import {
   CardTitle,
 } from "./card";
 import { Checkbox } from "./checkbox";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./collapsible";
 import { Input } from "./input";
 import { InputGroupInput, InputGroupTextarea } from "./input-group";
 import {
@@ -181,6 +182,23 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a collapsible", () => {
+    render(
+      // @ts-expect-error The collapsible takes no className.
+      <Collapsible defaultOpen className="mt-9" data-testid="collapsible">
+        {/* @ts-expect-error The trigger takes no className. */}
+        <CollapsibleTrigger className="mt-9">Open</CollapsibleTrigger>
+        {/* @ts-expect-error The content takes no className. */}
+        <CollapsibleContent className="mt-9">Content</CollapsibleContent>
+      </Collapsible>,
+    );
+
+    const collapsible = screen.getByTestId("collapsible");
+    expect(collapsible).not.toHaveClass("mt-9");
+    expect(collapsible.querySelector(".mt-9")).toBeNull();
+    expect(screen.getByText("Content")).toBeInTheDocument();
   });
 
   it("ignores styling passed to the parts of a card", () => {

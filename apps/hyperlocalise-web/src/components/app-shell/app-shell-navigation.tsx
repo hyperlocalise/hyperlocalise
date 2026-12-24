@@ -580,13 +580,20 @@ function LabeledNavigationSection({
   children: ReactNode;
 }) {
   return (
-    <Collapsible defaultOpen className={cn(offset && "mt-2")}>
-      <SidebarGroup className="p-0">
-        <CollapsibleTrigger className="group/collapsible-trigger flex h-7 w-full items-center gap-2 rounded-md px-3 text-start text-xs font-medium tracking-wider text-subtle-foreground uppercase outline-hidden transition-[margin,opacity,color] duration-move motion-reduce:transition-[opacity,color] hover:text-sidebar-foreground focus-visible:text-sidebar-foreground group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0">
+    <Collapsible defaultOpen>
+      <SidebarGroup className={cn("p-0", offset && "mt-2")}>
+        <CollapsibleTrigger
+          render={
+            <SidebarGroupLabel
+              render={<button type="button" />}
+              className="group h-7 w-full gap-2 text-start tracking-wider text-subtle-foreground uppercase hover:text-sidebar-foreground focus-visible:text-sidebar-foreground"
+            />
+          }
+        >
           <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
             {label}
           </Text>
-          <CaretDownIcon className="size-3.5 shrink-0 transition-transform group-aria-expanded/collapsible-trigger:rotate-180" />
+          <CaretDownIcon className="size-3.5 shrink-0 transition-transform group-aria-expanded:rotate-180" />
         </CollapsibleTrigger>
         <CollapsibleContent hiddenUntilFound>{children}</CollapsibleContent>
       </SidebarGroup>

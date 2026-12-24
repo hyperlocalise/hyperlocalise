@@ -295,22 +295,18 @@ export function TmEntryListToolbar({
                     aria-label={intl.formatMessage(messages.targetLocaleLabel)}
                   />
                 </FilterField>
-                <Collapsible defaultOpen={advancedFiltersActive} className="sm:col-span-2">
-                  <CollapsibleTrigger
-                    render={
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        width="full"
-                        align="between"
-                      />
-                    }
-                  >
-                    <FormattedMessage {...messages.moreFilters} />
-                    <CaretDownIcon className="size-4" />
-                  </CollapsibleTrigger>
-                  <CollapsibleContent className="grid gap-3 pt-3 sm:grid-cols-2">
+              </Grid>
+              <Collapsible defaultOpen={advancedFiltersActive}>
+                <CollapsibleTrigger
+                  render={
+                    <Button type="button" size="sm" variant="ghost" width="full" align="between" />
+                  }
+                >
+                  <FormattedMessage {...messages.moreFilters} />
+                  <CaretDownIcon className="size-4" />
+                </CollapsibleTrigger>
+                <CollapsibleContent paddingTop="1.5u" spacing="1.5u">
+                  <Grid columns={{ small: 2, base: 1 }} spacing="1.5u">
                     <FilterField label={intl.formatMessage(messages.originLabel)}>
                       <Select
                         value={state.origin ?? "all"}
@@ -376,39 +372,35 @@ export function TmEntryListToolbar({
                         aria-label={intl.formatMessage(messages.creatorLabel)}
                       />
                     </FilterField>
-                    <div className="sm:col-span-2">
-                      <Rows spacing="1.5u">
-                        <DateRangeInput
-                          labels="visible"
-                          fromLabel={intl.formatMessage(messages.modifiedFromLabel)}
-                          toLabel={intl.formatMessage(messages.modifiedToLabel)}
-                          value={{ from: state.modifiedFrom ?? "", to: state.modifiedTo ?? "" }}
-                          onValueChange={(range) =>
-                            onStateChange({
-                              modifiedFrom: range.from || undefined,
-                              modifiedTo: range.to || undefined,
-                            })
-                          }
-                        />
+                  </Grid>
+                  <DateRangeInput
+                    labels="visible"
+                    fromLabel={intl.formatMessage(messages.modifiedFromLabel)}
+                    toLabel={intl.formatMessage(messages.modifiedToLabel)}
+                    value={{ from: state.modifiedFrom ?? "", to: state.modifiedTo ?? "" }}
+                    onValueChange={(range) =>
+                      onStateChange({
+                        modifiedFrom: range.from || undefined,
+                        modifiedTo: range.to || undefined,
+                      })
+                    }
+                  />
 
-                        <FilterField label={intl.formatMessage(messages.importBatchLabel)}>
-                          <Input
-                            value={importBatchDraft}
-                            onChange={(event) => setImportBatchDraft(event.currentTarget.value)}
-                            onBlur={() =>
-                              commitUuidFilter(importBatchDraft, (importBatchId) =>
-                                onStateChange({ importBatchId }),
-                              )
-                            }
-                            placeholder={intl.formatMessage(messages.importBatchPlaceholder)}
-                            aria-label={intl.formatMessage(messages.importBatchLabel)}
-                          />
-                        </FilterField>
-                      </Rows>
-                    </div>
-                  </CollapsibleContent>
-                </Collapsible>
-              </Grid>
+                  <FilterField label={intl.formatMessage(messages.importBatchLabel)}>
+                    <Input
+                      value={importBatchDraft}
+                      onChange={(event) => setImportBatchDraft(event.currentTarget.value)}
+                      onBlur={() =>
+                        commitUuidFilter(importBatchDraft, (importBatchId) =>
+                          onStateChange({ importBatchId }),
+                        )
+                      }
+                      placeholder={intl.formatMessage(messages.importBatchPlaceholder)}
+                      aria-label={intl.formatMessage(messages.importBatchLabel)}
+                    />
+                  </FilterField>
+                </CollapsibleContent>
+              </Collapsible>
             </PopoverContent>
           </Popover>
 

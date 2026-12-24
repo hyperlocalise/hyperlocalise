@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useIntl } from "react-intl";
 import type { TabDropRegion, WorkspaceDropEdge } from "react-resizable-panels";
@@ -506,9 +507,9 @@ export function ContentEditorWorkspaceCompass({
               </Text>
             ) : null}
             {showHint ? (
-              <div className={cn(place && "mt-0.5", "text-muted-foreground")}>
+              <Box paddingTop={place ? "0.25u" : "0"} textTone="subtle">
                 {intl.formatMessage(messages.dragHint)}
-              </div>
+              </Box>
             ) : null}
           </div>
         </div>

@@ -296,9 +296,16 @@ export function ContentEditorDetailsJumpChips({
         >
           {chip.label}
           {chip.count !== undefined ? (
-            <span className="rounded-sm bg-muted px-1 tabular-nums text-foreground">
+            <Box
+              tagName="span"
+              borderRadius="standard"
+              background="muted"
+              paddingX="0.5u"
+              textTone="content"
+              textNumeric="tabular"
+            >
               {chip.count}
-            </span>
+            </Box>
           ) : null}
         </Button>
       ))}
