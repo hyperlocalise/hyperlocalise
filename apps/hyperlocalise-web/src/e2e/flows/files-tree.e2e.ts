@@ -42,7 +42,7 @@ import { readFileStrings } from "../helpers/file-settings";
 import {
   downloadApprovedTranslations,
   fileRow,
-  fileRowStatus,
+  fileRowText,
   openFilesPage,
   readFileHidden,
   readSourceFiles,
@@ -98,7 +98,7 @@ async function readExpectedProgress(projectId: string, sourcePath: string) {
   };
 }
 
-/** Waits until a file's row says this below its name, and shows this progress in its tooltip. */
+/** Waits until a file's row says this, and shows this progress in its tooltip. */
 async function expectRowProgress(
   row: Locator,
   progress: { translated: number; approved: number; total: number },
@@ -107,7 +107,7 @@ async function expectRowProgress(
   await row
     .getByTitle(uiText(projectFilesTreeMessages.progressTitle, progress))
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-  expect(await fileRowStatus(row).innerText()).toContain(status);
+  expect(await fileRowText(row).innerText()).toContain(status);
 }
 
 /** Waits until a file's row is marked Hidden. */
@@ -251,9 +251,7 @@ describe("hiding files and finding them in the tree", () => {
         const row = fileRow(page, sourcePath);
         expect((await row.getAttribute("data-item-parent-path")) || null).toBe(folder);
       }
-      expect(await fileRowStatus(fileRow(page, "mobile/cart.json")).innerText()).toContain(
-        "mobile",
-      );
+      expect(await fileRowText(fileRow(page, "mobile/cart.json")).innerText()).toContain("mobile");
 
       // A closed folder takes only its own files with it.
       const checkout = fileRow(page, "web/checkout/");

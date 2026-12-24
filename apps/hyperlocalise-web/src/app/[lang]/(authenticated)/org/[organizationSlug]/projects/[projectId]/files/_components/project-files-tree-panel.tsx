@@ -24,6 +24,7 @@ import type {
 } from "@/api/routes/project/project.schema";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client-instance";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
@@ -43,7 +44,7 @@ import {
 
 import { ProjectSectionTitle } from "../../_components/project-page-shell";
 import { ProjectFilesErrorBoundary } from "./project-files-error-boundary";
-import { ProjectFilesTree } from "./project-files-tree";
+import { ProjectFilesTable } from "./project-files-table";
 import type { ProjectFileTreeActionsConfig } from "./project-file-tree-context-menu";
 import type { ProjectFilesTreeFileReceipts, ProjectFilesTreeFileSends } from "./project-files-tree";
 import { ProjectFilesEmpty } from "./project-files-empty";
@@ -250,6 +251,7 @@ function ProjectFilesTreeBody({
   fileActions,
   fileSends,
   fileReceipts,
+  fileProgress,
   canUploadSources,
   doneLabelAt,
 }: {
@@ -262,6 +264,7 @@ function ProjectFilesTreeBody({
   fileActions?: ProjectFileTreeActionsConfig;
   fileSends?: ProjectFilesTreeFileSends;
   fileReceipts?: ProjectFilesTreeFileReceipts;
+  fileProgress?: readonly ProjectFileProgressRecord[];
   canUploadSources: boolean;
   doneLabelAt?: (sourcePath: string) => string | null;
 }) {
@@ -298,7 +301,8 @@ function ProjectFilesTreeBody({
         </Box>
       ) : null}
       <Box minHeight="0" flexSize="grow">
-        <ProjectFilesTree
+        <ProjectFilesTable
+          fileProgress={fileProgress}
           files={files}
           selectedSourcePath={selectedSourcePath}
           onSelectFile={onSelectSourcePath}
@@ -324,6 +328,7 @@ function ProjectFilesTreeQueryResult({
   fileActions,
   fileSends,
   fileReceipts,
+  fileProgress,
   canUploadSources,
   doneLabelAt,
 }: {
@@ -337,6 +342,7 @@ function ProjectFilesTreeQueryResult({
   fileActions?: ProjectFileTreeActionsConfig;
   fileSends?: ProjectFilesTreeFileSends;
   fileReceipts?: ProjectFilesTreeFileReceipts;
+  fileProgress?: readonly ProjectFileProgressRecord[];
   canUploadSources: boolean;
   doneLabelAt?: (sourcePath: string) => string | null;
 }) {
@@ -355,6 +361,7 @@ function ProjectFilesTreeQueryResult({
       fileActions={fileActions}
       fileSends={fileSends}
       fileReceipts={fileReceipts}
+      fileProgress={fileProgress}
       canUploadSources={canUploadSources}
       doneLabelAt={doneLabelAt}
     />
@@ -372,6 +379,7 @@ export function ProjectFilesTreePanel({
   headerActions,
   fileActions,
   branch = null,
+  locale = null,
   canUploadSources = true,
   uploadedMark,
   doneLabelAt,
@@ -387,6 +395,8 @@ export function ProjectFilesTreePanel({
   headerActions?: ReactNode;
   fileActions?: ProjectFileTreeActionsConfig;
   branch?: string | null;
+  /** The target language whose work the files show. */
+  locale?: string | null;
   /** Whether the person's role may upload source files, so an empty list says how. */
   canUploadSources?: boolean;
   /** Says that files were just uploaded, beside the title of the list they are now in. */
@@ -446,6 +456,15 @@ export function ProjectFilesTreePanel({
     queryKey: translationAsSourceReceiptsQueryKey(organizationSlug, projectId),
     enabled: showsMarks,
     queryFn: () => fetchTranslationAsSourceReceipts(organizationSlug, projectId),
+    staleTime: 0,
+  });
+
+  const progressQuery = useQuery({
+    queryKey: projectFileProgressQueryKey(organizationSlug, projectId, locale ?? "", branch),
+    enabled: locale !== null,
+    queryFn: () =>
+      fetchProjectFileProgress(goSvcClient, organizationSlug, projectId, locale ?? "", branch),
+    // Read again each time the page opens, so work done in the editor is seen.
     staleTime: 0,
   });
 
@@ -574,6 +593,24 @@ export function ProjectFilesTreePanel({
           onReset={invalidateFiles}
           className="flex min-h-0 flex-1 flex-col"
         >
+          {progressQuery.isError && files.length > 0 ? (
+            <Box flexSize="fixed" paddingX="1u" paddingTop="1u">
+              <FailureNotice
+                title={intl.formatMessage(messages.progressFailed)}
+                action={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    pending={progressQuery.isFetching}
+                    onClick={() => void progressQuery.refetch()}
+                  >
+                    <FormattedMessage {...messages.tryAgain} />
+                  </Button>
+                }
+              />
+            </Box>
+          ) : null}
           <ProjectFilesTreeQueryResult
             error={filesQuery.isError ? filesQuery.error : null}
             projectId={projectId}
@@ -585,6 +622,7 @@ export function ProjectFilesTreePanel({
             fileActions={fileActions}
             fileSends={showsMarks ? sendsQuery.data : undefined}
             fileReceipts={showsMarks ? receiptsQuery.data : undefined}
+            fileProgress={progressQuery.data}
             canUploadSources={canUploadSources}
             doneLabelAt={doneLabelAt}
           />

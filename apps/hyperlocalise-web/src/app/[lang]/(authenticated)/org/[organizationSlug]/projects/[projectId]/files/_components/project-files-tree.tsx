@@ -27,7 +27,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { isSourceFileIngestFailed } from "@/lib/projects/files/source-file-ingest-state";
-import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
+import { formatRelativeTimestamp, formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import {
   buildProjectFileProgressLookup,
@@ -43,12 +43,17 @@ import {
   ProjectFileTreeContextMenu,
   type ProjectFileTreeActionsConfig,
 } from "./project-file-tree-context-menu";
-import { JOB_STATUS_KINDS } from "@/packages/tracking-jobs/job-status";
+import { JOB_STATUS_KINDS, type JobStatus } from "@/packages/tracking-jobs/job-status";
 import { getJobStatusMessage } from "@/packages/tracking-jobs/job-status.messages";
 import { projectFilesTreeMessages as messages } from "./project-files-tree.messages";
 import { projectFilesTreeIcons } from "./project-files-tree-icons";
 import { arrangeProjectFiles, matchesProjectFileSearch } from "./project-files-tree-rows";
-import { TREE_CSS, TREE_ROW_HEIGHT_PX, TREE_STYLE } from "./project-files-tree-styles";
+import {
+  TREE_CSS,
+  TREE_ROW_HEIGHT_PX,
+  TREE_STYLE,
+  type ProjectFilesTreeLayout,
+} from "./project-files-tree-styles";
 import { dedupeProjectFilesBySourcePath, formatBytes } from "./project-files-shared";
 import { buildProjectFileActionCapabilities } from "./use-project-file-actions";
 import {
@@ -58,7 +63,11 @@ import {
 } from "./translation-as-source-sent-mark";
 import { useProjectFilesTreeCollapsedFolders } from "./use-project-files-tree-collapsed-folders";
 
-export const TREE_HEIGHT_PX = 480;
+const TREE_HEIGHT: Record<ProjectFilesTreeLayout, string> = {
+  lines: "480px",
+  // As much of the window as the header of the page leaves.
+  columns: "clamp(480px, calc(100dvh - 300px), 960px)",
+};
 
 /** The tree measures itself and draws what fits after its first rows. */
 const MAX_FIRST_ROWS = 60;
@@ -93,7 +102,30 @@ function fileListMetadata(file: ProjectFileRecord, intl: IntlShape) {
   return [formatBytes(file.byteSize, intl), uploadedAt].filter(Boolean).join(" · ");
 }
 
-/** What a file's row says below its name: the first of these that there is something to say about. */
+type FileMarks = {
+  fileReceipts?: ProjectFilesTreeFileReceipts;
+  fileSends?: ProjectFilesTreeFileSends;
+  intl: IntlShape;
+};
+
+/** Where a file was sent as a source, or came from. */
+function projectFileSends(
+  file: ProjectFileRecord,
+  { jobStatus, metadata }: { jobStatus: JobStatus | null; metadata: string },
+  { fileReceipts, fileSends, intl }: FileMarks,
+) {
+  const sends = fileSends?.get(file.sourcePath) ?? [];
+  const receipt = fileReceipts?.get(file.sourcePath);
+  return sends.length > 0 || receipt
+    ? describeTranslationAsSourceSends(sends, { jobStatus, metadata }, intl, receipt)
+    : null;
+}
+
+/** These say more about a file than how many strings are left. */
+const isJobWorthSaying = (status: JobStatus) =>
+  ["queued", "running", "failed"].includes(JOB_STATUS_KINDS[status]);
+
+/** What a file's row says about its work: the first of these that there is something to say about. */
 function projectFileStatus(
   file: ProjectFileRecord,
   {
@@ -102,13 +134,12 @@ function projectFileStatus(
     fileSends,
     hideUploadedStatus,
     intl,
+    layout,
     progressLookup,
-  }: {
+  }: FileMarks & {
     doneLabelAt?: (sourcePath: string) => string | null;
-    fileReceipts?: ProjectFilesTreeFileReceipts;
-    fileSends?: ProjectFilesTreeFileSends;
     hideUploadedStatus: boolean;
-    intl: IntlShape;
+    layout: ProjectFilesTreeLayout;
     progressLookup: ReturnType<typeof buildProjectFileProgressLookup>;
   },
 ): ProjectFileStatus | null {
@@ -127,30 +158,42 @@ function projectFileStatus(
     };
   }
 
-  const workLeft = projectFileWorkLeft(file, findProjectFileProgress(progressLookup, file), intl);
-  if (workLeft || file.provider) {
-    return workLeft;
-  }
-
   const jobStatus = file.latestJob?.status;
-
-  const sends = fileSends?.get(file.sourcePath) ?? [];
-  const receipt = fileReceipts?.get(file.sourcePath);
-  if (sends.length > 0 || receipt) {
-    return describeTranslationAsSourceSends(
-      sends,
-      { jobStatus: jobStatus ?? null, metadata },
-      intl,
-      receipt,
-    );
+  const job = jobStatus
+    ? {
+        mark: JOB_STATUS_KINDS[jobStatus],
+        text: intl.formatMessage(getJobStatusMessage(jobStatus)),
+        detail: metadata,
+      }
+    : null;
+  const isJobFirst =
+    !hideUploadedStatus && !file.isHidden && jobStatus && isJobWorthSaying(jobStatus);
+  const workLeft = isJobFirst
+    ? null
+    : projectFileWorkLeft(file, findProjectFileProgress(progressLookup, file), intl);
+  // With columns this is a note beside the name.
+  const sends =
+    layout === "lines"
+      ? projectFileSends(
+          file,
+          { jobStatus: workLeft ? null : (jobStatus ?? null), metadata },
+          { fileReceipts, fileSends, intl },
+        )
+      : null;
+  if (workLeft) {
+    return sends
+      ? {
+          mark: sends.mark ?? workLeft.mark,
+          text: `${workLeft.text} \u00b7 ${sends.text}`,
+          detail: [workLeft.detail, sends.detail].filter(Boolean).join("\n"),
+        }
+      : workLeft;
   }
-
-  if (jobStatus) {
-    return {
-      mark: JOB_STATUS_KINDS[jobStatus],
-      text: intl.formatMessage(getJobStatusMessage(jobStatus)),
-      detail: metadata,
-    };
+  if (file.provider && !isJobFirst) {
+    return null;
+  }
+  if (sends ?? job) {
+    return sends ?? job;
   }
   return hideUploadedStatus
     ? null
@@ -173,6 +216,7 @@ export function ProjectFilesTree({
   fileReceipts,
   hideUploadedStatus = false,
   doneLabelAt,
+  layout = "lines",
 }: {
   files: ProjectFileRecord[];
   selectedSourcePath: string | null;
@@ -186,7 +230,7 @@ export function ProjectFilesTree({
   onActivateFile?: (sourcePath: string) => void;
   fileActions?: ProjectFileTreeActionsConfig;
   ariaLabel?: string;
-  /** Leaves files with no job unlabelled instead of "Uploaded", so names have room. */
+  /** For translators: the strings left before the state of a job, and no "Uploaded". */
   hideUploadedStatus?: boolean;
   /** Persists collapsed folders in localStorage under this key. */
   collapsedFoldersStorageKey?: string;
@@ -194,7 +238,7 @@ export function ProjectFilesTree({
   fileSends?: ProjectFilesTreeFileSends;
   /** Marks files sent here from another project. */
   fileReceipts?: ProjectFilesTreeFileReceipts;
-  /** Stretch to the parent height instead of the fixed TREE_HEIGHT_PX. */
+  /** Stretch to the parent height instead of its own height. */
   fillHeight?: boolean;
   /** Per-file progress for the active locale, shown as the strings left or to review. */
   fileProgress?: readonly ProjectFileProgressRecord[];
@@ -202,6 +246,8 @@ export function ProjectFilesTree({
   doneLabelAt?: (sourcePath: string) => string | null;
   /** Filters rows from a field of the caller. Leave it out to get one above the list. */
   searchQuery?: string;
+  /** Read once: give the tree another `key` to change it. `ProjectFilesTable` does. */
+  layout?: ProjectFilesTreeLayout;
 }) {
   const hasExternalSearch = searchQuery !== undefined;
   const intl = useIntl();
@@ -365,10 +411,10 @@ export function ProjectFilesTree({
     initialExpansion: "open",
     initialSelectedPaths: selectedTreePath ? [selectedTreePath] : [],
     initialVisibleRowCount: Math.min(Math.max(paths.length, 8), MAX_FIRST_ROWS),
-    itemHeight: TREE_ROW_HEIGHT_PX,
+    itemHeight: TREE_ROW_HEIGHT_PX[layout],
     icons,
     paths,
-    unsafeCSS: TREE_CSS,
+    unsafeCSS: TREE_CSS[layout],
     getRowAttributes: ({ kind, path }) => {
       const file = kind === "file" ? latestStateRef.current.rows.get(path)?.file : undefined;
       return {
@@ -403,12 +449,26 @@ export function ProjectFilesTree({
           (row.flattenedSegments ?? [row]).map((segment) => segment.name),
           state.folderSummaries.get(item.path),
           state.intl,
+          layout,
         );
       }
       const fileRow = state.rows.get(item.path);
-      return fileRow
-        ? projectFileRowDecoration(fileRow, projectFileStatus(fileRow.file, state), state.intl)
-        : null;
+      if (!fileRow) {
+        return null;
+      }
+      const { file } = fileRow;
+      return projectFileRowDecoration(
+        fileRow,
+        projectFileStatus(file, { ...state, layout }),
+        state.intl,
+        layout === "columns"
+          ? {
+              note: projectFileSends(file, { jobStatus: null, metadata: "" }, state),
+              progress: findProjectFileProgress(state.progressLookup, file),
+              updated: file.uploadedAt ? formatRelativeTimestamp(file.uploadedAt, state.intl) : "",
+            }
+          : undefined,
+      );
     },
     onSelectionChange: (nextSelectedPaths) => {
       const [nextPath] = nextSelectedPaths;
@@ -490,7 +550,7 @@ export function ProjectFilesTree({
     <div
       ref={containerRef}
       className={cn("flex w-full min-w-0 flex-col gap-2", fillHeight && "h-full min-h-0")}
-      style={fillHeight ? undefined : { height: TREE_HEIGHT_PX }}
+      style={fillHeight ? undefined : { height: TREE_HEIGHT[layout] }}
     >
       {hasExternalSearch ? null : (
         <SearchField

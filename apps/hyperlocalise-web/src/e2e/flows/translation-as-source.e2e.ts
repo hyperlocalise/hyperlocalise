@@ -42,7 +42,7 @@ import {
   chooseFileAction,
   fileMenuItem,
   fileRow,
-  fileRowStatus,
+  fileRowText,
   openFileMenu,
   openFilesPage,
   uploadFileInBrowser,
@@ -233,9 +233,9 @@ async function requestSend(
   return { status: response.status(), body: (await response.json()) as unknown };
 }
 
-/** What a file's row says below its name on the open Files page. */
+/** What a file's row says on the open Files page. */
 function rowMark(page: Page, sourcePath: string) {
-  return fileRowStatus(fileRow(page, sourcePath));
+  return fileRowText(fileRow(page, sourcePath));
 }
 
 /** Opens the Files page and waits until a file's row has this mark, with this in its tooltip. */

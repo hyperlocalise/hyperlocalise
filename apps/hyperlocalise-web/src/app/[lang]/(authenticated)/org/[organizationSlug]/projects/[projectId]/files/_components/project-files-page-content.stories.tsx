@@ -14,6 +14,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState, type ReactNode } from "react";
 import { expect, waitFor } from "storybook/test";
 
+import { LocaleMenu } from "@/components/locale-menu/locale-menu";
 import { DoneMark } from "@/components/ui/done-mark";
 import { FailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
@@ -24,7 +25,8 @@ import { TypographyP } from "@/components/ui/typography";
 import { ProjectSectionTitle } from "../../_components/project-page-shell";
 import { ProjectFilesBranchFilterView } from "./project-files-branch-filter-view";
 import { bilingualUploadOption, ProjectFilesPageContentView } from "./project-files-page-content";
-import { ProjectFilesTree } from "./project-files-tree";
+import { projectFilesSample, TYPICAL_FILES } from "./project-files-samples.fixture";
+import { ProjectFilesTable } from "./project-files-table";
 import {
   createProjectFileRecord,
   nativeProjectBranchesFixture,
@@ -37,6 +39,8 @@ import {
 const providerProjectId = "ext:crowdin:project_website";
 const selectedFile = projectFilesFixture[0] ?? createProjectFileRecord();
 const selectedProviderFile = providerProjectFilesFixture[0] ?? createProjectFileRecord();
+
+const fileProgress = projectFilesSample(TYPICAL_FILES).fileProgress;
 
 function storyFilesTree({
   files,
@@ -63,7 +67,7 @@ function storyFilesTree({
   onSelectBranch?: (branch: string | null) => void;
   allowAllBranches?: boolean;
   branches?: typeof providerProjectBranchesFixture;
-  fileActions?: Parameters<typeof ProjectFilesTree>[0]["fileActions"];
+  fileActions?: Parameters<typeof ProjectFilesTable>[0]["fileActions"];
   uploadedMark?: ReactNode;
 }) {
   return () => (
@@ -80,21 +84,29 @@ function storyFilesTree({
             </TypographyP>
           </Box>
         </div>
-        {showBranchFilter ? (
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <LocaleMenu
+            name="Language of the work left"
+            value="fr-FR"
+            locales={["fr-FR", "de-DE"]}
+            onValueChange={() => undefined}
+            showCaret
+          />
+          {showBranchFilter ? (
             <ProjectFilesBranchFilterView
               allowAllBranches={allowAllBranches}
               branches={branches}
               selectedBranch={selectedBranch}
               onSelectedBranchChange={onSelectBranch ?? (() => undefined)}
             />
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </header>
 
       <div className="min-h-0 flex-1 p-2">
-        <ProjectFilesTree
+        <ProjectFilesTable
           files={files}
+          fileProgress={fileProgress}
           selectedSourcePath={selectedSourcePath}
           onSelectFile={(sourcePath) => onSelectSourcePath(sourcePath)}
           fileActions={fileActions}

@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const projectFilesPageContentMessages = defineMessages({
+  progressLanguage: {
+    defaultMessage: "Language of the work left",
+    id: "3HyGtfz05q",
+    description: "Name of the menu with the language whose translation progress the files show",
+  },
   sectionTitle: {
     defaultMessage: "Files",
     id: "kvA8//3BBl",

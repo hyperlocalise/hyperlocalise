@@ -97,7 +97,7 @@ import { openMembersPage, orgRequest } from "../helpers/members";
 import {
   chooseFileAction,
   downloadApprovedTranslations,
-  fileRowStatus,
+  fileRowText,
   openFilesPage,
   openTranslateDialog,
   submitTranslateDialog,
@@ -161,11 +161,11 @@ async function readAiJobs(projectId: string) {
   }));
 }
 
-/** Waits until each file in the open editor's files panel says this below its name. */
+/** Waits until each file in the open editor's files panel says this. */
 async function expectFilesPanelStatus(page: Page, sourcePaths: string[], status: string) {
   for (const sourcePath of sourcePaths) {
     await showFilesPanel(page, sourcePath);
-    await fileRowStatus(filesPanelRow(page, sourcePath))
+    await fileRowText(filesPanelRow(page, sourcePath))
       .filter({ hasText: status })
       .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   }
