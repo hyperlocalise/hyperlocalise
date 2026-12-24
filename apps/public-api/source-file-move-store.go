@@ -35,6 +35,9 @@ const sourceFileConnectorSyncedSQL = `SELECT EXISTS (
 	UNION ALL SELECT 1 FROM sanity_document_sync_states WHERE organization_id = $1 AND project_id = $2 AND source_path = $3
 	UNION ALL SELECT 1 FROM storyblok_story_sync_states m JOIN workspace_automations a ON a.id = m.automation_id
 		WHERE m.organization_id = $1 AND a.project_id = $2 AND m.source_path = $3
+	UNION ALL SELECT 1 FROM webflow_item_sync_states m JOIN workspace_automations a ON a.id = m.automation_id
+		WHERE m.organization_id = $1 AND a.project_id = $2
+			AND 'webflow/' || m.site_id || '/' || m.collection_id || '/' || m.slug || '.json' = $3
 )`
 
 // moveSourceFile gives a tracked source file a new path on its branch. The file keeps its id,

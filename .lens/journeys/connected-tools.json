@@ -221,8 +221,50 @@
               ]
             },
             {
+              "id": "connect.cms.webflow",
+              "title": "Translate Webflow items",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "connect.cms.webflow.connect",
+                  "title": "Connect a site",
+                  "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.webflow.publish",
+                  "title": "Import a post, approve its translation and push it back",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.webflow.existing",
+                  "title": "Posts already have translations in Webflow",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.webflow.again",
+                  "title": "The post changes, and only that is translated again",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.webflow.languages",
+                  "title": "A language the site does not have, or has turned off",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.webflow.trouble",
+                  "title": "Webflow is busy, fails half way or lost the post",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.webflow.disconnect",
+                  "title": "Disconnect, and keep the translations",
+                  "who": "Admin"
+                }
+              ]
+            },
+            {
               "id": "connect.cms.others",
-              "title": "Translate Webflow, Storyblok, Sanity or Intercom content",
+              "title": "Translate Storyblok, Sanity or Intercom content",
               "who": "Manager",
               "missing": "No test.",
               "ticket": "HL-2021"
