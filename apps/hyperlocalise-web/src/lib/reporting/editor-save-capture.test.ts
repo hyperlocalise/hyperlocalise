@@ -627,6 +627,62 @@ describe("captureEditorSaves", () => {
     },
   );
 
+  it("credits two people who edit the same string in one run, each on their own task", async () => {
+    const {
+      organization,
+      project,
+      user: postEditor,
+      keyIds,
+    } = await createProjectWithSavedOccurrences();
+    const [proofreader] = await db
+      .insert(schema.users)
+      .values({ workosUserId: `user_${randomUUID()}`, email: `${randomUUID()}@example.com` })
+      .returning();
+    const minutesAgo = (minutes: number) => minutesFromNow(-minutes);
+    await db
+      .update(schema.reportingCaptureCursors)
+      .set({ lastEventCreatedAt: minutesAgo(120) })
+      .where(eq(schema.reportingCaptureCursors.organizationId, organization.id));
+    const tasks = { organizationId: organization.id, projectId: project.id, userId: postEditor.id };
+    const postEdit = await createProofreadTask({
+      ...tasks,
+      createdAt: minutesAgo(100),
+      ownerUserId: postEditor.id,
+      completedAt: minutesAgo(80),
+    });
+    const proofread = await createProofreadTask({
+      ...tasks,
+      createdAt: minutesAgo(100),
+      ownerUserId: proofreader!.id,
+      afterJobId: postEdit.id,
+    });
+    const save = { ...tasks, segmentId: keyIds[0]! };
+    await insertSaveEvent({ ...save, actorUserId: postEditor.id, createdAt: minutesAgo(90) });
+    await insertSaveEvent({ ...save, actorUserId: proofreader!.id, createdAt: minutesAgo(70) });
+    await captureEditorSaves({ organizationIds: [organization.id] });
+
+    const completions = await db
+      .select({
+        jobId: schema.reportingActivity.jobId,
+        actorUserId: schema.reportingActivity.actorUserId,
+      })
+      .from(schema.reportingActivity)
+      .where(
+        and(
+          eq(schema.reportingActivity.organizationId, organization.id),
+          eq(schema.reportingActivity.kind, "completion"),
+        ),
+      );
+    await db.delete(schema.users).where(eq(schema.users.id, proofreader!.id));
+    expect(completions).toHaveLength(2);
+    expect(completions).toEqual(
+      expect.arrayContaining([
+        { jobId: postEdit.id, actorUserId: postEditor.id },
+        { jobId: proofread.id, actorUserId: proofreader!.id },
+      ]),
+    );
+  });
+
   it("attributes a save to an open task made of chosen strings that holds the string", async () => {
     const { organization, project, user, keyIds } = await createProjectWithSavedOccurrences();
     const [task] = await db
