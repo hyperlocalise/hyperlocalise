@@ -19,6 +19,15 @@
 //   issue it creates is titled "Filed by <automation name>"
 // - the workflow assistant makes the changes it is given as JSON after MOCK_AI_EDIT_WORKFLOW, the
 //   operations of its tool: MOCK_AI_EDIT_WORKFLOW [{ "op": "rename_workflow", "name": "Nightly" }]
+// - a question of a workflow's Decide step gets the answer written for it in the step's inputs, or in an
+//   image's text: MOCK_AI_ANSWER_<question id>=legal@0.9 is an option and how likely it is, "yes" and
+//   "no" answer a yes or no question, and a number is the level of a score, counted from 0. Without
+//   "@" the likelihood is 0.95. A question without an answer gets an unsure one. MOCK_AI_REFUSE makes
+//   the model decline, and MOCK_AI_FAIL and MOCK_AI_BUSY_2 work as above
+// - a workflow's AI Agent step answers with what follows MOCK_AI_AGENT_ANSWER in its prompt, up to the
+//   end of the line
+// - MOCK_AI_CALL_TOOL <name> <JSON input> in a prompt makes an agent call that tool, and answer with
+//   what the tool returned. Without that tool it answers "No such tool: <name>, only <names>"
 // - the public chat of an automation answers "hello" with "<automation name> replies to: hello". When
 //   the automation has knowledge files it looks "hello" up in them first, and the answer ends with
 //   the files that had something: "(from returns.md)"
@@ -112,6 +121,12 @@ const ONE_PIXEL_PNG = Buffer.from(
 const MQM_MARKER = /MOCK_AI_MQM_(minor|major|critical)/;
 /** The quality level of each severity: an index in `QE_QUALITY_LEVELS` in the web app. */
 const QUALITY_LEVELS = { critical: 0, major: 1, minor: 2, none: 4 };
+const REFUSE_MARKER = "MOCK_AI_REFUSE";
+/** An answer for a workflow's Decide step: question ID, answer and likelihood. */
+const ANSWER_MARKER = /MOCK_AI_ANSWER_([a-z][a-z0-9_]*)=([\w.-]+)(?:@([\d.]+))?/g;
+const DEFAULT_LIKELIHOOD = 0.95;
+const AGENT_ANSWER = /MOCK_AI_AGENT_ANSWER (.+)/;
+const AGENT_TOOL_CALL = /MOCK_AI_CALL_TOOL (\S+) (\{.*\})/;
 const BUSY_MARKER = /MOCK_AI_BUSY_(\d+)/;
 const FAIL_MARKER = /MOCK_AI_FAIL(?:_([A-Za-z]{2,3}(?:-[A-Za-z0-9]+)*))?/;
 
@@ -248,6 +263,22 @@ function automationToolCall(automationName, request) {
   return { toolCalls: [{ name, arguments: JSON.stringify(input) }] };
 }
 
+/** What an agent does that is told which tool to call: a tool call, then what the tool returned. */
+function toldToolCall(prompt, request) {
+  const [, name, input] = AGENT_TOOL_CALL.exec(prompt) ?? [];
+  if (!name) {
+    return undefined;
+  }
+  const last = request.messages.at(-1);
+  if (last.role === "tool") {
+    return { content: `The tool returned: ${textOf(last)}` };
+  }
+  const offered = (request.tools ?? []).map((tool) => (tool.function ?? tool).name);
+  return offered.includes(name)
+    ? { toolCalls: [{ name, arguments: input }] }
+    : { content: `No such tool: ${name}, only ${offered.join(", ") || "none"}` };
+}
+
 /** The first word this guideline passage forbids that the text contains. */
 function forbiddenWord(passage, text) {
   return [...passage.matchAll(FORBID_MARKER)]
@@ -265,7 +296,64 @@ function decide({ stateParts, questions }) {
   if (ids.length > 0 && Array.isArray(state) && ids.includes("s0_quality")) {
     return decideQuality(state, questions, ids);
   }
-  return refuse("The AI mock only decides guideline checks and quality estimates");
+  return ids.length > 0
+    ? decideWorkflowStep(stateParts ?? [], questions)
+    : refuse("The AI mock decides at least one question");
+}
+
+/** A workflow's Decide step: `executeVisualDecideNode` in the web app. */
+function decideWorkflowStep(stateParts, questions) {
+  const text = stateParts.map(readStatePart).join("\n");
+  // The busy count is for the whole request, so a step that asks again is counted once.
+  const error = trouble(text, text);
+  if (error) {
+    return error;
+  }
+  const written = new Map(
+    [...text.matchAll(ANSWER_MARKER)].map(([, id, answer, likelihood]) => [
+      id,
+      { answer, likelihood: Number(likelihood ?? DEFAULT_LIKELIHOOD) },
+    ]),
+  );
+  const refused = text.includes(REFUSE_MARKER);
+  const answers = Object.fromEntries(
+    Object.entries(questions).map(([id, question]) => [
+      id,
+      refused ? { type: "refusal" } : answerQuestion(question, written.get(id)),
+    ]),
+  );
+  return { answers, usage: { inputTokens: 1, outputTokens: 1 } };
+}
+
+/** The text of a part of what is decided on. An image counts as the text in it. */
+function readStatePart(part) {
+  if (part.type === "text") {
+    return part.text;
+  }
+  if (part.type === "json") {
+    return JSON.stringify(part.value);
+  }
+  const data = part.data?.data ?? part.data;
+  return typeof data === "string" ? textInImage(Buffer.from(data, "base64")) : "";
+}
+
+function answerQuestion({ type, criteria }, written) {
+  if (type === "boolean") {
+    const likelihood = written?.likelihood ?? 0.5;
+    return { type, probability: written?.answer === "no" ? 1 - likelihood : likelihood };
+  }
+  if (type === "score") {
+    return { type, score: written ? Number(written.answer) : (criteria.length - 1) / 2 };
+  }
+  const options = Object.keys(criteria);
+  const choice = written?.answer ?? options[0];
+  const likelihood = written?.likelihood ?? 1 / options.length;
+  // The rest is shared by the other options.
+  const probabilities = options.map((option) => [
+    option,
+    option === choice ? likelihood : (1 - likelihood) / (options.length - 1),
+  ]);
+  return { type, choice, probabilities: Object.fromEntries(probabilities) };
 }
 
 /**
@@ -783,6 +871,14 @@ function reply(request) {
   const workflowEdit = workflowEditCall(prompt, request);
   if (workflowEdit) {
     return workflowEdit;
+  }
+  const toolCall = toldToolCall(prompt, request);
+  if (toolCall) {
+    return toolCall;
+  }
+  const agentAnswer = AGENT_ANSWER.exec(prompt)?.[1];
+  if (agentAnswer) {
+    return { content: agentAnswer.trim() };
   }
   // The assistant, which always has tools.
   if (request.tools?.length) {

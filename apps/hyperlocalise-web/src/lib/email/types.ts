@@ -22,7 +22,11 @@ export type EmailPipesError =
   | { code: "email_pipes_needs_reauthorization"; message: string };
 
 export type EmailSendError = {
-  code: "email_send_failed";
+  /**
+   * `email_refused`: the provider said no, such as to an unverified sender, so no email went out.
+   * `email_send_failed`: it broke down or did not answer, so the email may be out all the same.
+   */
+  code: "email_refused" | "email_send_failed";
   message: string;
 };
 

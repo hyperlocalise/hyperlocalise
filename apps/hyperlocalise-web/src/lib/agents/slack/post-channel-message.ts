@@ -18,6 +18,7 @@ import {
   findSlackConnectorForOrganization,
   getSlackConnectorTeamId,
 } from "@/lib/agents/slack/helpers";
+import { SlackNotConnectedError } from "@/lib/agents/slack/slack-not-connected-error";
 import { env } from "@/lib/env";
 
 type SlackChat = Chat<{ slack: Adapter<unknown, unknown> }>;
@@ -93,14 +94,14 @@ export async function postSlackChannelMessage(input: {
   const connector = await findSlackConnectorForOrganization(input.organizationId);
   const teamId = getSlackConnectorTeamId(connector);
   if (!teamId) {
-    throw new Error("Slack is not connected for this organization.");
+    throw new SlackNotConnectedError("Slack is not connected for this organization.");
   }
 
   const chat = await getSlackChat();
   const adapter = chat.getAdapter("slack") as unknown as SlackOutboundAdapter;
   const installation = await adapter.getInstallation(teamId);
   if (!installation?.botToken) {
-    throw new Error("Slack installation not found for this organization.");
+    throw new SlackNotConnectedError("Slack installation not found for this organization.");
   }
 
   const channelId = toCanonicalSlackChannelId(input.channelId);

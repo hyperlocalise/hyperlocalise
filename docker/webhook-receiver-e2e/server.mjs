@@ -1,5 +1,6 @@
-// Stands in for a customer's own server that receives webhooks. It records every request as it
-// arrived, so a test can check the signature against the raw body.
+// Stands in for a customer's own server, which receives webhooks and answers the HTTP steps of
+// workflows. It records every request as it arrived, so a test can check the signature against the raw
+// body.
 //
 // - The app sends to https://hooks.webhook-receiver.test/<inbox>. docker/mock-gateway-e2e answers
 //   there and passes each request on to port 4131, so the app's own address checks stay on.
@@ -10,8 +11,8 @@
 //     PUT /inboxes/{inbox}/answers    change how it answers, and keep its requests
 //     GET /inboxes/{inbox}/requests   the requests received, oldest first, as
 //                                     { method, headers, body, receivedAt }
-//   An answer is { "status": 500, "headers": {} }, or { "hang": true } to never answer. Each request
-//   takes the next one. When none are left, the inbox answers 204.
+//   An answer is { "status": 500, "headers": {}, "body": "" }, or { "hang": true } to never answer.
+//   Each request takes the next one. When none are left, the inbox answers 204.
 import { createServer } from "node:http";
 
 const RECEIVER_PORT = 4131;
@@ -54,7 +55,7 @@ async function handleReceiver(req, res) {
   // The sender gives up and closes the connection.
   if (answer.hang) return undefined;
   res.writeHead(answer.status, answer.headers);
-  return res.end();
+  return res.end(answer.body);
 }
 
 async function handleControl(req, res) {

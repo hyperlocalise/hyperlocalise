@@ -42,7 +42,9 @@ const UI_TIMEOUT_MS = 30_000;
 const SEND_WORK = { timeout: 90_000, interval: 500 };
 
 /** How an inbox answers one request. `hang` never answers. */
-export type WebhookAnswer = { status: number; headers?: Record<string, string> } | { hang: true };
+export type WebhookAnswer =
+  | { status: number; headers?: Record<string, string>; body?: string }
+  | { hang: true };
 
 export type ReceivedWebhook = {
   method: string;

@@ -142,6 +142,16 @@ export async function postSlackMessage(person: SlackPerson, channelId: string, t
   return ts;
 }
 
+/** The messages in a channel, oldest first, without the replies in threads. */
+export async function readSlackChannel(person: SlackPerson, channelId: string) {
+  const { messages } = await callSlack<{ messages: SlackMessage[] }>(
+    person,
+    "conversations.history",
+    { channel: channelId },
+  );
+  return messages.toReversed();
+}
+
 /** The replies in a message's thread, oldest first. */
 export async function readSlackReplies(person: SlackPerson, channelId: string, threadTs: string) {
   const { messages } = await callSlack<{ messages: SlackMessage[] }>(

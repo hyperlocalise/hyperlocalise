@@ -16,6 +16,11 @@ import { err, ok, type Result } from "@/lib/primitives/result/results";
 
 import type { EmailSendError, TransactionalEmailInput } from "./types";
 
+/** A 4xx answer is the provider's no. After anything else the email may be out all the same. */
+function sendErrorCode(status: number | null): EmailSendError["code"] {
+  return status !== null && status >= 400 && status < 500 ? "email_refused" : "email_send_failed";
+}
+
 async function sendViaResend(
   input: TransactionalEmailInput,
 ): Promise<Result<void, EmailSendError>> {
@@ -30,7 +35,7 @@ async function sendViaResend(
 
     if (result.error) {
       return err({
-        code: "email_send_failed",
+        code: sendErrorCode(result.error.statusCode),
         message: result.error.message,
       });
     }
@@ -69,7 +74,7 @@ async function sendViaSendGrid(
     if (!response.ok) {
       const body = await response.text();
       return err({
-        code: "email_send_failed",
+        code: sendErrorCode(response.status),
         message: body.trim() || `SendGrid request failed with status ${response.status}.`,
       });
     }
