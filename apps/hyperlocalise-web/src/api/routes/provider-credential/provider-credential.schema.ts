@@ -14,6 +14,7 @@ import {
   llmCapabilities,
   llmModelChoiceSchema,
   modelChoiceSchema,
+  ownKeyMachineTranslationEngines,
   type ModelPreferenceUpdate,
 } from "@/lib/providers/shared/model-preferences";
 import { z } from "zod";
@@ -29,6 +30,17 @@ export const preferenceSchema = z.discriminatedUnion("capability", [
   z.object({ capability: z.literal("translation"), choice: modelChoiceSchema }),
   z.object({ capability: z.enum(llmCapabilities), choice: llmModelChoiceSchema }),
 ]) satisfies z.ZodType<ModelPreferenceUpdate>;
+
+const ownKeyEngineProviderSchema = z.enum(
+  ownKeyMachineTranslationEngines.map((engine) => engine.provider),
+);
+/** The workspace's own key for a machine translation engine. */
+export const updateEngineKeyBodySchema = z.object({
+  provider: ownKeyEngineProviderSchema,
+  apiKey: z.string().trim().min(1, "API key is required.").max(4096),
+});
+export const deleteEngineKeyQuerySchema = z.object({ provider: ownKeyEngineProviderSchema });
+
 export const updateProviderCredentialBodySchema = z
   .object({
     provider: llmProviderSchema,

@@ -44,6 +44,7 @@ import {
 import type { CustomerIoResourceKind } from "./constants";
 import { loadCustomerIoAutomationClient, type CustomerIoAutomationClient } from "./credentials";
 import {
+  loadCustomerIoLocalePresence,
   resolveCustomerIoImportResources,
   selectedCustomerIoActionIds,
   selectedCustomerIoResourceIds,
@@ -57,14 +58,14 @@ import {
   buildCustomerIoNewsletterSourcePath,
   buildCustomerIoTransactionalSourcePath,
   customerIoTranslationMapFromRemote,
-  hashCustomerIoTranslationMap,
   isCustomerIoLocalizableActionType,
+  isSameCustomerIoText,
   mergeCustomerIoTranslationMap,
   parseCustomerIoTranslationMapJson,
   type CustomerIoTranslationMap,
 } from "./translation-map";
 import {
-  applyApprovedCustomerIoHtmlTranslations,
+  translateCustomerIoHtml,
   customerIoEmailEnvelopeToMap,
   parseCustomerIoEmailEnvelope,
   buildCustomerIoEmailSourcePath,
@@ -155,15 +156,23 @@ export function buildCustomerIoDesignStudioTranslationContent(
   };
 }
 
-function isRemoteNewerThanSource(
+/**
+ * Whether the variant changed in Customer.io after the message was imported and its translations were
+ * approved. Our own push is older than a correction that follows it, so the correction goes out.
+ */
+export function isRemoteNewer(
   remoteUpdatedAt: string | null | undefined,
-  sourceCreatedAt: Date | null,
+  ours: readonly (Date | null)[],
 ): boolean {
-  if (!remoteUpdatedAt || !sourceCreatedAt) {
+  if (!remoteUpdatedAt || !ours.some(Boolean)) {
     return false;
   }
-  const remoteTime = new Date(remoteUpdatedAt).getTime();
-  return !Number.isNaN(remoteTime) && remoteTime > sourceCreatedAt.getTime();
+  const remoteTime = Date.parse(remoteUpdatedAt);
+  return ours.every((date) => !date || remoteTime > date.getTime());
+}
+
+function outdatedVariantWarning(label: string, locale: string, unapproved: number): string {
+  return `${label}: skipped ${locale} (the message changed since this language was written; approve ${unapproved} more ${unapproved === 1 ? "text" : "texts"}, then push again)`;
 }
 
 export async function runPushCustomerIoCampaigns(input: {
@@ -281,7 +290,16 @@ export async function runPushCustomerIoCampaigns(input: {
   const sourceFilter = input.sourcePaths ? new Set(input.sourcePaths) : null;
 
   for (const resource of resources) {
-    const actions = await listCustomerIoResourceActions(loaded.value, resource);
+    let actions: CustomerIoAction[];
+    try {
+      actions = await listCustomerIoResourceActions(loaded.value, resource);
+    } catch (error) {
+      // The other campaigns still get their translations.
+      logger.warn({ error: permissionErrorMessage(error) }, "customer.io push failed");
+      pushWarning(`${resource.kind} ${resource.id}: failed (${permissionErrorMessage(error)})`);
+      failedLocales += localeMapping.jobTargetLocales.length;
+      continue;
+    }
     const selectedIds = selectedCustomerIoActionIds(actionSelections[resource.kind], resource.id);
     const defaultActions = actions.filter(
       (action) =>
@@ -310,6 +328,14 @@ export async function runPushCustomerIoCampaigns(input: {
         );
       }
     }
+    const chosen = defaultActions.some(
+      (action) =>
+        !sourceFilter ||
+        sourceFilter.has(buildCustomerIoResourceSourcePath(resource, action.id, action.type)),
+    );
+    if (!chosen) {
+      continue;
+    }
     if (
       (resource.kind === "newsletter" || resource.kind === "transactional") &&
       defaultActions.length > 1
@@ -322,6 +348,10 @@ export async function runPushCustomerIoCampaigns(input: {
         { resourceKind: resource.kind, resourceId: resource.id },
         "customer.io push skipped resource with multiple default variants",
       );
+      pushWarning(
+        `${resource.kind} ${resource.id}: skipped (it has an A/B test, and Customer.io keeps one translation for all versions)`,
+      );
+      skippedLocales += localeMapping.jobTargetLocales.length;
       continue;
     }
     for (const action of defaultActions) {
@@ -342,6 +372,16 @@ export async function runPushCustomerIoCampaigns(input: {
         languageTags: localeMapping.customerIoSuffixes,
         overwriteWhenRemoteNewer: config.overwriteWhenRemoteNewer !== false,
         designStudioEmails,
+      }).catch((error: unknown) => {
+        logger.warn({ error: permissionErrorMessage(error) }, "customer.io push failed");
+        return {
+          pushedLocales: 0,
+          skippedLocales: 0,
+          failedLocales: localeMapping.jobTargetLocales.length,
+          warnings: [
+            `${resource.kind} ${resource.id} action ${action.id}: failed (${permissionErrorMessage(error)})`,
+          ],
+        };
       });
       pushedLocales += result.pushedLocales;
       skippedLocales += result.skippedLocales;
@@ -690,31 +730,39 @@ async function pushCustomerIoAction(input: {
         continue;
       }
       const remoteMap = customerIoTranslationMapFromRemote({ type: details.type, ...remote });
+      const presence = await loadCustomerIoLocalePresence({
+        ...input,
+        targetLocale: projectLocale,
+      });
       // HTML approvals are path keys from the envelope. Apply them onto the
       // remote variant so unapproved nodes keep the existing translation,
       // matching the JSON merge (`approved` wins per key, else remote).
-      const approvedFields = isHtml
-        ? applyApprovedCustomerIoHtmlTranslations({
+      const translated = isHtml
+        ? translateCustomerIoHtml({
             storedEnvelopeHtml: storedText,
             remote: remoteMap,
             approved: approved.prefilled,
+            hiddenKeys: presence.hiddenKeys,
           })
-        : approved.prefilled;
+        : { ok: true as const, map: approved.prefilled };
+      if (!translated.ok) {
+        pushWarning(outdatedVariantWarning(label, projectLocale, translated.unapproved));
+        skippedLocales += 1;
+        continue;
+      }
       const translationMap = mergeCustomerIoTranslationMap({
         source: sourceMap,
         remote: remoteMap,
-        approved: approvedFields,
+        approved: translated.map,
       });
-      const contentHash = hashCustomerIoTranslationMap(translationMap);
-      const remoteHash = hashCustomerIoTranslationMap(remoteMap);
-      if (contentHash === remoteHash) {
+      if (isSameCustomerIoText(translationMap, remoteMap)) {
         pushWarning(`${label}: skipped ${projectLocale} (already up to date)`);
         skippedLocales += 1;
         continue;
       }
       if (
         !input.overwriteWhenRemoteNewer &&
-        isRemoteNewerThanSource(remote.updatedAt, latest.createdAt)
+        isRemoteNewer(remote.updatedAt, [latest.createdAt, presence.approvedAt])
       ) {
         pushWarning(`${label}: skipped ${projectLocale} (remote is newer and overwrite is off)`);
         skippedLocales += 1;
@@ -854,13 +902,12 @@ async function pushCustomerIoDesignStudioAction(input: {
       let remoteMap: CustomerIoTranslationMap;
       let remoteUpdatedAt: string | null;
       if (!remoteTag) {
-        await createCustomerIoDesignStudioTranslation({
+        putLanguage = await createCustomerIoDesignStudioTranslation({
           apiKey: input.client.apiKey,
           region: input.client.region,
           emailId: email.id,
           language,
         });
-        putLanguage = language;
         // A fresh translation inherits the default content.
         remoteMap = designStudioContentToMap(email.content);
         remoteUpdatedAt = null;
@@ -887,28 +934,36 @@ async function pushCustomerIoDesignStudioAction(input: {
         }
       }
 
+      const presence = await loadCustomerIoLocalePresence({
+        ...input,
+        targetLocale: projectLocale,
+      });
       // Apply HTML approvals onto the remote Design Studio draft so
       // unapproved nodes keep the existing translation.
-      const approvedFields = applyApprovedCustomerIoHtmlTranslations({
+      const translated = translateCustomerIoHtml({
         storedEnvelopeHtml: input.storedText,
         remote: remoteMap,
         approved: approved.prefilled,
+        hiddenKeys: presence.hiddenKeys,
       });
+      if (!translated.ok) {
+        pushWarning(outdatedVariantWarning(label, projectLocale, translated.unapproved));
+        skippedLocales += 1;
+        continue;
+      }
       const translationMap = mergeCustomerIoTranslationMap({
         source: input.sourceMap,
         remote: remoteMap,
-        approved: approvedFields,
+        approved: translated.map,
       });
-      const contentHash = hashCustomerIoTranslationMap(translationMap);
-      const remoteHash = hashCustomerIoTranslationMap(remoteMap);
-      if (contentHash === remoteHash) {
+      if (isSameCustomerIoText(translationMap, remoteMap)) {
         pushWarning(`${label}: skipped ${projectLocale} (already up to date)`);
         skippedLocales += 1;
         continue;
       }
       if (
         !input.overwriteWhenRemoteNewer &&
-        isRemoteNewerThanSource(remoteUpdatedAt, input.sourceCreatedAt)
+        isRemoteNewer(remoteUpdatedAt, [input.sourceCreatedAt, presence.approvedAt])
       ) {
         pushWarning(`${label}: skipped ${projectLocale} (remote is newer and overwrite is off)`);
         skippedLocales += 1;

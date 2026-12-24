@@ -14,7 +14,7 @@
  */
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import {
   BuildingsIcon,
@@ -155,15 +155,11 @@ export function VendorShellClient({
       <AppShellStoreProvider defaultNavigationGroups={navigationGroups}>
         <SidebarProvider
           defaultOpen
-          style={
-            {
-              "--app-shell-content-height": "calc(100svh - var(--app-shell-header-height))",
-              "--app-shell-plan-footer-height": "0px",
-              "--app-shell-footer-height": "0px",
-              "--sidebar-width": "15rem",
-            } as CSSProperties
-          }
-          className="min-h-svh bg-background text-foreground"
+          measures={{
+            "--app-shell-content-height": "calc(100svh - var(--app-shell-header-height))",
+            "--app-shell-plan-footer-height": "0px",
+            "--app-shell-footer-height": "0px",
+          }}
         >
           <SidebarStoreBridge />
           <AppShellShortcuts
@@ -171,12 +167,12 @@ export function VendorShellClient({
             isContentEditor={Boolean(parseContentEditorRoute(pathname))}
           />
           <Sidebar variant="sidebar" collapsible="icon">
-            <SidebarHeader className="h-(--app-shell-header-height) shrink-0 justify-center border-b border-sidebar-border px-3 py-0 group-data-[collapsible=icon]:items-center">
+            <SidebarHeader>
               <span className="truncate text-sm font-semibold group-data-[collapsible=icon]:hidden">
                 {activeOrganization.name}
               </span>
             </SidebarHeader>
-            <SidebarContent className="gap-0 px-2 pt-2">
+            <SidebarContent>
               <SidebarMenu>
                 <SidebarMenuItem>
                   <SidebarMenuButton
@@ -184,7 +180,7 @@ export function VendorShellClient({
                     tooltip={intl.formatMessage(vendorShellMessages.myJobs)}
                     render={<Link href={homePath} />}
                   >
-                    <ListChecksIcon className="size-4" />
+                    <ListChecksIcon />
                     <Text tagName="span" size="inherit">
                       <FormattedMessage {...vendorShellMessages.myJobs} />
                     </Text>
@@ -197,7 +193,7 @@ export function VendorShellClient({
                       tooltip={intl.formatMessage(vendorShellMessages.myTeam)}
                       render={<Link href={teamPath} />}
                     >
-                      <UsersThreeIcon className="size-4" />
+                      <UsersThreeIcon />
                       <Text tagName="span" size="inherit">
                         <FormattedMessage {...vendorShellMessages.myTeam} />
                       </Text>
@@ -209,14 +205,11 @@ export function VendorShellClient({
             <SidebarRail />
           </Sidebar>
 
-          <SidebarInset
-            tagName="div"
-            className="h-svh max-h-svh min-h-0 overflow-hidden bg-background"
-          >
+          <SidebarInset tagName="div" layout="window">
             <div className="sticky top-0 z-20 shrink-0 border-b border-border bg-background/96 backdrop-blur">
               <div className="flex h-(--app-shell-header-height) items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
                 <Row spacing="1.5u" alignY="center" width="auto" minWidth="0">
-                  <SidebarTrigger className="-ms-1" />
+                  <SidebarTrigger />
                   <Separator orientation="vertical" length="short" />
                   <Link href={homePath} className="truncate text-sm font-medium">
                     <FormattedMessage {...vendorShellMessages.myJobs} />

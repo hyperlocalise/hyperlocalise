@@ -19,7 +19,10 @@ import { formatModelName } from "@/lib/models/format-model-name";
 import { llmProviderContentEditoralog as catalog } from "@/lib/providers/shared/catalog";
 import {
   choiceKey,
+  choiceProviderLabel,
   managedModels,
+  ownKeyMachineTranslationChoice,
+  type MachineTranslationChoice,
   type ModelChoice,
 } from "@/lib/providers/shared/model-preferences";
 import {
@@ -76,13 +79,29 @@ export function WorkspaceModelPicker({
   const translationDefault = settings.preferences.translation;
   const engines = machineTranslation ? settings.machineTranslationEngines : [];
   const managed: ModelChoice[] = managedModels.map((item) => ({ ...item, source: "managed" }));
-  const machine: ModelChoice[] = engines.map((engine) => ({ ...engine, source: "managed" }));
+  const machine: MachineTranslationChoice[] = engines.map((engine) => ({
+    ...engine,
+    source: "managed",
+  }));
+  const ownEngines = (machineTranslation ? settings.engineConnections : []).map(
+    ({ provider, maskedApiKeySuffix }) => ({
+      maskedApiKeySuffix,
+      choice: ownKeyMachineTranslationChoice(provider),
+    }),
+  );
+  const ownLabel = (provider: ModelChoice["provider"], suffix?: string) =>
+    t(m.ownHeading, { provider: choiceProviderLabel(provider) }) + (suffix ? " · " + suffix : "");
   const own = settings.connections.map(({ provider, maskedApiKeySuffix }) => ({
     provider,
     maskedApiKeySuffix,
     choices: catalog[provider].models.map((id): ModelChoice => ({ id, provider, source: "byok" })),
   }));
-  const choices = [...managed, ...machine, ...own.flatMap((group) => group.choices)];
+  const choices = [
+    ...managed,
+    ...machine,
+    ...own.flatMap((group) => group.choices),
+    ...ownEngines.map((engine) => engine.choice),
+  ];
   const groups: ModelGroup[] = [
     { key: "managed", label: t(m.managedHeading), models: managed.map(toOption) },
     ...(machine.length > 0
@@ -91,19 +110,20 @@ export function WorkspaceModelPicker({
             key: "machine-translation",
             label: t(m.machineTranslationHeading),
             models: machine.map(toOption),
-            note: engineNote(
-              t,
-              engines.map((engine) => engine.id),
-            ),
+            note: engineNote(t, machine),
           },
         ]
       : []),
     ...own.map((group) => ({
       key: group.provider,
-      label:
-        t(m.ownHeading, { provider: catalog[group.provider].label }) +
-        (group.maskedApiKeySuffix ? " · " + group.maskedApiKeySuffix : ""),
+      label: ownLabel(group.provider, group.maskedApiKeySuffix),
       models: group.choices.map(toOption),
+    })),
+    ...ownEngines.map(({ choice, maskedApiKeySuffix }) => ({
+      key: choice.provider,
+      label: ownLabel(choice.provider, maskedApiKeySuffix),
+      models: [toOption(choice)],
+      note: engineNote(t, [choice]),
     })),
   ];
   return (
@@ -137,6 +157,7 @@ export function WorkspaceModelPicker({
       {connecting ? (
         <WorkspaceProviderDialog
           settings={settings}
+          machineTranslation={machineTranslation}
           organizationSlug={organizationSlug}
           onClose={(chooseModel) => {
             setConnecting(false);

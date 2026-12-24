@@ -42,6 +42,12 @@ export const managedMachineTranslationEngines = [
   { provider: "lara", id: "lara-think-low" },
 ] as const;
 
+/** Machine translation engines that run on the workspace's own account with the provider. */
+export const ownKeyMachineTranslationEngines = [
+  { provider: "deepl", id: "deepl" },
+  { provider: "google_translate", id: "google-translate" },
+] as const;
+
 /** A choice of LLM, which every capability accepts. */
 export const llmModelChoiceSchema = z
   .object({
@@ -57,8 +63,7 @@ export const llmModelChoiceSchema = z
   );
 export type LlmModelChoice = z.infer<typeof llmModelChoiceSchema>;
 
-/** A choice of machine translation engine, which only translation accepts. */
-export const machineTranslationChoiceSchema = z
+const managedMachineTranslationChoiceSchema = z
   .object({
     source: z.literal("managed"),
     provider: z.enum(managedMachineTranslationEngines.map((engine) => engine.provider)),
@@ -70,11 +75,45 @@ export const machineTranslationChoiceSchema = z
       (engine) => engine.id === m.id && engine.provider === m.provider,
     ),
   );
+/** An engine on Hyperlocalise's account: Lara. */
+export type ManagedMachineTranslationChoice = z.infer<typeof managedMachineTranslationChoiceSchema>;
+
+const ownKeyMachineTranslationChoiceSchema = z
+  .object({
+    source: z.literal("byok"),
+    provider: z.enum(ownKeyMachineTranslationEngines.map((engine) => engine.provider)),
+    id: z.enum(ownKeyMachineTranslationEngines.map((engine) => engine.id)),
+  })
+  .strict()
+  .refine((m) =>
+    ownKeyMachineTranslationEngines.some(
+      (engine) => engine.id === m.id && engine.provider === m.provider,
+    ),
+  );
+/** An engine on the workspace's own key. */
+export type OwnKeyMachineTranslationChoice = z.infer<typeof ownKeyMachineTranslationChoiceSchema>;
+export type OwnKeyMachineTranslationProvider = OwnKeyMachineTranslationChoice["provider"];
+
+/** A choice of machine translation engine, which only translation accepts. */
+export const machineTranslationChoiceSchema = z.union([
+  managedMachineTranslationChoiceSchema,
+  ownKeyMachineTranslationChoiceSchema,
+]);
 export type MachineTranslationChoice = z.infer<typeof machineTranslationChoiceSchema>;
 export type MachineTranslationProvider = MachineTranslationChoice["provider"];
 
+/** The choice of a provider's engine on the workspace's own key. Each provider has one. */
+export function ownKeyMachineTranslationChoice(
+  provider: OwnKeyMachineTranslationProvider,
+): OwnKeyMachineTranslationChoice {
+  const engine = ownKeyMachineTranslationEngines.find((item) => item.provider === provider)!;
+  return { ...engine, source: "byok" };
+}
+
 const machineTranslationProviderLabels: Record<MachineTranslationProvider, string> = {
   lara: "Lara",
+  deepl: "DeepL",
+  google_translate: "Google Translate",
 };
 
 /** What a translation can run on: an LLM or a machine translation engine. */
@@ -82,7 +121,9 @@ export const modelChoiceSchema = z.union([llmModelChoiceSchema, machineTranslati
 export type ModelChoice = z.infer<typeof modelChoiceSchema>;
 
 const machineTranslationProviders: ReadonlySet<string> = new Set(
-  managedMachineTranslationEngines.map((engine) => engine.provider),
+  [...managedMachineTranslationEngines, ...ownKeyMachineTranslationEngines].map(
+    (engine) => engine.provider,
+  ),
 );
 export function isMachineTranslationProvider(
   provider: string,
@@ -94,6 +135,11 @@ export function isMachineTranslationChoice<T extends { provider: string }>(
   choice: T,
 ): choice is Extract<T, { provider: MachineTranslationProvider }> {
   return isMachineTranslationProvider(choice.provider);
+}
+
+/** How jobs, provenance and the activity log name an engine: a gateway model id's form. */
+export function machineTranslationModelId(choice: MachineTranslationChoice): string {
+  return `${choice.provider}/${choice.id}`;
 }
 
 export const defaultChoice: LlmModelChoice = { ...managedModels[0], source: "managed" };

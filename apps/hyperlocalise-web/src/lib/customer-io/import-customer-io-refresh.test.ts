@@ -15,7 +15,10 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { WorkspaceAutomationRecord } from "@/lib/agents/workspace-automation-types";
 import { db } from "@/lib/database/client";
 
-import { runImportCustomerIoCampaigns } from "./import-customer-io-campaigns";
+import {
+  resolveCustomerIoImportResources,
+  runImportCustomerIoCampaigns,
+} from "./import-customer-io-campaigns";
 import { hashCustomerIoTranslationMap } from "./translation-map";
 
 const mocks = vi.hoisted(() => ({
@@ -151,7 +154,7 @@ function setup(stored: { title: string; body: string }): void {
       });
     }
     if (href.endsWith("/broadcasts/2/actions/96/language/fr")) {
-      return jsonResponse({ language: "fr", ...REMOTE_MAP });
+      return jsonResponse({ action: { language: "fr", ...REMOTE_MAP } });
     }
     throw new Error(`unexpected Customer.io request: ${href}`);
   });
@@ -206,5 +209,43 @@ describe("runImportCustomerIoCampaigns refresh policy", () => {
 
     expect(result.failed).toBe(0);
     expect(mocks.importApprovedTranslationsFromEntries).not.toHaveBeenCalled();
+  });
+});
+
+describe("resolveCustomerIoImportResources", () => {
+  const client = { apiKey: "key", region: "us" } as const;
+  const lists: Record<string, object> = {
+    "/v1/broadcasts": { broadcasts: [{ id: 1, name: "Sale" }] },
+    "/v1/campaigns": {
+      campaigns: [
+        { id: 2, name: "Welcome" },
+        { id: 3, name: "Goodbye" },
+      ],
+    },
+    "/v1/newsletters": { newsletters: [{ id: 4, name: "News" }] },
+    "/v1/transactional": { messages: [{ id: 5, name: "Receipt" }] },
+  };
+  const names = async (campaignIds: string[]) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => jsonResponse(lists[new URL(url).pathname]!)),
+    );
+    const resources = await resolveCustomerIoImportResources(client, {
+      broadcastIds: [],
+      campaignIds,
+    });
+    return resources.map(({ name }) => name);
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("finds everything when nothing was picked", async () => {
+    expect(await names([])).toEqual(["Sale", "Welcome", "Goodbye", "News", "Receipt"]);
+  });
+
+  it("finds only the campaign that was picked", async () => {
+    expect(await names(["2"])).toEqual(["Welcome"]);
   });
 });
