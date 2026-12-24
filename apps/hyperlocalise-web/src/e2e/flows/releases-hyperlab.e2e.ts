@@ -71,7 +71,7 @@ async function showWorkspaceExperiments(page: Page) {
 describe("Releases: experiments", () => {
   useE2eBrowser();
 
-  // @journey deliver.experiment
+  // @journey deliver.experiment.flag
   it(
     "saves a flag-only draft, which belongs to the workspace and to no project",
     { timeout: TEST_TIMEOUT },
@@ -121,7 +121,7 @@ describe("Releases: experiments", () => {
     },
   );
 
-  // @journey deliver.experiment
+  // @journey deliver.experiment.projects
   it(
     "lists an experiment in every project whose distributions it uses",
     { timeout: TEST_TIMEOUT },
@@ -275,7 +275,7 @@ describe("Releases: experiments", () => {
 describe("Releases: shared audiences", () => {
   useE2eBrowser();
 
-  // @journey deliver.experiment.release
+  // @journey deliver.experiment.audience
   it(
     "names the running experiment before a shared audience changes",
     { timeout: TEST_TIMEOUT },

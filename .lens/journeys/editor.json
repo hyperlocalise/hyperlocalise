@@ -120,6 +120,11 @@
             },
             { "id": "editor.type.blank", "title": "Only spaces are refused", "who": "Translator" },
             {
+              "id": "editor.type.words",
+              "title": "See words completed while you type",
+              "who": "Translator"
+            },
+            {
               "id": "editor.type.table",
               "title": "Type every language in one table",
               "who": "Manager"

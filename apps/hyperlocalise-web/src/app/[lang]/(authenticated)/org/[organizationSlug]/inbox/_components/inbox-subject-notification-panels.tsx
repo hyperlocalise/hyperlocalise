@@ -132,15 +132,21 @@ export function InboxJobNotificationPanel({
   const locales = notification.payload.targetLocales ?? [];
   const title = stripTitleLocaleSuffix(notification.payload.issueTitle, locales);
   const due = getInboxJobDue(notification.payload.dueAt, intl);
-  const dueAt = notification.payload.dueAt
-    ? intl.formatDate(notification.payload.dueAt, {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-      })
-    : null;
+  const formatDueAt = (value: string | null | undefined) =>
+    value
+      ? intl.formatDate(value, {
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+        })
+      : null;
+  const dueAt = formatDueAt(notification.payload.dueAt);
+  const previousDueAt =
+    notification.type === "job_due_changed"
+      ? formatDueAt(notification.payload.previousDueAt)
+      : null;
   const assignment = related.find(
     (candidate) => candidate.type === "job_assigned" && candidate.actor,
   );
@@ -148,11 +154,17 @@ export function InboxJobNotificationPanel({
   const actorLabel =
     notification.type === "job_declined"
       ? intl.formatMessage(messages.jobFactDeclinedBy)
-      : notification.actor && notification.type !== "job_assigned"
-        ? intl.formatMessage(messages.jobFactTriggeredBy)
-        : intl.formatMessage(messages.jobFactAssignedBy);
+      : notification.type === "job_late"
+        ? intl.formatMessage(messages.jobFactAssignedTo)
+        : notification.type === "job_due_changed" && notification.actor
+          ? intl.formatMessage(messages.jobFactChangedBy)
+          : notification.actor && notification.type !== "job_assigned"
+            ? intl.formatMessage(messages.jobFactTriggeredBy)
+            : intl.formatMessage(messages.jobFactAssignedBy);
   const statusLabel =
-    notification.type === "job_overdue" && due?.isOverdue ? due.label : visual.typeIconLabel;
+    (notification.type === "job_overdue" || notification.type === "job_late") && due?.isOverdue
+      ? due.label
+      : visual.typeIconLabel;
   const taskHref = notification.jobId
     ? taskNotificationPath({
         organizationSlug,
@@ -225,6 +237,11 @@ export function InboxJobNotificationPanel({
           ) : null}
           {dueAt ? (
             <JobFact label={intl.formatMessage(messages.jobFactDue)}>{dueAt}</JobFact>
+          ) : null}
+          {previousDueAt ? (
+            <JobFact label={intl.formatMessage(messages.jobFactPreviousDue)}>
+              {previousDueAt}
+            </JobFact>
           ) : null}
           {notification.type === "job_declined" && notification.payload.declineReason ? (
             <JobFact label={intl.formatMessage(messages.jobFactDeclineReason)}>

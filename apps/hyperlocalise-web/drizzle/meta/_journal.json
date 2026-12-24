@@ -2217,8 +2217,15 @@
     {
       "idx": 316,
       "version": "7",
-      "when": 1798104613996,
-      "tag": "0316_giant_valeria_richards",
+      "when": 1798104495585,
+      "tag": "0316_glossary_ignored_terms",
+      "breakpoints": true
+    },
+    {
+      "idx": 317,
+      "version": "7",
+      "when": 1798105210307,
+      "tag": "0317_zendesk_connections",
       "breakpoints": true
     }
   ]

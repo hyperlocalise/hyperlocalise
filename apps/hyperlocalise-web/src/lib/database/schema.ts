@@ -24,6 +24,7 @@ export * from "./schema/spellcheck-dictionaries";
 export * from "./schema/brand-voices";
 export * from "./schema/glossary-interchange";
 export * from "./schema/glossary-history";
+export * from "./schema/glossary-ignored-terms";
 export * from "./schema/github";
 export * from "./schema/integrations";
 export * from "./schema/contentful";

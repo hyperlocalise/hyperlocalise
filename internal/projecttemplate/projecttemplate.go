@@ -451,30 +451,42 @@ type ProjectRequest struct {
 
 // ProjectInput merges the request over the template (nil for none) into a validated project.
 func ProjectInput(t *Template, req ProjectRequest) (nativeproject.Input, error) {
-	in := nativeproject.Input{Name: strings.TrimSpace(req.Name)}
-	if t != nil {
-		in.Description = t.ProjectDescription
-		in.TranslationContext = t.TranslationContext
-		in.SourceLocale = t.SourceLocale
-		in.TargetLocales = t.TargetLocales
-		in.TeamID = t.TeamID
-		in.TeamFromTemplate = t.TeamID != nil
-		in.Settings = nativeproject.Settings{
-			AutomaticallyGroupIdenticalStrings: t.AutomaticallyGroupIdenticalStrings,
-			SourceTextEditable:                 t.SourceTextEditable,
-			ApprovedTranslationsOnSourceChange: t.ApprovedTranslationsOnSourceChange,
-			DeliveryRequirement:                t.DeliveryRequirement,
-		}
-		pretranslation := withDefaultPretranslation(t.Pretranslation)
-		in.Settings.Pretranslation = &pretranslation
-		in.MemoryIDs = t.MemoryIDs
-		in.MemoryRoles = t.MemoryRoles
-		in.GlossaryIDs = t.GlossaryIDs
-		in.DefaultJobTemplateID = t.DefaultJobTemplateID
-		in.Settings.QACheckPolicy = t.QACheckPolicy
-		in.Settings.QAScoringPolicy = t.QAScoringPolicy
-		in.Settings.PlaceholderPatterns = t.PlaceholderPatterns
+	if t == nil {
+		return mergeProjectRequest(nativeproject.Input{}, req)
 	}
+	return ProjectInputFromFields(t.Fields(), req)
+}
+
+// ProjectInputFromFields is ProjectInput for values that are not a stored template, such as those
+// FromProject reads.
+func ProjectInputFromFields(f Fields, req ProjectRequest) (nativeproject.Input, error) {
+	pretranslation := withDefaultPretranslation(f.Pretranslation)
+	return mergeProjectRequest(nativeproject.Input{
+		Description:        f.ProjectDescription,
+		TranslationContext: f.TranslationContext,
+		SourceLocale:       f.SourceLocale,
+		TargetLocales:      f.TargetLocales,
+		TeamID:             f.TeamID,
+		TeamFromTemplate:   f.TeamID != nil,
+		Settings: nativeproject.Settings{
+			AutomaticallyGroupIdenticalStrings: f.AutomaticallyGroupIdenticalStrings,
+			SourceTextEditable:                 f.SourceTextEditable,
+			ApprovedTranslationsOnSourceChange: f.ApprovedTranslationsOnSourceChange,
+			DeliveryRequirement:                f.DeliveryRequirement,
+			Pretranslation:                     &pretranslation,
+			QACheckPolicy:                      f.QACheckPolicy,
+			QAScoringPolicy:                    f.QAScoringPolicy,
+			PlaceholderPatterns:                f.PlaceholderPatterns,
+		},
+		MemoryIDs:            f.MemoryIDs,
+		MemoryRoles:          f.MemoryRoles,
+		GlossaryIDs:          f.GlossaryIDs,
+		DefaultJobTemplateID: f.DefaultJobTemplateID,
+	}, req)
+}
+
+func mergeProjectRequest(in nativeproject.Input, req ProjectRequest) (nativeproject.Input, error) {
+	in.Name = strings.TrimSpace(req.Name)
 	if in.Name == "" || utf16Length(in.Name) > MaxProjectNameLength {
 		return nativeproject.Input{}, invalid("name", "name must be 1 to 200 characters")
 	}

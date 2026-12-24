@@ -103,6 +103,7 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "translationMemories",
   "translationMemoryDetail",
   "translationMemoryImport",
+  "translationMemoryAlign",
   "visualWorkflowDetail",
   "visualWorkflows",
 ] as const;
@@ -1194,6 +1195,19 @@ const AUTHENTICATED_ROUTE_COPY = {
       defaultMessage: "A translation memory import.",
       id: "VL4HN7WE1p",
       description: "Document description for a translation memory import page",
+    },
+  },
+  translationMemoryAlign: {
+    title: {
+      defaultMessage: "Align files",
+      id: "WM5JO8XF2q",
+      description: "Document title for the page that makes memory entries from translated files",
+    },
+    description: {
+      defaultMessage: "Make translation memory entries from a file and its translation.",
+      id: "XN6KP9YG3r",
+      description:
+        "Document description for the page that makes memory entries from translated files",
     },
   },
   visualWorkflowDetail: {
