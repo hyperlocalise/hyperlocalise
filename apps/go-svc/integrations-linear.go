@@ -182,7 +182,7 @@ func (api *pipesAPI) listLinearTeams(r *http.Request, actor pipesActor) (any, in
 }
 
 // createLinearQaFindingIssues files one Linear issue per open finding the person can reach. A
-// finding that fails does not stop the others.
+// finding that has an issue keeps it, and one that fails does not stop the others.
 func (api *pipesAPI) createLinearQaFindingIssues(r *http.Request, actor pipesActor) (any, int, error) {
 	ctx := r.Context()
 	var body struct {
@@ -212,6 +212,22 @@ func (api *pipesAPI) createLinearQaFindingIssues(r *http.Request, actor pipesAct
 		return nil, 0, err
 	}
 
+	claims, err := api.claimLinearQaFindings(ctx, actor, findings)
+	if err != nil {
+		return nil, 0, err
+	}
+	skipped := len(body.FindingIDs) - len(findings) + claims.busy
+	if len(claims.findings) == 0 {
+		if len(claims.alreadySent) == 0 {
+			return nil, 0, pipesFailure(http.StatusConflict, "linear_issues_in_progress", "These findings are being sent to Linear right now.")
+		}
+		return linearFindingIssuesAnswer(nil, claims.alreadySent, 0, skipped), http.StatusOK, nil
+	}
+	findings = claims.findings
+	// Linear may already have made an issue when the person closes the page, so its number is
+	// still saved.
+	ctx = context.WithoutCancel(ctx)
+
 	results := make([]*linearCreatedIssue, len(findings))
 	failures := make([]error, len(findings))
 	var group errgroup.Group
@@ -221,6 +237,7 @@ func (api *pipesAPI) createLinearQaFindingIssues(r *http.Request, actor pipesAct
 			issue := buildLinearQaFindingIssue(finding, linearQaPageURL(r.PathValue("organizationSlug"), finding.projectID))
 			issue.TeamID = teamID
 			results[i], failures[i] = api.createLinearIssue(ctx, token, finding.id, issue)
+			api.settleLinearClaim(ctx, linearClaimOfFinding, finding.id, results[i])
 			return nil
 		})
 	}
@@ -239,9 +256,8 @@ func (api *pipesAPI) createLinearQaFindingIssues(r *http.Request, actor pipesAct
 			firstFailure = failures[i]
 		}
 	}
-	skipped := len(body.FindingIDs) - len(findings)
 	slog.InfoContext(ctx, "linear issues created from qa findings",
-		"organization_id", actor.organizationID, "created", len(created), "failed", failed, "skipped", skipped)
+		"organization_id", actor.organizationID, "created", len(created), "failed", failed, "skipped", skipped, "already_sent", len(claims.alreadySent))
 	if len(created) == 0 {
 		code := linearRequestFailedCode
 		var failure *pipesError
@@ -250,7 +266,7 @@ func (api *pipesAPI) createLinearQaFindingIssues(r *http.Request, actor pipesAct
 		}
 		return nil, 0, linearFailure(code, "Linear did not create the issues.")
 	}
-	return map[string]any{"issues": created, "failedCount": failed, "skippedCount": skipped}, http.StatusCreated, nil
+	return linearFindingIssuesAnswer(created, claims.alreadySent, failed, skipped), http.StatusCreated, nil
 }
 
 // loadLinearQaFindings returns the open findings among ids in projects the person's teams reach,
@@ -302,11 +318,16 @@ func (api *pipesAPI) createLinearIssue(ctx context.Context, token, findingID str
 }
 
 func linearQaPageURL(organizationSlug, projectID string) string {
+	return linearProjectPageURL(organizationSlug, projectID, "/qa")
+}
+
+// linearProjectPageURL is empty when the app's address is unknown.
+func linearProjectPageURL(organizationSlug, projectID, page string) string {
 	origin := strings.TrimRight(strings.TrimSpace(os.Getenv("HYPERLOCALISE_PUBLIC_APP_URL")), "/")
 	if origin == "" || organizationSlug == "" {
 		return ""
 	}
-	return origin + "/org/" + url.PathEscape(organizationSlug) + "/projects/" + url.PathEscape(projectID) + "/qa"
+	return origin + "/org/" + url.PathEscape(organizationSlug) + "/projects/" + url.PathEscape(projectID) + page
 }
 
 // buildLinearQaFindingIssue writes the issue. qaPageURL is empty when the app's address is unknown.

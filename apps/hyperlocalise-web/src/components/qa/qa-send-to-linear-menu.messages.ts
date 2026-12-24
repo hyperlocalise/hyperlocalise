@@ -25,40 +25,10 @@ export const qaSendToLinearMenuMessages = defineMessages({
     id: "xYAEn3Yicl",
     description: "Label above the list of Linear teams to file QA findings in",
   },
-  loadingTeams: {
-    defaultMessage: "Loading teams…",
-    id: "w2cJysSXjy",
-    description: "Shown while the Linear teams list loads",
-  },
-  noTeams: {
-    defaultMessage: "No Linear teams found",
-    id: "DJwiwpSIjB",
-    description: "Shown when the connected Linear account has no teams",
-  },
   notConnected: {
     defaultMessage: "Connect your Linear account to send findings there.",
     id: "bGZWnBATti",
     description: "Shown when the person has not connected their Linear account",
-  },
-  connect: {
-    defaultMessage: "Connect Linear",
-    id: "ht14cvAcxr",
-    description: "Menu item that opens a window to connect the person's own Linear account",
-  },
-  connectBlocked: {
-    defaultMessage: "Allow pop-ups to connect Linear.",
-    id: "vqLAgQs0je",
-    description: "Toast when the browser blocks the window that connects a Linear account",
-  },
-  connectError: {
-    defaultMessage: "Could not start connecting Linear.",
-    id: "Xv8yrFNyc7",
-    description: "Toast when the window that connects a Linear account cannot load",
-  },
-  loadError: {
-    defaultMessage: "Could not load Linear teams.",
-    id: "EFdSAgjqjW",
-    description: "Shown when the Linear teams list fails to load",
   },
   tooMany: {
     defaultMessage: "Select {max} findings or fewer to send them to Linear.",
@@ -77,14 +47,15 @@ export const qaSendToLinearMenuMessages = defineMessages({
     id: "Nz5/t7wEAT",
     description: "Toast when only some QA findings were filed as Linear issues",
   },
+  alreadySent: {
+    defaultMessage:
+      "{count, plural, one {This finding already has a Linear issue} other {These # findings already have a Linear issue}}",
+    id: "9k5cj1A3AZ",
+    description: "Toast when every QA finding to send had been filed in Linear before",
+  },
   sendError: {
     defaultMessage: "Could not create Linear issues.",
     id: "GgaVU1Vn/i",
     description: "Toast when no QA findings could be filed as Linear issues",
-  },
-  openIssue: {
-    defaultMessage: "Open {identifier}",
-    id: "HsjxzJIUuM",
-    description: "Toast action that opens the Linear issue just created",
   },
 });

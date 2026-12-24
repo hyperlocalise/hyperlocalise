@@ -306,7 +306,10 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     if (!showsOpenOnly || !byPointerRef.current) return () => {};
     return foldAway(ids.map((id) => rowElement(listRef.current, id)));
   };
-  const { eligible, selected, promotable } = selectQaFindings(findings, store.selectedIds);
+  const { eligible, selected, promotable, sendableToLinear } = selectQaFindings(
+    findings,
+    store.selectedIds,
+  );
   async function refresh() {
     await Promise.all(
       [
@@ -724,6 +727,13 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                   {intl.formatMessage(m.linkedIssue, { identifier: finding.issueIdentifier })}
                 </Badge>
               ) : null}
+              {finding.linearIssue ? (
+                <Badge variant="outline">
+                  {intl.formatMessage(originalMessages.linearIssueBadge, {
+                    identifier: finding.linearIssue.identifier,
+                  })}
+                </Badge>
+              ) : null}
             </Row>
           </div>
         </Box>
@@ -983,6 +993,18 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 .join(" · ")}
             </DescriptionItem>
           ) : null}
+          {finding.linearIssue ? (
+            <DescriptionItem label={intl.formatMessage(originalMessages.linearIssue)}>
+              <a
+                href={finding.linearIssue.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2"
+              >
+                {finding.linearIssue.identifier}
+              </a>
+            </DescriptionItem>
+          ) : null}
           {finding.ignoreReason ? (
             <DescriptionItem label={intl.formatMessage(m.ignored)}>
               {finding.ignoreReason}
@@ -1075,12 +1097,15 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                     {intl.formatMessage(m.createSelected, { count: promotable.length })}
                   </Button>
                 ) : null}
-                {canSendToLinear ? (
+                {canSendToLinear && sendableToLinear.length ? (
                   <QaSendToLinearMenu
                     organizationSlug={organizationSlug}
-                    findingIds={selected.map((f) => f.id)}
+                    findingIds={sendableToLinear.map((f) => f.id)}
                     disabled={bulkRun.isRunning}
-                    onSent={(findingIds) => store.setManySelected(findingIds, false)}
+                    onSent={(findingIds) => {
+                      store.setManySelected(findingIds, false);
+                      void refresh();
+                    }}
                   />
                 ) : null}
                 <QaIgnoreMenu

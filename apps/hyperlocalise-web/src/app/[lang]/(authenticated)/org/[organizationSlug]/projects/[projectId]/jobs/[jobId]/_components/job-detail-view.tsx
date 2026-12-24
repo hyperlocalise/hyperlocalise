@@ -20,6 +20,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   StatusPanelColumn,
   StatusPanelProperty,
@@ -279,22 +280,29 @@ export function JobDetailView({
             </Rows>
           </JobInspectorHost.Provider>
           {/* The padding is room for the panel's controls, which reach 8px past its text. */}
-          <aside className="-mx-2 flex min-w-0 flex-col gap-4 px-2 xl:sticky xl:top-5 xl:self-start xl:max-h-[calc(100dvh-2.5rem)] xl:overflow-y-auto">
-            {statusPanel ? (
-              <StatusPanelColumn detailsRef={host}>
-                {statusPanel}
-                <PropertiesCard
-                  framed={false}
-                  properties={properties}
-                  secondaryProperties={secondaryProperties}
-                />
-              </StatusPanelColumn>
-            ) : (
-              <>
-                <PropertiesCard properties={properties} secondaryProperties={secondaryProperties} />
-                <div ref={host} className="empty:hidden" />
-              </>
-            )}
+          <aside className="flex min-w-0 flex-col xl:sticky xl:top-5 xl:self-start xl:max-h-[calc(100dvh-2.5rem)]">
+            <ScrollArea bleed="1u">
+              <Rows spacing="2u">
+                {statusPanel ? (
+                  <StatusPanelColumn detailsRef={host}>
+                    {statusPanel}
+                    <PropertiesCard
+                      framed={false}
+                      properties={properties}
+                      secondaryProperties={secondaryProperties}
+                    />
+                  </StatusPanelColumn>
+                ) : (
+                  <>
+                    <PropertiesCard
+                      properties={properties}
+                      secondaryProperties={secondaryProperties}
+                    />
+                    <div ref={host} className="empty:hidden" />
+                  </>
+                )}
+              </Rows>
+            </ScrollArea>
           </aside>
         </Grid>
       ) : null}

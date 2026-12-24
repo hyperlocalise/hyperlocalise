@@ -489,4 +489,43 @@ describe("QaFindingsTable Send to Linear", () => {
     await waitFor(() => expect(row("a")).not.toBeChecked());
     expect(row("b")).toBeChecked();
   });
+
+  it("shows the issue a finding has, and sends only the others", async () => {
+    devTools.createLinearQaFindingIssues.mockClear();
+    devTools.listLinearTeams.mockResolvedValue({
+      teams: [{ id: "t1", key: "ENG", name: "Engineering" }],
+    });
+    devTools.createLinearQaFindingIssues.mockResolvedValue({
+      issues: [{ findingId: "f2", identifier: "ENG-8", url: "https://linear.app/i/ENG-8" }],
+      alreadySent: [],
+      failedCount: 0,
+      skippedCount: 0,
+    });
+    const linearIssue = { identifier: "ENG-7", url: "https://linear.app/i/ENG-7" };
+    const user = userEvent.setup();
+    renderTable([{ ...findings[0]!, linearIssue }, findings[1]!], true, true);
+
+    expect(screen.getByText("Linear ENG-7")).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Select a, fr-FR, Spelling" }));
+    expect(screen.queryByRole("button", { name: "Send to Linear" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("checkbox", { name: "Select b, fr-FR, Spelling" }));
+    await user.click(screen.getByRole("button", { name: "Send to Linear" }));
+    await user.click(await screen.findByText("Engineering"));
+    await waitFor(() =>
+      expect(devTools.createLinearQaFindingIssues).toHaveBeenCalledWith(expect.any(String), {
+        teamId: "t1",
+        findingIds: ["f2"],
+      }),
+    );
+  });
+
+  it("links to the issue in the finding's details", async () => {
+    const linearIssue = { identifier: "ENG-7", url: "https://linear.app/i/ENG-7" };
+    const user = userEvent.setup();
+    renderTable([{ ...findings[0]!, linearIssue }], true, true);
+
+    await openRow(user, "a");
+    expect(screen.getByRole("link", { name: "ENG-7" })).toHaveAttribute("href", linearIssue.url);
+  });
 });

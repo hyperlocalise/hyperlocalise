@@ -41,6 +41,8 @@ export type LinearTeamOption = { id: string; key: string; name: string };
 
 export type LinearQaFindingIssues = {
   issues: Array<{ findingId: string; identifier: string; url: string }>;
+  /** Findings that had an issue before, so Linear got nothing new for them. */
+  alreadySent?: Array<{ findingId: string; identifier: string; url: string }>;
   failedCount: number;
   skippedCount: number;
 };
@@ -98,6 +100,17 @@ export class GoSvcDevToolsApi {
       orgPath(organizationSlug, "linear", "qa-finding-issues"),
       { method: "POST", body },
     );
+  }
+
+  /** Files a query in Linear. A query that has an issue keeps it, and that one comes back. */
+  createLinearQueryIssue(
+    organizationSlug: string,
+    body: { teamId: string; projectId: string; queryId: string },
+  ) {
+    return this.request.json<{
+      issue: { identifier: string; url: string };
+      alreadySent: boolean;
+    }>(orgPath(organizationSlug, "linear", "query-issues"), { method: "POST", body });
   }
 
   listFigmaConnections(organizationSlug: string) {

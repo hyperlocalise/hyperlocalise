@@ -235,6 +235,15 @@ func TestShouldIgnoreSourcePathForStatusIgnoresLocaleOutsideConfigRoot(t *testin
 	}
 }
 
+func TestShouldIgnoreSourcePathForStatusIgnoresPseudoLocaleFolders(t *testing.T) {
+	root := t.TempDir()
+	for path, want := range map[string]bool{"docs/en-XA/guide.md": true, "docs/en/guide.md": false} {
+		if got := shouldIgnoreSourcePathForStatus(filepath.Join(root, path), root, []string{"fr"}); got != want {
+			t.Errorf("ignored %s = %t, want %t", path, got, want)
+		}
+	}
+}
+
 func TestLookupCheckSourceDescriptorMatchesConfigRelativeDiffPath(t *testing.T) {
 	configPath, sourcePath, _ := setupNestedConfigLocaleProject(t)
 	index, err := buildCheckConfigIndex(mustLoadCheckConfig(t, configPath), []string{"ui"}, []string{"fr"}, filepath.Dir(configPath))

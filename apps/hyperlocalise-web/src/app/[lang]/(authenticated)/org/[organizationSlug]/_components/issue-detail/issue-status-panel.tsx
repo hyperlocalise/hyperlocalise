@@ -54,6 +54,7 @@ import {
   issueTypeValues,
 } from "./issue-detail-utils";
 import { IssueExternalLinkRow } from "./issue-external-link-row";
+import { IssueLinearRow } from "./issue-linear-row";
 import { buildIssueLocaleOptions } from "./issue-locale-picker";
 import { IssuePanelLink } from "./issue-panel-link";
 import { IssuePriorityIcon } from "./issue-priority-icon";
@@ -529,6 +530,12 @@ export function IssueStatusPanel({
           <StatusPanelRow status="waiting" label={<FormattedMessage {...messages.notLinked} />} />
         )}
         {linkRow}
+        <IssueLinearRow
+          organizationSlug={organizationSlug}
+          projectId={projectId}
+          issue={issue}
+          disabled={disabled}
+        />
       </StatusPanelGroup>
       {relationshipRows ? (
         <StatusPanelGroup title={intl.formatMessage(messages.related)}>

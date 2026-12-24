@@ -468,7 +468,7 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
   const isSparseInbox =
     !conversationsQuery.isLoading &&
     !notificationsQuery.isLoading &&
-    conversations.length + notifications.length <= 1;
+    buildInboxIndexItems(conversations, notifications).length <= 1;
   const hasMoreNotifications =
     notifications.length < notificationsTotal && notificationsQuery.hasNextPage;
 

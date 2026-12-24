@@ -687,6 +687,11 @@ func (api *issueSheetAPI) loadIssue(ctx context.Context, actor issueSheetActor, 
 	issue["isWatching"] = watching
 	targetLocale, _ := issue["targetLocale"].(*string)
 	issue["canEdit"] = actor.canMutateIssues() && project.allowsQueryEdit(targetLocale)
+	issue["linearIssue"], err = loadLinearQueryIssue(ctx, api.pool, id)
+	if err != nil {
+		return nil, err
+	}
+	issue["canSendToLinear"] = canSendQueriesToLinear(actor.role, project)
 	return issue, nil
 }
 

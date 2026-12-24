@@ -19,7 +19,7 @@ import type { IssuePriority } from "@/lib/projects/issue-sheet/issue-list-consta
 export type InboxIssueNotification = {
   id: string;
   organizationId: string;
-  /** Empty for a glossary notification, which belongs to no project. */
+  /** Empty for a glossary notification and an approval request, which belong to no project. */
   projectId: string;
   issueId: string | null;
   qaRunId?: string | null;
@@ -42,6 +42,7 @@ export type InboxIssueNotification = {
     nextAssigneeUserId?: string | null;
     jobKind?: string;
     dueAt?: string | null;
+    interactionId?: string;
     targetLocale?: string | null;
     targetLocales?: string[];
     translationKeyId?: string;
@@ -70,6 +71,7 @@ export type InboxIssueNotification = {
   task?: InboxNotification["task"];
   /** A string sent back still waits for its fix. Null for every other kind. */
   needsFix?: boolean | null;
+  approval?: InboxNotification["approval"];
   readAt: string | null;
   createdAt: string;
 };

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/pathresolver"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/pseudo"
 )
 
 func shouldIgnoreSourcePath(sourcePath, projectRoot string, targetLocales []string) bool {
@@ -42,7 +43,7 @@ func shouldIgnoreLocalePathSegments(pathForScan string, configRelative bool, tar
 		start = 0
 	}
 	for i := start; i < len(segments)-1; i++ {
-		if _, ok := targets[segments[i]]; ok {
+		if _, ok := targets[segments[i]]; ok || pseudo.IsLocale(segments[i]) {
 			return true
 		}
 	}

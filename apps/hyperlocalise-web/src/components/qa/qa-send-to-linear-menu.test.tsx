@@ -224,6 +224,23 @@ describe("QaSendToLinearMenu", () => {
     );
   });
 
+  it("says that someone sent it before, and links to that issue", async () => {
+    const before = { findingId: "f1", identifier: "ENG-1", url: "https://linear.app/i/ENG-1" };
+    mocks.createLinearQaFindingIssues.mockResolvedValue({
+      issues: [],
+      alreadySent: [before],
+      failedCount: 0,
+      skippedCount: 0,
+    });
+    const onSent = await openMenu();
+    await userEvent.click(await screen.findByText("Engineering"));
+
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f1"]));
+    expect(mocks.toastSuccess).toHaveBeenCalledWith("This finding already has a Linear issue", {
+      action: expect.objectContaining({ label: "Open ENG-1" }),
+    });
+  });
+
   it("says so when some findings got no issue, and which ones did", async () => {
     mocks.createLinearQaFindingIssues.mockResolvedValue({
       issues: [{ findingId: "f2", identifier: "ENG-1", url: "https://linear.app/i/ENG-1" }],

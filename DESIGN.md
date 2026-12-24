@@ -106,7 +106,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 - **Every list or long text that scrolls inside a panel, menu, dialog or card uses `ScrollArea`, or `maxHeight` on `List`, in mock-ups and prototypes too. Never a height limit with `overflow-y-auto`, and never a gradient or `backdrop-blur` by hand.** Content blurs and fades at the bottom while there is more to read, and at the top once scrolled down. `DialogBody`, `SheetBody`, `scroll="content"` on a dialog or sheet, menus and pickers already do this.
   Why: scrollbars stay hidden until people scroll, so without the blur a cut-off list looks finished. One component keeps the effect cheap, right on every surface colour, and off for people who ask for less transparency or more contrast.
   Not for: the page itself, code and text fields (the cursor would sit in the blur), tables with a sticky header, or collapsed text with a "Show more" button.
-  Lint: `hyperlocalise/no-hand-made-scroll-list`, a warning until older lists have moved.
+  Lint: `hyperlocalise/no-hand-made-scroll-list`.
   Example: [`scroll-area.tsx`](apps/hyperlocalise-web/src/components/ui/scroll-area.tsx) and the Long Text story in [`scroll-area.stories.tsx`](apps/hyperlocalise-web/src/components/ui/scroll-area.stories.tsx).
   <!-- 2026-12-22: "we also want the design pattern for scrolling list with blur bottom (When there are things to scroll) and blur top when scrolled down. Very good for long text" (HL-1867), then 2026-12-24 about a prototype: "why we don't have blur with scroll", approved with "write all" -->
 

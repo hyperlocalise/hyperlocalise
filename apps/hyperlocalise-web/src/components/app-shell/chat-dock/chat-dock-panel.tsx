@@ -33,6 +33,7 @@ import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Text, TypographyMuted } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { apiClient } from "@/lib/api-client-instance";
@@ -394,12 +395,14 @@ export const ChatDockPanel = observer(function ChatDockPanel({
       </header>
 
       {tab.lastError ? (
-        <div className="max-h-[25%] overflow-y-auto border-b border-border bg-destructive-muted wrap-anywhere">
-          <Box paddingX="1.5u" paddingY="1u">
-            <TypographyMuted size="xsmall" tone="critical">
-              {tab.lastError}
-            </TypographyMuted>
-          </Box>
+        <div className="flex max-h-[25%] flex-col border-b border-border bg-destructive-muted wrap-anywhere">
+          <ScrollArea>
+            <Box paddingX="1.5u" paddingY="1u">
+              <TypographyMuted size="xsmall" tone="critical">
+                {tab.lastError}
+              </TypographyMuted>
+            </Box>
+          </ScrollArea>
         </div>
       ) : null}
 
