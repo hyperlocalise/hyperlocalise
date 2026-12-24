@@ -1531,7 +1531,7 @@ export function VisualWorkflowEditor({
                             {intl.formatMessage(messages.testSettingsRunEverythingForReal)}
                           </Button>
                         </Row>
-                        <Text size="xsmall" tone="subtle">
+                        <Text size="small" tone="subtle">
                           {intl.formatMessage(messages.testSettingsAllRealNote)}
                         </Text>
                       </Box>

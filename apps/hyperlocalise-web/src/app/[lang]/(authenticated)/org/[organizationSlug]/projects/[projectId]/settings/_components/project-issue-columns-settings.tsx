@@ -435,7 +435,7 @@ export function ProjectIssueColumnsSettings({
               <TypographyP size="small" weight="medium" tone="content">
                 <FormattedMessage {...messages.systemTitle} />
               </TypographyP>
-              <TypographyP size="xsmall" tone="subtle">
+              <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.systemDescription} />
               </TypographyP>
             </Rows>

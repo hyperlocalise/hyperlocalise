@@ -128,7 +128,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
           <Label htmlFor="srx-cascade" weight="regular">
             <FormattedMessage {...messages.cascadeLabel} />
           </Label>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.cascadeHint} />
           </Text>
         </Rows>
@@ -352,7 +352,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
           <Title tagName="h4" typographyRole="group-title">
             <FormattedMessage {...messages.mapsHeading} />
           </Title>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.mapsHint} />
           </Text>
         </Box>

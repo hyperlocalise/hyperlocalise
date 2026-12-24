@@ -109,7 +109,7 @@ function ConnectionStatus({
   });
   const result = checkQuery.data;
   return (
-    <Text size="xsmall" tone="subtle" role="status">
+    <Text size="small" tone="subtle" role="status">
       {checkQuery.isFetching ? (
         <FormattedMessage {...messages.checking} />
       ) : checkQuery.isError ? (
@@ -422,7 +422,7 @@ export function GitLabServerConnectionPanel({
                     </Badge>
                   ) : null}
                 </Row>
-                <Text size="xsmall" tone="subtle">
+                <Text size="small" tone="subtle">
                   <FormattedMessage
                     {...messages.connectedDescription}
                     values={{
@@ -534,7 +534,7 @@ export function GitLabServerConnectionPanel({
         {canEdit && editing === null ? (
           <Box display="grid" spacing="1u">
             {connections.length > 0 ? (
-              <Text size="xsmall" tone="subtle">
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...messages.addIntro} />
               </Text>
             ) : null}
@@ -579,7 +579,7 @@ export function GitLabServerConnectionPanel({
                 disabled={busy}
                 onChange={(event) => setName(event.target.value)}
               />
-              <Text size="xsmall" tone="subtle">
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...messages.nameHint} />
               </Text>
             </Field>
@@ -642,7 +642,7 @@ export function GitLabServerConnectionPanel({
                 hideLabel={intl.formatMessage(messages.hideToken)}
               />
               {host ? (
-                <Text size="xsmall" tone="subtle">
+                <Text size="small" tone="subtle">
                   <FormattedMessage
                     {...(changing && host === savedHost
                       ? messages.tokenReplaceHint
@@ -654,7 +654,7 @@ export function GitLabServerConnectionPanel({
               ) : null}
             </Field>
             {changing ? (
-              <Text size="xsmall" tone="subtle">
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...messages.replaceWarning} />
                 {changing.isDefault ? (
                   <>

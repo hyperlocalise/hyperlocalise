@@ -231,7 +231,7 @@ export function WorkspaceAutomationStoryblokSettings({
             ))}
           </List>
         )}
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...connectorSettingsMessages.foldersHint} />
         </Text>
       </Rows>
@@ -254,7 +254,7 @@ export function WorkspaceAutomationStoryblokSettings({
             <FormattedMessage {...connectorSettingsMessages.noStoryblokLanguages} />
           </Text>
         ) : localeMappingRows.length > 0 ? (
-          <List size="xsmall" tone="subtle" spacing="0.5u">
+          <List size="small" tone="subtle" spacing="0.5u">
             {localeMappingRows.map((row) => (
               <ListItem key={row.projectLocale}>
                 {formatLocaleOptionLabel(intl, row.projectLocale)}
@@ -270,7 +270,7 @@ export function WorkspaceAutomationStoryblokSettings({
             <FormattedMessage {...connectorSettingsMessages.pickProjectWithTargets} />
           </Text>
         )}
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...connectorSettingsMessages.storyblokSourceHint} />
         </Text>
       </Rows>
@@ -310,12 +310,12 @@ export function WorkspaceAutomationStoryblokSettings({
             ))}
           </SelectContent>
         </Select>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...connectorSettingsMessages.existingStoryblokTranslationsHint} />
         </Text>
       </Rows>
 
-      <Text size="xsmall" tone="subtle">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...connectorSettingsMessages.storyblokPushHint} />
       </Text>
     </Box>

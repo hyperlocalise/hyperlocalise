@@ -217,7 +217,7 @@ export function TaskAudienceDialog({
               </SelectContent>
             </Select>
             {mode === "direct" ? (
-              <Text size="xsmall" tone="subtle">
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...messages.modeDirectHint} />
               </Text>
             ) : null}
@@ -367,7 +367,7 @@ export function TaskAudienceDialog({
                   </Box>
                 );
               })}
-              <Text size="xsmall" tone="subtle">
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...messages.rolesHint} />
               </Text>
               <Button

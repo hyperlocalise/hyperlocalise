@@ -342,7 +342,7 @@ const VideoCapture = observer(function VideoCapture(
             disabled={!video}
             onSeek={seek}
           />
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.recordedHelp} />
           </Text>
         </Rows>

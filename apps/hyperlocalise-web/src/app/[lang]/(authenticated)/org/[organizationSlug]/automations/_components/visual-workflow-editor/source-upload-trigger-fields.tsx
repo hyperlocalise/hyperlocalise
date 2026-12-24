@@ -170,7 +170,7 @@ export function SourceUploadTriggerFields({
             </TabsTrigger>
           </TabsList>
         </Tabs>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage
             {...(startRun === "batch" ? messages.startRunBatchHelp : messages.startRunFileHelp)}
           />
@@ -260,7 +260,7 @@ export function SourceUploadTriggerFields({
             })}
           </List>
         ) : (
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.filterEmptyHint} />
           </Text>
         )}
@@ -301,7 +301,7 @@ export function SourceUploadTriggerFields({
           ))}
         </Row>
 
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...(syntax === "glob" ? messages.globHint : messages.regexHint)} />
         </Text>
 

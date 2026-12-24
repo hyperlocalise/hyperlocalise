@@ -249,7 +249,7 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
                 </Link>
               </Row>
             ) : null}
-            <TypographyP size="xsmall" tone="subtle">
+            <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.variantOtaHint} />
             </TypographyP>
           </Rows>
@@ -288,7 +288,7 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
             )}
           </Rows>
           {canEdit && isAb && hasSiblings && variant.isControl ? (
-            <TypographyP size="xsmall" tone="subtle">
+            <TypographyP size="small" tone="subtle">
               <FormattedMessage {...experimentMessages.removeControlHint} />
             </TypographyP>
           ) : null}

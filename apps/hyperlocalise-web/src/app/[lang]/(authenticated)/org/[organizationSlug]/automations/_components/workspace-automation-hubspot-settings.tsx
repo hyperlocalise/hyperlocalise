@@ -75,7 +75,7 @@ export function WorkspaceAutomationHubspotSettings({
           }}
           onToggle={(kind, id) => onChange(toggleHubspotTreeSelection(form, kind, id))}
         />
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...connectorSettingsMessages.hubspotContentHint} />
         </Text>
       </Rows>
@@ -115,7 +115,7 @@ export function WorkspaceAutomationHubspotSettings({
             ))}
           </SelectContent>
         </Select>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...connectorSettingsMessages.existingHubspotTranslationsHint} />
         </Text>
       </Rows>

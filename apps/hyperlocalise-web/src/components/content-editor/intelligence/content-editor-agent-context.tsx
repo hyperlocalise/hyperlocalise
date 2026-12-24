@@ -52,7 +52,7 @@ function SlowSearchHint() {
     return () => clearTimeout(timer);
   }, []);
   return isSlow ? (
-    <Text size="xsmall" tone="subtlest">
+    <Text size="small" tone="subtle">
       <FormattedMessage {...messages.searchingHint} />
     </Text>
   ) : null;

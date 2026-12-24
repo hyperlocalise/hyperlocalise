@@ -58,7 +58,7 @@ export function WorkspaceAutomationCustomerIoSettings({
 
   return (
     <Rows spacing="2u">
-      <Text size="xsmall" tone="subtle">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...connectorSettingsMessages.customerIoScope} />
       </Text>
       <Rows spacing="1u">
@@ -96,7 +96,7 @@ export function WorkspaceAutomationCustomerIoSettings({
             );
           }}
         />
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...connectorSettingsMessages.customerIoContentHint} />
         </Text>
       </Rows>
@@ -133,7 +133,7 @@ export function WorkspaceAutomationCustomerIoSettings({
             ))}
           </SelectContent>
         </Select>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...connectorSettingsMessages.existingCustomerIoTranslationsHint} />
         </Text>
       </Rows>

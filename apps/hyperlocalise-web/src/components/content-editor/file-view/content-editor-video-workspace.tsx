@@ -502,11 +502,11 @@ export function ContentEditorVideoWorkspace(props: {
                   </Text>
                 )}
               </Row>
-              <Text wrapStyle="pretty" size="xsmall" tone="subtle">
+              <Text wrapStyle="pretty" size="small" tone="subtle">
                 {intl.formatMessage(messages.timelineHint)}
               </Text>
             </Box>
-            <Text wrapStyle="pretty" size="xsmall" tone="subtle">
+            <Text wrapStyle="pretty" size="small" tone="subtle">
               {intl.formatMessage(messages.listenHint)}
             </Text>
           </Rows>

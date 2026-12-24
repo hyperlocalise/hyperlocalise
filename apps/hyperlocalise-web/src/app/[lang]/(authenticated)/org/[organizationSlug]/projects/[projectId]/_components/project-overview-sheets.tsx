@@ -325,7 +325,7 @@ export function FailedJobSheet({
           )}
         </Rows>
         {viewOnly ? null : (
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.retryNote} />
           </Text>
         )}
