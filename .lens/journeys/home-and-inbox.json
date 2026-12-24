@@ -62,6 +62,11 @@
               "who": "Anyone"
             },
             {
+              "id": "home.jobs.save",
+              "title": "Save the filters as a view, and open it in a project",
+              "who": "Anyone"
+            },
+            {
               "id": "home.jobs.board",
               "title": "See the jobs as a board, or for one project",
               "who": "Manager"
