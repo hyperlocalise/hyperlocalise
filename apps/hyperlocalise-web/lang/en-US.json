@@ -14179,6 +14179,10 @@
     "defaultMessage": "Personal access tokens",
     "description": "API keys view with personal access tokens only"
   },
+  "97jHIbn5LH": {
+    "defaultMessage": "Couldn't load words for {locale}.",
+    "description": "Shown instead of a dictionary's words when they failed to load"
+  },
   "97zYrnJtL8": {
     "defaultMessage": "{translated} of {total} strings",
     "description": "Project overview sheet: file progress"
@@ -22514,6 +22518,10 @@
   "FgG1jUc7rX": {
     "defaultMessage": "Band shares by",
     "description": "Column heading on a rate card: whether band shares go by memory match or by how much the person edited"
+  },
+  "FgTlkeqxec": {
+    "defaultMessage": "Couldn't load more words for {locale}.",
+    "description": "Shown under the loaded words when the next page of words failed to load"
   },
   "FgVNCZ5B0F": {
     "defaultMessage": "{name} failed",

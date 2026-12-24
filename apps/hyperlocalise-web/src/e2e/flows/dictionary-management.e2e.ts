@@ -20,6 +20,7 @@ import { dictionaryWordsPanelMessages } from "@/app/[lang]/(authenticated)/org/[
 import { dictionaryStatusMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/_components/dictionary-status.messages";
 import { contentEditorAddToDictionaryMessages } from "@/components/content-editor/editor/content-editor-add-to-dictionary.messages";
 import { spellcheckDictionaryContextMessages } from "@/components/content-editor/project-file/spellcheck-dictionary-context.messages";
+import { loadErrorMessages } from "@/components/ui/load-error.messages";
 
 import { getE2ePage, loginAsAdmin, openDialog, useE2eBrowser } from "../fixtures/browser";
 import { fullName, uniqueName, waitForActivityEvents } from "../helpers/activity-log-fixture";
@@ -50,6 +51,7 @@ import {
   waitForDictionary,
   waitForFlaggedWords,
 } from "../helpers/dictionary-fixture";
+import { failRequests } from "../helpers/failing-requests";
 import { callGoSvc, captureGoSvcAuth, goSvcOrgUrl } from "../helpers/glossary-access-fixture";
 import { downloadWith, UI_WAIT } from "../helpers/glossary-interchange-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
@@ -512,6 +514,87 @@ describe("Managing a spellcheck dictionary", () => {
         .getByText(uiText(dictionaryDetailMessages.wordsRemoved, { count: 510, locale: "fr-FR" }))
         .waitFor({ state: "visible", ...UI_WAIT });
       expect(await readWords(organizationId, dictionary.name)).toEqual([`de-DE ${PRODUCT}`]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.dictionary.move
+  it(
+    "tells words that failed to load from a locale without words, and loads them again",
+    async () => {
+      const { page, project, slug, organizationId } = await provisionWorld([
+        { key: KEY, sourceText: SOURCE_TEXT },
+      ]);
+      const dictionary = await seedDictionary(organizationId, {
+        words: [{ locale: "de-DE", word: "Krandova" }],
+        projects: [project],
+      });
+      await fillDictionary(dictionary.id, "fr-FR", 60);
+      const isWords = (url: URL) => url.pathname.endsWith(`/dictionaries/${dictionary.id}/words`);
+      const loadError = (message: keyof typeof dictionaryWordsPanelMessages, locale: string) =>
+        page
+          .getByRole("alert")
+          .filter({ hasText: uiText(dictionaryWordsPanelMessages[message], { locale }) });
+      const retry = (alert: Locator) => button(alert, uiText(loadErrorMessages.retry));
+      const rows = page.getByRole("table").getByRole("row");
+      const search = page.getByRole("searchbox", {
+        name: uiText(dictionaryWordsPanelMessages.searchLabel),
+      });
+
+      let broken = await failRequests(page, "GET", isWords);
+      try {
+        await openDictionary(page, slug, dictionary.id);
+        await loadError("loadFailed", "fr-FR").waitFor({ state: "visible", ...UI_WAIT });
+        // The rest of the page works: a word typed now is still there after the retry.
+        const field = page.getByLabel(uiText(dictionaryDetailMessages.wordLabel), { exact: true });
+        await field.fill(PRODUCT);
+        broken.recover();
+        await retry(loadError("loadFailed", "fr-FR")).click();
+        // A heading row and the first 50 words.
+        await vi.waitFor(async () => expect(await rows.count()).toBe(51), UI_WAIT);
+        expect(await field.inputValue()).toBe(PRODUCT);
+        expect(await loadError("loadFailed", "fr-FR").count()).toBe(0);
+      } finally {
+        await broken.stop();
+      }
+
+      broken = await failRequests(page, "GET", isWords);
+      try {
+        await page
+          .getByRole("button", { name: uiPattern(dictionaryWordsPanelMessages.showMore) })
+          .click();
+        await loadError("loadMoreFailed", "fr-FR").waitFor({ state: "visible", ...UI_WAIT });
+        expect(await rows.count()).toBe(51);
+        broken.recover();
+        await retry(loadError("loadMoreFailed", "fr-FR")).click();
+        await vi.waitFor(async () => expect(await rows.count()).toBe(61), UI_WAIT);
+      } finally {
+        await broken.stop();
+      }
+
+      broken = await failRequests(page, "GET", isWords);
+      try {
+        await search.fill("mot60");
+        await loadError("loadFailed", "fr-FR").waitFor({ state: "visible", ...UI_WAIT });
+        expect(
+          await page
+            .getByText(uiText(dictionaryWordsPanelMessages.noMatches, { query: "mot60" }))
+            .count(),
+        ).toBe(0);
+        broken.recover();
+        await retry(loadError("loadFailed", "fr-FR")).click();
+        await button(page, "mot60").waitFor({ state: "visible", ...UI_WAIT });
+        await vi.waitFor(async () => expect(await rows.count()).toBe(2), UI_WAIT);
+        expect(await search.inputValue()).toBe("mot60");
+      } finally {
+        await broken.stop();
+      }
+
+      // Only a request that worked can say that nothing matches.
+      await search.fill("Quuxify");
+      await page
+        .getByText(uiText(dictionaryWordsPanelMessages.noMatches, { query: "Quuxify" }))
+        .waitFor({ state: "visible", ...UI_WAIT });
     },
     TEST_TIMEOUT_MS,
   );

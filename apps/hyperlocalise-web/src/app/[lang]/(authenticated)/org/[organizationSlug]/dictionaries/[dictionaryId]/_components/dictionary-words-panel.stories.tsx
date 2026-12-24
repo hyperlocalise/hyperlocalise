@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { expect, screen, userEvent, within } from "storybook/test";
 
 import type { DictionaryWord } from "@/lib/spellcheck-dictionary/client";
@@ -36,7 +36,7 @@ const WORDS: DictionaryWord[] = [
 }));
 
 /** The word list next to the setting that shares it, as on the dictionary page. */
-function WordsWithVariants({ words: initialWords, canEdit }: Args) {
+function WordsWithVariants({ words: initialWords, canEdit, loadError = null }: Args) {
   const [words, setWords] = useState(initialWords);
   const [shared, setShared] = useState(true);
   const variants = ["en-AU", "en-GB"];
@@ -49,6 +49,7 @@ function WordsWithVariants({ words: initialWords, canEdit }: Args) {
         total={words.length}
         localeTotal={words.length}
         loading={false}
+        loadError={loadError}
         canEdit={canEdit}
         query=""
         sort="az"
@@ -82,7 +83,11 @@ function WordsWithVariants({ words: initialWords, canEdit }: Args) {
   );
 }
 
-type Args = { words: DictionaryWord[]; canEdit: boolean };
+type Args = {
+  words: DictionaryWord[];
+  canEdit: boolean;
+  loadError?: ComponentProps<typeof DictionaryWordsPanel>["loadError"];
+};
 
 const meta = {
   title: "App/Dictionaries/Words",
@@ -114,6 +119,16 @@ export const Table: Story = {
       word: `${WORDS[index % WORDS.length]!.word}${index}`,
     })),
   },
+};
+
+/** The words failed to load, which is not the same as a locale without words. */
+export const LoadFailed: Story = {
+  args: { words: [], loadError: { more: false, retrying: false, onRetry: () => {} } },
+};
+
+/** The words that did load stay when the next page fails. */
+export const LoadMoreFailed: Story = {
+  args: { loadError: { more: true, retrying: false, onRetry: () => {} } },
 };
 
 export const ReadOnly: Story = { args: { canEdit: false } };
