@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import {
   InputGroup,
   InputGroupAddon,
@@ -128,8 +129,12 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { client, loading: sessionLoading } = useGoSvcClient();
-  const showActionError = (error: Error) =>
-    toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed)));
+  const failure = useFailureNotice();
+  const [failedEndpointId, setFailedEndpointId] = useState<string | null>(null);
+  const showFailure = (endpointId: string, message: MessageDescriptor, reason?: string) => {
+    setFailedEndpointId(endpointId);
+    failure.show(intl.formatMessage(message), reason);
+  };
 
   const projectsQuery = useWebhookProjects(organizationSlug);
   const projectNameById = new Map(
@@ -146,15 +151,22 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
     queryClient.invalidateQueries({ queryKey: endpointsQueryKey(organizationSlug) });
 
   const toggleEndpoint = useMutation({
+    onMutate: failure.clear,
     mutationFn: (input: { endpointId: string; enabled: boolean }) =>
       client.settings.updateWebhookEndpoint(organizationSlug, input.endpointId, {
         enabled: input.enabled,
       }),
     onSuccess: invalidate,
-    onError: showActionError,
+    onError: (error, { endpointId }) =>
+      showFailure(
+        endpointId,
+        messages.updateFailed,
+        goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed)),
+      ),
   });
 
   const sendTest = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (endpointId: string) => {
       const response = await apiClient.api.orgs[":organizationSlug"]["webhook-endpoints"][
         ":endpointId"
@@ -169,20 +181,22 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
       if (delivery.status === "succeeded") {
         toast.success(intl.formatMessage(messages.testSucceeded));
       } else {
-        toast.error(
-          intl.formatMessage(messages.testFailed, {
-            reason: delivery.lastError ?? String(delivery.lastResponseStatus ?? ""),
-          }),
+        const reason = delivery.lastError ?? delivery.lastResponseStatus;
+        showFailure(
+          endpointId,
+          messages.testFailed,
+          reason ? intl.formatMessage(messages.testFailedReason, { reason }) : undefined,
         );
       }
       await queryClient.invalidateQueries({
         queryKey: deliveriesQueryKey(organizationSlug, endpointId),
       });
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error, endpointId) => showFailure(endpointId, messages.testFailed, error.message),
   });
 
   const rotateSecret = useMutation({
+    onMutate: failure.clear,
     // No grace period given: the old secret keeps signing for the default day.
     mutationFn: (endpointId: string) =>
       client.settings.rotateWebhookSecret(organizationSlug, endpointId),
@@ -190,7 +204,12 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
       setRevealedSecret(rotated);
       await invalidate();
     },
-    onError: showActionError,
+    onError: (error, endpointId) =>
+      showFailure(
+        endpointId,
+        messages.rotateFailed,
+        goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed)),
+      ),
   });
 
   const deleteEndpoint = useMutation({
@@ -201,7 +220,8 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
       toast.success(intl.formatMessage(messages.deleted));
       await invalidate();
     },
-    onError: showActionError,
+    onError: (error) =>
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed))),
   });
 
   const endpoints = endpointsQuery.data ?? [];
@@ -360,6 +380,7 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
                         </Button>
                       </Row>
                     </Row>
+                    {failedEndpointId === endpoint.id ? failure.notice : null}
                     <Text size="small" tone="subtle">
                       <FormattedMessage {...messages.endpointActionHelp} />
                     </Text>
@@ -455,7 +476,9 @@ function EndpointDeliveries({
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client, loading: sessionLoading } = useGoSvcClient();
+  const failure = useFailureNotice();
   const redeliver = useMutation({
+    onMutate: failure.clear,
     mutationFn: (deliveryId: string) =>
       client.settings.redeliverWebhookDelivery(organizationSlug, endpointId, deliveryId),
     onSuccess: async () => {
@@ -465,7 +488,10 @@ function EndpointDeliveries({
       });
     },
     onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed))),
+      failure.show(
+        intl.formatMessage(messages.redeliverFailed),
+        goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed)),
+      ),
   });
   const deliveriesQuery = useQuery({
     queryKey: deliveriesQueryKey(organizationSlug, endpointId),
@@ -556,6 +582,9 @@ function EndpointDeliveries({
                 </Text>
               )}
             </Row>
+            {redeliver.variables === delivery.id && failure.notice ? (
+              <Box paddingY="1u">{failure.notice}</Box>
+            ) : null}
           </ListItem>
         ))}
       </List>

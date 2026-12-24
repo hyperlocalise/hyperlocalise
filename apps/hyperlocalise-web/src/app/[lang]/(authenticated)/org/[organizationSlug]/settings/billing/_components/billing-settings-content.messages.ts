@@ -381,4 +381,26 @@ export const billingSettingsContentMessages = defineMessages({
     id: "74QTrAm8Mn",
     description: "Label for the integrations usage feature on billing settings",
   },
+  attachFailed: {
+    defaultMessage: "Couldn't start the plan",
+    id: "NlnXAoTxLa",
+    description: "Title of the message shown under a plan when choosing it fails",
+  },
+  cancelFailed: {
+    defaultMessage: "Couldn't cancel the subscription",
+    id: "DcZFyFSjzI",
+    description:
+      "Title of the message shown when canceling the subscription at the end of the period fails",
+  },
+  restoreFailed: {
+    defaultMessage: "Couldn't restore the subscription",
+    id: "KreYjP6ebh",
+    description: "Title of the message shown when undoing a scheduled cancellation fails",
+  },
+  portalFailed: {
+    defaultMessage: "Couldn't open billing",
+    id: "+EvJh27MGp",
+    description:
+      "Title of the message shown when the page for managing billing and invoices does not open",
+  },
 });

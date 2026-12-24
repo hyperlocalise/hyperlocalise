@@ -314,6 +314,7 @@ export function TeamDetailPageView({
   sharedProjects = [],
   workspaceAiDisabled = false,
   isSavingAiSwitch = false,
+  aiSwitchFailure,
   onAiDisabledChange,
 }: {
   organizationSlug: string;
@@ -323,6 +324,7 @@ export function TeamDetailPageView({
   /** AI is off for the whole workspace, which wins over the team's own switch. */
   workspaceAiDisabled?: boolean;
   isSavingAiSwitch?: boolean;
+  aiSwitchFailure?: ReactNode;
   onAiDisabledChange?: (aiDisabled: boolean) => void;
   canManageTeams: boolean;
   currentUserWorkosId: string;
@@ -593,6 +595,7 @@ export function TeamDetailPageView({
             offAbove={workspaceAiDisabled ? "workspace" : null}
             canChange={pageState.canManageTeams}
             isSaving={isSavingAiSwitch}
+            failure={aiSwitchFailure}
             onChange={onAiDisabledChange}
           />
         </SettingsSection>

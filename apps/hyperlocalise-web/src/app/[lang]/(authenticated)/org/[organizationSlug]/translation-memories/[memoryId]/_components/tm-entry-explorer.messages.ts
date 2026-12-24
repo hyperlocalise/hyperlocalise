@@ -157,20 +157,16 @@ export const tmEntryExplorerMessages = defineMessages({
     description:
       "Clean-up action that deletes every entry whose translation equals its source text, after confirmation",
   },
-  selectedCount: {
-    defaultMessage: "{count, plural, one {# entry selected} other {# entries selected}}",
-    id: "JDkt9d7WYh",
-    description: "Selection bar text for translation memory entries selected on this page",
-  },
-  clearSelection: {
-    defaultMessage: "Clear selection",
-    id: "totGtJ9FrI",
-    description: "Clears selected translation memory entries",
-  },
   approveSelected: {
     defaultMessage: "Approve",
     id: "eTWHD/yEhf",
     description: "Bulk action that approves selected translation memory drafts",
+  },
+  deleteSelected: {
+    defaultMessage: "Delete",
+    id: "A5dcvslo0S",
+    description:
+      "Bulk action that deletes the selected translation memory entries, after a confirmation",
   },
   rejectSelected: {
     defaultMessage: "Reject",
@@ -407,36 +403,6 @@ export const tmEntryExplorerMessages = defineMessages({
     defaultMessage: "Rejected · {count}",
     id: "UUVsiR1kfI",
     description: "Tab that shows rejected translation memory entries, with how many there are",
-  },
-  selectionBarLabel: {
-    defaultMessage: "Selected entries",
-    id: "V7GQwcFUi7",
-    description: "Accessible label for the bar of actions on selected translation memory entries",
-  },
-  allVisibleSelected: {
-    defaultMessage:
-      "{count, plural, one {# entry on this page is selected.} other {All # entries on this page are selected.}}",
-    id: "jdiydyrQyA",
-    description: "Selection bar text when every entry on the current page is selected",
-  },
-  allMatchingSelected: {
-    defaultMessage:
-      "{count, plural, one {The # matching entry is selected.} other {All # matching entries are selected.}}",
-    id: "OoppXwOl0X",
-    description:
-      "Selection bar text when every entry matching the filters is selected, across all pages",
-  },
-  selectAllMatching: {
-    defaultMessage:
-      "{count, plural, one {Select the # matching entry} other {Select all # matching entries}}",
-    id: "DnqfDb9lTE",
-    description:
-      "Link that extends the selection from this page to every entry matching the filters",
-  },
-  deleteSelectedCount: {
-    defaultMessage: "{count, plural, one {Delete # entry} other {Delete # entries}}",
-    id: "YYsrXWqXJs",
-    description: "Button that deletes the selected translation memory entries",
   },
   confirmBulkDeleteMatchingBody: {
     defaultMessage:

@@ -242,7 +242,8 @@ export function AppShellClient({
                     "flex min-h-0 min-w-0 flex-1 flex-col",
                     isOrgSettingsRoute
                       ? "overflow-hidden"
-                      : "overflow-y-auto px-4 py-4 sm:px-6 lg:px-8",
+                      : // Room for the bar of selected rows, so focus never lands behind it.
+                        "overflow-y-auto px-4 py-4 has-data-[slot=selection-bar]:scroll-pb-24 sm:px-6 lg:px-8",
                   )}
                 >
                   {children}

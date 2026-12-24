@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState } from "react";
 import { CheckCircleIcon, CircleIcon, TrashIcon } from "@phosphor-icons/react";
@@ -87,6 +88,7 @@ function StepIcon({ state }: { state: StepState }) {
 /** Loads or removes the sample workspace in one go, showing each step as it runs. */
 export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug: string }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   const [steps, setSteps] = useState<Record<StepId, StepState>>(IDLE_STEPS);
@@ -110,6 +112,7 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
     setSteps((current) => ({ ...current, [id]: state }));
 
   const load = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       setSteps({ projects: "running", knowledge: "running", guidelines: "pending" });
       const response = await api.$post({ param });
@@ -140,7 +143,7 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
       toast.success(intl.formatMessage(messages.loadedToast));
       await queryClient.invalidateQueries({ queryKey: sampleWorkspaceQueryKey(organizationSlug) });
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => failure.show(intl.formatMessage(messages.loadFailed), error),
   });
 
   const remove = useMutation({
@@ -168,7 +171,6 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
       toast.success(intl.formatMessage(messages.removedToast));
       await queryClient.invalidateQueries({ queryKey: sampleWorkspaceQueryKey(organizationSlug) });
     },
-    onError: (error) => toast.error(error.message),
   });
 
   const status = statusQuery.data;
@@ -204,6 +206,7 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
       }
     >
       <Rows spacing="3u">
+        {failure.notice}
         {showSteps ? (
           <List spacing="1u" size="small">
             {STEPS.map((step) => (
@@ -255,7 +258,10 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
 
       <ConfirmDialog
         open={isRemoveOpen}
-        onOpenChange={setIsRemoveOpen}
+        onOpenChange={(open) => {
+          setIsRemoveOpen(open);
+          if (!open) remove.reset();
+        }}
         title={<FormattedMessage {...messages.removeDialogTitle} />}
         description={<FormattedMessage {...messages.removeDialogDescription} />}
         cancelLabel={<FormattedMessage {...messages.removeDialogCancel} />}
@@ -263,6 +269,7 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
         icon={TrashIcon}
         destructive
         pending={remove.isPending}
+        error={remove.error?.message}
         onConfirm={() => remove.mutate()}
       />
     </SampleWorkspaceRow>

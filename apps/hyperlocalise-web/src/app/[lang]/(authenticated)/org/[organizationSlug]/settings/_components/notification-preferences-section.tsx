@@ -15,8 +15,8 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
 import { Text } from "@/components/ui/typography";
@@ -60,6 +60,7 @@ async function fetchPreferences(
 
 export function NotificationPreferencesSection({ organizationSlug }: { organizationSlug: string }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const { client: goSvcClient } = useGoSvcClient();
   const queryClient = useQueryClient();
   const queryKey = ["notification-preferences", organizationSlug] as const;
@@ -99,11 +100,11 @@ export function NotificationPreferencesSection({ organizationSlug }: { organizat
       setValues(saved);
       void queryClient.setQueryData(queryKey, saved);
     },
-    onError: (_error, _next, context) => {
+    onError: (error, _next, context) => {
       const previous = context?.previous ?? data ?? DEFAULT_USER_NOTIFICATION_PREFERENCES;
       setValues(previous);
       void queryClient.setQueryData(queryKey, previous);
-      toast.error(intl.formatMessage(messages.saveError));
+      failure.show(intl.formatMessage(messages.saveError), error);
     },
   });
 
@@ -133,14 +134,17 @@ export function NotificationPreferencesSection({ organizationSlug }: { organizat
   }
 
   return (
-    <NotificationPreferencesForm
-      values={values}
-      isSaving={saveMutation.isPending}
-      onEmailEnabledChange={(emailEnabled) => persist({ ...values, emailEnabled })}
-      onEmailFormatChange={(emailFormat: UserNotificationEmailFormat) =>
-        persist({ ...values, emailFormat })
-      }
-      onAvailableTasksChange={(availableTasks) => persist({ ...values, availableTasks })}
-    />
+    <Rows spacing="2u">
+      <NotificationPreferencesForm
+        values={values}
+        isSaving={saveMutation.isPending}
+        onEmailEnabledChange={(emailEnabled) => persist({ ...values, emailEnabled })}
+        onEmailFormatChange={(emailFormat: UserNotificationEmailFormat) =>
+          persist({ ...values, emailFormat })
+        }
+        onAvailableTasksChange={(availableTasks) => persist({ ...values, availableTasks })}
+      />
+      {failure.notice}
+    </Rows>
   );
 }

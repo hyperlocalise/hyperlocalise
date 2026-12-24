@@ -362,7 +362,7 @@ export const DeleteSelected: Story = {
       (await canvas.findAllByRole("checkbox", { name: "Select all visible entries" }))[0]!,
     );
     await expect(canvas.getByRole("button", { name: "Return to draft" })).toBeEnabled();
-    await userEvent.click(canvas.getByRole("button", { name: "Delete 2 entries" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Delete" }));
     const dialog = within(await screen.findByRole("alertdialog", { name: "Delete 2 entries?" }));
     await expect(
       dialog.getByText("2 selected · from 2 matching · en-US → fr-FR"),

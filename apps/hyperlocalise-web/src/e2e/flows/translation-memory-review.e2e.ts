@@ -84,6 +84,7 @@ import {
   snapshotEntries,
   textField,
 } from "../helpers/translation-memory-fixture";
+import { selectAllRows, selectionBar } from "../helpers/selection-bar";
 import { uiText } from "../helpers/ui-text";
 import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 
@@ -113,19 +114,16 @@ async function signInWithMemory(page: Page, entries: readonly SeedEntry[] = []) 
 
 /** A button of the bar that shows while entries are ticked. */
 function selectionButton(page: Page, name: string) {
-  return page
-    .getByRole("region", { name: uiText(listMessages.selectionBarLabel), exact: true })
-    .getByRole("button", { name, exact: true });
+  return selectionBar(page).getByRole("button", { name, exact: true });
 }
 
-/** The names of the buttons in that bar. */
+/** The names of the actions in that bar. */
 async function selectionActions(page: Page) {
-  const bar = page.getByRole("region", {
-    name: uiText(listMessages.selectionBarLabel),
-    exact: true,
-  });
+  const bar = selectionBar(page);
   await bar.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-  return (await bar.getByRole("button").allTextContents()).map((name) => name.trim());
+  return (await bar.locator('[data-slot="selection-bar-actions"] button').allTextContents()).map(
+    (name) => name.trim(),
+  );
 }
 
 /** Waits for the message the app shows after a bulk action. */
@@ -470,13 +468,8 @@ describe("translation memory entries", () => {
       await page
         .getByRole("checkbox", { name: uiText(listMessages.selectAllAria), exact: true })
         .click();
-      await selectionButton(
-        page,
-        uiText(listMessages.selectAllMatching, { count: matching }),
-      ).click();
-      await page
-        .getByText(uiText(listMessages.allMatchingSelected, { count: matching }), { exact: true })
-        .waitFor({ state: "visible" });
+      await selectAllRows(page, matching);
+      await selectionBar(page, matching).waitFor({ state: "visible" });
       expect(await snapshotEntries(memory.id)).toEqual(before);
 
       await selectionButton(page, uiText(listMessages.approveSelected)).click();
@@ -569,14 +562,8 @@ describe("translation memory entries", () => {
       await page
         .getByRole("checkbox", { name: uiText(listMessages.selectAllAria), exact: true })
         .click();
-      await selectionButton(
-        page,
-        uiText(listMessages.selectAllMatching, { count: matching }),
-      ).click();
-      await selectionButton(
-        page,
-        uiText(listMessages.deleteSelectedCount, { count: matching }),
-      ).click();
+      await selectAllRows(page, matching);
+      await selectionButton(page, uiText(listMessages.deleteSelected)).click();
       const deleteDialog = page.getByRole("alertdialog", {
         name: uiText(listMessages.confirmBulkDeleteTitle, { count: matching }),
         exact: true,
@@ -656,10 +643,7 @@ describe("translation memory entries", () => {
 
       await openMemoryPage(page, slug, memory.id);
       await tickEntries(page, ["Log out", "Log in"]);
-      const deleteSelected = selectionButton(
-        page,
-        uiText(listMessages.deleteSelectedCount, { count: 2 }),
-      );
+      const deleteSelected = selectionButton(page, uiText(listMessages.deleteSelected));
       await deleteSelected.click();
       const dialog = page.getByRole("alertdialog", {
         name: uiText(listMessages.confirmBulkDeleteTitle, { count: 2 }),
@@ -1135,10 +1119,7 @@ describe("translation memory entries", () => {
       // A translator reads the list. Ticked entries can be exported, and not changed.
       const translator = await signInAs("translator");
       await tickEntries(page, ["Save changes"]);
-      expect(await selectionActions(page)).toEqual([
-        uiText(listMessages.clearSelection),
-        uiText(listMessages.exportSelected),
-      ]);
+      expect(await selectionActions(page)).toEqual([uiText(listMessages.exportSelected)]);
       const details = await openEntryDetails(page, "Save changes");
       await details
         .getByText(uiText(detailMessages.readOnlyNotice), { exact: true })
@@ -1158,9 +1139,7 @@ describe("translation memory entries", () => {
 
       const reviewer = await signInAs("reviewer");
       await tickEntries(page, ["Save changes"]);
-      expect(
-        await selectionButton(page, uiText(listMessages.deleteSelectedCount, { count: 1 })).count(),
-      ).toBe(0);
+      expect(await selectionButton(page, uiText(listMessages.deleteSelected)).count()).toBe(0);
       await selectionButton(page, uiText(listMessages.approveSelected)).click();
       await waitForToast(page, uiText(listMessages.bulkApproved, { count: 1 }));
       expect((await reviewer.review(logOutId!, 1, "rejected")).status).toBe(200);
@@ -1200,10 +1179,7 @@ describe("translation memory entries", () => {
       await entryRow(page, "Save changes").waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await waitForSettledPage(page);
       await tickEntries(page, ["Save changes"]);
-      expect(await selectionActions(page)).toEqual([
-        uiText(listMessages.clearSelection),
-        uiText(listMessages.exportSelected),
-      ]);
+      expect(await selectionActions(page)).toEqual([uiText(listMessages.exportSelected)]);
       expect(
         await page
           .getByRole("button", { name: uiText(pageMessages.addEntry), exact: true })
