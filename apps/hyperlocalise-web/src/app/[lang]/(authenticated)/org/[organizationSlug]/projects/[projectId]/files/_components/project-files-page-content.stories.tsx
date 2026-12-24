@@ -224,9 +224,8 @@ export const ReadyToUploadBilingual: Story = {
     await expect(
       await canvas.findByRole("checkbox", { name: /^Also import the French/ }),
     ).toBeChecked();
-    await expect(await canvas.findByRole("button", { name: "None" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
+    await expect(await canvas.findByRole("combobox", { name: "Approve" })).toHaveTextContent(
+      "None",
     );
     await expect(
       await canvas.findByRole("button", { name: "Import translations" }),
