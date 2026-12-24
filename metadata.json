@@ -1,0 +1,56 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MAM4Q0S84V6AZG062R4WSEWQ",
+  "strategy": "manual-commit",
+  "branch": "hl-1638-memory-match-analysis",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "apps/hyperlocalise-web/src/agents/automations/workspace/agent/tools/use_web_search.ts",
+    "apps/hyperlocalise-web/src/agents/automations/workspace/agent/tools/use_zernio.ts",
+    "apps/hyperlocalise-web/src/api/auth/team-access.ts",
+    "apps/hyperlocalise-web/src/api/routes/mcp/workspace-tools/hidden-from-ai.test.ts",
+    "apps/hyperlocalise-web/src/api/routes/provider-credential/provider-credential.test.ts",
+    "apps/hyperlocalise-web/src/api/routes/web-chat/web-chat.route.ts",
+    "apps/hyperlocalise-web/src/lib/agents/email/intent.ts",
+    "apps/hyperlocalise-web/src/lib/billing/ai-features.test.ts",
+    "apps/hyperlocalise-web/src/lib/translation/generation.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 0,
+    "api_call_count": 0,
+    "subagent_tokens": {
+      "input_tokens": 14,
+      "cache_creation_tokens": 16485,
+      "cache_read_tokens": 1076471,
+      "output_tokens": 4858,
+      "api_call_count": 7
+    },
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 382,
+    "layers": {
+      "betterleaks": 159,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 24,
+      "entropy": 243,
+      "key_context": 4,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}

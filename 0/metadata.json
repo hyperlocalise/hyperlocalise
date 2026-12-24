@@ -1,0 +1,73 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MAM4Q0S84V6AZG062R4WSEWQ",
+  "session_id": "01623afe-ad3b-4873-b286-466182f859ee",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-24T13:44:12.980003Z",
+  "branch": "hl-1638-memory-match-analysis",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "apps/hyperlocalise-web/src/agents/automations/workspace/agent/tools/use_web_search.ts",
+    "apps/hyperlocalise-web/src/agents/automations/workspace/agent/tools/use_zernio.ts",
+    "apps/hyperlocalise-web/src/api/auth/team-access.ts",
+    "apps/hyperlocalise-web/src/api/routes/mcp/workspace-tools/hidden-from-ai.test.ts",
+    "apps/hyperlocalise-web/src/api/routes/provider-credential/provider-credential.test.ts",
+    "apps/hyperlocalise-web/src/api/routes/web-chat/web-chat.route.ts",
+    "apps/hyperlocalise-web/src/lib/agents/email/intent.ts",
+    "apps/hyperlocalise-web/src/lib/billing/ai-features.test.ts",
+    "apps/hyperlocalise-web/src/lib/translation/generation.ts"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-6",
+  "turn_id": "458aa002a738",
+  "checkpoint_transcript_start": 1860,
+  "transcript_lines_at_start": 1860,
+  "compact_transcript_start": 115,
+  "token_usage": {
+    "input_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 0,
+    "api_call_count": 0,
+    "subagent_tokens": {
+      "input_tokens": 14,
+      "cache_creation_tokens": 16485,
+      "cache_read_tokens": 1076471,
+      "output_tokens": 4858,
+      "api_call_count": 7
+    },
+    "subagent_tokens_complete": true
+  },
+  "session_token_usage": {
+    "input_tokens": 156,
+    "cache_creation_tokens": 544868,
+    "cache_read_tokens": 18125718,
+    "output_tokens": 70892,
+    "api_call_count": 74,
+    "subagent_tokens": {
+      "input_tokens": 1026,
+      "cache_creation_tokens": 6334172,
+      "cache_read_tokens": 112197715,
+      "output_tokens": 1018648,
+      "api_call_count": 494
+    },
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 382,
+    "layers": {
+      "betterleaks": 159,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 24,
+      "entropy": 243,
+      "key_context": 4,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 9
+  }
+}
