@@ -414,7 +414,8 @@ describe("upload options for approvals and missing strings", () => {
       // Saving the filters reads the same upload again, and the uploaded file still has `help`.
       const dialog = await openFileSetting(page, project, CART, "importFilters");
       await dialog
-        .getByLabel(uiText(projectFileImportSettingsDialogMessages.excludeKeyPathsLabel), {
+        .getByRole("textbox", {
+          name: uiText(projectFileImportSettingsDialogMessages.excludeKeyPathsLabel),
           exact: true,
         })
         .fill("help");

@@ -13,7 +13,8 @@
 import { randomUUID } from "node:crypto";
 
 import { and, desc, eq, sql } from "drizzle-orm";
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
+import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
 import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
@@ -36,7 +37,7 @@ import { attachGlossary } from "./glossary-access-fixture";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { seedGlossary } from "./library-fixture";
 import { BACKGROUND_WORK } from "./public-api";
-import { uiText } from "./ui-text";
+import { escapeRegExp, uiText } from "./ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
 const HOUR_MS = 60 * 60 * 1000;
@@ -343,11 +344,29 @@ export function openProjectQa(page: Page, project: ScannedProject) {
   );
 }
 
+/** The level of a check in the open QA settings. */
+export function qaLevelField(dialog: Locator, check: string) {
+  return dialog.getByRole("combobox", {
+    name: uiText(qaSettingsDialogMessages.levelLabel, { check }),
+    exact: true,
+  });
+}
+
+/** Chooses a level in the open QA settings. Each level goes on with what it means. */
+export async function chooseQaLevel(field: Locator, level: MessageDescriptor) {
+  await field.click();
+  const option = field
+    .page()
+    .getByRole("option", { name: new RegExp(`^${escapeRegExp(uiText(level))}`) });
+  await option.click();
+  await option.waitFor({ state: "hidden" });
+}
+
 /** Opens the project's QA settings at a tab, changes them with `change`, and saves them. */
 export async function changeQaSettings(
   page: Page,
   project: NativeProjectFixture,
-  tab: "tabChecks" | "tabScore" | "tabSchedule",
+  tab: "tabChecks" | "tabScore",
   change: (dialog: Awaited<ReturnType<typeof openDialog>>) => Promise<void>,
 ) {
   await openProjectQa(page, project);

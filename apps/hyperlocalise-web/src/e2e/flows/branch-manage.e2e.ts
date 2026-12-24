@@ -334,7 +334,7 @@ describe("protecting version branches", () => {
         branchName,
       );
       await filters
-        .getByLabel(uiText(importMessages.excludeKeyPathsLabel), { exact: true })
+        .getByRole("textbox", { name: uiText(importMessages.excludeKeyPathsLabel), exact: true })
         .fill("title");
       await expectRefused(page, { method: "PATCH", path: "/files/import-settings" }, refusal, () =>
         saveSettingButton(filters, "importFilters").click(),

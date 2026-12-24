@@ -73,6 +73,7 @@ import {
   waitForStrings,
 } from "../helpers/public-api";
 import { readRunFindings, runScan } from "../helpers/qa-findings-fixture";
+import { chooseQaLevel, qaLevelField } from "../helpers/qa-findings-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -361,12 +362,8 @@ async function setQaCheckLevelInSettings(
     .first()
     .click({ timeout: EDITOR_TIMEOUT_MS });
   const dialog = page.getByRole("dialog", { name: uiText(qaSettingsDialogMessages.title) });
-  await dialog
-    .getByRole("group", {
-      name: uiText(qaSettingsDialogMessages.levelLabel, { check: uiText(check) }),
-    })
-    .getByRole("button", { name: uiText(level), exact: true })
-    .click({ timeout: EDITOR_TIMEOUT_MS });
+  await dialog.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+  await chooseQaLevel(qaLevelField(dialog, uiText(check)), level);
   await dialog.getByRole("button", { name: uiText(qaProjectMessages.saveSettings) }).click();
   await dialog.waitFor({ state: "hidden", timeout: EDITOR_TIMEOUT_MS });
 }
