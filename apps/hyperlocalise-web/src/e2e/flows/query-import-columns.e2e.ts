@@ -189,7 +189,11 @@ function settingsRow(settings: Locator, text: string, action: Locator) {
 }
 
 function columnRow(settings: Locator, label: string) {
-  return settingsRow(settings, label, button(settings.page(), columnMessages.rename));
+  // The built-in fields are listed too, without a way to rename them.
+  return settings
+    .getByRole("listitem")
+    .filter({ has: settings.page().getByText(label, { exact: true }) })
+    .filter({ has: button(settings.page(), columnMessages.rename) });
 }
 
 /** The assignee picker of a template. It is an icon whose name also says who is chosen. */
@@ -253,6 +257,14 @@ async function openNewQuery(
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   await waitForSettledPage(page);
   return dialog;
+}
+
+/** Waits until the new query's assignee button, whose name ends with who is chosen, says this. */
+async function expectAssignee(dialog: Locator, name: string) {
+  await dialog
+    .getByRole("button", { name: uiText(issueAssigneePickerMessages.triggerAria) })
+    .filter({ hasText: name })
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
 async function submitNewQuery(dialog: Locator, title: string) {
@@ -552,9 +564,7 @@ describe("query import, columns and templates", () => {
       await expectToast(page, uiText(templateMessages.saveSuccess));
 
       const dialog = await openNewQuery(page, project, template);
-      await button(dialog, issueAssigneePickerMessages.triggerAria)
-        .filter({ hasText: translator.displayName })
-        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await expectAssignee(dialog, translator.displayName);
       await submitNewQuery(dialog, "Source has a typo");
       expect(await readProjectQueries(project.projectId)).toMatchObject([
         {
@@ -574,9 +584,7 @@ describe("query import, columns and templates", () => {
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       const next = await openNewQuery(page, project, template);
-      await button(next, issueAssigneePickerMessages.triggerAria)
-        .filter({ hasText: uiText(issueAssigneePickerMessages.unassigned) })
-        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await expectAssignee(next, uiText(issueAssigneePickerMessages.unassigned));
       await submitNewQuery(next, "Source has two typos");
       expect((await readProjectQueries(project.projectId))[1]).toMatchObject({
         title: "Source has two typos",
