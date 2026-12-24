@@ -14,8 +14,8 @@ node scripts/add-bsl-headers.mjs apps/hyperlocalise-web
 Before building or changing UI, read [`DESIGN.md`](../../DESIGN.md), and find the component to use in [`COMPONENTS.md`](COMPONENTS.md). `COMPONENTS.md` wins over the generic `shadcn` skill. New raw layout and text tags in features fail `vp check`; its Raw HTML section says what to use instead.
 
 For bulk actions and anything that can take longer than a second, follow its
-[Progress and waiting](../../DESIGN.md#progress-and-waiting) rules: `OperationProgress`, `useBulkRun` and
-`toastBulkResult`, never a bare spinner or an invented percentage.
+[Progress and waiting](../../DESIGN.md#progress-and-waiting) rules: `OperationProgress` and `useBulkRun`,
+with the result where the run started, never a bare spinner or an invented percentage.
 
 Every component in `src/components/ui` has a story that covers its variants, sizes, disabled and
 invalid states. After changing one, run its story in Chromium in light, dark and right-to-left, with

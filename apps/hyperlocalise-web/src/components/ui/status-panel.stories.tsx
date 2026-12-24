@@ -82,7 +82,7 @@ export const Default: Story = {
             }
           />
           <StatusPanelRow
-            status="finished"
+            status="passed"
             statusLabel="Finished"
             label="Glossary"
             detail="12 terms"
@@ -102,18 +102,16 @@ export const Default: Story = {
   },
 };
 
-/** `finished` is grey because nobody has checked the work yet. `passed` means someone or a check did. */
+/** `passed` is green for anything that went well, also when an agent did it. */
 export const Statuses: Story = {
   render: () => (
     <Rows spacing="1u">
-      {(["waiting", "working", "finished", "passed", "failed", "stopped"] as const).map(
-        (status) => (
-          <Row key={status} spacing="1u" alignY="center">
-            <StatusIcon status={status} />
-            <Text size="small">{status}</Text>
-          </Row>
-        ),
-      )}
+      {(["waiting", "working", "passed", "failed", "stopped"] as const).map((status) => (
+        <Row key={status} spacing="1u" alignY="center">
+          <StatusIcon status={status} />
+          <Text size="small">{status}</Text>
+        </Row>
+      ))}
     </Rows>
   ),
 };

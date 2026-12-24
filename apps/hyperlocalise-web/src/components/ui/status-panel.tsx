@@ -23,21 +23,14 @@ import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 /**
  * - `working`: an agent is on it right now.
  * - `waiting`: not started, or no longer known to be going.
- * - `finished`: an agent ended its work. Grey, because nobody has checked it.
- * - `passed`: a check passed, a person approved, or the result is saved.
+ * - `passed`: it went well: an agent finished, a check passed, a person approved, or the result is
+ *   saved. Green, as `done` is on a `StatusBadge`.
  * - `failed`: it needs a fix.
  * - `stopped`: it ended without a result.
  */
-export type StatusPanelStatus =
-  | "working"
-  | "waiting"
-  | "finished"
-  | "passed"
-  | "failed"
-  | "stopped";
+export type StatusPanelStatus = "working" | "waiting" | "passed" | "failed" | "stopped";
 
 const DISC_CLASS_NAMES = {
-  finished: "bg-muted text-muted-foreground",
   passed: "bg-success-muted text-success",
   failed: "bg-destructive-muted text-destructive",
 } as const;
@@ -69,7 +62,6 @@ export function StatusIcon({
       return <CircleIcon {...a11y} className={quietClassName} />;
     case "stopped":
       return <ProhibitIcon {...a11y} className={quietClassName} />;
-    case "finished":
     case "passed":
     case "failed":
       return (
