@@ -50,7 +50,7 @@ const GERMAN = {
   [messages.deliveryApproved.id]: "Sobald freigegeben",
   [messages.deliveryOneReview.id]: "Nach einer Korrekturlesung",
   [messages.deliveryTwoReviews.id]: "Nach zwei Korrekturlesungen",
-  [deliveryNeedsMessages.nothing.id]: "Keine Freigabe erforderlich",
+  [deliveryNeedsMessages.nothing.id]: "Keine zusätzlichen Prüfungen",
   [deliveryNeedsMessages.approved.id]: "Freigegeben",
   [deliveryNeedsMessages.reviewers.id]:
     "{count, plural, one {# prüfende Person} other {# prüfende Personen}}",

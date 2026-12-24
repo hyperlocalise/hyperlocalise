@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const deliveryNeedsMessages = defineMessages({
   nothing: {
-    defaultMessage: "No approval needed",
-    id: "3kGWt+KttG",
+    defaultMessage: "No extra checks",
+    id: "DMFEWTX3k/",
     description: "Badge: the project does not hold translations back from delivery",
   },
   approved: {

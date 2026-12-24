@@ -454,7 +454,9 @@ export function DownloadTranslationsDialog({
                   <Alert announce="polite" intent="warning" appearance="muted" size="compact">
                     <WarningIcon />
                     <AlertDescription>
-                      <FormattedMessage {...messages.deliveryUnknown} />
+                      <Text size="inherit" tone="content">
+                        <FormattedMessage {...messages.deliveryUnknown} />
+                      </Text>
                     </AlertDescription>
                   </Alert>
                 ) : null}
