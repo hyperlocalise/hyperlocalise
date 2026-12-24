@@ -39,12 +39,14 @@ export const createJobDialogNativeFiles = [
 
 export const createJobDialogNativeMembers = [
   {
+    userId: "id_mina",
     workosUserId: "user_mina",
     displayName: "Mina Chen",
     email: "mina@example.com",
     status: "active",
   },
   {
+    userId: "id_otto",
     workosUserId: "user_otto",
     displayName: "Otto Berg",
     email: "otto@example.com",
