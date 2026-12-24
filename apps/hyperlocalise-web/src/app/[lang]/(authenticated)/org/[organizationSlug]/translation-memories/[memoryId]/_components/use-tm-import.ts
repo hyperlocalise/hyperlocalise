@@ -51,7 +51,7 @@ export function useTmImport({
   const { client: goSvcClient } = useGoSvcClient();
 
   return useMutation({
-    mutationFn: async ({ file, reviewStatus, conflictMode }: { file: File } & TmImportOptions) => {
+    mutationFn: async ({ file, options }: { file: File; options?: TmImportOptions }) => {
       const format = memoryImportFormatFromFilename(file.name);
       if (!format) {
         throw new Error(intl.formatMessage(messages.unsupportedImportFormat));
@@ -115,12 +115,13 @@ export function useTmImport({
         throw new Error(intl.formatMessage(messages.uploadFailed));
       }
       try {
-        // The preview counts what these options would do; applying it keeps them.
+        // The preview finds the file's languages, and the report page asks where each is saved and
+        // with which options. A caller that knows both already sends them, with an empty mapping
+        // that keeps every language, and the report page goes straight to the review.
         return await goSvcClient.memory.entries.queueImport(organizationSlug, memoryId, {
           attemptId: upload.attemptId,
           mode: "preview",
-          reviewStatus,
-          conflictMode,
+          ...(options ? { ...options, localeMapping: {} } : {}),
         });
       } catch (error) {
         cancelUploadSession();

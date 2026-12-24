@@ -298,7 +298,13 @@ function CategoryRow<TField extends string>({
         </span>
       ) : null}
       <span className="shrink-0">{category.label}</span>
-      <span className="ms-auto inline-flex min-w-0 items-center gap-1 ps-2 text-xs font-medium text-primary tabular-nums">
+      <span
+        className={cn(
+          "ms-auto inline-flex min-w-0 items-center gap-1 ps-2 text-xs font-medium tabular-nums",
+          // Blue is too faint on the open row's background in dark mode.
+          open ? "text-foreground" : "text-primary",
+        )}
+      >
         {summary}
       </span>
       <CaretRightIcon

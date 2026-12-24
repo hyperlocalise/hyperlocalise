@@ -47,6 +47,9 @@ export type MemoryListRow = {
   localeSummary: string;
   /** The languages the entries are translated from. Empty for memories of a TMS. */
   sourceLocales: string[];
+  /** The languages chosen for a workspace memory, before or besides those of its entries. */
+  sourceLocale: string | null;
+  targetLocales: string[];
   segmentCount: number | null;
   segmentCountLabel: string;
   syncState: string | null;
@@ -143,6 +146,8 @@ export function mapMemoryToListRow(
     localeCoverage: memory.localeCoverage,
     localeSummary: formatLocaleCoverage(memory.localeCoverage, intl),
     sourceLocales: memory.sourceLocales ?? [],
+    sourceLocale: memory.sourceLocale ?? null,
+    targetLocales: memory.targetLocales ?? [],
     segmentCount: memory.segmentCount,
     segmentCountLabel: formatSegmentCount(memory.segmentCount, intl),
     syncState: memory.syncState,
@@ -180,6 +185,8 @@ export function mapLiveTmsProviderMemoryToListRow(
     localeCoverage: memory.localeCoverage,
     localeSummary: formatLocaleCoverage(memory.localeCoverage, intl),
     sourceLocales: [],
+    sourceLocale: null,
+    targetLocales: [],
     segmentCount: memory.segmentCount,
     segmentCountLabel: formatSegmentCount(memory.segmentCount, intl),
     syncState: null,

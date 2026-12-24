@@ -113,7 +113,7 @@ describe("TmImportExportPanel", () => {
     vi.unstubAllGlobals();
   });
 
-  it("queues the import preview for review without overwriting by default", async () => {
+  it("queues a preview without options, which the report page asks for", async () => {
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Import" }));
     chooseImportFile();
@@ -128,27 +128,6 @@ describe("TmImportExportPanel", () => {
     expect(queueImportMock).toHaveBeenCalledWith("acme", "memory-1", {
       attemptId: "attempt-1",
       mode: "preview",
-      reviewStatus: "pending",
-      conflictMode: "add",
-    });
-  });
-
-  it("sends the chosen review status and conflict mode", async () => {
-    renderPanel();
-    fireEvent.click(screen.getByRole("button", { name: "Import" }));
-    fireEvent.click(screen.getByRole("button", { name: "Approved" }));
-    fireEvent.click(screen.getByRole("button", { name: "Overwrite" }));
-    expect(screen.getByRole("button", { name: "Overwrite" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
-    chooseImportFile();
-
-    await waitFor(() => expect(queueImportMock).toHaveBeenCalledTimes(1));
-    expect(queueImportMock).toHaveBeenCalledWith("acme", "memory-1", {
-      attemptId: "attempt-1",
-      mode: "preview",
-      reviewStatus: "approved",
-      conflictMode: "overwrite",
     });
   });
 

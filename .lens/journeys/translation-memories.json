@@ -18,6 +18,16 @@
               "id": "tm.create.refused",
               "title": "A blank name or a wrong file",
               "who": "Manager"
+            },
+            {
+              "id": "tm.create.locales",
+              "title": "Choose its languages and the projects that use it",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.create.failed",
+              "title": "Creating fails, and is tried again",
+              "who": "Manager"
             }
           ]
         },
@@ -147,6 +157,21 @@
           "who": "Manager",
           "steps": [
             {
+              "id": "tm.import.languages",
+              "title": "Map or skip each language of the file",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.import.preview",
+              "title": "See what changes, and go back to the languages",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.import.cancel",
+              "title": "Cancel before anything is saved",
+              "who": "Manager"
+            },
+            {
               "id": "tm.import.review",
               "title": "Imported entries wait for review",
               "who": "Manager"
@@ -181,6 +206,11 @@
             {
               "id": "tm.export.private",
               "title": "Names of closed projects stay out",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.export.selected",
+              "title": "Export only the selected entries, also before a delete",
               "who": "Manager"
             }
           ]
@@ -231,6 +261,11 @@
               "who": "Reviewer"
             },
             {
+              "id": "tm.review.draft",
+              "title": "Return approved entries to draft",
+              "who": "Reviewer"
+            },
+            {
               "id": "tm.review.roles",
               "title": "Who may review, and who may delete",
               "who": "Reviewer"
@@ -258,7 +293,14 @@
         {
           "id": "tm.replace",
           "title": "Find and replace in many entries",
-          "who": "Manager"
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.replace.both",
+              "title": "In both texts, without touching placeholders or newer edits",
+              "who": "Manager"
+            }
+          ]
         },
         {
           "id": "tm.synced",

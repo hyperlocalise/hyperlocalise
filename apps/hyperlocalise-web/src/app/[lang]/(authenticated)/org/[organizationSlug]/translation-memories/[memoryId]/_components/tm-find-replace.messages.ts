@@ -19,8 +19,9 @@ export const tmFindReplaceMessages = defineMessages({
     description: "Title of the find and replace dialog of a translation memory",
   },
   description: {
-    defaultMessage: "Change a word or phrase in many entries of this memory at once.",
-    id: "PGIvnNjT1H",
+    defaultMessage:
+      "Change a word or phrase in many entries of this memory at once. Changed entries go back to draft for review.",
+    id: "T66KUlBUcv",
     description: "Description of the find and replace dialog of a translation memory",
   },
   findLabel: {
@@ -144,8 +145,9 @@ export const tmFindReplaceMessages = defineMessages({
     description: "Button that closes the find and replace dialog of a translation memory",
   },
   replaced: {
-    defaultMessage: "{count, plural, one {Changed # entry.} other {Changed # entries.}}",
-    id: "QZ+USbBqX4",
+    defaultMessage:
+      "{count, plural, one {Changed # entry. It is a draft now.} other {Changed # entries. They are drafts now.}}",
+    id: "yzstRYXk4Q",
     description: "Toast after a find and replace in a translation memory",
   },
   stopped: {
@@ -156,8 +158,8 @@ export const tmFindReplaceMessages = defineMessages({
   },
   skipped: {
     defaultMessage:
-      "{count, plural, one {# entry stayed as it was: it would be empty, too long, or the same as another entry.} other {# entries stayed as they were: they would be empty, too long, or the same as another entry.}}",
-    id: "QfDZ+anLUD",
+      "{count, plural, one {# entry stayed as it was: it would be empty or too long, lose a placeholder or tag, or be the same as another entry.} other {# entries stayed as they were: they would be empty or too long, lose a placeholder or tag, or be the same as another entry.}}",
+    id: "ouSIrZKycL",
     description: "Added to the toast after a find and replace that left some entries alone",
   },
   findFailed: {
@@ -175,5 +177,32 @@ export const tmFindReplaceMessages = defineMessages({
       "{count, plural, one {# entry was changed before this failed: {reason}} other {# entries were changed before this failed: {reason}}}",
     id: "3jSxBfI7ub",
     description: "Error when a find and replace failed after it had changed some entries",
+  },
+  fieldBoth: {
+    defaultMessage: "Both",
+    id: "yVPut5fcPg",
+    description: "Find and replace option: look in the source texts and the translations",
+  },
+  localeLabel: {
+    defaultMessage: "Target locale",
+    id: "n3tju/iRqb",
+    description: "Label of the find and replace choice of one target locale",
+  },
+  allLocales: {
+    defaultMessage: "Every locale",
+    id: "CFqyqqJKTe",
+    description: "Find and replace option: do not limit it to one target locale",
+  },
+  previewSkippedMarkup: {
+    defaultMessage:
+      "{count, plural, one {# more entry stays as it is, because a placeholder or tag in it would change.} other {# more entries stay as they are, because a placeholder or tag in them would change.}}",
+    id: "IDKH1dDQbL",
+    description:
+      "Below the preview of a find and replace: entries with the text inside a placeholder or tag, or whose replacement holds one",
+  },
+  history: {
+    defaultMessage: "Each change is saved in the entry’s history.",
+    id: "VJzWTS+WqX",
+    description: "Below the options of a find and replace in a translation memory",
   },
 });

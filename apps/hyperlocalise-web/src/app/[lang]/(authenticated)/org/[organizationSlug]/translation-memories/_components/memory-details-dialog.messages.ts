@@ -65,20 +65,21 @@ export const memoryDetailsDialogMessages = defineMessages({
   },
   sourceLocalesFixed: {
     defaultMessage:
-      "This memory has entries from more than one source locale. They can't change after entries are added.",
-    id: "VAggo7faFi",
+      "This memory has more than one source locale. They can't change after entries are added.",
+    id: "Jsq9xH9fVv",
     description:
       "Explains why the source languages of a translation memory with entries are locked, when there are several",
   },
-  sourceLocaleUnset: {
-    defaultMessage: "Not set yet",
-    id: "3sj7lHfKsN",
-    description: "Shown as the source language of a translation memory that has no entries",
+  sourceLocaleHint: {
+    defaultMessage: "The source locale can't change after entries are added.",
+    id: "JIiM+pJW5e",
+    description:
+      "Explains when the source language of a translation memory without entries becomes fixed",
   },
-  sourceLocaleUnsetHint: {
-    defaultMessage: "The first entries set the source locale. It can't change after that.",
-    id: "QkpUxPmAwP",
-    description: "Explains how a translation memory without entries gets its source language",
+  targetLocalesHint: {
+    defaultMessage: "Languages of existing entries stay in the memory, whatever you choose here.",
+    id: "tOtdyq21MM",
+    description: "Help text under the target languages of a translation memory",
   },
   cancel: {
     defaultMessage: "Cancel",
