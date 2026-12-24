@@ -1,6 +1,6 @@
 {
   "title": "Reports and money",
-  "order": 20,
+  "order": 23,
   "about": "Words, time, estimates and what to pay.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
   "tickets": "https://linear.app/hyperlocalise/issue/",
