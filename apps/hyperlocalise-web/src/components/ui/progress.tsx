@@ -15,14 +15,14 @@
 import type * as React from "react";
 import * as SDK from "@ui-sdk/react/progress";
 
+import { type WithoutStyling, withoutLayoutOverrides } from "@/components/ui/layout/tokens";
 import { cn } from "@/lib/primitives/cn";
 
 type SlotProps<T extends React.ElementType> = Omit<
-  React.ComponentProps<T>,
-  "children" | "className"
+  WithoutStyling<React.ComponentProps<T>>,
+  "children"
 > & {
   children?: React.ReactNode;
-  className?: string;
 };
 
 const TONES = {
@@ -35,10 +35,14 @@ const TONES = {
 
 const SIZES = { medium: "h-1.5", large: "h-2", xlarge: "h-3" } as const;
 
+const WIDTHS = { fill: "w-full", small: "w-20 sm:w-28" } as const;
+
 type ProgressProps = SlotProps<typeof SDK.Progress> & {
   /** How thick the bar is. */
   size?: keyof typeof SIZES;
   tone?: keyof typeof TONES;
+  /** `small` is for a bar inside a row, next to other things. */
+  width?: keyof typeof WIDTHS;
 };
 
 /**
@@ -46,72 +50,58 @@ type ProgressProps = SlotProps<typeof SDK.Progress> & {
  * and wait for, use `OperationProgress`. When nothing is running, use `Meter`.
  */
 function Progress({
-  className,
   children,
   value,
   size = "xlarge",
   tone = "primary",
+  width = "fill",
   ...props
 }: ProgressProps) {
   return (
     <SDK.Progress
+      {...withoutLayoutOverrides(props)}
       value={value}
       data-slot="progress"
-      className={cn("flex flex-wrap gap-3", className)}
-      {...props}
+      className={cn("flex flex-wrap gap-3", WIDTHS[width])}
     >
       {children}
-      <ProgressTrack className={SIZES[size]}>
-        <ProgressIndicator className={TONES[tone]} />
-      </ProgressTrack>
+      <SDK.ProgressTrack
+        data-slot="progress-track"
+        className={cn(
+          "relative flex w-full items-center overflow-x-hidden rounded-lg bg-muted",
+          SIZES[size],
+        )}
+      >
+        <SDK.ProgressIndicator
+          data-slot="progress-indicator"
+          className={cn(
+            "h-full transition-[width] duration-progress ease-out-quint data-indeterminate:w-1/4 data-indeterminate:animate-pulse motion-reduce:transition-none",
+            TONES[tone],
+          )}
+        />
+      </SDK.ProgressTrack>
     </SDK.Progress>
   );
 }
 
-function ProgressTrack({ className, ...props }: SlotProps<typeof SDK.ProgressTrack>) {
-  return (
-    <SDK.ProgressTrack
-      className={cn(
-        "relative flex h-3 w-full items-center overflow-x-hidden rounded-lg bg-muted",
-        className,
-      )}
-      data-slot="progress-track"
-      {...props}
-    />
-  );
-}
-
-function ProgressIndicator({ className, ...props }: SlotProps<typeof SDK.ProgressIndicator>) {
-  return (
-    <SDK.ProgressIndicator
-      data-slot="progress-indicator"
-      className={cn(
-        "h-full bg-primary-solid transition-[width] duration-progress ease-out-quint data-indeterminate:w-1/4 data-indeterminate:animate-pulse motion-reduce:transition-none",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-function ProgressLabel({ className, ...props }: SlotProps<typeof SDK.ProgressLabel>) {
+function ProgressLabel(props: SlotProps<typeof SDK.ProgressLabel>) {
   return (
     <SDK.ProgressLabel
-      className={cn("text-sm font-medium", className)}
+      {...withoutLayoutOverrides(props)}
       data-slot="progress-label"
-      {...props}
+      className="text-sm font-medium"
     />
   );
 }
 
-function ProgressValue({ className, ...props }: SlotProps<typeof SDK.ProgressValue>) {
+function ProgressValue(props: SlotProps<typeof SDK.ProgressValue>) {
   return (
     <SDK.ProgressValue
-      className={cn("ms-auto text-sm text-muted-foreground tabular-nums", className)}
+      {...withoutLayoutOverrides(props)}
       data-slot="progress-value"
-      {...props}
+      className="ms-auto text-sm text-muted-foreground tabular-nums"
     />
   );
 }
 
-export { Progress, ProgressTrack, ProgressIndicator, ProgressLabel, ProgressValue };
+export { Progress, ProgressLabel, ProgressValue };

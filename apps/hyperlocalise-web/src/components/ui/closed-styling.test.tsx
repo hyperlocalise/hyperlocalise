@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 import { render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "./alert";
 import {
@@ -167,6 +167,7 @@ import {
 } from "./item";
 import { Kbd, KbdGroup } from "./kbd";
 import { Label } from "./label";
+import { DROPPED_STYLES_MESSAGE } from "./layout/tokens";
 import { ScrollArea, ScrollBar } from "./scroll-area";
 import {
   Sheet,
@@ -190,6 +191,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./select";
+import { Progress, ProgressLabel, ProgressValue } from "./progress";
 import { Separator } from "./separator";
 import { SidebarSeparator } from "./sidebar";
 import { Skeleton } from "./skeleton";
@@ -207,6 +209,31 @@ import {
  * `className` or `style` comes back to the types.
  */
 describe("components without className", () => {
+  // Every test here drops styles on purpose, and each one is reported.
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("reports styles that arrive inside spread props, which the types can't see", () => {
+    const look = { "aria-hidden": true, className: "bg-primary-solid" };
+    render(<Skeleton {...look} />);
+
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining(DROPPED_STYLES_MESSAGE),
+      "bg-primary-solid",
+      expect.any(String),
+    );
+  });
+
+  it("reports nothing when there are no styles to drop", () => {
+    render(<Skeleton width="full" />);
+
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
   it("ignores styling passed to a skeleton", () => {
     render(
       <>
@@ -260,6 +287,25 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a progress bar", () => {
+    render(
+      // @ts-expect-error A progress bar takes no className
+      <Progress value={40} data-testid="progress" className="p-9" style={{ color: "red" }}>
+        {/* @ts-expect-error A progress label takes no className */}
+        <ProgressLabel data-testid="label" className="p-9">
+          German
+        </ProgressLabel>
+        {/* @ts-expect-error A progress value takes no className */}
+        <ProgressValue data-testid="value" className="p-9" />
+      </Progress>,
+    );
+
+    for (const id of ["progress", "label", "value"]) {
+      expect(screen.getByTestId(id)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("progress").style.color).toBe("");
   });
 
   it("ignores styling passed to keys", () => {

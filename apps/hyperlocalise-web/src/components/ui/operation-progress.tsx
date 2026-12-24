@@ -120,7 +120,7 @@ export function OperationProgress({
           value={Math.min(100, (completed / total) * 100)}
           aria-labelledby={labelId}
           size="medium"
-          className={inline ? "w-24" : "w-full"}
+          width={inline ? "small" : "fill"}
         />
       ) : null}
       {failed > 0 ? (

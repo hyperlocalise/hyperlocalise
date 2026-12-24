@@ -49,9 +49,9 @@ export function ContentEditorVisualEditorFilesSidebar({
             <Title tagName="h3" typographyRole="label-title" tone="subtle">
               <FormattedMessage {...contentEditorVisualEditorMessages.progressTitle} />
             </Title>
-            <Progress value={progress.percent} className="gap-1.5">
-              <ProgressLabel className="text-xs text-foreground">{progress.locale}</ProgressLabel>
-              <ProgressValue className="text-xs" />
+            <Progress value={progress.percent}>
+              <ProgressLabel>{progress.locale}</ProgressLabel>
+              <ProgressValue />
             </Progress>
           </Rows>
 

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type * as React from "react";
+import * as React from "react";
 
 import {
   type TypographyAlignment,
@@ -87,7 +87,26 @@ export type LayoutDivProps = Omit<React.ComponentProps<"div">, "className" | "st
 /** A component's props without the ones that restyle it. Its typed props are the only way in. */
 export type WithoutStyling<Props> = Omit<Props, "className" | "style">;
 
+/** How the message starts. The stories look for it and fail (`.storybook/preview.tsx`). */
+export const DROPPED_STYLES_MESSAGE = "A design system component dropped the styles it was given";
+
+/**
+ * The types refuse a written `className`, but not one inside spread props, such as when a wrapper
+ * passes its own look through a tooltip trigger. The wrapper would lose that look without a sign.
+ */
+function reportDroppedStyles({ className, style }: { className?: unknown; style?: unknown }) {
+  if (process.env.NODE_ENV === "production") return;
+  if (!className && (!style || Object.keys(style).length === 0)) return;
+  console.error(
+    `${DROPPED_STYLES_MESSAGE}. Use its props, or style the element it renders. Dropped:`,
+    className ?? style,
+    React.captureOwnerStack?.() ?? "",
+  );
+}
+
+/** The props without the ones that restyle a component. */
 export function withoutLayoutOverrides<T extends object>(props: T): T {
+  reportDroppedStyles(props);
   const {
     className: _className,
     style: _style,
