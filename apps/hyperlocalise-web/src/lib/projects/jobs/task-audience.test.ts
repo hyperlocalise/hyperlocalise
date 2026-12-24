@@ -636,6 +636,115 @@ describe("assignment notices", () => {
   });
 });
 
+describe("tasks whose person left the workspace", () => {
+  type Setup = Awaited<ReturnType<typeof setup>>;
+
+  /** Takes the task off its owner as removing them from the workspace does, and tells people. */
+  async function ownerLeaves(t: Setup, jobId: string, actorUserId: string | null = null) {
+    await updateJobs(db, {
+      set: { ownerUserId: null, assigneeType: null },
+      where: eq(schema.jobs.id, jobId),
+      actorUserId,
+    });
+    const events = await db
+      .select()
+      .from(schema.jobChangeEvents)
+      .where(eq(schema.jobChangeEvents.jobId, jobId))
+      .orderBy(schema.jobChangeEvents.occurredAt);
+    // Handled twice: a replayed change must tell nobody again.
+    for (const event of [...events, ...events]) {
+      await notifyForJobChangeEvent(event);
+    }
+  }
+  const direct = (ownerUserId: string) => ({
+    assignmentMode: "direct" as const,
+    assigneeType: "user" as const,
+    ownerUserId,
+  });
+
+  it("tells the maker and the localization managers that nobody has it, open or waiting", async () => {
+    const t = await setup();
+    const ana = await t.member("translator");
+    const manager = await t.member("localization_manager");
+    const open = await t.task([], direct(ana));
+    const waiting = await t.task([], { ...direct(ana), status: "queued", afterJobId: open });
+    for (const jobId of [open, waiting]) {
+      await ownerLeaves(t, jobId);
+      expect(await t.noticesFor(jobId)).toEqual(
+        [t.creatorId, manager]
+          .toSorted()
+          .map((recipientUserId) => ({ type: "job_unclaimed", recipientUserId })),
+      );
+    }
+  });
+
+  it("tells nobody about a task a manager took off its owner, or one already given on", async () => {
+    const t = await setup();
+    const ana = await t.member("translator");
+    const manager = await t.member("localization_manager");
+    const byHand = await t.task([], direct(ana));
+    await ownerLeaves(t, byHand, manager);
+    expect(await t.noticesFor(byHand)).toEqual([]);
+
+    const givenOn = await t.task([], direct(ana));
+    await updateJobs(db, {
+      set: { ownerUserId: null, assigneeType: null },
+      where: eq(schema.jobs.id, givenOn),
+    });
+    const [left] = await db
+      .select()
+      .from(schema.jobChangeEvents)
+      .where(eq(schema.jobChangeEvents.jobId, givenOn));
+    await updateJobs(db, {
+      set: { ownerUserId: manager, assigneeType: "user" },
+      where: eq(schema.jobs.id, givenOn),
+      actorUserId: t.creatorId,
+    });
+    await notifyForJobChangeEvent(left!);
+    expect(await t.noticesFor(givenOn)).toEqual([]);
+  });
+
+  it("does not tell a maker who left too", async () => {
+    const t = await setup();
+    const ana = await t.member("translator");
+    const maker = await t.member("translator");
+    const manager = await t.member("localization_manager");
+    const jobId = await t.task([], { ...direct(ana), createdByUserId: maker });
+    await db
+      .delete(schema.organizationMemberships)
+      .where(eq(schema.organizationMemberships.userId, maker));
+    await ownerLeaves(t, jobId);
+    expect(await t.noticesFor(jobId)).toEqual([
+      { type: "job_unclaimed", recipientUserId: manager },
+    ]);
+  });
+
+  it("offers a claimed task to the rest of its audience, or says that nobody is left in it", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const claimed = { assigneeType: "user" as const, ownerUserId: ana };
+    const shared = await t.task(
+      [
+        { kind: "user", userId: ana },
+        { kind: "user", userId: ben },
+      ],
+      claimed,
+    );
+    const alone = await t.task([{ kind: "user", userId: ana }], claimed);
+    await db
+      .delete(schema.organizationMemberships)
+      .where(eq(schema.organizationMemberships.userId, ana));
+
+    await ownerLeaves(t, shared);
+    expect(await t.noticesFor(shared)).toEqual([{ type: "job_available", recipientUserId: ben }]);
+    await ownerLeaves(t, alone);
+    expect(await t.noticesFor(alone)).toEqual([
+      { type: "job_unclaimed", recipientUserId: t.creatorId },
+    ]);
+  });
+});
+
 describe("unclaimed task reminders", () => {
   const HOUR_MS = 60 * 60 * 1000;
   const DAY_MS = 24 * HOUR_MS;

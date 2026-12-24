@@ -285,7 +285,6 @@ function AssignProjectPicker({
                         onAssign(project.id);
                         setOpen(false);
                       }}
-                      className="gap-2.5"
                     >
                       <ProjectIconTile
                         icon={resolveProjectIcon(project.icon, project.id)}

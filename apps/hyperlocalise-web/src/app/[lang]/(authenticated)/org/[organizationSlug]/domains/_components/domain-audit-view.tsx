@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Box } from "@/components/ui/layout/box";
+import { Grid, type GridTemplate } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
@@ -110,6 +111,9 @@ function RunProgress({ run }: { run: LocalisationDeepAuditRunListItem }) {
   );
 }
 
+/** The score, six dimensions and the page count on one line. */
+const METRIC_COLUMNS: GridTemplate = ["1fr", "1fr", "1fr", "1fr", "1fr", "1fr", "1fr", "1fr"];
+
 function RunSummary({ run }: { run: LocalisationDeepAuditRunListItem }) {
   const intl = useIntl();
   const format = (value: number | null | undefined) =>
@@ -117,7 +121,7 @@ function RunSummary({ run }: { run: LocalisationDeepAuditRunListItem }) {
   return (
     <Card size="sm">
       <CardContent spacing="2u">
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-8">
+        <Grid columns={{ base: 2, small: 4, large: METRIC_COLUMNS }} spacing="2u">
           <Metric label={messages.scoreLabel} value={format(run.score)} />
           {DIMENSIONS.map((dimension) => (
             <Metric
@@ -127,7 +131,7 @@ function RunSummary({ run }: { run: LocalisationDeepAuditRunListItem }) {
             />
           ))}
           <Metric label={messages.pagesLabel} value={format(run.pagesRendered)} />
-        </div>
+        </Grid>
         <Box display="grid" spacing="0.5u">
           <TypographyP size="small" weight="medium">
             <FormattedMessage {...messages.diffTitle} />
@@ -283,7 +287,7 @@ export function DomainAuditView({
         constrainChildren={false}
         width="auto"
       >
-        <div className="grid max-w-2xl gap-1">
+        <Box display="grid" maxWidth="article" spacing="0.5u">
           <TypographyH2 className="text-lg">
             <FormattedMessage {...messages.title} />
           </TypographyH2>
@@ -295,7 +299,7 @@ export function DomainAuditView({
               }}
             />
           </TypographyP>
-        </div>
+        </Box>
         {runs.length > 0 ? runButton : null}
       </Row>
 

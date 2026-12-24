@@ -53,6 +53,24 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "./combobox";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandSeparator,
+  CommandShortcut,
+} from "./command";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "./empty";
 import { Input } from "./input";
 import {
   InputGroup,
@@ -62,6 +80,15 @@ import {
   InputGroupText,
   InputGroupTextarea,
 } from "./input-group";
+import {
+  Message,
+  MessageAvatar,
+  MessageBubble,
+  MessageContent,
+  MessageFooter,
+  MessageGroup,
+  MessageHeader,
+} from "./message";
 import {
   Popover,
   PopoverClose,
@@ -211,6 +238,96 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a message", () => {
+    render(
+      // @ts-expect-error A message group takes no className
+      <MessageGroup data-testid="group" className="p-9">
+        {/* @ts-expect-error A message takes no className */}
+        <Message data-testid="message" className="p-9" style={{ color: "red" }}>
+          {/* @ts-expect-error A message avatar takes no className */}
+          <MessageAvatar data-testid="avatar" className="p-9" />
+          {/* @ts-expect-error Message content takes no className */}
+          <MessageContent data-testid="content" className="p-9">
+            {/* @ts-expect-error A message header takes no className */}
+            <MessageHeader data-testid="header" className="p-9" />
+            {/* @ts-expect-error A message bubble takes no className */}
+            <MessageBubble data-testid="bubble" className="p-9" />
+            {/* @ts-expect-error A message footer takes no className */}
+            <MessageFooter data-testid="footer" className="p-9" />
+          </MessageContent>
+        </Message>
+      </MessageGroup>,
+    );
+
+    for (const id of ["group", "message", "avatar", "content", "header", "bubble", "footer"]) {
+      expect(screen.getByTestId(id)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("message")).not.toHaveAttribute("style");
+  });
+
+  it("ignores styling passed to the parts of an empty state", () => {
+    render(
+      // @ts-expect-error An empty state takes no className
+      <Empty data-testid="empty" className="p-9" style={{ color: "red" }}>
+        {/* @ts-expect-error An empty state header takes no className */}
+        <EmptyHeader data-testid="header" className="p-9">
+          {/* @ts-expect-error An empty state icon takes no className */}
+          <EmptyMedia data-testid="media" className="p-9" />
+          {/* @ts-expect-error An empty state title takes no className */}
+          <EmptyTitle data-testid="title" className="p-9">
+            No files yet
+          </EmptyTitle>
+          {/* @ts-expect-error An empty state description takes no className */}
+          <EmptyDescription data-testid="description" className="p-9">
+            Upload one to start.
+          </EmptyDescription>
+        </EmptyHeader>
+        {/* @ts-expect-error Empty state content takes no className */}
+        <EmptyContent data-testid="content" className="p-9" />
+      </Empty>,
+    );
+
+    for (const id of ["empty", "header", "media", "title", "description", "content"]) {
+      expect(screen.getByTestId(id)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("empty")).not.toHaveAttribute("style");
+  });
+
+  it("ignores styling passed to the parts of a command list", () => {
+    render(
+      <IntlProvider locale="en" onError={() => undefined}>
+        {/* @ts-expect-error A command list takes no className */}
+        <Command data-testid="command" className="p-9">
+          {/* @ts-expect-error A command input takes no className */}
+          <CommandInput placeholder="Search" className="p-9" />
+          <CommandList>
+            {/* @ts-expect-error A command group takes no className */}
+            <CommandGroup data-testid="group" className="p-9">
+              {/* @ts-expect-error A command item takes no className */}
+              <CommandItem value="sync" className="p-9">
+                Sync
+                {/* @ts-expect-error A command shortcut takes no className */}
+                <CommandShortcut data-testid="shortcut" className="p-9">
+                  S
+                </CommandShortcut>
+              </CommandItem>
+            </CommandGroup>
+            {/* @ts-expect-error A command separator takes no className */}
+            <CommandSeparator data-testid="separator" className="p-9" />
+          </CommandList>
+          {/* @ts-expect-error An empty state takes no className */}
+          <CommandEmpty className="p-9">Nothing found</CommandEmpty>
+        </Command>
+      </IntlProvider>,
+    );
+
+    for (const id of ["command", "group", "shortcut", "separator"]) {
+      expect(screen.getByTestId(id)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByRole("combobox", { name: "Search" })).not.toHaveClass("p-9");
+    expect(screen.getByRole("option")).not.toHaveClass("p-9");
   });
 
   it("ignores styling passed to the parts of a combobox", () => {

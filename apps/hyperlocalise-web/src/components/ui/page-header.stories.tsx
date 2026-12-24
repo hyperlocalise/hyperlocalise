@@ -105,7 +105,7 @@ export const VisibleTitleWithNestedHeadings: Story = {
           <CardDescription>Name and hypothesis for this experiment.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Empty className="border">
+          <Empty frame="outline">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <TrayIcon aria-hidden />
