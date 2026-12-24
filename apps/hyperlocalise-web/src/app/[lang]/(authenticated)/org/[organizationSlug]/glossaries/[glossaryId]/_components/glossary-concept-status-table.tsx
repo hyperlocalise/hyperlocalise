@@ -16,7 +16,13 @@ import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Badge } from "@/components/ui/badge";
 import { StatusDot, type StatusDotTone } from "@/components/ui/status-dot";
 import type { MouseEvent, ReactNode } from "react";
-import { CaretRightIcon, DotsThreeIcon, TranslateIcon, WarningIcon } from "@phosphor-icons/react";
+import {
+  CircleDashedIcon,
+  DotsThreeIcon,
+  TranslateIcon,
+  TrashIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import type { GlossaryConceptPageResponse } from "@/lib/glossary/glossary-api.schema";
@@ -62,7 +68,12 @@ import {
   TableRowHeader,
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
-import { Spinner } from "@/components/ui/spinner";
+import {
+  SelectionBar,
+  SelectionBarAction,
+  type SelectionBarProps,
+} from "@/components/ui/selection-bar";
+import { useRangeSelection } from "@/hooks/use-range-selection";
 import { cn } from "@/lib/primitives/cn";
 import { List, ListItem } from "@/components/ui/list";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -370,7 +381,8 @@ export function GlossaryConceptStatusTable({
   allSelected,
   someSelected,
   selectionLocked = false,
-  onToggleSelected,
+  selectedCount,
+  onSelectConcepts,
   onTogglePage,
   onOpen,
   onDelete,
@@ -386,7 +398,8 @@ export function GlossaryConceptStatusTable({
   someSelected: boolean;
   /** While a bulk action runs, the selection must stay as it was when it started. */
   selectionLocked?: boolean;
-  onToggleSelected: (conceptId: string) => void;
+  selectedCount: number;
+  onSelectConcepts: (conceptIds: readonly string[], selected: boolean) => void;
   onTogglePage: () => void;
   onOpen: (conceptId: string) => void;
   onDelete: (concept: GlossaryConceptSummary) => void;
@@ -394,6 +407,11 @@ export function GlossaryConceptStatusTable({
 }) {
   const intl = useIntl();
   const stop = (event: MouseEvent) => event.stopPropagation();
+  const select = useRangeSelection({
+    ids: concepts.map((concept) => concept.id),
+    selectedCount,
+    onSelect: onSelectConcepts,
+  });
   return (
     <Box overflow="hidden" borderRadius="panel" border="standard">
       <Table
@@ -450,7 +468,9 @@ export function GlossaryConceptStatusTable({
                       })}
                       checked={selected}
                       disabled={selectionLocked}
-                      onCheckedChange={() => onToggleSelected(concept.id)}
+                      onCheckedChange={(checked, { shiftKey }) =>
+                        select(concept.id, checked === true, shiftKey)
+                      }
                     />
                   </TableCell>
                 ) : null}
@@ -577,101 +597,86 @@ export function GlossaryConceptTableFooter({
 
 export function GlossaryConceptBulkBar({
   count,
+  pageCount,
+  hasOtherPages,
   languages,
   busy,
+  progress,
   canDelete,
+  onSelectPage,
   onClear,
   onChangeStatus,
   onDelete,
 }: {
   count: number;
+  /** How many concepts are on this page. */
+  pageCount: number;
+  hasOtherPages: boolean;
   languages: GlossaryTableLanguage[];
   busy: boolean;
+  progress: SelectionBarProps["progress"];
   canDelete: boolean;
+  onSelectPage: () => void;
   onClear: () => void;
   onChangeStatus: (locale: string, status: GlossaryTermUsageStatus) => void;
   onDelete: () => void;
 }) {
   const intl = useIntl();
   return (
-    <div
-      role="toolbar"
-      aria-label={intl.formatMessage(messages.selectedCount, { count })}
-      className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-neutral-solid px-3 py-1.5 text-sm text-neutral-foreground"
+    <SelectionBar
+      count={count}
+      total={pageCount}
+      scope={hasOtherPages ? "page" : "list"}
+      onSelectAll={onSelectPage}
+      onClear={onClear}
+      busy={busy}
+      progress={progress}
     >
-      <Row spacing="1u" alignY="center" width="auto">
-        <Text tagName="span" weight="semibold" numeric="tabular" size="inherit">
-          {intl.formatMessage(messages.selectedCount, { count })}
-        </Text>
-        <span aria-hidden="true" className="h-4 w-px bg-neutral-foreground/25" />
-        <Button
-          type="button"
-          variant="link"
-          surface="neutral"
-          weight="regular"
-          disabled={busy}
-          onClick={onClear}
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          disabled={languages.length === 0}
+          render={<SelectionBarAction icon={<CircleDashedIcon />} opensMenu />}
         >
-          <FormattedMessage {...messages.clearSelection} />
-        </Button>
-        {busy ? <Spinner size="sm" /> : null}
-      </Row>
-      <Row spacing="0.5u" alignY="center" width="auto">
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            disabled={busy || languages.length === 0}
-            render={<Button type="button" variant="ghost" size="compact" surface="neutral" />}
-          >
-            <FormattedMessage {...messages.changeStatus} />
-            <CaretRightIcon className="size-3" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" minWidth="xs">
-            {languages.map((language) => (
-              <DropdownMenuSub key={language.locale}>
-                <DropdownMenuSubTrigger>
-                  <Box tagName="span" flexSize="grow">
-                    {language.name}
-                  </Box>
-                  <Text tagName="span" size="xsmall" tone="subtle">
-                    {language.locale}
-                  </Text>
-                </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent minWidth="xs">
-                  <DropdownMenuGroup>
-                    <DropdownMenuLabel>
-                      {intl.formatMessage(messages.setStatusIn, { language: language.name })}
-                    </DropdownMenuLabel>
-                    {glossaryTermUsageStatusValues.map((status) => (
-                      <DropdownMenuItem
-                        key={status}
-                        variant={status === "forbidden" ? "destructive" : "default"}
-                        onClick={() => onChangeStatus(language.locale, status)}
-                      >
-                        <TermUsageDot status={status} size="medium" />
-                        {intl.formatMessage(usageStatusMessages[status])}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuGroup>
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        {canDelete ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="compact"
-            surface="neutral"
-            tone="critical"
-            disabled={busy}
-            onClick={onDelete}
-          >
-            <FormattedMessage {...messages.deleteSelected} />
-          </Button>
-        ) : null}
-      </Row>
-    </div>
+          <FormattedMessage {...messages.changeStatus} />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" minWidth="xs">
+          {languages.map((language) => (
+            <DropdownMenuSub key={language.locale}>
+              <DropdownMenuSubTrigger>
+                <Box tagName="span" flexSize="grow">
+                  {language.name}
+                </Box>
+                <Text tagName="span" size="xsmall" tone="subtle">
+                  {language.locale}
+                </Text>
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent minWidth="xs">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>
+                    {intl.formatMessage(messages.setStatusIn, { language: language.name })}
+                  </DropdownMenuLabel>
+                  {glossaryTermUsageStatusValues.map((status) => (
+                    <DropdownMenuItem
+                      key={status}
+                      variant={status === "forbidden" ? "destructive" : "default"}
+                      onClick={() => onChangeStatus(language.locale, status)}
+                    >
+                      <TermUsageDot status={status} size="medium" />
+                      {intl.formatMessage(usageStatusMessages[status])}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {canDelete ? (
+        <SelectionBarAction icon={<TrashIcon />} destructive onClick={onDelete}>
+          <FormattedMessage {...messages.deleteSelected} />
+        </SelectionBarAction>
+      ) : null}
+    </SelectionBar>
   );
 }
 

@@ -1263,6 +1263,12 @@ html {
   --toast-wash: color-mix(in srgb, var(--foreground) 6%, var(--card));
 }
 
+/* Toasts sit above the bar for selected rows, whose actions are in the same corner. Sonner sets its
+   own distance in the style attribute, so this one has to be important. */
+body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
+  bottom: 7rem !important;
+}
+
 .toaster [data-sonner-toast][data-styled="true"] {
   gap: 12px;
   padding-block: 12px;

@@ -176,16 +176,6 @@ export const glossaryConceptStatusTableMessages = defineMessages({
     id: "f76OkKqf1/",
     description: "Concepts table footer note on how QA treats deprecated and forbidden terms",
   },
-  selectedCount: {
-    defaultMessage: "{count} selected",
-    id: "iWd2RkacWX",
-    description: "Bulk action bar: number of selected concepts",
-  },
-  clearSelection: {
-    defaultMessage: "Clear selection",
-    id: "Q7pRyhOMto",
-    description: "Bulk action bar button that unselects every concept",
-  },
   changeStatus: {
     defaultMessage: "Change status",
     id: "QUi5gUXp2z",

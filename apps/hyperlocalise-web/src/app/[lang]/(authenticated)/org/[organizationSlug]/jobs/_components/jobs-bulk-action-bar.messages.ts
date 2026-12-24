@@ -21,16 +21,6 @@ export const jobsBulkActionBarMessages = defineMessages({
     description:
       "Checkbox in the bulk cancel dialog: cancel every unfinished task that waits for a ticked job, instead of leaving it waiting",
   },
-  toolbarAria: {
-    defaultMessage: "Actions for selected jobs",
-    id: "9HDq11xOdC",
-    description: "Accessible label for the toolbar shown while jobs are selected in the jobs list",
-  },
-  selectedCount: {
-    defaultMessage: "{count, plural, one {# job selected} other {# jobs selected}}",
-    id: "tsD6ymDY+P",
-    description: "How many jobs are selected in the jobs list",
-  },
   urgent: {
     defaultMessage: "Urgent",
     id: "GUb08MfwgL",
@@ -110,11 +100,6 @@ export const jobsBulkActionBarMessages = defineMessages({
     defaultMessage: "Delete",
     id: "O8zrLVzq23",
     description: "Button that deletes every selected job, after a confirmation",
-  },
-  clearSelection: {
-    defaultMessage: "Clear selection",
-    id: "tvgO5kw/MP",
-    description: "Accessible label for the button that unselects every job",
   },
   cancelTitle: {
     defaultMessage: "{count, plural, one {Cancel # job?} other {Cancel # jobs?}}",

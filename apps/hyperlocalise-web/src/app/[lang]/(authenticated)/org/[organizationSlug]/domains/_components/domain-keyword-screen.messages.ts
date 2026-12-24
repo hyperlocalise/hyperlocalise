@@ -157,11 +157,6 @@ export const keywordScreenMessages = defineMessages({
     id: "YSaCuF5iBS",
     description: "Keyword research screen: cpcHelp",
   },
-  clearSelection: {
-    defaultMessage: "Clear selection",
-    id: "BXS2nvRpU+",
-    description: "Keyword research screen: clearSelection",
-  },
   minCpc: {
     defaultMessage: "Minimum CPC",
     id: "8gMDutTCiw",

@@ -657,7 +657,7 @@ describe("TmEntryExplorer", () => {
     });
 
     await user.click(screen.getByRole("checkbox", { name: "Select entry Save" }));
-    await user.click(screen.getByRole("button", { name: "Delete 1 entry" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
 
     expect(apiMocks.bulkDelete).not.toHaveBeenCalled();
     const confirmDialog = screen.getByRole("alertdialog");
@@ -704,12 +704,12 @@ describe("TmEntryExplorer", () => {
     });
 
     await user.click(screen.getAllByRole("checkbox", { name: "Select all visible entries" })[0]!);
-    expect(screen.getByText("All 2 entries on this page are selected.")).toBeInTheDocument();
+    expect(screen.getByText("2 selected")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Select all 1,200 matching entries" }));
-    expect(screen.getByText("All 1,200 matching entries are selected.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Select all 1,200" }));
+    expect(screen.getByText("1,200 selected")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Delete 1,200 entries" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
     const confirmDialog = screen.getByRole("alertdialog");
     expect(within(confirmDialog).getByText("Delete 1,200 entries?")).toBeInTheDocument();
     await user.click(within(confirmDialog).getByRole("button", { name: "Delete 1,200 entries" }));
@@ -747,7 +747,7 @@ describe("TmEntryExplorer", () => {
     renderExplorer({ canReview: true });
     await screen.findByText("Checkout");
     await user.click(screen.getAllByRole("checkbox", { name: "Select all visible entries" })[0]!);
-    await user.click(screen.getByRole("button", { name: "Select all 5,000 matching entries" }));
+    await user.click(screen.getByRole("button", { name: "Select all 5,000" }));
     await user.click(screen.getByRole("button", { name: "Approve" }));
 
     expect(await screen.findByText("2,000 of 5,000")).toBeInTheDocument();
@@ -801,8 +801,8 @@ describe("TmEntryExplorer", () => {
 
     renderExplorer({ canBulkDelete: true, canExport: true, entryCount: 90 });
     await user.click(await screen.findByRole("checkbox", { name: "Select entry Checkout" }));
-    await user.click(screen.getByRole("button", { name: "Select all 60 matching entries" }));
-    await user.click(screen.getByRole("button", { name: "Delete 60 entries" }));
+    await user.click(screen.getByRole("button", { name: "Select all 60" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
 
     const dialog = await screen.findByRole("alertdialog", { name: "Delete 60 entries?" });
     expect(dialog).toHaveTextContent("60 selected · from 60 matching · to fr-FR");
@@ -842,7 +842,7 @@ describe("TmEntryExplorer", () => {
     renderExplorer({ canEdit: false, canExport: true });
     await user.click(await screen.findByRole("checkbox", { name: "Select entry Checkout" }));
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Delete 1 entry" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Export selected" }));
     const dialog = await screen.findByRole("dialog", { name: "Export selected entries" });
     await user.click(within(dialog).getByRole("button", { name: "XLIFF" }));
@@ -883,7 +883,7 @@ describe("TmEntryExplorer", () => {
       expect(screen.getByText("Checkout")).toBeInTheDocument();
     });
     await user.click(screen.getAllByRole("checkbox", { name: "Select all visible entries" })[0]!);
-    await user.click(screen.getByRole("button", { name: "Select all 90 matching entries" }));
+    await user.click(screen.getByRole("button", { name: "Select all 90" }));
     await user.click(screen.getByRole("button", { name: "Reject" }));
 
     await waitFor(() => {

@@ -208,7 +208,8 @@ export function IssuesPageContent({
           <IssueBulkActionBar
             organizationSlug={organizationSlug}
             selectedCount={selection.selectedCount}
-            allLoadedSelected={selection.allLoadedSelected}
+            loadedCount={listIssues.length}
+            hasMore={hasMore}
             selectedProjectIds={selection.selectedProjectIds}
             selectionLimitReached={selection.selectionLimitReached}
             isPending={isBulkPending}

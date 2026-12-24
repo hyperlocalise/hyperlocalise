@@ -25,6 +25,7 @@ import { organizationPath } from "../constants";
 import { openPage, waitForSettledPage } from "../fixtures/browser";
 import type { EmulatorIdentity } from "./emulator-identity";
 import { localIds } from "./library-fixture";
+import { selectionBar } from "./selection-bar";
 import { uiText } from "./ui-text";
 
 export type JobsBulkFixture = {
@@ -170,13 +171,11 @@ export async function tickTasks(page: Page, tasks: readonly SeededTask[]) {
     await checkbox.waitFor({ state: "visible", timeout: 30_000 });
     await checkbox.click();
   }
-  await bulkBar(page)
-    .getByText(uiText(jobsBulkActionBarMessages.selectedCount, { count: tasks.length }))
-    .waitFor({ state: "visible" });
+  await selectionBar(page, tasks.length).waitFor({ state: "visible" });
 }
 
 export function bulkBar(page: Page): Locator {
-  return page.getByRole("toolbar", { name: uiText(jobsBulkActionBarMessages.toolbarAria) });
+  return selectionBar(page);
 }
 
 export function bulkButton(page: Page, label: keyof typeof jobsBulkActionBarMessages) {
