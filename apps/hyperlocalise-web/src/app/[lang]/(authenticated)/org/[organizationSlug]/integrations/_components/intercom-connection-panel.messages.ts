@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const intercomConnectionPanelMessages = defineMessages({
+  helpCentersFailed: {
+    id: "dtNdxs1zIz",
+    defaultMessage: "Failed to load the Help Centers from Intercom.",
+    description: "Error on the connected Intercom panel in place of the list of Help Centers",
+  },
   loadErrorDescription: {
     defaultMessage: "Unable to load the Intercom connection right now.",
     id: "odqLHGre3m",

@@ -275,6 +275,11 @@ export async function loadApprovedIntercomArticleValuesByPath(input: {
   projectId: string;
   sourcePaths: string[];
   targetLocales: string[];
+  /**
+   * Counts an article that was imported from Intercom as a translation, also when its strings here say
+   * otherwise. Never for a push: it would bring back old text.
+   */
+  includeImportedArticles?: boolean;
 }): Promise<Map<string, Map<string, IntercomArticleFields>>> {
   const valuesByPathAndLocale = new Map<string, Map<string, IntercomArticleFields>>();
   if (input.sourcePaths.length === 0 || input.targetLocales.length === 0) {
@@ -366,6 +371,7 @@ export async function loadApprovedIntercomArticleValuesByPath(input: {
     targetLocales: input.targetLocales,
     valuesByPathAndLocale,
     variantMetaByPathAndLocale,
+    includeImportedArticles: input.includeImportedArticles ?? false,
   });
 
   return valuesByPathAndLocale;
@@ -382,6 +388,7 @@ async function mergeApprovedKeyedIntercomArticleValues(input: {
     string,
     Map<string, { provenance: string; reviewedAt: Date | null }>
   >;
+  includeImportedArticles: boolean;
 }) {
   if (input.sourcePaths.length === 0) {
     return;
@@ -422,6 +429,17 @@ async function mergeApprovedKeyedIntercomArticleValues(input: {
       continue;
     }
     keysByPath.set(key.sourcePath, [key]);
+  }
+
+  if (!input.includeImportedArticles) {
+    for (const sourcePath of keysByPath.keys()) {
+      for (const [locale, { provenance }] of input.variantMetaByPathAndLocale.get(sourcePath) ??
+        []) {
+        if (provenance === "import") {
+          input.valuesByPathAndLocale.get(sourcePath)?.delete(locale);
+        }
+      }
+    }
   }
 
   const sourceMarkdownByPath = new Map<string, string>();

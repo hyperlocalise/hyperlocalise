@@ -189,12 +189,12 @@ describe("IntercomConnectionPanel", () => {
     expect(mocks.helpCentersGet).not.toHaveBeenCalled();
   });
 
-  it("does not claim there are no Help Centers when they fail to load", async () => {
+  it("says why the Help Centers did not load", async () => {
     mocks.status = { connected: true, needsReauthorization: false, apiKeyLast4: null };
-    mocks.helpCentersGet.mockRejectedValue(new Error("boom"));
+    mocks.helpCentersGet.mockRejectedValue(new Error("Connect Intercom again."));
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Manage" }));
-    await waitFor(() => expect(mocks.helpCentersGet).toHaveBeenCalled());
+    expect(await screen.findByText("Connect Intercom again.")).toBeInTheDocument();
     expect(
       screen.queryByText("No Help Centers were found on this workspace."),
     ).not.toBeInTheDocument();

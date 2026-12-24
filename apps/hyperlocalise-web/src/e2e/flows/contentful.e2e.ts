@@ -121,6 +121,12 @@ async function provisionContentful(
   return { owner, project, space, connectionId, automationId };
 }
 
+/** Contentful's row on the Integrations page. */
+const contentfulRow = (page: Page) =>
+  page
+    .getByTestId("integration-row")
+    .filter({ has: page.getByText(uiText(pageMessages.contentfulName), { exact: true }) });
+
 describe("Contentful", () => {
   useE2eBrowser();
 
@@ -135,9 +141,7 @@ describe("Contentful", () => {
 
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const row = page
-        .getByTestId("integration-row")
-        .filter({ has: page.getByText(uiText(pageMessages.contentfulName), { exact: true }) });
+      const row = contentfulRow(page);
       await row.getByRole("button", { name: uiText(rowMessages.connect) }).click();
       const field = (label: Parameters<typeof uiText>[0]) => row.getByLabel(uiText(label));
       const token = field(panelMessages.cmaTokenLabel);
@@ -503,7 +507,16 @@ describe("Contentful", () => {
 
       await page.context().clearCookies();
       await loginAsIdentity(page, owner);
-      expect((await page.request.delete(url)).status()).toBe(204);
+      await openIntegrations(page, owner);
+      await waitForSettledPage(page);
+      const row = contentfulRow(page);
+      await row.getByRole("button", { name: uiText(rowMessages.manage) }).click();
+      const disconnect = { name: uiText(panelMessages.disconnect), exact: true };
+      await row.getByRole("button", disconnect).click({ timeout: UI_TIMEOUT_MS });
+      await page.getByRole("alertdialog").getByRole("button", disconnect).click();
+      await row
+        .getByRole("button", { name: uiText(rowMessages.connect), exact: true })
+        .waitFor({ timeout: UI_TIMEOUT_MS });
       expect(await readConnections(project.organizationId)).toEqual([]);
       expect((await readSpace(space)).webhooks).toEqual([]);
       expect(await readEntryIn(space, ENTRY, "fr-FR")).toEqual({ title: "[fr-FR] Harbour" });

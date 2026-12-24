@@ -21,21 +21,28 @@ import { isErr } from "@/lib/primitives/result/results";
 
 import {
   encodeIntercomLastPushRecord,
-  hashIntercomTranslationValues,
+  hashIntercomArticleContent,
+  isKnownIntercomText,
   mergeIntercomLocalePushPayload,
   parseIntercomLastPushRecord,
-  shouldSkipUnchangedIntercomHash,
+  toIntercomArticleFields,
 } from "./article-markdown";
 import {
   createIntercomArticlesClient,
   getIntercomArticle,
-  resolveIntercomLocaleRemoteEditedAt,
-  updateIntercomArticleTranslatedContent,
+  getIntercomArticleDraft,
+  intercomArticleToImportPayload,
+  intercomErrorMessage,
+  isIntercomTranslationPublished,
+  saveIntercomTranslationDraft,
+  type IntercomArticleSummary,
 } from "./articles-api";
 import {
   buildIntercomArticleLocaleMapping,
+  isIntercomTargetContentImportable,
   mapProjectLocalesToIntercom,
   normalizeIntercomLocaleTag,
+  readIntercomLocaleContent,
   unionIntercomLocales,
 } from "./intercom-locale";
 import {
@@ -56,11 +63,22 @@ import { loadApprovedIntercomArticleValuesByPath } from "./push-eligibility";
 const logger = createLogger("push-intercom-translations");
 const PUSH_CONCURRENCY = 3;
 
+type IntercomPushSkipReason =
+  | "article_deleted"
+  | "source_changed"
+  | "incomplete_translations"
+  | "unchanged"
+  | "remote_newer";
+
 export type PushIntercomTranslationsResult = {
   pushedLocales: number;
   skippedLocales: number;
   failedLocales: number;
   articlesProcessed: number;
+  /** The project's languages that the Help Center does not have. */
+  unmappedLocales: string[];
+  skipped: Array<{ articleId: string; locale: string; reason: IntercomPushSkipReason }>;
+  failures: Array<{ articleId: string; locale: string | null; message: string }>;
 };
 
 export function readIntercomPushSourcePaths(
@@ -193,9 +211,15 @@ export async function runPushIntercomTranslations(input: {
     input.sourcePaths,
   );
 
-  let pushedLocales = 0;
-  let skippedLocales = 0;
-  let failedLocales = 0;
+  const result: PushIntercomTranslationsResult = {
+    pushedLocales: 0,
+    skippedLocales: 0,
+    failedLocales: 0,
+    articlesProcessed: mappings.length,
+    unmappedLocales: [...localeMapping.unmappedProjectTargets],
+    skipped: [],
+    failures: [],
+  };
 
   const currentTarget = {
     projectId,
@@ -227,16 +251,23 @@ export async function runPushIntercomTranslations(input: {
       return;
     }
 
+    const { articleId } = mapping;
     let remoteArticle;
+    let draft;
     try {
-      remoteArticle = await getIntercomArticle(client, mapping.articleId);
+      remoteArticle = await getIntercomArticle(client, articleId);
+      const hasPublishedTranslation = Object.keys(remoteArticle?.localeContent ?? {}).some(
+        (locale) => isIntercomTranslationPublished(remoteArticle!, locale),
+      );
+      draft = hasPublishedTranslation ? await getIntercomArticleDraft({ client, articleId }) : null;
     } catch (error) {
-      failedLocales += 1;
+      result.failedLocales += 1;
+      result.failures.push({ articleId, locale: null, message: intercomErrorMessage(error) });
       logger.warn(
         {
           automationId: input.automation.id,
-          articleId: mapping.articleId,
-          error: error instanceof Error ? error.message : String(error),
+          articleId,
+          error: intercomErrorMessage(error),
         },
         "intercom article read failed",
       );
@@ -246,9 +277,7 @@ export async function runPushIntercomTranslations(input: {
         helpCenterId,
         values: {
           status: "push_failed",
-          lastError: {
-            message: error instanceof Error ? error.message : String(error),
-          },
+          lastError: { message: intercomErrorMessage(error) },
           updatedAt: new Date(),
         },
         statuses: ["active", "push_failed"],
@@ -270,12 +299,19 @@ export async function runPushIntercomTranslations(input: {
       );
       return;
     }
-    const authorId = remoteArticle?.authorId ?? null;
 
     const lastPushHash = { ...mapping.lastPushContentHash };
     let articlePushed = 0;
-    let articleSkipped = 0;
-    let articleFailed = 0;
+    let articleError: string | null = null;
+    const persistReceipt = () =>
+      persistPushReceipt({
+        mapping,
+        projectId,
+        helpCenterId,
+        lastPushHash,
+        articlePushed,
+        articleError,
+      });
 
     const articleLocaleMapping = buildIntercomArticleLocaleMapping(
       localeMappingInput,
@@ -285,38 +321,53 @@ export async function runPushIntercomTranslations(input: {
         Object.keys(remoteArticle?.localeContent ?? {}),
       ),
     );
-
-    for (let index = 0; index < articleLocaleMapping.jobTargetLocales.length; index += 1) {
-      const hlLocale = articleLocaleMapping.jobTargetLocales[index]!;
-      const intercomLocale = articleLocaleMapping.intercomTargetLocales[index]!;
-      if (!intercomLocale) {
-        articleSkipped += 1;
-        continue;
+    const skipLocale = (locale: string, reason: IntercomPushSkipReason) => {
+      result.skippedLocales += 1;
+      result.skipped.push({ articleId, locale, reason });
+    };
+    const articleSkipReason = !remoteArticle
+      ? "article_deleted"
+      : isSourceCurrent(remoteArticle, mapping)
+        ? null
+        : "source_changed";
+    if (!remoteArticle || articleSkipReason) {
+      for (const locale of articleLocaleMapping.jobTargetLocales) {
+        skipLocale(locale, articleSkipReason ?? "article_deleted");
       }
+      return;
+    }
+
+    for (const [index, hlLocale] of articleLocaleMapping.jobTargetLocales.entries()) {
+      const intercomLocale = articleLocaleMapping.intercomTargetLocales[index]!;
 
       try {
         const approved = approvedByPathAndLocale.get(mapping.sourcePath)?.get(hlLocale);
-        const remoteLocale =
-          remoteArticle?.localeContent[intercomLocale] ??
-          remoteArticle?.localeContent[normalizeIntercomLocaleTag(intercomLocale)] ??
-          null;
+        const isPublished = isIntercomTranslationPublished(remoteArticle, intercomLocale);
+        // What an editor sees: the draft, where a published translation has one.
+        const remoteText = readIntercomLocaleContent(
+          (isPublished && draft ? draft : remoteArticle).localeContent,
+          intercomLocale,
+        );
         const values = mergeIntercomLocalePushPayload({
           approved: approved ?? {},
-          remote: remoteLocale,
+          remote: remoteText,
         });
-
-        if (!approved || !values) {
-          articleSkipped += 1;
+        if (!values) {
+          skipLocale(hlLocale, "incomplete_translations");
           continue;
         }
 
-        const hash = hashIntercomTranslationValues({
-          title: approved.title,
-          description: approved.description,
-          body: approved.body,
-        });
+        const hash = hashIntercomArticleContent(values);
         const hashKey = normalizeIntercomLocaleTag(intercomLocale);
         const lastPush = parseIntercomLastPushRecord(lastPushHash[hashKey]);
+        const remoteHash = isIntercomTargetContentImportable(remoteText)
+          ? hashIntercomArticleContent(toIntercomArticleFields(remoteText))
+          : null;
+        if (remoteHash === hash || (lastPush.hash === hash && lastPush.remoteHash === remoteHash)) {
+          skipLocale(hlLocale, "unchanged");
+          continue;
+        }
+
         const livePushSettings = await loadLiveIntercomPushSettings(db, {
           organizationId: input.organizationId,
           automationId: input.automation.id,
@@ -324,87 +375,68 @@ export async function runPushIntercomTranslations(input: {
           staleErrorCode: INTERCOM_PUSH_STALE_CONFIG,
         });
         if (
-          shouldSkipUnchangedIntercomHash({
-            lastHash: lastPush.hash,
-            nextHash: hash,
-            overwriteIntercomDrafts: livePushSettings.overwriteIntercomDrafts,
+          !livePushSettings.overwriteIntercomDrafts &&
+          remoteHash != null &&
+          !isKnownIntercomText({
+            hash: remoteHash,
+            importedHash: mapping.importedTranslationHashes[hlLocale],
+            lastPush: lastPushHash[hashKey],
           })
         ) {
-          articleSkipped += 1;
+          skipLocale(hlLocale, "remote_newer");
           continue;
         }
 
-        const remoteLocaleEditedAt = remoteArticle
-          ? (resolveIntercomLocaleRemoteEditedAt(remoteArticle, intercomLocale) ??
-            resolveIntercomLocaleRemoteEditedAt(remoteArticle, hashKey))
-          : null;
-        if (
-          !livePushSettings.overwriteIntercomDrafts &&
-          remoteLocaleEditedAt != null &&
-          lastPush.pushedAtSeconds != null &&
-          remoteLocaleEditedAt > lastPush.pushedAtSeconds
-        ) {
-          articleSkipped += 1;
-          continue;
-        }
-
-        await updateIntercomArticleTranslatedContent({
+        const saved = await saveIntercomTranslationDraft({
           client,
-          articleId: mapping.articleId,
-          authorId,
+          article: remoteArticle,
           locale: intercomLocale,
-          title: values.title,
-          description: values.description,
-          body: values.body,
+          fields: values,
         });
-
-        lastPushHash[hashKey] = encodeIntercomLastPushRecord(hash, Math.floor(Date.now() / 1000));
+        lastPushHash[hashKey] = encodeIntercomLastPushRecord(
+          hash,
+          saved ? hashIntercomArticleContent(toIntercomArticleFields(saved)) : hash,
+        );
         articlePushed += 1;
+        result.pushedLocales += 1;
       } catch (error) {
         if (isIntercomSyncStaleConfigError(error)) {
-          await persistPushReceipt({
-            mapping,
-            projectId,
-            helpCenterId,
-            lastPushHash,
-            articlePushed,
-            articleFailed,
-          });
+          await persistReceipt();
           throw error;
         }
-        articleFailed += 1;
+        articleError = intercomErrorMessage(error);
+        result.failedLocales += 1;
+        result.failures.push({ articleId, locale: hlLocale, message: articleError });
         logger.warn(
           {
             automationId: input.automation.id,
-            articleId: mapping.articleId,
+            articleId,
             locale: intercomLocale,
-            error: error instanceof Error ? error.message : String(error),
+            error: articleError,
           },
           "intercom locale push failed",
         );
       }
     }
 
-    await persistPushReceipt({
-      mapping,
-      projectId,
-      helpCenterId,
-      lastPushHash,
-      articlePushed,
-      articleFailed,
-    });
-
-    pushedLocales += articlePushed;
-    skippedLocales += articleSkipped;
-    failedLocales += articleFailed;
+    await persistReceipt();
   });
 
-  return {
-    pushedLocales,
-    skippedLocales,
-    failedLocales,
-    articlesProcessed: mappings.length,
-  };
+  return result;
+}
+
+/** Whether the article still has the text that was imported, and so the text that was translated. */
+function isSourceCurrent(
+  article: IntercomArticleSummary,
+  mapping: { sourceLocale: string; sourceContentHash: string },
+): boolean {
+  try {
+    const source = intercomArticleToImportPayload(article, mapping.sourceLocale);
+    return hashIntercomArticleContent(source) === mapping.sourceContentHash;
+  } catch {
+    // The article no longer has text in the source language.
+    return false;
+  }
 }
 
 async function persistPushReceipt(input: {
@@ -413,7 +445,7 @@ async function persistPushReceipt(input: {
   helpCenterId: string;
   lastPushHash: Record<string, string>;
   articlePushed: number;
-  articleFailed: number;
+  articleError: string | null;
 }) {
   await updateMappingIfCurrentTarget({
     mappingId: input.mapping.id,
@@ -430,7 +462,8 @@ async function persistPushReceipt(input: {
     projectId: input.projectId,
     helpCenterId: input.helpCenterId,
     values: {
-      status: input.articleFailed > 0 ? "push_failed" : "active",
+      status: input.articleError != null ? "push_failed" : "active",
+      lastError: input.articleError != null ? { message: input.articleError } : null,
       updatedAt: new Date(),
     },
     statuses: ["active", "push_failed"],
