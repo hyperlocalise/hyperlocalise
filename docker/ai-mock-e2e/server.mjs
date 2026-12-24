@@ -278,6 +278,7 @@ function automationToolCall(automationName, request) {
   }
   const inputs = {
     create_issue: { issues: [{ title: `Filed by ${automationName}` }] },
+    use_mcp_server: { objective: `Use the server for ${automationName}` },
     use_web_search: { objective: `What is new for ${automationName}?` },
   };
   const input = inputs[name] ?? {};

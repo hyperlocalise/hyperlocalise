@@ -2171,6 +2171,13 @@
       "when": 1798090783921,
       "tag": "0309_sync_query_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 310,
+      "version": "7",
+      "when": 1798097249366,
+      "tag": "0310_mcp_server_allowed_tools",
+      "breakpoints": true
     }
   ]
 }
