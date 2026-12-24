@@ -45,13 +45,15 @@ Create or choose a [native project](/platform/projects/create-project), then set
 
 ## Import stories
 
-**Run now** or wait for the schedule. Import writes one JSON file per story under `storyblok/{space ID}/{story path}.json`. Each key stands for one translatable field. Keep the keys as they are, because push uses them to find the field again.
+**Run now** or wait for the schedule. Import writes one JSON file per story under `storyblok/{space ID}/{story path}.json`. Each key stands for one translatable field, or for one piece of text in a rich text field. Keep the keys as they are, because push uses them to find the field again. A story keeps its file and its translations when you rename or move it in Storyblok.
+
+Later imports bring in stories whose text or translations changed in Storyblok.
 
 When a language already has translations in Storyblok, import adds them to the project according to **Existing Storyblok translations**:
 
 - **Only empty locales** (default) never overwrites work already in Hyperlocalise.
-- **Refresh imported locales** refreshes locales that an earlier import added.
-- **Overwrite all locales** always takes the Storyblok translations.
+- **Refresh imported locales** refreshes locales that an earlier import added, as long as nobody has changed them in Hyperlocalise.
+- **Overwrite all locales** takes the Storyblok translations each time they change in Storyblok.
 
 ## Review and push translations
 
@@ -59,13 +61,15 @@ When a language already has translations in Storyblok, import adds them to the p
 2. Open a Storyblok story file in the Content editor. The header shows **Push to Storyblok** when at least one locale is fully approved and no push is running.
 3. Choose the stories to update and confirm.
 
-Push writes each approved translation onto its field in that story's language. Fields without an approved translation keep their current Storyblok value. Push doesn't publish the story. Review and publish it in Storyblok.
+Push writes each translation onto its field in that story's language. A language is pushed once all of the story's text is approved in it. Push doesn't publish the story. Review and publish it in Storyblok.
 
 If a story's source text changed in Storyblok after import, push skips that story. Run the import again, translate the changes, then push.
 
 ## Change or remove access
 
 Disconnect Storyblok from **Integrations** when this workspace should stop using it. Check automations that use the connection before you disconnect. To replace the token, paste a new one over the existing connection and save.
+
+To use another space, choose it on the existing connection and save. Hyperlocalise checks that the saved token can reach it.
 
 ## If import or push does not run
 

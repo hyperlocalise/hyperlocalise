@@ -18,6 +18,7 @@ import { getPipesAccountStatus, loadPipesAccessToken } from "@/lib/pipes/account
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 
 import { GOOGLE_DRIVE_PIPES_SLUG } from "./constants";
+import { GOOGLE_DRIVE_NEEDS_REAUTHORIZATION } from "./drive-api";
 import type { GoogleDrivePipesError } from "./types";
 
 const PIPES_UNAVAILABLE: GoogleDrivePipesError = {
@@ -30,17 +31,12 @@ const NOT_CONNECTED: GoogleDrivePipesError = {
   message: "Connect Google Drive in Integrations before using it.",
 };
 
-const NEEDS_REAUTHORIZATION: GoogleDrivePipesError = {
-  code: "google_drive_pipes_needs_reauthorization",
-  message: "Reconnect Google Drive in Integrations, then try again.",
-};
-
 function mapPipesError(code: string): GoogleDrivePipesError {
   if (code === "pipes_not_connected") {
     return NOT_CONNECTED;
   }
   if (code === "pipes_needs_reauthorization") {
-    return NEEDS_REAUTHORIZATION;
+    return GOOGLE_DRIVE_NEEDS_REAUTHORIZATION;
   }
   return PIPES_UNAVAILABLE;
 }

@@ -167,3 +167,55 @@ export const Empty: Story = {
     },
   },
 };
+
+const UNEXPLAINED = { ...FILLED, productMeaning: undefined };
+
+/** Nothing explains the string, so a translator can ask the team, whose details only managers edit. */
+export const AskWithoutContext: Story = {
+  args: {
+    ...ReadOnly.args,
+    intelligence: UNEXPLAINED,
+    stringQueries: { openCount: 0, onOpen: fn(), onAsk: fn() },
+  },
+  decorators: ReadOnly.decorators,
+  play: async ({ canvas, args }) => {
+    await expect(canvas.queryByRole("button", { name: "Add context" })).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Ask a question" }));
+    await expect(args.stringQueries?.onAsk).toHaveBeenCalled();
+  },
+};
+
+/** A manager can write the context or ask someone who knows. */
+export const AskOrAddContext: Story = {
+  args: { ...AskWithoutContext.args, onSetMaxLength: fn() },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Add context" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: "Ask a question" })).toBeEnabled();
+  },
+};
+
+/** Someone asked already, so the button shows the question instead of asking it twice. */
+export const AlreadyAsked: Story = {
+  ...AskWithoutContext,
+  args: {
+    ...AskWithoutContext.args,
+    stringQueries: { openCount: 1, onOpen: fn(), onAsk: fn() },
+  },
+  play: async ({ canvas, args }) => {
+    await expect(canvas.queryByRole("button", { name: "Ask a question" })).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "1 open query" }));
+    await expect(args.stringQueries?.onOpen).toHaveBeenCalled();
+  },
+};
+
+/** With context from the file or the AI, asking stays in the Queries panel. */
+export const NoAskWithContext: Story = {
+  args: {
+    showAgentContext: true,
+    intelligence: { ...UNEXPLAINED, agentContext: AGENT_CONTEXT },
+    stringQueries: { openCount: 0, onOpen: fn(), onAsk: fn() },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("button", { name: "Ask a question" })).not.toBeInTheDocument();
+  },
+};

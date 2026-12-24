@@ -19,7 +19,7 @@ const (
 	storyblokName           = "Storyblok"
 	storyblokDefaultRegion  = "eu"
 	storyblokMaxFolderSlug  = 512
-	storyblokPageSize       = "100"
+	storyblokPageSize       = 100
 	storyblokExportVersion  = "2"
 	storyblokMaxRetries     = 3
 	storyblokRetryBaseDelay = time.Second
@@ -320,8 +320,16 @@ func (api *pipesAPI) updateStoryblokConnection(r *http.Request, actor pipesActor
 			next.PipesWorkosUserID = actor.workosUserID
 			next.ValidationStatus, next.ValidationMessage, next.lastValidated = cmsValid, nil, &now
 		case targetSpace != existing.SpaceID || targetRegion != existing.Region:
-			// The stored token has not been checked against the new space or region.
-			next.ValidationStatus, next.ValidationMessage = cmsUnvalidated, nil
+			// The stored token may not reach the new space, so it is checked before anything is saved.
+			stored := api.cmsConnectionToken(ctx, actor, storyblokPipesSlug, existing.PipesWorkosUserID)
+			if stored == "" {
+				return pipesFailure(http.StatusBadRequest, "storyblok_not_connected", storyblokReconnectMessage)
+			}
+			if err := api.checkStoryblokToken(ctx, stored, targetRegion, targetSpace); err != nil {
+				return storyblokFailure("storyblok_validation_failed", err)
+			}
+			now := time.Now()
+			next.ValidationStatus, next.ValidationMessage, next.lastValidated = cmsValid, nil, &now
 		}
 		connection, err = scanStoryblokConnection(db.QueryRow(ctx, `
         update storyblok_connections set updated_by_user_id=$3, updated_at=now(),
@@ -492,17 +500,24 @@ func (c storyblokClient) discover(ctx context.Context, spaceID string) (storyblo
 		return discovery, &cmsRequestError{status: http.StatusNotFound, message: "Space not found."}
 	}
 	discovery.Space = parseStoryblokSpace(rawSpace)
-	if discovery.Folders, err = c.stories(ctx, spacePath, "folder_only"); err != nil {
-		return discovery, err
+	for page := 1; ; page++ {
+		folders, err := c.stories(ctx, spacePath, "folder_only", page)
+		if err != nil {
+			return discovery, err
+		}
+		discovery.Folders = append(discovery.Folders, folders...)
+		if len(folders) < storyblokPageSize {
+			break
+		}
 	}
 	discovery.TranslationExportAvailable, err = c.canExport(ctx, spacePath)
 	return discovery, err
 }
 
-func (c storyblokClient) stories(ctx context.Context, spacePath, only string) ([]storyblokStory, error) {
+func (c storyblokClient) stories(ctx context.Context, spacePath, only string, page int) ([]storyblokStory, error) {
 	stories := []storyblokStory{}
 	body, err := c.getObject(ctx, spacePath+"/stories", url.Values{
-		"page": {"1"}, "per_page": {storyblokPageSize}, only: {"true"}, "sort_by": {"updated_at:asc"},
+		"page": {strconv.Itoa(page)}, "per_page": {strconv.Itoa(storyblokPageSize)}, only: {"true"}, "sort_by": {"updated_at:asc"},
 	})
 	if err != nil {
 		return stories, err
@@ -516,7 +531,7 @@ func (c storyblokClient) stories(ctx context.Context, spacePath, only string) ([
 // canExport tries the translation export on one story. 403 and 422 mean the plan does not
 // include it. An empty space cannot be tried, so the first import gives the real answer.
 func (c storyblokClient) canExport(ctx context.Context, spacePath string) (bool, error) {
-	stories, err := c.stories(ctx, spacePath, "story_only")
+	stories, err := c.stories(ctx, spacePath, "story_only", 1)
 	if err != nil || len(stories) == 0 {
 		return err == nil, err
 	}

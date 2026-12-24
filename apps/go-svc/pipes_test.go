@@ -564,7 +564,9 @@ func TestPipesGoogleDriveFolders(t *testing.T) {
 
 	drive.body = `{"id":"file-1","name":"notes.txt","mimeType":"text/plain"}`
 	rec = pipesRequest(t, h, scope, http.MethodPost, scope.OrgPath("/pipes/google-drive/folders"), `{"folderId":"file-1","pathLabel":"My Drive/notes.txt"}`)
-	requirePipesError(t, rec, http.StatusBadRequest, "invalid_payload")
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `"mimeType":"text/plain"`)
+	require.Contains(t, rec.Body.String(), `"isFolder":false`)
 
 	drive.body = `{"id":"root","name":"My Drive","mimeType":"application/vnd.google-apps.folder"}`
 	rec = pipesRequest(t, h, scope, http.MethodPost, scope.OrgPath("/pipes/google-drive/folders"), `{"folderId":"root","pathLabel":"My Drive"}`)

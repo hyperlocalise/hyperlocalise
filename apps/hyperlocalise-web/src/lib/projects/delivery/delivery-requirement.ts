@@ -13,6 +13,7 @@
 import { and, eq, sql, type SQL } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
+import { MAX_EARLIER_STEPS } from "@/lib/projects/jobs/different-reviewer";
 
 /**
  * What a translation needs before it leaves the project, from `projects.delivery_requirement`:
@@ -21,8 +22,11 @@ import { db, schema } from "@/lib/database/client";
  * - `one_review`, `two_reviews`: an approval, and that many finished review tasks that cover the
  *   translation, each by another person.
  *
- * A review task is a proofread task a person finished. It covers the strings it was given, or
- * every string of its file, in its languages. Two rules keep reviews honest:
+ * A review task is a proofread task a person finished, or a post-edit task that checks another
+ * person's translation: one that comes after a translate task someone else finished, as in TEP. A
+ * post-edit of AI text is not a review, because the editor is its first human author. A task
+ * covers the strings it was given, or every string of its file, in its languages. Two rules keep
+ * reviews honest:
  * - The newest review must be finished after the approval, so text changed after the last review
  *   waits for one more.
  * - Reviews finished before the translation existed read other text and do not count. Nor do
@@ -78,6 +82,25 @@ export async function loadProjectDeliveryRequirement(
 
 const canonicalLocale = (locale: SQL) => sql`lower(replace(${locale}, '_', '-'))`;
 
+/**
+ * Whether the post-edit task `j` comes after a translate task that another person finished,
+ * following `after_job_id` back.
+ */
+const editsAnotherPersonsTranslationSql = sql`exists (
+  with recursive earlier(id, depth) as (
+    select j.after_job_id, 1
+    union all
+    select ej.after_job_id, e.depth + 1 from jobs ej join earlier e on ej.id = e.id
+    where ej.after_job_id is not null and e.depth < ${sql.raw(String(MAX_EARLIER_STEPS))}
+  )
+  select 1 from earlier e join jobs tj on tj.id = e.id
+  where tj.kind = 'translation'
+    and tj.status = 'succeeded'
+    and tj.input_payload -> 'metadata' ->> 'workflowTaskStep' = 'translate'
+    and tj.assignee_type is distinct from 'agent'
+    and tj.owner_user_id <> j.owner_user_id
+)`;
+
 /** The project's finished review tasks, one row per language: who, when, and the file, if any. */
 function finishedReviewsSql(input: { organizationId: string; projectId: string }): SQL {
   return sql`
@@ -96,7 +119,10 @@ function finishedReviewsSql(input: { organizationId: string; projectId: string }
       and j.project_id = ${input.projectId}
       and j.kind = 'proofread'
       and j.status = 'succeeded'
-      and coalesce(j.input_payload -> 'metadata' ->> 'workflowTaskStep', '') <> 'edit'
+      and (
+        coalesce(j.input_payload -> 'metadata' ->> 'workflowTaskStep', '') <> 'edit'
+        or ${editsAnotherPersonsTranslationSql}
+      )
       and j.owner_user_id is not null
       and j.completed_at is not null
       and j.assignee_type is distinct from 'agent'

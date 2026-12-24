@@ -82,7 +82,7 @@ export const storyblokSyncCursors = pgTable(
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
     watermarkUpdatedAt: timestamp("watermark_updated_at", { withTimezone: true }),
-    /** Folder slugs the watermark was computed for; a change resets it. */
+    /** What the watermark was computed for, such as folders and languages; a change resets it. */
     scopeKey: text("scope_key"),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
@@ -109,6 +109,7 @@ export const storyblokStorySyncStates = pgTable(
     sourceHash: text("source_hash").notNull(),
     lastImportedAt: timestamp("last_imported_at", { withTimezone: true }),
     lastPushedAt: timestamp("last_pushed_at", { withTimezone: true }),
+    /** Locale -> hash of the translation that an import or a push last saw in Storyblok. */
     pushRecords: jsonb("push_records")
       .$type<Record<string, string>>()
       .notNull()

@@ -192,7 +192,7 @@ export async function openRunHistoryRow(
 ): Promise<Locator> {
   await page.getByRole("tab", { name: uiText(formMessages.runHistoryTab), exact: true }).click();
   const row = page
-    .getByRole("button")
+    .getByRole("row")
     .filter({ hasText: labels.status })
     .filter({ hasText: labels.trigger })
     .first();

@@ -23,6 +23,7 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { db, schema } from "@/lib/database/client";
+import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -565,10 +566,10 @@ describe("a workflow that shares out waiting reviews", () => {
         { output: { assigneeId: idOf(fred), openJobs: 1 } },
       ]);
       // Finished work does not count.
-      await db
-        .update(schema.jobs)
-        .set({ status: "succeeded" })
-        .where(eq(schema.jobs.ownerUserId, fran.userId));
+      await updateJobs(db, {
+        set: { status: "succeeded" },
+        where: eq(schema.jobs.ownerUserId, fran.userId),
+      });
       expect((await run(work)).steps.balance).toMatchObject([
         { output: { assigneeId: idOf(fran), openJobs: 0 } },
       ]);

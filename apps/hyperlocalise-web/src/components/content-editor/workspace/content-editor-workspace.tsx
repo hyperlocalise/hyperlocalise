@@ -296,6 +296,8 @@ const ContentEditorWorkspaceSegmentExtras = observer(
             canCreate={canAddComment}
             open={store.viewInputs.isIssuePanelOpen}
             onOpenChange={(open) => store.viewInputs.setIssuePanelOpen(open)}
+            createOpen={store.viewInputs.isNewIssueOpen}
+            onCreateOpenChange={(open) => store.viewInputs.setNewIssueOpen(open)}
             onOpenIssueCountChange={(openIssueCount) => {
               store.applySegmentOpenIssueCount(segment.id, openIssueCount);
             }}

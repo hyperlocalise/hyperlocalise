@@ -232,6 +232,7 @@ Google Sans Flex (`font-sans`) for UI copy and headings, with Google Sans Code (
 | Page title                 | `text-2xl font-semibold`                                              |
 | Section title              | `text-lg font-semibold`                                               |
 | Card / dialog title        | `text-base font-semibold`                                             |
+| Group title                | `text-sm font-semibold`                                               |
 | Body                       | `text-sm`                                                             |
 | Label, control, button     | `text-sm font-medium`                                                 |
 | Meta, caption, helper text | `text-xs text-muted-foreground`                                       |
@@ -240,8 +241,8 @@ Google Sans Flex (`font-sans`) for UI copy and headings, with Google Sans Code (
 
 Use `Title` with `tagName` for the document outline and `typographyRole` for the visual scale.
 The product roles `page-title`, `section-title`, and `card-title` use the same size across
-viewport widths. Use `card-title` for card and dialog typography, and
-`label-title` for the quiet heading over a small group inside a panel. The marketing `display`
+viewport widths. Use `card-title` for card and dialog typography, `group-title` for a part of a
+section or form, and `label-title` for the quiet heading over a small group inside a panel. The marketing `display`
 role grows at the `md` breakpoint and balances wrapping by default.
 
 ```tsx
@@ -250,6 +251,9 @@ role grows at the `md` breakpoint and balances wrapping by default.
 <Title tagName="h3" typographyRole="card-title">Project glossary</Title>
 <Title tagName="h1" typographyRole="display">Talk with the Hyperlocalise team</Title>
 ```
+
+[`DESIGN.md`](../../DESIGN.md#typography) says which text and which gap go with each title.
+[`Section`](src/components/ui/section.tsx) and [`PageHeader`](src/components/ui/page-header.tsx) set both.
 
 Role-based titles require an explicit `tagName`. Set either `typographyRole` or the legacy
 `size` prop. Without a role, `Title` keeps its existing size classes and infers its tag
@@ -343,6 +347,9 @@ stay faster on purpose, because people open them all day. Things that follow the
 ## Spacing and layout
 
 - Use Tailwind's 4px spacing scale. Don't write arbitrary `p-[13px]` or `gap-[0.35rem]`.
+- Features use seven steps: `0.25u`, `0.5u`, `1u`, `1.5u`, `2u`, `3u` and `4u` (2, 4, 8, 12, 16, 24 and
+  32px). [`DESIGN.md`](../../DESIGN.md#spacing--layout) says what each one is for. `0.75u`, `1.25u` and
+  `2.5u` are for the inside of design system components.
 - Layout tokens: `--app-shell-header-height`. Component tokens: `--editor-*` (density).
 
 ## Where tokens live
