@@ -65,6 +65,11 @@ export function hashSanityTranslationMap(map: SanityTranslationMap): string {
   return createHash("sha256").update(serializeSanityTranslationMap(map)).digest("hex");
 }
 
+/** The hash of the text that was pushed last. Older records have the time of the push after it. */
+export function readSanityPushedHash(record: string | undefined): string | undefined {
+  return record?.split(":")[0];
+}
+
 function sanityDocumentIdToken(documentId: string): string {
   return createHash("sha256").update(documentId).digest("hex").slice(0, 8);
 }

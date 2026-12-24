@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
   collectInternationalizedArrayLanguages,
@@ -21,6 +21,7 @@ import {
   readSanityTranslationMetadataLinks,
   resolveSanityTranslatedDocumentId,
   sanityTranslationMetadataLocale,
+  saveLinkedSanityTranslation,
 } from "./content-api";
 
 describe("curateSanityLanguageTags", () => {
@@ -166,5 +167,39 @@ describe("sanity translation metadata", () => {
       { sanityLocale: "de", documentRef: "lesson-de" },
       { sanityLocale: "fr", documentRef: "lesson-fr" },
     ]);
+  });
+});
+
+describe("saveLinkedSanityTranslation", () => {
+  it("saves the draft and its link in one transaction", async () => {
+    const transaction = { createOrReplace: vi.fn(), commit: vi.fn(async () => ({})) };
+    transaction.createOrReplace.mockReturnValue(transaction);
+    const metadata = {
+      _id: "meta-1",
+      _type: "translation.metadata",
+      translations: [{ _key: "en", language: "en", value: { _type: "reference", _ref: "tide" } }],
+    };
+    const client = {
+      fetch: vi.fn(async () => metadata),
+      transaction: () => transaction,
+    } as unknown as Parameters<typeof saveLinkedSanityTranslation>[0]["client"];
+
+    await saveLinkedSanityTranslation({
+      client,
+      targetDocumentId: "tide-fr",
+      document: { _id: "tide", _rev: "1", _type: "page", title: "La marée" },
+      sourceDocumentId: "tide",
+      sourceLocale: "en",
+      targetLocale: "fr",
+    });
+
+    expect(transaction.createOrReplace.mock.calls.map(([document]) => document)).toMatchObject([
+      { _id: "drafts.tide-fr", _type: "page", title: "La marée" },
+      {
+        _id: "meta-1",
+        translations: [{ language: "en" }, { language: "fr", value: { _ref: "tide-fr" } }],
+      },
+    ]);
+    expect(transaction.commit).toHaveBeenCalledTimes(1);
   });
 });

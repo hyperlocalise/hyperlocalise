@@ -370,89 +370,41 @@
               "id": "connect.cms.sanity",
               "title": "Translate Sanity documents",
               "who": "Manager",
-              "missing": "No test.",
-              "ticket": "HL-2021",
               "steps": [
                 {
                   "id": "connect.cms.sanity.connect",
                   "title": "Connect a dataset",
-                  "who": "Admin",
-                  "missing": "No test.",
-                  "ticket": "HL-2021",
-                  "bugs": [
-                    {
-                      "ticket": "HL-2201",
-                      "title": "A wrong API token is saved without a check, over one that works"
-                    }
-                  ]
+                  "who": "Admin"
                 },
                 {
                   "id": "connect.cms.sanity.publish",
                   "title": "Import a document, approve its translation and push it back",
-                  "who": "Manager",
-                  "missing": "No test.",
-                  "ticket": "HL-2021",
-                  "bugs": [
-                    {
-                      "ticket": "HL-2198",
-                      "title": "A push replaces the translation's own slug, images and link addresses, and drops new paragraphs"
-                    },
-                    {
-                      "ticket": "HL-2199",
-                      "title": "Text in custom blocks is never imported, and dates and web addresses are offered for translation"
-                    },
-                    {
-                      "ticket": "HL-2200",
-                      "title": "Pushes are refused with drafts left out, and \"Overwrite Sanity drafts\" off is unreliable"
-                    }
-                  ]
+                  "who": "Manager"
                 },
                 {
                   "id": "connect.cms.sanity.existing",
                   "title": "Documents already have translations in Sanity",
-                  "who": "Manager",
-                  "missing": "No test.",
-                  "ticket": "HL-2021"
+                  "who": "Manager"
                 },
                 {
                   "id": "connect.cms.sanity.again",
                   "title": "The document changes, and only that is translated again",
-                  "who": "Manager",
-                  "missing": "No test.",
-                  "ticket": "HL-2021",
-                  "bugs": [
-                    {
-                      "ticket": "HL-2196",
-                      "title": "Imports miss translations and languages that changed, and a new slug makes a second file"
-                    }
-                  ]
+                  "who": "Manager"
                 },
                 {
                   "id": "connect.cms.sanity.languages",
                   "title": "A language that Sanity does not have",
-                  "who": "System",
-                  "missing": "No test.",
-                  "ticket": "HL-2021"
+                  "who": "System"
                 },
                 {
                   "id": "connect.cms.sanity.trouble",
                   "title": "Sanity is busy, fails half way or lost the document",
-                  "who": "System",
-                  "missing": "No test.",
-                  "ticket": "HL-2021",
-                  "bugs": [
-                    {
-                      "ticket": "HL-2197",
-                      "title": "A push that fails half way makes a second copy of the translation"
-                    }
-                  ]
+                  "who": "System"
                 },
                 {
                   "id": "connect.cms.sanity.disconnect",
                   "title": "Disconnect, and keep the translations",
-                  "who": "Admin",
-                  "missing": "No test.",
-                  "ticket": "HL-2021"
+                  "who": "Admin"
                 }
               ]
             },

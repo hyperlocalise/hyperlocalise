@@ -22,7 +22,8 @@ import type {
   SanityFieldObject,
   SanityFieldValue,
 } from "./sanity-field-value";
-import { isSanityFieldObject } from "./sanity-field-value";
+import { hasSanityText } from "./extract-source";
+import { isPortableTextBlock, isSanityFieldObject } from "./sanity-field-value";
 
 function isArrayIndex(key: string): boolean {
   return /^\d+$/.test(key);
@@ -94,6 +95,63 @@ function applyToDocumentRoot(
   return isSanityFieldObject(next) ? next : document;
 }
 
+function readKey(value: SanityFieldValue): string | null {
+  return isSanityFieldObject(value) && typeof value._key === "string" ? value._key : null;
+}
+
+/** Items follow the source. One that the translation has too, by its `_key`, keeps what is its own. */
+function mergeItems(
+  source: SanityFieldValue | undefined,
+  target: SanityFieldValue | undefined,
+): SanityFieldValue[] {
+  const targets = Array.isArray(target) ? target : [];
+  return (Array.isArray(source) ? source : []).map((item) => {
+    const key = readKey(item);
+    const match = key === null ? undefined : targets.find((entry) => readKey(entry) === key);
+    return mergeSanityTranslation(item, match);
+  });
+}
+
+/**
+ * The value to write translations onto. Anything with text is built like the source, so that new
+ * paragraphs have a place. What holds no text, such as a slug, an image or the address of a link, stays
+ * as the translation has it.
+ */
+export function mergeSanityTranslation(
+  source: SanityFieldValue,
+  target: SanityFieldValue | undefined,
+): SanityFieldValue {
+  if (target === undefined || target === null) {
+    return source;
+  }
+  if (Array.isArray(source)) {
+    return mergeItems(source, target);
+  }
+  if (!isSanityFieldObject(source)) {
+    return typeof target === typeof source ? target : source;
+  }
+  if (!isSanityFieldObject(target) || target._type !== source._type) {
+    return source;
+  }
+  if (isPortableTextBlock(source)) {
+    return {
+      ...source,
+      children: mergeItems(source.children, target.children),
+      ...(source.markDefs ? { markDefs: mergeItems(source.markDefs, target.markDefs) } : {}),
+    };
+  }
+  if (source._type === "span") {
+    return { ...source, text: target.text ?? source.text ?? "" };
+  }
+  const merged: SanityFieldObject = { ...source };
+  for (const [key, value] of Object.entries(target)) {
+    const own = source[key];
+    merged[key] =
+      own !== undefined && hasSanityText(own) ? mergeSanityTranslation(own, value) : value;
+  }
+  return merged;
+}
+
 function fieldLevelLocaleValue(input: {
   existing: SanityFieldValue[];
   map: SanityTranslationMap;
@@ -108,16 +166,13 @@ function fieldLevelLocaleValue(input: {
     input.existing,
     input.targetSanityLocale,
   );
-  const sourceValue =
-    input.sourceSanityLocale && input.sourceSanityLocale !== input.targetSanityLocale
-      ? readSanityInternationalizedEntryValue(input.existing, input.sourceSanityLocale)
-      : undefined;
-  const template: SanityFieldValue =
-    targetValue !== undefined
-      ? structuredClone(targetValue)
-      : sourceValue !== undefined
-        ? structuredClone(sourceValue)
-        : {};
+  const sourceValue = input.sourceSanityLocale
+    ? readSanityInternationalizedEntryValue(input.existing, input.sourceSanityLocale)
+    : undefined;
+  const template =
+    sourceValue === undefined
+      ? (targetValue ?? {})
+      : mergeSanityTranslation(sourceValue, targetValue);
   return applyToValue(template, input.map);
 }
 
