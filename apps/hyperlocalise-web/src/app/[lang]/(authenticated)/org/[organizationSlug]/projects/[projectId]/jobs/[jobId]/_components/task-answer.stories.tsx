@@ -149,5 +149,9 @@ export const DeclinedForManager: Story = {
   play: async () => {
     await expect(await screen.findByText("Ana Ruiz: On holiday until Monday")).toBeVisible();
     await expect(screen.getByText("Ben Okafor")).toBeVisible();
+    // A manager edits the title in a field, and the page still has its heading.
+    await expect(
+      screen.getByRole("heading", { level: 1, name: "Proofread the checkout" }),
+    ).toBeInTheDocument();
   },
 };
