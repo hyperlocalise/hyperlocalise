@@ -180,7 +180,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   | Within 24 hours     | Amber calendar, `Today, 5:00 PM` or `Tomorrow` |
   | Past                | Red calendar, `Overdue, Jun 7`                 |
 
-  The time shows only today and tomorrow, and not for work due by the end of the day. The full date, time and distance show on hover. Never a colored box or a colored word around it.
+  The time shows only today, and not for work due by the end of the day. The full date, time and distance show on hover. Never a colored box or a colored word around it.
   Why: the board, My Jobs, the job page and Overview each warned in their own way, and the job page not at all. One look lets a translator find what is late in any list.
   Not for: a sentence about a deadline, such as an update in the Inbox, and forms where people pick a date.
   Example: the Urgency story in [`due-date.stories.tsx`](apps/hyperlocalise-web/src/components/ui/due-date.stories.tsx).
@@ -239,6 +239,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 - **A success shows where people acted, in one or two words with a green icon, and goes after two seconds.**
   - A switch, a setting or a field that saves itself: "Saved" beside it, with [`useDoneMark`](apps/hyperlocalise-web/src/components/ui/done-mark.tsx).
   - A Save button: the button says "Saved" itself, at the same width, with `done` on [`Button`](apps/hyperlocalise-web/src/components/ui/button.tsx).
+  - Rows changed together: the [`SelectionBar`](apps/hyperlocalise-web/src/components/ui/selection-bar.tsx) says what changed, with [`useSelectionResult`](apps/hyperlocalise-web/src/components/ui/selection-result.tsx).
   - Something added to a list: its new row says "Added" and scrolls into view. In a table or a divided list it also flashes once, with `flash` on `TableRow` or `ListItem`.
   - Something removed: "Removed" in the place it was, with [`useRemovedRow`](apps/hyperlocalise-web/src/hooks/use-removed-row.tsx), and with Undo when it can come back. Undo has no timer: it stays until people leave or change the list. The row fades and the rows below slide into its place; the hook does this.
   - Work that goes on after the click: its own line in the list or history straight away, with a `Spinner`, which then becomes the result.
@@ -345,8 +346,8 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`job-agent-status-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-agent-status-panel.tsx), and [`content-editor-agent-context.tsx`](apps/hyperlocalise-web/src/components/content-editor/intelligence/content-editor-agent-context.tsx) for one agent action inside a slim tool panel.
   <!-- 2026-12-23: "we want to have a design pattern for multiplayer and agents collaboration", then "the design accent, color cue and spacing" and "i like the mock" -->
 
-- **A bulk action that the browser sends in parts runs through [`useBulkRun`](apps/hyperlocalise-web/src/hooks/use-bulk-run.ts) and ends with one [`toastBulkResult`](apps/hyperlocalise-web/src/components/ui/bulk-result-toast.ts). One failed item does not stop the rest. Items that worked leave the selection; items that failed stay selected, and the toast says "48 of 50" and offers "Try again" for just those.**
-  Why: two toasts, or a cleared selection, leave people to work out for themselves which items still need doing.
+- **A bulk action that the browser sends in parts runs through [`useBulkRun`](apps/hyperlocalise-web/src/hooks/use-bulk-run.ts) and ends with one result in the bar people pressed it in, with [`useSelectionResult`](apps/hyperlocalise-web/src/components/ui/selection-result.tsx). One failed item does not stop the rest. Items that worked leave the selection; items that failed stay selected, and the bar says why, and offers "Try again" when trying again can work. A result without problems goes away by itself.** Where there is no `SelectionBar` yet, [`toastBulkResult`](apps/hyperlocalise-web/src/components/ui/bulk-result-toast.ts) still says it.
+  Why: people look at the bar when they press its button, and two messages, or a cleared selection, leave people to work out for themselves which items still need doing.
   Example: [`project-screenshots-page-content.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content.tsx).
   <!-- 2026-12-22: same request -->
 

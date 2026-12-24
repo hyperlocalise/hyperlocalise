@@ -50,11 +50,6 @@ export const providerJobDescriptionFieldMessages = defineMessages({
     id: "WeOiVualPW",
     description: "Button to cancel editing a job description",
   },
-  saveSuccess: {
-    defaultMessage: "Description saved",
-    id: "MDFHda6r2V",
-    description: "Toast after a job description is saved successfully",
-  },
   saveFailedFallback: {
     defaultMessage: "Couldn't save the description",
     id: "hHoT+dw7BA",

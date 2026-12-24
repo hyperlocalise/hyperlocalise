@@ -51,7 +51,7 @@ export const Default: Story = {
 
 /**
  * Grey until 24 hours before, then amber, then red with the word "Overdue". The time shows on the last
- * two days, unless the work is due by the end of the day. Another year is written out.
+ * day, unless the work is due by the end of it. Another year is written out.
  */
 export const Urgency: Story = {
   render: () => (

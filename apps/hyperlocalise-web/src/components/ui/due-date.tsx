@@ -82,10 +82,9 @@ function formatDueDate(
   if (urgency === "overdue") return intl.formatMessage(messages.overdue, { date });
   const days = calendarDaysBetween(new Date(now), value, timeZone);
   if (closed || days < 0 || days > 1) return date;
-  if (isEndOfDay(value, timeZone)) {
-    return intl.formatMessage(days === 0 ? messages.today : messages.tomorrow);
-  }
-  return intl.formatMessage(days === 0 ? messages.todayAt : messages.tomorrowAt, {
+  if (days === 1) return intl.formatMessage(messages.tomorrow);
+  if (isEndOfDay(value, timeZone)) return intl.formatMessage(messages.today);
+  return intl.formatMessage(messages.todayAt, {
     time: intl.formatTime(value, { hour: "numeric", minute: "2-digit" }),
   });
 }
@@ -144,6 +143,8 @@ export function DueDate({
       ) : null}
       <time
         dateTime={iso}
+        // Lines the date up with the text around it, not with the bottom of the calendar.
+        className="self-baseline"
         // The server counts from its own clock and time zone.
         suppressHydrationWarning
       >

@@ -17,6 +17,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { FailureNotice } from "@/components/ui/failure-notice";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -106,12 +107,11 @@ export function HyperlabLifecycleActions({
 
   const change = useMutation({
     mutationFn: async (next: LifecycleAction) => {
-      const fallback = intl.formatMessage(sharedMessages.loadError);
       const resource = client.experiments[":experimentId"];
       if (next === "delete") {
         const response = await resource.$delete({ param });
         if (!response.ok) {
-          await readHyperlabJson(response, fallback);
+          await readHyperlabJson(response, "");
         }
         return;
       }
@@ -121,7 +121,7 @@ export function HyperlabLifecycleActions({
           : {
               status: next === "activate" ? "active" : next === "archive" ? "archived" : "draft",
             };
-      await readHyperlabJson(await resource.$put({ param, json }), fallback);
+      await readHyperlabJson(await resource.$put({ param, json }), "");
     },
     onSuccess: async (_result, next) => {
       setOpen(false);
@@ -139,11 +139,6 @@ export function HyperlabLifecycleActions({
         ),
       );
       await onChanged();
-    },
-    onError: (error) => {
-      if (issuesFromError(error).length === 0) {
-        toast.error(error.message);
-      }
     },
   });
 
@@ -219,6 +214,13 @@ export function HyperlabLifecycleActions({
             <TypographyP size="small" tone="critical">
               <FormattedMessage {...messages.unsavedDiscarded} />
             </TypographyP>
+          ) : null}
+          {change.isError && refused.length === 0 ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.lifecycleFailed)}
+              reason={change.error.message}
+              onDismiss={() => change.reset()}
+            />
           ) : null}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={change.isPending}>

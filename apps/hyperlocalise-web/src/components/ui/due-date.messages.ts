@@ -35,13 +35,7 @@ export const dueDateMessages = defineMessages({
   },
   tomorrow: {
     defaultMessage: "Tomorrow",
-    id: "uKMxufYId5",
-    description: "Due date of work that is due by the end of tomorrow, after a calendar icon",
-  },
-  tomorrowAt: {
-    defaultMessage: "Tomorrow, {time}",
-    id: "WvE1X7db/3",
-    description: "Due date of work that is due tomorrow at a set time, such as Tomorrow, 9:00 AM",
+    description: "Due date of work that is due tomorrow, after a calendar icon",
   },
   exact: {
     defaultMessage: "{date} ({distance})",

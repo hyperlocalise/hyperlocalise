@@ -16,8 +16,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { List } from "@/components/ui/list";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Box } from "@/components/ui/layout/box";
@@ -48,10 +48,14 @@ export function issuesFromError(error: unknown): HyperlabIssue[] {
   return Array.isArray(issues) ? issues : [];
 }
 
-/** Shows why a change was refused, with the problems a running experiment would get from it. */
-export function useHyperlabErrorToast() {
+/**
+ * `useFailureNotice` for Hyperlab: `show` also lists the problems that a running experiment would
+ * get from a refused change. `explain` gives that reason alone, for a dialog.
+ */
+export function useHyperlabFailure() {
   const intl = useIntl();
-  return (error: Error) => {
+  const { show, clear, notice } = useFailureNotice();
+  const explain = (error: Error) => {
     const reasons = issuesFromError(error).flatMap((issue) => {
       const message = ISSUE_MESSAGES[issue.code] as MessageDescriptor | undefined;
       return message
@@ -66,10 +70,16 @@ export function useHyperlabErrorToast() {
           ]
         : [];
     });
-    toast.error(
-      reasons.length > 0 ? intl.formatMessage(messages.refusedTitle) : error.message,
-      reasons.length > 0 ? { description: reasons.join(" ") } : undefined,
-    );
+    return reasons.length > 0
+      ? intl.formatMessage(messages.refusedReason, { reasons: reasons.join(" ") })
+      : error.message;
+  };
+  return {
+    clear,
+    notice,
+    explain,
+    show: (title: MessageDescriptor, error: Error) =>
+      show(intl.formatMessage(title), explain(error)),
   };
 }
 

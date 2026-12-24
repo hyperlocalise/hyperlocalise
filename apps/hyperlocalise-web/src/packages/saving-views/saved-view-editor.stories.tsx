@@ -14,6 +14,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Rows } from "@/components/ui/layout/rows";
 import {
   ViewToolbar,
@@ -39,10 +40,27 @@ const STATUSES = [
   { value: "rejected", label: "Rejected" },
 ];
 
-function List({ views, initialState = {} }: { views: SavedView[]; initialState?: State }) {
+function List({
+  views,
+  initialState = {},
+  failsToSave = false,
+}: {
+  views: SavedView[];
+  initialState?: State;
+  failsToSave?: boolean;
+}) {
   const [state, setState] = useState(initialState);
+  const failure = useFailureNotice();
+  const source = useMemorySavedViewsSource(views);
+  const refuse = () => {
+    failure.show(
+      "Couldn't save the view",
+      "This list holds 50 saved views. Delete one to save another.",
+    );
+    return Promise.resolve(false);
+  };
   const savedViews = useSavedViews({
-    source: useMemorySavedViewsSource(views),
+    source: failsToSave ? { ...source, create: refuse, update: refuse, failure } : source,
     format,
     state,
     onOpen: setState,
@@ -156,5 +174,18 @@ export const NameTaken: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Save view" }));
     await userEvent.type(canvas.getByRole("textbox", { name: "View name" }), "to do");
     await expect(await canvas.findByText("You already have a view with this name.")).toBeVisible();
+  },
+};
+
+/** The form stays open with what was typed, and says why the view was not saved. */
+export const NotSaved: Story = {
+  args: { initialState: { status: "rejected" }, failsToSave: true },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Save view" }));
+    const name = canvas.getByRole("textbox", { name: "View name" });
+    await userEvent.type(name, "Sent back");
+    await userEvent.click(canvas.getByRole("button", { name: "Create view" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't save the view");
+    await expect(name).toHaveValue("Sent back");
   },
 };

@@ -41,7 +41,7 @@ describe("DueDate", () => {
     ["2025-12-20T12:00:00Z", "Overdue, Dec 20, 2025", "overdue"],
     ["2026-06-10T17:00:00Z", "Today, 5:00 PM", "soon"],
     ["2026-06-10T23:59:59Z", "Today", "soon"],
-    ["2026-06-11T12:00:00Z", "Tomorrow, 12:00 PM", "soon"],
+    ["2026-06-11T12:00:00Z", "Tomorrow", "soon"],
     ["2026-06-11T23:59:59Z", "Tomorrow", "upcoming"],
     ["2026-06-18T12:00:00Z", "Jun 18", "upcoming"],
     ["2027-01-02T12:00:00Z", "Jan 2, 2027", "upcoming"],
@@ -50,7 +50,7 @@ describe("DueDate", () => {
   });
 
   it("names the day in the reader's time zone", () => {
-    expect(show({ value: "2026-06-10T17:00:00Z" }, "Asia/Tokyo").text).toBe("Tomorrow, 2:00 AM");
+    expect(show({ value: "2026-06-10T17:00:00Z" }, "Asia/Tokyo").text).toBe("Tomorrow");
     expect(show({ value: "2026-06-10T14:59:59Z" }, "Asia/Tokyo").text).toBe("Today");
   });
 

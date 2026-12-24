@@ -16,8 +16,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
 import { IssueAssigneeMenu } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-menu";
 import type { AssignableIssueMember } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/use-assignable-issue-members";
@@ -80,6 +81,7 @@ export function NativeJobOwnerField({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
 
   // Who this job can be given to: any active member for a task on a file, a vendor included;
@@ -149,13 +151,13 @@ export function NativeJobOwnerField({
         };
       });
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
-      toast.success(intl.formatMessage(messages.saveSuccess));
+      done.show(intl.formatMessage(doneMarkMessages.saved));
     },
     onError: (error) => failure.show(intl.formatMessage(messages.saveFailed), error),
   });
 
   return (
-    <WithFailureNotice notice={failure.notice}>
+    <WithFailureNotice notice={failure.notice} done={done.markAt()}>
       <IssueAssigneeMenu
         value={assigneeType === "agent" ? "agent" : ownerUserId}
         members={members}
@@ -199,6 +201,7 @@ export function TeamTaskHandOutField({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const membersQuery = useQuery({
@@ -232,7 +235,7 @@ export function TeamTaskHandOutField({
       // Owning the task, or no longer owning it, changes what the page offers.
       await queryClient.invalidateQueries({ queryKey });
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
-      toast.success(intl.formatMessage(messages.saveSuccess));
+      done.show(intl.formatMessage(doneMarkMessages.saved));
     },
     onError: async (error) => {
       failure.show(intl.formatMessage(messages.saveFailed), error);
@@ -245,7 +248,7 @@ export function TeamTaskHandOutField({
   });
 
   return (
-    <WithFailureNotice notice={failure.notice}>
+    <WithFailureNotice notice={failure.notice} done={done.markAt()}>
       <IssueAssigneeMenu
         value={ownerUserId}
         members={membersQuery.data?.members ?? []}
@@ -280,6 +283,7 @@ export function CrowdinJobAssigneesField({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [open, setOpen] = useState(false);
@@ -340,7 +344,7 @@ export function CrowdinJobAssigneesField({
         };
       });
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
-      toast.success(intl.formatMessage(messages.saveSuccess));
+      done.show(intl.formatMessage(doneMarkMessages.saved));
     },
     onError: (error) => failure.show(intl.formatMessage(messages.saveFailed), error),
   });
@@ -406,7 +410,7 @@ export function CrowdinJobAssigneesField({
       : intl.formatMessage(messages.triggerAria);
 
   return (
-    <WithFailureNotice notice={failure.notice}>
+    <WithFailureNotice notice={failure.notice} done={done.markAt()}>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={

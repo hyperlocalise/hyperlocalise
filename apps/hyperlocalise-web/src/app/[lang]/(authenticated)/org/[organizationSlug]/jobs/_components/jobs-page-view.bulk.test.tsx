@@ -21,10 +21,6 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 const mocks = vi.hoisted(() => ({
   bulk: vi.fn(),
   listMembers: vi.fn(async () => ({ members: [] })),
-  toastSuccess: vi.fn(),
-  toastWarning: vi.fn(),
-  toastError: vi.fn(),
-  toastInfo: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -32,14 +28,6 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
     client: { member: { list: mocks.listMembers }, job: { bulk: mocks.bulk } },
     loading: false,
   }),
-}));
-vi.mock("sonner", () => ({
-  toast: {
-    success: mocks.toastSuccess,
-    warning: mocks.toastWarning,
-    error: mocks.toastError,
-    info: mocks.toastInfo,
-  },
 }));
 
 import { JobsPageStore } from "./jobs-page-store";
@@ -133,10 +121,13 @@ describe("jobs list bulk actions", () => {
       }),
     );
     await waitFor(() => expect(store.selectedJobIds).toEqual(["job_running"]));
-    expect(mocks.toastSuccess).toHaveBeenCalledWith("1 job deleted");
-    expect(mocks.toastWarning).toHaveBeenCalledWith(
-      "1 job is running or from a connected TMS and is still selected",
-    );
+    const bar = screen.getByRole("toolbar");
+    expect(bar).toHaveTextContent("1 job deleted");
+    expect(bar).toHaveTextContent("1 job is running or from a connected TMS and is still selected");
+
+    // Clearing the selection closes the result with it.
+    await userEvent.click(within(bar).getByRole("button", { name: "Clear selection" }));
+    expect(screen.queryByRole("toolbar")).toBeNull();
   });
 
   it("marks the ticked jobs as urgent", async () => {
@@ -172,7 +163,10 @@ describe("jobs list bulk actions", () => {
 
     expect(screen.getByText("Updating 1 job")).toBeInTheDocument();
     request.resolve({ jobs: [{ id: "job_queued", outcome: "updated" }] });
-    await waitFor(() => expect(screen.queryByRole("toolbar")).not.toBeInTheDocument());
+    const bar = await screen.findByRole("toolbar");
+    await waitFor(() => expect(bar).toHaveTextContent("1 job updated"));
+    expect(within(bar).queryByRole("button", { name: "Assign" })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("toolbar")).toBeNull(), { timeout: 5000 });
   });
 
   const manyJobs = Array.from({ length: 12 }, (_, index) => job(`job_${index}`, "queued"));
@@ -193,7 +187,7 @@ describe("jobs list bulk actions", () => {
 
     await waitFor(() => expect(store.selectedJobIds).toEqual(selected.slice(10)));
     expect(mocks.bulk).toHaveBeenCalledTimes(1);
-    expect(mocks.toastInfo).toHaveBeenCalledWith(
+    expect(screen.getByRole("toolbar")).toHaveTextContent(
       "Stopped. 10 jobs were changed. The rest are still selected.",
     );
   });
@@ -215,8 +209,8 @@ describe("jobs list bulk actions", () => {
 
     await waitFor(() => expect(store.selectedJobIds).toEqual([]));
     expect(mocks.bulk.mock.calls[1]![1].jobIds).toEqual([selected[10]]);
-    expect(mocks.toastSuccess).toHaveBeenCalledWith("12 jobs cancelled");
-    expect(mocks.toastWarning).not.toHaveBeenCalled();
+    expect(screen.getByRole("toolbar")).toHaveTextContent("12 jobs cancelled");
+    expect(screen.getByRole("toolbar")).not.toHaveTextContent("still selected");
   });
 
   it("selects across statuses within a date group and clears selection on the TMS tab", async () => {
@@ -245,6 +239,10 @@ describe("jobs list bulk actions", () => {
         "Couldn't update the selected jobsThe server is busy.",
       ),
     );
+    await userEvent.click(bar.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(mocks.bulk).toHaveBeenCalledTimes(2));
+    expect(mocks.bulk.mock.calls[1]).toEqual(mocks.bulk.mock.calls[0]);
+    await waitFor(() => expect(bar.getByRole("alert")).toBeVisible());
 
     await userEvent.click(bar.getByRole("button", { name: "Delete" }));
     const dialog = await screen.findByRole("alertdialog");

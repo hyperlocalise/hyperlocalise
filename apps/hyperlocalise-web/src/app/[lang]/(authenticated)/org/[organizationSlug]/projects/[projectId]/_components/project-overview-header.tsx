@@ -239,6 +239,8 @@ export type ProjectOverviewHeaderProps = {
   linkBranch?: string | null;
   onBranchChange: (branch: string) => void;
   onCreateJob: () => void;
+  /** Beside the New job button, after it made jobs. */
+  jobsCreated?: ReactNode;
   /** Saves when the whole project is due. Left out for people who can't change the project. */
   onDueDateChange?: (dueAt: string | null) => void;
   isSavingDueDate?: boolean;
@@ -261,6 +263,7 @@ export function ProjectOverviewHeader({
   linkBranch = null,
   onBranchChange,
   onCreateJob,
+  jobsCreated,
   onDueDateChange,
   isSavingDueDate = false,
   dueDateFailure,
@@ -394,6 +397,7 @@ export function ProjectOverviewHeader({
               <FormattedMessage {...messages.viewFiles} />
             </Button>
           )}
+          {jobsCreated}
           {canCreateJob ? (
             <Button type="button" variant="outline" onClick={onCreateJob}>
               <PlusIcon data-icon="inline-start" />
@@ -442,6 +446,7 @@ export function ProjectOverviewHeader({
             <FormattedMessage {...messages.mobileTitle} />
           </Text>
         </Row>
+        {jobsCreated ? <Box pushToEnd>{jobsCreated}</Box> : null}
         {project ? (
           <DropdownMenu presentation="auto">
             <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" />}>

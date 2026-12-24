@@ -192,6 +192,32 @@ describe("keyword research", () => {
     );
   });
 
+  it("says next to the search that it failed, and clears it on the next one", async () => {
+    const user = userEvent.setup();
+    domains.expandKeywords.mockRejectedValueOnce(new Error("offline"));
+    renderSurface("keywords", view);
+    await user.type(await screen.findByLabelText("Keyword or phrase"), "traduction");
+    await user.click(screen.getByRole("button", { name: "Search keywords" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't");
+
+    domains.expandKeywords.mockResolvedValue({ ideas: [] });
+    await user.click(screen.getByRole("button", { name: "Search keywords" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  });
+
+  it("keeps the selection when saving it fails, and says so in the bar", async () => {
+    const user = userEvent.setup();
+    domains.saveKeywords.mockRejectedValue(new Error("offline"));
+    renderSurface("keywords", view);
+    const keyword = await screen.findByRole("checkbox", {
+      name: new RegExp(firstKeyword!.keyword),
+    });
+    await user.click(keyword);
+    await user.click(screen.getByRole("button", { name: /^Save/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't");
+    expect(keyword).toBeChecked();
+  });
+
   it("starts fresh when the locale changes", async () => {
     const user = userEvent.setup();
     renderSurface("keywords", view);

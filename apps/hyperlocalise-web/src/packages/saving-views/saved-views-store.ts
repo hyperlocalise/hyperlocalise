@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { computedStruct, makeAutoObservable, observableRef } from "mobx";
 
 import {
@@ -24,7 +25,7 @@ import {
 } from "./saved-view";
 
 /**
- * Where the app keeps the views of one list. Each function tells people itself when it fails, and
+ * Where the app keeps the views of one list. Each function puts its failure in `failure`, and
  * `create` and `update` answer whether the view was saved.
  */
 export type SavedViewsSource = {
@@ -36,6 +37,8 @@ export type SavedViewsSource = {
   create: (view: NewSavedView) => Promise<boolean>;
   update: (viewId: string, change: Partial<NewSavedView>) => Promise<boolean>;
   remove: (viewId: string) => void;
+  /** The `useFailureNotice` of the last change. `SavedViewEditor` shows its `notice`. */
+  failure?: { notice: ReactNode; clear: () => void };
 };
 
 export type SavedViewsInput<TState> = {
@@ -62,6 +65,8 @@ export type SavedViewDraftProblem = "name-missing" | "name-taken" | "nothing-to-
 export class SavedViewsStore<TState> {
   draft: SavedViewDraft | null = null;
   saving = false;
+  /** Says that a view was not saved or deleted. */
+  failure: ReactNode = null;
   private lastOpenedId: string | null = null;
   private input: SavedViewsInput<TState>;
   private views: readonly SavedView[];
@@ -81,6 +86,7 @@ export class SavedViewsStore<TState> {
         draft: observableRef,
         // Its functions are new on every render, and nothing shows them.
         input: false,
+        failure: observableRef,
         views: observableRef,
         state: observableRef,
         before: false,
@@ -99,6 +105,7 @@ export class SavedViewsStore<TState> {
     this.state = input.state;
     this.loading = Boolean(input.source.loading);
     this.failedToLoad = Boolean(input.source.retry);
+    this.failure = input.source.failure?.notice ?? null;
     // The open view, or the changed one, is the last opened. Clearing the filters forgets it.
     if (this.views.length > 0) {
       this.lastOpenedId = this.resolved.selectedViewId ?? this.resolved.changedViewId;
@@ -181,6 +188,7 @@ export class SavedViewsStore<TState> {
   /** Starts a new view from what the list shows. */
   startView() {
     if (!this.canStartView) return;
+    this.input.source.failure?.clear();
     this.before = { state: this.state };
     this.draft = { viewId: null, details: EMPTY_VIEW_DETAILS };
   }
@@ -220,6 +228,7 @@ export class SavedViewsStore<TState> {
   }
 
   private closeDraft() {
+    this.input.source.failure?.clear();
     this.draft = null;
     this.saving = false;
     this.before = null;
