@@ -41,7 +41,7 @@ import {
   markDone,
   openTask,
   requestAs,
-  saveTranslationAs,
+  trySaveTranslationAs,
   seedPersonTasks,
 } from "../helpers/person-task-fixture";
 import { BACKGROUND_WORK } from "../helpers/public-api";
@@ -359,7 +359,7 @@ describe("a workflow that shares out waiting reviews", () => {
 
       // Rita approves the string and finishes the task from its page. Nothing waits in that file.
       const pay = { key: "pay", targetLocale: FRENCH, text: "Payer maintenant", approve: true };
-      expect(await saveTranslationAs(rita, project, pay)).toMatchObject(SAVED);
+      expect(await trySaveTranslationAs(rita, project, pay)).toMatchObject(SAVED);
       await switchTo(page, rita);
       const ritasTask = tasks[0]!;
       await openTask(page, project, ritasTask);
@@ -371,7 +371,7 @@ describe("a workflow that shares out waiting reviews", () => {
 
       // A later edit waits for a review again. The turn goes to the person after Rob, not to Rita.
       const cart = { key: "cart", targetLocale: FRENCH, text: "Votre panier d’achat" };
-      expect(await saveTranslationAs({ identity: owner }, project, cart)).toMatchObject(SAVED);
+      expect(await trySaveTranslationAs({ identity: owner }, project, cart)).toMatchObject(SAVED);
       expect(listed(await runOnSchedule(workflowId, 4))).toEqual({
         count: 1,
         truncated: false,

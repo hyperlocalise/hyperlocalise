@@ -257,7 +257,8 @@ function ButtonRoot({
         };
         if (!hasTooltip) return renderElement("button", named, render, state);
 
-        const { onClick: press, ...rest } = named;
+        // The trigger drops any styles it is given, so they go on the button itself.
+        const { onClick: press, className: classes, style, ...rest } = named;
         return (
           <TooltipTrigger
             {...rest}
@@ -266,6 +267,8 @@ function ButtonRoot({
                 "button",
                 {
                   ...triggerProps,
+                  className: classes,
+                  style,
                   "data-slot": slot,
                   // A tooltip trigger is always `type="button"`, which would stop a submit button.
                   type: rest.type,

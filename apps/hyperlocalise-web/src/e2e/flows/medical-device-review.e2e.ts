@@ -48,7 +48,7 @@ import {
   announceChanges,
   joinTeam,
   requestAs,
-  saveTranslationAs,
+  trySaveTranslationAs,
 } from "../helpers/person-task-fixture";
 import {
   BACKGROUND_WORK,
@@ -229,7 +229,7 @@ const save = (
   key: keyof typeof SOURCE,
   text: string,
   approve = false,
-) => saveTranslationAs(person, project, { key, targetLocale: FRENCH, text, approve });
+) => trySaveTranslationAs(person, project, { key, targetLocale: FRENCH, text, approve });
 
 describe("medical device texts with two reviews and a sign-off", () => {
   useE2eBrowser();

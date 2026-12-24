@@ -38,7 +38,7 @@ import {
 } from "../helpers/content-editor-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { addTeammate } from "../helpers/job-template-fixture";
-import { requestAs, saveTranslationAs } from "../helpers/person-task-fixture";
+import { requestAs, trySaveTranslationAs } from "../helpers/person-task-fixture";
 import {
   changeQaSettings,
   changeTranslation,
@@ -224,7 +224,7 @@ describe("Regulated content", () => {
 
       // The reviewer corrects the dose and approves it. The next scan finds only the other text.
       expect(
-        await saveTranslationAs(reviewer, project, {
+        await trySaveTranslationAs(reviewer, project, {
           key: "leaflet.dose",
           targetLocale: FRENCH,
           text: corrected,

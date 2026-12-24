@@ -58,8 +58,18 @@
           "id": "report.rates",
           "title": "Add a rate card, and price tasks",
           "who": "Manager",
-          "missing": "No test changes a rate later and checks that old costs stay.",
-          "ticket": "HL-1273"
+          "steps": [
+            {
+              "id": "report.rates.task",
+              "title": "Price a task by the word, by the hour or with a fixed fee",
+              "who": "Manager"
+            },
+            {
+              "id": "report.rates.change",
+              "title": "Raise a rate, and finished work keeps its cost",
+              "who": "Manager"
+            }
+          ]
         },
         {
           "id": "report.cost",
@@ -74,18 +84,14 @@
             {
               "id": "report.cost.postedit",
               "title": "Pay by how much a post-editor changed",
-              "who": "Manager",
-              "missing": "No test reads the post-edit analysis or pays by it.",
-              "ticket": "HL-2049"
+              "who": "Manager"
             }
           ]
         },
         {
           "id": "report.budget",
           "title": "Set a budget, and see it run out",
-          "who": "Manager",
-          "missing": "No test sets a budget.",
-          "ticket": "HL-2049"
+          "who": "Manager"
         }
       ]
     }

@@ -576,12 +576,8 @@ describe.skipIf(!REPORTS_ENABLED)(
         w().postEdit = await readTask(chain[0]!.id);
         w().proofread = await readTask(chain[1]!.id);
         // Before any work: what people finish is paid at the rate their task has by then.
-        await priceTask(page, project, w().postEdit.id, {
-          cardName: POST_EDIT_CARD.name,
-        });
-        await priceTask(page, project, w().proofread.id, {
-          cardName: PROOFREAD_CARD.name,
-        });
+        await priceTask(page, project, w().postEdit.id, POST_EDIT_CARD.name);
+        await priceTask(page, project, w().proofread.id, PROOFREAD_CARD.name);
       },
     );
 

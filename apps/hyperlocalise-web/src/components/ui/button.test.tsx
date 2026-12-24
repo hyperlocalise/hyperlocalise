@@ -222,6 +222,14 @@ describe("Button", () => {
       expect(onSubmit).not.toHaveBeenCalled();
     });
 
+    it("keeps the button's own look", () => {
+      render(<Button disabledReason={REASON}>Connect</Button>);
+      expect(screen.getByRole("button", { name: "Connect" })).toHaveClass(
+        "bg-primary-solid",
+        "h-9",
+      );
+    });
+
     it("shows the reason on hover, without hover looks", async () => {
       render(<Button disabledReason={REASON}>Connect</Button>);
       const button = screen.getByRole("button", { name: "Connect" });

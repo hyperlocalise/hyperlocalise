@@ -143,7 +143,19 @@ import {
   FieldSet,
   FieldTitle,
 } from "./field";
-import { ItemSeparator } from "./item";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemFooter,
+  ItemGroup,
+  ItemHeader,
+  ItemMedia,
+  ItemSeparator,
+  ItemStack,
+  ItemTitle,
+} from "./item";
 import { Label } from "./label";
 import { ScrollArea, ScrollBar } from "./scroll-area";
 import {
@@ -238,6 +250,52 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of an item", () => {
+    render(
+      // @ts-expect-error An item group takes no className
+      <ItemGroup data-testid="group" className="p-9">
+        <li>
+          {/* @ts-expect-error An item stack takes no className */}
+          <ItemStack data-testid="stack" className="p-9">
+            {/* @ts-expect-error An item takes no className */}
+            <Item data-testid="item" className="p-9" style={{ color: "red" }}>
+              {/* @ts-expect-error Item content takes no className */}
+              <ItemContent data-testid="content" className="p-9" />
+              {/* @ts-expect-error An item media takes no className */}
+              <ItemMedia data-testid="media" className="p-9" />
+              {/* @ts-expect-error An item title takes no className */}
+              <ItemTitle data-testid="title" className="p-9" />
+              {/* @ts-expect-error An item description takes no className */}
+              <ItemDescription data-testid="description" className="p-9" />
+              {/* @ts-expect-error An item actions takes no className */}
+              <ItemActions data-testid="actions" className="p-9" />
+              {/* @ts-expect-error An item header takes no className */}
+              <ItemHeader data-testid="header" className="p-9" />
+              {/* @ts-expect-error An item footer takes no className */}
+              <ItemFooter data-testid="footer" className="p-9" />
+            </Item>
+          </ItemStack>
+        </li>
+      </ItemGroup>,
+    );
+
+    for (const id of [
+      "group",
+      "stack",
+      "item",
+      "content",
+      "media",
+      "title",
+      "description",
+      "actions",
+      "header",
+      "footer",
+    ]) {
+      expect(screen.getByTestId(id)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("item")).not.toHaveAttribute("style");
   });
 
   it("ignores styling passed to the parts of a message", () => {

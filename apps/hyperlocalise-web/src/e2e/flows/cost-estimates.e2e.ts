@@ -33,7 +33,7 @@ import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { addTeammate, chooseOption, switchTo } from "../helpers/job-template-fixture";
 import { attachMemory, seedMemory, seedMemoryEntries } from "../helpers/library-fixture";
 import { requestAs } from "../helpers/person-task-fixture";
-import { addRateCards, priceTask } from "../helpers/rate-card-fixture";
+import { addRateCards, setTaskPricing } from "../helpers/rate-card-fixture";
 import {
   captureWork,
   expectFigure,
@@ -278,7 +278,7 @@ describe.skipIf(!REPORTS_ENABLED)("cost estimates", () => {
       await captureWork();
       const { organizationSlug } = project;
       await addCards(page, organizationSlug);
-      await priceTask(page, project, tasks.cover, { fixedFee: "50" });
+      await setTaskPricing(page, project, tasks.cover, { fee: 50 });
 
       await switchTo(page, manager);
       const query = { tasks: `${tasks.french},${tasks.cover}`, card: STANDARD.name };
