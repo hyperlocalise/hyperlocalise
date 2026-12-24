@@ -92,7 +92,13 @@
               "title": "The agent proposes, and a person accepts",
               "who": "Reviewer",
               "missing": "No test runs the agent on a Crowdin job.",
-              "ticket": "HL-2025"
+              "ticket": "HL-2025",
+              "bugs": [
+                {
+                  "ticket": "HL-2119",
+                  "title": "No page starts the agent on a Crowdin job or shows its proposals"
+                }
+              ]
             },
             {
               "id": "connect.crowdin.connect",
