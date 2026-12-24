@@ -75,7 +75,7 @@ export const WithLinkedIssues: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Queries")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: /New issue/i })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /New query/i })).toBeInTheDocument();
   },
 };
 
@@ -87,9 +87,9 @@ export const Empty: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByText('No issues for "Social:"')).toBeInTheDocument();
+    await expect(await canvas.findByText('No queries for "Social:"')).toBeInTheDocument();
     await expect(
-      await canvas.findByText('Create an issue to track work on "Social:".'),
+      await canvas.findByText('Create a query to track work on "Social:".'),
     ).toBeInTheDocument();
   },
 };

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { WarningCircleIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -20,7 +21,6 @@ import { Alert } from "@/components/ui/alert";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { StatusIcon } from "@/components/ui/status-panel";
 import { Text } from "@/components/ui/typography";
 import {
   formatJobFailureReason,
@@ -61,26 +61,28 @@ export function JobFailureNotice({
     : (recorded ?? (fallback ? intl.formatMessage(fallback) : null));
   const followUp = followUpHref && details.followUpJobId ? followUpHref : null;
 
+  const isFailed = variant === "failed";
   return (
-    <Alert variant="default" announce="static">
+    <Alert intent={isFailed ? "destructive" : "warning"} announce="static">
       <Row spacing="2u" alignY="center" alignX="spaceBetween" collapseBelow="small">
         <Row spacing="1u" alignY="start" width="auto" minWidth="0">
           <Box paddingTop="0.25u">
-            <StatusIcon status={variant === "failed" ? "failed" : "waiting"} />
+            <WarningCircleIcon
+              aria-hidden
+              className={isFailed ? "size-4 text-destructive" : "size-4 text-warning"}
+            />
           </Box>
           <Rows spacing="0.25u" minWidth="0">
-            <Text weight="medium" size="small">
-              <FormattedMessage
-                {...(variant === "failed" ? messages.failedTitle : messages.partialTitle)}
-              />
+            <Text weight="medium" size="small" tone={isFailed ? "critical" : "warn"}>
+              <FormattedMessage {...(isFailed ? messages.failedTitle : messages.partialTitle)} />
             </Text>
             {headline ? (
-              <Text size="small" tone="subtle">
+              <Text size="small" tone="content">
                 {headline}
               </Text>
             ) : null}
             {showDetails && details.failedLocales.length > 0 ? (
-              <Text size="small" tone="subtle">
+              <Text size="small" tone="content">
                 <FormattedMessage
                   {...messages.failedLocales}
                   values={{ locales: details.failedLocales.join(", ") }}
@@ -88,7 +90,7 @@ export function JobFailureNotice({
               </Text>
             ) : null}
             {showDetails && details.code ? (
-              <details className="text-xs text-muted-foreground">
+              <details className="text-xs text-foreground">
                 <summary className="w-fit cursor-pointer">
                   <FormattedMessage {...messages.technicalDetails} />
                 </summary>
@@ -102,7 +104,10 @@ export function JobFailureNotice({
         {action || followUp ? (
           <Row spacing="1.5u" alignY="center" width="auto">
             {followUp ? (
-              <Link href={followUp} className="text-sm underline underline-offset-4">
+              <Link
+                href={followUp}
+                className="text-sm text-foreground underline underline-offset-4"
+              >
                 <FormattedMessage {...messages.followUpLink} />
               </Link>
             ) : null}

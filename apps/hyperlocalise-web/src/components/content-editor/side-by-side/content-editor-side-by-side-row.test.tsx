@@ -897,7 +897,7 @@ describe("ContentEditorSideBySideRow", () => {
     expect(screen.queryByRole("button", { name: /^Fix$/i })).not.toBeInTheDocument();
   });
 
-  it("shows the first issue and a count for additional QA issues", async () => {
+  it("shows an error before warnings, and a count for additional QA issues", async () => {
     const { workspace } = renderRow({
       formatChecks: [
         {
@@ -925,8 +925,8 @@ describe("ContentEditorSideBySideRow", () => {
       ],
     });
 
-    expect(screen.getByText("Spelling")).toBeInTheDocument();
-    expect(screen.queryByText("Terminology consistency")).not.toBeInTheDocument();
+    expect(screen.getByText("Length")).toBeInTheDocument();
+    expect(screen.queryByText("Spelling")).not.toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole("button", { name: /\+2 more/i }));
     expect(workspace.ui.qaDetailsRevealNonce).toBe(1);
   });

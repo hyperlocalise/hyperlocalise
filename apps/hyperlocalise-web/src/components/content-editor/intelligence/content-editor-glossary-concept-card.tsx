@@ -141,7 +141,7 @@ function ConceptTermRow({
     .filter((value): value is string => Boolean(value));
 
   return (
-    <div className="flex min-h-9 items-center gap-2 rounded-lg bg-input/30 px-2.5 py-1.5">
+    <div className="flex min-h-7 items-start gap-2 py-1">
       <Badge variant="outline" size="sm">
         {canonicalizeLocale(term.locale) ?? term.locale}
       </Badge>
@@ -168,10 +168,7 @@ function ConceptTermRow({
             </Badge>
           )}
           {metadata.map((value) => (
-            <span
-              key={value}
-              className="rounded-md bg-background/20 px-1.5 py-0.5 text-xs text-muted-foreground"
-            >
+            <span key={value} className="text-xs text-muted-foreground">
               {value}
             </span>
           ))}
@@ -180,6 +177,7 @@ function ConceptTermRow({
       <CopyButton
         value={term.text}
         label={intl.formatMessage(contentEditorIntelligencePanelMessages.copyGlossaryTerm)}
+        variant="quiet"
         size="icon-xs"
         disabled={!term.text.trim()}
       />
@@ -197,14 +195,7 @@ function CollapsedTermRow({
   const intl = useIntl();
   const status = termStatus(term, intl);
   return (
-    <Box
-      display="flex"
-      alignY="center"
-      alignX="spaceBetween"
-      spacing="1.5u"
-      paddingX="1.5u"
-      paddingY="0.75u"
-    >
+    <Box display="flex" alignY="center" alignX="spaceBetween" spacing="1.5u" paddingY="0.25u">
       <Text tagName="span" minWidth="0" lineClamp={1} size="small" weight="medium" tone="content">
         {term.text}
       </Text>
@@ -262,12 +253,10 @@ function resolveConceptDisplayTerms(concept: ContentEditorGlossaryConcept) {
 
 export function ContentEditorGlossaryConceptCard({
   concept,
-  teamName,
   expanded,
   onToggle,
 }: {
   concept: ContentEditorGlossaryConcept;
-  teamName?: string;
   expanded: boolean;
   onToggle: () => void;
 }) {
@@ -276,10 +265,10 @@ export function ContentEditorGlossaryConceptCard({
     resolveConceptDisplayTerms(concept);
 
   return (
-    <Box tagName="article" overflow="hidden" borderRadius="panel" background="faint">
+    <Box tagName="article" borderRadius="medium" background="faint" padding="1.5u">
       <button
         type="button"
-        className="flex w-full items-center justify-between gap-3 px-3 py-(--editor-item-py-tight) text-start transition-colors hover:bg-background/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        className="flex w-full items-center justify-between min-h-7 gap-3 rounded-sm text-start focus-visible:outline-2 focus-visible:outline-ring"
         aria-expanded={expanded}
         aria-controls={contentId}
         onClick={onToggle}
@@ -293,21 +282,12 @@ export function ContentEditorGlossaryConceptCard({
           width="auto"
           minWidth="0"
         >
-          <Title tagName="span" size="xsmall" tone="content" lineClamp={1}>
+          <Title tagName="span" size="xxsmall" weight="medium" tone="content" breakBehavior="word">
             {concept.primaryTerm}
           </Title>
-          <Badge variant="secondary" weight="regular" maxWidth="full">
-            <Text tagName="span" lineClamp={1} size="inherit">
-              {concept.glossaryName}
-            </Text>
-          </Badge>
-          {teamName ? (
-            <Badge variant="outline" weight="regular" maxWidth="full">
-              <Text tagName="span" lineClamp={1} size="inherit">
-                {teamName}
-              </Text>
-            </Badge>
-          ) : null}
+          <Text tagName="span" lineClamp={1} size="small" tone="subtle">
+            {concept.glossaryName}
+          </Text>
         </Row>
         {createElement(expanded ? CaretUpIcon : CaretDownIcon, {
           className: "size-4 shrink-0 text-muted-foreground",
@@ -316,13 +296,7 @@ export function ContentEditorGlossaryConceptCard({
       </button>
 
       {!expanded ? (
-        <Box
-          paddingX="1.5u"
-          paddingBottom="1u"
-          display="flex"
-          flexDirection="column"
-          spacing="0.5u"
-        >
+        <Box display="flex" flexDirection="column" spacing="0.5u">
           {collapsedTerms.map((term) => (
             <CollapsedTermRow
               key={term.id}
@@ -333,9 +307,9 @@ export function ContentEditorGlossaryConceptCard({
         </Box>
       ) : null}
 
-      <div id={contentId} className={cn("px-3 pb-2.5", !expanded && "hidden")}>
+      <div id={contentId} className={cn(!expanded && "hidden")}>
         {concept.definition || concept.subject ? (
-          <div className="mb-2 rounded-lg bg-input/20 px-2.5 py-2">
+          <div className="pt-0.5 pb-2">
             {concept.definition ? (
               <Text size="small" lineHeight="relaxed" tone="content">
                 {concept.definition}
@@ -369,7 +343,7 @@ export function ContentEditorGlossaryConceptCard({
         </Rows>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-2 pt-1">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1">
         {concept.glossaryUrl?.startsWith("/org/") ? (
           <Link
             href={concept.glossaryUrl}

@@ -112,7 +112,13 @@ function ContentEditorEditorCommentItem({
               </Badge>
             ) : null}
             {comment.author ? (
-              <Text tagName="span" weight="medium" tone="content" size="inherit">
+              <Text
+                tagName="span"
+                weight="medium"
+                tone="content"
+                size="inherit"
+                breakBehavior="anywhere"
+              >
                 {comment.author}
               </Text>
             ) : null}
@@ -123,7 +129,7 @@ function ContentEditorEditorCommentItem({
             ) : null}
             {comment.status ? <span className="capitalize">{comment.status}</span> : null}
           </Row>
-          <Text size="small" lineHeight="relaxed" tone="content">
+          <Text breakBehavior="anywhere" size="small" lineHeight="relaxed" tone="content">
             {comment.text}
           </Text>
         </Box>
@@ -260,7 +266,13 @@ function ThreadCommentBody({
           textTone="subtlest"
         >
           {comment.author ? (
-            <Text tagName="span" weight="medium" tone="content" size="inherit">
+            <Text
+              tagName="span"
+              weight="medium"
+              tone="content"
+              size="inherit"
+              breakBehavior="anywhere"
+            >
               {comment.author}
             </Text>
           ) : null}
@@ -273,7 +285,7 @@ function ThreadCommentBody({
         <MarkdownPreview
           value={comment.text}
           variant="minimal"
-          className="border-0 bg-transparent p-0 text-sm leading-relaxed"
+          className="border-0 bg-transparent p-0 text-sm leading-relaxed wrap-anywhere"
         />
       </Box>
     </Row>
@@ -532,28 +544,31 @@ export const ContentEditorEditorCommentsSection = observer(
       <section
         className={variant === "inspector" ? "space-y-3" : "space-y-3 border-t border-border pt-5"}
       >
-        <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-          <Title tagName="h3" size="xxsmall" weight="medium" tone="content">
-            <FormattedMessage {...contentEditorEditorPanelMessages.comments} />
-          </Title>
-          {isLoading ? (
-            <Skeleton shape="round" height={3} width={6} />
-          ) : (
-            <Box
-              tagName="span"
-              borderRadius="full"
-              border="standard"
-              paddingX="1u"
-              paddingY="0.25u"
-              textSize="xsmall"
-              textWeight="medium"
-              textTone="content"
-              textNumeric="tabular"
-            >
-              {segmentComments.length}
-            </Box>
-          )}
-        </Row>
+        {/* The inspector's tab already says Comments. */}
+        {variant === "inspector" ? null : (
+          <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
+            <Title tagName="h3" size="xxsmall" weight="medium" tone="content">
+              <FormattedMessage {...contentEditorEditorPanelMessages.comments} />
+            </Title>
+            {isLoading ? (
+              <Skeleton shape="round" height={3} width={6} />
+            ) : (
+              <Box
+                tagName="span"
+                borderRadius="full"
+                border="standard"
+                paddingX="1u"
+                paddingY="0.25u"
+                textSize="xsmall"
+                textWeight="medium"
+                textTone="content"
+                textNumeric="tabular"
+              >
+                {segmentComments.length}
+              </Box>
+            )}
+          </Row>
+        )}
         {threads && !isLoading && segmentComments.length > 0 ? (
           <List spacing="1.5u">
             {groupCommentThreads(segmentComments).map((thread) =>

@@ -218,12 +218,7 @@ function TranslationMemoryRow({
                 />
               ) : null}
               {onUse ? (
-                <Button
-                  variant="outline"
-                  size="xs"
-
-                  onClick={() => onUse(match)}
-                >
+                <Button variant="outline" size="xs" onClick={() => onUse(match)}>
                   <FormattedMessage {...messages.useTmMatch} />
                   {useShortcut ? <ContentEditorShortcutHint shortcut={useShortcut} /> : null}
                 </Button>
@@ -235,6 +230,7 @@ function TranslationMemoryRow({
           <Text
             wrapStyle="pretty"
             preserveWhitespace
+            breakBehavior="anywhere"
             lineHeight="relaxed"
             lineClamp={clamp ? 2 : undefined}
             size="small"
@@ -249,6 +245,7 @@ function TranslationMemoryRow({
           <Text
             wrapStyle="pretty"
             preserveWhitespace
+            breakBehavior="anywhere"
             lineHeight="relaxed"
             lineClamp={clamp ? 2 : undefined}
             size="xsmall"

@@ -21,35 +21,35 @@ export const contentEditorEditorIssuesSectionMessages = defineMessages({
     description: "Heading for the CAT segment Queries section",
   },
   createIssue: {
-    defaultMessage: "New issue",
-    id: "xj9AZAhTSo",
+    defaultMessage: "New query",
+    id: "lrXNnn+G2p",
     description: "Button to create a new issue linked to the current CAT segment",
   },
   emptyTitle: {
-    defaultMessage: 'No issues for "{source}"',
-    id: "57DpzgJvLI",
+    defaultMessage: 'No queries for "{source}"',
+    id: "RBM3fhzpYy",
     description:
       "Empty-state title naming the CAT source text when the segment has no linked issues",
   },
   emptyDescription: {
-    defaultMessage: 'Create an issue to track work on "{source}".',
-    id: "WxA0j2W+Ol",
+    defaultMessage: 'Create a query to track work on "{source}".',
+    id: "pd3KrYydFO",
     description:
       "Empty-state description naming the CAT source text when the segment has no linked issues",
   },
   emptyTitleUnnamed: {
-    defaultMessage: "No issues for this string",
-    id: "JXB2wuhw1Z",
+    defaultMessage: "No queries for this string",
+    id: "vczMcicY5n",
     description: "Empty-state title when the CAT segment has no linked issues",
   },
   emptyDescriptionUnnamed: {
-    defaultMessage: "Create an issue to track work on this string.",
-    id: "vqmXbSZwqU",
+    defaultMessage: "Create a query to track work on this string.",
+    id: "EVnQpOB8Mu",
     description: "Empty-state description when the CAT segment has no linked issues",
   },
   loadError: {
-    defaultMessage: "Could not load issues.",
-    id: "mBox3Bi4Wv",
+    defaultMessage: "Could not load queries.",
+    id: "rc4I8K6NR7",
     description: "Error message when CAT segment Queries issues fail to load",
   },
   unavailable: {
