@@ -150,7 +150,7 @@ function RunEntry({ entry }: { entry: Extract<QaHistoryEntry, { kind: "run" }> }
             <Row
               tagName="li"
               key={finding.id}
-              spacing="0.75u"
+              spacing="1u"
               alignY="center"
               wrap="wrap"
               constrainChildren={false}
@@ -278,7 +278,7 @@ function VersionGroup({ version, isCurrent }: { version: QaHistoryVersion; isCur
         flexDirection="column"
         spacing="0.25u"
         border="bottom"
-        paddingBottom="0.75u"
+        paddingBottom="0.5u"
       >
         <Text size="xsmall" weight="medium" tone="subtle" capitalization="uppercase">
           {revision ? (

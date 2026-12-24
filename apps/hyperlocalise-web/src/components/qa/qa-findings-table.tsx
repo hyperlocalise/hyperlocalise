@@ -643,8 +643,8 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         <Box flexSize="fill">
           <Grid
             columns={beside ? 1 : { base: 1, extraLarge: ["fill", "fill", "fill"] }}
-            spacing="2.5u"
-            spacingY="0.75u"
+            spacing="3u"
+            spacingY="0.5u"
             alignY="start"
           >
             <Row spacing="1u" alignY="start">
@@ -989,7 +989,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
             </DescriptionItem>
           ) : null}
         </DescriptionList>
-        <Row spacing="0.75u" wrap="wrap" constrainChildren={false}>
+        <Row spacing="1u" wrap="wrap" constrainChildren={false}>
           {mqm && mqm.origin !== "automatic" ? (
             <Badge variant="outline">
               {intl.formatMessage(fromReviewer ? mqmMessages.originReviewer : mqmMessages.originAi)}
@@ -1035,7 +1035,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   const selectionBar =
     canPromote && eligible.length ? (
       <Rows spacing="1u">
-        <Row spacing="1.5u" spacingY="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
+        <Row spacing="1.5u" spacingY="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
           <Label size="xsmall" weight="medium">
             <Checkbox
               disabled={bulkRun.isRunning}
@@ -1058,7 +1058,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 {intl.formatMessage(m.selectedCount, { count: selected.length })}
               </Text>
               <Row
-                spacing="0.75u"
+                spacing="1u"
                 alignY="center"
                 wrap="wrap"
                 constrainChildren={false}
@@ -1152,7 +1152,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
             ) : null}
             {groups.map(([severity, rows]) => (
               <Box key={severity} tagName="section">
-                <Box background="faint" border="bottom" paddingX="1.5u" paddingY="0.75u">
+                <Box background="faint" border="bottom" paddingX="1.5u" paddingY="0.5u">
                   <Text tagName="span" size="xsmall" weight="semibold" tone="content">
                     {intl.formatMessage(severity === "error" ? m.errorsFilter : m.warningsFilter)}
                     {hasMore ? null : ` ${intl.formatNumber(rows.length)}`}

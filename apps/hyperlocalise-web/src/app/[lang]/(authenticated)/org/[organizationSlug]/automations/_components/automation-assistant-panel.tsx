@@ -280,7 +280,7 @@ export function AutomationAssistantPanel({ className }: { className?: string }) 
         spacing="1u"
         border="bottom"
         paddingY="1u"
-        paddingStart="2.5u"
+        paddingStart="2u"
         paddingEnd="1.5u"
       >
         <UnicornIcon className="size-4 shrink-0" />
@@ -323,10 +323,10 @@ export function AutomationAssistantPanel({ className }: { className?: string }) 
         flexSize="grow"
         flexDirection="column"
         overflow="scrollY"
-        paddingX="2.5u"
+        paddingX="2u"
         paddingY="2u"
       >
-        <Rows ref={contentRef} spacing="2.5u">
+        <Rows ref={contentRef} spacing="3u">
           {/* A saved conversation is not known to be empty until it has loaded. */}
           {assistant.messages.length === 0 && assistant.status === "loading" ? (
             <Spinner tone="subtle" />
@@ -342,7 +342,7 @@ export function AutomationAssistantPanel({ className }: { className?: string }) 
           ) : null}
           {assistant.messages.map((message) =>
             message.senderType === "user" ? (
-              <Rows key={message.id} spacing="0.75u" alignX="end">
+              <Rows key={message.id} spacing="1u" alignX="end">
                 <AutomationAssistantPageEdits
                   edits={readAutomationAssistantPageEdits(message.parts)}
                 />

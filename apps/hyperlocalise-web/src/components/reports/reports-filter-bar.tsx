@@ -314,10 +314,10 @@ export function ReportsFilterBar({
 
   return (
     <Rows spacing="1u">
-      <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         {leading}
         <Row
-          spacing="0.75u"
+          spacing="1u"
           pushToEnd
           alignY="center"
           wrap="wrap"
@@ -367,7 +367,7 @@ export function ReportsFilterBar({
         />
       ) : null}
       {chips.length ? (
-        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {chips.map((chip) => (
             <RemovableChip
               key={chip.key}

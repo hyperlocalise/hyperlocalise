@@ -281,7 +281,7 @@ export function WorkspaceAutomationWebflowSettings({
             <FormattedMessage {...connectorSettingsMessages.noWebflowCollections} />
           </Text>
         ) : (
-          <List spacing="0.75u">
+          <List spacing="1u">
             {collections.map((collection) => {
               const checked = form.webflowCollectionIds.includes(collection.id);
               return (

@@ -503,7 +503,7 @@ export function ProjectFilesTreePanel({
         spacing="1.5u"
         border="bottom"
         paddingX="2u"
-        paddingY="1.25u"
+        paddingY="1u"
       >
         <Rows spacing="0.25u" minWidth="0">
           <ProjectSectionTitle>

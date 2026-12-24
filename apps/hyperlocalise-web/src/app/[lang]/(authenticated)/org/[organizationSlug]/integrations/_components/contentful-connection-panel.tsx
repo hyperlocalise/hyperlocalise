@@ -430,7 +430,7 @@ function ContentTypePicker({
 
   return (
     <Row
-      spacing="0.75u"
+      spacing="1u"
       wrap="wrap"
       constrainChildren={false}
       width="auto"
@@ -522,7 +522,7 @@ export function ContentfulConnectionPanel({
   }, [discoveryQuery.data]);
 
   return (
-    <Rows spacing="2.5u">
+    <Rows spacing="4u">
       {connection ? (
         <Row spacing="1u" wrap="wrap" constrainChildren={false} textSize="xsmall">
           <Badge variant="outline">

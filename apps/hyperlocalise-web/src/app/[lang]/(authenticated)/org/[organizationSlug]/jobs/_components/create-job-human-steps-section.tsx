@@ -181,7 +181,7 @@ export function CreateJobHumanStepsSection({
       border="standard"
       padding="1.5u"
     >
-      <Box display="grid" spacing="0.75u">
+      <Box display="grid" spacing="1u">
         <Label htmlFor={selectId}>
           <FormattedMessage {...messages.heading} />
         </Label>
@@ -248,7 +248,7 @@ export function CreateJobHumanStepsSection({
             spacing="0.5u"
             borderRadius="standard"
             background="faint"
-            paddingX="1.25u"
+            paddingX="1.5u"
             paddingY="1u"
             textSize="xsmall"
           >
@@ -261,7 +261,7 @@ export function CreateJobHumanStepsSection({
                 <FormattedMessage {...messages.previewPending} />
               </Text>
             ) : previewQuery.isPending ? (
-              <Row tagName="span" spacing="0.75u" alignY="center" textTone="subtle" width="auto">
+              <Row tagName="span" spacing="1u" alignY="center" textTone="subtle" width="auto">
                 <Spinner size="xs" />
                 <FormattedMessage {...messages.previewLoading} />
               </Row>

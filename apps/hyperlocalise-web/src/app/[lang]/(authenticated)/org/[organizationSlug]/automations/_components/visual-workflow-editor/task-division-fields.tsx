@@ -84,7 +84,7 @@ export function TaskSplitField({
   const groupsFiles = split === "language" || split === "all";
 
   return (
-    <Box display="grid" spacing="0.75u">
+    <Box display="grid" spacing="1u">
       <Label id="vw-create-task-split-label">
         <FormattedMessage {...messages.splitLabel} />
       </Label>
@@ -191,7 +191,7 @@ export function TaskOpensAfterField({
   ];
 
   return (
-    <Box display="grid" spacing="0.75u">
+    <Box display="grid" spacing="1u">
       <Label htmlFor="vw-task-after-step">
         <FormattedMessage {...messages.afterLabel} />
       </Label>

@@ -572,7 +572,7 @@ export function ActivityLogEventTypeFilter({
         </PopoverContent>
       </Popover>
       {value.length > 0 ? (
-        <Row spacing="0.75u" wrap="wrap" constrainChildren={false} aria-live="polite">
+        <Row spacing="1u" wrap="wrap" constrainChildren={false} aria-live="polite">
           {value.slice(0, 3).map((eventType) => {
             const label = formatEventType(eventType);
             return (

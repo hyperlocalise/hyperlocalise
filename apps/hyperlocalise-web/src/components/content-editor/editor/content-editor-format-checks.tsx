@@ -163,7 +163,7 @@ export function ContentEditorFormatChecks({
       {passed.length > 0 ? (
         // Lined up with the icons inside the coloured problems above.
         <Box paddingX={problems.length > 0 ? "1u" : "0"}>
-          <List spacing="0.75u">
+          <List spacing="1u">
             {passed.map((check) => (
               <Row key={check.id} tagName="li" spacing="1u" alignY="start">
                 <ContentEditorFormatCheckStatusIcon status="pass" className="mt-0.5" />

@@ -201,7 +201,7 @@ export function GlossaryInterchangeReport({
         spacing="1.5u"
         borderRadius="panel"
         border="standard"
-        padding="2.5u"
+        padding="2u"
       >
         <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
           <Badge variant="outline">{run.format.toUpperCase()}</Badge>

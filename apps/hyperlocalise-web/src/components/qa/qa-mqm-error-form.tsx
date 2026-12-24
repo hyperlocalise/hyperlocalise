@@ -367,7 +367,7 @@ export function QaMqmErrorForm({
                 tagName="span"
                 borderRadius="standard"
                 background="muted"
-                paddingX="0.75u"
+                paddingX="1u"
                 paddingY="0.25u"
               >
                 {intl.formatMessage(m.wholeSegment)}

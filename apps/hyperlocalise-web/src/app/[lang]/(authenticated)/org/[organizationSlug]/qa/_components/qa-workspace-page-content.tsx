@@ -291,7 +291,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
           <TabsTrigger value="findings">{intl.formatMessage(m.findings)}</TabsTrigger>
           <TabsTrigger value="projects">{intl.formatMessage(m.projects)}</TabsTrigger>
         </TabsList>
-        <TabsContent value="findings" spacing="2.5u">
+        <TabsContent value="findings" spacing="3u">
           <Grid columns={{ base: 1, large: ["14rem", "fill"] }} spacing="3u" alignY="start">
             <QaBreakdownRail note={checkRows.length > 0}>
               <QaBreakdown

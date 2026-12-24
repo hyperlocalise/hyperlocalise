@@ -527,7 +527,7 @@ export function ContentEditorVideoWorkspace(props: {
               onTabChange={setTab}
             />
             <Separator />
-            <Box display="flex" flexDirection="column" spacing="1.5u" padding="2.5u">
+            <Box display="flex" flexDirection="column" spacing="1.5u" padding="2u">
               {error ? (
                 <Alert variant="destructive">
                   <AlertDescription>{error}</AlertDescription>

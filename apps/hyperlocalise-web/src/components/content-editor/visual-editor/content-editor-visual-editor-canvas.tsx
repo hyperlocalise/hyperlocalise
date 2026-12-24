@@ -83,7 +83,7 @@ export function ContentEditorVisualEditorCanvas({
         border="bottom"
         background="canvas"
         paddingX="1.5u"
-        paddingY="1.25u"
+        paddingY="1u"
       >
         <Box
           display="flex"
@@ -113,7 +113,7 @@ export function ContentEditorVisualEditorCanvas({
           ))}
         </Box>
 
-        <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="0.75u">
+        <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u">
           <Input
             readOnly
             aria-label={intl.formatMessage(contentEditorVisualEditorMessages.previewAddress)}

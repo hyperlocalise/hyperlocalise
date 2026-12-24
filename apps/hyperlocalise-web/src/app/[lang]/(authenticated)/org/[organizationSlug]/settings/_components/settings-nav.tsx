@@ -54,7 +54,7 @@ export function SettingsNav({
       <Box
         display="flex"
         flexDirection="column"
-        spacing="2.5u"
+        spacing="3u"
         paddingX="1u"
         paddingTop="2u"
         paddingBottom="3u"

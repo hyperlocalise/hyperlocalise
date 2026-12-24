@@ -424,7 +424,7 @@ function EditModeSidePanel({
         flexDirection="column"
         spacing="1u"
         border="bottom"
-        paddingX={{ base: "2u", small: "2.5u" }}
+        paddingX={{ base: "2u", small: "2u" }}
         paddingY={{ base: "1.5u", small: "2u" }}
       >
         <Row
@@ -464,7 +464,7 @@ function EditModeSidePanel({
 
       <Box minHeight="0" flexSize="grow" overflow="scrollY">
         {draft && canManage ? (
-          <Box paddingX={{ base: "2u", small: "2.5u" }} paddingTop="1.5u">
+          <Box paddingX={{ base: "2u", small: "2u" }} paddingTop="1.5u">
             <Box
               display="flex"
               alignX="spaceBetween"
@@ -497,7 +497,7 @@ function EditModeSidePanel({
         ) : null}
 
         {canManage && missingCount > 0 ? (
-          <Box paddingX={{ base: "2u", small: "2.5u" }} paddingTop="1.5u">
+          <Box paddingX={{ base: "2u", small: "2u" }} paddingTop="1.5u">
             <Box
               tagName="p"
               display="flex"
@@ -517,7 +517,7 @@ function EditModeSidePanel({
           </Box>
         ) : null}
 
-        <Box display="flex" spacing="2u" border="bottom" paddingX={{ base: "2u", small: "2.5u" }}>
+        <Box display="flex" spacing="2u" border="bottom" paddingX={{ base: "2u", small: "2u" }}>
           {(["review", "tagged"] as const).map((option) => (
             <button
               key={option}
@@ -542,7 +542,7 @@ function EditModeSidePanel({
           ))}
         </Box>
 
-        <Box tagName="section" paddingX={{ base: "2u", small: "2.5u" }} paddingY="1.5u">
+        <Box tagName="section" paddingX={{ base: "2u", small: "2u" }} paddingY="1.5u">
           <VisuallyHidden tagName="h3" id={taggedHeadingId}>
             <FormattedMessage
               {...(activeTab === "review" ? messages.reviewTab : messages.taggedTitle)}
@@ -555,7 +555,7 @@ function EditModeSidePanel({
               />
             </Text>
           ) : (
-            <List ref={listRef} spacing="0.75u" aria-labelledby={taggedHeadingId}>
+            <List ref={listRef} spacing="1u" aria-labelledby={taggedHeadingId}>
               {shownBindings.map(({ binding, number }) => (
                 <BindingRow
                   key={binding.id}
@@ -785,7 +785,7 @@ function StringSearch({
   };
 
   return (
-    <Box tagName="section" paddingX={{ base: "2u", small: "2.5u" }} paddingY="1.5u">
+    <Box tagName="section" paddingX={{ base: "2u", small: "2u" }} paddingY="1.5u">
       <VisuallyHidden tagName="h3" id={headingId}>
         <FormattedMessage {...messages.addTitle} />
       </VisuallyHidden>

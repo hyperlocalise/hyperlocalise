@@ -886,7 +886,7 @@ function AssistantSources({ parts }: { parts: SourcePart[] }) {
               borderRadius="standard"
               background="muted"
               paddingX="1u"
-              paddingY="0.75u"
+              paddingY="0.5u"
               textSize="xsmall"
             >
               <TypographySmall size="xsmall">

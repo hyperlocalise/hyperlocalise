@@ -395,7 +395,7 @@ export function UseTranslationAsSourceDialog({
               </Text>
             ) : null}
             {sendError instanceof TranslationsNotApprovedError ? (
-              <Rows spacing="1u" role="alert">
+              <Rows spacing="0.5u" role="alert">
                 <Text size="small" tone="critical">
                   <FormattedMessage
                     {...messages.notApproved}

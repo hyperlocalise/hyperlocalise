@@ -81,10 +81,10 @@ function MentionListSkeleton() {
           key={index}
           display="flex"
           alignY="center"
-          spacing="1.25u"
+          spacing="1u"
           borderRadius="medium"
           paddingX="1u"
-          paddingY="0.75u"
+          paddingY="0.5u"
         >
           <Skeleton shape="round" size={6} fixed />
           <Skeleton shape="tile" height={4} grow />
@@ -226,7 +226,7 @@ export const MentionList = forwardRef<MentionListHandle, MentionListProps>(funct
     <ScrollArea overscroll="contain" tabStop={false} frame="popover" maxHeight="large">
       <Box
         ref={listRef}
-        padding="0.75u"
+        padding="1u"
         role="listbox"
         aria-label={labels.name}
         data-markdown-mention-menu=""
@@ -234,7 +234,7 @@ export const MentionList = forwardRef<MentionListHandle, MentionListProps>(funct
         {loading ? (
           <MentionListSkeleton />
         ) : items.length === 0 ? (
-          <Box tagName="p" paddingX="1.25u" paddingY="1u" textSize="small" textTone="subtle">
+          <Box tagName="p" paddingX="1.5u" paddingY="1u" textSize="small" textTone="subtle">
             {labels.empty}
           </Box>
         ) : (

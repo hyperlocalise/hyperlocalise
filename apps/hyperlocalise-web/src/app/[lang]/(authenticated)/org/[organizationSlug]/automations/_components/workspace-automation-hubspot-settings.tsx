@@ -55,29 +55,30 @@ export function WorkspaceAutomationHubspotSettings({
 }) {
   const intl = useIntl();
   return (
-    <Rows spacing="1u">
-      <Text tagName="span" size="small" weight="medium">
-        <FormattedMessage {...connectorSettingsMessages.contentToTranslate} />
-      </Text>
-      <HubspotResourceTree
-        organizationSlug={organizationSlug}
-        enabled={form.hubspotEnabled && hubspotConnected}
-        connected={hubspotConnected}
-        disabled={disabled}
-        selection={{
-          email: form.hubspotEmailIds,
-          form: form.hubspotFormIds,
-          blog: form.hubspotBlogPostIds,
-          "landing-page": form.hubspotLandingPageIds,
-          "website-page": form.hubspotWebsitePageIds,
-          "message-template": form.hubspotMessageTemplateIds,
-        }}
-        onToggle={(kind, id) => onChange(toggleHubspotTreeSelection(form, kind, id))}
-      />
-      <Text size="xsmall" tone="subtle">
-        <FormattedMessage {...connectorSettingsMessages.hubspotContentHint} />
-      </Text>
-
+    <Rows spacing="2u">
+      <Rows spacing="1u">
+        <Text tagName="span" size="small" weight="medium">
+          <FormattedMessage {...connectorSettingsMessages.contentToTranslate} />
+        </Text>
+        <HubspotResourceTree
+          organizationSlug={organizationSlug}
+          enabled={form.hubspotEnabled && hubspotConnected}
+          connected={hubspotConnected}
+          disabled={disabled}
+          selection={{
+            email: form.hubspotEmailIds,
+            form: form.hubspotFormIds,
+            blog: form.hubspotBlogPostIds,
+            "landing-page": form.hubspotLandingPageIds,
+            "website-page": form.hubspotWebsitePageIds,
+            "message-template": form.hubspotMessageTemplateIds,
+          }}
+          onToggle={(kind, id) => onChange(toggleHubspotTreeSelection(form, kind, id))}
+        />
+        <Text size="xsmall" tone="subtle">
+          <FormattedMessage {...connectorSettingsMessages.hubspotContentHint} />
+        </Text>
+      </Rows>
       <Rows spacing="1u">
         <Label htmlFor="hubspot-existing-translation-policy">
           <FormattedMessage {...connectorSettingsMessages.existingHubspotTranslations} />

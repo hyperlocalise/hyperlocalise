@@ -97,7 +97,7 @@ function groupJobsByDate(jobs: JobRow[], now: number, timeZone?: string) {
 
 function JobRowSkeleton() {
   return (
-    <Box display="flex" alignY="center" spacing="1.5u" paddingX="1.5u" paddingY="1.25u">
+    <Box display="flex" alignY="center" spacing="1.5u" paddingX="1.5u" paddingY="1u">
       <Skeleton height={4} width={64} maxWidth="1/2" />
       <Skeleton height={4} width={16} align="end" />
       <Skeleton height={4} width={20} />

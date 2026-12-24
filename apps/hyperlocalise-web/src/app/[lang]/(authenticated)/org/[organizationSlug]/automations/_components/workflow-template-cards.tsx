@@ -129,7 +129,7 @@ function FlowStrip({ steps }: { steps: readonly FlowStep[] }) {
               borderRadius="standard"
               border="standard"
               background="canvas"
-              paddingX="0.75u"
+              paddingX="1u"
               paddingY="0.25u"
               textSize="xsmall"
               textTone="content"

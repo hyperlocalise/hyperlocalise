@@ -204,6 +204,9 @@ export default defineConfig({
       "hyperlocalise/require-plural": "error",
       "hyperlocalise/require-title-role": "error",
       "hyperlocalise/title-pairs": "error",
+      "hyperlocalise/spacing-steps": "error",
+      "hyperlocalise/group-spacing": "error",
+      "hyperlocalise/no-nested-cards": "error",
     },
     overrides: [
       {
@@ -284,6 +287,9 @@ export default defineConfig({
           "hyperlocalise/no-raw-html": "off",
           "hyperlocalise/require-title-role": "off",
           "hyperlocalise/title-pairs": "off",
+          "hyperlocalise/spacing-steps": "off",
+          "hyperlocalise/group-spacing": "off",
+          "hyperlocalise/no-nested-cards": "off",
         },
       },
     ],

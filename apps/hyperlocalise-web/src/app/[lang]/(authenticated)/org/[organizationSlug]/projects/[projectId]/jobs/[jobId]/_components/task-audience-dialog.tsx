@@ -192,7 +192,7 @@ export function TaskAudienceDialog({
             if (canSave) save.mutate();
           }}
         >
-          <Box display="grid" spacing="0.75u">
+          <Box display="grid" spacing="1u">
             <Label htmlFor="task-audience-mode">
               <FormattedMessage {...messages.modeLabel} />
             </Label>
@@ -224,7 +224,7 @@ export function TaskAudienceDialog({
           </Box>
 
           {mode === "auto" ? (
-            <Box display="grid" spacing="0.75u">
+            <Box display="grid" spacing="1u">
               <Label htmlFor="task-audience-strategy">
                 <FormattedMessage {...messages.strategyLabel} />
               </Label>
@@ -344,7 +344,7 @@ export function TaskAudienceDialog({
                       {ROLES.map((role) => {
                         const id = `task-audience-role-${row.key}-${role.value}`;
                         return (
-                          <Row key={role.value} spacing="0.75u" alignY="center" width="auto">
+                          <Row key={role.value} spacing="1u" alignY="center" width="auto">
                             <Checkbox
                               id={id}
                               checked={row.roles.includes(role.value)}
@@ -385,7 +385,7 @@ export function TaskAudienceDialog({
                 <PlusIcon className="size-4" />
                 <FormattedMessage {...messages.addRow} />
               </Button>
-              <Box display="grid" spacing="0.75u">
+              <Box display="grid" spacing="1u">
                 <Label htmlFor="task-audience-claim-within">
                   <FormattedMessage {...messages.claimWithinLabel} />
                 </Label>

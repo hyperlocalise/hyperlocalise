@@ -373,7 +373,7 @@ export function ProjectFileDetailPanelView({
       minHeight="0"
       flexDirection="column"
       spacing="3u"
-      paddingX="2.5u"
+      paddingX="2u"
       paddingY="2u"
     >
       <CreateTranslationJobDialog
@@ -507,11 +507,11 @@ export function ProjectFileDetailPanelView({
       </Box>
 
       {orderedJobsByLocale.length > 0 ? (
-        <Rows tagName="section" spacing="1.5u">
+        <Rows tagName="section" spacing="2u">
           <TypographyP size="xsmall" weight="medium" tone="subtle" capitalization="uppercase">
             <FormattedMessage {...messages.jobsByLocale} />
           </TypographyP>
-          <Rows spacing="1.5u">
+          <Rows spacing="1u">
             {orderedJobsByLocale.map((group) => (
               <Box
                 key={group.locale}
@@ -524,7 +524,7 @@ export function ProjectFileDetailPanelView({
                 <TypographyP className="mb-2" size="small" weight="medium" tone="content">
                   {group.locale}
                 </TypographyP>
-                <List spacing="0.75u">
+                <List spacing="1u">
                   {group.jobs.map((job) => (
                     <ListItem key={job.id}>
                       <Link

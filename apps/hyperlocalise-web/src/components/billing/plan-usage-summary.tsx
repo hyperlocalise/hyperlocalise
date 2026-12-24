@@ -263,7 +263,7 @@ function AiCreditQuickView({
       ) : null}
       {!isLoading && !hasError && meter ? (
         <>
-          <Rows spacing="0.75u">
+          <Rows spacing="1u">
             <Title tagName="p" typographyRole="card-title" tone="content" numeric="tabular">
               {meter.unlimited ? (
                 <FormattedMessage

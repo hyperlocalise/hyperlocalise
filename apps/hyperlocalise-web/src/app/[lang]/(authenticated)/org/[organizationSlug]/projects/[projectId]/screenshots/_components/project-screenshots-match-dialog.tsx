@@ -191,7 +191,7 @@ export function ProjectScreenshotsMatchDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <Rows spacing="1.5u">
+        <Rows spacing="2u">
           <RadioGroup
             aria-label={intl.formatMessage(messages.scopeLabel)}
             variant="card"

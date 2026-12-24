@@ -185,7 +185,7 @@ export function ProjectTemplateDialog({
             </DialogDescription>
           </DialogHeader>
           <ScrollArea overscroll="contain" height="fill">
-            <Box display="grid" spacing="2.5u" paddingX="3u" paddingY="2u">
+            <Box display="grid" spacing="3u" paddingX="3u" paddingY="2u">
               <Field density="compact">
                 <FieldLabel htmlFor={ids.name}>
                   <FormattedMessage {...messages.nameLabel} />

@@ -551,7 +551,7 @@ function FailureNotice({
       textSize="xsmall"
       textTone="critical"
     >
-      <Row tagName="p" spacing="0.75u" alignY="center" textWeight="medium">
+      <Row tagName="p" spacing="1u" alignY="center" textWeight="medium">
         <WarningCircleIcon className="size-4 shrink-0" />
         <FormattedMessage {...messages.failureTitle} />
       </Row>
@@ -572,7 +572,7 @@ function ProblemList({ problems }: { problems: ProjectCaptureProblem[] }) {
   if (problems.length === 0) return null;
   const hidden = problems.length - VISIBLE_PROBLEMS;
   return (
-    <Box paddingTop="0.75u">
+    <Box paddingTop="0.5u">
       <List spacing="0.5u">
         {problems.slice(0, VISIBLE_PROBLEMS).map((problem, index) => (
           <ListItem key={index}>

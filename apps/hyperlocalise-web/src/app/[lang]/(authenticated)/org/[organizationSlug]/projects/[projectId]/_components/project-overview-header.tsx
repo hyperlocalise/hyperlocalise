@@ -194,7 +194,7 @@ function BranchSwitcher({
               );
             })}
             {visible.length === 0 ? (
-              <Box tagName="li" paddingX="1.25u" paddingY="1u" textSize="small" textTone="subtle">
+              <Box tagName="li" paddingX="1.5u" paddingY="1u" textSize="small" textTone="subtle">
                 <FormattedMessage {...messages.noBranches} />
               </Box>
             ) : null}
@@ -294,7 +294,7 @@ export function ProjectOverviewHeader({
       className="flex flex-wrap items-center gap-x-2 gap-y-1"
     >
       {isTms ? (
-        <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
+        <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
           <DatabaseIcon className="size-3.5" />
           {providerLabel}
         </Box>

@@ -164,7 +164,7 @@ export function RepositorySelector({
                 flexSize="fixed"
                 borderRadius="full"
                 background="muted"
-                paddingX="0.75u"
+                paddingX="1u"
                 textSize="xsmall"
                 textNumeric="tabular"
                 textTone="content"

@@ -201,7 +201,7 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
         </Row>
       </CardHeader>
       <CardContent>
-        <Rows spacing="2u">
+        <Rows spacing="3u">
           <Rows spacing="1u">
             <HyperlabPackSelect
               id={`hyperlab-pack-${variant.id}`}

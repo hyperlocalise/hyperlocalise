@@ -74,9 +74,9 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function Sl
 
   return (
     <ScrollArea overscroll="contain" tabStop={false} frame="popover" maxHeight="large">
-      <Box ref={listRef} padding="0.75u" role="listbox" aria-label={name}>
+      <Box ref={listRef} padding="1u" role="listbox" aria-label={name}>
         {items.length === 0 ? (
-          <Box tagName="p" paddingX="1.25u" paddingY="1u" textSize="small" textTone="subtle">
+          <Box tagName="p" paddingX="1.5u" paddingY="1u" textSize="small" textTone="subtle">
             {emptyLabel}
           </Box>
         ) : (

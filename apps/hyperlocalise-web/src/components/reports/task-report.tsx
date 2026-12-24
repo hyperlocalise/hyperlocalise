@@ -184,7 +184,7 @@ export function TaskReport({
   return (
     <ReportSectionState query={query} skeletonHeight={105}>
       {({ settings: loaded, report: data }) => (
-        <Rows spacing="2.5u">
+        <Rows spacing="3u">
           <Row
             spacing="1.5u"
             alignX="spaceBetween"

@@ -101,7 +101,7 @@ export function VisualWorkflowNodePicker({
             </Box>
           ) : (
             grouped.map((group) => (
-              <Box tagName="section" key={group.category} display="grid" spacing="0.75u">
+              <Box tagName="section" key={group.category} display="grid" spacing="1u">
                 <Box paddingX="0.5u">
                   <Title
                     tagName="h3"

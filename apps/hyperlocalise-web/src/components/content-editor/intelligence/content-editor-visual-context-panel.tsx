@@ -272,11 +272,11 @@ export function ContentEditorVisualContextPanel({
       </Text>
     )
   ) : (
-    <Rows spacing="1.5u">
+    <Rows spacing="2u">
       {isLoading ? (
         <VisualContextSkeleton />
       ) : (
-        <Rows spacing="1.5u">
+        <Rows spacing="1u">
           {screenshots.map((screenshot) => (
             <VisualContextScreenshotCard
               key={screenshot.id}

@@ -292,7 +292,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
         <Text size="small" tone="subtle">
           {sharedWithTeamNote}
         </Text>
-        <Box display="grid" minWidth="0" spacing="0.75u">
+        <Box display="grid" minWidth="0" spacing="1u">
           <Field density="compact">
             <FieldLabel htmlFor={primaryTermId}>
               <FormattedMessage
@@ -313,7 +313,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
           />
         </Box>
         {translatable ? (
-          <Box display="grid" minWidth="0" spacing="0.75u">
+          <Box display="grid" minWidth="0" spacing="1u">
             <Field density="compact">
               <FieldLabel htmlFor={targetTermId}>
                 <FormattedMessage
