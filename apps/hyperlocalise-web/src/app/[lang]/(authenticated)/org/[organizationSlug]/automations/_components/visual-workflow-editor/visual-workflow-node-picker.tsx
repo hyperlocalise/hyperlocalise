@@ -232,6 +232,12 @@ function titleFor(type: VisualCatalogType) {
       return messages.nodeCrowdinCreateTask;
     case "action.crowdin_check_progress":
       return messages.nodeCrowdinCheckProgress;
+    case "action.tms_create_job":
+      return messages.nodeTmsCreateJob;
+    case "action.tms_check_progress":
+      return messages.nodeTmsCheckProgress;
+    case "action.tms_get_translations":
+      return messages.nodeTmsGetTranslations;
     case "action.notify_slack":
       return messages.nodeNotifySlack;
     case "action.notify_email":
@@ -351,6 +357,12 @@ function hintFor(type: VisualCatalogType) {
       return messages.nodeCrowdinCreateTaskHint;
     case "action.crowdin_check_progress":
       return messages.nodeCrowdinCheckProgressHint;
+    case "action.tms_create_job":
+      return messages.nodeTmsCreateJobHint;
+    case "action.tms_check_progress":
+      return messages.nodeTmsCheckProgressHint;
+    case "action.tms_get_translations":
+      return messages.nodeTmsGetTranslationsHint;
     case "action.notify_slack":
       return messages.nodeNotifySlackHint;
     case "action.notify_email":

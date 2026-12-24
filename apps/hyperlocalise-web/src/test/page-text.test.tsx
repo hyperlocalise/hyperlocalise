@@ -87,6 +87,17 @@ describe("readPageText", () => {
     expect(textStyles).toEqual([]);
     expect(titleSizes).toEqual(["24px"]);
   });
+
+  it("skips drawings, but counts a page that an open dialog hides", () => {
+    render(`
+      <main aria-hidden="true">
+        <p style="font-size: 14px; font-weight: 400">One</p>
+        <div aria-hidden="true"><p style="font-size: 9px; font-weight: 400">Drawn</p></div>
+      </main>
+    `);
+    const { textStyles } = readPageText(document.querySelector("main")!);
+    expect(textStyles.map(({ style }) => style)).toEqual(["14px/400"]);
+  });
 });
 
 describe("findPageTextProblems", () => {

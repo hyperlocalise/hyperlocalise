@@ -144,7 +144,7 @@ function PanelContent({
             <Text
               tagName="span"
               size="small"
-              weight="semibold"
+              weight="medium"
               tone={tone === "error" ? "critical" : tone === "warning" ? "warn" : "content"}
             >
               {title}

@@ -65,7 +65,7 @@ export function OverviewDeveloperResources() {
     <Rows tagName="section" aria-labelledby="overview-developer-resources-title" spacing="2u">
       <Title
         tagName="h2"
-        typographyRole="card-title"
+        typographyRole="row-title"
         tone="content"
         id="overview-developer-resources-title"
       >

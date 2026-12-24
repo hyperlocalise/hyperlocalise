@@ -136,7 +136,6 @@
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages"
   ],
   "src/components/marketing/content-ops/content-ops-inbox-panel.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-status-icon",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-panel.messages",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-list-item-visuals",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types"

@@ -41,7 +41,7 @@ export function DomainKeywordAnalysis({
   return (
     <Rows tagName="aside" spacing="2u" minWidth="0" aria-label={t(messages.serp)}>
       <Box tagName="section" borderRadius="medium" border="standard" padding="2u">
-        <Title tagName="h3" typographyRole="group-title">
+        <Title tagName="h3" typographyRole="row-title">
           {t(messages.trends)}
         </Title>
         <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="0.5u">
@@ -52,47 +52,48 @@ export function DomainKeywordAnalysis({
             <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="1u">
               {history[0]?.month} – {history.at(-1)?.month}
             </Box>
-            <ChartContainer
-              className="mt-4 h-52 w-full"
-              config={{ volume: { label: t(shared.columnVolume), color: "var(--primary)" } }}
-            >
-              <LineChart
-                data={history}
-                accessibilityLayer
-                margin={{ left: 0, right: 12, top: 8, bottom: 0 }}
+            <Box paddingTop="2u">
+              <ChartContainer
+                config={{ volume: { label: t(shared.columnVolume), color: "var(--primary)" } }}
               >
-                <CartesianGrid vertical={false} />
-                <XAxis
-                  dataKey="month"
-                  tickLine={false}
-                  axisLine={false}
-                  tickFormatter={(month: string) =>
-                    intl.formatDate(new Date(`${month}-01T00:00:00Z`), {
-                      month: "short",
-                      timeZone: "UTC",
-                    })
-                  }
-                  minTickGap={24}
-                />
-                <YAxis
-                  tickLine={false}
-                  axisLine={false}
-                  width={42}
-                  tickFormatter={(value: number) =>
-                    intl.formatNumber(value, { notation: "compact" })
-                  }
-                />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <Line
-                  dataKey="volume"
-                  type="linear"
-                  stroke="var(--color-volume)"
-                  strokeWidth={2}
-                  dot={false}
-                  isAnimationActive={false}
-                />
-              </LineChart>
-            </ChartContainer>
+                <LineChart
+                  data={history}
+                  accessibilityLayer
+                  margin={{ left: 0, right: 12, top: 8, bottom: 0 }}
+                >
+                  <CartesianGrid vertical={false} />
+                  <XAxis
+                    dataKey="month"
+                    tickLine={false}
+                    axisLine={false}
+                    tickFormatter={(month: string) =>
+                      intl.formatDate(new Date(`${month}-01T00:00:00Z`), {
+                        month: "short",
+                        timeZone: "UTC",
+                      })
+                    }
+                    minTickGap={24}
+                  />
+                  <YAxis
+                    tickLine={false}
+                    axisLine={false}
+                    width={42}
+                    tickFormatter={(value: number) =>
+                      intl.formatNumber(value, { notation: "compact" })
+                    }
+                  />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Line
+                    dataKey="volume"
+                    type="linear"
+                    stroke="var(--color-volume)"
+                    strokeWidth={2}
+                    dot={false}
+                    isAnimationActive={false}
+                  />
+                </LineChart>
+              </ChartContainer>
+            </Box>
           </>
         ) : (
           <p className="flex min-h-40 items-center text-sm text-muted-foreground">
@@ -103,7 +104,7 @@ export function DomainKeywordAnalysis({
       <Box tagName="section" borderRadius="medium" border="standard">
         <Box display="flex" flexDirection="column" spacing="1u" border="bottom" padding="2u">
           <Rows spacing="0.25u">
-            <Title tagName="h3" typographyRole="group-title">
+            <Title tagName="h3" typographyRole="row-title">
               {t(messages.serp)}
             </Title>
             <Text breakBehavior="word" size="small" tone="subtle">

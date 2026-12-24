@@ -76,7 +76,7 @@ export function SlackConnectInviteBannerView({
         <IconTile tone="outline" size="sm">
           <IntegrationLogo src="/images/slack-logo.svg" className="size-4" />
         </IconTile>
-        <TypographyP minWidth="0" className="font-semibold" size="small" tone="content">
+        <TypographyP minWidth="0" weight="medium" size="small" tone="content">
           {invited ? (
             <FormattedMessage {...slackConnectInviteBannerMessages.invitedTitle} />
           ) : (

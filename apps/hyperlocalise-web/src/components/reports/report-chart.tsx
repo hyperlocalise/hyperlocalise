@@ -140,12 +140,7 @@ export function StackedBarChart({
 }) {
   const keys = Object.keys(config);
   return (
-    <ChartContainer
-      config={config}
-      className="aspect-auto h-56 w-full"
-      role="img"
-      aria-label={summary}
-    >
+    <ChartContainer config={config} role="img" aria-label={summary}>
       <BarChart data={rows} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
         <XAxis
           dataKey="label"
