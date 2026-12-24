@@ -51,7 +51,6 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
-import { cn } from "@/lib/primitives/cn";
 
 import { activityLogsPageContentMessages as messages } from "./activity-logs-page-content.messages";
 
@@ -552,7 +551,6 @@ export function ActivityLogEventTypeFilter({
                             value={eventType}
                             checked={isSelected}
                             onSelect={() => toggleEventType(eventType)}
-                            className={cn("gap-3", isSelected && "bg-muted/60")}
                           >
                             {/* The row owns the press and says whether it is checked. */}
                             <Checkbox checked={isSelected} decorative />

@@ -53,6 +53,16 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "./combobox";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandSeparator,
+  CommandShortcut,
+} from "./command";
 import { Input } from "./input";
 import {
   InputGroup,
@@ -211,6 +221,41 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a command list", () => {
+    render(
+      <IntlProvider locale="en" onError={() => undefined}>
+        {/* @ts-expect-error A command list takes no className */}
+        <Command data-testid="command" className="p-9">
+          {/* @ts-expect-error A command input takes no className */}
+          <CommandInput placeholder="Search" className="p-9" />
+          <CommandList>
+            {/* @ts-expect-error A command group takes no className */}
+            <CommandGroup data-testid="group" className="p-9">
+              {/* @ts-expect-error A command item takes no className */}
+              <CommandItem value="sync" className="p-9">
+                Sync
+                {/* @ts-expect-error A command shortcut takes no className */}
+                <CommandShortcut data-testid="shortcut" className="p-9">
+                  S
+                </CommandShortcut>
+              </CommandItem>
+            </CommandGroup>
+            {/* @ts-expect-error A command separator takes no className */}
+            <CommandSeparator data-testid="separator" className="p-9" />
+          </CommandList>
+          {/* @ts-expect-error An empty state takes no className */}
+          <CommandEmpty className="p-9">Nothing found</CommandEmpty>
+        </Command>
+      </IntlProvider>,
+    );
+
+    for (const id of ["command", "group", "shortcut", "separator"]) {
+      expect(screen.getByTestId(id)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByRole("combobox", { name: "Search" })).not.toHaveClass("p-9");
+    expect(screen.getByRole("option")).not.toHaveClass("p-9");
   });
 
   it("ignores styling passed to the parts of a combobox", () => {
