@@ -102,14 +102,22 @@ function TimelineItem({
     <li className="relative flex gap-2 pb-3 last:pb-0">
       <StatusDot tone={DOT_TONES[tone]} align="text" />
       <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.25u">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+        <Row
+          spacing="1u"
+          spacingY="0"
+          alignX="spaceBetween"
+          alignY="baseline"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
           <Text size="small" weight="medium" tone="content">
             {title}
           </Text>
           <Text size="xsmall" tone="subtle">
             <time dateTime={at}>{formatAt(intl, at)}</time>
           </Text>
-        </div>
+        </Row>
         {children}
       </Box>
     </li>

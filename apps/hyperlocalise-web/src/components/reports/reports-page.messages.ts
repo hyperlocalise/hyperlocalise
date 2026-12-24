@@ -105,11 +105,6 @@ export const reportsPageMessages = defineMessages({
     defaultMessage: "Filters",
     description: "Button that opens the Reports page's less used filters",
   },
-  activeFilter: {
-    id: "XmHitYF7Or",
-    defaultMessage: "{filter}: {value}",
-    description: "A chosen Reports filter shown as a chip: the filter's name, then its value",
-  },
   person: {
     id: "1XpdRlw1WD",
     defaultMessage: "Person",

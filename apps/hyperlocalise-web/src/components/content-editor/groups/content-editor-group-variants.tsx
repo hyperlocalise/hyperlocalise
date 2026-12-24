@@ -12,6 +12,7 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
 import { Column } from "@/components/ui/layout/column";
 import {
   ArrowClockwiseIcon,
@@ -271,16 +272,18 @@ function GroupVariantsSkeleton({
       <div className={cn("flex items-center", compact ? "h-(--editor-line-height)" : "min-h-8")}>
         <Skeleton width={40} height={compact ? 3 : 4} />
       </div>
-      <div className="divide-y divide-border rounded-lg border border-border">
-        {Array.from({ length: SKELETON_VARIANT_COUNT }, (_, index) => (
-          <div key={index} className={compact ? "space-y-1.5 px-2 py-1.5" : "space-y-2 p-2.5"}>
-            <Skeleton height={4} width={28} />
-            {compact ? null : <Skeleton height={3} width={44} />}
-            <Skeleton shape="tile" width="full" height={compact ? 8 : 10} />
-            <Skeleton width={40} height={compact ? 6 : 8} />
-          </div>
-        ))}
-      </div>
+      <Box border="standard" borderRadius="medium">
+        <Rows spacing="0" dividers>
+          {Array.from({ length: SKELETON_VARIANT_COUNT }, (_, index) => (
+            <div key={index} className={compact ? "space-y-1.5 px-2 py-1.5" : "space-y-2 p-2.5"}>
+              <Skeleton height={4} width={28} />
+              {compact ? null : <Skeleton height={3} width={44} />}
+              <Skeleton shape="tile" width="full" height={compact ? 8 : 10} />
+              <Skeleton width={40} height={compact ? 6 : 8} />
+            </div>
+          ))}
+        </Rows>
+      </Box>
     </div>
   );
 }
@@ -374,16 +377,18 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
           {group.applyError}
         </Text>
       ) : null}
-      <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-background">
-        {group.variants.map((variant) => (
-          <VariantEditor
-            key={variant.id}
-            controller={controller}
-            variant={variant}
-            compact={compact}
-          />
-        ))}
-      </div>
+      <Box overflow="hidden" border="standard" borderRadius="medium" background="canvas">
+        <Rows spacing="0" dividers>
+          {group.variants.map((variant) => (
+            <VariantEditor
+              key={variant.id}
+              controller={controller}
+              variant={variant}
+              compact={compact}
+            />
+          ))}
+        </Rows>
+      </Box>
     </div>
   );
 });

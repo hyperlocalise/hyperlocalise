@@ -409,11 +409,6 @@ export const aiUsageTabMessages = defineMessages({
     defaultMessage: "Plan credit and allowance",
     description: "Link from AI usage to the billing page's plan usage",
   },
-  narrowedTo: {
-    id: "xuKFsgkvM/",
-    defaultMessage: "{dimension}: {value}",
-    description: "A filter chip on AI usage: the detail and its chosen value",
-  },
   removeFilter: {
     id: "QvlJLJrsTw",
     defaultMessage: "Remove filter: {dimension}",

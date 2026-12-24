@@ -12,12 +12,11 @@
  */
 "use client";
 
-import { XIcon } from "@phosphor-icons/react";
+import { RemovableChip } from "@/components/ui/removable-chip";
 import { Fragment } from "react";
 import Link from "next/link";
 import { useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
 import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
@@ -221,38 +220,19 @@ function AiFilterChips({
         const label = dimensionLabel(intl, dimension);
         const { [dimension]: _dropped, ...rest } = state.aiFilters;
         return (
-          <Box
-            tagName="li"
-            key={dimension}
-            display="inline-flex"
-            alignY="center"
-            spacing="0.5u"
-            borderRadius="standard"
-            border="standard"
-            background="muted"
-            paddingX="1u"
-            paddingY="0.5u"
-            textSize="small"
-          >
-            {intl.formatMessage(messages.narrowedTo, {
-              dimension: label,
-              value:
-                isNamedFilter(dimension) && !names[dimension] && loading
-                  ? "…"
-                  : aiGroupLabel(intl, dimension, {
-                      key,
-                      label: isNamedFilter(dimension) ? names[dimension] : null,
-                    }),
-            })}
-            <Button
-              variant="quiet"
-              size="icon-xs"
-              className="size-4 rounded-sm"
-              aria-label={intl.formatMessage(messages.removeFilter, { dimension: label })}
-              onClick={() => onChange({ aiFilters: rest })}
+          <Box tagName="li" key={dimension}>
+            <RemovableChip
+              label={label}
+              removeLabel={intl.formatMessage(messages.removeFilter, { dimension: label })}
+              onRemove={() => onChange({ aiFilters: rest })}
             >
-              <XIcon aria-hidden className="size-3.5" />
-            </Button>
+              {isNamedFilter(dimension) && !names[dimension] && loading
+                ? "…"
+                : aiGroupLabel(intl, dimension, {
+                    key,
+                    label: isNamedFilter(dimension) ? names[dimension] : null,
+                  })}
+            </RemovableChip>
           </Box>
         );
       })}
