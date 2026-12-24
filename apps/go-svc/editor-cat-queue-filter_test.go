@@ -1,8 +1,10 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
@@ -630,5 +632,47 @@ func TestRenderEditorCatMarkdownWritesStringsIntoTheSource(t *testing.T) {
 		require.NoError(t, err, filename)
 		// The untranslated paragraph keeps its source text.
 		require.Equal(t, "# Bienvenue\n\nRead the guide first.\n", string(out), filename)
+	}
+}
+
+func TestEditorCatQueueShowsRejectedStringsAsUntranslated(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	_, err := scope.Pool.Exec(t.Context(), `update projects set target_locales = '["fr","de"]'::jsonb where id = $1`, scope.ProjectID)
+	require.NoError(t, err)
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	draft := mustEditorCatKey(t, scope, fileID, "draft", "Draft")
+	mustEditorCatKey(t, scope, fileID, "empty", "Empty")
+	rejected := mustEditorCatKey(t, scope, fileID, "rejected", "Rejected")
+	mustEditorCatTranslation(t, scope, draft, "fr", "Brouillon", "draft")
+	mustEditorCatTranslation(t, scope, draft, "de", "Entwurf", "draft")
+	mustEditorCatTranslation(t, scope, rejected, "fr", "Rejeté", "rejected")
+	mustEditorCatTranslation(t, scope, rejected, "de", "Abgelehnt", "draft")
+
+	for name, tc := range map[string]struct {
+		params url.Values
+		want   []string
+	}{
+		"untranslated":          {url.Values{"queueFilter": {"untranslated"}}, []string{"empty", "rejected"}},
+		"grouped untranslated":  {url.Values{"queueFilter": {"untranslated"}, "grouped": {"true"}}, []string{"empty", "rejected"}},
+		"needs review":          {url.Values{"queueFilter": {"needs_review"}}, []string{"draft", "rejected"}},
+		"advanced untranslated": {url.Values{"queueAdvanced": {`{"translationStatus":"untranslated"}`}}, []string{"empty", "rejected"}},
+		"advanced translated":   {url.Values{"queueAdvanced": {`{"translationStatus":"translated"}`}}, []string{"draft"}},
+		"advanced partially":    {url.Values{"queueAdvanced": {`{"translationStatus":"partially_translated"}`}}, []string{"rejected"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			tc.params.Set("sourcePath", "a.json")
+			tc.params.Set("targetLocale", "fr")
+			rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?"+tc.params.Encode()), "")
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			var body struct {
+				ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+			}
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+			keys := []string{}
+			for _, segment := range body.ContentEditorQueue.Segments {
+				keys = append(keys, segment.Key)
+			}
+			require.ElementsMatch(t, tc.want, keys)
+		})
 	}
 }

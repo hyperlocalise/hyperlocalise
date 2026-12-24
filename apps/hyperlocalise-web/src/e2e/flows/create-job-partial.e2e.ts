@@ -143,7 +143,7 @@ describe("creating jobs for part of a project's strings", () => {
   useE2eBrowser();
 
   it(
-    "holds only the strings missing in the picked language, and shows their translator no others",
+    "holds only the strings missing or rejected in the picked language, and shows their translator no others",
     async () => {
       const page = getE2ePage();
       const admin = await loginAsAdmin(page);
@@ -163,19 +163,21 @@ describe("creating jobs for part of a project's strings", () => {
       await seedSourceFile(project, "legal.json", [
         { key: "terms", sourceText: "Terms of sale", text: "Conditions", status: "needs_review" },
         { key: "returns", sourceText: "Free returns" },
+        { key: "refund", sourceText: "Refund", text: "Rembourser", status: "rejected" },
       ]);
-      // German lacks one string that French has, and has both that French lacks.
+      // German lacks one string that French has, and has those that French lacks.
       await seedTranslations(project, GERMAN, {
         ship: { text: "Heute versenden", status: "approved" },
         tax: { text: "Inklusive Steuern", status: "approved" },
         terms: { text: "Verkaufsbedingungen", status: "draft" },
         returns: { text: "Kostenlose Rückgabe", status: "approved" },
+        refund: { text: "Erstattung", status: "approved" },
       });
       const frenchBefore = await readTranslations(projectId, FRENCH);
       const germanBefore = await readTranslations(projectId, GERMAN);
 
       for (const { locale, strings } of [
-        { locale: FRENCH, strings: 2 },
+        { locale: FRENCH, strings: 3 },
         { locale: GERMAN, strings: 1 },
       ]) {
         const dialog = await openCreateJobDialog(page, project, ["checkout.json", "legal.json"]);
@@ -200,7 +202,7 @@ describe("creating jobs for part of a project's strings", () => {
         expect.objectContaining({
           ...forTranslator,
           targetLocales: [FRENCH],
-          strings: ["returns", "ship"],
+          strings: ["refund", "returns", "ship"],
         }),
         expect.objectContaining({ ...forTranslator, targetLocales: [GERMAN], strings: ["pay"] }),
       ]);
@@ -208,12 +210,14 @@ describe("creating jobs for part of a project's strings", () => {
       expect(await readTranslations(projectId, FRENCH)).toEqual(frenchBefore);
       expect(await readTranslations(projectId, GERMAN)).toEqual(germanBefore);
 
-      // The translator sees the job's two strings, from both files, and nothing else.
+      // The translator sees the job's three strings, from both files, and nothing else. The
+      // editor opens on Untranslated, which shows the rejected one too.
       await switchTo(page, translator);
       await openTaskContentEditor(page, project, jobs[0]!.id);
       await editorRow(page, "Ship today").waitFor({ state: "visible", timeout: 30_000 });
       await editorRow(page, "Free returns").waitFor({ state: "visible", timeout: 30_000 });
-      expect(await page.locator("[data-segment-row]").count()).toBe(2);
+      await editorRow(page, "Refund").waitFor({ state: "visible", timeout: 30_000 });
+      expect(await page.locator("[data-segment-row]").count()).toBe(3);
 
       await saveDraft(page, editorRow(page, "Ship today"), "Expédier");
       await vi.waitFor(async () => {
