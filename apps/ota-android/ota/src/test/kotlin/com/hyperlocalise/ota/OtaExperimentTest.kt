@@ -24,8 +24,8 @@ class OtaExperimentTest {
         for (case in vectors.getJSONArray("requests").objects()) {
             val name = case.getString("name")
             assertEquals(name, case.getString("path"), evaluationPath(case.getString("flagKey")))
-            val body = evaluationBody(case.getString("targetingKey"), case.getJSONObject("attributes").toMap())
-            assertTrue("$name: $body", case.getJSONObject("body").similar(JSONObject(body)))
+            val body = evaluationBody(case.getString("targetingKey"), case.getJSONObject("attributes").plain())
+            assertEquals(name, case.getJSONObject("body").plain(), JSONObject(body).plain())
         }
     }
 
@@ -39,7 +39,7 @@ class OtaExperimentTest {
             assertEquals(name, expected.textOrNull("baseUrl"), answer.pack?.baseUrl)
             assertEquals(name, expected.textOrNull("variant"), answer.variant)
             assertEquals(name, expected.textOrNull("reason"), answer.reason)
-            assertEquals(name, expected.toMap()["value"], answer.value)
+            assertEquals(name, expected.plain()["value"], answer.value)
         }
     }
 

@@ -12,10 +12,9 @@ class LocaleMatcherTest {
         val cases = JSONObject(readVectors("locale.json")).getJSONArray("cases")
         assertTrue(cases.length() > 0)
         for (case in cases.objects()) {
-            val mapping = case.optJSONObject("language_mapping")
             val actual = resolveLocale(
-                case.getJSONArray("languages").map { it as String },
-                mapping?.keySet().orEmpty().associateWith { mapping!!.getString(it) },
+                case.getJSONArray("languages").strings(),
+                case.optJSONObject("language_mapping")?.plain().orEmpty().mapValues { it.value as String },
                 case.getString("requested"),
             )
             assertEquals(case.getString("name"), case.textOrNull("expected"), actual)

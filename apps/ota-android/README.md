@@ -1,7 +1,7 @@
 # Hyperlocalise OTA for Android
 
 Shows the translations of a Hyperlocalise CDN distribution in an Android app, without an app update.
-How to use it: [Android OTA SDK](https://docs.hyperlocalise.com/platform/developers/ota-android-sdk).
+How to use it: [Android OTA SDK](https://hyperlocalise.dev/platform/developers/ota-android-sdk).
 
 ## How it works
 

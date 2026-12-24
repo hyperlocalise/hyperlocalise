@@ -67,10 +67,13 @@ internal class OtaLayoutInflater(original: LayoutInflater, context: Context) : L
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 createView(context, name, null, attrs)
             } else {
-                cloneInContext(context).createView(name, null, attrs)
+                // Here createView would leave out the view's own android:theme, which is in this context.
+                Class.forName(name, false, context.classLoader).asSubclass(View::class.java)
+                    .getConstructor(Context::class.java, AttributeSet::class.java)
+                    .newInstance(context, attrs)
             }
-        } catch (_: ClassNotFoundException) {
-            null // Android looks again and explains the error.
+        } catch (_: ReflectiveOperationException) {
+            null // Android tries again and explains the error.
         }
     }
 
