@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Hyperlocalise Capture",
-  "description": "Capture the page you are on, signed in or not, as context for translators. You review it before anything is sent.",
+  "description": "Capture the page you are on as context for translators, or translate your strings right on it.",
   "version": "0.1.0",
   "minimum_chrome_version": "120",
   "icons": {
@@ -14,7 +14,7 @@
     "default_popup": "popup.html"
   },
   "background": { "service_worker": "background.js", "type": "module" },
-  "permissions": ["activeTab", "scripting", "storage"],
+  "permissions": ["activeTab", "scripting", "sidePanel", "storage"],
   "optional_host_permissions": ["https://*/*", "http://*/*"],
   "commands": {
     "capture-preview": {

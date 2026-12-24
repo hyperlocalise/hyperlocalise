@@ -246,7 +246,7 @@ Useful repo paths:
 - `apps/cli/cmd/`: CLI command handlers
 - `apps/hyperlocalise-web/`: web app workspace
 - `apps/figma-plugin/`: Figma design editor plugin
-- `apps/browser-extension/`: Chrome extension that captures signed-in pages
+- `apps/browser-extension/`: Chrome extension that captures signed-in pages and translates on live ones
 - `apps/canva-app/`: Canva design editor app
 - `internal/`: shared internal packages
 - `pkg/platform/`: runtime, auth, transport, and observability helpers

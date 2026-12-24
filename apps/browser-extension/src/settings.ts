@@ -9,6 +9,8 @@ export type Settings = {
   filePath: string;
   tag: string;
   updateExisting: boolean;
+  /** The language someone translates into on live pages. */
+  targetLocale: string;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -18,6 +20,7 @@ export const DEFAULT_SETTINGS: Settings = {
   filePath: "",
   tag: "",
   updateExisting: true,
+  targetLocale: "",
 };
 
 export type HistoryEntry = {

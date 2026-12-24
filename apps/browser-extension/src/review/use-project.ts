@@ -18,14 +18,14 @@ export type ProjectState = ReturnType<typeof useProject>;
 export function useProject() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [projects, setProjects] = useState<Project[] | null>(null);
-  const [branches, setBranches] = useState<Branch[]>([]);
+  const [branches, setBranches] = useState<Branch[] | null>(null);
   const [index, setIndex] = useState<StringIndex>(NO_STRINGS);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [cutShort, setCutShort] = useState(0);
   const settingsRef = useRef(settings);
 
-  const { apiKey, projectId, filePath, tag } = settings;
+  const { apiKey, projectId, branch, filePath, tag } = settings;
   const client = useMemo(() => (apiKey ? new HyperlocaliseClient(apiKey) : null), [apiKey]);
 
   const change = useCallback((next: Partial<Settings>) => {
@@ -59,7 +59,7 @@ export function useProject() {
   const loadedId = project?.id;
 
   useEffect(() => {
-    setBranches([]);
+    setBranches(null);
     if (!client || !loadedId) return undefined;
     let current = true;
     client.branches(loadedId).then(
@@ -72,15 +72,18 @@ export function useProject() {
     };
   }, [client, loadedId]);
 
+  const branchName = branch || (branches?.find(({ isDefault }) => isDefault)?.name ?? null);
+  const branchesLoaded = branches !== null;
+
   useEffect(() => {
     setIndex(NO_STRINGS);
     setCutShort(0);
-    if (!client || !loadedId) return undefined;
+    if (!client || !loadedId || !branchesLoaded) return undefined;
     let current = true;
     setLoading(true);
     setError("");
     client
-      .strings(loadedId, { filePath, tag })
+      .strings(loadedId, branchName, { filePath, tag })
       .then(
         ({ strings, total }) => {
           if (!current) return;
@@ -93,9 +96,20 @@ export function useProject() {
     return () => {
       current = false;
     };
-  }, [client, loadedId, filePath, tag]);
+  }, [client, loadedId, branchesLoaded, branchName, filePath, tag]);
 
-  return { settings, change, client, projects, project, branches, index, loading, error, cutShort };
+  return {
+    settings,
+    change,
+    client,
+    projects,
+    project,
+    branches: branches ?? [],
+    index,
+    loading,
+    error,
+    cutShort,
+  };
 }
 
 export function errorText(cause: unknown): string {

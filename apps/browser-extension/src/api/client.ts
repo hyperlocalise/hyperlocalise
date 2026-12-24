@@ -7,6 +7,9 @@ const PAGE_SIZE = 100;
 const STRINGS_PAGE_SIZE = 1_000;
 /** Enough for large products; past it, choose a file or label. */
 export const MAX_STRINGS = 50_000;
+/** Keys one request for translations takes. */
+const MAX_KEYS = 100;
+const MAX_KEYS_LENGTH = 6_000;
 const SOURCE_INSTANCE = "browser-extension";
 
 export type Project = {
@@ -18,6 +21,12 @@ export type Project = {
 };
 export type Branch = { name: string; isDefault: boolean; status: string };
 export type StringScope = { filePath: string; tag: string };
+export type Translation = {
+  stringId: string;
+  text: string;
+  status: "draft" | "needs_review" | "approved" | "rejected";
+  updatedAt: string;
+};
 export type BundleProblem = { code: string; path?: string; message: string };
 export type MarkerBox = { left: number; top: number; width: number; height: number };
 export type ScreenshotMarker = { key: string; filePath?: string; marker: MarkerBox };
@@ -104,8 +113,10 @@ export class HyperlocaliseClient {
     return branches.filter(({ status }) => status === "active");
   }
 
+  /** Each branch has its own copy of a string, so `branch` is what makes the IDs right to save to. */
   async strings(
     projectId: string,
+    branch: string | null,
     scope: StringScope,
   ): Promise<{ strings: ProjectString[]; total: number }> {
     const strings: ProjectString[] = [];
@@ -117,6 +128,7 @@ export class HyperlocaliseClient {
         this.json("POST", {
           limit: STRINGS_PAGE_SIZE,
           offset: strings.length,
+          ...(branch ? { branch } : {}),
           ...(scope.filePath ? { filePath: scope.filePath } : {}),
           ...(scope.tag ? { tags: [scope.tag] } : {}),
         }),
@@ -128,6 +140,71 @@ export class HyperlocaliseClient {
       if (page.strings.length === 0 || strings.length >= Math.min(total, MAX_STRINGS)) {
         return { strings, total };
       }
+    }
+  }
+
+  /** The translations of these strings by string ID. Strings without one are not in it. */
+  async translations(
+    projectId: string,
+    locale: string,
+    strings: readonly ProjectString[],
+  ): Promise<Map<string, Translation>> {
+    const wanted = new Set(strings.map(({ id }) => id));
+    const found = new Map<string, Translation>();
+    for (const keys of keyBatches(strings)) {
+      const query = new URLSearchParams([["locale", locale], ...keys.map((key) => ["key", key])]);
+      const translations = await this.pages<"translations", Translation>(
+        `${this.project(projectId)}/translations?${query.toString()}`,
+        "translations",
+      );
+      for (const translation of translations) {
+        if (wanted.has(translation.stringId)) found.set(translation.stringId, translation);
+      }
+    }
+    return found;
+  }
+
+  private translationPath(projectId: string, stringId: string, locale: string) {
+    return `${this.project(projectId)}/strings/${stringId}/translations/${encodeURIComponent(locale)}`;
+  }
+
+  async translation(
+    projectId: string,
+    stringId: string,
+    locale: string,
+  ): Promise<Translation | null> {
+    try {
+      const { translation } = await this.request<{ translation: Translation }>(
+        this.translationPath(projectId, stringId, locale),
+      );
+      return translation;
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 404) return null;
+      throw cause;
+    }
+  }
+
+  async saveTranslation(
+    projectId: string,
+    stringId: string,
+    locale: string,
+    change: { text: string; status: "needs_review" | "approved" },
+  ): Promise<Translation> {
+    try {
+      const { translation } = await this.request<{ translation: Translation }>(
+        this.translationPath(projectId, stringId, locale),
+        this.json("PUT", change),
+      );
+      return translation;
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 403) {
+        throw new ApiError(
+          403,
+          cause.code,
+          "This API key may not save this. Approving, and changing an approved translation, needs an admin, localization manager or reviewer.",
+        );
+      }
+      throw cause;
     }
   }
 
@@ -218,6 +295,24 @@ export class HyperlocaliseClient {
     // A branch lists the main branch's screenshots too. Those stay as they are.
     return screenshots.find(({ branch }) => (branch ?? "") === input.branch)?.id ?? null;
   }
+}
+
+/** Distinct keys, few and short enough for one address each time. */
+function keyBatches(strings: readonly ProjectString[]): string[][] {
+  const batches: string[][] = [];
+  let length = 0;
+  for (const key of new Set(strings.map(({ key }) => key))) {
+    const size = encodeURIComponent(key).length + 5;
+    const last = batches.at(-1);
+    if (last && last.length < MAX_KEYS && length + size <= MAX_KEYS_LENGTH) {
+      last.push(key);
+      length += size;
+    } else {
+      batches.push([key]);
+      length = size;
+    }
+  }
+  return batches;
 }
 
 type ApiRequest = Omit<RequestInit, "headers"> & { headers?: Record<string, string> };

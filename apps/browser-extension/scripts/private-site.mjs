@@ -126,7 +126,20 @@ export async function startPrivateSite() {
 
 /** Answers like the public API and keeps what it was sent. */
 export async function startPublicApi(port) {
-  const received = { previews: [], screenshots: [], uploads: [], markers: [], others: [] };
+  const received = {
+    previews: [],
+    screenshots: [],
+    uploads: [],
+    markers: [],
+    translations: [],
+    others: [],
+  };
+  const stored = new Map([
+    [
+      STRINGS[1].id,
+      { text: "Payer maintenant", status: "approved", updatedAt: "2026-12-01T00:00:00Z" },
+    ],
+  ]);
   const api = await listen((request, response, body) => {
     const url = new URL(request.url, "http://api.test");
     const answer = (status, value) => {
@@ -138,7 +151,7 @@ export async function startPublicApi(port) {
     response.setHeader("Access-Control-Allow-Headers", "*");
     response.setHeader("Access-Control-Allow-Methods", "*");
     if (request.method === "OPTIONS") return answer(200, {});
-    if (request.method === "PUT") {
+    if (request.method === "PUT" && url.pathname === "/bucket") {
       received.uploads.push(body);
       return answer(200, {});
     }
@@ -158,7 +171,28 @@ export async function startPublicApi(port) {
         },
       ]);
     }
-    if (path.endsWith("/branches")) return paged("branches", []);
+    if (path.endsWith("/branches")) {
+      return paged("branches", [{ name: "main", isDefault: true, status: "active" }]);
+    }
+    if (path.endsWith("/translations")) {
+      received.others.push(Buffer.from(url.search));
+      return paged(
+        "translations",
+        [...stored].map(([stringId, item]) => ({ stringId, ...item })),
+      );
+    }
+    const [, stringId] = /\/strings\/([^/]+)\/translations\//.exec(path) ?? [];
+    if (stringId && request.method === "PUT") {
+      const change = JSON.parse(body.toString());
+      received.translations.push({ path, ...change });
+      stored.set(stringId, { ...change, updatedAt: new Date().toISOString() });
+    }
+    if (stringId) {
+      const item = stored.get(stringId);
+      return item
+        ? answer(200, { translation: { stringId, ...item } })
+        : answer(404, { error: "translation_not_found" });
+    }
     if (path.endsWith("/strings/search")) {
       received.others.push(body);
       return paged("strings", STRINGS);

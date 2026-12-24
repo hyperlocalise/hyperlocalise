@@ -1,6 +1,7 @@
 import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 
+import { canCapture } from "../capture/can-capture";
 import type { CaptureMode } from "../capture/types";
 import { askBackground } from "../messages";
 import "../ui.css";
@@ -15,9 +16,13 @@ const SCREENSHOTS: { mode: CaptureMode; label: string }[] = [
 function Popup() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [tabId, setTabId] = useState<number | null>(null);
   const [shortcut, setShortcut] = useState("");
 
   useEffect(() => {
+    void chrome.tabs
+      .query({ active: true, lastFocusedWindow: true })
+      .then(([tab]) => setTabId(tab && canCapture(tab.url) ? (tab.id ?? null) : null));
     void chrome.commands.getAll().then((commands) => {
       setShortcut(commands.find(({ name }) => name === "capture-preview")?.shortcut ?? "");
     });
@@ -36,6 +41,16 @@ function Popup() {
     setBusy(false);
     if (response.ok) window.close();
     else setError(response.message);
+  };
+
+  const translate = () => {
+    if (tabId === null) return;
+    // Both start before anything is awaited, or Chrome no longer counts it as a click.
+    void chrome.sidePanel.setOptions({ tabId, path: `live.html?tab=${tabId}`, enabled: true });
+    void chrome.sidePanel.open({ tabId }).then(
+      () => window.close(),
+      () => setError("The side panel could not be opened. Try again."),
+    );
   };
 
   return (
@@ -58,6 +73,13 @@ function Popup() {
           ))}
         </div>
       </fieldset>
+      <div class="group">
+        <h2>Translate on this page</h2>
+        <p class="supporting">See translations in place and change them where they are used.</p>
+        <button disabled={busy || tabId === null} onClick={translate}>
+          Translate this page
+        </button>
+      </div>
       {error && <p role="alert">{error}</p>}
       <a href="review.html" target="_blank" rel="noreferrer">
         Project and history
