@@ -85,6 +85,22 @@ export const Streaming: Story = {
   },
 };
 
+/** Before the first words of a reply arrive. */
+export const Working: Story = {
+  args: {
+    messages: [messagesFixture[0]],
+    isStreaming: true,
+    streamedAssistant: createStreamedAssistantMessage({
+      message: { id: "stream-working", role: "assistant", parts: [] },
+    }),
+  },
+  play: async ({ canvas }) => {
+    const text = await canvas.findByText("Hyperlocalise is working…");
+    await expect(text).toBeVisible();
+    await expect(text.closest('[data-slot="marker"]')).toHaveAttribute("role", "status");
+  },
+};
+
 export const CreatingMissingStoryProgress: Story = {
   args: {
     messages: [messagesFixture[0]],
