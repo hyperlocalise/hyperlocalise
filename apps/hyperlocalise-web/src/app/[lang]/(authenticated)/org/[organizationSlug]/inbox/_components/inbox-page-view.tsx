@@ -97,6 +97,7 @@ export function InboxPageView({
   selectedNotification,
   selectedNotificationIsLoading,
   onRetrySelectedNotification,
+  savedViews,
   selection,
   chatFailure,
   streamedAssistant,
@@ -150,6 +151,8 @@ export function InboxPageView({
   /** Set when loading the notification in the URL failed: retries the load. */
   onRetrySelectedNotification?: () => void;
   turnControls?: ChatTurnControls;
+  /** The person's saved views of the list. */
+  savedViews?: ReactNode;
   selection: InboxSelection;
   /** Says that a message was not sent, above the message box. */
   chatFailure?: ReactNode;
@@ -197,6 +200,7 @@ export function InboxPageView({
             onMarkRead={onMarkRead}
             onSelectItem={onSelectItem}
             itemHref={itemHref}
+            savedViews={savedViews}
             selection={selection}
             unreadNotificationCount={unreadNotificationCount}
           />
