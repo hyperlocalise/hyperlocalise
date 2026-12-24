@@ -69,9 +69,7 @@
         {
           "id": "dev.settings",
           "title": "Copy the project's CLI and CI settings",
-          "who": "Developer",
-          "missing": "No test copies them and runs hl sync with them.",
-          "ticket": "HL-2041"
+          "who": "Developer"
         }
       ]
     },
@@ -150,9 +148,7 @@
         {
           "id": "dev.search",
           "title": "Read QA results, search strings and set custom fields",
-          "who": "Developer",
-          "missing": "No test calls these routes.",
-          "ticket": "HL-1942"
+          "who": "Developer"
         }
       ]
     },

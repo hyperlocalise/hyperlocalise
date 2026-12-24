@@ -377,6 +377,8 @@ func (api *dictionaryAPI) listDictionaries(r *http.Request, actor dictionaryActo
 	return map[string]any{"dictionaries": records, "total": total}, 200, err
 }
 
+// withDictionaryWords runs a change to a dictionary's words. An archived
+// dictionary is read-only.
 func (api *dictionaryAPI) withDictionaryWords(ctx context.Context, actor dictionaryActor, id string, fn func(pgx.Tx) error) error {
 	tx, err := api.pool.Begin(ctx)
 	if err != nil {
@@ -387,12 +389,15 @@ func (api *dictionaryAPI) withDictionaryWords(ctx context.Context, actor diction
 		return err
 	}
 	// Lock the owner row as well so deleting a library cannot race a word mutation.
-	var owned string
-	if err := tx.QueryRow(ctx, `select id from spellcheck_word_libraries where id=$1 and organization_id=$2 for update`, id, actor.organizationID).Scan(&owned); err != nil {
+	var status string
+	if err := tx.QueryRow(ctx, `select status from spellcheck_word_libraries where id=$1 and organization_id=$2 for update`, id, actor.organizationID).Scan(&status); err != nil {
 		if err == pgx.ErrNoRows {
 			return missingDictionary()
 		}
 		return err
+	}
+	if status == "archived" {
+		return dictionaryFailure(409, "dictionary_archived", "This dictionary is archived. Restore it to change its words.")
 	}
 	if err := fn(tx); err != nil {
 		return err
