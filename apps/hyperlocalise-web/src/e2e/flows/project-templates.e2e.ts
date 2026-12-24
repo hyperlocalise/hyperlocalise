@@ -60,6 +60,7 @@ import {
   readTemplates,
   readTemplateSettings,
 } from "../helpers/project-template-fixture";
+import { chooseProperty, propertyField, toggleProperties } from "../helpers/property-menu";
 import { languageOptionText, uiText } from "../helpers/ui-text";
 
 // The roles of a template's translation memories are in translation-memory-roles.e2e.ts.
@@ -111,6 +112,16 @@ async function chooseSourceLocale(page: Page, dialog: Locator, locale: string) {
 /** Adds a target language, or removes one that is chosen. */
 async function toggleTargetLocale(dialog: Locator, locale: string) {
   await dialog.getByRole("button", { name: localeLabel(locale), exact: true }).click();
+}
+
+/** Picks a source language in the project dialog. The template dialog has other fields. */
+function chooseProjectSource(dialog: Locator, locale: string) {
+  return chooseProperty(dialog, uiText(projectDialogMessages.sourceLocaleLabel), locale);
+}
+
+/** Adds target languages in the project dialog, or removes the ones that are chosen. */
+function toggleProjectTargets(dialog: Locator, locales: readonly string[]) {
+  return toggleProperties(dialog, uiText(projectDialogMessages.targetLocalesLabel), locales);
 }
 
 /** go-svc's answer to the request that this click sends to `/v1/orgs/{slug}/{resource}`. */
@@ -188,12 +199,11 @@ async function openProjectDialog(page: Page, slug: string, templateName: string)
     button(page, projectsPageContentMessages.createProject),
     uiText(projectsPageContentMessages.createProjectTitle),
   );
-  const picker = dialog.getByRole("combobox", {
-    name: uiText(projectDialogMessages.templateLabel),
-  });
+  const label = uiText(projectDialogMessages.templateLabel);
+  const picker = propertyField(dialog, label);
   await picker.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   expect(await picker.innerText()).toContain(uiText(projectDialogMessages.blankProject));
-  await chooseOption(page, picker, templateName);
+  await chooseProperty(dialog, label, templateName);
   // The name, not the template's ID.
   await expect.poll(() => picker.innerText(), { timeout: UI_TIMEOUT_MS }).toContain(templateName);
   return dialog;
@@ -206,7 +216,7 @@ async function saveNewProject(page: Page, dialog: Locator, name: string) {
     page,
     "POST",
     "projects",
-    button(dialog, projectDialogMessages.saveProject),
+    button(dialog, projectDialogMessages.createProject),
   );
   expect(answer.status, JSON.stringify(answer.body)).toBe(201);
   await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
@@ -466,7 +476,7 @@ describe("project templates", () => {
 
       dialog = await openCopy();
       await people(dialog).click();
-      await toggleTargetLocale(dialog, "de-DE");
+      await toggleProjectTargets(dialog, ["de-DE"]);
       const privateId = await saveNewProject(page, dialog, `Copy without people ${Date.now()}`);
       expect(await readGrants(privateId)).toEqual([]);
       expect(await readProjectSettings(privateId)).toMatchObject({ targetLocales: ["fr-FR"] });
@@ -656,28 +666,26 @@ describe("project templates", () => {
       const dialog = await openProjectDialog(page, slug, templateName);
       const projectName = `Dialog values ${Date.now()}`;
       await textbox(dialog, projectDialogMessages.nameLabel).fill(projectName);
-      await chooseSourceLocale(page, dialog, "en-GB");
+      await chooseProjectSource(dialog, "en-GB");
       expect(
         await saveAnswer(
           page,
           "POST",
           "projects",
-          button(dialog, projectDialogMessages.saveProject),
+          button(dialog, projectDialogMessages.createProject),
         ),
       ).toMatchObject({ status: 400, body: { error: "glossary_source_locale_mismatch" } });
-      await waitForToast(page, GLOSSARY_MISMATCH);
+      await dialog
+        .getByRole("alert")
+        .filter({ hasText: GLOSSARY_MISMATCH })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       // No half-made project is left, nor the memory it would have had.
       expect(await readWorkspaceNames(organizationId)).toEqual(before);
 
       // The dialog is still open: with the first source language back, it saves.
-      await chooseSourceLocale(page, dialog, "en-US");
-      await toggleTargetLocale(dialog, "fr-FR");
-      await toggleTargetLocale(dialog, "es-ES");
-      const settings = button(dialog, projectDialogMessages.settings);
+      await chooseProjectSource(dialog, "en-US");
+      await toggleProjectTargets(dialog, ["fr-FR", "es-ES"]);
       const description = textbox(dialog, projectDialogMessages.descriptionLabel);
-      if (!(await description.isVisible())) {
-        await settings.click();
-      }
       expect(await description.inputValue()).toBe("From the template");
       await description.fill("Typed in the dialog");
       const projectId = await saveNewProject(page, dialog, projectName);

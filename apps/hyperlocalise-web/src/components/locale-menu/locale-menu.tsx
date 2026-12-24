@@ -18,9 +18,9 @@ import { useIntl } from "react-intl";
 import { LanguageFlag } from "@/components/ui/language";
 import { PropertyMenu, type PropertyMenuOption } from "@/components/ui/property-menu";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
-import { canonicalizeLocale } from "@/lib/i18n/locales";
 
 import { localeMenuMessages as messages } from "./locale-menu.messages";
+import { typedLocale } from "./typed-locale";
 
 /** Pick a locale by its name or code, as a value in a dialog or a list of fields. */
 export function LocaleMenu({
@@ -29,6 +29,7 @@ export function LocaleMenu({
   locales,
   onValueChange,
   all,
+  placeholder = "",
   allowOther = false,
   icon,
   showCaret,
@@ -36,13 +37,15 @@ export function LocaleMenu({
 }: {
   /** What the locale is for, such as "Source locale". */
   name: string;
-  /** Null is `all`. */
+  /** Null is `all`, or nothing yet. */
   value: string | null;
   /** Codes, in any order. The one that is chosen is added when it is missing. */
   locales: readonly string[];
   onValueChange: (locale: string) => void;
   /** A first row that stands for every locale. */
   all?: { label: string; onSelect: () => void };
+  /** Says what to do while `value` is null and there is no `all`. */
+  placeholder?: string;
   /** Offers a code that is typed and not in the list. */
   allowOther?: boolean;
   /** Stands where the flag goes while `all` is chosen. */
@@ -65,9 +68,8 @@ export function LocaleMenu({
     .toSorted((a, b) => a.label.localeCompare(b.label, intl.locale));
 
   function otherLocale(query: string): PropertyMenuOption | null {
-    // Any word up to eight letters is a well-formed code, so "french" would be one too.
-    const locale = /^[a-z]{2,3}(-|$)/i.test(query) ? canonicalizeLocale(query) : null;
-    if (!locale || codes.some((code) => canonicalizeLocale(code) === locale)) return null;
+    const locale = typedLocale(query, codes);
+    if (!locale) return null;
     return {
       value: `other:${locale}`,
       label: intl.formatMessage(messages.useCode, { locale }),
@@ -81,7 +83,8 @@ export function LocaleMenu({
   return (
     <PropertyMenu
       name={name}
-      value={value ? formatLocaleDisplayName(intl, value) : (all?.label ?? "")}
+      value={value ? formatLocaleDisplayName(intl, value) : (all?.label ?? placeholder)}
+      empty={!value && !all}
       icon={value ? <LanguageFlag locale={value} /> : icon}
       showCaret={showCaret}
       disabled={disabled}

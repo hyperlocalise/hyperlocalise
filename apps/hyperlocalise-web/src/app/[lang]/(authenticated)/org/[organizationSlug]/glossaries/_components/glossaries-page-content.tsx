@@ -20,6 +20,8 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
+
 import { apiClient } from "@/lib/api-client-instance";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -333,7 +335,9 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
     },
     getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length + 1 : undefined),
   });
+  const createFailure = useFailureNotice();
   const createGlossary = useMutation({
+    onMutate: createFailure.clear,
     mutationFn: async (values: GlossaryCreateForm) => {
       try {
         return await goSvcClient.glossary.create(organizationSlug, {
@@ -362,7 +366,10 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
       router.push(`/org/${organizationSlug}/glossaries/${body.glossary.id}`);
     },
     onError: (error) => {
-      toast.error(error.message);
+      createFailure.show(
+        intl.formatMessage(glossariesPageContentMessages.createGlossaryFailed),
+        error,
+      );
     },
   });
 
@@ -531,13 +538,17 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
       unfilteredTotal={unfilteredTotal}
       filterProjects={projectsQuery.data ?? []}
       createDialogOpen={createDialogOpen}
-      onCreateDialogOpenChange={(open) => pageStore.setCreateDialogOpen(open)}
+      onCreateDialogOpenChange={(open) => {
+        createFailure.clear();
+        pageStore.setCreateDialogOpen(open);
+      }}
       createForm={createForm}
       onCreateFormChange={(form) => pageStore.setCreateForm(form)}
       projects={(projectsQuery.data ?? []).flatMap(({ id, name, sourceLocale, icon }) =>
         sourceLocale ? [{ id, name, sourceLocale, icon }] : [],
       )}
       createErrors={createErrors}
+      createFailure={createFailure.notice}
       isCreating={createGlossary.isPending}
       onSubmitCreateGlossary={submitCreateGlossary}
     />

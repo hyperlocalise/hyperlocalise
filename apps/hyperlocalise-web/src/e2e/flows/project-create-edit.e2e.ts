@@ -26,6 +26,8 @@ import { projectLocalePickerMessages } from "@/app/[lang]/(authenticated)/org/[o
 import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
 import { projectsTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-table.messages";
 import { dateInputMessages } from "@/components/ui/date-input.messages";
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
+import { propertyMenuMessages } from "@/components/ui/property-menu.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
@@ -54,7 +56,8 @@ import {
 } from "../helpers/issue-sheet-fixture";
 import { chooseMenuItem, localIds, seedGlossary } from "../helpers/library-fixture";
 import { openMembersPage, orgRequest } from "../helpers/members";
-import { languageOptionText, uiText } from "../helpers/ui-text";
+import { chooseProperty, propertyField, toggleProperties } from "../helpers/property-menu";
+import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -135,22 +138,24 @@ function nameField(dialog: Locator) {
   return dialog.getByRole("textbox", { name: uiText(projectDialogMessages.nameLabel) });
 }
 
-/** The source language picker of the project form or the locale settings. */
+/** The source language picker of the locale settings. */
 function sourceLocalePicker(scope: Page | Locator) {
   return scope.getByRole("combobox", {
     name: uiText(projectLocalePickerMessages.sourceLocaleLabel),
   });
 }
 
-/** Picks a source language in the project form or the locale settings. */
-async function chooseSourceLocale(page: Page, scope: Page | Locator, locale: string) {
-  await sourceLocalePicker(scope).click();
-  const option = page.getByRole("option", { name: languageOptionText(locale), exact: true });
-  await option.click();
-  await option.waitFor({ state: "hidden" });
+/** Picks a source language in the project form. */
+function chooseSourceLocale(dialog: Locator, locale: string) {
+  return chooseProperty(dialog, uiText(projectDialogMessages.sourceLocaleLabel), locale);
 }
 
-/** The button that adds a target language, or removes one that is chosen. */
+/** Adds target languages in the project form, or removes the ones that are chosen. */
+function toggleTargetLocales(dialog: Locator, locales: readonly string[]) {
+  return toggleProperties(dialog, uiText(projectDialogMessages.targetLocalesLabel), locales);
+}
+
+/** The button of the locale settings that adds a target language, or removes a chosen one. */
 function targetLocaleButton(scope: Page | Locator, locale: string) {
   return scope.getByRole("button", { name: localeLabel(locale), exact: true });
 }
@@ -303,17 +308,15 @@ describe("creating, editing and finding projects", () => {
       await openProjects(page, slug);
       const dialog = await openCreateDialog(page);
       await nameField(dialog).fill(name);
-      await chooseSourceLocale(page, dialog, "en-GB");
+      await chooseSourceLocale(dialog, "en-GB");
       // Swaps one of the suggested languages, so the test does not pass on the defaults.
-      await targetLocaleButton(dialog, "de-DE").click();
-      await targetLocaleButton(dialog, "it-IT").click();
-      await button(dialog, projectDialogMessages.settings).click();
+      await toggleTargetLocales(dialog, ["de-DE", "it-IT"]);
       await dialog
         .getByRole("textbox", { name: uiText(projectDialogMessages.descriptionLabel) })
         .fill(description);
       expect(
         await saveAnswer(page, "POST", () =>
-          button(dialog, projectDialogMessages.saveProject).click(),
+          button(dialog, projectDialogMessages.createProject).click(),
         ),
       ).toEqual({ status: 201, error: undefined });
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
@@ -500,7 +503,7 @@ describe("creating, editing and finding projects", () => {
 
       await openProjects(page, slug);
       const dialog = await openCreateDialog(page);
-      const save = button(dialog, projectDialogMessages.saveProject);
+      const save = button(dialog, projectDialogMessages.createProject);
       const showsError = (message: MessageDescriptor) =>
         dialog
           .getByRole("alert")
@@ -511,23 +514,19 @@ describe("creating, editing and finding projects", () => {
       await showsError(projectFormMessages.nameRequired);
 
       await nameField(dialog).fill("Refused E2E");
-      for (const locale of SUGGESTED_TARGETS) {
-        await targetLocaleButton(dialog, locale).click();
-      }
+      await toggleTargetLocales(dialog, SUGGESTED_TARGETS);
       await save.click();
       await showsError(projectFormMessages.targetLocalesRequired);
 
-      // The source language has no button among the targets, so a person has to type it.
-      expect(await targetLocaleButton(dialog, "en-US").count()).toBe(0);
-      await dialog
-        .getByRole("button", { name: uiText(projectLocalePickerMessages.addOtherTargetLocale) })
-        .click();
-      await dialog
-        .getByPlaceholder(uiText(projectLocalePickerMessages.otherTargetLocalePlaceholder))
-        .fill("en-US");
-      await button(dialog, projectLocalePickerMessages.add).click();
-      await showsError(projectLocalePickerMessages.targetMatchesSource);
-      expect(await targetLocaleButton(dialog, "en-US").count()).toBe(0);
+      // The source language is not among the targets, and typing its code finds nothing either.
+      await propertyField(dialog, uiText(projectDialogMessages.targetLocalesLabel)).click();
+      await page.getByRole("option").first().waitFor({ state: "visible" });
+      expect(await page.getByRole("option").filter({ hasText: "en-US" }).count()).toBe(0);
+      await page.keyboard.type("en-US");
+      await page
+        .getByText(uiText(propertyMenuMessages.empty), { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await page.keyboard.press("Escape");
       expect(await readProjectNames(organizationId)).toEqual([]);
 
       // The server checks the same, for a caller that skips the form.
@@ -609,11 +608,18 @@ describe("creating, editing and finding projects", () => {
         .getByText(uiText(projectSettingsPageContentMessages.sourceLocaleLockedDescription))
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
+      const showsFailure = (text: string) =>
+        page
+          .getByRole("dialog")
+          .getByRole("alert")
+          .filter({ hasText: text })
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+
       // The edit form on the Projects page leaves the check to the server.
       const changeSource = async (project: NativeProjectFixture) => {
         await openProjects(page, slug);
         const dialog = await openEditDialog(page, project.projectName);
-        await chooseSourceLocale(page, dialog, "en-GB");
+        await chooseSourceLocale(dialog, "en-GB");
         const answer = await saveAnswer(page, "PATCH", () =>
           button(dialog, projectDialogMessages.saveProject).click(),
         );
@@ -625,14 +631,14 @@ describe("creating, editing and finding projects", () => {
         sourceLocale: "en-US",
       });
       // go-svc writes this text, and the next one.
-      await waitForToast(page, "The source locale cannot change once the project has strings");
+      await showsFailure("The source locale cannot change once the project has strings");
 
       expect(await changeSource(withGlossary)).toEqual({
         status: 400,
         error: "project_source_locale_attached_glossaries",
         sourceLocale: "en-US",
       });
-      await waitForToast(page, "attached glossaries use a different source locale");
+      await showsFailure("attached glossaries use a different source locale");
 
       expect(await changeSource(empty)).toEqual({
         status: 200,
@@ -662,7 +668,7 @@ describe("creating, editing and finding projects", () => {
       await confirm.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await nameField(dialog).inputValue()).toBe(typed);
 
-      await button(dialog, projectDialogMessages.cancel).click();
+      await button(dialog, formDialogMessages.cancel).click();
       await button(confirm, projectDialogMessages.discard).click();
       await confirm.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
@@ -671,7 +677,7 @@ describe("creating, editing and finding projects", () => {
       // The form is empty again, and closes at once when nothing was changed.
       await openCreateDialog(page);
       expect(await nameField(dialog).inputValue()).toBe("");
-      await button(dialog, projectDialogMessages.cancel).click();
+      await button(dialog, formDialogMessages.cancel).click();
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await confirm.count()).toBe(0);
     },
@@ -696,7 +702,7 @@ describe("creating, editing and finding projects", () => {
         const createDialog = await openCreateDialog(page);
         await nameField(createDialog).fill(name);
         const created = await saveAnswer(page, "POST", () =>
-          button(createDialog, projectDialogMessages.saveProject).click(),
+          button(createDialog, projectDialogMessages.createProject).click(),
         );
         expect(created.status, `${role} creates`).toBe(201);
         await createDialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });

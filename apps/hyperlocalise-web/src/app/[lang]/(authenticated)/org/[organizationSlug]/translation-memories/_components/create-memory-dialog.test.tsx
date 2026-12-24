@@ -49,11 +49,13 @@ const button = (name: string | RegExp) => screen.getByRole("button", { name });
 
 async function fillIn(user: ReturnType<typeof userEvent.setup>) {
   await user.type(await screen.findByRole("textbox", { name: /^Name/ }), " Onboarding emails ");
-  await user.click(screen.getByRole("combobox", { name: "Source locale" }));
+  await user.click(button(/^Source locale:/));
   await user.click(await screen.findByRole("option", { name: /en-US$/ }));
-  await user.click(screen.getByRole("combobox", { name: "Target locales" }));
+  await user.click(button(/^Target locales:/));
+  // The list stays open for more.
   await user.click(await screen.findByRole("option", { name: /fr-FR$/ }));
   await user.click(await screen.findByRole("option", { name: /de-DE$/ }));
+  await user.keyboard("{Escape}");
 }
 
 describe("CreateMemoryDialog", () => {
@@ -70,11 +72,11 @@ describe("CreateMemoryDialog", () => {
   it("creates the memory with its languages and projects in one request", async () => {
     const { onClose, onCreated, user } = renderDialog();
     await fillIn(user);
-    expect(
-      screen.getByText(/Reference role, which is read-only, at the lowest priority/),
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole("combobox", { name: /^Use in projects/ }));
-    await user.click(await screen.findByRole("option", { name: "Help center" }));
+    expect(screen.getByText(/can't change once the memory has entries/)).toBeInTheDocument();
+    await user.click(button(/^Use in projects:/));
+    await user.click(await screen.findByRole("option", { name: /Help center/ }));
+    await user.keyboard("{Escape}");
+    expect(screen.getByText(/Projects use it as Reference, read-only/)).toBeInTheDocument();
     await user.click(button("Create memory"));
 
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith("memory-1"));
@@ -110,6 +112,26 @@ describe("CreateMemoryDialog", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: /^Name/ })).toHaveValue(" Onboarding emails ");
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("doesn't offer the source locale as a target, and takes it out", async () => {
+    const { user } = renderDialog();
+    await fillIn(user);
+    expect(button(/^Target locales:/)).toHaveAccessibleName(/French.*German/);
+    await user.click(button(/^Source locale:/));
+    await user.click(await screen.findByRole("option", { name: /fr-FR$/ }));
+    expect(button(/^Target locales:/)).toHaveAccessibleName("Target locales: German (Germany)");
+    await user.click(button(/^Target locales:/));
+    await screen.findByRole("option", { name: /de-DE$/ });
+    expect(screen.queryByRole("option", { name: /fr-FR$/ })).not.toBeInTheDocument();
+  });
+
+  it("says that the projects didn't load, and tries again", async () => {
+    listProjectsMock.mockRejectedValueOnce(new Error("offline"));
+    const { user } = renderDialog();
+    await user.click(await screen.findByRole("button", { name: /^Use in projects:/ }));
+    await user.click(await screen.findByRole("option", { name: /Couldn't load projects/ }));
+    expect(await screen.findByRole("option", { name: /Website/ })).toBeInTheDocument();
   });
 
   it("can switch to a file import", async () => {

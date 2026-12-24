@@ -30,4 +30,10 @@ export const localeMenuMessages = defineMessages({
     description:
       "Row that chooses the locale code that was typed, because the list does not have it. locale is a code such as sw-KE.",
   },
+  addCode: {
+    defaultMessage: "Add {locale}",
+    id: "XR6yI1OOf/",
+    description:
+      "Row that adds the locale code that was typed to the chosen locales, because the list does not have it. locale is a code such as sw-KE.",
+  },
 });

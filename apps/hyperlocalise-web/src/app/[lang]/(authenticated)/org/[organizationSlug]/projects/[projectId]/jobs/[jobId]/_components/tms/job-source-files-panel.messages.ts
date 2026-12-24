@@ -55,4 +55,10 @@ export const jobSourceFilesPanelMessages = defineMessages({
     id: "uHYVTMAjs/",
     description: "Accessible label for the job source files tree",
   },
+  openFileFailed: {
+    defaultMessage: "Couldn't open {filename}",
+    id: "bMdHXLhuIJ",
+    description:
+      "Title of the message when a file of a job cannot be opened in the Content Editor. The reason follows it.",
+  },
 });

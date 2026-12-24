@@ -52,14 +52,15 @@ export const projectDialogMessages = defineMessages({
     description: "Hint shown after a project template is chosen in the new project dialog",
   },
   dueDateLabel: {
-    defaultMessage: "Due date (optional)",
-    id: "s3MD0nKMV6",
-    description: "Label of the date a whole project is due, in the project dialog",
+    defaultMessage: "Due date",
+    id: "dtnpd+EWeb",
+    description:
+      "Names the date a whole project is due, in the project dialog. Also shown on its button while there is no date",
   },
   dueDateHint: {
-    defaultMessage: "New jobs start with this date. You can change it for each job.",
-    id: "0vo8W7YFig",
-    description: "Hint under the due date of a project",
+    defaultMessage: "New jobs start with this due date.",
+    id: "7sPPLqrKR1",
+    description: "Beside the button that saves a project, once it has a due date",
   },
   copyAccessLabel: {
     defaultMessage: "Share the copy with the same teams and people",
@@ -72,19 +73,9 @@ export const projectDialogMessages = defineMessages({
     description: "Label for the project name field",
   },
   namePlaceholder: {
-    defaultMessage: "Marketing site launch",
-    id: "CtXpaStJTy",
-    description: "Placeholder for the project name field",
-  },
-  characterCount: {
-    defaultMessage: "{current} / {max}",
-    id: "Gb5iBYRxAb",
-    description: "Character count indicator for project form fields",
-  },
-  settings: {
-    defaultMessage: "Settings",
-    id: "nK49UEgaqE",
-    description: "Collapsible section trigger for optional project settings",
+    defaultMessage: "Project name",
+    id: "Y/lY/xo+Nf",
+    description: "Shown in the empty name field of the project dialog",
   },
   descriptionLabel: {
     defaultMessage: "Description",
@@ -92,23 +83,45 @@ export const projectDialogMessages = defineMessages({
     description: "Label for the project description field",
   },
   descriptionPlaceholder: {
-    defaultMessage: "Project scope, release, or ownership notes",
-    id: "6x6KaRjdJB",
-    description: "Placeholder for the project description field",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "/o1j6afCQe",
-    description: "Cancel button in the project dialog footer",
-  },
-  saving: {
-    defaultMessage: "Saving...",
-    id: "SrLx97k5Qr",
-    description: "Submit button label while a project is being saved",
+    defaultMessage: "Add a description…",
+    id: "KACw2Bfeds",
+    description: "Shown in the empty description field of the project dialog",
   },
   saveProject: {
     defaultMessage: "Save project",
     id: "pFpARtxHD8",
     description: "Submit button to save a project",
+  },
+  sourceLocaleLabel: {
+    defaultMessage: "Source locale",
+    id: "2nDWRblA0/",
+    description: "Names the field for the source language of a project, in the project dialog",
+  },
+  targetLocalesLabel: {
+    defaultMessage: "Target locales",
+    id: "7InwopQj4+",
+    description: "Names the field for the target languages of a project, in the project dialog",
+  },
+  targetLocalesPlaceholder: {
+    defaultMessage: "Target locales",
+    id: "jIDY+Nq0nk",
+    description:
+      "Shown on the button that opens the list of target languages while none is chosen, in the project dialog",
+  },
+  templates: {
+    defaultMessage: "Templates",
+    id: "gZgi7bEJSK",
+    description: "Heading above the project templates that a new project can start from",
+  },
+  templateSearch: {
+    defaultMessage: "Search templates",
+    id: "QqYk4GBYT/",
+    description:
+      "Search field above the list of project templates that a new project can start from",
+  },
+  createProject: {
+    defaultMessage: "Create project",
+    id: "7VATPRMl7o",
+    description: "Button that creates a project, in the project dialog",
   },
 });

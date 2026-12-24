@@ -220,11 +220,6 @@ export const glossariesPageViewMessages = defineMessages({
     description:
       "Shown in the create glossary dialog while no project is chosen. Opens a list of projects",
   },
-  projectSearchPlaceholder: {
-    defaultMessage: "Search projects",
-    id: "jTZSup9Rup",
-    description: "Search placeholder for the project multi-select",
-  },
   projectSelectionEmpty: {
     defaultMessage: "No projects use this source locale.",
     id: "wUXhMGSGlH",
