@@ -97,6 +97,7 @@
               "title": "Send it to Linear, once, and see its ticket",
               "who": "Reviewer"
             },
+            {
               "id": "query.work.jira",
               "title": "Send it to Jira, once, and see its issue",
               "who": "Reviewer"
