@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 // @vitest-environment happy-dom
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -179,6 +179,14 @@ import {
 import { Kbd, KbdGroup } from "./kbd";
 import { Label } from "./label";
 import { Marker, MarkerContent, MarkerIcon } from "./marker";
+import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+} from "./navigation-menu";
 import { PageShell } from "./page-shell";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./resizable";
 import {
@@ -309,6 +317,34 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a navigation menu", async () => {
+    render(
+      // @ts-expect-error A navigation menu takes no className
+      <NavigationMenu data-testid="menu" className="p-9" style={{ color: "red" }}>
+        {/* @ts-expect-error A navigation menu list takes no className */}
+        <NavigationMenuList className="p-9">
+          {/* @ts-expect-error A navigation menu item takes no className */}
+          <NavigationMenuItem className="p-9">
+            {/* @ts-expect-error A navigation menu trigger takes no className */}
+            <NavigationMenuTrigger className="p-9">Product</NavigationMenuTrigger>
+            {/* @ts-expect-error Navigation menu content takes no className */}
+            <NavigationMenuContent className="p-9">
+              {/* @ts-expect-error A navigation menu link takes no className */}
+              <NavigationMenuLink href="#" className="p-9">
+                Pricing
+              </NavigationMenuLink>
+            </NavigationMenuContent>
+          </NavigationMenuItem>
+        </NavigationMenuList>
+      </NavigationMenu>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Product" }));
+
+    expect(await screen.findByRole("link", { name: "Pricing" })).toBeInTheDocument();
+    expect(document.querySelector(".p-9")).toBeNull();
+    expect(screen.getByTestId("menu").style.color).toBe("");
   });
 
   it("ignores styling passed to the parts of a carousel", () => {
