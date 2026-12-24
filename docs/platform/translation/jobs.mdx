@@ -26,6 +26,21 @@ The feed includes:
 
 Jobs started before activity logging was enabled may show only **Created** and the current status. If activity fails to load, an inline message appears; the rest of the job page still works. The jobs list and kanban do not show this feed yet; open the job detail page to follow progress.
 
+## Share files between translators
+
+When you pick two or more people as assignees in **New job**, each file goes to one of them, and Hyperlocalise shares the files so that everyone gets about as many strings.
+
+To share one large file, or to share by words instead of files, select **Split by words**. The strings are put in the order the editor shows them and cut into one part for each person, with about as many words in each part. Every person gets their own task, named after the job with its part, such as **Handbook (1/3)**, and sees only the strings of their part.
+
+- **Then proofread** adds a proofread task after each part, so finished parts can be reviewed while others are still being translated. The proofreader can't be one of the people who translate, and can't be a team.
+- With **Untranslated only** or **Not approved yet**, only those strings are shared. Strings that already belong to an open task are left out, and a message says how many.
+- With all strings, nothing is created if some of them already belong to an open task of the same step, or if a file has no strings yet, for example because it is still being imported.
+- Each part holds at most 5,000 strings. The people need access to the project, and [vendors](/platform/workspace/roles#vendors) can't take a part of a file.
+- Text that repeats in the file can end up with different people. Ask the proofreader to check that it reads the same.
+- **Split by words** is for tasks for people. It isn't offered for AI translation or with a job template.
+
+A string added to the file later is in nobody's task. Create a job with **Untranslated only** for it.
+
 ## Tasks made of strings
 
 A **key job** is a task for people on a chosen set of strings rather than a file. Create one from the Content Editor: tick strings, open the selection menu, and choose **Add to a task…**. On a project's **Jobs** page, **Create job → From strings in the content editor** opens the Content Editor ready for ticking. Give a new task a title, languages, and an optional due date and description, or add the strings to an open task of the project. A task covers each of its strings in each of its languages. Automation can create key jobs with the [API](/platform/api#create-a-job), picking strings by id, key name, or tag.
