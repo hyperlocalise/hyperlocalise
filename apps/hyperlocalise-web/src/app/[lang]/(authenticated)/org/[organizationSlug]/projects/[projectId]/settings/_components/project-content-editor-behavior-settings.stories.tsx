@@ -86,6 +86,20 @@ export const DeliveryChoices: Story = {
   },
 };
 
+/** "Saved" shows beside the name of the setting that changed, and nowhere else. */
+export const SettingSaved: Story = {
+  parameters: { msw: { handlers: handlers("two_reviews") } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("switch", { name: "Review source text before translation" }),
+    );
+    const mark = await canvas.findByText("Saved");
+    await expect(mark.parentElement).toHaveTextContent(
+      "Review source text before translation Saved",
+    );
+  },
+};
+
 /** German labels run about a third longer, and compounds have nowhere to break. */
 export const WorstCase: Story = {
   decorators: [

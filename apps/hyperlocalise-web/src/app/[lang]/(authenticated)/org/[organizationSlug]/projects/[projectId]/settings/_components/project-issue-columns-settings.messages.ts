@@ -212,36 +212,6 @@ export const projectIssueColumnsSettingsMessages = defineMessages({
     id: "ZG+BNMFwQl",
     description: "Issue column type label for enrichment",
   },
-  toastCreated: {
-    defaultMessage: "Column created",
-    id: "98krmAHTt0",
-    description: "Toast after creating an issue column",
-  },
-  toastUpdated: {
-    defaultMessage: "Column updated",
-    id: "VQrFBtzNZC",
-    description: "Toast after updating an issue column",
-  },
-  toastDeleted: {
-    defaultMessage: "Column deleted",
-    id: "sWeXphmV4h",
-    description: "Toast after deleting an issue column",
-  },
-  toastReordered: {
-    defaultMessage: "Column order saved",
-    id: "ap7pcG+5Mr",
-    description: "Toast after reordering issue columns",
-  },
-  toastHidden: {
-    defaultMessage: "Column hidden",
-    id: "TGxX41HjAL",
-    description: "Toast after hiding an issue column",
-  },
-  toastShown: {
-    defaultMessage: "Column shown",
-    id: "KzbmFnFtRO",
-    description: "Toast after showing an issue column",
-  },
   toastError: {
     defaultMessage: "Couldn't update columns",
     id: "VkDrYUrB2h",

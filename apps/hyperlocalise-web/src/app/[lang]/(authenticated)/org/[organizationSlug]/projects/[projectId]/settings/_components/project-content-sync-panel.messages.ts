@@ -36,11 +36,6 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "bsd+lwFXBf",
     description: "Error shown when saving the project sync settings fails",
   },
-  saved: {
-    defaultMessage: "Sync settings saved.",
-    id: "ELF+12oSuA",
-    description: "Toast shown after the project sync settings are saved",
-  },
   repositoryLabel: {
     defaultMessage: "Repository",
     id: "6HbWUjcTj7",
@@ -126,8 +121,8 @@ export const projectContentSyncPanelMessages = defineMessages({
   },
   syncStarted: {
     defaultMessage: "Sync started.",
-    id: "izSm4OVUTX",
-    description: "Toast shown after Sync now starts a project sync",
+    id: "hTJoIyVnsC",
+    description: "Read to screen readers after Sync now starts a project sync",
   },
   syncStartError: {
     defaultMessage: "Couldn't start the sync.",
@@ -170,11 +165,6 @@ export const projectContentSyncPanelMessages = defineMessages({
     defaultMessage: "Remove",
     id: "nWS380YnWC",
     description: "Confirm button in the dialog confirming removal of the project sync settings",
-  },
-  removed: {
-    defaultMessage: "Sync removed.",
-    id: "dfPeYtLjRq",
-    description: "Toast shown after the project sync settings are removed",
   },
   removeError: {
     defaultMessage: "Couldn't remove the sync.",

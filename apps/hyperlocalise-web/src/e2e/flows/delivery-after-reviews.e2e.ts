@@ -20,11 +20,13 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { downloadTranslationsDialogMessages as dialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
 import { projectContentEditorBehaviorMessages as settingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-editor-behavior-settings.messages";
 import { db, schema } from "@/lib/database/client";
 
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import {
   getE2ePage,
@@ -70,10 +72,7 @@ async function deliverAfterTwoReviews(page: Page, project: NativeProjectFixture)
   await setting.click();
   // Not exact: the option also names what a translation needs.
   await page.getByRole("option", { name: uiText(settingsMessages.deliveryTwoReviews) }).click();
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: uiText(settingsMessages.saved) })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 /** Downloads the file in French from the Files page, whose dialog says what the project delivers. */

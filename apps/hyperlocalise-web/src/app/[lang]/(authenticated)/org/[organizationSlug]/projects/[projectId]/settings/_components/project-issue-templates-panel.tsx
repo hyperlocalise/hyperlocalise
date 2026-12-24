@@ -17,8 +17,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { FileIcon } from "@phosphor-icons/react";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
@@ -130,6 +131,7 @@ export function ProjectIssueTemplatesPanel({
     (configQuery.data?.assigneeByTemplate ?? []).map((binding) => [binding.templateKey, binding]),
   );
 
+  const done = useDoneMark();
   const saveMutation = useMutation({
     onMutate: failure.clear,
     mutationFn: async (): Promise<IssueSheetTemplateConfig> => {
@@ -163,7 +165,7 @@ export function ProjectIssueTemplatesPanel({
         issueSheetTemplateConfigQueryKey(organizationSlug, projectId),
         templateConfig,
       );
-      toast.success(intl.formatMessage(messages.saveSuccess));
+      done.show(intl.formatMessage(doneMarkMessages.saved));
     },
     onError: (error) => failure.show(intl.formatMessage(messages.saveError), error),
   });
@@ -315,6 +317,7 @@ export function ProjectIssueTemplatesPanel({
           type="button"
           size="sm"
           pending={saveMutation.isPending}
+          done={done.labelAt()}
           pendingLabel={<FormattedMessage {...messages.saving} />}
           disabled={configQuery.isLoading || !isDirty}
           onClick={() => saveMutation.mutate()}
