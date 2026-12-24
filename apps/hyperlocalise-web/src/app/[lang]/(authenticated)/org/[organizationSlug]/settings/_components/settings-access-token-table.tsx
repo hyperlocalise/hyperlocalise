@@ -15,7 +15,7 @@
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import type { DoneMarkState } from "@/components/ui/done-mark";
 import { Row } from "@/components/ui/layout/row";
@@ -94,7 +94,7 @@ export function SettingsAccessTokenTable({
                 </Text>
                 {revokedMarkAt?.(token.id) ?? done?.markAt(token.id)}
               </Row>
-              {token.revokedAt ? <Badge variant="outline">{revokedLabel}</Badge> : null}
+              {token.revokedAt ? <StatusBadge status="stopped">{revokedLabel}</StatusBadge> : null}
             </TableRowHeader>
             <TableCell
               label={<FormattedMessage {...messages.columnPrefix} />}

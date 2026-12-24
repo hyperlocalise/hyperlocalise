@@ -17,7 +17,7 @@ import { InfoIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -47,14 +47,11 @@ import type { ProjectScreenshotKeyOption } from "./project-screenshots-match-dia
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-const STATUS: Record<
-  ProjectCaptureNodeStatus,
-  { label: MessageDescriptor; variant: "secondary" | "warning" | "destructive" | "outline" }
-> = {
-  bound: { label: messages.statusBound, variant: "secondary" },
-  unbound: { label: messages.statusUnbound, variant: "outline" },
-  ambiguous: { label: messages.statusAmbiguous, variant: "warning" },
-  not_found: { label: messages.statusNotFound, variant: "destructive" },
+const STATUS: Record<ProjectCaptureNodeStatus, { label: MessageDescriptor; kind: StatusKind }> = {
+  bound: { label: messages.statusBound, kind: "done" },
+  unbound: { label: messages.statusUnbound, kind: "queued" },
+  ambiguous: { label: messages.statusAmbiguous, kind: "problem" },
+  not_found: { label: messages.statusNotFound, kind: "failed" },
 };
 
 export type ProjectCaptureBindingsDialogProps = {
@@ -204,9 +201,9 @@ function NodeRow({
           <Text tagName="span" font="mono" size="xsmall" tone="subtle">
             #{node.nodeId}
           </Text>
-          <Badge variant={status.variant}>
+          <StatusBadge status={status.kind}>
             <FormattedMessage {...status.label} />
-          </Badge>
+          </StatusBadge>
         </Row>
         {node.binding ? (
           <Row spacing="1u" alignY="center">

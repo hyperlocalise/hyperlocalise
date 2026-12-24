@@ -10,7 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/primitives/cn";
 
@@ -23,7 +24,7 @@ import {
   ProblemIcon,
   QueuedIcon,
 } from "./app-icons";
-import { Badge, type BadgeProps } from "./badge";
+import { withoutLayoutOverrides, type WithoutStyling } from "./layout/tokens";
 import type { SemanticIntent } from "./semantic-intent";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 
@@ -61,31 +62,71 @@ export const STATUS_STYLES = {
   { icon: typeof QueuedIcon; intent: SemanticIntent; iconClassName: string }
 >;
 
-export type StatusBadgeProps = Omit<BadgeProps, "variant" | "intent" | "appearance"> & {
-  status: StatusKind;
-  /** The feature's own word for the status, such as "Waiting for review". */
-  children: ReactNode;
-};
+const statusBadgeVariants = cva(
+  "inline-flex w-fit shrink-0 items-center align-middle font-medium whitespace-nowrap text-foreground",
+  {
+    variants: {
+      size: {
+        default: "h-5 gap-1.5 text-xs [&>svg]:size-3.5",
+        sm: "h-5 gap-1 text-2xs [&>svg]:size-3",
+        /** 16px high, for a line of small text. */
+        xs: "h-4 gap-1 text-2xs leading-none [&>svg]:size-3",
+      },
+      /** For values that arrive in lower case, such as a status from an API. */
+      capitalization: {
+        default: "",
+        capitalize: "capitalize",
+      },
+      /** `full` keeps a long name inside its container. */
+      maxWidth: {
+        none: "",
+        full: "max-w-full min-w-0 shrink",
+      },
+    },
+    defaultVariants: { size: "default" },
+  },
+);
+
+export type StatusBadgeProps = WithoutStyling<ComponentProps<"span">> &
+  Omit<VariantProps<typeof statusBadgeVariants>, "class" | "className"> & {
+    status: StatusKind;
+    /** The feature's own word for the status, such as "Waiting for review". */
+    children: ReactNode;
+  };
 
 /**
- * A status as a pale badge: its color, its circle and its name. In a narrow column, pass
- * `maxWidth="full"`: a name that doesn't fit is cut, and shows in full on hover.
+ * A status as its circle and its name. Only the circle has a color, and there is no box around
+ * them. In a narrow column, pass `maxWidth="full"`: a name that doesn't fit is cut, and shows in
+ * full on hover.
  */
-export function StatusBadge({ status, children, ...props }: StatusBadgeProps) {
-  const { icon: Icon, intent } = STATUS_STYLES[status];
-  const badge = { ...props, intent, appearance: "muted", "data-status": status } as const;
-  if (props.maxWidth !== "full") {
+export function StatusBadge({
+  status,
+  size,
+  capitalization,
+  maxWidth,
+  children,
+  ...props
+}: StatusBadgeProps) {
+  const { icon: Icon, iconClassName } = STATUS_STYLES[status];
+  const badge = {
+    ...withoutLayoutOverrides(props),
+    "data-slot": "status-badge",
+    "data-status": status,
+    className: statusBadgeVariants({ size, capitalization, maxWidth }),
+  };
+  const icon = <Icon aria-hidden className={cn("shrink-0", iconClassName)} />;
+  if (maxWidth !== "full") {
     return (
-      <Badge {...badge}>
-        <Icon aria-hidden />
+      <span {...badge}>
+        {icon}
         {children}
-      </Badge>
+      </span>
     );
   }
   return (
     <Tooltip whenTruncated>
-      <TooltipTrigger data-slot="badge" render={<Badge {...badge} />}>
-        <Icon aria-hidden className="shrink-0" />
+      <TooltipTrigger data-slot="status-badge" render={<span {...badge} />}>
+        {icon}
         <span className="truncate">{children}</span>
       </TooltipTrigger>
       <TooltipContent>{children}</TooltipContent>

@@ -32,7 +32,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import {
@@ -90,13 +90,13 @@ export function useHyperlabKeysQuery(organizationSlug: string, enabled: boolean)
 
 export function ApiKeyStatusBadge({ revoked }: { revoked: boolean }) {
   return revoked ? (
-    <Badge intent="neutral" appearance="muted">
+    <StatusBadge status="stopped">
       <FormattedMessage {...messages.statusRevoked} />
-    </Badge>
+    </StatusBadge>
   ) : (
-    <Badge intent="success" appearance="muted">
+    <StatusBadge status="done">
       <FormattedMessage {...messages.statusActive} />
-    </Badge>
+    </StatusBadge>
   );
 }
 

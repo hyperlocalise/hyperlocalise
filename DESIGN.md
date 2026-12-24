@@ -153,7 +153,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`changed-text.stories.tsx`](apps/hyperlocalise-web/src/components/ui/changed-text.stories.tsx).
   <!-- 2026-12-24: "Work on all 5 separately", about five patterns without one shared rule; this is the third -->
 
-- **A status is a pale badge with its circle and its word: [`StatusBadge`](apps/hyperlocalise-web/src/components/ui/status-badge.tsx). Say what the status means, and the badge picks the look. The circle fills as work moves on.**
+- **A status is a colored circle and a plain word, with no box around them: [`StatusBadge`](apps/hyperlocalise-web/src/components/ui/status-badge.tsx). Say what the status means, and the component picks the circle. The circle fills as work moves on.**
 
   | Kind      | Looks like                 | Means                                  | Such as                              |
   | --------- | -------------------------- | -------------------------------------- | ------------------------------------ |
@@ -165,11 +165,12 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   | `done`    | Green, check               | Went well, or is on                    | Completed, Approved, Live, Connected |
   | `stopped` | Grey, minus                | Over or off                            | Cancelled, Skipped, Revoked          |
 
-  Where a row is too narrow for a word, such as the content editor's compact view, `StatusMark` shows the circle alone and the word on hover. Never a solid badge, and never colour alone.
-  Why: "Succeeded" was blue on one page and green on another. One look lets people read a list by colour, and the circle says the same to people who can't tell the colours apart.
+  Where a row is too narrow for a word, such as the content editor's compact view, `StatusMark` shows the circle alone and the word on hover. Never a colored box or a colored word, and never colour alone.
+  Why: "Succeeded" was blue on one page and green on another. One look lets people read a list by colour, and the circle says the same to people who can't tell the colours apart. The color stays in the circle, so a long list is calm and the names in it stand out.
   Not for: a kind of thing, a count or a priority (`Badge`), and rows in a [`StatusPanel`](#progress-and-waiting).
+  Lint: `hyperlocalise/status-badge`, which also stops solid badges.
   Example: the Kinds story in [`status-badge.stories.tsx`](apps/hyperlocalise-web/src/components/ui/status-badge.stories.tsx).
-  <!-- 2026-12-24: "we almost always want to have color cue, icon/emoji with text to provide quick glance", then chose "Filling badge" from four variants (HL-2384) -->
+  <!-- 2026-12-24: "we almost always want to have color cue, icon/emoji with text to provide quick glance", then chose "Filling badge" from four variants (HL-2384); 2026-12-25: "Let do the linear way, more subtle", which took the box away -->
 
 - **AI features carry the unicorn, never a sparkle. Use [`UnicornIcon`](apps/hyperlocalise-web/src/components/unicorn-icon/unicorn-icon.tsx), or an icon for the action itself when AI is not the point. The unicorn keeps its own colours, so when colour also carries meaning, such as severity, put it next to the coloured icon instead of replacing it.**
   Why: a sparkle says "AI" the way every other product does, and the unicorn is ours in both the web app and Iris.

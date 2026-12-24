@@ -118,13 +118,6 @@ export function issueTypeLabel(intl: IntlShape, value: string) {
   }
 }
 
-export function issueStatusVariant(status: string) {
-  if (status === "resolved") return "success" as const;
-  if (status === "wont_fix") return "outline" as const;
-  if (status === "in_progress") return "warning" as const;
-  return "secondary" as const;
-}
-
 export function issuePriorityLabel(_intl: IntlShape, priority: string) {
   return priority;
 }

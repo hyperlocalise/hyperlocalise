@@ -22,7 +22,7 @@ import { toast } from "sonner";
 
 import { buildOrganizationPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader, workspaceListViewMessages } from "@/components/workspace-list-header";
 import { Rows } from "@/components/ui/layout/rows";
@@ -110,7 +110,7 @@ function errorMessage(code: string | null): MessageDescriptor {
   }
 }
 
-function StatusBadge({ status }: { status: GuidelineDocument["status"] }) {
+function GuidelineStatusBadge({ status }: { status: GuidelineDocument["status"] }) {
   const message =
     status === "ready"
       ? messages.ready
@@ -118,12 +118,9 @@ function StatusBadge({ status }: { status: GuidelineDocument["status"] }) {
         ? messages.failed
         : messages.processing;
   return (
-    <Badge
-      intent={status === "ready" ? "success" : status === "failed" ? "destructive" : "info"}
-      appearance="muted"
-    >
+    <StatusBadge status={status === "ready" ? "done" : status === "failed" ? "failed" : "running"}>
       <FormattedMessage {...message} />
-    </Badge>
+    </StatusBadge>
   );
 }
 
@@ -449,7 +446,9 @@ export function GuidelineDocumentsSection({
       id: "status",
       label: intl.formatMessage(messages.statusColumn),
       width: "narrow",
-      cell: (document) => <StatusBadge status={guidelineDocumentDisplayStatus(document)} />,
+      cell: (document) => (
+        <GuidelineStatusBadge status={guidelineDocumentDisplayStatus(document)} />
+      ),
     },
   ];
   if (canUpdate || canAssignGuideline) {

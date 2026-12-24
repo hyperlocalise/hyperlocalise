@@ -23,6 +23,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { LoadError } from "@/components/ui/load-error";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -37,6 +38,8 @@ import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import type { MemoryInterchangeAttemptStatus } from "@/lib/go-svc/go-svc-client.types";
+
+import { TM_IMPORT_STATUS_KINDS } from "./tm-import-status-kind";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -74,19 +77,11 @@ function ImportStatusBadge({ status }: { status: MemoryInterchangeAttemptStatus 
               : status === "partially_successful"
                 ? messages.partiallySuccessful
                 : messages.failed;
-  const variant =
-    status === "completed"
-      ? "success"
-      : status === "partially_successful"
-        ? "warning"
-        : status === "failed"
-          ? "destructive"
-          : "secondary";
 
   return (
-    <Badge variant={variant}>
+    <StatusBadge status={TM_IMPORT_STATUS_KINDS[status]}>
       <FormattedMessage {...message} />
-    </Badge>
+    </StatusBadge>
   );
 }
 

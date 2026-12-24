@@ -517,7 +517,7 @@ export function IssueSheetImportDialog({
                   values={{ count: previewResult.totalRows }}
                 />
               </Badge>
-              <Badge variant="success">
+              <Badge intent="success" appearance="muted">
                 <FormattedMessage
                   {...messages.toImportBadge}
                   values={{ count: previewResult.created }}

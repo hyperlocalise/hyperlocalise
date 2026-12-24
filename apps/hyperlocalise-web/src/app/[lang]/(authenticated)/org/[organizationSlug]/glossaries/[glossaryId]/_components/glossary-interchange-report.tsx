@@ -32,6 +32,7 @@ import { List, ListItem } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 
 import { GlossaryImportReview } from "./glossary-import-review";
+import { GlossaryRunStatusBadge } from "./glossary-interchange-history";
 import { glossaryInterchangeHistoryMessages as messages } from "./glossary-interchange-history.messages";
 import { formatGlossaryInterchangeRunName } from "./glossary-interchange-run-name";
 
@@ -207,17 +208,7 @@ export function GlossaryInterchangeReport({
       >
         <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
           <Badge variant="outline">{run.format.toUpperCase()}</Badge>
-          <Badge
-            variant={
-              run.status === "failed"
-                ? "destructive"
-                : run.status === "completed"
-                  ? "success"
-                  : "secondary"
-            }
-          >
-            {run.status}
-          </Badge>
+          <GlossaryRunStatusBadge status={run.status} />
         </Row>
         <Text>{run.errorMessage ?? run.sourceFilename ?? run.resultFilename ?? ""}</Text>
         <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">

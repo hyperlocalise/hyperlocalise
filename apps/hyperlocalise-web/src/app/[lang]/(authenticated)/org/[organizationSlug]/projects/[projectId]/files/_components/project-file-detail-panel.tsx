@@ -26,6 +26,7 @@ import type {
 } from "@/api/routes/project/project.schema";
 import { AiFeatureAction } from "@/components/billing/ai-feature-action";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -44,7 +45,7 @@ import {
 import { formatBytes } from "./project-files-shared";
 import { projectFileDetailPanelMessages as messages } from "./project-file-detail-panel.messages";
 import { getJobStatusMessage } from "../../../../jobs/_components/jobs-page-view.messages";
-import { JOB_STATUS_INTENTS } from "./project-file-job-status";
+import { JOB_STATUS_KINDS } from "../../../../jobs/_components/job-status-kind";
 import { SourceFileIngestStatus } from "./source-file-ingest-status";
 import { CreateTranslationJobDialog } from "./create-translation-job-dialog";
 import { ImportTranslationsDialog } from "./import-translations-dialog";
@@ -551,9 +552,9 @@ export function ProjectFileDetailPanelView({
                         <Text tagName="span" font="mono" size="xsmall" tone="content">
                           {job.id}
                         </Text>
-                        <Badge intent={JOB_STATUS_INTENTS[job.status]} appearance="muted" size="sm">
+                        <StatusBadge status={JOB_STATUS_KINDS[job.status]} size="sm">
                           {intl.formatMessage(getJobStatusMessage(job.status))}
-                        </Badge>
+                        </StatusBadge>
                       </Link>
                     </ListItem>
                   ))}

@@ -16,7 +16,7 @@ import { FormattedDate, FormattedMessage, useIntl, type MessageDescriptor } from
 import { toast } from "sonner";
 
 import { LoadError } from "@/components/ui/load-error";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Box } from "@/components/ui/layout/box";
@@ -67,18 +67,18 @@ function statusMessage(status: LocalisationDeepAuditStatus) {
   }
 }
 
-function statusVariant(status: LocalisationDeepAuditStatus) {
-  if (status === "succeeded") return "success" as const;
-  if (status === "failed") return "destructive" as const;
-  if (status === "cancelled") return "outline" as const;
-  return "secondary" as const;
+function statusKind(status: LocalisationDeepAuditStatus): StatusKind {
+  if (status === "succeeded") return "done";
+  if (status === "failed") return "failed";
+  if (status === "cancelled") return "stopped";
+  return status === "queued" ? "queued" : "running";
 }
 
-function StatusBadge({ status }: { status: LocalisationDeepAuditStatus }) {
+function AuditStatusBadge({ status }: { status: LocalisationDeepAuditStatus }) {
   return (
-    <Badge variant={statusVariant(status)}>
+    <StatusBadge status={statusKind(status)}>
       <FormattedMessage {...statusMessage(status)} />
-    </Badge>
+    </StatusBadge>
   );
 }
 
@@ -186,7 +186,7 @@ function RunHistory({
                   <Text tagName="span" numeric="tabular" size="inherit">
                     <FormattedDate value={run.createdAt} dateStyle="medium" timeStyle="short" />
                   </Text>
-                  <StatusBadge status={run.status} />
+                  <AuditStatusBadge status={run.status} />
                   {run.score != null ? (
                     <Text tagName="span" tone="subtle" size="inherit">
                       <FormattedMessage {...messages.runScore} values={{ score: run.score }} />
@@ -315,7 +315,7 @@ export function DomainAuditView({
               constrainChildren={false}
               width="auto"
             >
-              <StatusBadge status={inFlight.status} />
+              <AuditStatusBadge status={inFlight.status} />
               {canRun ? (
                 <Button
                   size="sm"

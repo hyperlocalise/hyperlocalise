@@ -14,7 +14,7 @@
  */
 import { FormattedMessage, type MessageDescriptor } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 
 import { releaseDistributionsTabMessages as messages } from "./release-distributions-tab.messages";
 import type { DistributionStatus } from "./releases-overview-model";
@@ -26,20 +26,17 @@ export const DISTRIBUTION_STATUS_MESSAGES = {
   revoked: messages.revoked,
 } as const satisfies Record<DistributionStatus, MessageDescriptor>;
 
-const BADGE_VARIANT = {
-  live: "default",
-  failed: "destructive",
-  draft: "outline",
-  revoked: "secondary",
-} as const satisfies Record<
-  DistributionStatus,
-  "default" | "destructive" | "outline" | "secondary"
->;
+const STATUS_KINDS = {
+  live: "done",
+  failed: "failed",
+  draft: "queued",
+  revoked: "stopped",
+} as const satisfies Record<DistributionStatus, StatusKind>;
 
 export function DistributionStatusBadge({ status }: { status: DistributionStatus }) {
   return (
-    <Badge variant={BADGE_VARIANT[status]}>
+    <StatusBadge status={STATUS_KINDS[status]}>
       <FormattedMessage {...DISTRIBUTION_STATUS_MESSAGES[status]} />
-    </Badge>
+    </StatusBadge>
   );
 }

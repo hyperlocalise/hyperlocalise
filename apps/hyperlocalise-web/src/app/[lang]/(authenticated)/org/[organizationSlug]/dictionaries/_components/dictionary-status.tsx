@@ -12,12 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { StatusDot, type StatusDotTone } from "@/components/ui/status-dot";
-import { CaretDownIcon, CheckCircleIcon, InfoIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, CheckCircleIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge, StatusMark, type StatusKind } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -38,10 +37,10 @@ export type DictionaryStatus = "active" | "draft" | "archived";
 
 const STATUSES: DictionaryStatus[] = ["active", "draft", "archived"];
 
-const DOT_TONE: Record<DictionaryStatus, StatusDotTone> = {
-  active: "success",
-  draft: "primary",
-  archived: "neutral",
+const STATUS_KINDS: Record<DictionaryStatus, StatusKind> = {
+  active: "done",
+  draft: "queued",
+  archived: "stopped",
 };
 
 export function dictionaryStatusLabel(status: DictionaryStatus, intl: IntlShape): string {
@@ -58,19 +57,11 @@ function statusDescription(status: DictionaryStatus, intl: IntlShape): string {
   );
 }
 
-function DictionaryStatusDot({ status }: { status: DictionaryStatus }) {
-  return <StatusDot tone={DOT_TONE[status]} size="small" />;
-}
-
 /** The status badge in the dictionaries list. Draft and Archived explain themselves on hover. */
 export function DictionaryStatusBadge({ status }: { status: DictionaryStatus }) {
   const intl = useIntl();
   const badge = (
-    <Badge intent={status === "active" ? "success" : "neutral"} appearance="muted">
-      <DictionaryStatusDot status={status} />
-      {dictionaryStatusLabel(status, intl)}
-      {status === "active" ? null : <InfoIcon aria-hidden className="size-3" />}
-    </Badge>
+    <StatusBadge status={STATUS_KINDS[status]}>{dictionaryStatusLabel(status, intl)}</StatusBadge>
   );
   if (status === "active") {
     return badge;
@@ -118,7 +109,7 @@ export function DictionaryStatusMenu({
   if (!canChange) {
     return (
       <span className={badgeClass}>
-        <DictionaryStatusDot status={status} />
+        <StatusMark status={STATUS_KINDS[status]} size="small" />
         {label}
       </span>
     );
@@ -140,7 +131,11 @@ export function DictionaryStatusMenu({
           />
         }
       >
-        {pending ? <Spinner size="xs" /> : <DictionaryStatusDot status={status} />}
+        {pending ? (
+          <Spinner size="xs" />
+        ) : (
+          <StatusMark status={STATUS_KINDS[status]} size="small" />
+        )}
         {label}
         <CaretDownIcon aria-hidden className="size-3" />
       </DropdownMenuTrigger>
@@ -154,7 +149,7 @@ export function DictionaryStatusMenu({
             align="start"
           >
             <Box tagName="span" paddingTop="0.5u">
-              <DictionaryStatusDot status={option} />
+              <StatusMark status={STATUS_KINDS[option]} size="small" />
             </Box>
             <Box tagName="span" display="grid" minWidth="0" flexSize="grow" spacing="0.25u">
               <Text tagName="span" weight="semibold" size="inherit">
