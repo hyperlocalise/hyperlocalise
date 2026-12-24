@@ -71,7 +71,7 @@ import type { IssueCurrentAgentReply } from "./use-issue-feed";
 const AGENT_REPLY_ROW = {
   queued: { status: "working" },
   running: { status: "working" },
-  done: { status: "finished", label: messages.agentDone },
+  done: { status: "passed", label: messages.agentDone },
   failed: { status: "failed", label: messages.agentFailed },
 } as const satisfies Record<
   IssueCommentAgentReply["status"],

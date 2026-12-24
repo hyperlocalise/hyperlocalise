@@ -53,16 +53,15 @@ const MAX_LISTED_LOCALES = 5;
 const STATUS_LABEL = {
   waiting: messages.statusWaiting,
   working: messages.statusWorking,
-  finished: messages.statusFinished,
   passed: messages.statusFinished,
   failed: messages.statusFailed,
   stopped: messages.statusStopped,
 } as const satisfies Record<StatusPanelStatus, unknown>;
 
-/** How the job stands as a whole. Its agent finished, so a good end stays grey, not green. */
+/** How the job stands as a whole. */
 export function jobStatusIcon(status: string): StatusPanelStatus {
   if (status === "running") return "working";
-  if (status === "succeeded") return "finished";
+  if (status === "succeeded") return "passed";
   if (status === "failed") return "failed";
   if (status === "cancelled") return "stopped";
   return "waiting";
@@ -178,7 +177,7 @@ function LoadedRow({
 }) {
   const intl = useIntl();
   if (loaded === null && !preparing) return null;
-  const status = loaded === null ? liveStatus("working", live) : "finished";
+  const status = loaded === null ? liveStatus("working", live) : "passed";
   return (
     <StatusPanelRow
       status={status}
