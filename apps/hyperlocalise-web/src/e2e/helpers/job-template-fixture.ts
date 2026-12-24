@@ -304,39 +304,6 @@ export async function openCreateJobDialog(
   return dialog;
 }
 
-/** Opens one of the Create job dialog's pickers; its choices show outside the dialog. */
-export async function openPicker(page: Page, dialog: Locator, label: MessageDescriptor) {
-  const name = uiText(label);
-  // The button also names the current choice.
-  await dialog.getByRole("button", { name: `${name}:` }).click();
-  const list = page.getByRole("listbox", { name, exact: true });
-  await list.waitFor({ state: "visible" });
-  return list;
-}
-
-/** A picker's option, found by text it shows, such as a locale code or a person's name. */
-export function pickerOption(list: Locator, text: string) {
-  return list.getByRole("option").filter({ hasText: text });
-}
-
-export async function closePicker(page: Page, list: Locator) {
-  await page.keyboard.press("Escape");
-  await list.waitFor({ state: "hidden" });
-}
-
-/** Gives the translation to one person instead of the agent. */
-export async function pickTranslator(page: Page, dialog: Locator, person: Teammate) {
-  const list = await openPicker(page, dialog, createJobDialogMessages.assigneesLabel);
-  await pickerOption(list, person.displayName).click();
-  await closePicker(page, list);
-}
-
-export async function fillTitle(dialog: Locator, title: string) {
-  await dialog
-    .getByRole("textbox", { name: uiText(createJobDialogMessages.titleLabel), exact: true })
-    .fill(title);
-}
-
 export function templatePicker(dialog: Locator) {
   return dialog.getByLabel(uiText(createJobHumanStepsSectionMessages.templateLabel), {
     exact: true,

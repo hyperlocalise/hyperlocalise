@@ -60,7 +60,7 @@ function segmentShares(segments: readonly MeterSegment[], max: number) {
 
 /**
  * A bar that shows how much of something is used or done, in one colour or in parts. It fills its
- * container, so give the container the width.
+ * container, so give the container the width. For a task that is running now, use `Progress`.
  */
 export function Meter({
   label,

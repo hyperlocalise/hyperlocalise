@@ -41,7 +41,10 @@ type ProgressProps = SlotProps<typeof SDK.Progress> & {
   tone?: keyof typeof TONES;
 };
 
-/** How far along a running task is. Pass `value={null}` while that is unknown. */
+/**
+ * How far along a running task is. Pass `value={null}` while that is unknown. For work people start
+ * and wait for, use `OperationProgress`. When nothing is running, use `Meter`.
+ */
 function Progress({
   className,
   children,

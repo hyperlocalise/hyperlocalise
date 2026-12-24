@@ -18,6 +18,10 @@ export function MessageGroup({ className, ...props }: ComponentProps<"div">) {
   return <div className={cn("flex min-w-0 flex-col gap-2", className)} {...props} />;
 }
 
+/**
+ * One message in a conversation, from a person or an assistant. For comments in a list of records,
+ * use `List`. For an event between messages, use `Marker`.
+ */
 export function Message({
   align = "start",
   className,

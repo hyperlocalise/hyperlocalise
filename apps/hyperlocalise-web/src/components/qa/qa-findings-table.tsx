@@ -520,7 +520,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         key={finding.id}
         className={cn("flex flex-col gap-2", status !== "open" && "text-muted-foreground")}
       >
-        <div className="flex min-h-8 items-center gap-2.5">
+        <Box display="flex" minHeight="control" alignY="center" spacing="1.25u">
           {canPromote && rows.length > 1 && eligibleIds.has(finding.id) ? (
             <Checkbox
               checked={store.isSelected(finding.id)}
@@ -670,7 +670,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
               }}
             />
           ) : null}
-        </div>
+        </Box>
         {finding.passageText ? (
           <GuidelinePassage className="ms-4.5" text={finding.passageText} />
         ) : null}
@@ -720,7 +720,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   };
   return (
     <Rows spacing="1.5u">
-      <div className="flex min-h-8 flex-wrap items-center gap-2">
+      <Box display="flex" minHeight="control" flexWrap="wrap" alignY="center" spacing="1u">
         {canPromote && eligible.length ? (
           <Checkbox
             aria-label={intl.formatMessage(m.selectAllOpen, { count: eligible.length })}
@@ -790,7 +790,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
             onStop={bulkRun.progress.total > BULK_REVIEW_BATCH_SIZE ? bulkRun.stop : undefined}
           />
         ) : null}
-      </div>
+      </Box>
       {store.isBulkIgnoring && selected.length
         ? ignoreForm(() => ignoreSelected(store.reason))
         : null}

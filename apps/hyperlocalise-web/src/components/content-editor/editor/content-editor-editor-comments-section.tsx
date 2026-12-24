@@ -379,13 +379,20 @@ function ContentEditorCommentThreadItem({
       ) : null}
       <ThreadCommentBody comment={root} intl={intl} />
       {replies.length > 0 ? (
-        <ul className="space-y-3 border-s border-border ps-3">
+        <Box
+          tagName="ul"
+          display="flex"
+          flexDirection="column"
+          spacing="1.5u"
+          border="start"
+          paddingStart="1.5u"
+        >
           {replies.map((reply) => (
             <Box tagName="li" key={reply.id}>
               <ThreadCommentBody comment={reply} intl={intl} />
             </Box>
           ))}
-        </ul>
+        </Box>
       ) : null}
       {replyOpen ? (
         <Rows spacing="1u">
@@ -541,8 +548,13 @@ export const ContentEditorEditorCommentsSection = observer(
     }
 
     return (
-      <section
-        className={variant === "inspector" ? "space-y-3" : "space-y-3 border-t border-border pt-5"}
+      <Box
+        tagName="section"
+        display="flex"
+        flexDirection="column"
+        spacing="1.5u"
+        border={variant === "inspector" ? "none" : "top"}
+        paddingTop={variant === "inspector" ? "0" : "2.5u"}
       >
         {/* The inspector's tab already says Comments. */}
         {variant === "inspector" ? null : (
@@ -702,7 +714,7 @@ export const ContentEditorEditorCommentsSection = observer(
             )}
           </Button>
         </Row>
-      </section>
+      </Box>
     );
   },
 );

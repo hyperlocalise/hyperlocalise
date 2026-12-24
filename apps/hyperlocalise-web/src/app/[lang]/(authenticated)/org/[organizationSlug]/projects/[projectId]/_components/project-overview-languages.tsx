@@ -429,8 +429,10 @@ function LanguageRow({
         </Row>
       </div>
       <Collapsible open={canExpand && expanded}>
-        <CollapsibleContent className="border-t border-border-faint px-4 py-4">
-          {details}
+        <CollapsibleContent>
+          <Box border="top" borderTone="faint" padding="2u">
+            {details}
+          </Box>
         </CollapsibleContent>
       </Collapsible>
     </div>

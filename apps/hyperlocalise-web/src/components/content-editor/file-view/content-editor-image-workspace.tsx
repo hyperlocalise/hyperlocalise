@@ -690,9 +690,9 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
               <Title tagName="h2" size="xxsmall" weight="medium">
                 {intl.formatMessage(messages.layers)}
                 {layers ? (
-                  <span className="ms-2 text-muted-foreground tabular-nums">
+                  <Box tagName="span" paddingStart="1u" textTone="subtle" textNumeric="tabular">
                     {layers.regions.length}
-                  </span>
+                  </Box>
                 ) : null}
               </Title>
               {layers ? (

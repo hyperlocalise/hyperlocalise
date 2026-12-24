@@ -39,6 +39,7 @@ import {
   saveDraft,
   seedSourceFile,
 } from "../helpers/content-editor-fixture";
+import { fillTitle, pickTranslator } from "../helpers/create-job-dialog";
 import { handTaskTo } from "../helpers/editor-actions";
 import {
   provisionNativeProjectFixture,
@@ -62,11 +63,9 @@ import {
   claimStep,
   clickStepButton,
   editStep,
-  fillTitle,
   openCreateJobDialog,
   openJobTemplatesPage,
   openNewTemplate,
-  pickTranslator,
   readJobs,
   readTemplate,
   readTemplateChains,

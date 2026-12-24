@@ -66,6 +66,9 @@ type SpinnerProps = WithoutStyling<
 };
 
 /**
+ * A short wait, of about a second. When you know the shape of what is coming, use `Skeleton`, and for
+ * a longer wait `OperationProgress`. In a button, set `pending`.
+ *
  * Spins, or fades in place under reduced motion, so loading never looks stuck. It takes no
  * `className` or `style`.
  */

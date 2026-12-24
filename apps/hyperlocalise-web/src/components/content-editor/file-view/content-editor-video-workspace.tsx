@@ -476,9 +476,9 @@ export function ContentEditorVideoWorkspace(props: {
               />
               <Separator />
               <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-                <span className="me-2 text-xs text-muted-foreground">
+                <Box tagName="span" paddingEnd="1u" textSize="xsmall" textTone="subtle">
                   {intl.formatMessage(messages.text)}
-                </span>
+                </Box>
                 {draft.elements.length ? (
                   draft.elements.map((element, index) => (
                     <Button

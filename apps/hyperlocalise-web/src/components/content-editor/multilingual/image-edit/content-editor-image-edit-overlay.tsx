@@ -153,7 +153,14 @@ const PinEditor = observer(function PinEditor({
         </Button>
       </Row>
       {references.length ? (
-        <ul className="flex flex-wrap gap-1 px-1 pb-1">
+        <Box
+          tagName="ul"
+          display="flex"
+          flexWrap="wrap"
+          spacing="0.5u"
+          paddingX="0.5u"
+          paddingBottom="0.5u"
+        >
           {references.map((reference, at) => (
             <li
               // References are only added at the end and removed by their own button.
@@ -171,7 +178,7 @@ const PinEditor = observer(function PinEditor({
               </button>
             </li>
           ))}
-        </ul>
+        </Box>
       ) : (
         <Box tagName="p" paddingX="0.5u" paddingBottom="0.25u" textSize="xxsmall" textTone="subtle">
           {intl.formatMessage(messages.referenceHint)}

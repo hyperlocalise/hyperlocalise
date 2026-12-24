@@ -142,11 +142,11 @@ Read this before you build or change UI. Find what you need to do, and use the c
 
 ## Conversations
 
-| You want to                                        | Use                                                         | Not when                                         | Example                                       |
-| -------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------- |
-| Show a message from a person or the assistant      | [`Message`](src/components/ui/message.tsx)                  | It is a comment in a record list (`List`).       | None yet                                      |
-| Mark an event or a date between messages           | [`Marker`](src/components/ui/marker.tsx)                    | You are outside a conversation (`Separator`).    | [Story](src/components/ui/marker.stories.tsx) |
-| Keep a conversation scrolled to the latest message | [`MessageScroller`](src/components/ui/message-scroller.tsx) | The content isn't a conversation (`ScrollArea`). | None yet                                      |
+| You want to                                        | Use                                                         | Not when                                         | Example                                                 |
+| -------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------- |
+| Show a message from a person or the assistant      | [`Message`](src/components/ui/message.tsx)                  | It is a comment in a record list (`List`).       | [Story](src/components/ui/message.stories.tsx)          |
+| Mark an event or a date between messages           | [`Marker`](src/components/ui/marker.tsx)                    | You are outside a conversation (`Separator`).    | [Story](src/components/ui/marker.stories.tsx)           |
+| Keep a conversation scrolled to the latest message | [`MessageScroller`](src/components/ui/message-scroller.tsx) | The content isn't a conversation (`ScrollArea`). | [Story](src/components/ui/message-scroller.stories.tsx) |
 
 ## Not for features
 

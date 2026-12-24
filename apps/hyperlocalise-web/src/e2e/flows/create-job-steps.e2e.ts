@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { and, asc, eq, inArray } from "drizzle-orm";
-import type { Locator, Page, Response } from "playwright";
+import type { Page, Response } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
@@ -24,6 +24,13 @@ import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
+import {
+  fillTitle,
+  pickLocales,
+  pickProofreader,
+  pickTranslator,
+  submitButton,
+} from "../helpers/create-job-dialog";
 import { runCron } from "../helpers/cron";
 import {
   provisionNativeProjectFixture,
@@ -31,15 +38,9 @@ import {
 } from "../helpers/issue-sheet-fixture";
 import {
   addTeammate,
-  closePicker,
-  fillTitle,
   openCreateJobDialog,
-  openPicker,
-  pickerOption,
-  pickTranslator,
   submitCreateJob,
   switchTo,
-  type Teammate,
 } from "../helpers/job-template-fixture";
 import {
   chooseFileAction,
@@ -198,42 +199,6 @@ async function readOpenedNotices(projectId: string) {
       ),
     )
     .orderBy(schema.issueNotifications.createdAt);
-}
-
-/** Leaves only these of the project's languages ticked. */
-async function pickLocales(page: Page, dialog: Locator, locales: string[]) {
-  const list = await openPicker(page, dialog, createJobDialogMessages.targetLocalesLabel);
-  // Clear is offered only while something is ticked.
-  const clear = list.getByRole("option", {
-    name: uiText(createJobDialogMessages.clear),
-    exact: true,
-  });
-  if ((await clear.count()) > 0) {
-    await clear.click();
-  }
-  for (const locale of locales) {
-    await pickerOption(list, locale).click();
-  }
-  await closePicker(page, list);
-}
-
-/** Adds the review step, if it is not on yet, and gives it to a person or a team. */
-async function pickProofreader(page: Page, dialog: Locator, optionText: string) {
-  const toggle = dialog.getByRole("button", {
-    name: uiText(createJobDialogMessages.reviewStepLabel),
-    exact: true,
-  });
-  if ((await toggle.getAttribute("aria-pressed")) !== "true") {
-    await toggle.click();
-  }
-  const list = await openPicker(page, dialog, createJobDialogMessages.reviewerLabel);
-  // One choice: picking it closes the list.
-  await pickerOption(list, optionText).click();
-  await list.waitFor({ state: "hidden" });
-}
-
-function submitButton(dialog: Locator) {
-  return dialog.getByRole("button", { name: uiText(createJobDialogMessages.submit), exact: true });
 }
 
 /** The next answer to creating a job in the project. */

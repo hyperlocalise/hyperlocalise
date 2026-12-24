@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { useIntl } from "react-intl";
 
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
@@ -69,36 +70,40 @@ export function ContentEditorEditorShortcutHintBar({ isMac }: { isMac: boolean }
   ];
 
   return (
-    <div
+    <Box
       role="note"
       aria-label={intl.formatMessage({
         defaultMessage: "Keyboard shortcuts",
         id: "RsfV0dXgEF",
         description: "Accessible label for the translator keyboard shortcut hint bar",
       })}
-      className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border px-4 py-2.5"
+      border="top"
+      paddingX="2u"
+      paddingY="1.25u"
     >
-      {hints.map(({ keys, label }) => (
-        <Row
-          tagName="span"
-          key={label}
-          spacing="0.75u"
-          alignY="center"
-          textSize="xsmall"
-          textTone="subtle"
-          width="auto"
-        >
-          <KbdGroup aria-hidden="true" className="inline-flex items-center gap-1">
-            {keys.map((key, index) => (
-              <Kbd key={`${key}-${index}`}>{key}</Kbd>
-            ))}
-          </KbdGroup>
-          <Text tagName="span" size="inherit">
-            {label}
-          </Text>
-          <VisuallyHidden>({keys.join(" + ")})</VisuallyHidden>
-        </Row>
-      ))}
-    </div>
+      <Row spacing="2u" spacingY="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
+        {hints.map(({ keys, label }) => (
+          <Row
+            tagName="span"
+            key={label}
+            spacing="0.75u"
+            alignY="center"
+            textSize="xsmall"
+            textTone="subtle"
+            width="auto"
+          >
+            <KbdGroup aria-hidden="true" className="inline-flex items-center gap-1">
+              {keys.map((key, index) => (
+                <Kbd key={`${key}-${index}`}>{key}</Kbd>
+              ))}
+            </KbdGroup>
+            <Text tagName="span" size="inherit">
+              {label}
+            </Text>
+            <VisuallyHidden>({keys.join(" + ")})</VisuallyHidden>
+          </Row>
+        ))}
+      </Row>
+    </Box>
   );
 }

@@ -22,7 +22,7 @@ function Filters() {
   return (
     <Collapsible>
       <CollapsibleTrigger>Filters</CollapsibleTrigger>
-      <CollapsibleContent className="pt-3">Origin</CollapsibleContent>
+      <CollapsibleContent paddingTop="1.5u">Origin</CollapsibleContent>
     </Collapsible>
   );
 }
@@ -47,7 +47,7 @@ describe("CollapsibleContent", () => {
     expect(panel()).toHaveClass("transition-none!");
   });
 
-  it("puts its class names inside the panel, so padding doesn't make it jump", async () => {
+  it("puts its padding inside the panel, so it doesn't make it jump", async () => {
     const user = userEvent.setup();
     render(<Filters />);
     await user.click(screen.getByRole("button", { name: "Filters" }));
