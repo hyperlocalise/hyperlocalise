@@ -349,7 +349,7 @@ Every job type takes these optional top-level fields:
 | Field | Type | Notes |
 |---|---|---|
 | `title` | string, 1–256 | Shown as the job name in the app |
-| `description` | string, up to 20,000 | Shown on the job |
+| `description` | string, up to 20,000 | Shown on the job, and given to the AI agent as context when it translates a file |
 | `dueAt` | ISO 8601 date-time with offset | For example `2026-11-15T17:00:00Z`. A date without a time zone is rejected |
 | `ownerEmail` | email | Must belong to a member of the workspace. Matched without regard to case. The member becomes the job's owner. A [vendor](/platform/workspace/roles#vendors) can own only a task made with `fileInput.step` |
 

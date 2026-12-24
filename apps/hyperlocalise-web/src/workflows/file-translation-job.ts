@@ -126,7 +126,10 @@ import {
   countPendingFileTranslations,
   nextFileTranslationPageDecision,
 } from "./file-translation-pagination";
-import { resolveFileTranslationSourceTexts } from "./file-translation-source-texts";
+import {
+  fileTranslationJobContext,
+  resolveFileTranslationSourceTexts,
+} from "./file-translation-source-texts";
 import {
   excelTargetColumnMissingLocales,
   redactedCliErrorTail,
@@ -1001,6 +1004,7 @@ async function assembleFileTranslationContextStep(input: {
   const { glossarySourceText, guidelineSourceText } = resolveFileTranslationSourceTexts(
     input.sourceText ?? input.sourceContent?.toString("utf8") ?? "",
   );
+  const jobContext = fileTranslationJobContext(input.metadata);
   const knowledgeMemoryEnabled = await resolveWorkspaceKnowledgeFlag({
     organizationId: project.organizationId,
   }).catch(() => false);
@@ -1026,7 +1030,7 @@ async function assembleFileTranslationContextStep(input: {
           sourceLocale: input.sourceLocale,
           targetLocales: input.targetLocales,
           sourceText: guidelineSourceText,
-          context: input.metadata?.context,
+          context: jobContext,
           metadata: input.metadata,
         })
       : null,
@@ -1068,7 +1072,7 @@ async function assembleFileTranslationContextStep(input: {
   const context = {
     projectName: project.name,
     projectTranslationContext: project.translationContext,
-    jobContext: input.metadata?.context ?? null,
+    jobContext,
     knowledgeMemory: guidelines?.text || null,
     glossaryTerms,
   } satisfies SandboxTranslationContext;
