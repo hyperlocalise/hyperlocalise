@@ -180,7 +180,7 @@ func (s *JSONStore) ApplyPull(_ context.Context, plan syncsvc.ApplyPullPlan) (sy
 			metaMap[entryMetaID(entry.Key, entry.Context)] = entryMeta{
 				Provenance: entry.Provenance,
 				Remote:     entry.Remote,
-				SyncedHash: syncsvc.SyncedHash(entry.Value),
+				SyncedHash: syncedHash(entry),
 			}
 			applied = append(applied, entry.ID())
 		}
@@ -219,7 +219,7 @@ func (s *JSONStore) RecordSynced(_ context.Context, entries []storage.Entry) err
 		for _, entry := range entries {
 			id := entryMetaID(entry.Key, entry.Context)
 			meta := metaMap[id]
-			hash := syncsvc.SyncedHash(entry.Value)
+			hash := syncedHash(entry)
 			if meta.SyncedHash == hash {
 				continue
 			}
@@ -235,6 +235,14 @@ func (s *JSONStore) RecordSynced(_ context.Context, entries []storage.Entry) err
 		}
 	}
 	return nil
+}
+
+// syncedHash is the hash that sync computed, or the one of the text when the caller gave none.
+func syncedHash(entry storage.Entry) string {
+	if entry.SyncedHash != "" {
+		return entry.SyncedHash
+	}
+	return syncsvc.SyncedHash(entry.Value)
 }
 
 func (s *JSONStore) localePath(locale string) (string, error) {

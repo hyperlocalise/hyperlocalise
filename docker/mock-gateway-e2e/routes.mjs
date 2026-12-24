@@ -36,6 +36,11 @@ export const ROUTES = {
   "api.phrase.com": "http://phrase-mock:4202",
   "api.poeditor.com": "http://poeditor-mock:4381",
   "api.lilt.com": "http://lilt-mock:4391",
+  // The hosts of Weblate and Tolgee, and a Weblate that a company runs on a server of its own.
+  "hosted.weblate.org": "http://string-tms-mock:4401",
+  "weblate.harbour-e2e.test": "http://string-tms-mock:4401",
+  "app.tolgee.io": "http://string-tms-mock:4402",
+  "rest.api.transifex.com": "http://string-tms-mock:4403",
   "slack.com": "http://slack-mock:4120",
   "api.github.com": "http://github-mock:4140",
   // Where the `git` in a sandbox clones and pushes.
