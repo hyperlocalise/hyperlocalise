@@ -38,17 +38,43 @@ type Story = StoryObj<typeof meta>;
 async function chooseFile(name: string, content: string) {
   const dialog = await screen.findByRole("dialog");
   const input = dialog.querySelector<HTMLInputElement>('input[type="file"]')!;
-  await userEvent.upload(input, new File([content], name), { applyAccept: false });
+  await userEvent.upload(input, new File([content], name), {
+    applyAccept: false,
+    pointerEventsCheck: 0,
+  });
   return within(dialog);
 }
 
-/** A failed import is a notification. The file and the locale choice stay for another try. */
+/** Before a file is chosen, it already says which locale the words go to. */
+export const NoFile: Story = {};
+
+/** A file with a locale column shows how many words go to each locale, and which are new. */
+export const LocalesInFile: Story = {
+  play: async () => {
+    const rows = ["en-US", "en-US", "fr-FR", "ja-JP", "zh-Hant-TW", "pt-BR", "ar"].map(
+      (locale, index) => `${locale},Product name ${index}`,
+    );
+    const dialog = await chooseFile(
+      "hyperlocalise-brand-and-product-names-2026-Q4-final-v12.csv",
+      ["locale,word", ...rows].join("\n"),
+    );
+    const list = await dialog.findByRole("list", { name: "Words per locale" });
+    await expect(within(list).getAllByRole("listitem")).toHaveLength(6);
+    await expect(within(list).getAllByText("New")).toHaveLength(5);
+    await userEvent.click(dialog.getByRole("combobox", { name: "Import into" }));
+    await userEvent.click(await screen.findByRole("option", { name: /en-US only/ }));
+    await waitFor(() => expect(list).not.toBeInTheDocument());
+  },
+};
+
+/** A failed import is explained in the dialog. The file and the choice stay for another try. */
 export const ImportFailed: Story = {
   play: async () => {
     const dialog = await chooseFile("brand-terms.csv", "locale,word\nen-US,Iris\nfr-FR,Paiement\n");
     await userEvent.click(await dialog.findByRole("button", { name: "Import words" }));
-    await waitFor(() => expect(screen.getByText("Couldn't import those words.")).toBeVisible());
-    await waitFor(() => expect(dialog.getByText("brand-terms.csv")).toBeVisible());
+    await waitFor(() => expect(dialog.getByText("Couldn't import those words")).toBeVisible());
+    await expect(dialog.getByText("brand-terms.csv")).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Import words" })).toBeEnabled();
   },
 };
 

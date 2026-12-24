@@ -16,29 +16,18 @@ import { useMemo, useState } from "react";
 import { CaretDownIcon, CaretRightIcon, FileIcon, FolderIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ProjectsIcon } from "@/components/ui/app-icons";
 import { List } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+import { FormDialog } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { MiddleCutText } from "@/components/ui/middle-cut-text";
+import { OptionRow } from "@/components/ui/option-row";
+import { PropertyMenu } from "@/components/ui/property-menu";
 import { Spinner } from "@/components/ui/spinner";
 import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/primitives/cn";
@@ -49,6 +38,11 @@ import {
   type SourcePathPick,
   type SourcePathTreeNode,
 } from "@/lib/visual-workflows/editor/source-path-picks";
+import {
+  resolveProjectIcon,
+  type ProjectIcon,
+} from "@/packages/choosing-project-icons/project-icon";
+import { ProjectIconTile } from "@/packages/choosing-project-icons/project-icon-tile";
 
 import { sourceUploadFilePickerDialogMessages as messages } from "./source-upload-file-picker-dialog.messages";
 import {
@@ -57,7 +51,11 @@ import {
   type SourceUploadProjectFiles,
 } from "./source-upload-project-files";
 
-export type SourceUploadPickerProject = { id: string; name: string };
+export type SourceUploadPickerProject = {
+  id: string;
+  name: string;
+  icon?: ProjectIcon | null;
+};
 
 type PickState = { checked: boolean | "indeterminate"; inherited: boolean };
 
@@ -101,20 +99,7 @@ function foldersAbovePicks(picks: readonly SourcePathPick[]): Set<string> {
   return open;
 }
 
-/**
- * Pick a project, then check folders and files in it. A checked folder covers everything in it,
- * including files added later. Confirming hands back the picks; the caller writes them as patterns.
- */
-export function SourceUploadFilePickerDialog({
-  open,
-  onOpenChange,
-  projects,
-  initialProjectId,
-  patterns,
-  maxPicks,
-  projectFiles,
-  onConfirm,
-}: {
+type SourceUploadFilePickerDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   projects: readonly SourceUploadPickerProject[];
@@ -125,43 +110,31 @@ export function SourceUploadFilePickerDialog({
   maxPicks: number;
   projectFiles: SourceUploadProjectFiles;
   onConfirm: (result: { projectId: string; picks: SourcePathPick[] }) => void;
-}) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="xl">
-        {open ? (
-          <PickerBody
-            projects={projects}
-            initialProjectId={initialProjectId}
-            patterns={patterns}
-            maxPicks={maxPicks}
-            projectFiles={projectFiles}
-            onCancel={() => onOpenChange(false)}
-            onConfirm={onConfirm}
-          />
-        ) : null}
-      </DialogContent>
-    </Dialog>
-  );
+};
+
+/**
+ * Pick a project, then check folders and files in it. A checked folder covers everything in it,
+ * including files added later. Confirming hands back the picks; the caller writes them as patterns.
+ */
+export function SourceUploadFilePickerDialog(props: SourceUploadFilePickerDialogProps) {
+  // Each time it opens it starts with the trigger's patterns, and keeps the picks while it fades out.
+  const [opened, setOpened] = useState({ open: props.open, count: 0 });
+  if (opened.open !== props.open) {
+    setOpened({ open: props.open, count: opened.count + (props.open ? 1 : 0) });
+  }
+  return <PickerForm key={opened.count} {...props} />;
 }
 
-function PickerBody({
+function PickerForm({
+  open,
+  onOpenChange,
   projects,
   initialProjectId,
   patterns,
   maxPicks,
   projectFiles,
-  onCancel,
   onConfirm,
-}: {
-  projects: readonly SourceUploadPickerProject[];
-  initialProjectId?: string;
-  patterns: readonly string[];
-  maxPicks: number;
-  projectFiles: SourceUploadProjectFiles;
-  onCancel: () => void;
-  onConfirm: (result: { projectId: string; picks: SourcePathPick[] }) => void;
-}) {
+}: SourceUploadFilePickerDialogProps) {
   const intl = useIntl();
   const [projectId, setProjectId] = useState<string | undefined>(
     () =>
@@ -295,190 +268,155 @@ function PickerBody({
   const selectedProject = projects.find((project) => project.id === projectId);
 
   return (
-    <>
-      <DialogHeader>
-        <DialogTitle>
-          <FormattedMessage {...messages.title} />
-        </DialogTitle>
-        <DialogDescription>
-          <FormattedMessage {...messages.description} />
-        </DialogDescription>
-      </DialogHeader>
-
-      <Box display="grid" minWidth="0" spacing="1.5u">
-        <Box display="grid" spacing="1u">
-          <Label htmlFor="vw-source-picker-project">
-            <FormattedMessage {...messages.projectLabel} />
-          </Label>
-          {projects.length > 0 ? (
-            <Select
-              value={projectId ?? null}
-              items={projects.map((project) => ({ value: project.id, label: project.name }))}
-              onValueChange={(value) => {
-                if (value) switchProject(value);
-              }}
-            >
-              <SelectTrigger id="vw-source-picker-project" width="full">
-                <SelectValue placeholder={intl.formatMessage(messages.projectPlaceholder)}>
-                  {selectedProject?.name}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {projects.map((project) => (
-                  <SelectItem key={project.id} value={project.id} label={project.name}>
-                    {project.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : (
-            <Text size="xsmall" tone="subtle">
-              <FormattedMessage {...messages.noProjects} />
-            </Text>
-          )}
-        </Box>
-
-        {projectId ? (
-          <>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={<FormattedMessage {...messages.title} />}
+      description={<FormattedMessage {...messages.description} />}
+      showDescription
+      top={
+        <>
+          <OptionRow
+            label={<FormattedMessage {...messages.projectLabel} />}
+            help={projects.length === 0 ? <FormattedMessage {...messages.noProjects} /> : null}
+          >
+            <PropertyMenu
+              showCaret
+              name={intl.formatMessage(messages.projectLabel)}
+              value={selectedProject?.name ?? intl.formatMessage(messages.projectPlaceholder)}
+              empty={!selectedProject}
+              icon={selectedProject ? projectIconTile(selectedProject) : <ProjectsIcon />}
+              disabled={projects.length === 0}
+              searchPlaceholder={intl.formatMessage(messages.searchProjects)}
+              groups={[
+                {
+                  id: "projects",
+                  options: projects.map((project) => ({
+                    value: project.id,
+                    label: project.name,
+                    icon: projectIconTile(project),
+                    checked: project.id === projectId,
+                    onSelect: () => switchProject(project.id),
+                  })),
+                },
+              ]}
+            />
+          </OptionRow>
+          {projectId ? (
             <SearchField
               value={search}
               onValueChange={setSearch}
               label={intl.formatMessage(messages.searchLabel)}
               placeholder={intl.formatMessage(messages.searchPlaceholder)}
             />
-            <ScrollArea overscroll="contain" height="medium" frame="outline">
-              <Box padding="0.5u">
-                {filesQuery.isPending ? (
-                  <Box
-                    display="flex"
-                    height="full"
-                    alignY="center"
-                    alignX="center"
-                    spacing="1u"
-                    textSize="xsmall"
-                    textTone="subtle"
-                  >
-                    <Spinner />
-                    <FormattedMessage {...messages.loading} />
-                  </Box>
-                ) : filesQuery.isError ? (
-                  <LoadError
-                    title={<FormattedMessage {...messages.loadFailed} />}
-                    onRetry={() => void filesQuery.refetch()}
-                    frame="none"
-                  />
-                ) : tree.length === 0 ? (
-                  <Box
-                    tagName="p"
-                    display="flex"
-                    height="full"
-                    alignY="center"
-                    alignX="center"
-                    textSize="xsmall"
-                    textTone="subtle"
-                  >
-                    <FormattedMessage {...messages.noFiles} />
-                  </Box>
-                ) : visibleTree.length === 0 ? (
-                  <Box
-                    tagName="p"
-                    display="flex"
-                    height="full"
-                    alignY="center"
-                    alignX="center"
-                    textSize="xsmall"
-                    textTone="subtle"
-                  >
-                    <FormattedMessage {...messages.noSearchResults} />
-                  </Box>
-                ) : (
-                  <List spacing="0" aria-label={intl.formatMessage(messages.treeLabel)}>
-                    {renderNodes(visibleTree, 0)}
-                  </List>
-                )}
-              </Box>
-            </ScrollArea>
-            {paths && paths.length >= SOURCE_UPLOAD_FILE_LIMIT ? (
-              <Text size="xsmall" tone="subtle">
-                <FormattedMessage
-                  {...messages.truncated}
-                  values={{ limit: SOURCE_UPLOAD_FILE_LIMIT }}
+          ) : null}
+        </>
+      }
+      properties={
+        picks.length > 0 ? (
+          <ScrollArea overscroll="contain" maxHeight="xsmall">
+            <List
+              direction="row"
+              spacing="1u"
+              aria-label={intl.formatMessage(messages.selectedLabel, { count: picks.length })}
+            >
+              {picks.map((pick) => (
+                <PickedPath
+                  key={`${pick.kind}:${pick.path}`}
+                  pick={pick}
+                  onRemove={() =>
+                    setPicks((current) =>
+                      current.filter(
+                        (existing) => !(existing.kind === pick.kind && existing.path === pick.path),
+                      ),
+                    )
+                  }
                 />
-              </Text>
-            ) : null}
-          </>
-        ) : null}
-
-        {picks.length > 0 ? (
-          <Box display="grid" spacing="1u">
-            <Text size="xsmall" weight="medium" tone="content">
-              <FormattedMessage {...messages.selectedLabel} values={{ count: picks.length }} />
-            </Text>
-            <ScrollArea overscroll="contain" maxHeight="xsmall">
-              <List direction="row" spacing="1u">
-                {picks.map((pick) => {
-                  const label = pick.kind === "folder" ? `${pick.path}/` : pick.path;
-                  const Icon = pick.kind === "folder" ? FolderIcon : FileIcon;
-                  return (
-                    <Box
-                      tagName="li"
-                      key={`${pick.kind}:${pick.path}`}
-                      display="flex"
-                      minWidth="0"
-                      alignY="center"
-                      spacing="0.5u"
-                      borderRadius="standard"
-                      background="muted"
-                      paddingY="0.25u"
-                      paddingStart="1u"
-                      paddingEnd="0.25u"
-                    >
-                      <Icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-                      <Text tagName="span" lineClamp={1} font="mono" size="xsmall">
-                        {label}
-                      </Text>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        aria-label={intl.formatMessage(messages.removePick, { name: label })}
-                        onClick={() =>
-                          setPicks((current) =>
-                            current.filter(
-                              (existing) =>
-                                !(existing.kind === pick.kind && existing.path === pick.path),
-                            ),
-                          )
-                        }
-                      >
-                        <XIcon aria-hidden />
-                      </Button>
-                    </Box>
-                  );
-                })}
-              </List>
-            </ScrollArea>
-          </Box>
-        ) : null}
-        {tooMany ? (
-          <Text size="xsmall" tone="critical">
-            <FormattedMessage {...messages.tooMany} values={{ max: maxPicks }} />
+              ))}
+            </List>
+          </ScrollArea>
+        ) : null
+      }
+      errors={[tooMany ? intl.formatMessage(messages.tooMany, { max: maxPicks }) : undefined]}
+      note={
+        projectId ? (
+          <FormattedMessage {...messages.selectedLabel} values={{ count: picks.length }} />
+        ) : null
+      }
+      submitLabel={<FormattedMessage {...messages.confirm} />}
+      submitDisabled={!projectId || tooMany}
+      onSubmit={() => {
+        if (projectId) onConfirm({ projectId, picks });
+      }}
+    >
+      {!projectId ? null : filesQuery.isPending ? (
+        <Box display="flex" alignY="center" alignX="center" paddingY="4u" spacing="1u">
+          <Spinner />
+          <Text tagName="span" size="small" tone="subtle">
+            <FormattedMessage {...messages.loading} />
           </Text>
-        ) : null}
-      </Box>
+        </Box>
+      ) : filesQuery.isError ? (
+        <LoadError
+          title={<FormattedMessage {...messages.loadFailed} />}
+          onRetry={() => void filesQuery.refetch()}
+          frame="none"
+        />
+      ) : visibleTree.length === 0 ? (
+        <Box display="flex" alignX="center" paddingY="4u">
+          <Text size="small" tone="subtle">
+            <FormattedMessage
+              {...(tree.length === 0 ? messages.noFiles : messages.noSearchResults)}
+            />
+          </Text>
+        </Box>
+      ) : (
+        <List spacing="0" aria-label={intl.formatMessage(messages.treeLabel)}>
+          {renderNodes(visibleTree, 0)}
+        </List>
+      )}
+      {paths && paths.length >= SOURCE_UPLOAD_FILE_LIMIT ? (
+        <Text size="xsmall" tone="subtle">
+          <FormattedMessage {...messages.truncated} values={{ limit: SOURCE_UPLOAD_FILE_LIMIT }} />
+        </Text>
+      ) : null}
+    </FormDialog>
+  );
+}
 
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onCancel}>
-          <FormattedMessage {...messages.cancel} />
-        </Button>
-        <Button
-          type="button"
-          disabled={!projectId || tooMany}
-          onClick={() => projectId && onConfirm({ projectId, picks })}
-        >
-          <FormattedMessage {...messages.confirm} />
-        </Button>
-      </DialogFooter>
-    </>
+const projectIconTile = ({ id, icon }: SourceUploadPickerProject) => (
+  <ProjectIconTile icon={resolveProjectIcon(icon, id)} size="2xs" />
+);
+
+function PickedPath({ pick, onRemove }: { pick: SourcePathPick; onRemove: () => void }) {
+  const intl = useIntl();
+  const label = pick.kind === "folder" ? `${pick.path}/` : pick.path;
+  const Icon = pick.kind === "folder" ? FolderIcon : FileIcon;
+  return (
+    <Box
+      tagName="li"
+      display="flex"
+      minWidth="0"
+      alignY="center"
+      spacing="0.5u"
+      borderRadius="standard"
+      background="muted"
+      paddingY="0.25u"
+      paddingStart="1u"
+      paddingEnd="0.25u"
+      textSize="xsmall"
+    >
+      <Icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+      <MiddleCutText>{label}</MiddleCutText>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-xs"
+        aria-label={intl.formatMessage(messages.removePick, { name: label })}
+        onClick={onRemove}
+      >
+        <XIcon aria-hidden />
+      </Button>
+    </Box>
   );
 }

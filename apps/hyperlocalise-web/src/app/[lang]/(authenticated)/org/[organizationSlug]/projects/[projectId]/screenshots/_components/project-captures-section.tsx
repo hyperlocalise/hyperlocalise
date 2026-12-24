@@ -33,17 +33,22 @@ import type {
   ProjectCaptureListResponse,
   ProjectCaptureUnresolvedKey,
   ProjectCaptureVideo,
+  ProjectCaptureVideoDecisionResponse,
   ProjectCaptureVideoResponse,
+  ProjectCaptureVideoSuggestionsResponse,
 } from "@/lib/visual-context/project-captures.types";
 import {
   isVideoCaptureFile,
   uploadVideoCapture,
   type VideoCaptureUploadError,
 } from "@/lib/visual-context/video-capture-upload";
+import { startVideoScan, type VideoScanProgress } from "@/lib/visual-context/video-scan-frames";
 
 import { ProjectCaptureBindingsDialog } from "./project-capture-bindings-dialog";
 import { ProjectCaptureVideoDialog } from "./project-capture-video-dialog";
 import { projectCaptureVideoDialogMessages } from "./project-capture-video-dialog.messages";
+import { isVideoScanRunning } from "./project-capture-video-suggestions";
+import { projectCaptureVideoSuggestionsMessages } from "./project-capture-video-suggestions.messages";
 import {
   ProjectCapturesSectionView,
   type ProjectCaptureUploadRow,
@@ -53,6 +58,7 @@ import type { ProjectScreenshotKeyOption } from "./project-screenshots-match-dia
 
 const SEARCH_DEBOUNCE_MS = 300;
 const UPLOAD_CONCURRENCY = 3;
+const VIDEO_SEARCH_POLL_MS = 3000;
 
 export const projectCapturesQueryKey = (organizationSlug: string, projectId: string) =>
   ["project-captures", organizationSlug, projectId] as const;
@@ -158,6 +164,37 @@ export function ProjectCapturesSection({
         { signal },
       ),
   });
+
+  const canChangeVideo = Boolean(videoQuery.data?.canManage) && !videoCapture?.inherited;
+  const suggestionsQueryKey = [
+    "project-capture-video-suggestions",
+    organizationSlug,
+    projectId,
+    videoRevisionId,
+  ];
+  const suggestionsQuery = useQuery<ProjectCaptureVideoSuggestionsResponse>({
+    queryKey: suggestionsQueryKey,
+    enabled: videoRevisionId !== null && canChangeVideo,
+    // Another person, or this one before closing the window, may have decided or searched since.
+    staleTime: 0,
+    refetchInterval: (query) =>
+      isVideoScanRunning(query.state.data) ? VIDEO_SEARCH_POLL_MS : false,
+    queryFn: ({ signal }) =>
+      client.cat.visualContextVideoSuggestions(organizationSlug, projectId, videoRevisionId ?? "", {
+        signal,
+      }),
+  });
+  const [videoScanProgress, setVideoScanProgress] = useState<VideoScanProgress | null>(null);
+  const videoScan = useRef<AbortController | null>(null);
+  // The browser reads the recording, so closing its window stops that.
+  useEffect(
+    () => () => {
+      videoScan.current?.abort();
+      videoScan.current = null;
+      setVideoScanProgress(null);
+    },
+    [videoRevisionId],
+  );
 
   const invalidate = useCallback(
     () =>
@@ -305,6 +342,67 @@ export function ProjectCapturesSection({
       current ? { ...current, video: { ...current.video, ...changes } } : current,
     );
 
+  const onSearchVideo = async () => {
+    if (!videoRevisionId || videoScan.current) return;
+    const controller = new AbortController();
+    videoScan.current = controller;
+    videoFailure.clear();
+    setVideoScanProgress({ phase: "reading", completed: 0, total: 0 });
+    const failedTitle = intl.formatMessage(projectCaptureVideoSuggestionsMessages.failed);
+    try {
+      const result = await startVideoScan({
+        client,
+        organizationSlug,
+        projectId,
+        revisionId: videoRevisionId,
+        signal: controller.signal,
+        onProgress: (progress) => {
+          if (!controller.signal.aborted) setVideoScanProgress(progress);
+        },
+      });
+      if (controller.signal.aborted) return;
+      if (isErr(result)) {
+        videoFailure.show(
+          failedTitle,
+          intl.formatMessage(projectCaptureVideoSuggestionsMessages.videoUnreadable),
+        );
+        return;
+      }
+      queryClient.setQueryData<ProjectCaptureVideoSuggestionsResponse>(
+        suggestionsQueryKey,
+        (current) => (current ? { ...current, scan: result.value } : current),
+      );
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      videoFailure.show(failedTitle, goSvcErrorMessage(error, failedTitle));
+      void queryClient.invalidateQueries({ queryKey: suggestionsQueryKey });
+    } finally {
+      if (videoScan.current === controller) {
+        videoScan.current = null;
+        setVideoScanProgress(null);
+      }
+    }
+  };
+  const decideOnSuggestions = (
+    decide: (revisionId: string) => Promise<ProjectCaptureVideoDecisionResponse>,
+  ) =>
+    changeVideo(async () => {
+      try {
+        const { ranges, suggestions } = await decide(videoRevisionId ?? "");
+        // A reply that is still on its way can hold the old list.
+        await queryClient.cancelQueries({ queryKey: suggestionsQueryKey });
+        updateVideo({ ranges });
+        queryClient.setQueryData<ProjectCaptureVideoSuggestionsResponse>(
+          suggestionsQueryKey,
+          (current) => (current ? { ...current, suggestions } : current),
+        );
+      } catch (error) {
+        // Someone else may have decided first: show what is left.
+        void queryClient.invalidateQueries({ queryKey: suggestionsQueryKey });
+        throw error;
+      }
+    });
+
   return (
     <>
       <ProjectCapturesSectionView
@@ -364,10 +462,38 @@ export function ProjectCapturesSection({
         isLoading={videoQuery.isPending}
         isError={videoQuery.isError}
         onReload={() => void videoQuery.refetch()}
-        canChange={Boolean(videoQuery.data?.canManage) && !videoCapture?.inherited}
+        canChange={canChangeVideo}
         inherited={Boolean(videoCapture?.inherited)}
         isSaving={isSavingVideo}
         failure={videoFailure.notice}
+        suggestions={
+          suggestionsQuery.data
+            ? {
+                search: suggestionsQuery.data,
+                progress: videoScanProgress,
+                onSearch: () => void onSearchVideo(),
+                onStop: () => videoScan.current?.abort(),
+                onAccept: (accepted) =>
+                  void decideOnSuggestions((revisionId) =>
+                    client.cat.acceptVisualContextVideoSuggestions(
+                      organizationSlug,
+                      projectId,
+                      revisionId,
+                      { suggestions: accepted },
+                    ),
+                  ),
+                onDismiss: (suggestionId) =>
+                  void decideOnSuggestions((revisionId) =>
+                    client.cat.dismissVisualContextVideoSuggestion(
+                      organizationSlug,
+                      projectId,
+                      revisionId,
+                      suggestionId,
+                    ),
+                  ),
+              }
+            : undefined
+        }
         onAddRange={(range) =>
           void changeVideo(async () => {
             updateVideo(

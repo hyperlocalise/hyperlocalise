@@ -72,13 +72,14 @@ export const projectTemplatesPageContentMessages = defineMessages({
     description: "Accessible label for the button that deletes a project template",
   },
   deleteTitle: {
-    defaultMessage: "Delete this template?",
-    id: "BhTZVNrFC1",
+    defaultMessage: "Delete {name}?",
+    id: "pH4EYAFTos",
     description: "Title of the confirmation dialog for deleting a project template",
   },
   deleteDescription: {
-    defaultMessage: "{name} will be removed. Projects already created from it keep their settings.",
-    id: "Q4372cmvPx",
+    defaultMessage:
+      "New projects can no longer start from it. Projects already created from it keep their settings.",
+    id: "Ax3MLq8Gzk",
     description: "Description of the confirmation dialog for deleting a project template",
   },
   deleteConfirm: {

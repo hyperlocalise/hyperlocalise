@@ -15,8 +15,8 @@ import { FormattedMessage } from "react-intl";
 import { UrgentIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 
-import type { ApiJob } from "./job-row";
-import { isUrgentJob } from "./jobs-view-helpers";
+import { isUrgentJob } from "./job-order";
+import type { TrackedJob } from "./tracked-job";
 import { urgentBadgeMessages as messages } from "./urgent-badge.messages";
 
 export function UrgentBadge({ fileCount }: { fileCount?: number }) {
@@ -36,7 +36,7 @@ export function UrgentBadge({ fileCount }: { fileCount?: number }) {
 export function JobUrgentBadge({
   job,
 }: {
-  job: Pick<ApiJob, "status" | "urgent" | "urgentFileCount">;
+  job: Pick<TrackedJob, "status" | "urgent" | "urgentFileCount">;
 }) {
   if (!isUrgentJob(job)) return null;
   return <UrgentBadge fileCount={job.urgent ? undefined : job.urgentFileCount} />;

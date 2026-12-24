@@ -43,7 +43,7 @@ import {
 } from "./project-file-tree-context-menu";
 import { projectFileJobStatusMark } from "./project-file-job-status";
 import { projectFilesTreeMessages as messages } from "./project-files-tree.messages";
-import { PROJECT_FILES_TREE_ICONS } from "./project-files-tree-icons";
+import { DONE_ICON, PROJECT_FILES_TREE_ICONS } from "./project-files-tree-icons";
 import { dedupeProjectFilesBySourcePath, formatBytes } from "./project-files-shared";
 import { buildProjectFileActionCapabilities } from "./use-project-file-actions";
 import {
@@ -71,6 +71,7 @@ export type ProjectFilesTreeFileReceipts = ReadonlyMap<string, TranslationAsSour
  */
 const PROJECT_FILES_TREE_UNSAFE_CSS = `
 [data-item-section="decoration"] { flex: 1 0 auto; }
+[data-item-section="decoration"] svg { margin-inline-end: 4px; }
 :host([data-search-empty]) [data-file-tree-virtualized-scroll],
 :host([data-search-empty]) [data-file-tree-virtualized-scroll] ~ * { visibility: hidden; }
 `;
@@ -142,6 +143,7 @@ export function ProjectFilesTree({
   fileSends,
   fileReceipts,
   hideUploadedStatus = false,
+  doneLabelAt,
 }: {
   files: ProjectFileRecord[];
   selectedSourcePath: string | null;
@@ -167,6 +169,8 @@ export function ProjectFilesTree({
   fillHeight?: boolean;
   /** Per-file progress for the active locale, shown as "translated% · approved%". */
   fileProgress?: readonly ProjectFileProgressRecord[];
+  /** What was just done to a file, shown on its row: `labelAt` of `useDoneMark`. */
+  doneLabelAt?: (sourcePath: string) => string | null;
   /** Filters rows from a caller-owned input and hides the built-in search box. */
   searchQuery?: string;
 }) {
@@ -187,6 +191,7 @@ export function ProjectFilesTree({
         fileSends={fileSends}
         fileReceipts={fileReceipts}
         hideUploadedStatus={hideUploadedStatus}
+        doneLabelAt={doneLabelAt}
       />
     );
   }
@@ -206,6 +211,7 @@ export function ProjectFilesTree({
       fileSends={fileSends}
       fileReceipts={fileReceipts}
       hideUploadedStatus={hideUploadedStatus}
+      doneLabelAt={doneLabelAt}
     />
   );
 }
@@ -225,6 +231,7 @@ function ProjectFilesTreeView({
   fileSends,
   fileReceipts,
   hideUploadedStatus = false,
+  doneLabelAt,
 }: {
   files: ProjectFileRecord[];
   selectedSourcePath: string | null;
@@ -245,6 +252,7 @@ function ProjectFilesTreeView({
   fileSends?: ProjectFilesTreeFileSends;
   fileReceipts?: ProjectFilesTreeFileReceipts;
   hideUploadedStatus?: boolean;
+  doneLabelAt?: (sourcePath: string) => string | null;
 }) {
   const hasExternalSearch = searchQuery !== undefined;
   const intl = useIntl();
@@ -281,6 +289,7 @@ function ProjectFilesTreeView({
     onActivateFile,
     progressLookup,
     hideUploadedStatus,
+    doneLabelAt,
   });
   const [activeFileContextMenu, setActiveFileContextMenu] = useState<ActiveFileContextMenu | null>(
     null,
@@ -322,6 +331,7 @@ function ProjectFilesTreeView({
       onSelectFile,
       progressLookup,
       hideUploadedStatus,
+      doneLabelAt,
     };
   }, [
     fileActions,
@@ -333,6 +343,7 @@ function ProjectFilesTreeView({
     onSelectFile,
     progressLookup,
     hideUploadedStatus,
+    doneLabelAt,
   ]);
 
   contextMenuHandlersRef.current = {
@@ -444,10 +455,20 @@ function ProjectFilesTreeView({
         intl: latestIntl,
         progressLookup: lookup,
         hideUploadedStatus: hideUploaded,
+        doneLabelAt,
       } = latestStateRef.current;
       const file = files.get(context.item.path);
       if (!file) {
         return null;
+      }
+
+      const doneLabel = doneLabelAt?.(file.sourcePath);
+      if (doneLabel) {
+        return {
+          text: doneLabel,
+          leadingIcon: DONE_ICON,
+          parts: [{ text: doneLabel, color: "var(--foreground)" }],
+        };
       }
 
       if (!file.provider && isSourceFileIngestFailed(file.ingestState)) {
@@ -541,7 +562,7 @@ function ProjectFilesTreeView({
   // Pierre has no decoration refresh API; re-setting icons re-renders every row.
   useEffect(() => {
     model.setIcons(PROJECT_FILES_TREE_ICONS);
-  }, [model, fileByPath, progressLookup, fileSends, fileReceipts]);
+  }, [model, fileByPath, progressLookup, fileSends, fileReceipts, doneLabelAt]);
 
   useEffect(() => {
     // No single file is open (All files): clear the rows, or a row clicked before the caller kept

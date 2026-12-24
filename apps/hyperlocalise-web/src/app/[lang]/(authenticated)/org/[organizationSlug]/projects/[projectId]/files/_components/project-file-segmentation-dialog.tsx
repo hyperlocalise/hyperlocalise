@@ -23,7 +23,6 @@ import {
   TextAlignLeftIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { SrxEditor } from "@/components/srx-editor/srx-editor";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -130,6 +129,7 @@ export function ProjectFileSegmentationDialog({
   projectId,
   sourcePath,
   branch,
+  onSaved,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -137,6 +137,7 @@ export function ProjectFileSegmentationDialog({
   projectId: string;
   sourcePath: string;
   branch?: string | null;
+  onSaved?: () => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -217,7 +218,6 @@ export function ProjectFileSegmentationDialog({
       }
     },
     onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.saveSuccess));
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["project-files", organizationSlug, projectId] }),
         queryClient.invalidateQueries({
@@ -228,6 +228,7 @@ export function ProjectFileSegmentationDialog({
         }),
       ]);
       onOpenChange(false);
+      onSaved?.();
     },
     onError: (error: Error) => {
       failure.show(intl.formatMessage(messages.saveFailed), error);

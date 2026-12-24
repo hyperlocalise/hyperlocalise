@@ -17,6 +17,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
+import { Box } from "@/components/ui/layout/box";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -65,6 +67,7 @@ export function ContentEditorIngestButton({
   const intl = useIntl();
   const router = useOrgRouter();
   const queryClient = useQueryClient();
+  const failure = useFailureNotice();
   const [dialogOpen, setDialogOpen] = useState(false);
 
   const candidatesQuery = useQuery({
@@ -98,8 +101,9 @@ export function ContentEditorIngestButton({
       });
       navigateToRunHistory(automationId);
     },
-    onError: () => {
-      toast.error(intl.formatMessage(messages.ingestFailed));
+    onMutate: failure.clear,
+    onError: (error) => {
+      failure.show(intl.formatMessage(messages.ingestFailed), error);
     },
   });
 
@@ -121,22 +125,27 @@ export function ContentEditorIngestButton({
       ingestMutation.mutate(idleCandidates[0].automationId);
       return;
     }
+    failure.clear();
     setDialogOpen(true);
   };
 
   return (
     <>
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        pending={isPending}
-        disabled={idleCandidates.length === 0}
-        onClick={queueOrPick}
-      >
-        {icon}
-        {ingestLabel}
-      </Button>
+      <Box maxWidth="step">
+        <WithFailureNotice notice={dialogOpen ? null : failure.notice}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            pending={isPending}
+            disabled={idleCandidates.length === 0}
+            onClick={queueOrPick}
+          >
+            {icon}
+            {ingestLabel}
+          </Button>
+        </WithFailureNotice>
+      </Box>
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
@@ -159,6 +168,7 @@ export function ContentEditorIngestButton({
               </Button>
             ))}
           </Rows>
+          {failure.notice}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => setDialogOpen(false)}>
               {intl.formatMessage(messages.cancel)}

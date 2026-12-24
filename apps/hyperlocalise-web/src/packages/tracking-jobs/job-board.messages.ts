@@ -14,17 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const jobsKanbanBoardMessages = defineMessages({
-  details: {
-    defaultMessage: "Details",
-    id: "TotmChYda4",
-    description: "Button or link to open the job detail page",
-  },
-  openEditor: {
-    defaultMessage: "Open Editor",
-    id: "r1LA5pAcBV",
-    description: "Button or link to open the job Content Editor",
-  },
+export const jobBoardMessages = defineMessages({
   workspaceFallback: {
     defaultMessage: "Workspace",
     id: "mYcDqMLO3I",
@@ -69,10 +59,5 @@ export const jobsKanbanBoardMessages = defineMessages({
     defaultMessage: "Open job {name}",
     id: "2d92l/sm+5",
     description: "Accessible label for the link that covers a kanban job card",
-  },
-  moreAssignees: {
-    defaultMessage: "+{count}",
-    id: "EpcpRJ0HL9",
-    description: "Avatar showing how many more assignees a kanban job card has",
   },
 });

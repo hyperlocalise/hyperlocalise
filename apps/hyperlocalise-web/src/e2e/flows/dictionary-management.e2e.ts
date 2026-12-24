@@ -16,6 +16,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { dictionaryActivityMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-activity-sheet.messages";
 import { dictionaryDeleteDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-delete-dialog.messages";
 import { dictionaryDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-detail-page-content.messages";
+import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
 import { dictionaryImportMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-import.messages";
 import { dictionaryProjectsPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-projects-panel.messages";
 import { dictionaryWordsPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-words-panel.messages";
@@ -122,6 +123,19 @@ async function openImport(page: Page) {
     button(page, uiText(dictionaryDetailMessages.importWords)),
     uiText(dictionaryImportMessages.importTitle),
   );
+}
+
+/** The choice between the locales that the file names and the open one. */
+function importIntoField(dialog: Locator) {
+  return dialog.getByRole("combobox", {
+    name: uiText(dictionaryImportMessages.importInto),
+    exact: true,
+  });
+}
+
+/** Takes the chosen file out of the import dialog, so that another can be chosen. */
+function removeImportFile(dialog: Locator, name: string) {
+  return button(dialog, uiText(fileDropAreaMessages.removeFile, { name })).click();
 }
 
 /** Starts the import in the open dialog, and returns the panel that reports it. */
@@ -530,11 +544,9 @@ describe("Managing a spellcheck dictionary", () => {
           `fr-FR,${PRODUCT}`,
         ]),
       );
-      const everyLocale = dialog.getByRole("radio", {
-        name: uiPattern(dictionaryImportMessages.allLocales),
-      });
-      await everyLocale.waitFor({ state: "visible", ...UI_WAIT });
-      expect(await everyLocale.isChecked()).toBe(true);
+      await importIntoField(dialog)
+        .filter({ hasText: uiText(dictionaryImportMessages.allLocales) })
+        .waitFor({ state: "visible", ...UI_WAIT });
       const result = await importChosenFile(page, dialog, 2);
       for (const [line, word, reason] of [
         [4, "C++, C#", uiText(dictionaryImportMessages.reasonInvalid)],
@@ -603,14 +615,15 @@ describe("Managing a spellcheck dictionary", () => {
         'fr-FR,"C++, C#"',
       ]);
 
-      // A file that cannot be imported is explained in the dialog, and replaces the good one.
+      // A file that cannot be imported is explained in the dialog, and there is nothing to import.
       for (const [bad, message] of [
         [{ name: "words.pdf", content: "%PDF-1.7" }, "unsupportedFile"],
         [{ name: "empty.txt", content: "\n" }, "emptyFile"],
         [{ name: "large.txt", content: "mot\n".repeat(2_700_000) }, "fileTooLarge"],
       ] as const) {
         await file.setInputFiles(good);
-        await dialog.getByText("names.csv").waitFor({ state: "visible", ...UI_WAIT });
+        await submit.and(page.locator(":enabled")).waitFor({ state: "visible", ...UI_WAIT });
+        await removeImportFile(dialog, "names.csv");
         await file.setInputFiles({
           name: bad.name,
           mimeType: "text/plain",
@@ -625,24 +638,22 @@ describe("Managing a spellcheck dictionary", () => {
       }
 
       await file.setInputFiles(good);
-      const oneLocale = dialog.getByRole("radio", {
-        name: uiText(dictionaryImportMessages.localeOnly, { locale: "fr-FR" }),
-      });
-      await oneLocale.click();
+      const oneLocale = uiText(dictionaryImportMessages.localeOnly, { locale: "fr-FR" });
+      await importIntoField(dialog).click();
+      await page.getByRole("option").filter({ hasText: oneLocale }).click();
       const broken = await failRequests(page, "POST", (url) =>
         url.pathname.endsWith(`/dictionaries/${dictionary.id}/words/import`),
       );
       try {
         await submit.click();
-        const failure = page.getByText(uiText(dictionaryImportMessages.importFailed), {
-          exact: true,
-        });
-        await failure.waitFor({ state: "visible", ...UI_WAIT });
-        // Only the notification says so.
-        expect(await failure.count()).toBe(1);
-        expect(await dialog.getByRole("alert").count()).toBe(0);
-        expect(await dialog.getByText("names.csv").count()).toBe(1);
-        expect(await oneLocale.isChecked()).toBe(true);
+        await dialog
+          .getByRole("alert")
+          // The notice shows it without its full stop.
+          .filter({ hasText: uiText(dictionaryImportMessages.importFailed).replace(/\.$/, "") })
+          .waitFor({ state: "visible", ...UI_WAIT });
+        // The file and the choice stay for another try.
+        expect(await submit.isEnabled()).toBe(true);
+        expect(await importIntoField(dialog).textContent()).toContain(oneLocale);
         expect(await readWords(organizationId, dictionary.name)).toEqual([`fr-FR ${PRODUCT}`]);
 
         broken.recover();

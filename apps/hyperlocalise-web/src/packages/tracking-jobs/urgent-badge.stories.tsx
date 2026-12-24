@@ -12,10 +12,10 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
-import { JobUrgentBadge } from "./urgent-badge";
+import { JobUrgentBadge, UrgentBadge } from "./urgent-badge";
 
 const meta = {
-  title: "App/Jobs/Urgent badge",
+  title: "Packages/Tracking jobs/Urgent Badge",
   component: JobUrgentBadge,
 } satisfies Meta<typeof JobUrgentBadge>;
 
@@ -27,3 +27,6 @@ export const WholeJob: Story = { args: { job: { status: "waiting_for_review", ur
 export const SomeFiles: Story = {
   args: { job: { status: "waiting_for_review", urgent: false, urgentFileCount: 2 } },
 };
+
+/** On a file inside a job. */
+export const OneFile: Story = { args: WholeJob.args, render: () => <UrgentBadge /> };

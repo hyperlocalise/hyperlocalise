@@ -17,12 +17,11 @@ import { useOrgRouter } from "@/lib/navigation/use-org-router";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 
-import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { createTeamsApi, type TeamsApi, type TeamSummaryRow } from "./teams-api";
@@ -131,11 +130,6 @@ export function TeamsPageContent({
       setDeletingTeam(null);
       await invalidateTeams();
     },
-    onError: (error) => {
-      toast.error(
-        goSvcErrorMessage(error, intl.formatMessage(teamsPageContentMessages.deleteFailed)),
-      );
-    },
   });
 
   return (
@@ -154,6 +148,14 @@ export function TeamsPageContent({
       teamFailure={teamFailure.notice}
       deletingTeam={deletingTeam}
       isDeletingTeam={deleteTeam.isPending}
+      deleteFailure={
+        deleteTeam.error ? (
+          <FailureNotice
+            title={intl.formatMessage(teamsPageContentMessages.deleteFailed)}
+            reason={goSvcErrorMessage(deleteTeam.error, "")}
+          />
+        ) : null
+      }
       onCreateOpenChange={(open) => {
         teamFailure.clear();
         setIsCreateOpen(open);
@@ -164,7 +166,10 @@ export function TeamsPageContent({
         setEditingTeam(team);
       }}
       onUpdateTeam={(values) => updateTeam.mutate(values)}
-      onDeletingTeamChange={setDeletingTeam}
+      onDeletingTeamChange={(team) => {
+        setDeletingTeam(team);
+        deleteTeam.reset();
+      }}
       onDeleteTeam={() => deleteTeam.mutate()}
     />
   );

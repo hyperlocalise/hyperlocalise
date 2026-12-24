@@ -211,3 +211,57 @@ export type ProjectCaptureVideo = {
 };
 
 export type ProjectCaptureVideoResponse = { video: ProjectCaptureVideo; canManage: boolean };
+
+/** When one distinct frame of a recording is on screen. Frames follow each other in time. */
+export type ProjectCaptureScanFrame = { startMs: number; endMs: number; byteSize: number };
+
+/** A search of a recording's frames for the project's strings. */
+export type ProjectCaptureVideoScan = {
+  id: string;
+  /** `upload_pending`: the frames have not arrived yet. */
+  status: "upload_pending" | "queued" | "in_progress" | "completed" | "failed";
+  error: string | null;
+  /** How many strings were compared with the text in the frames. */
+  checkedStringsCount: number | null;
+  createdAt: string;
+  completedAt: string | null;
+};
+
+export type ProjectCaptureSuggestedString = ProjectCaptureNodeString & {
+  /** From 0 to 1: how closely the text on screen matches the string. */
+  confidence: number;
+};
+
+/** Text found on screen, waiting for someone to accept or dismiss it. */
+export type ProjectCaptureVideoSuggestion = {
+  id: string;
+  startMs: number;
+  endMs: number;
+  /** The strings the text can be, best first. */
+  candidates: ProjectCaptureSuggestedString[];
+};
+
+export type ProjectCaptureVideoSuggestionsResponse = {
+  scan: ProjectCaptureVideoScan | null;
+  suggestions: ProjectCaptureVideoSuggestion[];
+  /** A search can start: AI is on for the project and the matching service is connected. */
+  available: boolean;
+};
+
+export type ProjectCaptureVideoScanCreateResponse = {
+  scan: ProjectCaptureVideoScan;
+  upload: NonNullable<ProjectCaptureRegisterResponse["upload"]>;
+};
+
+/** A suggestion with the string and times to save, which can differ from what was suggested. */
+export type ProjectCaptureAcceptedSuggestion = {
+  id: string;
+  translationKeyId: string;
+  startMs: number;
+  endMs: number;
+};
+
+export type ProjectCaptureVideoDecisionResponse = {
+  ranges: ProjectCaptureVideoRange[];
+  suggestions: ProjectCaptureVideoSuggestion[];
+};

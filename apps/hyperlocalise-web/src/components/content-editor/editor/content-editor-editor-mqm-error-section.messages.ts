@@ -32,4 +32,10 @@ export const contentEditorMqmErrorSectionMessages = defineMessages({
       "Content editor: marking an MQM error failed because the translation is newer than the latest QA scan",
     id: "XKtguFBAXd",
   },
+  failed: {
+    defaultMessage: "Couldn't add the error",
+    id: "sSkfYsAcLC",
+    description:
+      "Content editor: under the form for marking an MQM error, when it was not added. The reason follows",
+  },
 });
