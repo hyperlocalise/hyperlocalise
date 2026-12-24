@@ -470,6 +470,12 @@
               "id": "connect.figma.signin",
               "title": "Sign in from the Figma plugin",
               "who": "Manager"
+            },
+            {
+              "id": "connect.figma.variables",
+              "title": "Translate Figma variables",
+              "who": "Manager",
+              "missing": "No journey test. Only its parts are tested on their own."
             }
           ]
         },
