@@ -959,6 +959,54 @@ func TestProjectBranchMergeCarriesRemovalsFilesAndIssues(t *testing.T) {
 	require.Equal(t, "main", issueBranch)
 }
 
+// When both branches changed a note, the merged string is marked as a person's only if the note that
+// was kept is one. Otherwise uploads would stop updating a note that came from the file.
+func TestProjectBranchMergeMarksOnlyThePersonsNote(t *testing.T) {
+	testenv.Require(t)
+	for _, tc := range []struct {
+		strategy, note string
+		byPerson       bool
+	}{
+		{"use_base", "From the file", false},
+		{"use_branch", "By hand", true},
+	} {
+		t.Run(tc.strategy, func(t *testing.T) {
+			scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+			api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+			ctx := t.Context()
+			branches := scope.OrgPath("/projects/" + scope.ProjectID + "/branches")
+			_, err := scope.Pool.Exec(ctx, `
+				insert into project_translation_keys (
+					organization_id, project_id, key, branch_name, source_text, normalized_source_text, context
+				) values ($1, $2, 'pay', 'main', 'Pay', 'pay', 'First note')`, scope.OrganizationID, scope.ProjectID)
+			require.NoError(t, err)
+			created := projectMutationRequest(api, scope, http.MethodPost, branches, map[string]any{"name": "feature"})
+			require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
+
+			_, err = scope.Pool.Exec(ctx, `
+				update project_translation_keys
+				set source_text = 'Pay now', normalized_source_text = 'pay now', context = 'By hand', context_edited_at = now()
+				where project_id = $1 and branch_name = 'feature'`, scope.ProjectID)
+			require.NoError(t, err)
+			_, err = scope.Pool.Exec(ctx, `
+				update project_translation_keys set context = 'From the file'
+				where project_id = $1 and branch_name = 'main'`, scope.ProjectID)
+			require.NoError(t, err)
+
+			merged := projectMutationRequest(api, scope, http.MethodPost, branches+"/feature/merge", map[string]any{"strategy": tc.strategy})
+			require.Equal(t, http.StatusOK, merged.Code, merged.Body.String())
+			var source, note string
+			var byPerson bool
+			require.NoError(t, scope.Pool.QueryRow(ctx, `
+				select source_text, context, context_edited_at is not null from project_translation_keys
+				where project_id = $1 and branch_name = 'main'`, scope.ProjectID).Scan(&source, &note, &byPerson))
+			require.Equal(t, "Pay now", source)
+			require.Equal(t, tc.note, note)
+			require.Equal(t, tc.byPerson, byPerson)
+		})
+	}
+}
+
 // Strings and files a merge or sync adds keep their place in the file and what ingest and the
 // editor recorded for them, and a reworded string takes the inline tags of its new text.
 func TestProjectBranchMergeAndSyncKeepStringOrderAndTags(t *testing.T) {

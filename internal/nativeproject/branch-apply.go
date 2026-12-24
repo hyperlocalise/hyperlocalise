@@ -453,9 +453,14 @@ func (a *branchApplier) updateKeys(ctx context.Context, group []branchKeyWrite) 
 			base = a.opts.baseSettings[s.id]
 		}
 		settings := mergeBranchSettings(base, s.settings(), write.held, a.useBranch)
+		// A note is marked as a person's only by the side it comes from.
+		contextEditedAt := s.contextEditedAt
+		if !equalPointers(settings.Context, s.context) {
+			contextEditedAt = nil
+		}
 		rows = append(rows, row{
 			ID: write.keyID, SourceText: s.sourceText, NormalizedText: memoryinterchange.FoldSourceText(s.sourceText),
-			Context: settings.Context, ContextEditedAt: s.contextEditedAt, Type: s.keyType, MaxLength: settings.MaxLength, Tags: settings.Tags,
+			Context: settings.Context, ContextEditedAt: contextEditedAt, Type: s.keyType, MaxLength: settings.MaxLength, Tags: settings.Tags,
 			IsHidden: s.isHidden, RemovedByUpload: s.removedByUpload(),
 			PluralCategory: s.pluralCategory, PluralTargetOnly: s.pluralTarget, InlineTags: s.inlineTags,
 		})
