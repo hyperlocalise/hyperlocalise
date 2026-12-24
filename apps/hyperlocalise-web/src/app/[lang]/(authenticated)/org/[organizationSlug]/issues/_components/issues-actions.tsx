@@ -49,6 +49,7 @@ export function IssuesActions({
         return body.projects.map((project) => ({
           id: project.id,
           name: project.name,
+          icon: project.icon,
           targetLocales: project.targetLocales ?? [],
         }));
       } catch (error) {
