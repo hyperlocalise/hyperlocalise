@@ -58,7 +58,6 @@ import {
 } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
-import { expectFailure } from "../helpers/failure-notice";
 
 /** Several imports in each test, and each waits for background work. */
 const TEST_TIMEOUT_MS = 420_000;

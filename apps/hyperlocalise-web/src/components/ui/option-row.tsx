@@ -342,7 +342,15 @@ export function OptionInput({
   ...props
 }: Pick<
   ComponentProps<typeof InputGroupInput>,
-  "placeholder" | "disabled" | "maxLength" | "inputMode" | "autoFocus"
+  | "placeholder"
+  | "disabled"
+  | "maxLength"
+  | "inputMode"
+  | "autoFocus"
+  | "spellCheck"
+  | "autoCapitalize"
+  | "autoCorrect"
+  | "onBlur"
 > & {
   /** Names it for screen readers, most often as the row does. */
   label: string;

@@ -19,6 +19,7 @@ import { ProjectsIcon } from "./app-icons";
 import { FormDialog, FormDialogName, FormDialogText } from "./form-dialog";
 import { NameSummary } from "./name-summary";
 import { PropertyMenu } from "./property-menu";
+import { TabsContent } from "./tabs";
 
 const PROJECTS = ["Checkout", "Help centre", "Marketing site", "Mobile app"];
 
@@ -130,5 +131,34 @@ export const Pending: Story = {
     await expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
     await userEvent.type(dialog.getByRole("textbox", { name: "Name" }), "Terms{Enter}");
     await expect(args.onSubmit).not.toHaveBeenCalled();
+  },
+};
+
+/** Settings that don't fit on one page and are saved together. */
+export const WithTabs: Story = {
+  args: { title: "QA settings", submitLabel: "Save changes" },
+  render: function SettingsInTabs(args) {
+    const [tab, setTab] = useState("checks");
+    return (
+      <FormDialog
+        {...args}
+        tabs={{
+          value: tab,
+          onValueChange: setTab,
+          items: [
+            { value: "checks", label: "Checks" },
+            { value: "score", label: "Quality score" },
+          ],
+        }}
+      >
+        <TabsContent value="checks">17 checks</TabsContent>
+        <TabsContent value="score">Off</TabsContent>
+      </FormDialog>
+    );
+  },
+  play: async () => {
+    const dialog = within(await screen.findByRole("dialog"));
+    await userEvent.click(dialog.getByRole("tab", { name: "Quality score" }));
+    await expect(dialog.getByRole("tabpanel", { name: "Quality score" })).toHaveTextContent("Off");
   },
 };

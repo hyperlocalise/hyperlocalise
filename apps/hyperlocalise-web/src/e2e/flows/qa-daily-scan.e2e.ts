@@ -13,6 +13,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
 import { qaWorkspaceMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/qa/qa-workspace.messages";
 import { qaMessages } from "@/components/qa/qa.messages";
@@ -97,8 +98,13 @@ describe("scheduled QA scans", () => {
       const outsider = await add("developer", "Outsider");
       await moveToTeam(outsider.userId, await createTeam(project.organizationId, "Other team"));
 
-      await changeQaSettings(page, project, "tabSchedule", async (dialog) => {
-        await dialog.getByRole("switch", { name: uiText(qaProjectMessages.schedule) }).click();
+      await changeQaSettings(page, project, "tabChecks", async (dialog) => {
+        await dialog
+          .getByRole("combobox", { name: uiText(qaSettingsDialogMessages.scanLabel), exact: true })
+          .click();
+        await page
+          .getByRole("option", { name: uiText(qaSettingsDialogMessages.scanDaily), exact: true })
+          .click();
       });
       const [settings] = await db
         .select({ cadence: schema.projects.qaScanCadence })

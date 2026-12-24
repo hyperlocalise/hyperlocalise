@@ -35,11 +35,6 @@ export const qaSettingsDialogMessages = defineMessages({
     id: "5Y6ix7nyt7",
     description: "QA settings tab for MQM quality scoring",
   },
-  tabSchedule: {
-    defaultMessage: "Schedule",
-    id: "TwUZbHXoJY",
-    description: "QA settings tab for the daily scan",
-  },
   levelOff: {
     defaultMessage: "Off",
     id: "sL3sQ889aD",
@@ -60,41 +55,21 @@ export const qaSettingsDialogMessages = defineMessages({
     id: "vbdBx6JZWu",
     description: "Accessible label of a QA check's level control",
   },
-  summaryMustFix: {
-    defaultMessage: "{count} must fix",
-    id: "ovugNTeF61",
-    description: "Count of QA checks that are blocking and cannot be dismissed",
-  },
-  summaryBlocking: {
-    defaultMessage: "{count} blocking",
-    id: "7AjHLbLVwQ",
-    description: "Count of QA checks that block saving but can be dismissed",
-  },
-  summaryWarnings: {
-    defaultMessage: "{count, plural, one {# warning} other {# warnings}}",
-    id: "pi3ajEyfmg",
-    description: "Count of QA checks set to warning",
-  },
-  summaryOff: {
-    defaultMessage: "{count} off",
-    id: "YSiXYuMv3b",
-    description: "Count of QA checks turned off",
-  },
   legendWarning: {
-    defaultMessage: "Warning: shows the issue. Saving is allowed.",
-    id: "YPJd5tje38",
-    description: "Explains the Warning level of a QA check",
+    defaultMessage: "Shows the issue. Saving is allowed.",
+    id: "c9Ddw62LPc",
+    description: "Explains the Warning level of a QA check, below its name in a list",
   },
   legendBlocking: {
-    defaultMessage: "Blocking: the translator confirms before saving or approving.",
-    id: "dIpl/jaQAi",
-    description: "Explains the Blocking level of a QA check",
+    defaultMessage: "The translator confirms before saving or approving.",
+    id: "+lhJumCdgB",
+    description: "Explains the Blocking level of a QA check, below its name in a list",
   },
   legendMustFix: {
     defaultMessage:
-      "Must fix: blocking with dismissing off. It can't be saved past or ignored, and its task can't be marked done while it is open. Managers can still ignore it.",
-    id: "q4BMfzPt1X",
-    description: "Explains a must-fix QA check",
+      "It can't be saved past or ignored, and its task stays open. Managers can still ignore it.",
+    id: "Z16MqJC3fh",
+    description: "Explains the Must fix level of a QA check, below its name in a list",
   },
   resetDefaults: {
     defaultMessage: "Reset to defaults",
@@ -136,16 +111,6 @@ export const qaSettingsDialogMessages = defineMessages({
     id: "PcOvsG0cHR",
     description: "Checkbox: whether translators may save past and ignore a blocking QA check",
   },
-  mustFixBadge: {
-    defaultMessage: "Must fix",
-    id: "XP3FpNp3Sh",
-    description: "Badge on a QA check that is blocking and cannot be dismissed",
-  },
-  countsAs: {
-    defaultMessage: "Counts as",
-    id: "riyEkMNjZ3",
-    description: "Label before the MQM severity a QA check's findings count as in the score",
-  },
   countsAsLabel: {
     defaultMessage: "Score severity for {check}",
     id: "XuZBtuMe01",
@@ -179,20 +144,20 @@ export const qaSettingsDialogMessages = defineMessages({
     description: "Shown in the per-language popover when the project has no target languages",
   },
   levelDefault: {
-    defaultMessage: "Same as all ({level})",
-    id: "pSxLIZk5gb",
-    description: "Per-language option that follows the QA check's own level",
+    defaultMessage: "Same as all",
+    id: "SYvrg/6XYM",
+    description: "A language uses the level that the QA check has for all languages",
   },
   scoringToggle: {
-    defaultMessage: "Score scans",
-    id: "M3EhRgGUMg",
-    description: "Switch that turns MQM quality scoring on",
+    defaultMessage: "Score each scan",
+    id: "EHrJyuVC4o",
+    description: "Checkbox that turns the quality score on",
   },
   scoringHelp: {
     defaultMessage:
-      "Each finding costs points per source word. A language passes at the threshold with no critical error. Run QA steps in workflows pass or fail on this score.",
-    id: "0u8uIbidv5",
-    description: "Short explanation of MQM quality scoring",
+      "Each finding costs points for each source word. A language passes at the threshold with no critical error. The Run QA steps of workflows use this score.",
+    id: "p0iCmyJ8Pk",
+    description: "Help text for the quality score checkbox",
   },
   penaltyScale: {
     defaultMessage: "Points per finding",
@@ -200,10 +165,9 @@ export const qaSettingsDialogMessages = defineMessages({
     description: "Heading over the MQM severity penalty tiles",
   },
   penaltyScaleHelp: {
-    defaultMessage:
-      "MQM defaults are 0, 1, 5 and 25. Change them to match your existing scorecard.",
-    id: "27LAR2B/RY",
-    description: "Help under the editable MQM severity points",
+    defaultMessage: "The MQM defaults are 0, 1, 5 and 25.",
+    id: "uZtXefdbz2",
+    description: "Help text for the points per finding",
   },
   severityPointsLabel: {
     defaultMessage: "Points for a {severity} error",
@@ -217,9 +181,9 @@ export const qaSettingsDialogMessages = defineMessages({
   },
   dimensionWeightsHelp: {
     defaultMessage:
-      "An error's points are multiplied by its type's weight. Set 2 to count accuracy double, or 0 to ignore a type.",
-    id: "FAwYICN+L/",
-    description: "Help under the MQM dimension weight inputs",
+      "Points are multiplied by the weight. With 2 an error type counts double, and with 0 it doesn't count.",
+    id: "i+q/P+NHlV",
+    description: "Help text for the weights by error type",
   },
   dimensionWeightLabel: {
     defaultMessage: "Weight for {dimension} errors",
@@ -227,27 +191,27 @@ export const qaSettingsDialogMessages = defineMessages({
     description: "Accessible label for the input that sets one MQM dimension's weight",
   },
   notScoredMissing: {
-    defaultMessage: "Not scored: shown as completion instead",
-    id: "r3ADCFG+9A",
+    defaultMessage: "Not scored: shown as completion instead.",
+    id: "qyZrOErbfK",
     description:
       "Next to a QA check for missing translations: its findings do not count in the quality score",
   },
   notScoredEstimate: {
-    defaultMessage: "Errors it marks count at their own severity",
-    id: "go+OT9OhHS",
+    defaultMessage: "Errors it marks count at their own severity.",
+    id: "GuGAcYTgCF",
     description:
       "Next to the AI quality estimate check: each error it marks counts at its own severity, and a low score alone does not count",
   },
   criticalFails: {
-    defaultMessage: "fails the language",
-    id: "fcWaHGq3Rv",
-    description: "Under the critical penalty tile: one critical error fails the language",
+    defaultMessage: "One critical error fails the language.",
+    id: "cBuDHsUVXi",
+    description: "Below the points for a critical error",
   },
   defaultMapping: {
     defaultMessage:
-      "Warnings count as minor and blocking checks as major, except overlong strings, which count as minor. Change a check's severity in the Checks tab. The same error repeated across strings is charged once.",
-    id: "nYfLAS7VGm",
-    description: "Explains how QA check levels map to MQM severities by default",
+      "Warnings count as minor and blocking checks as major, except strings that are too long, which count as minor. You can change this for each check. An error that repeats across strings is charged once.",
+    id: "dvwU3XMGNx",
+    description: "Explains which points each QA check costs unless changed",
   },
   examplePasses: {
     defaultMessage:
@@ -368,5 +332,50 @@ export const qaSettingsDialogMessages = defineMessages({
     defaultMessage: "{count, plural, one {# finding} other {# findings}} in this scan",
     id: "fD7Ir9HJQX",
     description: "QA settings: how many findings a check has in the scan shown on the page",
+  },
+  levelMustFix: {
+    defaultMessage: "Must fix",
+    id: "H/thr2r5+m",
+    description: "QA check level: blocking, and translators can't dismiss it",
+  },
+  levelOffHelp: {
+    defaultMessage: "Not checked.",
+    id: "R/547nDq2R",
+    description: "Explains the Off level of a QA check, below its name in a list",
+  },
+  scanLabel: {
+    defaultMessage: "Scan",
+    id: "Q82zMYgc2C",
+    description: "Label for when the project is scanned: when someone runs it, or every day",
+  },
+  scanManual: {
+    defaultMessage: "When someone runs it",
+    id: "t4o+O78T3N",
+    description: "The project is only scanned when someone starts a scan",
+  },
+  scanDaily: {
+    defaultMessage: "Every day",
+    id: "p4ctYQdjPg",
+    description: "The project is scanned once a day",
+  },
+  levelsLabel: {
+    defaultMessage: "Levels",
+    id: "yd4eNVDcSA",
+    description: "Label before how many checks have each level, such as 2 Must fix and 9 Warning",
+  },
+  levelCount: {
+    defaultMessage: "{count} {level}",
+    id: "KFQQPyO5Aq",
+    description: "How many checks have a level. level is Must fix, Blocking, Warning or Off",
+  },
+  scoreLabel: {
+    defaultMessage: "Score",
+    id: "/hZ9qW+9j4",
+    description: "Label of the row with the checkbox that turns the quality score on",
+  },
+  close: {
+    defaultMessage: "Close",
+    id: "2mvvpgvoMZ",
+    description: "Button that closes the QA settings when they can only be read",
   },
 });
