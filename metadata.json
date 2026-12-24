@@ -1,0 +1,80 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MAM1TWVSK5DT378YPW9FSJ8R",
+  "strategy": "manual-commit",
+  "branch": "hl-1627-memory-row-actions-details-delete",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".lens/journeys/translation-memories.json",
+    "apps/go-svc/memory-handlers.go",
+    "apps/go-svc/memory.go",
+    "apps/go-svc/memory_test.go",
+    "apps/go-svc/tms-live-resources.go",
+    "apps/hyperlocalise-web/src/api/routes/memory/memory.schema.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.test.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/store/translation-memory-detail-store.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/delete-memory-dialog.messages.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/delete-memory-dialog.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/memory-details-dialog.messages.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/memory-details-dialog.stories.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/memory-details-dialog.test.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/memory-details-dialog.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/memory-list.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/memory-page-dialog-url.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/memory-row-actions.messages.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/memory-row-actions.test.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/memory-row-actions.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-content.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-view.stories.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-view.test.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-view.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-table.messages.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-table.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories.fixture.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/store/translation-memories-page-store.ts",
+    "apps/hyperlocalise-web/src/components/ui/grouped-table.tsx",
+    "apps/hyperlocalise-web/src/e2e/flows/translation-memory-library.e2e.ts",
+    "apps/hyperlocalise-web/src/e2e/flows/translation-memory-review.e2e.ts",
+    "apps/hyperlocalise-web/src/e2e/helpers/glossary-access-fixture.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 46,
+    "cache_creation_tokens": 272676,
+    "cache_read_tokens": 4937851,
+    "output_tokens": 22991,
+    "api_call_count": 21,
+    "subagent_tokens": {
+      "input_tokens": 222,
+      "cache_creation_tokens": 2096313,
+      "cache_read_tokens": 20835764,
+      "output_tokens": 236995,
+      "api_call_count": 110
+    },
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 155,
+    "layers": {
+      "betterleaks": 76,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 8,
+      "entropy": 86,
+      "key_context": 1,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
