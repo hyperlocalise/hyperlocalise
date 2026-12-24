@@ -61,8 +61,12 @@ type KindLook = { label: MessageDescriptor; icon: Icon; tone: IconTileTone };
 const KINDS: Record<InboxUpdateKind, KindLook> = {
   overdue: { label: messages.overdue, icon: AlarmIcon, tone: "destructive" },
   sentBack: { label: messages.sentBack, icon: ArrowUUpLeftIcon, tone: "warning" },
+  late: { label: messages.overdue, icon: AlarmIcon, tone: "destructive" },
+  failed: { label: messages.failed, icon: XCircleIcon, tone: "destructive" },
+  restarted: { label: messages.restarted, icon: PlayIcon, tone: "subtle" },
   dueSoon: { label: messages.dueSoon, icon: CalendarIcon, tone: "warning" },
   dueLater: { label: messages.dueRemoved, icon: CalendarIcon, tone: "subtle" },
+  dueChanged: { label: messages.dueRemoved, icon: CalendarIcon, tone: "info" },
   answered: { label: messages.queryAnswered, icon: ChatTextIcon, tone: "success" },
   assigned: { label: messages.assigned, icon: BriefcaseIcon, tone: "info" },
   claimed: { label: messages.claimed, icon: BriefcaseIcon, tone: "info" },
@@ -101,6 +105,7 @@ function kindLook(kind: InboxUpdateKind, audience: InboxAudience): KindLook {
 const BY_SOMEONE: Partial<
   Record<InboxUpdateKind, { label: MessageDescriptor; intent: SemanticIntent }>
 > = {
+  late: { label: messages.lateWith, intent: "destructive" },
   sentBack: { label: messages.sentBackBy, intent: "warning" },
   answered: { label: messages.answeredBy, intent: "success" },
   assigned: { label: messages.assignedBy, intent: "info" },
@@ -141,6 +146,27 @@ function formatDue(dueAt: string, now: number, intl: IntlShape) {
   return intl.formatMessage(left < 0 ? messages.overdueBy : messages.dueIn, {
     duration: formatDuration(left, intl),
   });
+}
+
+/** "Now due Dec 25, 5:00 PM, was Dec 27, 5:00 PM". */
+export function formatNewDueDate(
+  dueAt: string,
+  previousDueAt: string | null | undefined,
+  intl: IntlShape,
+) {
+  const format = (value: string) =>
+    intl.formatDate(value, {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  return previousDueAt && Date.parse(previousDueAt) !== Date.parse(dueAt)
+    ? intl.formatMessage(messages.nowDueWas, {
+        dueAt: format(dueAt),
+        previousDueAt: format(previousDueAt),
+      })
+    : intl.formatMessage(messages.nowDue, { dueAt: format(dueAt) });
 }
 
 function formatLanguages(locales: readonly string[], intl: IntlShape) {
@@ -208,13 +234,19 @@ function UpdateStatus({
   const actor = namedActor(notification);
   const bySomeone = BY_SOMEONE[kind];
   const status =
-    DUE_KINDS.has(kind) && dueAt
-      ? formatDue(dueAt, now, intl)
-      : bySomeone && actor
-        ? intl.formatMessage(bySomeone.label, { name: actor.displayName })
-        : intl.formatMessage(kindLook(kind, audience).label, {
-            count: payload.errorsChange ?? payload.proposalCount ?? (kind === "qaErrors" ? 0 : 1),
-          });
+    kind === "dueChanged" && dueAt
+      ? formatNewDueDate(dueAt, payload.previousDueAt, intl)
+      : DUE_KINDS.has(kind) && dueAt
+        ? formatDue(dueAt, now, intl)
+        : bySomeone && actor
+          ? intl.formatMessage(bySomeone.label, {
+              name: actor.displayName,
+              duration: dueAt ? formatDuration(Date.parse(dueAt) - now, intl) : "",
+            })
+          : intl.formatMessage(kindLook(kind, audience).label, {
+              count: payload.errorsChange ?? payload.proposalCount ?? (kind === "qaErrors" ? 0 : 1),
+            });
+  const isLate = kind === "overdue" || kind === "late";
   const locales = notification.task?.targetLocales ?? payload.targetLocales ?? [];
   const about = isAboutString(notification)
     ? notification.task?.title
@@ -225,8 +257,8 @@ function UpdateStatus({
       <Text
         tagName="span"
         size="xsmall"
-        weight={kind === "overdue" ? "medium" : undefined}
-        tone={kind === "overdue" ? "critical" : update.unread ? "content" : undefined}
+        weight={isLate ? "medium" : undefined}
+        tone={isLate ? "critical" : update.unread ? "content" : undefined}
       >
         {status}
       </Text>
