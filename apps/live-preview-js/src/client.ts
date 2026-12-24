@@ -108,7 +108,7 @@ class Connection implements LivePreview {
     private readonly options: LivePreviewOptions,
   ) {
     this.editorOrigin = new URL(options.editorOrigin ?? DEFAULT_EDITOR_ORIGIN).origin;
-    this.apiUrl = (options.apiUrl ?? DEFAULT_API_URL).replace(/\/+$/, "");
+    this.apiUrl = (options.apiUrl ?? DEFAULT_API_URL).replace(/\/$/, "");
     this.registry = new StringRegistry(view.document, {
       keyAttribute: options.keyAttribute ?? DEFAULT_KEY_ATTRIBUTE,
       sourcePathAttribute: options.sourcePathAttribute ?? DEFAULT_SOURCE_PATH_ATTRIBUTE,
