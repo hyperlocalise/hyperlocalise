@@ -539,7 +539,7 @@ export function CreateJobDialog({
   // A template's steps replace the single review step.
   const reviewStep =
     !isProviderProject && kind === "translation" && withReviewStep && humanSteps === "none";
-  const assigneeOptionsQuery = useJobTemplateAssigneeOptions(
+  const stepAssigneeOptions = useJobTemplateAssigneeOptions(
     organizationSlug,
     open && Boolean(humanStepsTemplate),
   );
@@ -1436,7 +1436,7 @@ export function CreateJobDialog({
               setAtApplyErrors({});
             }}
             draftErrors={atApplyErrors}
-            assigneeOptions={assigneeOptionsQuery.data ?? { people: [], teams: [] }}
+            assigneeOptions={stepAssigneeOptions}
             sourceFileIds={humanStepFiles.map((file) => file.storedFileId)}
             sourceLocale={sourceLocale}
             targetLocales={selectedLocales}
