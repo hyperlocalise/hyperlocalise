@@ -26,7 +26,6 @@ import { LINEAR_QA_FINDING_ISSUES_MAX } from "@/lib/linear/qa-finding-issues-lim
 
 import { e2eUrl, organizationPath } from "../constants";
 import { openPage, useE2eBrowser } from "../fixtures/browser";
-import { expectFailure } from "../helpers/alerts";
 import { toast } from "../helpers/bilingual-files";
 import { signInMember } from "../helpers/content-editor-fixture";
 import {
@@ -59,6 +58,7 @@ import {
   seedScannedFindings,
 } from "../helpers/qa-findings-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const messages = { ...linearTeamMenuMessages, ...qaSendToLinearMenuMessages };
 const UI_TIMEOUT_MS = 30_000;
@@ -289,7 +289,7 @@ describe("Linear issues from QA findings", () => {
       });
 
       const linear = await connectLinear(page, admin, [team]);
-      for (const [mode, status, error, menuSays, failureSays] of [
+      for (const [mode, status, error, menuSays, toastSays] of [
         // Access was removed in Linear, which WorkOS does not know.
         [
           "expired",
@@ -312,7 +312,7 @@ describe("Linear issues from QA findings", () => {
         await teamItem(page, team).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         await setLinearMode(linear, mode);
         await teamItem(page, team).click();
-        await expectFailure(page, uiPattern(failureSays));
+        await expectFailure(page, uiPattern(toastSays));
         expect(await page.locator('[data-sonner-toast][data-type="success"]').count()).toBe(0);
         // Still selected, to try again.
         expect(await findingCheckbox(page, key).isChecked()).toBe(true);

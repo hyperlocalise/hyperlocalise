@@ -23,7 +23,6 @@ import { db, schema } from "@/lib/database/client";
 import { taskOverlapErrorMessages } from "@/lib/projects/jobs/task-overlap-error.messages";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
-import { expectFailure } from "../helpers/alerts";
 import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -53,6 +52,7 @@ import {
 } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const PAGE_TIMEOUT_MS = 60_000;
 /** Time for a click to reach the database. */
@@ -212,13 +212,6 @@ function nextCreateJobResponse(page: Page, projectId: string): Promise<Response>
       new URL(response.url()).pathname.endsWith(`/projects/${projectId}/jobs`),
     { timeout: PAGE_TIMEOUT_MS },
   );
-}
-
-async function expectToast(page: Page, text: string) {
-  await page
-    .locator("[data-sonner-toast]")
-    .getByText(text, { exact: true })
-    .waitFor({ state: "visible", timeout: 30_000 });
 }
 
 async function openJob(page: Page, project: NativeProjectFixture, jobId: string) {

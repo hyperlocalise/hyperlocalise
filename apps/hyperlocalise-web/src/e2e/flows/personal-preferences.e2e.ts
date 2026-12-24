@@ -33,7 +33,6 @@ import type { AppLocale } from "@/lib/app-i18n/locales";
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 
-import { expectFailure } from "../helpers/alerts";
 import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import {
@@ -54,7 +53,7 @@ import {
   SAVED,
   seedStringsTask,
 } from "../helpers/content-editor-fixture";
-import { activityRow, expectToast, openJobPage, readJob } from "../helpers/job-page-fixture";
+import { activityRow, openJobPage, readJob } from "../helpers/job-page-fixture";
 import { localIds, seedGlossary } from "../helpers/library-fixture";
 import { memberRow, openMembersPage } from "../helpers/members";
 import {
@@ -69,6 +68,7 @@ import {
 } from "../helpers/preferences-fixture";
 import { openReport, startReporting, utcDay } from "../helpers/reporting-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -500,7 +500,7 @@ describe("personal preferences", () => {
           : route.fallback();
       await page.route(isPreferencesSave, refuseSaves);
       await choosePreference(page, "themeLabel", uiText(themeToggleMessages.dark));
-      await expectToast(page, uiText(userPreferencesProviderMessages.saveError));
+      await expectFailure(page, uiText(userPreferencesProviderMessages.saveError));
       await expectDark(page, false);
       await expect
         .poll(() => preferenceSelect(page, "themeLabel").textContent(), { timeout: UI_TIMEOUT_MS })

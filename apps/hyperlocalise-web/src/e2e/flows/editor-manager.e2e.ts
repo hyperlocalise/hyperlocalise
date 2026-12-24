@@ -25,7 +25,6 @@ import {
 } from "@/components/content-editor/shared/content-editor.messages";
 import { db, schema } from "@/lib/database/client";
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
-import { expectFailure } from "../helpers/alerts";
 import {
   chooseAiTranslation,
   replaceUnapproved,
@@ -58,6 +57,7 @@ import { chooseProperty, setProperties } from "../helpers/property-menu";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
 import { clearFilters } from "../helpers/editor-filters";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TIMEOUT = 240_000;
 const FRENCH = "fr-FR";
@@ -193,7 +193,7 @@ describe("localisation manager in the editor", () => {
         expect(refusal.status()).toBe(409);
         const refused = (await refusal.json()) as { error: string; message: string };
         expect(refused).toMatchObject({ error: "cat_segment_locked" });
-        // The string's notice shows go-svc's message, in English only.
+        // The page shows go-svc's message, in English only.
         await expectFailure(other, refused.message);
         const input = editing.getByRole("textbox", {
           name: uiText(contentEditorTargetEditorMessages.targetTranslationAria),

@@ -31,7 +31,6 @@ import {
   provisionWorkspaceIdentity,
   useE2eBrowser,
 } from "../fixtures/browser";
-import { expectFailure } from "../helpers/alerts";
 import {
   editorRow,
   isSave,
@@ -66,6 +65,7 @@ import {
   tmsRow,
 } from "../helpers/tms-connection-fixture";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_WAIT = { timeout: 45_000 };

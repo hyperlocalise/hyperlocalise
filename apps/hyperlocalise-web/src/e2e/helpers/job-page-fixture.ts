@@ -205,6 +205,16 @@ export async function expectToast(page: Page, text: string) {
   await toasts(page, text).first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
+/** Waits until the page has shown this toast `count` times in all. */
+export async function expectToastCount(page: Page, text: string, count: number) {
+  await vi.waitFor(
+    async () => {
+      expect(await toasts(page, text).count()).toBeGreaterThanOrEqual(count);
+    },
+    { timeout: UI_TIMEOUT_MS, interval: 250 },
+  );
+}
+
 /** The row of the job's Activity that says this, with the time it happened. */
 export function activityRow(page: Page, text: string | RegExp) {
   // The innermost item: a list around the rows has their text too.

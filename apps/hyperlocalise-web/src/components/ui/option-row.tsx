@@ -35,6 +35,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { cn } from "@/lib/primitives/cn";
 
@@ -54,7 +55,7 @@ export function OptionRow({
   /** What is wrong with the value, in red below it. */
   error?: string | null;
   /**
-   * An `OptionSelect`, `OptionMultiSelect`, `OptionCheckbox`, `OptionInput` or
+   * An `OptionSelect`, `OptionMultiSelect`, `OptionCheckbox`, `OptionInput`, `OptionText` or
    * `PropertyMenu showCaret`.
    */
   children: ReactNode;
@@ -76,6 +77,49 @@ export function OptionRow({
         {help ? <p className="text-xs text-pretty text-muted-foreground">{help}</p> : null}
       </div>
     </div>
+  );
+}
+
+/**
+ * A group of `OptionRow`s under a short title, for a dialog that sets up many things. A line sets
+ * it apart from what is above.
+ */
+export function OptionSection({
+  title,
+  value,
+  actions,
+  children,
+}: {
+  title: ReactNode;
+  /** What the whole section is about, beside its title, such as an `OptionSelect`. */
+  value?: ReactNode;
+  /** Buttons for the whole section at the end of the line, such as Remove. */
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  const titleId = useId();
+  return (
+    <section
+      aria-labelledby={titleId}
+      className="flex flex-col gap-1 border-t border-border pt-3 pb-1"
+    >
+      <div className="flex min-h-7 items-start gap-2">
+        <div
+          className={cn(
+            "flex min-w-0 flex-1 flex-wrap items-center gap-x-1",
+            // The value lines up with the values of the rows below.
+            value && "sm:grid sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-x-3",
+          )}
+        >
+          <h3 id={titleId} className="py-1 text-sm font-semibold">
+            {title}
+          </h3>
+          {value ? <div className="flex min-w-0 sm:-ms-2">{value}</div> : null}
+        </div>
+        {actions ? <div className="flex shrink-0">{actions}</div> : null}
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -321,6 +365,36 @@ export function OptionInput({
           onChange={(event) => onValueChange(event.target.value)}
         />
       </InputGroup>
+    </div>
+  );
+}
+
+/** Several lines of text in an `OptionRow`, which grow as people type. The row shows its `error`. */
+export function OptionText({
+  label,
+  invalid = false,
+  onValueChange,
+  ...props
+}: Pick<
+  ComponentProps<typeof Textarea>,
+  "placeholder" | "disabled" | "maxLength" | "font" | "spellCheck" | "dir"
+> & {
+  /** Names it for screen readers, most often as the row does. */
+  label: string;
+  value: string;
+  invalid?: boolean;
+  onValueChange: (value: string) => void;
+}) {
+  return (
+    <div className="w-full py-0.5 ps-2">
+      <Textarea
+        {...props}
+        minHeight="line"
+        maxHeight="large"
+        aria-label={label}
+        aria-invalid={invalid || undefined}
+        onChange={(event) => onValueChange(event.target.value)}
+      />
     </div>
   );
 }

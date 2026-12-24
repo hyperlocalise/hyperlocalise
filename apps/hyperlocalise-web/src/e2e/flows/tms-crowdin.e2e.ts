@@ -29,7 +29,6 @@ import {
   provisionWorkspaceIdentity,
   useE2eBrowser,
 } from "../fixtures/browser";
-import { expectFailure } from "../helpers/alerts";
 import {
   editorRow,
   isSave,
@@ -53,7 +52,6 @@ import {
   readCrowdinRequests,
 } from "../helpers/crowdin-glossary-fixture";
 import { CROWDIN_TARGET_LOCALE } from "../helpers/crowdin-project-fixture";
-import { expectToast } from "../helpers/job-page-fixture";
 import { localIds } from "../helpers/library-fixture";
 import { openIntegrations } from "../helpers/pipes-fixture";
 import { fileRow, openFilesPage } from "../helpers/project-files";
@@ -65,6 +63,7 @@ import {
   tmsRow,
 } from "../helpers/tms-connection-fixture";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_WAIT = { timeout: 45_000 };
@@ -237,7 +236,7 @@ describe("Crowdin from connect to disconnect (HL-1284)", () => {
 
       const wrong = await pasteCrowdinToken(page, "not-a-token");
       expect(wrong.response.status()).toBe(400);
-      await expectToast(page, ((await wrong.response.json()) as { message: string }).message);
+      await expectFailure(page, ((await wrong.response.json()) as { message: string }).message);
       expect(await wrong.dialog.isVisible()).toBe(true);
       expect((await readSaved(organizationId)).links).toEqual([]);
 

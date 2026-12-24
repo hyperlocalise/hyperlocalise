@@ -19,6 +19,7 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { connectionDisconnectDialogMessages as disconnectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/connection-disconnect-dialog.messages";
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
@@ -34,7 +35,6 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
-import { expectFailure } from "../helpers/alerts";
 import {
   chooseFormMenuItem,
   formButton,
@@ -83,6 +83,7 @@ import {
   type ZendeskSeedItem,
   zendeskText as text,
 } from "../helpers/zendesk-fixture";
+import { failureNotice } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -169,15 +170,16 @@ describe("Zendesk", () => {
       const field = (label: { defaultMessage: string }) =>
         row.getByLabel(uiText(label), { exact: true });
       const save = row.getByRole("button", { name: uiText(panelMessages.save) });
+      const refusal = (message: { defaultMessage: string }) => failureNotice(page, uiText(message));
 
       await field(panelMessages.subdomainLabel).fill(ZENDESK_VACANT);
       await field(panelMessages.clientIdLabel).fill(helpCenter.clientId);
       await field(panelMessages.clientSecretLabel).fill("wrong");
       await save.click();
-      await expectFailure(page, uiText(panelMessages.accountNotFound));
+      await refusal(panelMessages.accountNotFound).waitFor({ timeout: UI_TIMEOUT_MS });
       await field(panelMessages.subdomainLabel).fill(`https://${ZENDESK_ACCOUNT}.zendesk.com/hc`);
       await save.click();
-      await expectFailure(page, uiText(panelMessages.invalidCredentials));
+      await refusal(panelMessages.invalidCredentials).waitFor({ timeout: UI_TIMEOUT_MS });
       expect(await readConnections(project.organizationId)).toEqual([]);
 
       await field(panelMessages.clientSecretLabel).fill(helpCenter.clientSecret);
@@ -298,7 +300,7 @@ describe("Zendesk", () => {
         Object.fromEntries(
           sources.flatMap((source) => {
             const words = french.find(([english]) => source.startsWith(english));
-            return words ? [[source, source.replace(...words)]] : [];
+            return words ? [[source, source.replace(words[0], words[1])]] : [];
           }),
         ),
       );
@@ -681,6 +683,10 @@ describe("Zendesk", () => {
         .getByRole("button", {
           name: uiText(panelMessages.disconnectLabel, { name: "Harbour Help" }),
         })
+        .click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: uiText(disconnectMessages.confirm, { service: "Zendesk" }) })
         .click();
       await vi.waitFor(async () => {
         expect(await readConnections(project.organizationId)).toEqual([]);

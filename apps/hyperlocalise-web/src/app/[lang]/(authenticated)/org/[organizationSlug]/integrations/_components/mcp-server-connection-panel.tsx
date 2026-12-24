@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { TrashIcon, FloppyDiskIcon, CodeIcon } from "@phosphor-icons/react";
+import { LinkBreakIcon, FloppyDiskIcon, CodeIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -46,6 +46,8 @@ import type {
   McpServerTransport,
 } from "@/lib/mcp-server-connections/types";
 
+import { ConnectionDisconnectDialog } from "./connection-disconnect-dialog";
+import { connectionDisconnectDialogMessages as disconnectMessages } from "./connection-disconnect-dialog.messages";
 import { McpServerAllowedTools } from "./mcp-server-allowed-tools";
 import { mcpServerConnectionPanelMessages } from "./mcp-server-connection-panel.messages";
 import { CollapsibleIntegrationRow } from "./integration-row";
@@ -128,6 +130,7 @@ export function McpServerConnectionPanel({
   const done = useDoneMark();
   const queryClient = useQueryClient();
   const connectionsQuery = useMcpServerConnections(organizationSlug);
+  const [disconnecting, setDisconnecting] = useState<{ id: string; name: string } | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState<McpServerConnectionForm>(emptyForm);
@@ -189,17 +192,15 @@ export function McpServerConnectionPanel({
         param: { organizationSlug, connectionId },
       });
       if (!response.ok) {
-        throw new Error(intl.formatMessage(mcpServerConnectionPanelMessages.deleteFailed));
+        throw new Error("");
       }
     },
     onSuccess: async () => {
+      setDisconnecting(null);
       await queryClient.invalidateQueries({
         queryKey: ["mcp-server-connections", organizationSlug],
       });
-      done.show(intl.formatMessage(doneMarkMessages.removed));
-    },
-    onError: (error: Error) => {
-      failure.show(intl.formatMessage(mcpServerConnectionPanelMessages.deleteFailed), error);
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
   });
 
@@ -288,10 +289,14 @@ export function McpServerConnectionPanel({
                   size="icon-sm"
                   variant="ghost"
                   disabled={disabled || deleteMutation.isPending}
-                  aria-label={intl.formatMessage(mcpServerConnectionPanelMessages.delete)}
-                  onClick={() => deleteMutation.mutate(connection.id)}
+                  aria-label={intl.formatMessage(disconnectMessages.label, {
+                    name: connection.displayName,
+                  })}
+                  onClick={() =>
+                    setDisconnecting({ id: connection.id, name: connection.displayName })
+                  }
                 >
-                  <TrashIcon />
+                  <LinkBreakIcon />
                 </Button>
               </Box>
             ))}
@@ -473,6 +478,21 @@ export function McpServerConnectionPanel({
           </Box>
         ) : null}
       </Rows>
+      <ConnectionDisconnectDialog
+        name={disconnecting?.name ?? null}
+        service="MCP server"
+        description={<FormattedMessage {...mcpServerConnectionPanelMessages.disconnectBody} />}
+        warning={<FormattedMessage {...mcpServerConnectionPanelMessages.disconnectWarning} />}
+        pending={deleteMutation.isPending}
+        error={deleteMutation.error}
+        onClose={() => {
+          setDisconnecting(null);
+          deleteMutation.reset();
+        }}
+        onConfirm={() => {
+          if (disconnecting) deleteMutation.mutate(disconnecting.id);
+        }}
+      />
     </CollapsibleIntegrationRow>
   );
 }

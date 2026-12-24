@@ -20,7 +20,6 @@ import { StatusDot } from "@/components/ui/status-dot";
 import { Grid } from "@/components/ui/layout/grid";
 import { PageHeader } from "@/components/ui/page-header";
 import { LoadError } from "@/components/ui/load-error";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { Fragment, useEffect } from "react";
 import { observer } from "mobx-react-lite";
@@ -31,6 +30,7 @@ import {
   LinkIcon,
   PlusIcon,
   TrashIcon,
+  ArrowCounterClockwiseIcon,
 } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -431,7 +431,8 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
   const termGroups = store.termGroups;
   const reviewTerm = termGroups
     .filter((group) => group.locale !== glossary?.sourceLocale)
-    .flatMap((group) => group.terms)[0];
+    .flatMap((group) => group.terms)
+    .find((term) => !store.deletedTermIds.has(term.id));
   const reviewDraft = reviewTerm ? store.termDraftFor(reviewTerm) : null;
   // The review panel only takes a column when it has a term to review.
   const showReviewPanel = Boolean(!isCreatingConcept && canContribute && reviewTerm && reviewDraft);
@@ -1097,6 +1098,15 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                               const draft = store.termDraftFor(term);
                               const isTermDirty = store.isTermDirty(term);
                               const isExpanded = store.expandedTermIds.has(term.id);
+                              if (store.deletedTermIds.has(term.id)) {
+                                return (
+                                  <RemovedTermRow
+                                    key={term.id}
+                                    term={draft.term}
+                                    onUndo={() => store.restoreTerm(term.id)}
+                                  />
+                                );
+                              }
                               return (
                                 <Fragment key={term.id}>
                                   <TableRow>
@@ -1347,7 +1357,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                               <Button
                                                 type="button"
                                                 variant="destructive"
-                                                onClick={() => store.setTermToDeleteId(term.id)}
+                                                onClick={() => store.markTermForDeletion(term.id)}
                                               >
                                                 <TrashIcon />
                                                 <FormattedMessage {...messages.deleteTerm} />
@@ -1648,23 +1658,38 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
         ) : null}
       </Box>
 
-      <ConfirmDialog
-        open={Boolean(store.termToDeleteId)}
-        onOpenChange={(open) => {
-          if (!open) store.setTermToDeleteId(null);
-        }}
-        title={<FormattedMessage {...messages.confirmDeleteTermTitle} />}
-        description={<FormattedMessage {...messages.confirmDeleteTermDescription} />}
-        cancelLabel={<FormattedMessage {...messages.cancelEdit} />}
-        confirmLabel={<FormattedMessage {...messages.deleteTerm} />}
-        icon={TrashIcon}
-        destructive
-        onConfirm={() => {
-          if (store.termToDeleteId) store.markTermForDeletion(store.termToDeleteId);
-        }}
-      />
-
       {leaveGuardDialog}
     </Box>
   );
 });
+
+/** A term that goes on Save. It keeps its place, so people can take it back. */
+function RemovedTermRow({ term, onUndo }: { term: string; onUndo: () => void }) {
+  const intl = useIntl();
+  return (
+    <TableRow background="muted">
+      <TableCell colSpan={6}>
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+          <TrashIcon className="shrink-0 text-destructive" aria-hidden />
+          <Text tagName="span" size="inherit" tone="subtle" decoration="line-through">
+            {term}
+          </Text>
+          <Text tagName="span" size="inherit" role="status">
+            <FormattedMessage {...messages.termRemovedOnSave} />
+          </Text>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            autoFocus
+            aria-label={intl.formatMessage(messages.undoRemoveTerm, { term })}
+            onClick={onUndo}
+          >
+            <ArrowCounterClockwiseIcon />
+            <FormattedMessage {...doneMarkMessages.undo} />
+          </Button>
+        </Row>
+      </TableCell>
+    </TableRow>
+  );
+}

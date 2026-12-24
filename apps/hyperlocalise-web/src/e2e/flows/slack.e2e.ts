@@ -24,7 +24,6 @@ import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationDashboardPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
-import { expectFailure } from "../helpers/alerts";
 import { toast } from "../helpers/bilingual-files";
 import { localIds } from "../helpers/library-fixture";
 import {
@@ -38,6 +37,7 @@ import {
   waitForSlackReplies,
 } from "../helpers/slack-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const UI_TIMEOUT_MS = 30_000;
 const TEST_TIMEOUT_MS = 180_000;

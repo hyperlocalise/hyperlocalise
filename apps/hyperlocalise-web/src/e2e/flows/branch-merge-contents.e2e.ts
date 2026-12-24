@@ -19,7 +19,6 @@ import { projectFileMessageFormatDialogMessages } from "@/app/[lang]/(authentica
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
-import { expectFailure } from "../helpers/alerts";
 import {
   editorRow,
   lockString,
@@ -61,6 +60,7 @@ import {
 import { uploadFileInBrowser } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 420_000;
 const PAGE_TIMEOUT_MS = 30_000;

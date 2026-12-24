@@ -29,7 +29,6 @@ import { contentEditorFileViewMessages } from "@/components/content-editor/file-
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
-import { expectFailure } from "../helpers/alerts";
 import { waitForDone } from "../helpers/done-mark";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -87,6 +86,7 @@ import { chooseFileAction, fileRow, openFilesPage } from "../helpers/project-fil
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { addQuery } from "../helpers/query-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 /** Several people sign in in turn, and some tests wait for an import and an AI translation. */
 const TEST_TIMEOUT_MS = 480_000;

@@ -28,7 +28,6 @@ import { contentEditorEditorPanelMessages } from "@/components/content-editor/sh
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 import { jobStatusMessages } from "@/packages/tracking-jobs/job-status.messages";
 
-import { expectFailure } from "../helpers/alerts";
 import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import {
@@ -56,6 +55,7 @@ import {
 } from "../helpers/crowdin-jobs-fixture";
 import { openPanel } from "../helpers/editor-actions";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 180_000;
 /** A failed Crowdin read shows after the page's own retries, about seven seconds. */

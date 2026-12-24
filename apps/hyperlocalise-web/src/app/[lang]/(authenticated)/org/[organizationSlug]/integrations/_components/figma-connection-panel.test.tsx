@@ -158,10 +158,17 @@ describe("FigmaConnectionPanel", () => {
     await openPanel("Manage");
 
     expect(await screen.findByText("Design team")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await userEvent.click(screen.getByRole("button", { name: "Disconnect Design team" }));
+    expect(mocks.deleteFigmaConnection).not.toHaveBeenCalled();
+    await userEvent.click(
+      within(screen.getByRole("alertdialog", { name: "Disconnect Design team?" })).getByRole(
+        "button",
+        { name: "Disconnect Figma" },
+      ),
+    );
 
     expect(
-      await within(screen.getByTestId("integration-row")).findByText("Removed"),
+      await within(screen.getByTestId("integration-row")).findByText("Disconnected"),
     ).toBeInTheDocument();
     expect(mocks.deleteFigmaConnection).toHaveBeenCalledWith("acme", "conn_1");
   });

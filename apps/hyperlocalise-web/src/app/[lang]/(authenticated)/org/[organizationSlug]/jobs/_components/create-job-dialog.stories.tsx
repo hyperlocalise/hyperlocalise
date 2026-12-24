@@ -292,7 +292,9 @@ export const WithJobTemplate: Story = {
     await userEvent.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
     await userEvent.click(await screen.findByRole("button", { name: /^Job template:/ }));
     await userEvent.click(await screen.findByRole("option", { name: /AI translation/ }));
-    await expect(await screen.findByLabelText("Who does Post-edit")).toBeInTheDocument();
+    await expect(
+      await screen.findByRole("combobox", { name: "Who does Post-edit" }),
+    ).toBeInTheDocument();
     await expect(screen.queryByRole("button", { name: /^Assignees:/ })).not.toBeInTheDocument();
   },
 };

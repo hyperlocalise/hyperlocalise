@@ -19,7 +19,6 @@ import { projectFileMessageFormatDialogMessages as formatMessages } from "@/app/
 import { projectFileSegmentationDialogMessages as segmentationMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-segmentation-dialog.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
-import { expectFailure } from "../helpers/alerts";
 import {
   approveTranslation,
   editorRow,
@@ -64,6 +63,7 @@ import {
 } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 240_000;
 /** Two uploads, each with a background import, and three settings dialogs. */
@@ -142,6 +142,9 @@ async function expectDeleteRefused(
     { status: 409, error },
     () => confirmDelete(dialog),
   );
+  // The dialog stays open with the reason in it.
+  await dialog.press("Escape");
+  await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
   expect(await branchRow(branchesPage, branchName).isVisible()).toBe(true);
   expect(await readBranches(project.projectId)).toEqual(before);
   return branchesPage;

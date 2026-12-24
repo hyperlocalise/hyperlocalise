@@ -22,7 +22,6 @@ import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(aut
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
-import { expectFailure } from "../helpers/alerts";
 import { waitForDone, waitForDoneOrToast } from "../helpers/done-mark";
 import { getE2ePage, loginAsAdmin, loginAsIdentity, useE2eBrowser } from "../fixtures/browser";
 import { openSecondBrowser } from "../helpers/access-fixture";
@@ -46,6 +45,7 @@ import {
   type PersonTask,
 } from "../helpers/person-task-fixture";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const UI_TIMEOUT_MS = 30_000;
 /** Several people sign in in turn. */

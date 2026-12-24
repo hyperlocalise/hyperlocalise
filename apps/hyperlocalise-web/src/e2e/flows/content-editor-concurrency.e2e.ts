@@ -13,7 +13,7 @@
 import { randomUUID } from "node:crypto";
 
 import { and, eq, sql } from "drizzle-orm";
-import type { BrowserContext, Locator, Page, Request, Route } from "playwright";
+import type { BrowserContext, Page, Request, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
@@ -48,6 +48,7 @@ import {
   typeTranslation,
   type SeededString,
 } from "../helpers/content-editor-fixture";
+import { expectFailure } from "../helpers/failure-notice";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { uploadFileInBrowser } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
@@ -104,12 +105,9 @@ async function withSecondEditor<T>(
   }
 }
 
-/** Waits for the notice on a string that shows the text someone else saved after it was opened. */
-async function expectSavedMeanwhile(row: Locator, text: string) {
-  await row
-    .getByTestId("content-editor-conflict-notice")
-    .getByText(text, { exact: true })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+/** What the editor shows under the string when someone saved it after this person opened it. */
+function conflictNotice(page: Page) {
+  return page.getByTestId("content-editor-conflict-notice");
 }
 
 describe("two people, or a person and a job, editing the same file", () => {
@@ -193,7 +191,10 @@ describe("two people, or a person and a job, editing the same file", () => {
             const refused = await saveRowDraft(other, theirRow);
             expect(refused.status()).toBe(409);
             expect(await refused.json()).toMatchObject({ error: "stale_base" });
-            await expectSavedMeanwhile(theirRow, "Le panier de A");
+            await conflictNotice(other).waitFor({
+              state: "visible",
+              timeout: UI_TIMEOUT_MS,
+            });
             expect(await rowText(theirRow)).toBe("Le panier de B");
 
             expect((await readTranslations(project.projectId))["cart.title"]).toEqual({
@@ -245,7 +246,10 @@ describe("two people, or a person and a job, editing the same file", () => {
         const stale = await saveRowDraft(page, row);
         expect(stale.status()).toBe(409);
         expect(await stale.json()).toMatchObject({ error: "stale_base" });
-        await expectSavedMeanwhile(row, "Ouvrir le panier");
+        await expectFailure(
+          page,
+          uiText(useContentEditorMutationsMessages.translationChangedSinceLoaded),
+        );
         expect(await rowText(row)).toBe("Afficher le panier");
 
         // The editor has loaded the approved string now; the typed text is still unsaved.

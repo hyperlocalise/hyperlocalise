@@ -27,7 +27,6 @@ import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
-import { expectFailure } from "../helpers/alerts";
 import { runCron } from "../helpers/cron";
 import { emailsTo, notificationEmailsTo, type SentEmail } from "../helpers/emails";
 import { ageNotices, readInbox, readNotice } from "../helpers/inbox-fixture";
@@ -50,6 +49,7 @@ import {
 import { addQuery } from "../helpers/query-fixture";
 import { uiText } from "../helpers/ui-text";
 import { makeVendorTeamManager, moveToVendorTeam } from "../helpers/vendor-task-fixture";
+import { expectFailure } from "../helpers/failure-notice";
 
 const SAVED = { timeout: 30_000, interval: 250 };
 /** Several people sign in in turn. */

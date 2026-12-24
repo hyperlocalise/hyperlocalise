@@ -461,6 +461,27 @@ describe("ContentEditorReviewController", () => {
       );
     });
 
+    it("keeps a refused save reported when the checks run again, until the text is saved", async () => {
+      const onApprove = vi
+        .fn()
+        .mockRejectedValueOnce(new Error("Provider rejected the update."))
+        .mockResolvedValue("reviewed");
+      const { controller, workspace } = createController(undefined, {
+        services: { validateFormat: vi.fn().mockResolvedValue([]) },
+        review: { onApprove },
+      });
+      const checkIds = () =>
+        (workspace.intelligenceState.segmentFormatChecks["seg-02"] ?? []).map((check) => check.id);
+
+      await controller.approve("seg-02", "Deuxième");
+      await controller.runChecks(workspace.getSegmentView("seg-02")!, "Deuxième");
+      expect(checkIds()).toContain("save-failed-seg-02");
+
+      await controller.approve("seg-02", "Deuxième");
+      expect(onApprove).toHaveBeenCalledTimes(2);
+      expect(checkIds()).not.toContain("save-failed-seg-02");
+    });
+
     it("keeps a failed lookup reported when the checks run again", async () => {
       const qaCheck: ContentEditorFormatCheck = {
         id: "qa-1",

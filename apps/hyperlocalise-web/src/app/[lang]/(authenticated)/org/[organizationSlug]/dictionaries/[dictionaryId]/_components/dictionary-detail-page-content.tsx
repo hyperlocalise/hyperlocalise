@@ -87,7 +87,7 @@ import { dictionaryImportMessages } from "./dictionary-import.messages";
 import type { DictionaryImportRunner } from "./dictionary-import-run";
 import { DictionaryImportResult } from "./dictionary-import-result";
 import { DictionaryLocalePicker } from "./dictionary-locale-picker";
-import { DictionaryProjectsPanel } from "./dictionary-projects-panel";
+import { DictionaryProjectsPanel, type DictionaryPanelProject } from "./dictionary-projects-panel";
 import { dictionaryVariantGroups } from "./dictionary-variants";
 import { DictionaryVariantsPanel } from "./dictionary-variants-panel";
 import { checkDictionaryWord, wordLength } from "./dictionary-word-input";
@@ -97,6 +97,7 @@ const DICTIONARY_WORDS_PAGE_SIZE = 50;
 const SEARCH_DELAY_MS = 250;
 const HEADER_LOCALE_CHIPS = 4;
 const wordKey = (word: DictionaryWord) => word.id;
+const panelProjectKey = (project: DictionaryPanelProject) => project.id;
 const FALLBACK_LOCALE = "en-US";
 /** go-svc refuses a bulk action on more words than this at once. */
 const BULK_WORDS_MAX = 500;
@@ -505,13 +506,55 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
     onError: (error) => assignFailure.show(intl.formatMessage(messages.attachFailed), error),
   });
 
+  const panelProjects = useMemo(
+    () =>
+      (projectsQuery.data ?? []).map((project) => ({
+        id: project.projectId,
+        name: project.projectName,
+        icon: project.projectIcon,
+        priority: project.priority,
+        rank: project.rank,
+        dictionaryCount: project.dictionaryCount,
+      })),
+    [projectsQuery.data],
+  );
+  const removedProject = useRemovedRow<DictionaryPanelProject>(panelProjects, panelProjectKey);
+  const projectDone = useDoneMark();
+
   const detachProject = useMutation({
-    mutationFn: (projectId: string) =>
+    onMutate: assignFailure.clear,
+    mutationFn: (project: DictionaryPanelProject) =>
       call(
-        () => dictionaryClient.detachProject({ param: { ...param, projectId } }),
+        () => dictionaryClient.detachProject({ param: { ...param, projectId: project.id } }),
         messages.detachFailed,
       ),
-    onSuccess: invalidateDictionary,
+    onSuccess: async (_, project) => {
+      removedProject.remove(project, intl.formatMessage(doneMarkMessages.removed), {
+        canUndo: true,
+      });
+      await invalidateDictionary();
+    },
+    onError: (error) => assignFailure.show(intl.formatMessage(messages.detachFailed), error),
+  });
+
+  const restoreProject = useMutation({
+    onMutate: assignFailure.clear,
+    mutationFn: (project: DictionaryPanelProject) =>
+      call(
+        // With its priority, so it returns to the same place in the project's order.
+        () =>
+          dictionaryClient.attachProject({
+            param,
+            json: { projectId: project.id, priority: project.priority },
+          }),
+        messages.attachFailed,
+      ),
+    onSuccess: async (_, project) => {
+      await invalidateDictionary();
+      removedProject.clear();
+      projectDone.show(intl.formatMessage(doneMarkMessages.restored), project.id);
+    },
+    onError: (error) => assignFailure.show(intl.formatMessage(messages.attachFailed), error),
   });
 
   const deleteDictionary = useMutation({
@@ -945,17 +988,12 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
 
         <DictionaryProjectsPanel
           organizationSlug={organizationSlug}
-          dictionaryName={dictionary?.name ?? ""}
           wordCount={dictionary?.wordCount ?? 0}
-          projects={projects.map((project) => ({
-            id: project.projectId,
-            name: project.projectName,
-            icon: project.projectIcon,
-            rank: project.rank,
-            dictionaryCount: project.dictionaryCount,
-          }))}
+          removed={removedProject}
+          done={projectDone}
           assignable={workspaceProjects
-            .filter((project) => !attachedIds.has(project.id))
+            // A project that shows Undo comes back with that button.
+            .filter((project) => !attachedIds.has(project.id) && !removedProject.markAt(project.id))
             .map((project) => ({
               id: project.id,
               name: project.name,
@@ -987,11 +1025,11 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
           canManage={canWriteDictionaries}
           assigning={attachProject.isPending}
           removing={detachProject.isPending}
-          assignFailure={assignFailure.notice}
+          restoring={restoreProject.isPending}
+          failure={assignFailure.notice}
           onAssign={(projectId) => attachProject.mutate(projectId)}
-          onRemove={async (projectId) => {
-            await detachProject.mutateAsync(projectId);
-          }}
+          onRemove={(project) => detachProject.mutate(project)}
+          onRestore={(project) => restoreProject.mutate(project)}
         >
           <DictionaryVariantsPanel
             groups={variantGroups}

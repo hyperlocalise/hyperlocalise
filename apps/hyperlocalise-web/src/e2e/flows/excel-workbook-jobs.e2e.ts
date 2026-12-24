@@ -33,7 +33,6 @@ import {
 } from "@/lib/projects/jobs/job-failure-details";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
-import { expectFailure } from "../helpers/alerts";
 import {
   approveTranslation,
   editorRow,
@@ -66,6 +65,7 @@ import {
   publicApiRequest,
 } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 /** Imports, jobs and downloads in each test, and most of them wait for background work. */
 const TEST_TIMEOUT_MS = 480_000;

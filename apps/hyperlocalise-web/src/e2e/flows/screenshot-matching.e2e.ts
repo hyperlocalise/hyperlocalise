@@ -19,11 +19,11 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { projectScreenshotEditModeMessages as editMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshot-edit-mode.messages";
 import { projectScreenshotsPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content.messages";
+import { failureNoticeMessages } from "@/components/ui/failure-notice.messages";
 import { db, schema } from "@/lib/database/client";
 import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
 
 import { getE2ePage, loginAsAdmin, openDialog, useE2eBrowser } from "../fixtures/browser";
-import { closeFailure, expectFailure } from "../helpers/alerts";
 import { toast } from "../helpers/bilingual-files";
 import {
   openContentEditorWithAuth,
@@ -32,6 +32,7 @@ import {
   signInMember,
   type SeededString,
 } from "../helpers/content-editor-fixture";
+import { failureNotice } from "../helpers/failure-notice";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { createBranch, uploadSource, type Strings } from "../helpers/project-branches";
 import { BACKGROUND_WORK } from "../helpers/public-api";
@@ -363,8 +364,10 @@ describe("matching a screenshot to its strings", () => {
       ];
       for (const file of refused) {
         await replaceImage(page, dialog, file);
-        await expectFailure(page, uiText(editMessages.replaceFailed));
-        await closeFailure(page);
+        const notice = failureNotice(page, uiText(editMessages.replaceFailed));
+        await notice.waitFor({ timeout: UI_TIMEOUT_MS });
+        await button(notice, failureNoticeMessages.dismiss).click();
+        await notice.waitFor({ state: "detached", timeout: UI_TIMEOUT_MS });
       }
       expect(await readImageSize(projectId)).toBe(original.buffer.length);
       await expectLinks(projectId, [link("checkout.cart", "auto", around(CART_LINE.at))]);

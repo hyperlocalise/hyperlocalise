@@ -37,4 +37,9 @@ export const contentEditorFilesSidebarMessages = defineMessages({
     description:
       "Content editor file sidebar button that shows files whose strings are all hidden from translators",
   },
+  noFiles: {
+    defaultMessage: "No files yet",
+    id: "KZEZNP0+l8",
+    description: "Content editor files panel when the project has no files",
+  },
 });

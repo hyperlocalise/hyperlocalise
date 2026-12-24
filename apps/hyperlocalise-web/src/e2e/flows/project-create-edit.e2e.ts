@@ -34,7 +34,6 @@ import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 
-import { expectFailure } from "../helpers/alerts";
 import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl, organizationPath, organizationProjectsPath } from "../constants";
 import {
@@ -62,6 +61,7 @@ import { chooseMenuItem, localIds, seedGlossary } from "../helpers/library-fixtu
 import { openMembersPage, orgRequest } from "../helpers/members";
 import { chooseProperty, propertyField, toggleProperties } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -177,15 +177,6 @@ async function saveAnswer(page: Page, method: "POST" | "PATCH", click: () => Pro
   ]);
   const body = (await response.json()) as { error?: string };
   return { status: response.status(), error: body.error };
-}
-
-/** Waits for a message in the corner of the page. */
-async function waitForToast(page: Page, text: string) {
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: text })
-    .first()
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
 async function openSettings(

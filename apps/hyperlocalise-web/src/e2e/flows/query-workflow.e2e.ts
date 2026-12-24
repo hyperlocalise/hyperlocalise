@@ -39,7 +39,6 @@ import { viewToolbarMessages as viewMessages } from "@/components/ui/view-toolba
 
 import { e2eUrl, organizationPath } from "../constants";
 import { loginAsIdentity, openPage, useE2eBrowser } from "../fixtures/browser";
-import { expectFailure } from "../helpers/alerts";
 import { openSecondBrowser, shareProjectWithPerson } from "../helpers/access-fixture";
 import {
   provisionNativeProjectFixture,
@@ -90,6 +89,7 @@ import {
 import { emulatorAccessToken } from "../helpers/session-cookie";
 import { selectionBar } from "../helpers/selection-bar";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const UI_TIMEOUT_MS = 30_000;
 const VISIBLE = { state: "visible", timeout: UI_TIMEOUT_MS } as const;

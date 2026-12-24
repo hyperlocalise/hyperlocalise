@@ -24,7 +24,7 @@ import {
 import { translationImportOptionsMessages } from "@/packages/importing-translations/translation-import-options.messages";
 
 import { readPlaywrightDownload, type UploadFile } from "./project-files";
-import { uiPattern, uiText } from "./ui-text";
+import { uiText } from "./ui-text";
 
 const DOWNLOAD_TIMEOUT_MS = 60_000;
 const XLIFF_TYPE = "application/xliff+xml";
@@ -175,16 +175,6 @@ export function importResult(page: Page, text: RegExp) {
   return page
     .getByRole("dialog", { name: uiText(contentEditorImportDialogMessages.title) })
     .getByText(text);
-}
-
-/** Waits until the import dialog says that the file was turned away, or that nothing came in. */
-export async function expectNothingImported(page: Page, timeout: number) {
-  const { importFailed, noneImported } = contentEditorImportDialogMessages;
-  // The notice shows its title without the full stop.
-  await importResult(page, new RegExp(uiPattern(importFailed).source.replace(/\\\.$/, "")))
-    .or(importResult(page, uiPattern(noneImported)))
-    .first()
-    .waitFor({ state: "visible", timeout });
 }
 
 /**

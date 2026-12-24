@@ -29,7 +29,6 @@ import {
   SAMPLE_PROJECTS,
 } from "@/lib/sample-workspace/sample-workspace-content";
 
-import { expectFailure } from "../helpers/alerts";
 import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
@@ -61,6 +60,7 @@ import {
   type WorkspaceContent,
 } from "../helpers/sample-data-fixture";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const messages = sampleWorkspaceSectionMessages;
 const TEST_TIMEOUT_MS = 300_000;

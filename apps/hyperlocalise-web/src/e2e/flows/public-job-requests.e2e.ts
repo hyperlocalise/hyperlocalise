@@ -28,7 +28,6 @@ import { db, schema } from "@/lib/database/client";
 import { COMMON_LOCALES } from "@/lib/i18n/locales";
 
 import { useE2eBrowser } from "../fixtures/browser";
-import { expectFailure } from "../helpers/alerts";
 import { downloadJobOutput, FILE_JOB_WORK, waitForFileJob } from "../helpers/file-job-fixture";
 import { openJobPage, readJob as readSavedJob } from "../helpers/job-page-fixture";
 import { addTeammate, openCreateJobDialog, submitCreateJob } from "../helpers/job-template-fixture";
@@ -42,6 +41,7 @@ import {
   readJob,
 } from "../helpers/public-jobs-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const UI_TIMEOUT_MS = 30_000;
 /** A job with a failed language runs `hl` again for each of its languages in turn. */

@@ -24,7 +24,6 @@ import { qaSendToJiraMenuMessages } from "@/components/qa/qa-send-to-jira-menu.m
 
 import { e2eUrl } from "../constants";
 import { useE2eBrowser } from "../fixtures/browser";
-import { expectFailure } from "../helpers/alerts";
 import { toast } from "../helpers/bilingual-files";
 import { signInMember } from "../helpers/content-editor-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
@@ -53,6 +52,7 @@ import {
   seedScannedFindings,
 } from "../helpers/qa-findings-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const messages = { ...jiraProjectMenuMessages, ...qaSendToJiraMenuMessages };
 const UI_TIMEOUT_MS = 30_000;
@@ -251,7 +251,7 @@ describe("Jira issues from QA findings", () => {
       expect(await create()).toMatchObject({ status: 400, body: { error: "jira_not_connected" } });
 
       const jira = await connectJira(page, admin, [site]);
-      for (const [mode, status, error, menuSays, failureSays] of [
+      for (const [mode, status, error, menuSays, toastSays] of [
         // Access was removed in Atlassian, which WorkOS does not know.
         ["expired", 400, "jira_credentials_invalid", messages.notConnected, messages.notConnected],
         ["down", 503, "jira_request_failed", messages.loadError, messages.sendError],
@@ -271,7 +271,7 @@ describe("Jira issues from QA findings", () => {
         });
         await setJiraMode(jira, mode);
         await projectOption(page, LOCALIZATION).click();
-        await expectFailure(page, uiPattern(failureSays));
+        await expectFailure(page, uiPattern(toastSays));
         // Still selected, to try again.
         expect(await findingCheckbox(page, key).isChecked()).toBe(true);
       }

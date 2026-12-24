@@ -10,18 +10,54 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { type ComponentProps, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { FailureNotice } from "@/components/ui/failure-notice";
 
-import { DictionaryProjectsPanel } from "./dictionary-projects-panel";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { useRemovedRow } from "@/hooks/use-removed-row";
+
+import { DictionaryProjectsPanel, type DictionaryPanelProject } from "./dictionary-projects-panel";
 
 const failed = { retrying: false, onRetry: fn() };
 
+const projectKey = (project: DictionaryPanelProject) => project.id;
+
+type PanelProps = ComponentProps<typeof DictionaryProjectsPanel>;
+
+/** Removes and restores in memory, as the page does with the server. */
+function ProjectsPanel({
+  projects: initialProjects,
+  ...props
+}: Omit<PanelProps, "removed" | "done" | "onRemove" | "onRestore"> & {
+  projects: DictionaryPanelProject[];
+}) {
+  const [projects, setProjects] = useState(initialProjects);
+  const removed = useRemovedRow(projects, projectKey);
+  const done = useDoneMark();
+  return (
+    <DictionaryProjectsPanel
+      {...props}
+      removed={removed}
+      done={done}
+      onRemove={(project) => {
+        removed.remove(project, "Removed", { canUndo: true });
+        setProjects((current) => current.filter(({ id }) => id !== project.id));
+      }}
+      onRestore={(project) => {
+        setProjects(initialProjects);
+        removed.clear();
+        done.show("Restored", project.id);
+      }}
+    />
+  );
+}
+
 const meta = {
   title: "App/Dictionaries/Projects panel",
-  component: DictionaryProjectsPanel,
+  component: ProjectsPanel,
   decorators: [
     (Story) => (
       <div className="max-w-80 p-6">
@@ -31,7 +67,6 @@ const meta = {
   ],
   args: {
     organizationSlug: "acme",
-    dictionaryName: "Product vocabulary",
     wordCount: 18,
     projects: [
       { id: "project-1", name: "Product website" },
@@ -46,10 +81,10 @@ const meta = {
     canManage: true,
     assigning: false,
     removing: false,
+    restoring: false,
     onAssign: fn(),
-    onRemove: async () => {},
   },
-} satisfies Meta<typeof DictionaryProjectsPanel>;
+} satisfies Meta<typeof ProjectsPanel>;
 
 export default meta;
 
@@ -82,7 +117,7 @@ export const WorkspaceWithoutProjects: Story = {
 
 export const NotAssigned: Story = {
   args: {
-    assignFailure: (
+    failure: (
       <FailureNotice
         title="Couldn't attach that project"
         reason="Help center already uses 20 dictionaries."
@@ -92,19 +127,21 @@ export const NotAssigned: Story = {
   },
 };
 
-/** The question stays open with the reason, so people can try again. */
-export const NotRemoved: Story = {
-  args: {
-    onRemove: async () => {
-      throw new Error("Only a manager of Web app can change its dictionaries.");
-    },
-  },
+/** The project keeps its place, says what changes, and can come back. */
+export const Removed: Story = {
   play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const remove = () =>
+      userEvent.click(canvas.getByRole("button", { name: "Remove from Product website" }));
+    await remove();
     await userEvent.click(
-      within(canvasElement).getByRole("button", { name: /^Remove.*Web app|Web app.*remove/i }),
+      await canvas.findByRole("button", { name: "Undo removing from Product website" }),
     );
-    const dialog = within(await screen.findByRole("alertdialog"));
-    await userEvent.click(dialog.getAllByRole("button").at(-1)!);
-    await waitFor(() => expect(dialog.getByText(/Only a manager of Web app/)).toBeVisible());
+    await expect(await canvas.findByText("Restored")).toBeInTheDocument();
+    await remove();
+    await expect(
+      await canvas.findByText("Spellcheck flags its 18 words here again."),
+    ).toBeInTheDocument();
+    await expect(screen.queryByRole("alertdialog")).toBeNull();
   },
 };

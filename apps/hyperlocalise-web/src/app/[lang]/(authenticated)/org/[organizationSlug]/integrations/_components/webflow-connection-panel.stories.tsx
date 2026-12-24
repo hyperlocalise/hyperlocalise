@@ -12,7 +12,7 @@
  */
 
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { createWebflowMswHandlers } from "./cms-msw-handlers";
 import { webflowConnectionFixture } from "./cms.fixture";
@@ -83,5 +83,19 @@ export const ReadOnly: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "View only" }));
     await waitFor(() => expect(canvas.getByText("Token …wxyz")).toBeVisible());
+  },
+};
+
+/** Asks first, because the key must be entered again. */
+export const Disconnect: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Manage" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Disconnect" }));
+    const question = await screen.findByRole("alertdialog", {
+      name: "Disconnect Acme marketing site?",
+    });
+    await expect(
+      within(question).getByRole("button", { name: "Disconnect Webflow" }),
+    ).toBeEnabled();
   },
 };
