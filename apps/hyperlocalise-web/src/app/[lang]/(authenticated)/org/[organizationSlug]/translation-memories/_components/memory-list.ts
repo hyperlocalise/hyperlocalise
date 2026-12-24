@@ -16,6 +16,7 @@ import type { MemoryRecord } from "@/api/routes/memory/memory.schema";
 import type { ExternalTmsProviderKind } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 import { encodeProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import type { TmsProviderLiveTranslationMemory } from "@/lib/providers/jobs/tms-provider-live";
+import type { TmsAccountMemory } from "@/lib/go-svc/go-svc-tms-api";
 import type { MemoryCapabilities } from "@/lib/memory/memory-capabilities";
 import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
@@ -229,38 +230,35 @@ export function buildProjectIdByExternalKey(
   return map;
 }
 
-export function filterMemoryListRows(
-  memories: readonly MemoryListRow[],
-  filters: {
-    searchQuery: string;
-    sourceFilter: string;
-    providerFilter: string;
-    syncFilter: string;
-  },
-): MemoryListRow[] {
-  return memories.filter((memory) => {
-    if (filters.searchQuery.trim()) {
-      const query = filters.searchQuery.toLowerCase();
-      const matchesName = memory.name.toLowerCase().includes(query);
-      const matchesProject = memory.externalProjectId?.toLowerCase().includes(query);
-      const matchesMemoryId = memory.externalMemoryId?.toLowerCase().includes(query);
-      if (!matchesName && !matchesProject && !matchesMemoryId) return false;
-    }
-
-    if (filters.sourceFilter !== "all" && memory.source !== filters.sourceFilter) return false;
-
-    if (filters.providerFilter !== "all") {
-      if (memory.externalProviderKind !== filters.providerFilter) return false;
-    }
-
-    if (filters.syncFilter !== "all") {
-      if (filters.syncFilter === "error") {
-        if (!memory.lastSyncErrorAt) return false;
-      } else if (memory.syncState !== filters.syncFilter) {
-        return false;
-      }
-    }
-
-    return true;
-  });
+/**
+ * A memory of the connected TMS account. The TMS lists those without their projects, so the row says
+ * nothing about them.
+ */
+export function mapTmsAccountMemoryToListRow(
+  memory: TmsAccountMemory,
+  providerKind: ExternalTmsProviderKind,
+  intl: MemoryListIntl,
+): MemoryListRow {
+  const localeCoverage = [
+    ...new Set([...(memory.sourceLocale ? [memory.sourceLocale] : []), ...memory.targetLocales]),
+  ];
+  return {
+    ...mapLiveTmsProviderMemoryToListRow(
+      {
+        id: `${providerKind}:tm:${memory.externalId}`,
+        name: memory.name,
+        description: null,
+        sourceLocale: memory.sourceLocale ?? "",
+        localeCoverage,
+        segmentCount: memory.segmentCount ?? null,
+        externalUrl: null,
+        externalProjectId: "",
+        projectName: null,
+      },
+      providerKind,
+      intl,
+    ),
+    externalProjectId: null,
+    projectLinkId: null,
+  };
 }

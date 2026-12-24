@@ -379,7 +379,7 @@ func (api *memoryAPI) getMemoryInterchangeDownloadHandler(r *http.Request, actor
 		return nil, 0, err
 	}
 	if operation == "import" {
-		return api.downloadMemoryImportReport(r.Context(), actor, m, r.PathValue("attemptId"))
+		return api.downloadMemoryImportReport(r.Context(), actor, m, r.PathValue("attemptId"), r.URL.Query().Get("report") == "skipped")
 	}
 	if operation != "export" {
 		return nil, 0, memoryFailure(400, "memory_download_unsupported", "This run has no export result")

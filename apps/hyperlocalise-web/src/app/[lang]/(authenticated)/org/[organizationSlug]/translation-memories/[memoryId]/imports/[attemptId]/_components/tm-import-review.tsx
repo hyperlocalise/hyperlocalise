@@ -132,7 +132,9 @@ export function TmImportReview({
     },
   });
 
-  if (!chosenMapping || mappingAgain) {
+  // A file whose every row was refused has no languages to map, only reasons to show.
+  const hasLocales = review.locales.length > 0;
+  if (hasLocales && (!chosenMapping || mappingAgain)) {
     return (
       <TmImportMapStep
         locales={review.locales}
@@ -179,14 +181,16 @@ export function TmImportReview({
         >
           <FormattedMessage {...tmImportAttemptDetailMessages.importEntries} />
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={busy}
-          onClick={() => setMappingAgain(true)}
-        >
-          <FormattedMessage {...messages.back} />
-        </Button>
+        {hasLocales ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={() => setMappingAgain(true)}
+          >
+            <FormattedMessage {...messages.back} />
+          </Button>
+        ) : null}
         {review.reportReady ? (
           <Button type="button" variant="outline" pending={downloading} onClick={onDownloadReport}>
             <DownloadSimpleIcon data-icon="inline-start" />

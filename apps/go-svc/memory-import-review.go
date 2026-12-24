@@ -109,13 +109,18 @@ func (api *memoryAPI) cancelMemoryImport(ctx context.Context, actor memoryActor,
 	}, http.StatusOK, nil
 }
 
-// downloadMemoryImportReport signs the CSV list of every change an import makes.
-func (api *memoryAPI) downloadMemoryImportReport(ctx context.Context, actor memoryActor, m memoryRecord, attemptID string) (any, int, error) {
+// downloadMemoryImportReport signs the CSV list of every change an import makes, or of the units it
+// skipped.
+func (api *memoryAPI) downloadMemoryImportReport(ctx context.Context, actor memoryActor, m memoryRecord, attemptID string, skippedOnly bool) (any, int, error) {
+	readyField, key, suffix := "reportReady", memoryinterchange.ImportReportKey(m.ID, attemptID), "-changes.csv"
+	if skippedOnly {
+		readyField, key, suffix = "skippedReportReady", memoryinterchange.ImportSkippedReportKey(m.ID, attemptID), "-skipped.csv"
+	}
 	var status string
 	var location, sourceFilename *string
 	var ready bool
-	if err := api.pool.QueryRow(ctx, `select status, source_object_location, source_filename, coalesce((counts->>'reportReady')::boolean, false) from memory_import_attempts where id=$1 and memory_id=$2 and organization_id=$3`,
-		attemptID, m.ID, actor.organizationID).Scan(&status, &location, &sourceFilename, &ready); err != nil {
+	if err := api.pool.QueryRow(ctx, `select status, source_object_location, source_filename, coalesce((counts->>$4)::boolean, false) from memory_import_attempts where id=$1 and memory_id=$2 and organization_id=$3`,
+		attemptID, m.ID, actor.organizationID, readyField).Scan(&status, &location, &sourceFilename, &ready); err != nil {
 		return nil, 0, err
 	}
 	if !ready || location == nil || *location == "" {
@@ -132,7 +137,7 @@ func (api *memoryAPI) downloadMemoryImportReport(ctx context.Context, actor memo
 	if err != nil {
 		return nil, 0, err
 	}
-	signed, err := signer.PresignDownload(ctx, memoryinterchange.ImportReportKey(m.ID, attemptID), MEMORY_INTERCHANGE_DOWNLOAD_TTL)
+	signed, err := signer.PresignDownload(ctx, key, MEMORY_INTERCHANGE_DOWNLOAD_TTL)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -140,7 +145,7 @@ func (api *memoryAPI) downloadMemoryImportReport(ctx context.Context, actor memo
 	if base := path.Base(strings.ReplaceAll(stringOrEmpty(sourceFilename), `\`, "/")); base != "." && base != "/" {
 		name = strings.TrimSuffix(base, path.Ext(base))
 	}
-	filename := name + "-changes.csv"
+	filename := name + suffix
 	return memoryInterchangeDownloadResponse{URL: signed.URL, Method: signed.Method, ExpiresAt: signed.ExpiresAt, Filename: &filename}, http.StatusOK, nil
 }
 

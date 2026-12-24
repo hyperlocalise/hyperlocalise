@@ -109,7 +109,9 @@ describe("MCP and the AI switch", () => {
     expect((await call("list_projects")).output.projects).toEqual([]);
     expect((await call("get_project", { projectId })).output.project).toBeNull();
     // Nothing was asked of go-svc but which project it is.
-    expect(fixture.sent()).toEqual([{ method: "GET", path: `/projects/${projectId}`, body: undefined }]);
+    expect(fixture.sent()).toEqual([
+      { method: "GET", path: `/projects/${projectId}`, body: undefined },
+    ]);
   });
 
   it("lists no automation, memory, dictionary or guideline that only such projects use", async () => {
@@ -152,7 +154,9 @@ describe("MCP and the AI switch", () => {
     const { output: automations } = await call("automations");
     expect(automations).toMatchObject({ automations: [{ name: "Website" }] });
 
-    fixture.answer(`GET /translation-memories/${memory!.id}`, { memory: { id: memory!.id, name: "Contracts" } });
+    fixture.answer(`GET /translation-memories/${memory!.id}`, {
+      memory: { id: memory!.id, name: "Contracts" },
+    });
     expect(await call("translation_memory", { id: memory!.id })).toMatchObject({
       isError: true,
       output: { error: "memory_not_found" },

@@ -137,6 +137,23 @@ export const FilterByStatus: Story = {
   },
 };
 
+export const FilterByProjectAndType: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await canvas.findByRole("button", { name: "Filter" }));
+    await userEvent.click(await body.findByRole("menuitem", { name: /^Project/ }));
+    await userEvent.click(await body.findByRole("menuitemradio", { name: "Marketing Site" }));
+    await expect(canvas.queryByText("Release localisation check")).not.toBeInTheDocument();
+
+    // The value can be changed in the row of active filters.
+    await userEvent.keyboard("{Escape}{Escape}");
+    await userEvent.click(await canvas.findByRole("button", { name: /^Project.*Marketing Site/ }));
+    await userEvent.click(await body.findByRole("menuitemradio", { name: "Workspace" }));
+    await expect(await canvas.findByText("Release localisation check")).toBeInTheDocument();
+    await expect(canvas.queryByText("Validate localisation on push")).not.toBeInTheDocument();
+  },
+};
+
 export const SearchByProjectName: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(

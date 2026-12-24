@@ -80,6 +80,14 @@ func (api *editorCatAPI) loadConcordance(r *http.Request, actor editorCatActor, 
 	if err != nil {
 		return nil, 0, err
 	}
+	// Counted for the memory's usage. The write is grouped and comes later.
+	suggested := make([]string, len(memoryMatches))
+	for i, match := range memoryMatches {
+		suggested[i] = match.ID
+	}
+	memorySuggestions.Add(r.Context(), api.Pool, strings.Join([]string{
+		actor.UserID, project.ID, targetLocale, memoryinterchange.ContextKey(body.Key, body.Context), normalizeMemorySourceText(sourceText),
+	}, "\x00"), suggested)
 	for i, match := range memoryMatches {
 		if adapted, ok := memoryadapt.Adapt(sourceText, match.SourceText, match.TargetText); ok {
 			memoryMatches[i].TargetText, memoryMatches[i].OriginalTargetText = adapted, match.TargetText

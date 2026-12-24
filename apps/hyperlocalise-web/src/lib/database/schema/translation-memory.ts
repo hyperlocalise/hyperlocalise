@@ -12,12 +12,14 @@
  */
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   index,
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -780,6 +782,48 @@ export const memoryEntryEvents = pgTable(
     ),
     index("idx_memory_entry_events_memory_occurred_at").on(table.memoryId, table.occurredAt),
   ],
+);
+
+/**
+ * The texts an entry had before they changed, one row per replaced version, so a person can see a
+ * change and go back. The trigger `memory_entries_keep_version` on `memory_entries` writes the rows,
+ * whoever changes the entry. They are deleted with the entry, unlike its events.
+ */
+export const memoryEntryVersions = pgTable(
+  "memory_entry_versions",
+  {
+    memoryEntryId: uuid("memory_entry_id")
+      .notNull()
+      .references(() => memoryEntries.id, { onDelete: "cascade" }),
+    // The last version of the entry that had these texts.
+    version: integer("version").notNull(),
+    sourceLocale: text("source_locale").notNull(),
+    targetLocale: text("target_locale").notNull(),
+    sourceText: text("source_text").notNull(),
+    targetText: text("target_text").notNull(),
+    // When the next version replaced it.
+    replacedAt: timestamp("replaced_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.memoryEntryId, table.version] })],
+);
+
+/**
+ * How often an entry was suggested. It is apart from `memory_entries` so that counting never
+ * touches the entry's version, search documents or row lock. go-svc and the file translation job
+ * write it in batches (Go: `internal/memoryusage`). An entry without a row was not suggested since
+ * counting began, which is the earliest `first_suggested_at` of the table.
+ */
+export const memoryEntryUsage = pgTable(
+  "memory_entry_usage",
+  {
+    memoryEntryId: uuid("memory_entry_id")
+      .primaryKey()
+      .references(() => memoryEntries.id, { onDelete: "cascade" }),
+    suggestedCount: bigint("suggested_count", { mode: "number" }).notNull(),
+    firstSuggestedAt: timestamp("first_suggested_at", { withTimezone: true }).notNull(),
+    lastSuggestedAt: timestamp("last_suggested_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("idx_memory_entry_usage_first_suggested_at").on(table.firstSuggestedAt)],
 );
 
 /**

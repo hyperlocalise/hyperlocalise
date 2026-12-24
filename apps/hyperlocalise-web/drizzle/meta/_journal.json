@@ -2336,8 +2336,22 @@
     {
       "idx": 333,
       "version": "7",
-      "when": 1798119924637,
-      "tag": "0333_source_text_review",
+      "when": 1798119688149,
+      "tag": "0333_memory_entry_versions_usage",
+      "breakpoints": true
+    },
+    {
+      "idx": 334,
+      "version": "7",
+      "when": 1798119693178,
+      "tag": "0334_memory_entry_versions_trigger",
+      "breakpoints": true
+    },
+    {
+      "idx": 335,
+      "version": "7",
+      "when": 1798120435937,
+      "tag": "0335_source_text_review",
       "breakpoints": true
     }
   ]

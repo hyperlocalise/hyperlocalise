@@ -17,6 +17,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/reportcapture"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryusage"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
@@ -526,6 +527,12 @@ func (p *preparer) prepareLocale(ctx context.Context, in localesInput, analysisE
 	}
 
 	memoryReused, matchingUnavailable := result.MemoryKeyCount, result.MatchingUnavailable
+	suggested := map[string]int{}
+	for _, filled := range result.Strings {
+		if filled.MemoryEntryID != "" {
+			suggested[filled.MemoryEntryID]++
+		}
+	}
 	result = projecttm.LocaleResult{}
 	if err := p.store.writeLocaleSegments(ctx, in.Job.JobID, in.Job.RunID, locale, segments.Rows); err != nil {
 		if !errors.Is(err, errLeaseLost) {
@@ -533,6 +540,10 @@ func (p *preparer) prepareLocale(ctx context.Context, in localesInput, analysisE
 		}
 		out.Err = err
 		return out
+	}
+	// Best effort: a usage count is not worth failing the job for.
+	if err := memoryusage.Record(ctx, p.pool, suggested, p.now()); err != nil {
+		log.WarnContext(ctx, "file_translation.prepare.memory_usage_failed", "entries", len(suggested), "error_code", errorKind(err))
 	}
 	out.Summary = localeSummary{
 		Locale:       locale,
