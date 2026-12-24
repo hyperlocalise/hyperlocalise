@@ -362,9 +362,8 @@ export const documentEditorMessages = defineMessages({
     description: "Document editor: stops translating the document",
   },
   translateFailed: {
-    defaultMessage:
-      "{count, plural, one {# block couldn't be translated.} other {# blocks couldn't be translated.}}",
-    id: "u/GyZps3MY",
+    defaultMessage: "Couldn't translate {count, plural, one {# block} other {# blocks}}",
+    id: "9eFwFA//xy",
     description: "Document editor: some blocks failed during translate document",
   },
   assistantEmpty: {

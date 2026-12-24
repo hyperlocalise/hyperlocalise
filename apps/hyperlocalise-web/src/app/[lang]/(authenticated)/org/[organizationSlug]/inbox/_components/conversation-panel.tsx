@@ -105,6 +105,7 @@ export function ConversationPanel({
   onDraftRepositoryChange,
   onSendMessage,
   organizationSlug,
+  failure,
   streamedAssistant,
   turnControls,
 }: {
@@ -133,6 +134,8 @@ export function ConversationPanel({
     options?: ChatComposerSendOptions,
   ) => void | Promise<void>;
   organizationSlug: string;
+  /** Says that a message was not sent or a reply not stopped. Shown above the message box. */
+  failure?: ReactNode;
   streamedAssistant: StreamedAssistantMessage | null;
   /** Stop and queue controls for the conversation's running turn. */
   turnControls?: ChatTurnControls;
@@ -185,6 +188,13 @@ export function ConversationPanel({
               });
             }}
           />
+          {failure ? (
+            <Box paddingX="1.5u" paddingBottom="1.5u">
+              <Box centered width="full" maxWidth="detail">
+                {failure}
+              </Box>
+            </Box>
+          ) : null}
           <InboxAiComposer organizationSlug={organizationSlug}>
             <InboxPanelErrorBoundary scope="composer" resetKeys={[composerDisabled, draft]}>
               <ReplyComposer
@@ -332,6 +342,13 @@ export function ConversationPanel({
           </InboxPanelErrorBoundary>
         )}
 
+        {failure ? (
+          <Box paddingX="1.5u" paddingBottom="1.5u">
+            <Box centered width="full" maxWidth="detail">
+              {failure}
+            </Box>
+          </Box>
+        ) : null}
         {isChatUi ? (
           <InboxAiComposer organizationSlug={organizationSlug}>
             <InboxPanelErrorBoundary

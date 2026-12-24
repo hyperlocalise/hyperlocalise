@@ -12,12 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Alert } from "@/components/ui/alert";
 import { Rows } from "@/components/ui/layout/rows";
 import { observer } from "mobx-react-lite";
 import { type ReactNode, useId, useState } from "react";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -103,19 +103,20 @@ function ChangedNotice({
   const labelId = useId();
   const [isOpen, setIsOpen] = useState(notice.kind === "conflict");
   const [isSaving, setIsSaving] = useState(false);
+  const failure = useFailureNotice();
 
   const keepMine = async () => {
+    failure.clear();
     setIsSaving(true);
-    let failure: string | undefined;
+    const title = intl.formatMessage(messages.keepFailed);
     try {
       const isKept = await liveSync?.keepMine(notice);
-      if (!isKept) failure = intl.formatMessage(messages.keepFailed);
+      if (!isKept) failure.show(title);
     } catch (error) {
       // The QA checks say why the text may not be saved.
-      failure = error instanceof Error ? error.message : intl.formatMessage(messages.keepFailed);
+      failure.show(title, error);
     }
     setIsSaving(false);
-    if (failure) toast.error(failure);
   };
 
   let message = intl.formatMessage(messages.changed);
@@ -191,6 +192,7 @@ function ChangedNotice({
           </Button>
         ) : null}
       </Row>
+      {failure.notice}
     </NoticeFrame>
   );
 }
