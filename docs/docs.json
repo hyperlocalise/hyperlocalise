@@ -668,7 +668,8 @@
                               "cli/commands/init",
                               "cli/commands/run",
                               "cli/commands/extract",
-                              "cli/commands/pack"
+                              "cli/commands/pack",
+                              "cli/commands/pseudo"
                             ]
                           },
                           {

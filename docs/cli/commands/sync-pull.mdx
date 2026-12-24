@@ -67,6 +67,9 @@ Flags:
 - `--source-path`: Hyperlocalise source path(s) to build, repeatable. Default: all files on the branch
 - `--branch`, `--approved-only`, `--skip-untranslated-strings`, `--skip-untranslated-files`: same as `sync pull`
 - `--path-template`: path of each file in the zip. Default: `{{target}}/{{sourcePath}}`. Tokens: `{{sourcePath}}`, `{{sourceDir}}`, `{{sourceName}}` (file name without extension), `{{sourceExt}}` (extension with the dot), and the locale tokens `{{target}}`, `{{androidCode}}`, `{{iosCode}}`, `{{twoLetterCode}}`, `{{underscoreLocale}}`
+- `--pseudo`: build a pseudo-translation of the source text in one locale, to [test layouts](/cli/commands/pseudo) before translation. It can't be combined with `--locale`, and the approved and untranslated options do nothing. Needs a CLI release later than v1.20.0
+- `--pseudo-locale`: locale of the pseudo-translated files. Default: the source language with region `XA`, such as `en-XA`
+- `--pseudo-length`, `--pseudo-no-accents`, `--pseudo-no-brackets`: same as `--length`, `--no-accents` and `--no-brackets` of [`pseudo`](/cli/commands/pseudo#flags)
 - `--timeout`: how long to wait for the build. Default: `30m`
 - `--output`: `text` or `json`
 

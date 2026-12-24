@@ -440,6 +440,42 @@ describe("downloading translations as a zip", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.pseudo
+  it(
+    "makes longer, accented files to test layouts with, and saves no translations",
+    async () => {
+      const { page, project, addFile } = await provisionProject([FRENCH]);
+      const markdown = "docs/start.md";
+      await addFile(HOME, json({ hello: "Hi {name}!", total: "%d files" }), ["Hi {name}!"], {
+        [FRENCH]: { "Hi {name}!": { text: "Salut {name} !" } },
+      });
+      await addFile(markdown, "# Get started\n\nRead the [guide](https://a.io).\n", [
+        "Get started",
+      ]);
+
+      const { files, build } = await downloadZip(page, project, {
+        sourcePaths: [HOME, markdown],
+        locale: uiText(downloadTranslationsDialogMessages.pseudo),
+      });
+
+      expect(build.skipped).toEqual([]);
+      expect(Object.keys(files).toSorted()).toEqual([`en-XA/${HOME}`, `en-XA/${markdown}`]);
+      expect(JSON.parse(files[`en-XA/${HOME}`]!.toString("utf8"))).toEqual({
+        hello: "[Ĥíí {name}!]",
+        total: "[%d ƒííļééš]",
+      });
+      expect(files[`en-XA/${markdown}`]!.toString("utf8")).toMatch(
+        /^# \[Ĝ.*\]\n\n\[Ŕ.* \[ĝ.*\]\(https:\/\/a\.io\)\.\]\n$/,
+      );
+      const saved = await db
+        .select({ text: schema.projectTranslations.text })
+        .from(schema.projectTranslations)
+        .where(eq(schema.projectTranslations.projectId, project.projectId));
+      expect(saved).toEqual([{ text: "Salut {name} !" }]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey deliver.zip.branch
   it(
     "builds the selected branch's text and names the zip after the branch",
@@ -478,7 +514,11 @@ describe("downloading translations as a zip", () => {
         locale: FRENCH,
       });
 
-      expect(await dialog.getByRole("radio").count()).toBe(1);
+      const choices = [FRENCH, uiText(downloadTranslationsDialogMessages.pseudo)];
+      for (const name of choices) {
+        await dialog.getByRole("radio", { name, exact: true }).waitFor({ state: "visible" });
+      }
+      expect(await dialog.getByRole("radio").count()).toBe(choices.length);
       expect(
         await dialog
           .getByRole("radio", { name: uiText(downloadTranslationsDialogMessages.allLocales) })

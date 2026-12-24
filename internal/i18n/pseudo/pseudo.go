@@ -366,7 +366,7 @@ func (w *writer) flush() {
 	}
 	for i, r := range w.run {
 		if w.options.Accents {
-			if accented, ok := accents[r]; ok && !(w.pdf && strings.ContainsRune(notInPDFFonts, accented)) {
+			if accented, ok := accents[r]; ok && (!w.pdf || !strings.ContainsRune(notInPDFFonts, accented)) {
 				r = accented
 			}
 		}

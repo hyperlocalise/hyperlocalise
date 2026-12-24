@@ -646,4 +646,46 @@ describe("hl sync options", () => {
     },
     TEST_TIMEOUT_MS,
   );
+
+  // @journey dev.pseudo
+  it(
+    "makes the same pseudo-translation in the repository and on the platform",
+    async () => {
+      const { project, secret } = await provisionProject();
+      const files = { [CART]: json(CART_SOURCE), [FOOTER]: json(FOOTER_SOURCE) };
+      await inWorkspace(project, { files, synced: [CART_FILE, FOOTER_FILE] }, async (workspace) => {
+        await pushAndWait(workspace, secret, project, [CART, FOOTER]);
+
+        const zipPath = "pseudo.zip";
+        const report = await runHlReport(workspace, secret, [
+          ...BUILD,
+          ...["--pseudo", "--pseudo-length", "50", "--zip", zipPath],
+          ...["--path-template", "{{sourceDir}}/{{target}}{{sourceExt}}"],
+        ]);
+        expect(report).toMatchObject({ complete: true, fileCount: 2 });
+        const zip = await JSZip.loadAsync(await workspace.read(zipPath), { checkCRC32: true });
+
+        const local = await runHlReport(workspace, secret, [
+          "pseudo",
+          ...["--length", "50"],
+          ...JSON_REPORT,
+        ]);
+        expect(local).toMatchObject({ locale: "en-XA", strings: 5 });
+        const cart = (await workspace.read("cart/en-XA.json")).toString("utf8");
+        expect(JSON.parse(cart).pay).toBe("[Þááýý ñóóŵ]");
+        for (const path of ["cart/en-XA.json", "footer/en-XA.json"]) {
+          const written = await workspace.read(path);
+          expect(await zip.file(path)!.async("string")).toBe(written.toString("utf8"));
+        }
+
+        // The new files are not source files, and no translation was saved.
+        const push = await runHlReport(workspace, secret, PUSH);
+        expect(push).toMatchObject({ complete: true });
+        const uploaded = await readSourceFiles(project.projectId);
+        expect(uploaded.map(({ sourcePath }) => sourcePath)).toEqual([CART, FOOTER]);
+        expect(await readTranslations(project.projectId, FRENCH)).toEqual({});
+      });
+    },
+    TEST_TIMEOUT_MS,
+  );
 });

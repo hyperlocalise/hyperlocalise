@@ -1914,7 +1914,9 @@ paths:
         `locales` defaults to all target locales and `sourcePaths` to every source file on the
         branch. `approvedOnly`, `skipUntranslatedStrings` and `skipUntranslatedFiles` work as on the
         single file download; a file skipped by `skipUntranslatedFiles`, or whose format can't skip
-        strings, is listed in `skipped`. Each file's path in the zip comes from `pathTemplate`. The
+        strings, is listed in `skipped`. Each file's path in the zip comes from `pathTemplate`. With
+        `pseudo`, the zip has one pseudo-translation of the source text instead, for testing
+        layouts: longer, accented text in brackets. No translation is read or saved. The
         body must be 64 KiB or smaller. Served by the files and jobs host; returns
         `503 translations_build_unavailable` when it can't be reached.
       requestBody:
@@ -4889,6 +4891,28 @@ components:
         approvedOnly: { type: boolean, default: false }
         skipUntranslatedStrings: { type: boolean, default: false }
         skipUntranslatedFiles: { type: boolean, default: false }
+        pseudo:
+          type: object
+          description: >-
+            Exports a pseudo-translation instead of translations; `{}` uses the defaults. It can't
+            be sent with `locales`, and `approvedOnly`, `skipUntranslatedStrings` and
+            `skipUntranslatedFiles` do nothing.
+          properties:
+            locale:
+              type: string
+              maxLength: 32
+              description: >-
+                Locale the files are written as. Omitted uses the source language with region `XA`,
+                such as `en-XA`. One of the project's own locales returns
+                `400 pseudo_locale_in_project`.
+            expansionPercent:
+              type: integer
+              minimum: 0
+              maximum: 300
+              default: 35
+              description: Extra length, as a percentage of the text's letters.
+            accents: { type: boolean, default: true, description: Replace Latin letters with accented ones. }
+            brackets: { type: boolean, default: true, description: "Put `[` and `]` around each string." }
         pathTemplate:
           type: string
           default: "{{target}}/{{sourcePath}}"
@@ -4899,7 +4923,7 @@ components:
             `{{androidCode}}`, `{{iosCode}}`, `{{twoLetterCode}}`, `{{underscoreLocale}}`).
     TranslationBuild:
       type: object
-      required: [id, projectId, status, branch, locales, sourcePaths, approvedOnly, skipUntranslatedStrings, skipUntranslatedFiles, pathTemplate, progress, fileCount, skipped, failures, error, createdAt, finishedAt]
+      required: [id, projectId, status, branch, locales, sourcePaths, approvedOnly, skipUntranslatedStrings, skipUntranslatedFiles, pseudo, pathTemplate, progress, fileCount, skipped, failures, error, createdAt, finishedAt]
       properties:
         id: { type: string }
         projectId: { type: string }
@@ -4915,6 +4939,15 @@ components:
         approvedOnly: { type: boolean }
         skipUntranslatedStrings: { type: boolean }
         skipUntranslatedFiles: { type: boolean }
+        pseudo:
+          type: [object, "null"]
+          required: [locale, expansionPercent, accents, brackets]
+          description: The pseudo-translation's options; `null` for a build of translations.
+          properties:
+            locale: { type: string }
+            expansionPercent: { type: integer }
+            accents: { type: boolean }
+            brackets: { type: boolean }
         pathTemplate: { type: string }
         progress:
           type: object

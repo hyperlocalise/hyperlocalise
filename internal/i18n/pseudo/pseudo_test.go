@@ -52,7 +52,8 @@ func TestTranslate(t *testing.T) {
 		{"other scripts keep their letters", "ja.json", "保存", DefaultOptions(), "[保存~]"},
 		{
 			"custom placeholder", "en.json", "Hi __NAME__ there",
-			Options{Accents: true, PlaceholderPatterns: []string{`__[A-Z]+__`, `(`}}, "Ĥí __NAME__ ţĥéŕé",
+			Options{Accents: true, PlaceholderPatterns: []string{`__[A-Z]+__`, `(`}},
+			"Ĥí __NAME__ ţĥéŕé",
 		},
 	}
 	for _, tt := range tests {
