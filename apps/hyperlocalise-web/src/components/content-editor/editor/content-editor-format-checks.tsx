@@ -28,6 +28,7 @@ import { contentEditorFormatChecksMessages } from "@/components/content-editor/s
 import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { StatusPanelDisclosure } from "@/components/ui/status-panel";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -57,15 +58,27 @@ const STATUS_ORDER: Record<ContentEditorFormatCheck["status"], number> = {
   pass: 2,
 };
 
-/** What a check found. Only its icon is coloured, so a long list of problems stays readable. */
+const PROBLEM_LOOK = {
+  fail: { tone: "critical", background: "critical" },
+  warn: { tone: "warn", background: "warn" },
+  pass: { tone: "content", background: "transparent" },
+} as const;
+
+/** What a check found. A problem's name takes its colour; the reason stays dark to read easily. */
 function FormatCheckText({ check }: { check: ContentEditorFormatCheck }) {
   const intl = useIntl();
+  const isProblem = check.status !== "pass";
   return (
     <>
-      <Text size="small" breakBehavior="anywhere" tone="content">
+      <Text
+        size="small"
+        breakBehavior="anywhere"
+        weight={isProblem ? "medium" : undefined}
+        tone={PROBLEM_LOOK[check.status].tone}
+      >
         <VisuallyHidden>{formatCheckStatusLabel(check.status, intl)}</VisuallyHidden> {check.label}
       </Text>
-      <Text size="small" breakBehavior="anywhere" tone="subtlest">
+      <Text size="small" breakBehavior="anywhere" tone={isProblem ? "content" : "subtlest"}>
         {check.message}
       </Text>
     </>
@@ -104,57 +117,76 @@ export function ContentEditorFormatChecks({
   }
 
   return (
-    <List spacing="1.5u">
-      {problems.map((check) => (
-        <Row key={check.id} tagName="li" spacing="1u" alignY="start">
-          <ContentEditorFormatCheckStatusIcon status={check.status} className="mt-0.5" />
-          <Box minWidth="0" flexSize="grow">
-            <FormatCheckText check={check} />
-            {check.passageText ? (
-              <GuidelinePassage className="mt-2" text={check.passageText} />
-            ) : null}
-            {check.category === "spelling" && dictionary.canAddWords && check.relatedTokens?.[0] ? (
-              <ContentEditorAddToDictionary word={check.relatedTokens[0]} />
-            ) : null}
-            {onExplain && guidelineCheckNeedsExplain(check) ? (
-              <Button
-                type="button"
-                variant="quiet"
-                size="xs"
-                className="-ms-2"
-                disabled={explainingCheckId === check.id}
-                onClick={() => onExplain(check)}
-              >
-                {explainingCheckId === check.id ? (
-                  <FormattedMessage {...contentEditorGuidelineCheckMessages.explaining} />
-                ) : (
-                  <FormattedMessage {...contentEditorGuidelineCheckMessages.explain} />
-                )}
-              </Button>
-            ) : null}
-          </Box>
-        </Row>
-      ))}
-      {passed.length > 0 ? (
-        <StatusPanelDisclosure
-          icon={CheckCircleIcon}
-          label={
-            <FormattedMessage
-              {...contentEditorFormatChecksMessages.passedCount}
-              values={{ count: passed.length }}
-            />
-          }
-          preview={passed.map((check) => check.label).join(", ")}
-        >
-          <List spacing="1u">
-            {passed.map((check) => (
-              <Box key={check.id} tagName="li">
-                <FormatCheckText check={check} />
-              </Box>
-            ))}
-          </List>
-        </StatusPanelDisclosure>
+    <Rows spacing="1u">
+      {problems.length > 0 ? (
+        <List spacing="1u">
+          {problems.map((check) => (
+            <Box
+              key={check.id}
+              tagName="li"
+              background={PROBLEM_LOOK[check.status].background}
+              borderRadius="medium"
+              padding="1u"
+            >
+              <Row spacing="1u" alignY="start">
+                <ContentEditorFormatCheckStatusIcon status={check.status} className="mt-0.5" />
+                <Box minWidth="0" flexSize="grow">
+                  <FormatCheckText check={check} />
+                  {check.passageText ? (
+                    <GuidelinePassage className="mt-2" text={check.passageText} />
+                  ) : null}
+                  {check.category === "spelling" &&
+                  dictionary.canAddWords &&
+                  check.relatedTokens?.[0] ? (
+                    <ContentEditorAddToDictionary word={check.relatedTokens[0]} />
+                  ) : null}
+                  {onExplain && guidelineCheckNeedsExplain(check) ? (
+                    <Button
+                      type="button"
+                      variant="quiet"
+                      size="xs"
+                      className="-ms-2"
+                      disabled={explainingCheckId === check.id}
+                      onClick={() => onExplain(check)}
+                    >
+                      {explainingCheckId === check.id ? (
+                        <FormattedMessage {...contentEditorGuidelineCheckMessages.explaining} />
+                      ) : (
+                        <FormattedMessage {...contentEditorGuidelineCheckMessages.explain} />
+                      )}
+                    </Button>
+                  ) : null}
+                </Box>
+              </Row>
+            </Box>
+          ))}
+        </List>
       ) : null}
-    </List>
+      {passed.length > 0 ? (
+        // Lined up with the icons inside the coloured problems above.
+        <Box paddingX={problems.length > 0 ? "1u" : "0"}>
+          <List>
+            <StatusPanelDisclosure
+              icon={CheckCircleIcon}
+              label={
+                <FormattedMessage
+                  {...contentEditorFormatChecksMessages.passedCount}
+                  values={{ count: passed.length }}
+                />
+              }
+              preview={passed.map((check) => check.label).join(", ")}
+            >
+              <List spacing="1u">
+                {passed.map((check) => (
+                  <Box key={check.id} tagName="li">
+                    <FormatCheckText check={check} />
+                  </Box>
+                ))}
+              </List>
+            </StatusPanelDisclosure>
+          </List>
+        </Box>
+      ) : null}
+    </Rows>
   );
 }

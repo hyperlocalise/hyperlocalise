@@ -55,7 +55,8 @@ export function ContentEditorSideBySideInlineQa({
 }) {
   const workspace = useOptionalCatWorkspace();
   const issues = actionableFormatChecks(formatChecks);
-  const firstIssue = issues[0];
+  // An error is shown before a warning, whichever check ran first.
+  const firstIssue = issues.find((check) => check.status === "fail") ?? issues[0];
 
   if (!firstIssue) {
     return null;
@@ -136,33 +137,39 @@ export function ContentEditorSideBySideInlineQa({
       ) : null}
     </>
   );
-  // The QA panel says it in full, so here only the icon is coloured.
   const issue = (
-    <Row spacing="1u" alignY="start" width="auto">
-      <ContentEditorFormatCheckStatusIcon
-        status={presented.status}
-        className="mt-0.5 size-3.5 shrink-0"
-      />
-      <Box minWidth="0" flexSize="grow">
-        <Tooltip whenTruncated>
-          <TooltipTrigger
-            render={
-              <Text
-                size="xsmall"
-                wrapStyle="pretty"
-                lineClamp={2}
-                breakBehavior="anywhere"
-                tone="subtle"
-              />
-            }
-          >
-            {text}
-          </TooltipTrigger>
-          <TooltipContent>{text}</TooltipContent>
-        </Tooltip>
-      </Box>
-      {actions ? <div className="-my-0.5 shrink-0">{actions}</div> : null}
-    </Row>
+    <Box
+      background={presented.status === "fail" ? "critical" : "warn"}
+      borderRadius="standard"
+      paddingX="1u"
+      paddingY="0.5u"
+    >
+      <Row spacing="1u" alignY="start" width="auto">
+        <ContentEditorFormatCheckStatusIcon
+          status={presented.status}
+          className="mt-0.5 size-3.5 shrink-0"
+        />
+        <Box minWidth="0" flexSize="grow">
+          <Tooltip whenTruncated>
+            <TooltipTrigger
+              render={
+                <Text
+                  size="xsmall"
+                  wrapStyle="pretty"
+                  lineClamp={2}
+                  breakBehavior="anywhere"
+                  tone="content"
+                />
+              }
+            >
+              {text}
+            </TooltipTrigger>
+            <TooltipContent>{text}</TooltipContent>
+          </Tooltip>
+        </Box>
+        {actions ? <div className="-my-0.5 shrink-0">{actions}</div> : null}
+      </Row>
+    </Box>
   );
 
   if (isLoading) {
