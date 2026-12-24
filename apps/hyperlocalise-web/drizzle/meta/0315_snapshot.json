@@ -1,5 +1,5 @@
 {
-  "id": "25258948-c46f-4744-87cb-eb0ac6c68b3c",
+  "id": "fda31fe9-fb0a-4a2a-8a36-20ae2e8196a2",
   "prevId": "94e2e6de-b911-46e4-9327-43d7b042c453",
   "version": "7",
   "dialect": "postgresql",
@@ -10511,100 +10511,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.glossary_ignored_terms": {
-      "name": "glossary_ignored_terms",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "glossary_id": {
-          "name": "glossary_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "term": {
-          "name": "term",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_by_user_id": {
-          "name": "created_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "glossary_ignored_terms_glossary_term_key": {
-          "name": "glossary_ignored_terms_glossary_term_key",
-          "columns": [
-            {
-              "expression": "glossary_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "lower(\"term\")",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "glossary_ignored_terms_glossary_id_glossaries_id_fk": {
-          "name": "glossary_ignored_terms_glossary_id_glossaries_id_fk",
-          "tableFrom": "glossary_ignored_terms",
-          "tableTo": "glossaries",
-          "columnsFrom": [
-            "glossary_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "glossary_ignored_terms_created_by_user_id_users_id_fk": {
-          "name": "glossary_ignored_terms_created_by_user_id_users_id_fk",
-          "tableFrom": "glossary_ignored_terms",
-          "tableTo": "users",
-          "columnsFrom": [
-            "created_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.github_agent_requests": {
       "name": "github_agent_requests",
       "schema": "",
@@ -17353,6 +17259,13 @@
         },
         "last_push_content_hash": {
           "name": "last_push_content_hash",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "imported_translation_hashes": {
+          "name": "imported_translation_hashes",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true,

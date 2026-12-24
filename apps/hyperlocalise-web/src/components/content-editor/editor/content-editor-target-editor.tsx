@@ -360,8 +360,22 @@ const approveShortcutKeyboardExtension = Extension.create({
 const officeRunKeyboardRef = { current: () => false };
 
 const contentEditorTargetEditorExtensions = [
+  // Only text and links are saved. Any other formatting would swallow the characters that make it
+  // while people type, such as the asterisks of `*|FNAME|*` or the dash of "- item".
   StarterKit.configure({
+    blockquote: false,
+    bold: false,
+    bulletList: false,
+    code: false,
+    codeBlock: false,
     heading: false,
+    horizontalRule: false,
+    italic: false,
+    listItem: false,
+    listKeymap: false,
+    orderedList: false,
+    strike: false,
+    underline: false,
     link: {
       openOnClick: false,
       HTMLAttributes: { class: "text-primary underline", target: null },
