@@ -136,6 +136,8 @@ func (api *memoryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+orgRoutePrefix+"/projects/{projectId}/translation-memories", bindActor(api, (*memoryAPI).listProjectMemoryAttachments))
 	route("PATCH "+m+"/{memoryId}", owned((*memoryAPI).patchMemoryHandler))
 	route("DELETE "+m+"/{memoryId}", owned((*memoryAPI).deleteMemoryHandler))
+	route("GET "+m+"/{memoryId}/settings", owned((*memoryAPI).getMemorySettings))
+	route("PATCH "+m+"/{memoryId}/settings", owned((*memoryAPI).patchMemorySettings))
 	route("GET "+m+"/{memoryId}/projects", owned((*memoryAPI).listMemoryProjects))
 	route("PUT "+m+"/{memoryId}/projects", owned((*memoryAPI).saveMemoryProjects))
 	route("GET "+m+"/{memoryId}/assignable-projects", owned((*memoryAPI).listAssignableMemoryProjects))

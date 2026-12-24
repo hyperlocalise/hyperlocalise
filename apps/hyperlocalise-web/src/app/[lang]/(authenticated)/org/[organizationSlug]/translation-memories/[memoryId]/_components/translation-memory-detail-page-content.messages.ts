@@ -233,6 +233,11 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     id: "16glCqvt/9",
     description: "Title of the popover listing every language a translation memory covers",
   },
+  settingsAction: {
+    defaultMessage: "Memory settings",
+    id: "KrlMdoYsVu",
+    description: "Menu item that opens the settings of a translation memory",
+  },
   manageProjects: {
     defaultMessage: "Manage projects",
     id: "lZst8aPnNu",

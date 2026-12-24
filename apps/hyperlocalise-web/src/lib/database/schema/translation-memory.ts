@@ -381,6 +381,13 @@ export const glossaryTerms = pgTable(
   ],
 );
 
+/** Matches in `fallbackLocale` are suggested for strings in `locales` that have no match. */
+export type MemoryLocaleFallback = {
+  locales: string[];
+  fallbackLocale: string;
+  enabled: boolean;
+};
+
 /**
  * Stores reusable translation-memory libraries for an organization. Memories can be native or provider-backed and describe sync health, capabilities, locale coverage, and provider metadata.
  */
@@ -444,6 +451,19 @@ export const memories = pgTable(
       .$type<Record<string, unknown>>()
       .notNull()
       .default(sql`'{}'::jsonb`),
+    // Lowest score the editor suggests a match of this memory at. 50 is the lowest match band.
+    // Pre-translation has the project's own threshold and does not read this.
+    suggestionMinScore: integer("suggestion_min_score").notNull().default(50),
+    // Percentage points taken off a match from an entry that is not approved yet.
+    draftPenalty: integer("draft_penalty").notNull().default(0),
+    // Whether projects add to this memory by themselves: approved translations and job drafts of
+    // the projects where it is Working, and automatic promotion where it is Master.
+    autoAddFromProjects: boolean("auto_add_from_projects").notNull().default(true),
+    // Target languages the editor borrows matches from when a string has none in its own.
+    localeFallbacks: jsonb("locale_fallbacks")
+      .$type<MemoryLocaleFallback[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     // When the TM was first created.
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     // When TM metadata last changed.
@@ -463,6 +483,11 @@ export const memories = pgTable(
     index("idx_memories_org_created_at").on(table.organizationId, table.createdAt),
     index("idx_memories_created_by_user_id").on(table.createdByUserId),
     index("idx_memories_sync_state").on(table.syncState),
+    check(
+      "memories_suggestion_min_score_check",
+      sql`${table.suggestionMinScore} between 50 and 100`,
+    ),
+    check("memories_draft_penalty_check", sql`${table.draftPenalty} between 0 and 50`),
   ],
 );
 

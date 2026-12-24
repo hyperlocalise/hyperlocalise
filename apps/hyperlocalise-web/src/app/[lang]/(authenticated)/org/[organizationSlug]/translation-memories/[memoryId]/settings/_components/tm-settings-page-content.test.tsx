@@ -1,0 +1,140 @@
+// @vitest-environment happy-dom
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { IntlProvider } from "react-intl";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+import type { MemorySettings } from "@/lib/go-svc/go-svc-client.types";
+
+import { TmSettingsPageContent } from "./tm-settings-page-content";
+
+const { getMock, getSettingsMock, updateSettingsMock } = vi.hoisted(() => ({
+  getMock: vi.fn(),
+  getSettingsMock: vi.fn(),
+  updateSettingsMock: vi.fn(),
+}));
+
+vi.mock("@/lib/go-svc/use-go-svc-client", () => {
+  const client = {
+    memory: { get: getMock, getSettings: getSettingsMock, updateSettings: updateSettingsMock },
+  };
+  return { useGoSvcClient: () => ({ client, loading: false }) };
+});
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/",
+}));
+
+vi.mock("@/components/app-shell/org-nav-link", () => ({
+  OrgNavLink: ({ href, children }: { href: string; children?: ReactNode }) => (
+    <a href={href}>{children}</a>
+  ),
+}));
+
+const settings: MemorySettings = {
+  suggestionMinScore: 50,
+  draftPenalty: 0,
+  autoAddFromProjects: true,
+  localeFallbacks: [{ locales: ["fr-CA"], fallbackLocale: "fr-FR", enabled: true }],
+};
+
+function renderPage(edit = true) {
+  getMock.mockResolvedValue({
+    memory: {
+      id: "memory-1",
+      name: "Product UI",
+      localeCoverage: ["en-US", "fr-FR"],
+      capabilities: { edit: { allowed: edit, reason: null } },
+    },
+  });
+  const queryClient = new QueryClient({
+    defaultOptions: { mutations: { retry: false }, queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <IntlProvider locale="en" defaultLocale="en" onError={() => undefined}>
+        <TmSettingsPageContent organizationSlug="acme" memoryId="memory-1" />
+      </IntlProvider>
+    </QueryClientProvider>,
+  );
+}
+
+const saveButton = () => screen.getByRole<HTMLButtonElement>("button", { name: "Save settings" });
+
+describe("TmSettingsPageContent", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getSettingsMock.mockResolvedValue({ settings });
+    updateSettingsMock.mockImplementation(async (_org, _id, body: Partial<MemorySettings>) => ({
+      settings: { ...settings, ...body },
+    }));
+  });
+
+  it("saves only what changed and shows what the penalty does", async () => {
+    renderPage();
+    fireEvent.change(await screen.findByLabelText("Penalty for drafts"), {
+      target: { value: "5" },
+    });
+    expect(screen.getByText(/A draft with exactly the same text scores 95%/)).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Add translations from projects automatically" }),
+    );
+    fireEvent.click(saveButton());
+    await waitFor(() =>
+      expect(updateSettingsMock).toHaveBeenCalledWith("acme", "memory-1", {
+        draftPenalty: 5,
+        autoAddFromProjects: false,
+      }),
+    );
+    await waitFor(() => expect(saveButton().disabled).toBe(true));
+  });
+
+  it("does not send a value outside the range or an unfinished rule", async () => {
+    renderPage();
+    fireEvent.change(await screen.findByLabelText("Minimum match to suggest"), {
+      target: { value: "40" },
+    });
+    expect(screen.getByText("Enter a whole number from 50 to 100.")).toBeTruthy();
+    fireEvent.click(saveButton());
+    fireEvent.change(screen.getByLabelText("Minimum match to suggest"), {
+      target: { value: "50" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add fallback rule" }));
+    fireEvent.click(saveButton());
+    expect(await screen.findByText(/Choose at least one locale/)).toBeTruthy();
+    expect(updateSettingsMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps the changes when saving fails", async () => {
+    updateSettingsMock.mockRejectedValue(new Error("offline"));
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Remove rule" }));
+    fireEvent.click(saveButton());
+    await waitFor(() =>
+      expect(updateSettingsMock).toHaveBeenCalledWith("acme", "memory-1", { localeFallbacks: [] }),
+    );
+    await waitFor(() => expect(saveButton().disabled).toBe(false));
+    expect(screen.queryByRole("button", { name: "Remove rule" })).toBeNull();
+  });
+
+  it("asks for no settings when the person may not change them", async () => {
+    renderPage(false);
+    expect(await screen.findByText("You can't change this memory's settings")).toBeTruthy();
+    expect(getSettingsMock).not.toHaveBeenCalled();
+  });
+});

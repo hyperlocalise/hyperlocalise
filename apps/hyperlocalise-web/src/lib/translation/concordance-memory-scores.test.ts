@@ -356,3 +356,72 @@ describe("content editor memory matches pending review", () => {
     expect(matches.map((match) => match.targetText)).toEqual(["Régler"]);
   });
 });
+
+describe("content editor memory suggestion settings", () => {
+  /** A project whose memory has an approved fr-FR "Pay" and a draft fr-CA "Send". */
+  async function createProjectWithSettings(settings: Partial<typeof schema.memories.$inferInsert>) {
+    const { organization, project } = await projectFixture.createStoredProjectFixture();
+    const [memory] = await db
+      .insert(schema.memories)
+      .values({ organizationId: organization.id, name: "Settings TM", ...settings })
+      .returning();
+    await db.insert(schema.projectMemories).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      memoryId: memory!.id,
+    });
+    await db.insert(schema.memoryEntries).values(
+      [
+        { targetLocale: "fr-FR", sourceText: "Pay", targetText: "Payer", pending: false },
+        { targetLocale: "fr-FR", sourceText: "Send", targetText: "Envoyer", pending: false },
+        { targetLocale: "fr-CA", sourceText: "Send", targetText: "Expédier", pending: true },
+      ].map(({ pending, ...entry }) => ({
+        ...entry,
+        memoryId: memory!.id,
+        sourceLocale: "en-US",
+        normalizedSourceText: normalizeTranslationMemorySourceText(entry.sourceText),
+        reviewStatus: pending ? ("pending" as const) : ("approved" as const),
+      })),
+    );
+    return async (sourceText: string, canReadFallbackLocale = (_locale: string) => true) => {
+      const { translationMemoryMatches } = await loadContentEditorSegmentConcordance({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourceLocale: "en-US",
+        targetLocale: "fr-CA",
+        sourceText,
+        canReadFallbackLocale,
+      });
+      return translationMemoryMatches.map((match) => [
+        match.targetText,
+        match.matchPercent,
+        match.matchLocale,
+      ]);
+    };
+  }
+
+  const fallback = { locales: ["fr-BE", "fr-CA"], fallbackLocale: "fr-FR", enabled: true };
+
+  it("borrows from the fallback language only when the string has no match", async () => {
+    const matches = await createProjectWithSettings({ localeFallbacks: [fallback] });
+    expect(await matches("Pay")).toEqual([["Payer", 100, "fr-FR"]]);
+    expect(await matches("Send")).toEqual([["Expédier", 100, undefined]]);
+    expect(await matches("Pay", () => false)).toEqual([]);
+  });
+
+  it("borrows nothing without a rule that is on", async () => {
+    const none = await createProjectWithSettings({});
+    expect(await none("Pay")).toEqual([]);
+    const off = await createProjectWithSettings({
+      localeFallbacks: [{ ...fallback, enabled: false }],
+    });
+    expect(await off("Pay")).toEqual([]);
+  });
+
+  it("lowers drafts, and hides what scores under the minimum", async () => {
+    const lowered = await createProjectWithSettings({ draftPenalty: 10, suggestionMinScore: 90 });
+    expect(await lowered("Send")).toEqual([["Expédier", 90, undefined]]);
+    const hidden = await createProjectWithSettings({ draftPenalty: 10, suggestionMinScore: 91 });
+    expect(await hidden("Send")).toEqual([]);
+  });
+});
