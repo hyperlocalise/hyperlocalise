@@ -123,6 +123,37 @@ func TestJobReferenceFiles(t *testing.T) {
 		require.Zero(t, storedCount(t, f))
 	})
 
+	t.Run("a step linked later keeps the files when the step before it is deleted", func(t *testing.T) {
+		captureJobActions(t, nil)
+		f := setUp(t, "admin")
+		admin := orgActor(f.scope, "admin")
+		translate := f.mustTask(t, taskSeed{kind: "translation", step: "translate"})
+		require.NoError(t, add(t, f, admin, "brief.pdf", translate))
+		review := f.mustTask(t, taskSeed{after: &translate, status: "queued"})
+		_, err := f.api.bulkDeleteJobs(t.Context(), admin, []string{translate})
+		require.NoError(t, err)
+		files := mustList(t, f, admin, review)
+		require.Len(t, files, 1)
+		require.NotNil(t, files[0].AddedBy)
+		_, err = f.api.bulkDeleteJobs(t.Context(), admin, []string{review})
+		require.NoError(t, err)
+		require.Zero(t, storedCount(t, f))
+	})
+
+	t.Run("the limit counts the files of the linked steps", func(t *testing.T) {
+		f := setUp(t, "admin")
+		admin := orgActor(f.scope, "admin")
+		first, second := f.mustTask(t, taskSeed{}), f.mustTask(t, taskSeed{storedFileID: f.otherStoredFile})
+		for range jobReferenceFilesMax / 2 {
+			require.NoError(t, add(t, f, admin, "a.pdf", first))
+			require.NoError(t, add(t, f, admin, "b.pdf", second))
+		}
+		_, err := f.scope.Pool.Exec(t.Context(), `update jobs set after_job_id = $1 where id = $2`, first, second)
+		require.NoError(t, err)
+		require.Len(t, mustList(t, f, admin, first), jobReferenceFilesMax)
+		requireWorkflowFailure(t, add(t, f, admin, "one-too-many.pdf", first), http.StatusConflict, "too_many_reference_files")
+	})
+
 	t.Run("a vendor reads the files of their own task only, and changes none", func(t *testing.T) {
 		f := setUp(t, vendorRole)
 		member := f.mustOtherMember(t)

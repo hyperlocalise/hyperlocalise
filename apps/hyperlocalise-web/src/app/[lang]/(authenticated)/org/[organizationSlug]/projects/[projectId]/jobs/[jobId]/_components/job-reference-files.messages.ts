@@ -99,4 +99,30 @@ export const jobReferenceFilesMessages = defineMessages({
     description:
       "Warning after New job made the jobs but could not add some of the reference files. {name} is the name of the only one",
   },
+  added: {
+    defaultMessage: "{count, plural, one {Reference file added} other {# reference files added}}",
+    id: "1GceDZJe9e",
+    description: "Toast after reference files were added to a job",
+  },
+  addedSome: {
+    defaultMessage: "{succeeded} of {total} reference files added.",
+    id: "3SlJpMZ5JU",
+    description: "Toast when some reference files were not added. A Try again button follows",
+  },
+  addedNone: {
+    defaultMessage:
+      "Couldn't add {count, plural, one {the reference file} other {# reference files}}.",
+    id: "jdHFOoiZJ8",
+    description: "Toast when no reference file was added. A Try again button follows",
+  },
+  addStopped: {
+    defaultMessage: "Stopped. {succeeded} of {total} reference files added.",
+    id: "93/nUXn/Nz",
+    description: "Toast after the person stops adding reference files part way",
+  },
+  uploadStopped: {
+    defaultMessage: "Stopped. No jobs were created.",
+    id: "03pVSV+psv",
+    description: "Toast after the person stops while New job still uploads the reference files",
+  },
 });

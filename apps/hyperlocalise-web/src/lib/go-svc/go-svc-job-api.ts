@@ -117,7 +117,7 @@ export type GoSvcJobReferenceFile = {
   byteSize: number;
   addedAt: string;
   /** Null for a vendor, and when the person has left. */
-  addedBy: string | null;
+  addedBy: { userId: string; name: string; avatarUrl: string | null } | null;
   canRemove: boolean;
 };
 

@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   removeReferenceFile: vi.fn(),
   uploadProjectFile: vi.fn(),
   toastError: vi.fn(),
+  toastWarning: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => {
@@ -39,7 +40,9 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => {
 vi.mock("@/lib/projects/files/project-upload-client", () => ({
   uploadProjectFile: mocks.uploadProjectFile,
 }));
-vi.mock("sonner", () => ({ toast: { error: mocks.toastError } }));
+vi.mock("sonner", () => ({
+  toast: { error: mocks.toastError, warning: mocks.toastWarning, success: vi.fn() },
+}));
 
 import { JobReferenceFiles } from "./job-reference-files";
 
@@ -49,7 +52,7 @@ const brief = {
   contentType: "application/pdf",
   byteSize: 2048,
   addedAt: "2026-12-24T00:00:00Z",
-  addedBy: "Mia Manager",
+  addedBy: { userId: "u1", name: "Mia Manager", avatarUrl: null },
   canRemove: true,
 };
 
@@ -93,13 +96,12 @@ describe("JobReferenceFiles", () => {
     await waitFor(() => expect(container.textContent).toBe(""));
   });
 
-  it("adds the picked files in order, and says which one failed", async () => {
+  it("adds the rest when one file fails, and tries only that one again", async () => {
     mocks.listReferenceFiles.mockResolvedValue({ files: [] });
     mocks.uploadProjectFile
-      .mockResolvedValueOnce("up_1")
-      .mockImplementationOnce(async (_client, input: { fallbackMessage: string }) => {
-        throw new Error(input.fallbackMessage);
-      });
+      .mockRejectedValueOnce(new Error("Couldn't upload a.txt. Try again."))
+      .mockResolvedValueOnce("up_b")
+      .mockResolvedValueOnce("up_a");
     mocks.addReferenceFile.mockResolvedValue({});
     const { container } = renderFiles(true);
 
@@ -107,13 +109,26 @@ describe("JobReferenceFiles", () => {
     await pick(container, [new File(["a"], "a.txt"), new File(["b"], "b.txt")]);
 
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Couldn't upload b.txt. Try again."),
+      expect(mocks.toastWarning).toHaveBeenCalledWith(
+        "1 of 2 reference files added.",
+        expect.anything(),
+      ),
     );
-    expect(mocks.addReferenceFile.mock.calls).toEqual([
-      ["acme", "p1", { uploadId: "up_1", jobIds: ["job_1"] }],
+    mocks.toastWarning.mock.calls[0]![1].action.onClick();
+    await waitFor(() => expect(mocks.addReferenceFile).toHaveBeenCalledTimes(2));
+    expect(mocks.addReferenceFile.mock.calls.map(([, , body]) => body)).toEqual([
+      { uploadId: "up_b", jobIds: ["job_1"] },
+      { uploadId: "up_a", jobIds: ["job_1"] },
     ]);
-    // Read again, because the first file was added.
-    expect(mocks.listReferenceFiles).toHaveBeenCalledTimes(2);
+  });
+
+  it("offers to load the files again when they don't load", async () => {
+    mocks.listReferenceFiles.mockRejectedValueOnce(new Error("x"));
+    mocks.listReferenceFiles.mockResolvedValue({ files: [brief] });
+    renderFiles(false);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("brief.pdf")).toBeTruthy();
   });
 
   it("removes a file only after the person confirms", async () => {

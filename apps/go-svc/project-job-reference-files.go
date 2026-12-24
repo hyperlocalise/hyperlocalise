@@ -33,8 +33,14 @@ type jobReferenceFile struct {
 	ByteSize    int64     `json:"byteSize"`
 	AddedAt     time.Time `json:"addedAt"`
 	// AddedBy is left out for a vendor, who does not see who works in the workspace.
-	AddedBy   *string `json:"addedBy"`
-	CanRemove bool    `json:"canRemove"`
+	AddedBy   *jobReferenceFileAdder `json:"addedBy"`
+	CanRemove bool                   `json:"canRemove"`
+}
+
+type jobReferenceFileAdder struct {
+	UserID    string  `json:"userId"`
+	Name      string  `json:"name"`
+	AvatarURL *string `json:"avatarUrl"`
 }
 
 type jobReferenceFilesAddBody struct {
@@ -73,7 +79,7 @@ func (api *projectAPI) jobReferenceFilesHandler(r *http.Request, actor projectAc
             order by a.stored_file_id, a.created_at
         )
         select f.id, f.filename, f.content_type, f.byte_size, a.created_at, a.added_by_user_id::text,
-            coalesce(nullif(trim(concat_ws(' ', u.first_name, u.last_name)), ''), u.email)
+            coalesce(nullif(trim(concat_ws(' ', u.first_name, u.last_name)), ''), u.email), u.avatar_url
         from attached a
         join stored_files f on f.id = a.stored_file_id
         left join users u on u.id = a.added_by_user_id
@@ -83,11 +89,11 @@ func (api *projectAPI) jobReferenceFilesHandler(r *http.Request, actor projectAc
 	}
 	files, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (jobReferenceFile, error) {
 		var file jobReferenceFile
-		var addedByID *string
-		err := row.Scan(&file.ID, &file.Filename, &file.ContentType, &file.ByteSize, &file.AddedAt, &addedByID, &file.AddedBy)
+		var addedByID, name, avatarURL *string
+		err := row.Scan(&file.ID, &file.Filename, &file.ContentType, &file.ByteSize, &file.AddedAt, &addedByID, &name, &avatarURL)
 		file.CanRemove = mayRemoveJobReferenceFile(actor, createdBy, addedByID)
-		if actor.isVendor() {
-			file.AddedBy = nil
+		if addedByID != nil && name != nil && !actor.isVendor() {
+			file.AddedBy = &jobReferenceFileAdder{UserID: *addedByID, Name: *name, AvatarURL: avatarURL}
 		}
 		return file, err
 	})
@@ -177,13 +183,15 @@ func (api *projectAPI) addJobReferenceFile(ctx context.Context, actor projectAct
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	jobIDs, err = lockJobsWithSteps(ctx, tx, actor.organizationID, projectID, jobIDs)
+	withSteps, err := lockJobsWithSteps(ctx, tx, actor.organizationID, projectID, jobIDs)
 	if err != nil {
 		return err
 	}
+	// Counted as a job's page shows them: with the files of the steps linked to it.
 	var full bool
-	if err := tx.QueryRow(ctx, `select exists (select 1 from job_reference_files where job_id = any($1::text[])
-        group by job_id having count(*) >= $2)`, jobIDs, jobReferenceFilesMax).Scan(&full); err != nil {
+	if err := tx.QueryRow(ctx, `with recursive `+jobStepsSQL(1)+`
+        select exists (select 1 from linked join job_reference_files a on a.job_id = linked.id
+            group by linked.root having count(distinct a.stored_file_id) >= $2)`, jobIDs, jobReferenceFilesMax).Scan(&full); err != nil {
 		return fmt.Errorf("count job reference files: %w", err)
 	}
 	if full {
@@ -191,7 +199,7 @@ func (api *projectAPI) addJobReferenceFile(ctx context.Context, actor projectAct
 			fmt.Sprintf("A job can have up to %d reference files", jobReferenceFilesMax))
 	}
 	if _, err := tx.Exec(ctx, `insert into job_reference_files (organization_id, job_id, stored_file_id, added_by_user_id)
-        select $1, id, $3, $4 from unnest($2::text[]) as id`, actor.organizationID, jobIDs, fileID, actor.userID); err != nil {
+        select $1, id, $3, $4 from unnest($2::text[]) as id`, actor.organizationID, withSteps, fileID, actor.userID); err != nil {
 		return fmt.Errorf("add job reference file: %w", err)
 	}
 	return tx.Commit(ctx)
@@ -275,20 +283,46 @@ func (api *projectAPI) readableJob(r *http.Request, actor projectActor) (string,
 	return jobID, createdBy, nil
 }
 
-// jobStepsSQL names the jobs in the text[] parameter jobIDs and the steps linked to them, before and
-// after, as linked(id). It goes after "with recursive".
+// jobStepsSQL names the steps linked to each job in the text[] parameter jobIDs, before and after,
+// with the job itself, as linked(root, id): root is the job and id a step. It goes after "with recursive".
 func jobStepsSQL(jobIDs int) string {
-	return fmt.Sprintf(`earlier(id, after_job_id, depth) as (
-            select j.id, j.after_job_id, 0 from jobs j where j.id = any($%[1]d::text[])
+	return fmt.Sprintf(`earlier(root, id, after_job_id, depth) as (
+            select j.id, j.id, j.after_job_id, 0 from jobs j where j.id = any($%[1]d::text[])
             union
-            select j.id, j.after_job_id, earlier.depth + 1 from earlier join jobs j on j.id = earlier.after_job_id
+            select earlier.root, j.id, j.after_job_id, earlier.depth + 1 from earlier join jobs j on j.id = earlier.after_job_id
             where earlier.depth < %[2]d
-        ), linked(id, depth) as (
-            select distinct id, 0 from earlier
+        ), linked(root, id, depth) as (
+            select distinct root, id, 0 from earlier
             union
-            select j.id, linked.depth + 1 from linked join jobs j on j.after_job_id = linked.id
+            select linked.root, j.id, linked.depth + 1 from linked join jobs j on j.after_job_id = linked.id
             where linked.depth < %[2]d
         )`, jobIDs, jobReferenceStepsMax)
+}
+
+// keepReferenceFilesOfDeletedJobs saves, on the steps that stay, the files they show only because
+// they are linked to a job about to be deleted. Without the link they would lose them.
+func keepReferenceFilesOfDeletedJobs(ctx context.Context, tx pgx.Tx, jobIDs []string) error {
+	rows, err := tx.Query(ctx, `with recursive `+jobStepsSQL(1)+`
+        select distinct id from linked where not (id = any($1::text[]))`, jobIDs)
+	if err != nil {
+		return fmt.Errorf("list steps of deleted jobs: %w", err)
+	}
+	staying, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return fmt.Errorf("list steps of deleted jobs: %w", err)
+	}
+	if len(staying) == 0 {
+		return nil
+	}
+	if _, err := tx.Exec(ctx, `with recursive `+jobStepsSQL(1)+`
+        insert into job_reference_files (organization_id, job_id, stored_file_id, added_by_user_id, created_at)
+        select distinct on (linked.root, a.stored_file_id) a.organization_id, linked.root, a.stored_file_id, a.added_by_user_id, a.created_at
+        from linked join job_reference_files a on a.job_id = linked.id
+        order by linked.root, a.stored_file_id, a.created_at
+        on conflict do nothing`, staying); err != nil {
+		return fmt.Errorf("keep reference files of deleted jobs: %w", err)
+	}
+	return nil
 }
 
 // lockJobsWithSteps locks native jobs of a project and the steps linked to them, before and after,
@@ -327,19 +361,24 @@ func (api *projectAPI) removeUnusedReferenceFiles(ctx context.Context, organizat
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), storedFileCleanupTimeout)
 	defer cancel()
-	rows, err := api.pool.Query(ctx, `select id from stored_files where id = any($1::text[]) and organization_id = $2
-        and not exists (select 1 from job_reference_files a where a.stored_file_id = stored_files.id)`, fileIDs, organizationID)
-	var unused []string
+	rows, err := api.pool.Query(ctx, `delete from stored_files where id = any($1::text[]) and organization_id = $2
+        and not exists (select 1 from job_reference_files a where a.stored_file_id = stored_files.id)
+        returning id, storage_provider, storage_key`, fileIDs, organizationID)
+	var unused []storedFileRecord
 	if err == nil {
-		unused, err = pgx.CollectRows(rows, pgx.RowTo[string])
+		unused, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (storedFileRecord, error) {
+			record := storedFileRecord{OrganizationID: organizationID}
+			err := row.Scan(&record.ID, &record.StorageProvider, &record.StorageKey)
+			return record, err
+		})
 	}
 	if err != nil {
-		slog.Warn("find unused reference files failed", "error", err)
+		slog.Warn("delete unused reference files failed", "error", err)
 		return
 	}
-	for _, id := range unused {
-		if record, err := api.storedFiles.Load(ctx, organizationID, id); err == nil {
-			api.removeStoredFile(record)
+	for _, record := range unused {
+		if err := api.storedFiles.Delete(ctx, record); err != nil {
+			slog.Warn("stored file cleanup failed", "stored_file_id", record.ID, "error", err)
 		}
 	}
 }

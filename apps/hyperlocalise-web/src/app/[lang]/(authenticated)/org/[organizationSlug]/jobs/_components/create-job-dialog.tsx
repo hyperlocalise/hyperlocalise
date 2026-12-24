@@ -77,6 +77,7 @@ import {
   PROVIDER_JOB_DESCRIPTION_MAX_LENGTH,
 } from "@/lib/projects/jobs/job-description-limits";
 import { OperationProgress } from "@/components/ui/operation-progress";
+import { operationProgressMessages } from "@/components/ui/operation-progress.messages";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
@@ -115,6 +116,7 @@ import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/
 
 import { jobReferenceFilesMessages } from "../../projects/[projectId]/jobs/[jobId]/_components/job-reference-files.messages";
 import { uploadJobReferenceFile } from "../../projects/[projectId]/jobs/[jobId]/_components/job-reference-files-upload";
+import { useAddReferenceFiles } from "../../projects/[projectId]/jobs/[jobId]/_components/use-add-reference-files";
 import { createJobDialogMessages } from "./create-job-dialog.messages";
 import { CreateJobFileTree, type CreateJobFileTreeMeta } from "./create-job-file-tree";
 import {
@@ -145,6 +147,9 @@ const PARTIAL_CREATE_TOAST_MS = 10_000;
 const EXPAND_DESCRIPTION_LENGTH = 400;
 
 /** The TMS made some jobs before it failed. It doesn't say for which files. */
+/** The person stopped while the reference files were uploading, so no job was made. */
+class UploadStoppedError extends Error {}
+
 class PartialCreateJobsError extends Error {
   readonly createdCount: number;
 
@@ -928,7 +933,8 @@ export function CreateJobDialog({
             : [{ type: "keys", keysInput: agentKeysInputOf(group.files, scopeNeeding[scope]) }],
         );
 
-  const createRun = useBulkRun<"create">();
+  const createRun = useBulkRun<"upload" | "create" | "attach">();
+  const addReferenceFiles = useAddReferenceFiles(organizationSlug, projectId);
   type CreateResult = {
     count: number;
     jobIds: string[];
@@ -1251,35 +1257,39 @@ export function CreateJobDialog({
     };
   }
 
-  /** Puts the uploaded reference files on the jobs, and returns those that were not added. */
-  async function attachReferenceFiles(
-    uploads: readonly { file: File; uploadId: string }[],
-    jobIds: readonly string[],
-  ) {
-    const failed: File[] = [];
-    if (jobIds.length === 0) return failed;
-    for (const { file, uploadId } of uploads) {
-      await goSvcClient.job
-        .addReferenceFile(organizationSlug, projectId, { uploadId, jobIds })
-        .catch(() => failed.push(file));
-    }
-    return failed;
-  }
-
   const createJob = useMutation({
     mutationFn: async (): Promise<CreateResult & { notAttached: File[] }> => {
       // Sent first, so that a file that can't be uploaded leaves no job without it.
-      const uploads: { file: File; uploadId: string }[] = [];
-      for (const file of isProviderProject ? [] : referenceFiles) {
-        const uploadId = await uploadJobReferenceFile(goSvcClient, intl, {
-          organizationSlug,
-          projectId,
-          file,
+      const uploads = new Map<File, string>();
+      if (!isProviderProject && referenceFiles.length > 0) {
+        const sent = await createRun.run("upload", {
+          items: referenceFiles,
+          run: async ([file]) => {
+            uploads.set(
+              file,
+              await uploadJobReferenceFile(goSvcClient, intl, {
+                organizationSlug,
+                projectId,
+                file,
+              }),
+            );
+          },
         });
-        uploads.push({ file, uploadId });
+        if (sent.failed.length > 0) throw sent.firstError;
+        if (sent.skipped.length > 0) throw new UploadStoppedError();
       }
       const result = await createJobs();
-      return { ...result, notAttached: await attachReferenceFiles(uploads, result.jobIds) };
+      const { jobIds } = result;
+      if (uploads.size === 0 || jobIds.length === 0) return { ...result, notAttached: [] };
+      const attached = await createRun.run("attach", {
+        items: [...uploads],
+        run: ([[, uploadId]]) =>
+          goSvcClient.job.addReferenceFile(organizationSlug, projectId, { uploadId, jobIds }),
+      });
+      return {
+        ...result,
+        notAttached: [...attached.failed, ...attached.skipped].map(([file]) => file),
+      };
     },
     onSuccess: async (result) => {
       await Promise.all([
@@ -1303,7 +1313,13 @@ export function CreateJobDialog({
             count: result.notAttached.length,
             name: result.notAttached[0]!.name,
           }),
-          { duration: PARTIAL_CREATE_TOAST_MS },
+          {
+            duration: PARTIAL_CREATE_TOAST_MS,
+            action: {
+              label: intl.formatMessage(operationProgressMessages.retryFailed),
+              onClick: () => void addReferenceFiles.add(result.notAttached, result.jobIds),
+            },
+          },
         );
       }
       if (result.unfinished) {
@@ -1333,6 +1349,10 @@ export function CreateJobDialog({
       onOpenChange(false);
     },
     onError: async (error) => {
+      if (error instanceof UploadStoppedError) {
+        toast.info(intl.formatMessage(jobReferenceFilesMessages.uploadStopped));
+        return;
+      }
       if (error instanceof PartialCreateJobsError && error.createdCount > 0) {
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] }),
@@ -1358,7 +1378,9 @@ export function CreateJobDialog({
   });
 
   // One request makes every job here, so there is no count to show and nothing to stop.
-  const isSingleRequest = isProviderProject || applyOnly || splitByWords;
+  const sendingReferenceFiles = createRun.action === "upload" || createRun.action === "attach";
+  const isSingleRequest =
+    !sendingReferenceFiles && (isProviderProject || applyOnly || splitByWords);
   const createProgress = createRun.progress;
 
   const canSubmit =
@@ -1839,23 +1861,26 @@ export function CreateJobDialog({
             </Box>
           </ScrollArea>
 
-          {createJob.isPending && (isSingleRequest || (createProgress?.total ?? 0) > 1) ? (
+          {createJob.isPending &&
+          (isSingleRequest || sendingReferenceFiles || (createProgress?.total ?? 0) > 1) ? (
             <Box paddingX="2u" paddingBottom="1.5u">
               <OperationProgress
                 label={
                   <FormattedMessage
-                    {...(isSingleRequest
-                      ? createJobDialogMessages.creatingJobs
-                      : scope === "all"
-                        ? createJobDialogMessages.creatingJobsByFile
-                        : createJobDialogMessages.creatingJobsByAssignee)}
+                    {...(sendingReferenceFiles
+                      ? jobReferenceFilesMessages.adding
+                      : isSingleRequest
+                        ? createJobDialogMessages.creatingJobs
+                        : scope === "all"
+                          ? createJobDialogMessages.creatingJobsByFile
+                          : createJobDialogMessages.creatingJobsByAssignee)}
                   />
                 }
                 {...(isSingleRequest
                   ? {}
                   : {
                       ...createProgress,
-                      onStop: createRun.stop,
+                      onStop: (createProgress?.total ?? 0) > 1 ? createRun.stop : undefined,
                       isStopping: createRun.isStopping,
                     })}
               />

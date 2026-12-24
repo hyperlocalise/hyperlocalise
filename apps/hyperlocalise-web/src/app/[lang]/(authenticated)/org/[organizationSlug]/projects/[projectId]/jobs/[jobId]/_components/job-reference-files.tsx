@@ -22,9 +22,12 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FilePickerButton, FileRow } from "@/components/ui/file-drop-area";
 import { formatFileSize } from "@/components/ui/format-file-size";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
+import { LoadError } from "@/components/ui/load-error";
 import { Section } from "@/components/ui/section";
-import { Text } from "@/components/ui/typography";
+import { OperationProgress } from "@/components/ui/operation-progress";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type { GoSvcJobReferenceFile } from "@/lib/go-svc/go-svc-job-api";
 import { saveGoSvcDownload } from "@/lib/go-svc/save-go-svc-download";
@@ -35,8 +38,8 @@ import {
   JOB_REFERENCE_FILE_MAX_BYTES,
   JOB_REFERENCE_FILES_MAX,
   jobReferenceFilesQueryKey,
-  uploadJobReferenceFile,
 } from "./job-reference-files-upload";
+import { useAddReferenceFiles } from "./use-add-reference-files";
 
 /**
  * The files that go with a job for people to read, such as a brief. Anyone who may open the job's
@@ -63,32 +66,7 @@ export function JobReferenceFiles({
     queryKey,
     queryFn: async () => (await goSvcClient.job.listReferenceFiles(organizationSlug, jobId)).files,
   });
-  // The other steps of the job show the same files.
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: ["job-reference-files", organizationSlug] });
-
-  const addFiles = useMutation({
-    mutationFn: async (files: File[]) => {
-      // One at a time, so that the files stay in the order they were picked in.
-      for (const file of files) {
-        const uploadId = await uploadJobReferenceFile(goSvcClient, intl, {
-          organizationSlug,
-          projectId,
-          file,
-        });
-        await goSvcClient.job
-          .addReferenceFile(organizationSlug, projectId, { uploadId, jobIds: [jobId] })
-          .catch((error: unknown) => {
-            throw new Error(
-              goSvcErrorMessage(error, intl.formatMessage(messages.addFailed, { name: file.name })),
-              { cause: error },
-            );
-          });
-      }
-    },
-    onError: (error) => toast.error(error.message),
-    onSettled: refresh,
-  });
+  const addFiles = useAddReferenceFiles(organizationSlug, projectId);
 
   const download = useMutation({
     mutationFn: async (file: GoSvcJobReferenceFile) => {
@@ -113,7 +91,10 @@ export function JobReferenceFiles({
       ),
     onSettled: async () => {
       setRemoving(null);
-      await refresh();
+      // The other steps of the job show the same files.
+      await queryClient.invalidateQueries({
+        queryKey: ["job-reference-files", organizationSlug],
+      });
     },
   });
 
@@ -128,22 +109,42 @@ export function JobReferenceFiles({
         multiple
         maxFiles={room}
         maxSize={JOB_REFERENCE_FILE_MAX_BYTES}
-        disabled={addFiles.isPending}
-        onFiles={(picked) => addFiles.mutate(picked)}
+        disabled={addFiles.isRunning}
+        onFiles={(picked) => void addFiles.add(picked, [jobId])}
       >
         <PaperclipIcon data-icon="inline-start" />
-        <FormattedMessage {...(addFiles.isPending ? messages.adding : messages.add)} />
+        <FormattedMessage {...messages.add} />
       </FilePickerButton>
     ) : null;
 
   if (filesQuery.isError) {
     return (
-      <Text size="small" tone="critical" role="alert">
-        <FormattedMessage {...messages.loadFailed} />
-      </Text>
+      <LoadError
+        size="compact"
+        title={<FormattedMessage {...messages.loadFailed} />}
+        retrying={filesQuery.isFetching}
+        onRetry={() => void filesQuery.refetch()}
+      />
     );
   }
-  if (files.length === 0) return addButton;
+  const progress = addFiles.progress ? (
+    <OperationProgress
+      label={<FormattedMessage {...messages.adding} />}
+      {...addFiles.progress}
+      onStop={addFiles.progress.total > 1 ? addFiles.stop : undefined}
+      isStopping={addFiles.isStopping}
+    />
+  ) : null;
+  if (files.length === 0) {
+    return progress ? (
+      <Rows spacing="1u">
+        {addButton}
+        {progress}
+      </Rows>
+    ) : (
+      addButton
+    );
+  }
 
   return (
     <Section
@@ -152,17 +153,21 @@ export function JobReferenceFiles({
       actions={addButton}
     >
       <Rows spacing="1u">
+        {progress}
         {files.map((file) => (
           <FileRow
             key={file.id}
             file={{ name: file.filename, size: file.byteSize }}
             detail={
-              file.addedBy
-                ? intl.formatMessage(messages.addedBy, {
+              file.addedBy ? (
+                <FormattedMessage
+                  {...messages.addedBy}
+                  values={{
                     size: formatFileSize(intl, file.byteSize),
-                    name: file.addedBy,
-                  })
-                : undefined
+                    name: <AddedBy person={file.addedBy} />,
+                  }}
+                />
+              ) : undefined
             }
             disabled={remove.isPending}
             onRemove={file.canRemove ? () => setRemoving(file) : undefined}
@@ -196,5 +201,14 @@ export function JobReferenceFiles({
         }}
       />
     </Section>
+  );
+}
+
+function AddedBy({ person }: { person: NonNullable<GoSvcJobReferenceFile["addedBy"]> }) {
+  return (
+    <Box tagName="span" display="inline-flex" spacing="0.5u" alignY="center">
+      <PersonAvatar {...person} size="xs" />
+      {person.name}
+    </Box>
   );
 }

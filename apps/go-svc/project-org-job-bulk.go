@@ -522,6 +522,9 @@ func (api *projectAPI) bulkDeleteJobs(ctx context.Context, actor projectActor, j
                 and j.status = 'queued' and j.kind = 'proofread'`, ids); err != nil {
 			return nil, err
 		}
+		if err := keepReferenceFilesOfDeletedJobs(ctx, tx, ids); err != nil {
+			return nil, err
+		}
 		fileRows, err := tx.Query(ctx, `select distinct stored_file_id from job_reference_files where job_id = any($1::text[])`, ids)
 		if err != nil {
 			return nil, fmt.Errorf("list reference files of deleted jobs: %w", err)
