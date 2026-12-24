@@ -58,7 +58,7 @@ import { buildIssueLocaleOptions } from "./issue-locale-picker";
 import { IssuePanelLink } from "./issue-panel-link";
 import { IssuePriorityIcon } from "./issue-priority-icon";
 import { IssueSourcePathPicker } from "./issue-source-path-picker";
-import { IssueStatusIcon } from "./issue-status-icon";
+import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
 import { issueStatusPanelMessages as messages } from "./issue-status-panel.messages";
 import { IssueTypeDot } from "./issue-type-picker";
 import type { AssignableIssueMember } from "./use-assignable-issue-members";
