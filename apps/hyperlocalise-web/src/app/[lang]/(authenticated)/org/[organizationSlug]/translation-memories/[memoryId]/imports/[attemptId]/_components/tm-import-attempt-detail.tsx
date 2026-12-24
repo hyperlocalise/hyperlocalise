@@ -149,7 +149,7 @@ export function TmInterchangeFailureDetails({
     <>
       {failureCode ? (
         <MetadataItem label={<FormattedMessage {...messages.failureCode} />}>
-          <code className="text-xs">{failureCode}</code>
+          <code>{failureCode}</code>
         </MetadataItem>
       ) : null}
       {message ? (
@@ -602,7 +602,7 @@ export function TmImportAttemptDetail({
         <>
           <Card>
             <CardHeader>
-              <CardTitle>
+              <CardTitle typographyRole="section-title">
                 <FormattedMessage {...messages.overview} />
               </CardTitle>
               <CardAction>
@@ -663,10 +663,10 @@ export function TmImportAttemptDetail({
                   failureMessage={attempt.failureMessage}
                 />
                 <MetadataItem label={<FormattedMessage {...messages.sha256} />}>
-                  <code className="break-all text-xs">{attempt.sourceSha256}</code>
+                  <code className="break-all">{attempt.sourceSha256}</code>
                 </MetadataItem>
                 <MetadataItem label={<FormattedMessage {...messages.options} />}>
-                  <pre className="overflow-x-auto whitespace-pre-wrap text-xs">
+                  <pre className="overflow-x-auto whitespace-pre-wrap">
                     {JSON.stringify(attempt.options, null, 2)}
                   </pre>
                 </MetadataItem>
@@ -677,7 +677,7 @@ export function TmImportAttemptDetail({
           {outcome ? null : (
             <Card>
               <CardHeader>
-                <CardTitle>
+                <CardTitle typographyRole="section-title">
                   <FormattedMessage {...messages.results} />
                 </CardTitle>
               </CardHeader>
@@ -717,7 +717,7 @@ export function TmImportAttemptDetail({
       {showReportSamples && !importReview ? (
         <Card>
           <CardHeader>
-            <CardTitle>
+            <CardTitle typographyRole="section-title">
               <FormattedMessage {...messages.sampleEntries} />
             </CardTitle>
           </CardHeader>
@@ -759,7 +759,7 @@ export function TmImportAttemptDetail({
       (!(importReview || outcome) || listedDiagnostics.length > 0) ? (
         <Card>
           <CardHeader>
-            <CardTitle>
+            <CardTitle typographyRole="section-title">
               <FormattedMessage {...messages.diagnostics} />
             </CardTitle>
           </CardHeader>

@@ -17,7 +17,7 @@ import { DownloadSimpleIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FilePickerButton } from "@/components/ui/file-drop-area";
 import { Row } from "@/components/ui/layout/row";
@@ -126,8 +126,14 @@ export function TmImportOutcome({
   return (
     <Rows spacing="3u">
       <Alert intent={INTENTS[outcome]} announce="polite">
-        <AlertTitle>{text[outcome].title}</AlertTitle>
-        <AlertDescription>{text[outcome].description}</AlertDescription>
+        <AlertDescription>
+          <Text size="inherit" tone="inherit" weight="medium">
+            {text[outcome].title}
+          </Text>
+          <Text size="inherit" tone="inherit">
+            {text[outcome].description}
+          </Text>
+        </AlertDescription>
       </Alert>
       {summary ? (
         <Rows spacing="1u">
