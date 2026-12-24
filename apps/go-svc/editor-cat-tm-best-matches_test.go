@@ -153,12 +153,12 @@ func TestEditorCatTmBestMatchesSkipsWordSearchForExactMatches(t *testing.T) {
 	}{
 		"all exact": {
 			segments: `{"externalStringId":"save","sourceText":"Save changes"},{"externalStringId":"spacing","sourceText":"Delete  this file"}`,
-			sent:     1,
+			sent:     2, // The project's memories, and the exact matches.
 			want:     []editorCatTmBestMatch{{"save", 100}, {"spacing", 99}},
 		},
 		"one without": {
 			segments: `{"externalStringId":"save","sourceText":"Save changes"},{"externalStringId":"files","sourceText":"Delete this files"}`,
-			sent:     2,
+			sent:     4, // Also the words to search for, and the word search.
 			want:     []editorCatTmBestMatch{{"save", 100}, {"files", 94}},
 		},
 	} {
