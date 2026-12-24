@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { ProjectFilesIcon } from "@/components/ui/app-icons";
+import { ProjectFilesIcon, ScreenshotsIcon } from "@/components/ui/app-icons";
 import { Grid } from "@/components/ui/layout/grid";
 import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
 import { Rows } from "@/components/ui/layout/rows";
@@ -35,16 +35,7 @@ import {
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { DeleteDialog, DeleteDialogAffected } from "@/components/ui/delete-dialog";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -651,76 +642,70 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
         />
       ) : null}
 
-      <AlertDialog
+      <DeleteDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => {
-          if (!open && !isDeleting) setDeleteTarget(null);
+          if (!open) setDeleteTarget(null);
+        }}
+        title={
+          <FormattedMessage
+            {...messages.deleteTitle}
+            values={{ count: deleteTarget?.length ?? 0 }}
+          />
+        }
+        description={
+          <FormattedMessage
+            {...messages.deleteDescription}
+            values={{
+              bindings: (deleteTarget ?? []).reduce(
+                (sum, screenshot) =>
+                  sum + screenshot.manualBindingsCount + screenshot.autoBindingsCount,
+                0,
+              ),
+            }}
+          />
+        }
+        confirmLabel={
+          <FormattedMessage
+            {...messages.deleteConfirm}
+            values={{ count: deleteTarget?.length ?? 0 }}
+          />
+        }
+        pending={isDeleting}
+        onConfirm={() => {
+          const target = deleteTarget ?? [];
+          void onDelete(target.map((screenshot) => screenshot.id)).finally(() =>
+            setDeleteTarget(null),
+          );
         }}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage
-                {...messages.deleteTitle}
-                values={{ count: deleteTarget?.length ?? 0 }}
-              />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage
-                {...messages.deleteDescription}
-                values={{
-                  bindings: (deleteTarget ?? []).reduce(
-                    (sum, screenshot) =>
-                      sum + screenshot.manualBindingsCount + screenshot.autoBindingsCount,
-                    0,
-                  ),
-                }}
-              />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <List variant="divided" density="compact" size="small" maxHeight="small">
-            {deleteTarget?.map((screenshot) => (
-              <ListItem key={screenshot.id}>
-                <Row spacing="1.5u" alignX="spaceBetween" alignY="start">
-                  <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
-                    {screenshotName(screenshot, intl)}
-                  </Text>
-                  <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
-                    <FormattedMessage
-                      {...messages.bindingCount}
-                      values={{
-                        count: screenshot.manualBindingsCount + screenshot.autoBindingsCount,
-                      }}
-                    />
-                  </Text>
-                </Row>
-              </ListItem>
-            ))}
-          </List>
-          {isDeleting ? (
-            bulkProgress ? (
-              <OperationProgress layout="block" {...bulkProgress} />
-            ) : null
-          ) : null}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={isDeleting}
-              onClick={() => {
-                const target = deleteTarget ?? [];
-                void onDelete(target.map((screenshot) => screenshot.id)).finally(() =>
-                  setDeleteTarget(null),
-                );
-              }}
-            >
-              <FormattedMessage {...messages.deleteConfirm} />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        <DeleteDialogAffected
+          title={
+            <FormattedMessage
+              {...messages.deleteList}
+              values={{ count: deleteTarget?.length ?? 0 }}
+            />
+          }
+          items={(deleteTarget ?? []).map((screenshot) => ({
+            id: screenshot.id,
+            name: (
+              <>
+                <bdi>{screenshotName(screenshot, intl)}</bdi>
+                <Text tagName="span" display="block" size="xsmall" tone="subtle">
+                  <FormattedMessage
+                    {...messages.bindingCount}
+                    values={{
+                      count: screenshot.manualBindingsCount + screenshot.autoBindingsCount,
+                    }}
+                  />
+                </Text>
+              </>
+            ),
+          }))}
+          icon={ScreenshotsIcon}
+        />
+        {isDeleting && bulkProgress ? <OperationProgress layout="block" {...bulkProgress} /> : null}
+      </DeleteDialog>
     </ProjectPageShell>
   );
 }

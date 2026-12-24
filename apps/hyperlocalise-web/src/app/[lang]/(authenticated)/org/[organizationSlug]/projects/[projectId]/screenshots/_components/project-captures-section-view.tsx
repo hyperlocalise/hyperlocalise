@@ -26,7 +26,8 @@ import { DoneIcon, FailedIcon } from "@/components/ui/app-icons";
 import { Grid } from "@/components/ui/layout/grid";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import { useRef, useState, type ReactNode } from "react";
 import { FormattedDate, FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -271,30 +272,37 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
         </>
       )}
 
-      <ConfirmDialog
+      <DeleteDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => {
           if (open) return;
           setDeleteTarget(null);
           setDeleteError(null);
         }}
-        title={<FormattedMessage {...messages.deleteTitle} />}
+        title={
+          <FormattedMessage
+            {...messages.deleteTitle}
+            values={{ name: deleteTarget?.title?.trim() || deleteTarget?.screenId }}
+          />
+        }
         description={
           deleteTarget ? (
             <FormattedMessage
               {...messages.deleteDescription}
               values={{
-                name: deleteTarget.title?.trim() || deleteTarget.screenId,
                 viewport: captureViewportLabel(deleteTarget),
               }}
             />
           ) : null
         }
-        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        warning={<FormattedMessage {...messages.deleteWarning} />}
         confirmLabel={<FormattedMessage {...messages.deleteConfirm} />}
-        destructive
         pending={isDeleting}
-        error={deleteError}
+        failure={
+          deleteError ? (
+            <FailureNotice title={intl.formatMessage(messages.deleteFailed)} reason={deleteError} />
+          ) : null
+        }
         onConfirm={async () => {
           if (!deleteTarget) return;
           setDeleteError(null);
@@ -505,7 +513,7 @@ function CaptureGroupCard({
         ) : null}
 
         {capture.failure ? (
-          <FailureNotice capture={capture} problems={capture.failure.problems} />
+          <CaptureFailureNotice capture={capture} problems={capture.failure.problems} />
         ) : null}
       </Box>
     </Box>
@@ -551,7 +559,7 @@ function ChoiceRow({
   );
 }
 
-function FailureNotice({
+function CaptureFailureNotice({
   capture,
   problems,
 }: {

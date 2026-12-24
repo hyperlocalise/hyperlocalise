@@ -411,7 +411,9 @@ describe("project Screenshots page", () => {
       const confirmation = page.getByRole("alertdialog", {
         name: uiText(messages.deleteTitle, { count: 2 }),
       });
-      await button(confirmation, messages.deleteConfirm).click({ timeout: UI_TIMEOUT_MS });
+      await confirmation
+        .getByRole("button", { name: uiText(messages.deleteConfirm, { count: 2 }), exact: true })
+        .click({ timeout: UI_TIMEOUT_MS });
       await confirmation.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       await expectListed(page, ["Terms"]);
       await expectSaved(projectId, [savedPng("Terms")]);

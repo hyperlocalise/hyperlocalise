@@ -22,8 +22,8 @@ export const providerLiveJobDetailContentMessages = defineMessages({
   },
   failedToDeleteJobFallback: {
     defaultMessage: "Couldn't delete the job",
-    id: "aE4URrBdmf",
-    description: "Toast fallback when deleting a Crowdin task fails without an Error message",
+    id: "z1qDFPqJFy",
+    description: "In the question before deleting a Crowdin task, when it fails",
   },
   crowdinTaskDeleted: {
     defaultMessage: "Crowdin task deleted",
@@ -35,16 +35,15 @@ export const providerLiveJobDetailContentMessages = defineMessages({
     id: "tCoNRn2dnG",
     description: "Title of the delete Crowdin task confirmation dialog",
   },
-  deleteCrowdinTaskDescription: {
-    defaultMessage:
-      "This permanently deletes the task in Crowdin. This cannot be undone from Hyperlocalise.",
-    id: "DFBLmXNHC6",
-    description: "Description in the delete Crowdin task confirmation dialog",
+  deleteNamedCrowdinTaskTitle: {
+    defaultMessage: "Delete {name}?",
+    id: "tcWQJf0Fpg",
+    description: "Title of the question before deleting a Crowdin task, with the task's name",
   },
-  keepTask: {
-    defaultMessage: "Keep task",
-    id: "mf6hFW145B",
-    description: "Dismiss button in the delete Crowdin task confirmation dialog",
+  deleteCrowdinTaskDescription: {
+    defaultMessage: "It's deleted in Crowdin too, for everyone who works on it there.",
+    id: "g1PRzb7v1K",
+    description: "Description in the delete Crowdin task confirmation dialog",
   },
   deleteTask: {
     defaultMessage: "Delete task",
