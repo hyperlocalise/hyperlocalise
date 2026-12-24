@@ -27,6 +27,7 @@ import {
 } from "./lokalise-fixture";
 import { CROWDIN_MOCK_CONTROL_URL, loadCrowdinAccount } from "./crowdin-glossary-fixture";
 
+const LILT_MOCK_CONTROL_URL = process.env.E2E_LILT_MOCK_URL ?? "http://localhost:4390";
 const PHRASE_MOCK_CONTROL_URL = process.env.E2E_PHRASE_MOCK_URL ?? "http://localhost:4200";
 const POEDITOR_MOCK_CONTROL_URL = process.env.E2E_POEDITOR_MOCK_URL ?? "http://localhost:4380";
 const SMARTLING_MOCK_CONTROL_URL = process.env.E2E_SMARTLING_MOCK_URL ?? "http://localhost:4180";
@@ -181,5 +182,36 @@ export async function createPoeditorForHl(terms: PoeditorTerm[] = []) {
         ),
       );
     },
+  };
+}
+
+type LiltString = { key: string; source: string; target: string; confirmed: boolean };
+
+/** An empty LILT project from English to each of these languages, and an API key for them. */
+export async function createLiltForHl(targets: string[]) {
+  const apiToken = randomUUID();
+  const projects = targets.map((target) => ({
+    target,
+    id: String(randomInt(100_000, 2_000_000_000)),
+  }));
+  const urlOf = (target: string) => {
+    const project = projects.find((item) => item.target === target);
+    return `${LILT_MOCK_CONTROL_URL}/projects/${project?.id}`;
+  };
+  for (const { target } of projects) {
+    await put(urlOf(target), { apiToken, source: "en-US", target });
+  }
+  return {
+    projectIds: projects.map(({ id }) => id),
+    env: { LILT_API_TOKEN: apiToken },
+    /** The strings of each document in the project of a language, oldest document first. */
+    documents: async (target: string) => {
+      const response = await fetch(urlOf(target));
+      const { documents } = (await response.json()) as { documents: { strings: LiltString[] }[] };
+      return documents.map(({ strings }) => strings);
+    },
+    /** Linguists in LILT translate and confirm strings. */
+    translate: (target: string, texts: Record<string, string>) =>
+      put(`${urlOf(target)}/translations`, texts),
   };
 }

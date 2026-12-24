@@ -28,6 +28,7 @@ import {
 } from "../helpers/hl-computer";
 import {
   createCrowdinForHl,
+  createLiltForHl,
   createLokaliseForHl,
   createPhraseForHl,
   createPoeditorForHl,
@@ -499,6 +500,64 @@ describe("hl with another translation tool", () => {
       expect(await runHl(folder, pull)).toContain("updates=0");
       expect(await french()).toEqual({ title: "Mon panier", pay: "Régler" });
       await runHlRefused(folder, [...pull, "--fail-on-conflict"], "conflicts detected: 1");
+    });
+  });
+
+  // @journey dev.tms.others
+  it("sends strings to LILT and brings the work of its linguists back", async () => {
+    const lilt = await createLiltForHl(["fr-FR", "de-DE"]);
+    const files = {
+      [CONFIG]: hlConfig({
+        targets: ["fr", "de"],
+        files: [{ from: "lang/{{source}}.json", to: "lang/{{target}}.json" }],
+        storage: {
+          adapter: "lilt",
+          config: { projectIDs: lilt.projectIds, pollIntervalMs: 50 },
+        },
+      }),
+      "lang/en-US.json": json({ help: "Need help? Write to {email}.", pay: "Pay <b>now</b> & go" }),
+      "lang/fr.json": json({ help: "Besoin d'aide ? Écrivez à {email}.", pay: "Payer <b>ici</b>" }),
+      "lang/de.json": json({ pay: "Jetzt <b>zahlen</b>" }),
+    };
+    await inFolder(files, lilt.env, async (folder) => {
+      const push = ["sync", "push"];
+      const pull = ["sync", "pull"];
+      const french = () => readJson(folder, "lang/fr.json");
+      expect(await runHl(folder, push)).toContain("creates=3");
+      // The linguists see the source text, and nobody has confirmed the draft yet.
+      const pay = {
+        key: "pay",
+        source: "Pay <b>now</b> & go",
+        target: "Payer <b>ici</b>",
+        confirmed: false,
+      };
+      expect(await lilt.documents("fr-FR")).toEqual([
+        [expect.objectContaining({ key: "help" }), pay],
+      ]);
+      expect(await lilt.documents("de-DE")).toEqual([[{ ...pay, target: "Jetzt <b>zahlen</b>" }]]);
+
+      await lilt.translate("fr-FR", { pay: "Payez <b>maintenant</b>" });
+      expect(await runHl(folder, pull)).toContain("updates=1");
+      expect(await french()).toEqual({
+        help: "Besoin d'aide ? Écrivez à {email}.",
+        pay: "Payez <b>maintenant</b>",
+      });
+
+      // A correction here changes the same string there, and a new string is a new document.
+      await folder.write(
+        "lang/en-US.json",
+        json({ help: "Need help? Write to {email}.", pay: "Pay <b>now</b> & go", bye: "Bye" }),
+      );
+      await folder.write(
+        "lang/fr.json",
+        json({ ...(await french()), pay: "Réglez", bye: "Salut" }),
+      );
+      expect(await runHl(folder, push)).toContain("creates=1 updates=1");
+      expect(await lilt.documents("fr-FR")).toEqual([
+        [expect.objectContaining({ key: "help" }), { ...pay, target: "Réglez", confirmed: true }],
+        [{ key: "bye", source: "Bye", target: "Salut", confirmed: false }],
+      ]);
+      expect(await runHl(folder, pull)).toContain("updates=0");
     });
   });
 });

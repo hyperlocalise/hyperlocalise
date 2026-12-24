@@ -8,7 +8,7 @@
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock customer-io-mock dataforseo-mock deepl-google-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock jira-mock iterable-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock phrase-mock poeditor-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver website-mock zendesk-mock mock-gateway pgbouncer go-svc public-api harmonia workers
+#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock customer-io-mock dataforseo-mock deepl-google-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock jira-mock iterable-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock phrase-mock poeditor-mock lilt-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver website-mock zendesk-mock mock-gateway pgbouncer go-svc public-api harmonia workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -176,6 +176,8 @@ x-app: &app
     phrase-mock:
       condition: service_healthy
     poeditor-mock:
+      condition: service_healthy
+    lilt-mock:
       condition: service_healthy
     smartling-mock:
       condition: service_healthy
@@ -454,6 +456,21 @@ services:
       - "127.0.0.1:4380:4380"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4380/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for LILT's API, behind mock-gateway. docker/lilt-mock-e2e/server.mjs keeps each project's
+  # documents in memory. Tests load and read them on the published control port.
+  lilt-mock:
+    build:
+      context: .
+      dockerfile: docker/lilt-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4390:4390"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4390/health"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -937,6 +954,7 @@ services:
           - cloud.memsource.com
           - api.phrase.com
           - api.poeditor.com
+          - api.lilt.com
           - slack.com
           - api.github.com
           - github.com

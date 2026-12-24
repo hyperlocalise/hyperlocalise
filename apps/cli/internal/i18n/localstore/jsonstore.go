@@ -60,6 +60,7 @@ func (s *JSONStore) readSnapshot(_ context.Context, req syncsvc.LocalReadRequest
 		locales = append([]string(nil), s.cfg.Locales.Targets...)
 	}
 
+	sources := s.sourceTexts()
 	var entries []storage.Entry
 	for _, locale := range locales {
 		path, err := s.localePath(locale)
@@ -85,6 +86,7 @@ func (s *JSONStore) readSnapshot(_ context.Context, req syncsvc.LocalReadRequest
 				Locale:    locale,
 				Value:     value,
 				Namespace: s.namespace,
+				Source:    sources[key],
 			}
 			if meta, ok := metaMap[entryMetaID(key, "")]; ok {
 				entry.Provenance = meta.Provenance
@@ -99,6 +101,26 @@ func (s *JSONStore) readSnapshot(_ context.Context, req syncsvc.LocalReadRequest
 	}
 
 	return storage.CatalogSnapshot{Entries: entries}, nil
+}
+
+// sourceTexts reads the source locale file. Most TMSs only need keys and translations, so a source
+// file that is missing or isn't flat JSON is no error here.
+func (s *JSONStore) sourceTexts() map[string]string {
+	path := pathresolver.ResolveSourcePath(strings.TrimSpace(s.namespace), s.cfg.Locales.Source)
+	if path == "" {
+		return nil
+	}
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(s.root, path)
+	}
+	if s.root != "" && pathguard.EnsureUnderRoot(s.root, path) != nil {
+		return nil
+	}
+	values, err := readLocaleValues(path)
+	if err != nil {
+		return nil
+	}
+	return values
 }
 
 func matchesKeyPrefix(key string, prefixes []string) bool {

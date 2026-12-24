@@ -68,12 +68,12 @@ When you add a file to the `deps` stage of `Dockerfile.e2e` or to `docker/e2e-ba
 
 ## Start the stack
 
-You need Docker, and ports 3000, 4010, 4020, 4030, 4040, 4050, 4060, 4062, 4070, 4071, 4080, 4090, 4100, 4110, 4120, 4130, 4140, 4150, 4160, 4170, 4180, 4200, 4210, 4220, 4230, 4240, 4250, 4260, 4270, 4280, 4290, 4300, 4310, 4320, 4330, 4340, 4350, 4360, 4370, 4380, 4566, 8080, 8081, 8082, 55432 and 56432 free.
+You need Docker, and ports 3000, 4010, 4020, 4030, 4040, 4050, 4060, 4062, 4070, 4071, 4080, 4090, 4100, 4110, 4120, 4130, 4140, 4150, 4160, 4170, 4180, 4200, 4210, 4220, 4230, 4240, 4250, 4260, 4270, 4280, 4290, 4300, 4310, 4320, 4330, 4340, 4350, 4360, 4370, 4380, 4390, 4566, 8080, 8081, 8082, 55432 and 56432 free.
 
 1. From the repository root, build the images:
 
    ```bash
-   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock customer-io-mock dataforseo-mock deepl-google-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock jira-mock iterable-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock phrase-mock poeditor-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver website-mock zendesk-mock mock-gateway pgbouncer go-svc public-api harmonia workers
+   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock customer-io-mock dataforseo-mock deepl-google-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock jira-mock iterable-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock phrase-mock poeditor-mock lilt-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver website-mock zendesk-mock mock-gateway pgbouncer go-svc public-api harmonia workers
    docker compose -f docker-compose.e2e.yml build web
    ```
 
@@ -135,6 +135,7 @@ Local Workspace has the project "Marketing site" with the file `locales/en.json`
 | `http://localhost:4180` | Smartling mock's test controls. `/accounts/<id>/requests` lists the requests of an account. |
 | `http://localhost:4200` | Phrase mock's test controls. `/accounts/<id>/requests` lists the requests of an account. |
 | `http://localhost:4380` | POEditor mock's test controls. `/projects/<id>` shows a project's terms. |
+| `http://localhost:4390` | LILT mock's test controls. `/projects/<id>` shows a project's strings. |
 | `http://localhost:4210` | Lokalise mock's test controls. `/accounts/<id>/projects` lists an account's projects as Lokalise holds them. |
 | `http://localhost:4220` | Webflow mock's test controls. `/sites/<site>` lists a site's collections and items, with each language. |
 | `http://localhost:4230` | Storyblok mock's test controls. `/spaces/<space>` lists a space's stories, with the text of each language. |
@@ -240,6 +241,7 @@ E2E_BROWSER=webkit vp run test:e2e src/e2e/flows/main-flow.e2e.ts src/e2e/flows/
 | Phrase TMS | Our mock, `docker/phrase-mock-e2e/server.mjs`, at `https://cloud.memsource.com` through the [mock gateway](#mock-gateway) | The OAuth sign-in, and reading and exporting term bases and translation memories, and the jobs of a project: upload, progress and translated files. Projects can't be listed, because the app can't do that with an OAuth connection yet. `hl phrase` signs in with an API token, and can also make translation memories and import TMX files. A test loads an account, completes a job with a translated file, makes Phrase fail or take the app's access away, and reads the requests it received on `http://localhost:4200`. Any other call gets 404. |
 | Phrase Strings | The Phrase mock, `docker/phrase-mock-e2e/strings.mjs`, at `https://api.phrase.com` through the [mock gateway](#mock-gateway) | What `hl phrase` calls with an API token: projects with their locales, uploads, downloads of JSON files, branches and glossaries. It is written from the documentation, and was not compared with the real API. |
 | POEditor | Our mock, `docker/poeditor-mock-e2e/server.mjs`, at `https://api.poeditor.com` through the [mock gateway](#mock-gateway) | What `hl sync` calls: a project's languages and terms, new terms and translations. It is written from the documentation, and was not compared with the real API. |
+| LILT | Our mock, `docker/lilt-mock-e2e/server.mjs`, at `https://api.lilt.com` through the [mock gateway](#mock-gateway) | What `hl sync` calls: projects with one language pair, XLIFF uploads and downloads, and changes to a segment. It is written from the documentation, and was not compared with the real API. The documentation doesn't say that a downloaded file keeps string IDs and unconfirmed translations, and the mock keeps both. |
 | Resend | [Vercel's emulator](https://github.com/vercel-labs/emulate) with additions in `docker/resend-mock-e2e/server.mjs` | It keeps emails in memory and sends none. It accepts any key. Tests read what was sent with `helpers/emails.ts`. A test can also send the app an email, with attachments, through `helpers/email-agent-fixture.ts`: the mock then calls the app's webhook, signed as Resend signs it. |
 | Slack | [Vercel's emulator](https://github.com/vercel-labs/emulate) with additions in `docker/slack-mock-e2e/server.mjs`, at `https://slack.com` through the [mock gateway](#mock-gateway) | See [Slack](#slack). |
 | Smartling | Our mock, `docker/smartling-mock-e2e/server.mjs`, at `https://api.smartling.com` through the [mock gateway](#mock-gateway) | The sign-in with a user identifier and secret, and reading projects, files, source strings, glossaries and translation memories. A file can be uploaded and put in a job. For `hl smartling`, translated files, TBX and TMX files can be imported. A test loads an account, completes or cancels a job, makes Smartling fail or refuse the credentials, and reads the requests it received on `http://localhost:4180`. Any other call gets 404. |
@@ -314,6 +316,7 @@ Most clients call a fixed HTTPS address, such as `https://api.linear.app`. Insid
 | `api.lokalise.com`, `app.lokalise.com` | Lokalise mock |
 | `cloud.memsource.com`, `api.phrase.com` | Phrase mock, for Phrase TMS and Phrase Strings |
 | `api.poeditor.com` | POEditor mock |
+| `api.lilt.com` | LILT mock |
 | `api.smartling.com` | Smartling mock |
 | `slack.com` | Slack mock |
 | `api.github.com`, `github.com` | GitHub mock |
@@ -615,7 +618,7 @@ Three flows run `hl` with no Hyperlocalise project, as a developer does with the
 | Flow | What it covers |
 | --- | --- |
 | `cli-own-computer.e2e.ts` | `init`, `run`, `status`, `check`, `extract` and `eval`, with the AI mock as OpenAI and as a model on your computer. |
-| `cli-tms.e2e.ts` | `hl crowdin`, `hl smartling`, `hl phrase`, `hl lokalise` and `hl sync` with POEditor. `helpers/hl-tms-fixture.ts` makes an account for each. LILT has no mock, because the CLI's calls are not the ones that LILT documents (HL-2416). |
+| `cli-tms.e2e.ts` | `hl crowdin`, `hl smartling`, `hl phrase`, `hl lokalise` and `hl sync` with POEditor and LILT. `helpers/hl-tms-fixture.ts` makes an account for each. |
 | `cli-github-action.e2e.ts` | The steps of `action.yml` in a pull request, run by `helpers/github-action.ts` with Bash. The action installs the `hl` of your checkout instead of a release. |
 
 ## Settings
@@ -775,7 +778,7 @@ Start from these helpers:
 | `helpers/mcp-agent.ts` | Sign an MCP agent in as a person or as a new teammate with a role, upload a JSON source file as it does, and check the calls it is refused. |
 | `helpers/mcp-client.ts` | Sign an MCP client in through the browser, with its callback on an IPv4 or IPv6 local address, refresh its tokens, call a tool, and list the projects it can open. |
 | `helpers/hl-computer.ts` | Run `hl` without a Hyperlocalise project, with the mocks as the AI provider and the TMS. |
-| `helpers/hl-tms-fixture.ts` | Make a Crowdin, Smartling, Phrase, Lokalise or POEditor account for `hl`, act as its team, and read what it holds. |
+| `helpers/hl-tms-fixture.ts` | Make a Crowdin, Smartling, Phrase, Lokalise, POEditor or LILT account for `hl`, act as its team, and read what it holds. |
 | `helpers/github-action.ts` | Run our GitHub Action in a folder, as a pull request does. |
 | `helpers/hl-cli.ts` | Build `hl` from this checkout or download a release, and run it in a folder with your files against a project on the stack. |
 | `helpers/workspace-flags.ts` | Turn a feature flag on for one workspace. |
