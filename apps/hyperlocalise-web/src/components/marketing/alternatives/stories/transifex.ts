@@ -241,8 +241,8 @@ const m = defineMessages({
     description: "Transifex alternative page: comparison row 7, Transifex cell",
   },
   row6Hyperlocalise: {
-    defaultMessage: "Keywords, AI visibility, live audit",
-    id: "dWPEstoCx7",
+    defaultMessage: "Keywords, rankings, live audit",
+    id: "MkECDQy509",
     description: "Transifex alternative page: comparison row 7, Hyperlocalise cell",
   },
   migrationTitle: {
@@ -481,8 +481,8 @@ const m = defineMessages({
   },
   gain4Body: {
     defaultMessage:
-      "Keyword research, rank tracking, Search Console and AI visibility per market, feeding terms back into your glossary.",
-    id: "uIxwM+5tLw",
+      "Keyword research, rank tracking and Search Console per market, feeding terms back into your glossary.",
+    id: "awlLyX/wuk",
     description: "Transifex alternative page: gain card body",
   },
   gain5Title: {
