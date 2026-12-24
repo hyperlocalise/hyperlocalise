@@ -234,6 +234,7 @@ function expectDueAfter(dueAt: Date | null, hours: number, applied: { from: numb
 describe("job templates of any shape", () => {
   useE2eBrowser();
 
+  // @journey start.template > assign.person > edit.done > review.done
   it(
     "opens the edit and then the proofread of TEP after a person's translation",
     async () => {
@@ -317,6 +318,7 @@ describe("job templates of any shape", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.template > assign.person > edit.done > review.second
   it(
     "has a person translate from nothing, a second edit and a third proofread",
     async () => {
@@ -385,6 +387,7 @@ describe("job templates of any shape", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.template > ai.done > review.second
   it(
     "has two people proofread one after the other after the AI translation",
     async () => {
@@ -453,6 +456,7 @@ describe("job templates of any shape", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.template > assign.nobody > manage.reassign
   it(
     "counts due dates from when it is applied, and leaves a step for a manager to hand out",
     async () => {
@@ -504,6 +508,7 @@ describe("job templates of any shape", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.template > assign.claim.late
   it(
     "tells whoever applied it and the managers once when nobody claims an open step in time",
     async () => {
@@ -581,6 +586,7 @@ describe("job templates of any shape", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.template > edit.done
   it(
     "follows the new order after steps are moved and one is removed",
     async () => {
@@ -767,6 +773,7 @@ describe("job templates of any shape", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.template.api
   it(
     "is applied through the public API, where a dry run makes nothing",
     async () => {
@@ -920,6 +927,7 @@ describe("job templates of any shape", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.template > edit.done
   it(
     "makes a separate chain for each file and language",
     async () => {
@@ -991,6 +999,8 @@ describe("job templates of any shape", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.template > manage.cancel.delete > review.done
+  // @journey start.template > manage.cancel.later
   it(
     "keeps the next step waiting when a step is cancelled, until the cancelled one is deleted",
     async () => {
@@ -1053,6 +1063,7 @@ describe("job templates of any shape", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.template > ai.failed.delete
   it(
     "keeps the first step waiting when the AI translation before it fails",
     async () => {

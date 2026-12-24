@@ -243,6 +243,7 @@ describe("retrying the languages of a job that did not finish", () => {
   useE2eBrowser();
 
   describe("on an image", () => {
+    // @journey ai.failed.languages
     it.each([
       {
         name: "the one of three languages that failed",
@@ -317,6 +318,7 @@ describe("retrying the languages of a job that did not finish", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey ai.failed.languages
     it(
       "keeps the finished languages when the retry fails too, and offers the same retry again",
       async () => {
@@ -350,6 +352,7 @@ describe("retrying the languages of a job that did not finish", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey ai.failed.retry
     it(
       "offers only Retry job when no language finished",
       async () => {
@@ -384,6 +387,7 @@ describe("retrying the languages of a job that did not finish", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey manage.refused
     it(
       "refuses an unknown scope, and any retry by a translator, who is offered none",
       async () => {
@@ -442,6 +446,7 @@ describe("retrying the languages of a job that did not finish", () => {
       }
     }, 180_000);
 
+    // @journey ai.failed.languages
     it(
       "keeps a person's edit in a finished language, and counts each string once",
       async () => {

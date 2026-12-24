@@ -96,6 +96,7 @@ async function bulkRequest(
 describe("bulk actions on the jobs list", () => {
   useE2eBrowser();
 
+  // @journey manage.reassign
   it(
     "assigns the ticked tasks to a member, tells them, and unassigns them",
     async () => {
@@ -148,6 +149,7 @@ describe("bulk actions on the jobs list", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey manage.due
   it(
     "sets and clears the due date of the ticked jobs",
     async () => {
@@ -177,6 +179,8 @@ describe("bulk actions on the jobs list", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey manage.cancel
+  // @journey manage.cancel.later
   it(
     "cancels the ticked jobs, and their later steps only when asked",
     async () => {
@@ -218,6 +222,7 @@ describe("bulk actions on the jobs list", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey manage.delete
   it(
     "deletes the ticked jobs after naming how many",
     async () => {
@@ -284,6 +289,7 @@ describe("bulk actions on the jobs list", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey manage.stale
   it(
     "leaves finished jobs as they are and says how many were updated",
     async () => {
@@ -312,6 +318,7 @@ describe("bulk actions on the jobs list", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey manage.stale
   it(
     "applies the rest when one job is gone, and names why it was not",
     async () => {
@@ -341,6 +348,7 @@ describe("bulk actions on the jobs list", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey manage.refused
   it(
     "shows no bulk bar to a translator or a vendor, and go-svc refuses them",
     async () => {
