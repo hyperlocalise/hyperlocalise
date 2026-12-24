@@ -186,11 +186,11 @@ func TestExtractSparsePDFKeepsNativeTextWithoutVision(t *testing.T) {
 
 func TestExtractScannedPDFWithVisionOff(t *testing.T) {
 	vision := &fakeRecognizer{text: "unused"}
-	if _, err := extract(t, Options{Vision: vision}, Input{Filename: "label.pdf", NoVision: true}, buildPDF("Hello")); !errors.Is(err, ErrVisionOff) {
+	if _, err := extract(t, Options{Vision: vision}, Input{Filename: "label.pdf", NoVision: true}, buildPDF("")); !errors.Is(err, ErrVisionOff) {
 		t.Fatalf("scan err = %v", err)
 	}
-	got, err := extract(t, Options{Vision: vision}, Input{Filename: "brand.pdf", NoVision: true}, buildPDF("Always write product names in English."))
-	if err != nil || got.Method != MethodNative || len(vision.calls) != 0 {
+	got, err := extract(t, Options{Vision: vision}, Input{Filename: "brand.pdf", NoVision: true}, buildPDF("Always write product names in English.", ""))
+	if err != nil || got.Method != MethodNative || got.Text != "Always write product names in English." || len(vision.calls) != 0 {
 		t.Fatalf("got %+v, err %v, vision calls %d", got, err, len(vision.calls))
 	}
 }

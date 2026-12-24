@@ -335,7 +335,7 @@ function payloadEntries(payload: Record<string, unknown>): Array<[string, string
 }
 
 /** Switching AI off or on is worth reading at a glance, not only in the details. */
-const aiSwitchActions = {
+const AI_SWITCH_ACTIONS = {
   workspace_updated: {
     off: messages.workspaceAiSwitchedOffAction,
     on: messages.workspaceAiSwitchedOnAction,
@@ -357,7 +357,7 @@ function activityActionMessage({ eventType, payload }: ActivityLogItem): Message
       eventType === "project_settings_changed") &&
     typeof payload.aiDisabled === "boolean"
   ) {
-    return aiSwitchActions[eventType][payload.aiDisabled ? "off" : "on"];
+    return AI_SWITCH_ACTIONS[eventType][payload.aiDisabled ? "off" : "on"];
   }
   return eventActions[eventType];
 }

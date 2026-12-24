@@ -59,8 +59,8 @@ type Input struct {
 	Filename    string
 	ContentType string
 	Body        io.Reader
-	// NoVision keeps the document from the vision recognizer. An image or a scanned PDF then
-	// returns ErrVisionOff.
+	// NoVision keeps the document from the vision recognizer. An image, or a PDF whose native text
+	// is blank, then returns ErrVisionOff. Sparse native PDF text is kept.
 	NoVision bool
 }
 
@@ -163,11 +163,12 @@ func (e *Extractor) Extract(ctx context.Context, in Input) (Result, error) {
 		// One sparse page is enough: a text-heavy neighbour must not hide it.
 		// Replace the layer only when a recognizer can transcribe the scan.
 		if err == nil && e.vision != nil && scanned {
-			if in.NoVision {
+			if !in.NoVision {
+				text, cut, err = e.recognize(ctx, in.Filename, mediaType, data)
+				result.Method = MethodVision
+			} else if strings.TrimSpace(normalize(text)) == "" {
 				return Result{}, ErrVisionOff
 			}
-			text, cut, err = e.recognize(ctx, in.Filename, mediaType, data)
-			result.Method = MethodVision
 		}
 	case FormatImage:
 		if in.NoVision && e.vision != nil {
