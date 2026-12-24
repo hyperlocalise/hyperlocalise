@@ -31,6 +31,7 @@ import { CROWDIN_MOCK_CONTROL_URL, loadCrowdinAccount } from "./crowdin-glossary
 const LILT_MOCK_CONTROL_URL = process.env.E2E_LILT_MOCK_URL ?? "http://localhost:4390";
 const PHRASE_MOCK_CONTROL_URL = process.env.E2E_PHRASE_MOCK_URL ?? "http://localhost:4200";
 const POEDITOR_MOCK_CONTROL_URL = process.env.E2E_POEDITOR_MOCK_URL ?? "http://localhost:4380";
+const STRING_TMS_MOCK_CONTROL_URL = process.env.E2E_STRING_TMS_MOCK_URL ?? "http://localhost:4400";
 const SMARTLING_MOCK_CONTROL_URL = process.env.E2E_SMARTLING_MOCK_URL ?? "http://localhost:4180";
 
 async function put(url: string, body: unknown) {
@@ -223,5 +224,58 @@ export async function createLiltForHl(targets: string[]) {
     /** Linguists in LILT translate and confirm strings. */
     translate: (target: string, texts: Record<string, string>) =>
       put(`${urlOf(target)}/translations`, texts),
+  };
+}
+
+type TmsString = { key: string; source: string; translations: Record<string, string> };
+
+/**
+ * A project at Weblate, Tolgee or Transifex from English into these languages, with these strings and
+ * a token. `transifex-file` is a Transifex resource that comes from a JSON file.
+ */
+export async function createStringTmsForHl(
+  tms: "weblate" | "tolgee" | "transifex" | "transifex-file",
+  languages: string[],
+  strings: TmsString[],
+) {
+  const id = `hl-${randomUUID().slice(0, 8)}`;
+  const token = randomUUID();
+  const url = `${STRING_TMS_MOCK_CONTROL_URL}/projects/${id}`;
+  await put(url, {
+    token,
+    languages,
+    strings,
+    format: tms === "transifex-file" ? "KEYVALUEJSON" : "FILELESS",
+  });
+  const transifex = {
+    storage: {
+      adapter: "transifex",
+      config: { organization: "e2e", project: id, resource: "app", pollIntervalMs: 50 },
+    },
+    env: { TRANSIFEX_API_TOKEN: token },
+  };
+  const settings: { storage: object; env: Record<string, string> } = {
+    // The company runs Weblate on a server of its own. The two others are at their usual address.
+    weblate: {
+      storage: {
+        adapter: "weblate",
+        config: { serverURL: "https://weblate.harbour-e2e.test", project: id, component: "app" },
+      },
+      env: { WEBLATE_API_TOKEN: token },
+    },
+    tolgee: { storage: { adapter: "tolgee", config: {} }, env: { TOLGEE_API_KEY: token } },
+    transifex,
+    "transifex-file": transifex,
+  }[tms];
+  return {
+    ...settings,
+    /** The strings the project has now. */
+    strings: async () => {
+      const response = await fetch(url);
+      return ((await response.json()) as { strings: TmsString[] }).strings;
+    },
+    /** People there translate strings into a language. */
+    translate: (language: string, texts: Record<string, string>) =>
+      put(`${url}/translations`, { language, texts }),
   };
 }
