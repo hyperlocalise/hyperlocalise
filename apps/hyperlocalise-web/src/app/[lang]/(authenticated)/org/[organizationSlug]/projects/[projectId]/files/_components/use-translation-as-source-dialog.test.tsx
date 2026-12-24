@@ -25,7 +25,6 @@ const apiMocks = vi.hoisted(() => ({
   getDestinationFile: vi.fn(),
   getSent: vi.fn(async () => new Response(JSON.stringify({ sends: [] }), { status: 200 })),
   send: vi.fn(),
-  toastSuccess: vi.fn(),
 }));
 
 vi.mock("@/lib/api-client-instance", () => ({
@@ -51,10 +50,6 @@ vi.mock("@/lib/api-client-instance", () => ({
   },
 }));
 
-vi.mock("sonner", () => ({
-  toast: { success: apiMocks.toastSuccess, error: vi.fn() },
-}));
-
 const englishProject = {
   id: "project_en",
   name: "English stage",
@@ -73,19 +68,21 @@ function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status });
 }
 
-function renderDialog(onOpenChange = vi.fn()) {
+function renderDialog(onOpenChange = vi.fn(), onSent = vi.fn()) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
 
   return {
     onOpenChange,
+    onSent,
     ...render(
       <QueryClientProvider client={queryClient}>
         <IntlProvider locale="en" messages={{}}>
           <UseTranslationAsSourceDialog
             open
             onOpenChange={onOpenChange}
+            onSent={onSent}
             organizationSlug="acme"
             projectId="project_zh"
             sourcePath="docs/brief.docx"
@@ -125,7 +122,7 @@ describe("UseTranslationAsSourceDialog", () => {
       ),
     );
 
-    const { onOpenChange } = renderDialog();
+    const { onOpenChange, onSent } = renderDialog();
 
     const picker = await screen.findByRole("combobox", { name: "Project" });
     expect(picker).toHaveTextContent("English stage: English (en)");
@@ -146,7 +143,7 @@ describe("UseTranslationAsSourceDialog", () => {
       param: { organizationSlug: "acme", projectId: "project_zh" },
       json: { sourcePath: "docs/brief.docx", destinationProjectId: "project_en" },
     });
-    expect(apiMocks.toastSuccess).toHaveBeenCalledWith("File sent to English stage.");
+    expect(onSent).toHaveBeenCalledOnce();
   });
 
   it("shows which strings still need an approved translation and stays open", async () => {
@@ -169,7 +166,7 @@ describe("UseTranslationAsSourceDialog", () => {
       ),
     );
 
-    const { onOpenChange } = renderDialog();
+    const { onOpenChange, onSent } = renderDialog();
 
     await userEvent.click(await screen.findByRole("button", { name: "Send" }));
 
@@ -181,7 +178,7 @@ describe("UseTranslationAsSourceDialog", () => {
     expect(alert).toHaveTextContent("联系我们");
     expect(alert).toHaveTextContent("and 21 more");
     expect(onOpenChange).not.toHaveBeenCalled();
-    expect(apiMocks.toastSuccess).not.toHaveBeenCalled();
+    expect(onSent).not.toHaveBeenCalled();
   });
 
   it("shows the server's message for other refusals", async () => {

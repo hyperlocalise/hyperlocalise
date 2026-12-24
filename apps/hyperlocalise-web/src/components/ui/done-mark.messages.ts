@@ -73,4 +73,19 @@ export const doneMarkMessages = defineMessages({
     id: "jlhJRfzOhf",
     description: "Shown for two seconds beside a control or row after a list was fetched again",
   },
+  moved: {
+    defaultMessage: "Moved",
+    id: "664D+PY2cS",
+    description: "Shown for two seconds on the row of a file after it was moved or renamed",
+  },
+  deleted: {
+    defaultMessage: "Deleted",
+    id: "tu4G4vg6QV",
+    description: "Shown for two seconds on a row after its file was deleted, before the row goes",
+  },
+  downloaded: {
+    defaultMessage: "Downloaded",
+    id: "foO/islUk0",
+    description: "Shown for two seconds on a download button after the download worked",
+  },
 });

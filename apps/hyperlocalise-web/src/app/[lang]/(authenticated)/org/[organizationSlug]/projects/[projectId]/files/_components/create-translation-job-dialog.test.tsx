@@ -23,8 +23,6 @@ import { CreateTranslationJobDialog } from "./create-translation-job-dialog";
 
 const apiMocks = vi.hoisted(() => ({
   jobsPost: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
   contentEditorBehavior: vi.fn(),
 }));
 
@@ -47,13 +45,6 @@ vi.mock("@/lib/api-client-instance", () => ({
         },
       },
     },
-  },
-}));
-
-vi.mock("sonner", () => ({
-  toast: {
-    success: apiMocks.toastSuccess,
-    error: apiMocks.toastError,
   },
 }));
 
@@ -367,7 +358,6 @@ describe("CreateTranslationJobDialog", () => {
     const notice = await screen.findByRole("alert");
     expect(notice).toHaveTextContent("Couldn't create the translation job");
     expect(notice).toHaveTextContent("Ask a manager.");
-    expect(apiMocks.toastError).not.toHaveBeenCalled();
   });
 
   it("only offers to close when the project has no target locales", () => {

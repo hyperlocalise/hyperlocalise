@@ -36,11 +36,6 @@ export const projectFileDeleteDialogMessages = defineMessages({
     id: "LtR59KdwIy",
     description: "Button that confirms deleting a project file",
   },
-  deleted: {
-    defaultMessage: "Deleted {filename}",
-    id: "wnF6s0U9SA",
-    description: "Toast shown after a project file is deleted",
-  },
   deleteFailed: {
     defaultMessage: "Couldn't delete {filename}",
     id: "qmHpzy2X5i",

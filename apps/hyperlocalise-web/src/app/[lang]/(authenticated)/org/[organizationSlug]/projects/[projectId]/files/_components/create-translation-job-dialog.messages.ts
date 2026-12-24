@@ -89,9 +89,10 @@ export const createTranslationJobDialogMessages = defineMessages({
     description: "Fallback error when creating a translation job fails",
   },
   createSuccess: {
-    defaultMessage: "Translation agent is running",
-    id: "Q5whbwkMF+",
-    description: "Toast when a translation agent job is created successfully",
+    defaultMessage: "Translation started",
+    id: "j0QDzRHhgB",
+    description:
+      "Shown for two seconds on the row of a file after a job to translate it was created",
   },
   fileLabel: {
     defaultMessage: "File",

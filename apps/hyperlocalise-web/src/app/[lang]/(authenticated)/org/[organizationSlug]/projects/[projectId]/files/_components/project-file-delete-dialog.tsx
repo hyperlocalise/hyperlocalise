@@ -16,7 +16,6 @@ import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { FailureNotice } from "@/components/ui/failure-notice";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { apiClient } from "@/lib/api-client-instance";
@@ -69,7 +68,6 @@ export function ProjectFileDeleteDialog({
     onSuccess: async () => {
       onOpenChange(false);
       onDeleted?.(file);
-      toast.success(intl.formatMessage(messages.deleted, { filename }));
       await queryClient.invalidateQueries({
         queryKey: ["project-files", organizationSlug, projectId],
       });

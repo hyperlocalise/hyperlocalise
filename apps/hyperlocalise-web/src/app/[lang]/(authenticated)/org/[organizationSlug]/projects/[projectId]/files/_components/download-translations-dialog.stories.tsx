@@ -129,3 +129,41 @@ export const PseudoTranslation: Story = {
 };
 /** The project's setting did not load, so the dialog can't promise that everything is included. */
 export const SettingNotLoaded: Story = { args: { deliveryRequirement: "unknown" } };
+
+/** The zip downloaded without some of the files, so the dialog says which. */
+export const ZipWithFilesLeftOut: Story = {
+  args: { deliveryRequirement: "any", sourcePaths: LONG_PATHS.slice(0, 9) },
+  beforeEach: () => {
+    const { fetch } = globalThis;
+    const build = {
+      id: "build_1",
+      status: "finished",
+      fileCount: 11,
+      skipped: LONG_PATHS.slice(0, 7).map((sourcePath) => ({
+        sourcePath,
+        locale: "de-DE",
+        reason: "file_untranslated",
+      })),
+      failures: [],
+    };
+    globalThis.fetch = async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (!url.includes("/translations/builds")) return fetch(input, init);
+      return url.endsWith("/download")
+        ? new Response("zip")
+        : Response.json({ build }, { status: init?.method === "POST" ? 202 : 200 });
+    };
+    return () => {
+      globalThis.fetch = fetch;
+    };
+  },
+  play: async ({ userEvent }) => {
+    await userEvent.click(await screen.findByRole("button", { name: /^Target locale:/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /^All 2 target locales/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Download" }));
+    await expect(
+      await screen.findByText(/^7 files were left out/, undefined, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    await expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
+  },
+};

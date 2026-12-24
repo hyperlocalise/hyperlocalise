@@ -32,7 +32,6 @@ import {
   openDownloadDialog,
   parseJsonFiles,
   readBuild,
-  toast,
 } from "../helpers/zip-download";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -140,10 +139,12 @@ async function provisionProject(targetLocales: string[]) {
 
 /** Checks that the page names exactly these files and languages as left out of the zip. */
 async function expectLeftOut(page: Page, files: { sourcePath: string; locale: string }[]) {
-  const warning = toast(
-    page,
-    uiText(downloadTranslationsDialogMessages.buildIncomplete, { count: files.length }),
-  );
+  const warning = page
+    .getByRole("dialog")
+    .getByRole("listitem")
+    .filter({
+      hasText: uiText(downloadTranslationsDialogMessages.buildIncomplete, { count: files.length }),
+    });
   await warning.waitFor({ state: "visible" });
   expect(await warning.getByRole("listitem").allTextContents()).toEqual(
     files.map((file) => uiText(downloadTranslationsDialogMessages.buildLeftOutFile, file)),
@@ -292,6 +293,7 @@ describe("downloading translations as a zip", () => {
         sourcePaths: [HOME, SETTINGS],
         locale: FRENCH,
         skipUntranslatedFiles: true,
+        leavesOut: true,
       });
 
       expect(parseJsonFiles(files)).toEqual({
@@ -317,6 +319,7 @@ describe("downloading translations as a zip", () => {
       const { files, build } = await downloadZip(page, project, {
         sourcePaths: [HOME],
         skipUntranslatedFiles: true,
+        leavesOut: true,
       });
 
       expect(parseJsonFiles(files)).toEqual({

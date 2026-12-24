@@ -23,8 +23,6 @@ import { ProjectFileMessageFormatDialog } from "./project-file-message-format-di
 const apiMocks = vi.hoisted(() => ({
   get: vi.fn(),
   patch: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("@/lib/api-client-instance", () => ({
@@ -45,13 +43,6 @@ vi.mock("@/lib/api-client-instance", () => ({
         },
       },
     },
-  },
-}));
-
-vi.mock("sonner", () => ({
-  toast: {
-    success: apiMocks.toastSuccess,
-    error: apiMocks.toastError,
   },
 }));
 

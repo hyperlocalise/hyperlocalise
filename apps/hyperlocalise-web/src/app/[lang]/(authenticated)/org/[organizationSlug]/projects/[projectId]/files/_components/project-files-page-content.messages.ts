@@ -237,25 +237,17 @@ export const projectFilesPageContentMessages = defineMessages({
     id: "eJpbr2p2dc",
     description: "Toast after source files upload successfully",
   },
-  uploadPartial: {
-    defaultMessage:
-      "{succeeded} of {total} files uploaded. The rest are still in the list. {reason}",
-    id: "EJz+nLUidn",
-    description:
-      "Toast when some of several files did not upload. {reason} is a sentence naming the first file that failed and why",
-  },
   uploadNone: {
-    defaultMessage:
-      "{count, plural, one {# file wasn't uploaded.} other {# files weren't uploaded.}} {reason}",
-    id: "ZaWizy6Xq0",
+    defaultMessage: "Couldn't upload {count, plural, one {# file} other {# files}}",
+    id: "rSw7TTBUoK",
     description:
-      "Toast when none of several files uploaded. {reason} is a sentence naming the first file that failed and why",
+      "Above the list of files to upload when some of them did not upload. The next line names the first one and why",
   },
   uploadStopped: {
     defaultMessage:
-      "Upload stopped. {succeeded} of {total} files uploaded. The rest are still in the list.",
-    id: "gGgcXvYRWd",
-    description: "Toast after the person stops an upload of several files part way",
+      "Upload stopped. {count, plural, one {# file is still in the list.} other {# files are still in the list.}}",
+    id: "HqMHcnia/O",
+    description: "After the person stops an upload of several files part way",
   },
   uploadFailed: {
     defaultMessage: "Couldn't upload files",

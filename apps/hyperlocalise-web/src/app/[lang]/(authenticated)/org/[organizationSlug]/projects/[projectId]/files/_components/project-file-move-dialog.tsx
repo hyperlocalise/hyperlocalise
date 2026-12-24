@@ -83,12 +83,12 @@ export function ProjectFileMoveDialog({
       return body.file.sourcePath;
     },
     onSuccess: async (sourcePath) => {
-      onOpenChange(false);
-      onMoved?.(file, sourcePath);
-      toast.success(intl.formatMessage(messages.moved, { filename, sourcePath }));
+      // The list has the file at its new path before the page points there.
       await queryClient.invalidateQueries({
         queryKey: ["project-files", organizationSlug, projectId],
       });
+      onOpenChange(false);
+      onMoved?.(file, sourcePath);
     },
     onError: (error) => {
       toast.error(
