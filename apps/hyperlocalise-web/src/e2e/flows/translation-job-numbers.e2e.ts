@@ -25,7 +25,7 @@ import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
-import { jobActivityViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-activity-view.messages";
+import { jobActivityViewMessages } from "@/packages/following-jobs/job-activity-view.messages";
 import { jobDetailTaskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { activityTabMessages } from "@/components/reports/activity-tab.messages";

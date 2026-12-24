@@ -24,11 +24,8 @@ import {
   type StatusPanelStatus,
 } from "@/components/ui/status-panel";
 
-import { jobDetailViewMessages } from "./job-detail-view.messages";
-import {
-  JobStatusControl,
-  type JobStatusAction,
-} from "@/packages/completing-jobs/job-status-control";
+import { jobPropertiesGroupMessages as messages } from "./job-properties-group.messages";
+import { JobStatusControl, type JobStatusAction } from "./job-status-control";
 
 /** A field as it stands in the panel: something to change it with, or only its text. */
 export type JobPanelField =
@@ -87,7 +84,7 @@ export function JobPropertiesGroup({
 }: JobPropertiesGroupProps) {
   const intl = useIntl();
   return (
-    <StatusPanelGroup title={intl.formatMessage(jobDetailViewMessages.propertiesHeading)}>
+    <StatusPanelGroup title={intl.formatMessage(messages.propertiesHeading)}>
       {statusActions.length > 0 ? (
         <StatusPanelControl>
           <WithFailureNotice notice={null} done={statusDone}>

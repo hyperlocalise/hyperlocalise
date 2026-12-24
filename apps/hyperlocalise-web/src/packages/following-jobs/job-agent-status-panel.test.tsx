@@ -18,9 +18,9 @@ import { ProhibitIcon } from "@phosphor-icons/react";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import type { JobEventRecord } from "@/lib/job-events/job-events-contract";
+import type { JobEventRecord } from "./job-event";
 
-import { buildJobActivity } from "./build-job-activity";
+import { buildJobActivity } from "./job-activity";
 import { jobEventsFixture, timedOutJobEvents } from "./job-activity.fixture";
 import { JobAgentStatusPanel } from "./job-agent-status-panel";
 import type { JobStatusAction } from "@/packages/completing-jobs/job-status-control";

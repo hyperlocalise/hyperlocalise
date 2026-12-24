@@ -47,7 +47,7 @@ import { cn } from "@/lib/primitives/cn";
 
 import { JobAssigneeOverflowLabel } from "./job-assignee-overflow-label";
 import { getAssigneeOverflowParts } from "./job-assignee-overflow";
-import { jobActivityViewMessages } from "./job-activity-view.messages";
+import { jobActivityViewMessages } from "@/packages/following-jobs/job-activity-view.messages";
 import { jobDetailAssigneeFieldMessages as messages } from "./job-detail-assignee-field.messages";
 
 function toggleValue(values: string[], value: string) {

@@ -36,7 +36,9 @@ describe("hyperlocalise/package-boundaries", () => {
          import { e } from "@/lib/primitives/cn";
          import { f } from "@/lib/primitives/browser-local-storage/browser-local-storage";
          import { g } from "react";
-         import { h } from "@/hooks/use-range-selection";`,
+         import { h } from "@/hooks/use-range-selection";
+         import { i } from "@/lib/i18n/locale-display-names.messages";
+         import { j } from "@/lib/time-zone/format-timestamp";`,
         inPackage,
       ),
     ).toEqual([]);

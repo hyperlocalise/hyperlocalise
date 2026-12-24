@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -13,7 +11,6 @@
  * Version 2.0 or later.
  */
 import { WarningCircleIcon } from "@phosphor-icons/react/ssr";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -23,29 +20,37 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { LanguageList } from "@/components/ui/language";
-import {
-  formatJobFailureReason,
-  type JobFailureDetails,
-} from "@/lib/projects/jobs/job-failure-details";
+import type { JobLinkRenderer } from "./job-activity-view";
 
-import { jobFailureCodeMessage } from "@/lib/job-events/job-failure-code";
-import { jobFailureCodeMessages } from "@/lib/job-events/job-failure-code.messages";
+import { jobFailureCodeMessage } from "./job-failure-code";
+import { jobFailureCodeMessages } from "./job-failure-code.messages";
 import { jobFailureNoticeMessages as messages } from "./job-failure-notice.messages";
 
 /**
  * One place that says why a job failed and what to do next. A known cause comes first, then the
  * recorded message; a known failure code fills in when neither was recorded.
  */
+export type JobFailureNoticeDetails = {
+  /** What was recorded, as a sentence. */
+  reason: string | null;
+  failedLocales: string[];
+  followUpJobId: string | null;
+  code: string | null;
+  /** Why most of the job's failed strings failed. More exact than `code`, but often missing. */
+  cause: string | null;
+};
+
 export function JobFailureNotice({
   details,
-  followUpHref,
+  renderJobLink,
   variant,
   action,
   actionNotice,
   showDetails = true,
 }: {
-  details: JobFailureDetails;
-  followUpHref?: string | null;
+  details: JobFailureNoticeDetails;
+  /** Left out when the job that goes on with the rest can't be opened. */
+  renderJobLink?: JobLinkRenderer;
   variant: "failed" | "partial";
   /** The next step, such as a Retry button. */
   action?: ReactNode;
@@ -55,7 +60,7 @@ export function JobFailureNotice({
   showDetails?: boolean;
 }) {
   const intl = useIntl();
-  const recorded = details.reason ? formatJobFailureReason(details.reason) : null;
+  const recorded = details.reason;
   const codeMessage = jobFailureCodeMessage(details.code);
   const causeMessage = jobFailureCodeMessage(details.cause);
   // A partly finished job needs no "No reason was recorded": its title already says what is left.
@@ -63,7 +68,13 @@ export function JobFailureNotice({
   const headline = causeMessage
     ? intl.formatMessage(causeMessage)
     : (recorded ?? (fallback ? intl.formatMessage(fallback) : null));
-  const followUp = followUpHref && details.followUpJobId ? followUpHref : null;
+  const followUp =
+    renderJobLink && details.followUpJobId
+      ? renderJobLink({
+          jobId: details.followUpJobId,
+          children: <FormattedMessage {...messages.followUpLink} />,
+        })
+      : null;
 
   const isFailed = variant === "failed";
   return (
@@ -109,12 +120,9 @@ export function JobFailureNotice({
           {action || followUp ? (
             <Row spacing="1.5u" alignY="center" width="auto">
               {followUp ? (
-                <Link
-                  href={followUp}
-                  className="text-sm text-foreground underline underline-offset-4"
-                >
-                  <FormattedMessage {...messages.followUpLink} />
-                </Link>
+                <Text tagName="span" size="small" tone="content">
+                  {followUp}
+                </Text>
               ) : null}
               {action}
             </Row>

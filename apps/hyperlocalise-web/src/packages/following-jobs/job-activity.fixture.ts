@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { JobEventInput, JobEventRecord } from "@/lib/job-events/job-events-contract";
+import type { JobEventInput, JobEventRecord } from "./job-event";
 
 export const JOB_ACTIVITY_FIXTURE_START = Date.parse("2026-10-14T01:00:00.000Z");
 

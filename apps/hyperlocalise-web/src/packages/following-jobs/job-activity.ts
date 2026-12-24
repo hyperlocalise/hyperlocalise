@@ -10,11 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type {
-  JobDetailField,
-  JobEventRecord,
-  JobRetryPlan,
-} from "@/lib/job-events/job-events-contract";
+import type { JobDetailField, JobEventRecord, JobRetryPlan } from "./job-event";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
 export type JobActivityLocaleStatus =
@@ -80,6 +76,18 @@ export type JobActivityAction = {
 };
 
 export type JobActivityItem = JobActivityRun | JobActivityAction;
+
+/** What happened on a job, and how fresh it is. */
+export type JobActivity = {
+  /** `null` while the first load is in flight. */
+  items: JobActivityItem[] | null;
+  /** The job changed and its new events are still loading, so these are the ones from before. */
+  isPrevious: boolean;
+  /** Nothing loaded, or a run is going and the last refresh failed, so it is no longer live. */
+  loadFailed: boolean;
+  /** When the events were last read. */
+  now: number;
+};
 
 const UNKNOWN_RUN_ID = "unknown-run";
 

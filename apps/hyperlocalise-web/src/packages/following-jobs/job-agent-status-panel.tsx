@@ -28,8 +28,9 @@ import {
   isJobStatusActive,
   latestWorkItem,
   remainingStrings,
+  type JobActivity,
   type JobActivityRun,
-} from "./build-job-activity";
+} from "./job-activity";
 import { isRunActive, liveStatus, localeStatus, STAGE_LABEL } from "./job-activity-view";
 import { jobActivityViewMessages } from "./job-activity-view.messages";
 import { jobAgentStatusPanelMessages as messages } from "./job-agent-status-panel.messages";
@@ -37,8 +38,7 @@ import {
   JOB_PANEL_PROPERTY_IDS,
   JobPropertiesGroup,
   type JobPropertiesGroupProps,
-} from "./job-properties-group";
-import type { JobActivity } from "./use-job-activity";
+} from "@/packages/completing-jobs/job-properties-group";
 
 /** Properties of an agent's job that this panel shows, so the page leaves them out of Details. */
 export const AGENT_JOB_PANEL_PROPERTY_IDS = [
