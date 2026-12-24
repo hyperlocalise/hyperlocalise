@@ -460,11 +460,6 @@ export const tmEntryExplorerMessages = defineMessages({
     id: "xj2EXXNNqx",
     description: "Locale pair shown on a translation memory entry row",
   },
-  openEntryAria: {
-    defaultMessage: "Open entry {sourceText}",
-    id: "Aslv6sgV4o",
-    description: "Accessible label for opening a translation memory entry",
-  },
   filterByCreator: {
     defaultMessage: "Filter by creator",
     id: "IiixLmh3Z0",
@@ -589,6 +584,11 @@ export const tmEntryExplorerMessages = defineMessages({
     defaultMessage: "{count, plural, one {and # more} other {and # more}}",
     id: "B6wKIGi8ZU",
     description: "How many more selected entries the delete dialog does not list",
+  },
+  entriesTable: {
+    defaultMessage: "Translation memory entries",
+    id: "LtKweErALo",
+    description: "Name of the table of translation memory entries, read out by screen readers",
   },
   sourceColumn: {
     defaultMessage: "Source",

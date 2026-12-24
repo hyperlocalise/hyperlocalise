@@ -14,6 +14,7 @@
  */
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { LoadError } from "@/components/ui/load-error";
 import { TypographyH4, TypographyMuted } from "@/components/ui/typography";
 
@@ -28,9 +29,19 @@ export function InboxNotificationUnavailablePanel({ onRetry }: { onRetry?: () =>
   const title = onRetry ? messages.notificationLoadFailed : messages.notificationUnavailableTitle;
 
   return (
-    <section
+    <Box
+      tagName="section"
       aria-label={intl.formatMessage(title)}
-      className="flex h-full min-h-0 flex-1 flex-col items-center justify-center gap-2 p-6 text-center"
+      display="flex"
+      height="full"
+      minHeight="0"
+      flexSize="grow"
+      flexDirection="column"
+      alignY="center"
+      alignX="center"
+      spacing="1u"
+      padding="3u"
+      textAlign="center"
     >
       {onRetry ? (
         <LoadError
@@ -48,6 +59,6 @@ export function InboxNotificationUnavailablePanel({ onRetry }: { onRetry?: () =>
           </TypographyMuted>
         </>
       )}
-    </section>
+    </Box>
   );
 }

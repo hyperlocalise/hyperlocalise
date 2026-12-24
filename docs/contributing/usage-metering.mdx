@@ -46,6 +46,17 @@ const recorded = await recordUsage(tx, {
 
 An invalid record writes nothing and leaves the transaction usable: Go returns `ErrInvalidRecord`, and TypeScript returns an `invalid_usage_record` error. A database error fails the transaction.
 
+### Lara translations
+
+Lara is billed per source character, for each target language, as `mt.lara.characters`. Lara Think has its own price, so each effort has its own line item, such as `mt.lara_think.low.characters`; [`lara-engines.ts`](https://github.com/hyperlocalise/hyperlocalise/blob/main/apps/hyperlocalise-web/src/lib/providers/lara/lara-engines.ts) lists them. Use `addLaraCharacters` (`lara-characters.ts`) and `recordLaraUsage` in [`src/lib/billing/lara-usage.ts`](https://github.com/hyperlocalise/hyperlocalise/blob/main/apps/hyperlocalise-web/src/lib/billing/lara-usage.ts).
+
+- Count the text exactly as it was sent to Lara, with spaces, tags and placeholders. Never count the translation.
+- Never count a string that Lara Think could not reason about. Lara then sends a standard translation with a warning, and we fail the string.
+- Count a string once for each language whose translation was kept. Translation memory matches, failed strings and repeated requests are free.
+- One Lara Think job can cost far more than the cent the usual check asks for. Before a string, file, connected-tool or Contentful job sends text to Lara Think, call `holdLaraCredit` ([`src/lib/billing/lara-credit-hold.ts`](https://github.com/hyperlocalise/hyperlocalise/blob/main/apps/hyperlocalise-web/src/lib/billing/lara-credit-hold.ts)) with the characters it still has to send, and `releaseLaraCredit` once its usage is recorded or it stopped. The hold is never a charge. A hold that is not released ends by itself after 12 hours.
+- The hold needs the customer rate of each Lara Think effort, such as `LARA_THINK_LOW_CUSTOMER_USD_PER_MILLION_CHARACTERS`. Without it, these jobs are refused.
+- No older charge covers Lara, so its usage is always recorded.
+
 ## Ask before expensive work
 
 `Client.Authorize` in Go and `authorizeUsage` in TypeScript ask whether work may start, and hold its estimated amount. Send the `hold_id` back with the record. An error means there is no answer: cheap work may go ahead, and expensive work must not.

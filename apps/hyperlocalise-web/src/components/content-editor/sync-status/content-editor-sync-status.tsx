@@ -19,6 +19,7 @@ import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -43,9 +44,46 @@ export const UNSYNCED_NOTICE_DELAY_MS = 1_000;
  */
 export const ContentEditorSyncStatus = observer(function ContentEditorSyncStatus() {
   const unsentEdits = useContentEditorUnsentEdits();
-  const edits = useContentEditorWorkspace().edits ?? unsentEdits;
-  return edits ? <EditsStatus edits={edits} /> : null;
+  const { edits, segments } = useContentEditorWorkspace();
+  if (edits) return <EditsStatus edits={edits} />;
+  return (
+    <>
+      {/* Without Harmonia the editor waits for each save. A failed one has a message of its own. */}
+      <StatusForScreenReaders
+        isSaving={segments.pendingWrites.size > 0}
+        hasFailed={segments.hasFailedWrite}
+      />
+      {unsentEdits ? <EditsStatus edits={unsentEdits} /> : null}
+    </>
+  );
 });
+
+/**
+ * Reads out what the header says, and that a save is done, which others see in the string's row.
+ * It is always there: a screen reader only reads what changes in a region it knows.
+ */
+function StatusForScreenReaders({
+  label = "",
+  isSaving,
+  hasFailed = false,
+}: {
+  label?: string;
+  isSaving: boolean;
+  hasFailed?: boolean;
+}) {
+  const intl = useIntl();
+  const [hasSaved, setHasSaved] = useState(false);
+  useEffect(() => {
+    if (!isSaving) return;
+    return () => setHasSaved(true);
+  }, [isSaving]);
+  const isSaved = hasSaved && !isSaving && !hasFailed;
+  return (
+    <VisuallyHidden role="status">
+      {label || (isSaved ? intl.formatMessage(messages.saved) : "")}
+    </VisuallyHidden>
+  );
+}
 
 const EditsStatus = observer(function EditsStatus({ edits }: { edits: ContentEditorEditsStore }) {
   // Calls store methods: the React Compiler would cache their answers.
@@ -95,9 +133,8 @@ const EditsStatus = observer(function EditsStatus({ edits }: { edits: ContentEdi
   const Icon = isOffline ? CloudSlashIcon : kept.length > 0 ? WarningCircleIcon : CloudArrowUpIcon;
 
   return (
-    <div data-testid="content-editor-sync-status">
-      {/* Always there, so that a change in it is read out. */}
-      <VisuallyHidden role="status">{label}</VisuallyHidden>
+    <Box data-testid="content-editor-sync-status">
+      <StatusForScreenReaders label={label} isSaving={isWaiting} />
       {label ? (
         <Popover>
           <PopoverTrigger
@@ -116,7 +153,7 @@ const EditsStatus = observer(function EditsStatus({ edits }: { edits: ContentEdi
             <Icon className="size-4" aria-hidden />
             {label}
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-80">
+          <PopoverContent align="end" width="lg">
             {isOffline || isWaiting ? (
               <Text wrapStyle="pretty" tone="subtle" size="inherit">
                 {intl.formatMessage(isOffline ? messages.offlineDetail : messages.unsyncedDetail)}
@@ -129,9 +166,15 @@ const EditsStatus = observer(function EditsStatus({ edits }: { edits: ContentEdi
                   {kept.map(({ id, text, reason, dismiss }) => (
                     <ListItem key={id}>
                       <Rows spacing="0.5u">
-                        <p dir="auto" className="line-clamp-4 break-words whitespace-pre-wrap">
+                        <Text
+                          dir="auto"
+                          lineClamp={4}
+                          breakBehavior="word"
+                          preserveWhitespace
+                          size="inherit"
+                        >
                           {text}
-                        </p>
+                        </Text>
                         <Text size="xsmall" wrapStyle="pretty" tone="subtle">
                           {reason}
                         </Text>
@@ -152,6 +195,6 @@ const EditsStatus = observer(function EditsStatus({ edits }: { edits: ContentEdi
           </PopoverContent>
         </Popover>
       ) : null}
-    </div>
+    </Box>
   );
 });

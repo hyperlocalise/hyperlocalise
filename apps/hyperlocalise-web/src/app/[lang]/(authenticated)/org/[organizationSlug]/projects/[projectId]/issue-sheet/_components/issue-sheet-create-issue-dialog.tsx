@@ -34,7 +34,8 @@ import {
 import { toast } from "sonner";
 
 import { IssueColumnIcon } from "@/components/issue-column-icon/issue-column-icon";
-import { MarkdownEditor } from "@/components/markdown-editor/markdown-editor";
+import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
+import { organizationImages } from "@/lib/files/organization-images";
 import {
   findIssueSheetTemplate,
   issueSheetTemplateLabel,
@@ -70,12 +71,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
-import { cn } from "@/lib/primitives/cn";
 
 import { IssueAssigneePicker } from "../../../../_components/issue-detail/issue-assignee-picker";
 import {
@@ -115,7 +116,7 @@ const CREATE_EXCLUDED_COLUMN_KEYS = new Set(["priority", "owner_note"]);
 const NO_TEMPLATE_VALUE = "__no_template__";
 
 const propertyTriggerClassName =
-  "h-7 gap-1.5 rounded-md border-0 bg-transparent px-1.5 text-xs font-normal text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground";
+  "h-7 gap-1.5 rounded-md border-0 bg-transparent px-1.5 text-xs font-normal text-muted-foreground shadow-none hover:bg-accent-muted hover:text-foreground";
 
 function isCreateCompactCustomColumn(column: IssueSheetColumn) {
   return (
@@ -165,11 +166,13 @@ function MenuTextField({
   children: ReactNode;
 }) {
   return (
-    <DropdownMenuPanel className="grid gap-1.5 p-2">
-      <Label htmlFor={htmlFor} className="text-xs text-muted-foreground">
-        {label}
-      </Label>
-      {children}
+    <DropdownMenuPanel>
+      <Rows spacing="0.75u">
+        <Label htmlFor={htmlFor} size="xsmall" tone="subtle">
+          {label}
+        </Label>
+        {children}
+      </Rows>
     </DropdownMenuPanel>
   );
 }
@@ -724,8 +727,14 @@ export function IssueSheetCreateIssueDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <ScrollArea overscroll="contain" className="min-h-0 flex-1">
-            <div className="space-y-3 px-5 pb-3">
+          <ScrollArea overscroll="contain" height="fill">
+            <Box
+              display="flex"
+              flexDirection="column"
+              spacing="1.5u"
+              paddingX="2.5u"
+              paddingBottom="1.5u"
+            >
               <Input
                 id="create-issue-title"
                 name="title"
@@ -736,7 +745,7 @@ export function IssueSheetCreateIssueDialog({
                 required
                 autoFocus
                 maxLength={256}
-                className="h-auto rounded-none border-0 bg-transparent px-0 py-1 text-base font-medium shadow-none focus-visible:ring-0 md:text-lg"
+                variant="title"
               />
 
               <MarkdownEditor
@@ -748,11 +757,11 @@ export function IssueSheetCreateIssueDialog({
                 disabled={createIssue.isPending}
                 placeholder={intl.formatMessage(messages.descriptionPlaceholder)}
                 ariaLabel={intl.formatMessage(messages.descriptionLabel)}
-                chrome="minimal"
-                imageUpload={{
+                variant="minimal"
+                images={organizationImages({
                   organizationSlug,
                   projectId: resolvedProjectId || null,
-                }}
+                })}
                 className="min-h-28 bg-transparent px-0"
               />
 
@@ -770,7 +779,9 @@ export function IssueSheetCreateIssueDialog({
                   <SelectTrigger
                     aria-label={intl.formatMessage(messages.statusLabel)}
                     showIcon={false}
-                    className={propertyTriggerClassName}
+                    variant="ghost"
+                    size="compact"
+                    tone="subtle"
                   >
                     <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
                       <IssueStatusIcon status={status} />
@@ -803,7 +814,9 @@ export function IssueSheetCreateIssueDialog({
                     <SelectTrigger
                       aria-label={intl.formatMessage(messages.priorityLabel)}
                       showIcon={false}
-                      className={propertyTriggerClassName}
+                      variant="ghost"
+                      size="compact"
+                      tone="subtle"
                     >
                       <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
                         <IssuePriorityIcon priority={priority} size="sm" />
@@ -838,7 +851,9 @@ export function IssueSheetCreateIssueDialog({
                   <SelectTrigger
                     aria-label={intl.formatMessage(messages.setTemplate)}
                     showIcon={false}
-                    className={propertyTriggerClassName}
+                    variant="ghost"
+                    size="compact"
+                    tone="subtle"
                   >
                     <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
                       <TagIcon className="size-3.5" />
@@ -885,7 +900,9 @@ export function IssueSheetCreateIssueDialog({
                     <SelectTrigger
                       aria-label={intl.formatMessage(messages.projectLabel)}
                       showIcon={false}
-                      className={cn(propertyTriggerClassName, "max-w-40")}
+                      variant="ghost"
+                      size="compact"
+                      tone="subtle"
                     >
                       <Text tagName="span" lineClamp={1} size="inherit">
                         {selectedProjectName}
@@ -916,14 +933,14 @@ export function IssueSheetCreateIssueDialog({
                   >
                     <DotsThreeCircleIcon className="size-4" />
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="min-w-56" sideOffset={6}>
+                  <DropdownMenuContent align="start" minWidth="xs" sideOffset={6}>
                     <DropdownMenuGroup>
                       <DropdownMenuSub>
                         <DropdownMenuSubTrigger>
                           <TagIcon className="size-4" />
                           <FormattedMessage {...messages.setType} />
                         </DropdownMenuSubTrigger>
-                        <DropdownMenuSubContent className="min-w-52">
+                        <DropdownMenuSubContent minWidth="xs">
                           <DropdownMenuRadioGroup
                             value={issueType}
                             onValueChange={(value) => {
@@ -950,7 +967,7 @@ export function IssueSheetCreateIssueDialog({
                           <TranslateIcon className="size-4" />
                           <FormattedMessage {...messages.setLocale} />
                         </DropdownMenuSubTrigger>
-                        <DropdownMenuSubContent className="min-w-52">
+                        <DropdownMenuSubContent minWidth="xs">
                           <DropdownMenuRadioGroup
                             aria-label={intl.formatMessage(messages.localeLabel)}
                             value={targetLocale}
@@ -973,7 +990,7 @@ export function IssueSheetCreateIssueDialog({
                           <FileIcon className="size-4" />
                           <FormattedMessage {...messages.setSourcePath} />
                         </DropdownMenuSubTrigger>
-                        <DropdownMenuSubContent className="w-72">
+                        <DropdownMenuSubContent width="md">
                           <MenuTextField
                             htmlFor="create-issue-source-path"
                             label={<FormattedMessage {...messages.sourcePathLabel} />}
@@ -996,8 +1013,8 @@ export function IssueSheetCreateIssueDialog({
                           <LinkIcon className="size-4" />
                           <FormattedMessage {...messages.addLink} />
                         </DropdownMenuSubTrigger>
-                        <DropdownMenuSubContent className="w-72">
-                          <div className="space-y-2">
+                        <DropdownMenuSubContent width="md">
+                          <Rows spacing="1u">
                             <MenuTextField
                               htmlFor="create-issue-link-label"
                               label={<FormattedMessage {...messages.linkLabelLabel} />}
@@ -1026,7 +1043,7 @@ export function IssueSheetCreateIssueDialog({
                                 disabled={createIssue.isPending}
                               />
                             </MenuTextField>
-                          </div>
+                          </Rows>
                         </DropdownMenuSubContent>
                       </DropdownMenuSub>
                     </DropdownMenuGroup>
@@ -1048,7 +1065,7 @@ export function IssueSheetCreateIssueDialog({
                                     <IssueColumnIcon iconId={column.icon} className="size-4" />
                                     {setLabel}
                                   </DropdownMenuSubTrigger>
-                                  <DropdownMenuSubContent className="min-w-44">
+                                  <DropdownMenuSubContent minWidth="2xs">
                                     <DropdownMenuRadioGroup
                                       value={customValues[column.key] || ""}
                                       onValueChange={(next) => {
@@ -1094,7 +1111,7 @@ export function IssueSheetCreateIssueDialog({
                                     <IssueColumnIcon iconId={column.icon} className="size-4" />
                                     {setLabel}
                                   </DropdownMenuSubTrigger>
-                                  <DropdownMenuSubContent className="min-w-52">
+                                  <DropdownMenuSubContent minWidth="xs">
                                     <DropdownMenuItem
                                       onClick={() => {
                                         setCustomValues((current) => {
@@ -1121,9 +1138,14 @@ export function IssueSheetCreateIssueDialog({
                                           {member.displayName.trim() || member.email}
                                         </Text>
                                         {selectedUserId === member.userId ? (
-                                          <span className="ms-auto text-xs text-muted-foreground">
+                                          <Box
+                                            tagName="span"
+                                            pushToEnd
+                                            textSize="xsmall"
+                                            textTone="subtle"
+                                          >
                                             ✓
-                                          </span>
+                                          </Box>
                                         ) : null}
                                       </DropdownMenuItem>
                                     ))}
@@ -1138,7 +1160,7 @@ export function IssueSheetCreateIssueDialog({
                                   <IssueColumnIcon iconId={column.icon} className="size-4" />
                                   {setLabel}
                                 </DropdownMenuSubTrigger>
-                                <DropdownMenuSubContent className="w-64">
+                                <DropdownMenuSubContent width="sm">
                                   <MenuTextField
                                     htmlFor={`create-issue-custom-${column.key}`}
                                     label={column.label}
@@ -1167,14 +1189,14 @@ export function IssueSheetCreateIssueDialog({
                   </DropdownMenuContent>
                 </DropdownMenu>
               </Box>
-            </div>
+            </Box>
           </ScrollArea>
 
           <DialogFooter inset="compact" divider layout="row" align="spaceBetween">
             <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
               <input
                 type="checkbox"
-                className="size-4 rounded border border-input accent-primary"
+                className="size-4 rounded-sm border border-input accent-primary"
                 checked={createMore}
                 disabled={createIssue.isPending}
                 onChange={(event) => setCreateMore(event.currentTarget.checked)}

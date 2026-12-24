@@ -46,6 +46,7 @@ import {
   formatLocaleOptionLabel,
 } from "@/lib/i18n/locale-display-names.messages";
 import { List, ListItem } from "@/components/ui/list";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import {
   fetchTranslationAsSourceSends,
@@ -330,15 +331,13 @@ export function UseTranslationAsSourceDialog({
               }}
             >
               <SelectTrigger id={selectId} width="full">
-                <SelectValue className="min-w-0">
-                  <Text
-                    tagName="span"
-                    lineClamp={1}
-                    size="inherit"
-                    title={destinationLabel(intl, destination)}
-                  >
-                    {destinationLabel(intl, destination)}
-                  </Text>
+                <SelectValue>
+                  <Tooltip whenTruncated>
+                    <TooltipTrigger render={<Text tagName="span" lineClamp={1} size="inherit" />}>
+                      {destinationLabel(intl, destination)}
+                    </TooltipTrigger>
+                    <TooltipContent>{destinationLabel(intl, destination)}</TooltipContent>
+                  </Tooltip>
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -366,13 +365,19 @@ export function UseTranslationAsSourceDialog({
               </Text>
             ) : null}
             {replacing ? (
-              <p
+              <Box
+                tagName="p"
                 id={noticeId}
-                className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm"
+                borderRadius="standard"
+                border="standard"
+                background="faint"
+                paddingX="1.5u"
+                paddingY="1u"
+                textSize="small"
               >
                 {describeDestinationFile(intl, replacing, destination.name)}{" "}
                 <FormattedMessage {...messages.destinationReplaceConsequence} />
-              </p>
+              </Box>
             ) : destinationFileQuery.isError ? (
               <Text size="small" tone="critical" role="alert">
                 <FormattedMessage
@@ -402,13 +407,24 @@ export function UseTranslationAsSourceDialog({
                   />
                 </Text>
                 {sendError.details.missingStrings.length > 0 ? (
-                  <div className="rounded-md border border-border bg-muted/40 px-3 py-2">
+                  <Box
+                    borderRadius="standard"
+                    border="standard"
+                    background="faint"
+                    paddingX="1.5u"
+                    paddingY="1u"
+                  >
                     <List spacing="0.5u" size="small" maxHeight="small">
                       {sendError.details.missingStrings.map((missing) => (
-                        <ListItem key={missing.key} title={missing.sourceText}>
-                          <Text tagName="div" lineClamp={1} size="inherit">
-                            {missing.sourceText}
-                          </Text>
+                        <ListItem key={missing.key}>
+                          <Tooltip whenTruncated>
+                            <TooltipTrigger
+                              render={<Text tagName="div" lineClamp={1} size="inherit" />}
+                            >
+                              {missing.sourceText}
+                            </TooltipTrigger>
+                            <TooltipContent>{missing.sourceText}</TooltipContent>
+                          </Tooltip>
                         </ListItem>
                       ))}
                       {sendError.details.missingCount > sendError.details.missingStrings.length ? (
@@ -426,7 +442,7 @@ export function UseTranslationAsSourceDialog({
                         </ListItem>
                       ) : null}
                     </List>
-                  </div>
+                  </Box>
                 ) : null}
               </Rows>
             ) : sendError ? (

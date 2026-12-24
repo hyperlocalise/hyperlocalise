@@ -119,6 +119,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { SlidersHorizontalIcon } from "@phosphor-icons/react";
 import { VisualWorkflowConfigPanel, type StepSettingsTab } from "./visual-workflow-config-panel";
 import { visualWorkflowNodeTitleMessage } from "./visual-workflow-node-picker";
@@ -145,8 +146,6 @@ import type { AutomationAssistantApi } from "../automation-assistant-api";
 import { AutomationAssistantSidePanel } from "../automation-assistant-panel";
 import { useAssistantUndoSteps } from "../automation-assistant-undo-steps";
 import { AutomationAssistantVisualWorkflowProvider } from "../automation-assistant-visual-workflow-provider";
-import { AutomationShortcutRevealProvider } from "../automation-shortcut-hint";
-import { AutomationShortcutsDialog } from "../automation-shortcuts-dialog";
 import { useAutomationPowerShortcuts } from "../use-automation-power-shortcuts";
 import type { VisualWorkflowsApi } from "../visual-workflows-api";
 
@@ -1335,7 +1334,9 @@ export function VisualWorkflowEditor({
     void onSave(definition, prunedTestSetup);
     setFreshNodeIds(NO_FRESH_STEPS);
   }, [definition, onSave, prunedTestSetup]);
-  const { shortcutsOpen, setShortcutsOpen } = useAutomationPowerShortcuts({
+  useAutomationPowerShortcuts({
+    surface: "visual_workflow",
+    assistant: Boolean(assistantEnabled && organizationSlug && visualWorkflowId),
     enabled: !previewMode && !isSaving && !isDeleting,
     onSave: onSave ? handleSave : undefined,
     onPrimary:
@@ -1358,274 +1359,274 @@ export function VisualWorkflowEditor({
   );
 
   const editor = (
-    <AutomationShortcutRevealProvider>
-      <Box
-        ref={rootRef}
-        display="flex"
-        minHeight="0"
-        flexSize="grow"
-        flexDirection="column"
-        overflow="hidden"
-        background="canvas"
-        data-undo-root="visual-workflow"
-      >
-        <VisuallyHidden tagName="div" role="status">
-          {undoAnnouncement ? <span key={undoAnnouncement.id}>{undoAnnouncement.text}</span> : null}
-        </VisuallyHidden>
-        <VisualWorkflowChrome
-          name={name}
-          onNameChange={setName}
-          undoRedo={
-            <VisualWorkflowUndoRedoButtons
-              canUndo={history.canUndo}
-              canRedo={history.canRedo}
-              undoStep={history.undoStep}
-              redoStep={history.redoStep}
-              onUndo={runUndo}
-              onRedo={runRedo}
-            />
-          }
-          copied={copied}
-          onExport={onExport}
-          onCopy={onCopy}
-          onSave={onSave ? handleSave : undefined}
-          isSaving={isSaving}
-          saveDisabled={false}
-          previewMode={previewMode}
-          playgroundMode={playgroundMode}
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-          workflowStatus={workflowStatus}
-          onStatusChange={onStatusChange ? handleStatusChange : undefined}
-          statusDisabled={statusUpdating || (!isActive && saveDisabled)}
-          onDelete={onDelete}
-          isDeleting={isDeleting}
-          onOpenShortcuts={() => setShortcutsOpen(true)}
-        />
-        <VisualWorkflowRealTestDialog
-          steps={realTestSteps}
-          onOpenChange={(open) => {
-            if (!open) setRealTestSteps([]);
-          }}
-          onConfirm={() => {
-            setRealTestSteps([]);
-            void startTestRun();
-          }}
-        />
-        {activeTab === "executions" &&
-        organizationSlug &&
-        visualWorkflowId &&
-        visualWorkflowsApi ? (
-          <VisualWorkflowExecutionsPanel
-            organizationSlug={organizationSlug}
-            visualWorkflowId={visualWorkflowId}
-            visualWorkflowsApi={visualWorkflowsApi}
-            selectedRunId={selectedRunId}
-            onSelectRun={setSelectedRunId}
-            onUseRunAsTestData={(nodeRuns) => {
-              const fromRun = testDataFromRun(nodes, nodeRuns);
-              setTestSetup((current) => ({ ...current, data: { ...current.data, ...fromRun } }));
-              toast.success(
-                intl.formatMessage(messages.usedRunAsTestData, {
-                  count: Object.keys(fromRun).length,
-                }),
-              );
-            }}
+    <Box
+      ref={rootRef}
+      display="flex"
+      minHeight="0"
+      flexSize="grow"
+      flexDirection="column"
+      overflow="hidden"
+      background="canvas"
+      data-undo-root="visual-workflow"
+    >
+      <VisuallyHidden tagName="div" role="status">
+        {undoAnnouncement ? (
+          <Text tagName="span" size="inherit" key={undoAnnouncement.id}>
+            {undoAnnouncement.text}
+          </Text>
+        ) : null}
+      </VisuallyHidden>
+      <VisualWorkflowChrome
+        name={name}
+        onNameChange={setName}
+        undoRedo={
+          <VisualWorkflowUndoRedoButtons
+            canUndo={history.canUndo}
+            canRedo={history.canRedo}
+            undoStep={history.undoStep}
+            redoStep={history.redoStep}
+            onUndo={runUndo}
+            onRedo={runRedo}
           />
-        ) : (
-          <div className="relative flex min-h-0 min-w-0 flex-1">
-            <VisualWorkflowCanvasActionsProvider
-              onAddFromNode={openPicker}
-              onInsertOnEdge={insertOnEdge}
-              onDuplicateNode={duplicateNode}
-              issueNodeIds={issueNodeIds}
-              freshNodeIds={freshNodeIds}
-              pointedNodeId={pointedNodeId}
-              realNodeIds={realNodeIds}
-              projectNames={projectNames}
-              memberNames={memberNames}
-              languageGroupNames={languageGroupNames}
-            >
-              <VisualWorkflowCanvas
-                nodes={nodes}
-                edges={edges}
-                isRunning={isRunning}
-                onNodesChange={onNodesChange}
-                onEdgesChange={onEdgesChange}
-                onBeforeDelete={onBeforeDelete}
-                onConnect={onConnect}
-                onReconnect={onReconnect}
-                onSelectionChange={onSelectionChange}
-                focusNode={focusNode}
-                viewCenterRef={viewCenterRef}
-                fitViewRef={fitViewRef}
-                onAddFirstStep={() => openPicker(null)}
-                onDropCreate={openContextPicker}
-                onPaneAdd={openContextPicker}
-                onDropNodeType={(type, position) => addNode(type, { position })}
-                onLoadSample={() => {
-                  const draft = sampleDraft ?? visualWorkflowDemoDraft;
-                  load({ name: draft.name, nodes: draft.nodes, edges: draft.edges });
-                  setSelectedNodeId(null);
-                  setPanelMode("picker");
-                  setAddFrom(null);
-                  setMobilePanelOpen(false);
-                }}
-                onTestWorkflow={onTestWorkflowClick}
-                testSettings={
-                  organizationSlug ? (
-                    <Popover>
-                      <PopoverTrigger
+        }
+        copied={copied}
+        onExport={onExport}
+        onCopy={onCopy}
+        onSave={onSave ? handleSave : undefined}
+        isSaving={isSaving}
+        saveDisabled={false}
+        previewMode={previewMode}
+        playgroundMode={playgroundMode}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        workflowStatus={workflowStatus}
+        onStatusChange={onStatusChange ? handleStatusChange : undefined}
+        statusDisabled={statusUpdating || (!isActive && saveDisabled)}
+        onDelete={onDelete}
+        isDeleting={isDeleting}
+      />
+      <VisualWorkflowRealTestDialog
+        steps={realTestSteps}
+        onOpenChange={(open) => {
+          if (!open) setRealTestSteps([]);
+        }}
+        onConfirm={() => {
+          setRealTestSteps([]);
+          void startTestRun();
+        }}
+      />
+      {activeTab === "executions" && organizationSlug && visualWorkflowId && visualWorkflowsApi ? (
+        <VisualWorkflowExecutionsPanel
+          organizationSlug={organizationSlug}
+          visualWorkflowId={visualWorkflowId}
+          visualWorkflowsApi={visualWorkflowsApi}
+          selectedRunId={selectedRunId}
+          onSelectRun={setSelectedRunId}
+          onUseRunAsTestData={(nodeRuns) => {
+            const fromRun = testDataFromRun(nodes, nodeRuns);
+            setTestSetup((current) => ({ ...current, data: { ...current.data, ...fromRun } }));
+            toast.success(
+              intl.formatMessage(messages.usedRunAsTestData, {
+                count: Object.keys(fromRun).length,
+              }),
+            );
+          }}
+        />
+      ) : (
+        <Box flexSize="fill" position="relative" display="flex">
+          <VisualWorkflowCanvasActionsProvider
+            onAddFromNode={openPicker}
+            onInsertOnEdge={insertOnEdge}
+            onDuplicateNode={duplicateNode}
+            issueNodeIds={issueNodeIds}
+            freshNodeIds={freshNodeIds}
+            pointedNodeId={pointedNodeId}
+            realNodeIds={realNodeIds}
+            projectNames={projectNames}
+            memberNames={memberNames}
+            languageGroupNames={languageGroupNames}
+          >
+            <VisualWorkflowCanvas
+              nodes={nodes}
+              edges={edges}
+              isRunning={isRunning}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              onBeforeDelete={onBeforeDelete}
+              onConnect={onConnect}
+              onReconnect={onReconnect}
+              onSelectionChange={onSelectionChange}
+              focusNode={focusNode}
+              viewCenterRef={viewCenterRef}
+              fitViewRef={fitViewRef}
+              onAddFirstStep={() => openPicker(null)}
+              onDropCreate={openContextPicker}
+              onPaneAdd={openContextPicker}
+              onDropNodeType={(type, position) => addNode(type, { position })}
+              onLoadSample={() => {
+                const draft = sampleDraft ?? visualWorkflowDemoDraft;
+                load({ name: draft.name, nodes: draft.nodes, edges: draft.edges });
+                setSelectedNodeId(null);
+                setPanelMode("picker");
+                setAddFrom(null);
+                setMobilePanelOpen(false);
+              }}
+              onTestWorkflow={onTestWorkflowClick}
+              testSettings={
+                organizationSlug ? (
+                  <Popover>
+                    <Tooltip>
+                      <TooltipTrigger
                         render={
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            className="bg-background shadow-resting"
-                            aria-label={intl.formatMessage(messages.testSettings)}
-                            title={intl.formatMessage(messages.testSettings)}
+                          <PopoverTrigger
+                            render={
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                className="bg-background shadow-resting"
+                                aria-label={intl.formatMessage(messages.testSettings)}
+                              />
+                            }
                           />
                         }
                       >
                         <SlidersHorizontalIcon />
-                      </PopoverTrigger>
-                      <PopoverContent align="center" side="top" width="lg">
-                        <PopoverHeader>
-                          <PopoverTitle>{intl.formatMessage(messages.testSettings)}</PopoverTitle>
-                          <PopoverDescription>
-                            {intl.formatMessage(messages.testSettingsHint)}
-                          </PopoverDescription>
-                        </PopoverHeader>
-                        <div className="mt-3 grid gap-2">
-                          <Text size="small">
-                            {intl.formatMessage(messages.testSettingsRealCount, {
-                              count: realNodeIds.size,
-                            })}
-                          </Text>
-                          <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              disabled={realNodeIds.size === 0}
-                              onClick={() => setEveryStepRunsForReal(false)}
-                            >
-                              {intl.formatMessage(messages.testSettingsUseTestDataEverywhere)}
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              disabled={
-                                realNodeIds.size ===
-                                nodes.filter((node) => canRunForReal(node.data.catalogType)).length
-                              }
-                              onClick={() => setEveryStepRunsForReal(true)}
-                            >
-                              {intl.formatMessage(messages.testSettingsRunEverythingForReal)}
-                            </Button>
-                          </Row>
-                          <Text size="xsmall" tone="subtle">
-                            {intl.formatMessage(messages.testSettingsAllRealNote)}
-                          </Text>
-                        </div>
-                      </PopoverContent>
-                    </Popover>
-                  ) : null
-                }
-              />
-              <div data-testid="visual-workflow-graph-edges" hidden>
-                {edges.map((edge) => (
-                  <span
-                    key={edge.id}
-                    data-testid={`visual-workflow-edge-${edge.source}-${edge.target}-${edge.sourceHandle ?? "out"}`}
-                  />
-                ))}
-              </div>
-            </VisualWorkflowCanvasActionsProvider>
-            <VisualWorkflowEditorPanel
-              open={mobilePanelOpen}
-              onClose={closeMobilePanel}
-              onOpenPicker={() => openPicker(null)}
-            >
-              {showConfig && selectedNode ? (
-                <VisualWorkflowConfigPanel
-                  node={selectedNode}
-                  organizationSlug={organizationSlug}
-                  visualWorkflowId={visualWorkflowId}
-                  nodes={nodes}
-                  edges={edges}
-                  onChangeContract={(patch) =>
-                    setNodes((current) =>
-                      current.map((node) =>
-                        node.id === selectedNode.id
-                          ? { ...node, data: { ...node.data, ...patch } }
-                          : node,
-                      ),
-                    )
-                  }
-                  issues={issues}
-                  onSelectNode={selectNode}
-                  onShowNode={showNode}
-                  onBack={() => {
-                    setPanelMode("picker");
-                    setSelectedNodeId(null);
-                    deselectNodes();
-                  }}
-                  onChangeConfig={onChangeConfig}
-                  onChangeNodeType={onChangeNodeType}
-                  onDeleteNode={onDeleteNode}
-                  testData={testData[selectedNode.id]}
-                  allTestData={testData}
-                  missingTestValues={missingTestValues.filter(
-                    (entry) => entry.nodeId === selectedNode.id,
-                  )}
-                  onChangeTestData={(value) => setStepTestData(selectedNode.id, value)}
-                  testRunsForReal={realNodeIds.has(selectedNode.id)}
-                  onChangeTestRunsForReal={
-                    canTestForReal ? (real) => setStepRunsForReal(selectedNode.id, real) : undefined
-                  }
-                  testFailure={testFailureOf(selectedNode, effectiveTestSetup)}
-                  onChangeTestFailure={(failure) => setStepFailure(selectedNode.id, failure)}
-                  requestedTab={requestedTab}
-                  onDisconnectInput={onDisconnectInput}
-                  onPointStep={setPointedNodeId}
-                  onReplaceGraph={replaceGraph}
-                  nextNodeId={nextEditorNodeId}
+                      </TooltipTrigger>
+                      <TooltipContent>{intl.formatMessage(messages.testSettings)}</TooltipContent>
+                    </Tooltip>
+                    <PopoverContent align="center" side="top" width="lg">
+                      <PopoverHeader>
+                        <PopoverTitle>{intl.formatMessage(messages.testSettings)}</PopoverTitle>
+                        <PopoverDescription>
+                          {intl.formatMessage(messages.testSettingsHint)}
+                        </PopoverDescription>
+                      </PopoverHeader>
+                      <Box display="grid" spacing="1u" paddingTop="1.5u">
+                        <Text size="small">
+                          {intl.formatMessage(messages.testSettingsRealCount, {
+                            count: realNodeIds.size,
+                          })}
+                        </Text>
+                        <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={realNodeIds.size === 0}
+                            onClick={() => setEveryStepRunsForReal(false)}
+                          >
+                            {intl.formatMessage(messages.testSettingsUseTestDataEverywhere)}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={
+                              realNodeIds.size ===
+                              nodes.filter((node) => canRunForReal(node.data.catalogType)).length
+                            }
+                            onClick={() => setEveryStepRunsForReal(true)}
+                          >
+                            {intl.formatMessage(messages.testSettingsRunEverythingForReal)}
+                          </Button>
+                        </Row>
+                        <Text size="xsmall" tone="subtle">
+                          {intl.formatMessage(messages.testSettingsAllRealNote)}
+                        </Text>
+                      </Box>
+                    </PopoverContent>
+                  </Popover>
+                ) : null
+              }
+            />
+            <Box data-testid="visual-workflow-graph-edges" hidden>
+              {edges.map((edge) => (
+                <Text
+                  tagName="span"
+                  size="inherit"
+                  key={edge.id}
+                  data-testid={`visual-workflow-edge-${edge.source}-${edge.target}-${edge.sourceHandle ?? "out"}`}
                 />
-              ) : (
-                <>
-                  <VisualWorkflowSetupChecklist
-                    issues={issues}
-                    nodes={nodes}
-                    onSelectNode={selectNode}
-                  />
-                  <VisualWorkflowNodePicker
-                    disableTriggers={hasTrigger || addFrom !== null}
-                    onPick={addNode}
-                  />
-                </>
-              )}
-            </VisualWorkflowEditorPanel>
-            <AutomationAssistantSidePanel minRowWidth={ASSISTANT_SIDE_BY_SIDE_MIN_WIDTH_PX} />
-          </div>
-        )}
-        {contextPicker ? (
-          <VisualWorkflowContextPicker
-            state={contextPicker}
-            hasTrigger={hasTrigger}
-            onPick={addNode}
-            onClose={() => setContextPicker(null)}
-          />
-        ) : null}
-        <AutomationShortcutsDialog
-          open={shortcutsOpen}
-          onOpenChange={setShortcutsOpen}
-          surface="visual_workflow"
-          assistant={Boolean(assistantEnabled && organizationSlug && visualWorkflowId)}
+              ))}
+            </Box>
+          </VisualWorkflowCanvasActionsProvider>
+          <VisualWorkflowEditorPanel
+            open={mobilePanelOpen}
+            onClose={closeMobilePanel}
+            onOpenPicker={() => openPicker(null)}
+          >
+            {showConfig && selectedNode ? (
+              <VisualWorkflowConfigPanel
+                node={selectedNode}
+                organizationSlug={organizationSlug}
+                visualWorkflowId={visualWorkflowId}
+                nodes={nodes}
+                edges={edges}
+                onChangeContract={(patch) =>
+                  setNodes((current) =>
+                    current.map((node) =>
+                      node.id === selectedNode.id
+                        ? { ...node, data: { ...node.data, ...patch } }
+                        : node,
+                    ),
+                  )
+                }
+                issues={issues}
+                onSelectNode={selectNode}
+                onShowNode={showNode}
+                onBack={() => {
+                  setPanelMode("picker");
+                  setSelectedNodeId(null);
+                  deselectNodes();
+                }}
+                onChangeConfig={onChangeConfig}
+                onChangeNodeType={onChangeNodeType}
+                onDeleteNode={onDeleteNode}
+                testData={testData[selectedNode.id]}
+                allTestData={testData}
+                missingTestValues={missingTestValues.filter(
+                  (entry) => entry.nodeId === selectedNode.id,
+                )}
+                onChangeTestData={(value) => setStepTestData(selectedNode.id, value)}
+                testRunsForReal={realNodeIds.has(selectedNode.id)}
+                onChangeTestRunsForReal={
+                  canTestForReal ? (real) => setStepRunsForReal(selectedNode.id, real) : undefined
+                }
+                testFailure={testFailureOf(selectedNode, effectiveTestSetup)}
+                onChangeTestFailure={(failure) => setStepFailure(selectedNode.id, failure)}
+                requestedTab={requestedTab}
+                onDisconnectInput={onDisconnectInput}
+                onPointStep={setPointedNodeId}
+                onReplaceGraph={replaceGraph}
+                nextNodeId={nextEditorNodeId}
+              />
+            ) : (
+              <>
+                <VisualWorkflowSetupChecklist
+                  issues={issues}
+                  nodes={nodes}
+                  onSelectNode={selectNode}
+                />
+                <VisualWorkflowNodePicker
+                  disableTriggers={hasTrigger || addFrom !== null}
+                  onPick={addNode}
+                />
+              </>
+            )}
+          </VisualWorkflowEditorPanel>
+          <AutomationAssistantSidePanel minRowWidth={ASSISTANT_SIDE_BY_SIDE_MIN_WIDTH_PX} />
+        </Box>
+      )}
+      {contextPicker ? (
+        <VisualWorkflowContextPicker
+          state={contextPicker}
+          hasTrigger={hasTrigger}
+          onPick={addNode}
+          onClose={() => setContextPicker(null)}
         />
-      </Box>
-    </AutomationShortcutRevealProvider>
+      ) : null}
+    </Box>
   );
 
   // The assistant needs a saved workflow to keep its session for.

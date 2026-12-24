@@ -34,6 +34,7 @@ import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, TypographyMuted } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { apiClient } from "@/lib/api-client-instance";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -42,9 +43,9 @@ import { cn } from "@/lib/primitives/cn";
 import { ChatDockEmptyState } from "./chat-dock-empty-state";
 import { buildChatTurnControls } from "./chat-dock-turn-controls";
 import { chatDockMessages } from "./chat-dock.messages";
-import { CHAT_DOCK_MAX_CONCURRENT_STREAMS } from "./chat-dock-persistence";
-import { resolveChatDockMessageProjectId, type ChatDockStore } from "./chat-dock-store";
-import { getChatStreamManager } from "./chat-stream-manager";
+import { CHAT_DOCK_MAX_CONCURRENT_STREAMS } from "./store/chat-dock-persistence";
+import { resolveChatDockMessageProjectId, type ChatDockStore } from "./store/chat-dock-store";
+import { getChatStreamController } from "./chat-stream-controllers";
 
 const COLLAPSE_GLYPH = "−";
 
@@ -93,7 +94,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
   const aiFeaturesAccess = useAiFeaturesAccess();
   const tab = store.activeTab;
   const queryClient = useQueryClient();
-  const streamManager = getChatStreamManager(organizationSlug, store);
+  const streamController = getChatStreamController(organizationSlug, store);
   const panelRef = useRef<HTMLElement>(null);
 
   const conversationId = tab && !tab.isPending ? tab.id : "";
@@ -140,7 +141,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
 
   const startStreamForMessage = useCallback(
     async (input: { conversationId: string; responseToMessageId: string; text: string }) => {
-      const result = await streamManager.start(input);
+      const result = await streamController.start(input);
       if (!result.started && result.reason === "max_streams") {
         toast.error(
           intl.formatMessage(chatDockMessages.maxStreams, {
@@ -149,7 +150,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
         );
       }
     },
-    [intl, streamManager],
+    [intl, streamController],
   );
 
   const messages = messagesQuery.data ?? [];
@@ -160,7 +161,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
       !conversationId ||
       !messagesQuery.isSuccess ||
       lastMessage?.senderType !== "user" ||
-      !streamManager.shouldAutoTriggerResponse(conversationId, lastMessage.id)
+      !streamController.shouldAutoTriggerResponse(conversationId, lastMessage.id)
     ) {
       return;
     }
@@ -177,7 +178,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
     lastMessage?.text,
     messagesQuery.isSuccess,
     startStreamForMessage,
-    streamManager,
+    streamController,
   ]);
 
   const createConversationMutation = useMutation({
@@ -212,7 +213,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
       const pageContext = store.pageContext;
 
       // The agent is still answering: hold the message and send it when the turn ends.
-      if (!tab.isPending && streamManager.isStreaming(tab.id)) {
+      if (!tab.isPending && streamController.isStreaming(tab.id)) {
         store.enqueueMessage(tab.id, { text, files, options, pageContext });
         store.setDraft(tab.id, "");
         return;
@@ -235,7 +236,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
             projectId,
             repositoryFullName: options?.repositoryFullName,
           });
-          streamManager.rememberPageContext(result.message?.id, pageContext);
+          streamController.rememberPageContext(result.message?.id, pageContext);
           store.setDraft(pendingId, "");
           const title = text.trim().slice(0, 48) || result.conversation.title || "Chat";
           store.promotePendingTab(pendingId, result.conversation.id, title);
@@ -262,7 +263,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
           projectId,
           repositoryFullName: options?.repositoryFullName,
         });
-        streamManager.rememberPageContext(sent?.id, pageContext);
+        streamController.rememberPageContext(sent?.id, pageContext);
         store.setDraft(tab.id, "");
         await queryClient.invalidateQueries({ queryKey: messagesQueryKey(tab.id) });
         await queryClient.invalidateQueries({
@@ -282,7 +283,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
       queryClient,
       sendMessageMutation,
       store,
-      streamManager,
+      streamController,
       tab,
       persistedConversation?.projectId,
     ],
@@ -308,7 +309,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
   })();
 
   const isTabStreaming =
-    streamManager.isStreaming(tab.id) || store.getStreamSnapshot(tab.id)?.status === "streaming";
+    streamController.isStreaming(tab.id) || store.getStreamSnapshot(tab.id)?.status === "streaming";
   // A pending tab has no conversation to queue into yet, so it still waits for the reply.
   const isBusy =
     createConversationMutation.isPending ||
@@ -319,7 +320,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
     : buildChatTurnControls({
         conversationId: tab.id,
         store,
-        streamManager,
+        streamController,
         onEditText: (text) => store.setDraft(tab.id, text),
         onStopFailed: () => toast.error(intl.formatMessage(chatDockMessages.stopFailed)),
       });
@@ -328,26 +329,32 @@ export const ChatDockPanel = observer(function ChatDockPanel({
     <section
       ref={panelRef}
       className={cn(
-        "fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-50 flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating [&>div>section]:max-h-full [&>div>section]:overflow-y-auto [&>div>section]:overscroll-contain sm:inset-x-auto sm:end-3 sm:w-[30rem]",
+        "fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-panel flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating [&>div>section]:max-h-full [&>div>section]:overflow-y-auto [&>div>section]:overscroll-contain sm:inset-x-auto sm:end-3 sm:w-[30rem]",
         // Grows up out of the footer tab that opened it. Enter only; closing is instant.
-        "origin-bottom transition-[opacity,translate,scale] duration-150 ease-out-quint motion-safe:starting:translate-y-1 motion-safe:starting:scale-98 starting:opacity-0 motion-reduce:transition-opacity sm:origin-bottom-right",
+        "origin-bottom transition-[opacity,translate,scale] duration-enter ease-out-quint motion-safe:starting:translate-y-1 motion-safe:starting:scale-98 starting:opacity-0 motion-reduce:transition-opacity sm:origin-bottom-right",
       )}
       aria-label={tab.title}
     >
       <header className="h-12 shrink-0 border-b border-border">
         <Box paddingX="1.5u" display="flex" alignItems="center" height="full">
           <Row spacing="1u" alignY="center">
-            <Text
-              title={tab.title}
-              minWidth="0"
-              flexSize="grow"
-              lineClamp={1}
-              size="small"
-              weight="medium"
-              tone="content"
-            >
-              {tab.title}
-            </Text>
+            <Tooltip whenTruncated>
+              <TooltipTrigger
+                render={
+                  <Text
+                    minWidth="0"
+                    flexSize="grow"
+                    lineClamp={1}
+                    size="small"
+                    weight="medium"
+                    tone="content"
+                  />
+                }
+              >
+                {tab.title}
+              </TooltipTrigger>
+              <TooltipContent>{tab.title}</TooltipContent>
+            </Tooltip>
             {!tab.isPending ? (
               <Button
                 variant="ghost"
@@ -451,7 +458,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
         ) : (
           // Match the empty composer (textarea, tools, padding and borders) while access resolves.
           <Box aria-hidden flexSize="fixed" border="top" padding="1.5u">
-            <div className="h-[calc(5.5rem+2px)] rounded-xl border border-border bg-muted/30" />
+            <div className="h-[calc(5.5rem+2px)] rounded-xl border border-border bg-muted-faint" />
           </Box>
         )}
       </Box>

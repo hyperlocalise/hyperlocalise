@@ -16,6 +16,7 @@ import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import {
   Popover,
   PopoverContent,
@@ -81,7 +82,7 @@ export function IssueColumnIconPicker({
         </PopoverTrigger>
         <PopoverContent align="start" padding="1u" spacing="1u">
           <PopoverHeader>
-            <PopoverTitle className="px-1 text-sm">
+            <PopoverTitle>
               <FormattedMessage {...messages.title} />
             </PopoverTitle>
           </PopoverHeader>
@@ -92,11 +93,11 @@ export function IssueColumnIconPicker({
             label={intl.formatMessage(messages.search)}
           />
           {icons.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
+            <Box tagName="p" paddingY="3u" textAlign="center" textSize="small" textTone="subtle">
               <FormattedMessage {...messages.empty} />
-            </p>
+            </Box>
           ) : (
-            <ScrollArea className="h-52">
+            <ScrollArea height="medium">
               <div className="grid grid-cols-6 gap-1 p-1">
                 {icons.map((iconId) => {
                   const isSelected = selectedId === iconId;

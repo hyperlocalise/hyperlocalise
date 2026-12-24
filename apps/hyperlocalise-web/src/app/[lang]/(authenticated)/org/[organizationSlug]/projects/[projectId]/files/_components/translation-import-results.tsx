@@ -18,6 +18,7 @@ import { ArrowRightIcon, CheckCircleIcon, WarningCircleIcon } from "@phosphor-ic
 import { FormattedMessage, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
@@ -110,6 +111,8 @@ function failureMessage(state: Extract<TranslationFileImportState, { status: "fa
       return messages.failedSourceIngest;
     case "source_ingest_timeout":
       return messages.failedSourceTimeout;
+    case "file_not_utf8":
+      return messages.failedNotUtf8;
     case "import_failed":
       return messages.failedImport;
   }
@@ -117,30 +120,50 @@ function failureMessage(state: Extract<TranslationFileImportState, { status: "fa
 
 function RowStatus({ row }: { row: TranslationImportRow }) {
   if (row.started.startError) {
-    return <p className="mt-1 text-xs text-destructive">{row.started.startError}</p>;
+    return (
+      <Box tagName="p" textSize="xsmall" textTone="critical" paddingTop="0.5u">
+        {row.started.startError}
+      </Box>
+    );
   }
   const state = row.record?.state;
   if (!state || state.status === "queued" || state.status === "importing") {
     return (
-      <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Spinner className="size-3" />
+      <Box
+        tagName="p"
+        display="flex"
+        alignY="center"
+        spacing="0.75u"
+        textSize="xsmall"
+        textTone="subtle"
+        paddingTop="0.5u"
+      >
+        <Spinner size="xs" />
         <FormattedMessage {...messages.importing} />
-      </p>
+      </Box>
     );
   }
   if (state.status === "waiting_for_source") {
     return (
-      <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Spinner className="size-3" />
+      <Box
+        tagName="p"
+        display="flex"
+        alignY="center"
+        spacing="0.75u"
+        textSize="xsmall"
+        textTone="subtle"
+        paddingTop="0.5u"
+      >
+        <Spinner size="xs" />
         <FormattedMessage {...messages.waitingForSource} />
-      </p>
+      </Box>
     );
   }
   if (state.status === "failed") {
     return (
-      <p className="mt-1 text-xs text-destructive">
+      <Box tagName="p" textSize="xsmall" textTone="critical" paddingTop="0.5u">
         <FormattedMessage {...failureMessage(state)} />
-      </p>
+      </Box>
     );
   }
   const protectedCount =
@@ -149,36 +172,45 @@ function RowStatus({ row }: { row: TranslationImportRow }) {
     (state.equalToSource ?? 0) +
     (state.keptApproved ?? 0);
   return (
-    <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-      <span>
-        <FormattedMessage {...messages.importedCount} values={{ count: state.imported }} />
-      </span>
-      {state.unchanged ? (
-        <Text tagName="span" tone="subtle" size="inherit">
-          <FormattedMessage {...messages.unchangedCount} values={{ count: state.unchanged }} />
+    <Box paddingTop="0.5u">
+      <Row
+        tagName="p"
+        spacing="2u"
+        spacingY="0.5u"
+        wrap="wrap"
+        constrainChildren={false}
+        textSize="small"
+      >
+        <Text tagName="span" size="inherit">
+          <FormattedMessage {...messages.importedCount} values={{ count: state.imported }} />
         </Text>
-      ) : null}
-      {state.empty > 0 ? (
-        <Text tagName="span" tone="subtle" size="inherit">
-          <FormattedMessage {...messages.emptyCount} values={{ count: state.empty }} />
-        </Text>
-      ) : null}
-      {protectedCount > 0 ? (
-        <Text tagName="span" tone="subtle" size="inherit">
-          <FormattedMessage {...messages.protectedCount} values={{ count: protectedCount }} />
-        </Text>
-      ) : null}
-      {state.qaMustFix ? (
-        <Text tagName="span" tone="warn" size="inherit">
-          <FormattedMessage {...messages.qaMustFixCount} values={{ count: state.qaMustFix }} />
-        </Text>
-      ) : null}
-      {state.unmatched > 0 ? (
-        <Text tagName="span" tone="warn" size="inherit">
-          <FormattedMessage {...messages.unmatchedCount} values={{ count: state.unmatched }} />
-        </Text>
-      ) : null}
-    </p>
+        {state.unchanged ? (
+          <Text tagName="span" tone="subtle" size="inherit">
+            <FormattedMessage {...messages.unchangedCount} values={{ count: state.unchanged }} />
+          </Text>
+        ) : null}
+        {state.empty > 0 ? (
+          <Text tagName="span" tone="subtle" size="inherit">
+            <FormattedMessage {...messages.emptyCount} values={{ count: state.empty }} />
+          </Text>
+        ) : null}
+        {protectedCount > 0 ? (
+          <Text tagName="span" tone="subtle" size="inherit">
+            <FormattedMessage {...messages.protectedCount} values={{ count: protectedCount }} />
+          </Text>
+        ) : null}
+        {state.qaMustFix ? (
+          <Text tagName="span" tone="warn" size="inherit">
+            <FormattedMessage {...messages.qaMustFixCount} values={{ count: state.qaMustFix }} />
+          </Text>
+        ) : null}
+        {state.unmatched > 0 ? (
+          <Text tagName="span" tone="warn" size="inherit">
+            <FormattedMessage {...messages.unmatchedCount} values={{ count: state.unmatched }} />
+          </Text>
+        ) : null}
+      </Row>
+    </Box>
   );
 }
 
@@ -239,7 +271,7 @@ export function TranslationImportResults({
 }
 
 export function TranslationImportsTitleIcon({ phase }: { phase: TranslationImportsPhase }) {
-  if (phase === "working") return <Spinner className="size-4" />;
+  if (phase === "working") return <Spinner />;
   if (phase === "failed") {
     return <WarningCircleIcon className="size-5 text-destructive" aria-hidden="true" />;
   }

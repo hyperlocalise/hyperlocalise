@@ -22,11 +22,14 @@ import {
   buildContentfulPriorLocaleWrites,
   classifyContentfulExistingTranslation,
   contentfulQaFindingsContainError,
+  countUntranslatedCharacters,
   createLocalizedAssetCache,
   ensureLocalizedAssets,
   resolveContentfulExecutionTargetLocales,
   translateTextUnit,
 } from "./automation-executor";
+import { LaraStringTranslationError } from "@/lib/translation/lara-string-translation";
+
 import type { ContentfulManagementClient } from "./client";
 import type { ContentfulTranslatableUnit } from "./types";
 
@@ -447,6 +450,55 @@ describe("contentful automation executor", () => {
     ]);
   });
 
+  it.each([
+    ["some languages fail", true],
+    ["every language fails", false],
+  ])("records Lara's failures by language when %s", async (_name, frenchWorks) => {
+    mocks.assembleStringTranslationContextSnapshot.mockResolvedValue({
+      ok: true,
+      snapshot: { glossaryTerms: [], translationMemoryMatches: [] },
+    });
+    const failures = [{ locale: "de-DE", cause: "model_rate_limited" as const }];
+
+    const result = await translateTextUnit({
+      organizationId: "org-1",
+      projectId: "project-1",
+      projectName: "Website",
+      projectTranslationContext: "",
+      runId: "run-1",
+      unit: {
+        kind: "text",
+        externalStringId: "entry-1:title",
+        key: "entry-1.title",
+        fieldId: "title",
+        fieldName: "Title",
+        sourceLocale: "en-US",
+        sourceValue: "Hello",
+        sourceText: "Hello",
+        existingTranslations: [],
+        contentfulValueKind: "string",
+      },
+      targetLocales: frenchWorks ? ["fr-FR", "de-DE"] : ["de-DE"],
+      translateStringJob: async () => {
+        if (!frenchWorks) throw new LaraStringTranslationError(failures);
+        return { translations: [{ locale: "fr-FR", text: "Bonjour" }], failures };
+      },
+      runQa: false,
+      client: {} as ContentfulManagementClient,
+      localizedAssetCache: createLocalizedAssetCache(),
+    });
+
+    expect(result.failed).toBe(1);
+    expect(result.translations.map(({ locale }) => locale)).toEqual(frenchWorks ? ["fr-FR"] : []);
+    expect(mocks.runItemValues).toContainEqual(
+      expect.objectContaining({
+        locale: "de-DE",
+        status: "failed",
+        error: expect.objectContaining({ code: "model_rate_limited" }),
+      }),
+    );
+  });
+
   it("re-translates stale locales and counts them as refreshed", async () => {
     mocks.assembleStringTranslationContextSnapshot.mockResolvedValue({
       ok: true,
@@ -530,5 +582,34 @@ describe("contentful automation executor", () => {
     expect(classify("Hello again", "Bonjour")).toBe("stale");
     expect(classify("Hello again", "Bonjour, édité à la main")).toBe("stale_edited");
     expect(classify("Hello again", "Hallo", "de-DE")).toBe("not_ours");
+  });
+});
+
+describe("countUntranslatedCharacters", () => {
+  it("counts a text field once for each language it has no translation in", () => {
+    const unit = {
+      kind: "text" as const,
+      externalStringId: "entry-1:title",
+      key: "entry-1.title",
+      fieldId: "title",
+      fieldName: "Title",
+      sourceLocale: "en-US",
+      sourceValue: "Hello",
+      sourceText: "Hello",
+      contentfulValueKind: "string" as const,
+    };
+
+    expect(
+      countUntranslatedCharacters(
+        [
+          { ...unit, existingTranslations: [] },
+          {
+            ...unit,
+            existingTranslations: [{ locale: "de-DE", text: "Hallo", value: "Hallo" }],
+          },
+        ],
+        ["fr-FR", "de-DE"],
+      ),
+    ).toBe(15);
   });
 });

@@ -12,9 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo } from "react";
+import { type ComponentProps, useMemo } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import {
   Select,
@@ -27,7 +28,6 @@ import {
   formatLocaleDisplayName,
   formatLocaleOptionLabel,
 } from "@/lib/i18n/locale-display-names.messages";
-import { cn } from "@/lib/primitives/cn";
 
 import { issueLocalePickerMessages as messages } from "./issue-locale-picker.messages";
 
@@ -137,8 +137,7 @@ export function IssueLocalePicker({
   allowClear = false,
   allowAny = false,
   disabled = false,
-  className,
-  triggerClassName,
+  variant,
   placeholder,
   id,
   size = "default",
@@ -151,8 +150,7 @@ export function IssueLocalePicker({
   allowClear?: boolean;
   allowAny?: boolean;
   disabled?: boolean;
-  className?: string;
-  triggerClassName?: string;
+  variant?: ComponentProps<typeof SelectTrigger>["variant"];
   placeholder?: string;
   id?: string;
   size?: "sm" | "default";
@@ -189,24 +187,22 @@ export function IssueLocalePicker({
         size={size}
         showIcon={showIcon}
         aria-label={ariaLabel ?? resolvedPlaceholder}
-        className={cn("w-full", triggerClassName)}
+        width="full"
+        variant={variant}
       >
         <SelectValue placeholder={resolvedPlaceholder}>
-          {trimmedValue
-            ? formatLocaleDisplayName(intl, trimmedValue)
-            : allowAny
-              ? intl.formatMessage(messages.anyLocale)
-              : allowClear
-                ? intl.formatMessage(messages.clearLocale)
-                : undefined}
+          {trimmedValue ? (
+            <Text tagName="span" lineClamp={1} size="inherit">
+              {formatLocaleDisplayName(intl, trimmedValue)}
+            </Text>
+          ) : allowAny ? (
+            intl.formatMessage(messages.anyLocale)
+          ) : allowClear ? (
+            intl.formatMessage(messages.clearLocale)
+          ) : undefined}
         </SelectValue>
       </SelectTrigger>
-      <SelectContent
-        align="start"
-        alignItemWithTrigger={false}
-        width="content"
-        className={className}
-      >
+      <SelectContent align="start" alignItemWithTrigger={false} width="content">
         {allowAny ? (
           <SelectItem value={ANY_LOCALE_VALUE} label={intl.formatMessage(messages.anyLocale)}>
             <FormattedMessage {...messages.anyLocale} />
@@ -218,9 +214,9 @@ export function IssueLocalePicker({
           </SelectItem>
         ) : null}
         {options.length === 0 && !trimmedValue ? (
-          <div className="px-3 py-2 text-sm text-muted-foreground">
+          <Box paddingX="1.5u" paddingY="1u" textSize="small" textTone="subtle">
             <FormattedMessage {...messages.emptyProjectLocales} />
-          </div>
+          </Box>
         ) : null}
         {options.map((locale) => (
           <SelectItem key={locale} value={locale} label={formatLocaleOptionLabel(intl, locale)}>

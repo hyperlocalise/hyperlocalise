@@ -75,7 +75,9 @@ export type SkeletonProps = WithoutStyling<React.ComponentProps<"div">> & {
 };
 
 /**
- * A loading placeholder. It takes no `className` or `style`: space around it belongs to the parent
+ * A loading placeholder in the shape of what is coming. When you don't know the shape, use `Spinner`.
+ *
+ * It takes no `className` or `style`: space around it belongs to the parent
  * (`Rows`, `Row` or `Box` padding).
  */
 function Skeleton({

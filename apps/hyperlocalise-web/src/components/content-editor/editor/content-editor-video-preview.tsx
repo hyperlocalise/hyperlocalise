@@ -18,6 +18,8 @@ import { FormattedMessage } from "react-intl";
 import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { Text } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
 
 export function ContentEditorVideoPreview({
   src,
@@ -38,16 +40,23 @@ export function ContentEditorVideoPreview({
     return (
       <div
         className={cn(
-          "flex min-h-40 items-center justify-center border border-dashed border-border bg-muted/30 text-sm text-muted-foreground",
+          "flex min-h-40 items-center justify-center border border-dashed border-border bg-muted-faint text-sm text-muted-foreground",
           className,
         )}
       >
-        <div className="flex flex-col items-center gap-2 px-4 text-center">
+        <Box
+          display="flex"
+          flexDirection="column"
+          alignY="center"
+          spacing="1u"
+          paddingX="2u"
+          textAlign="center"
+        >
           <VideoIcon className="size-6 opacity-60" aria-hidden />
-          <span>
+          <Text tagName="span" size="inherit">
             {emptyLabel ?? <FormattedMessage {...contentEditorEditorPanelMessages.videoEmpty} />}
-          </span>
-        </div>
+          </Text>
+        </Box>
       </div>
     );
   }
@@ -55,7 +64,7 @@ export function ContentEditorVideoPreview({
   return (
     <div
       className={cn(
-        "overflow-hidden border border-border bg-muted/20",
+        "overflow-hidden border border-border bg-muted-faint",
         fixedFrame && "flex items-center justify-center",
         className,
       )}

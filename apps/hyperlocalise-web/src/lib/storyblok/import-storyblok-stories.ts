@@ -68,9 +68,37 @@ function parseUpdatedAt(value: string | null | undefined): Date | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
-/** Stable key for the folder scope; the watermark resets when it changes. */
-export function storyblokImportScopeKey(folderSlugs: readonly string[]): string {
-  return folderSlugs.length === 0 ? "*" : folderSlugs.toSorted().join(",");
+/** What a run imports. After a change of it, stories that did not change have to be looked at too. */
+function importScopeKey(input: {
+  projectId: string;
+  spaceId: string;
+  folderSlugs: readonly string[];
+  targetLocales: readonly string[];
+  policy: string;
+}): string {
+  return JSON.stringify([
+    input.projectId,
+    input.spaceId,
+    input.folderSlugs.toSorted(),
+    input.targetLocales.toSorted(),
+    input.policy,
+  ]);
+}
+
+/**
+ * The file of a new story. A story keeps its file when its slug changes, so another story can come to
+ * have the slug that a file is named after.
+ */
+export function storyblokStoryFilePath(input: {
+  spaceId: string;
+  fullSlug: string;
+  storyId: string;
+  pathsInUse: ReadonlySet<string>;
+}): string {
+  const sourcePath = buildStoryblokStorySourcePath(input);
+  return input.pathsInUse.has(sourcePath)
+    ? sourcePath.replace(/\.json$/, `-${input.storyId}.json`)
+    : sourcePath;
 }
 
 /**
@@ -187,15 +215,36 @@ export async function runImportStoryblokStories(input: {
 
   const folderSlugs =
     storyblok.folderSlugs.length > 0 ? storyblok.folderSlugs : connection.folderSlugs;
-  const scopeKey = storyblokImportScopeKey(folderSlugs);
+  const scopeKey = importScopeKey({
+    projectId,
+    spaceId,
+    folderSlugs,
+    targetLocales: mappedTargets.map((target) => target.projectLocale),
+    policy: existingTranslationPolicy,
+  });
 
   const [cursorRow] = await db
     .select()
     .from(schema.storyblokSyncCursors)
     .where(eq(schema.storyblokSyncCursors.automationId, input.automation.id))
     .limit(1);
-  const previousWatermark =
-    cursorRow?.scopeKey === scopeKey ? (cursorRow.watermarkUpdatedAt ?? null) : null;
+  const scopeUnchanged = cursorRow?.scopeKey === scopeKey;
+  const previousWatermark = scopeUnchanged ? cursorRow.watermarkUpdatedAt : null;
+
+  const syncStates = new Map(
+    (
+      await db
+        .select()
+        .from(schema.storyblokStorySyncStates)
+        .where(
+          and(
+            eq(schema.storyblokStorySyncStates.automationId, input.automation.id),
+            eq(schema.storyblokStorySyncStates.spaceId, spaceId),
+          ),
+        )
+    ).map((state) => [state.storyId, state]),
+  );
+  const pathsInUse = new Set([...syncStates.values()].map((state) => state.sourcePath));
 
   const stories = await listStoriesInScope({
     client,
@@ -207,6 +256,7 @@ export async function runImportStoryblokStories(input: {
   const succeededUpdatedAt: Date[] = [];
   const failedUpdatedAt: Date[] = [];
   let failedWithoutTimestamp = false;
+  let targetExportFailed = false;
   let exportUnavailable = false;
 
   await mapWithConcurrency(stories, STORYBLOK_IMPORT_CONCURRENCY, async (story) => {
@@ -239,68 +289,58 @@ export async function runImportStoryblokStories(input: {
         return;
       }
 
-      const sourcePath = buildStoryblokStorySourcePath({
-        spaceId,
-        fullSlug: story.fullSlug,
-        storyId: story.id,
-      });
+      const existingSync = syncStates.get(story.id);
+      const sourcePath =
+        existingSync?.sourcePath ??
+        storyblokStoryFilePath({
+          spaceId,
+          fullSlug: story.fullSlug,
+          storyId: story.id,
+          pathsInUse,
+        });
+      pathsInUse.add(sourcePath);
       const contentHash = hashStoryblokTranslationMap(strings);
 
-      const [existingSync] = await db
-        .select()
-        .from(schema.storyblokStorySyncStates)
-        .where(
-          and(
-            eq(schema.storyblokStorySyncStates.automationId, input.automation.id),
-            eq(schema.storyblokStorySyncStates.storyId, story.id),
-          ),
-        )
-        .limit(1);
       const latestVersion = await getLatestRepositorySourceFileVersion({
         organizationId: input.organizationId,
         projectId,
         sourcePath,
       });
-      if (
-        existingSync?.sourceHash === contentHash &&
-        existingSync.sourcePath === sourcePath &&
-        latestVersion !== null
-      ) {
-        result.skipped += 1;
-        if (updatedAt) {
-          succeededUpdatedAt.push(updatedAt);
+      const sourceUnchanged = existingSync?.sourceHash === contentHash && latestVersion !== null;
+
+      let uploadedFileId: string | null = null;
+      if (!sourceUnchanged) {
+        const uploadResult = await uploadSourceFile({
+          organizationId: input.organizationId,
+          project,
+          sourcePath,
+          sourceHash: contentHash,
+          workflowRunId: input.workflowRunId ?? null,
+          uploadSurface: "storyblok_automation",
+          file: {
+            filename: sourcePath.slice(sourcePath.lastIndexOf("/") + 1),
+            contentType: "application/json",
+            content: Buffer.from(serializeStoryblokTranslationMap(strings), "utf8"),
+          },
+        });
+        if (!uploadResult.ok || uploadResult.value.destination !== "native") {
+          throw new Error("storyblok_source_upload_failed");
         }
-        return;
+        uploadedFileId = uploadResult.value.file.id;
+
+        const ingestOutcome = await waitForSourceFileVersionIngest({
+          organizationId: input.organizationId,
+          sourceFileVersionId: uploadResult.value.file.sourceFileVersionId,
+        });
+        if (ingestOutcome !== "ingested") {
+          throw new Error("storyblok_source_ingest_failed");
+        }
       }
 
-      const uploadResult = await uploadSourceFile({
-        organizationId: input.organizationId,
-        project,
-        sourcePath,
-        sourceHash: contentHash,
-        workflowRunId: input.workflowRunId ?? null,
-        uploadSurface: "storyblok_automation",
-        file: {
-          filename: sourcePath.slice(sourcePath.lastIndexOf("/") + 1),
-          contentType: "application/json",
-          content: Buffer.from(serializeStoryblokTranslationMap(strings), "utf8"),
-        },
-      });
-      if (!uploadResult.ok || uploadResult.value.destination !== "native") {
-        throw new Error("storyblok_source_upload_failed");
-      }
-      const sourceFileId = uploadResult.value.file.id;
-
-      const ingestOutcome = await waitForSourceFileVersionIngest({
-        organizationId: input.organizationId,
-        sourceFileVersionId: uploadResult.value.file.sourceFileVersionId,
-      });
-      if (ingestOutcome !== "ingested") {
-        throw new Error("storyblok_source_ingest_failed");
-      }
-
-      // Seed translations already in Storyblok, honoring the automation's
-      // existing-translation policy. Seeding never fails the story import.
+      // Seed translations already in Storyblok, honoring the automation's existing-translation
+      // policy. A story changes when any of its languages does, so this runs for an unchanged source
+      // too. Seeding never fails the story import.
+      const seenHashes = { ...existingSync?.pushRecords };
       for (const target of mappedTargets) {
         const targetExport = await client.exportStory({
           spaceId,
@@ -314,13 +354,21 @@ export async function runImportStoryblokStories(input: {
             "storyblok_target_export_failed",
           );
           result.translationsFailed += 1;
+          targetExportFailed = true;
           continue;
         }
         const incomingEntries = existingStoryblokTranslations({
           source: strings,
           target: targetExport.value,
         });
-        if (Object.keys(incomingEntries).length === 0) {
+        const incomingHash = hashStoryblokTranslationMap(incomingEntries);
+        // The text that was taken over or pushed last is not news: people may have changed it here
+        // since, or it translates an earlier source.
+        const isKnown =
+          scopeUnchanged &&
+          latestVersion !== null &&
+          seenHashes[target.projectLocale] === incomingHash;
+        if (Object.keys(incomingEntries).length === 0 || isKnown) {
           result.translationsSkipped += 1;
           continue;
         }
@@ -334,6 +382,7 @@ export async function runImportStoryblokStories(input: {
         });
         if (seed.status === "imported") {
           result.translationsImported += 1;
+          seenHashes[target.projectLocale] = incomingHash;
         } else if (seed.status === "failed") {
           result.translationsFailed += 1;
         } else {
@@ -342,11 +391,15 @@ export async function runImportStoryblokStories(input: {
       }
 
       const jobTargetLocales = mappedTargets.map((entry) => entry.projectLocale);
-      if (jobTargetLocales.length > 0 && input.automation.toolConfig.createNativeTmsJob?.enabled) {
+      if (
+        uploadedFileId !== null &&
+        jobTargetLocales.length > 0 &&
+        input.automation.toolConfig.createNativeTmsJob?.enabled
+      ) {
         const jobResult = await createFileTranslationJob({
           organizationId: input.organizationId,
           projectId,
-          sourceFileId,
+          sourceFileId: uploadedFileId,
           sourceLocale: project.sourceLocale?.trim() || "en",
           targetLocales: jobTargetLocales,
         });
@@ -375,6 +428,7 @@ export async function runImportStoryblokStories(input: {
           fullSlug: story.fullSlug,
           sourcePath,
           sourceHash: contentHash,
+          pushRecords: seenHashes,
           lastImportedAt: now,
         })
         .onConflictDoUpdate({
@@ -387,12 +441,17 @@ export async function runImportStoryblokStories(input: {
             fullSlug: story.fullSlug,
             sourcePath,
             sourceHash: contentHash,
+            pushRecords: seenHashes,
             lastImportedAt: now,
             updatedAt: now,
           },
         });
 
-      result.imported += 1;
+      if (sourceUnchanged) {
+        result.skipped += 1;
+      } else {
+        result.imported += 1;
+      }
       if (updatedAt) {
         succeededUpdatedAt.push(updatedAt);
       }
@@ -419,7 +478,7 @@ export async function runImportStoryblokStories(input: {
     succeededAt: succeededUpdatedAt,
     failedAt: failedUpdatedAt,
     failedWithoutTimestamp,
-    collectionFailed: false,
+    collectionFailed: targetExportFailed,
   });
 
   await db

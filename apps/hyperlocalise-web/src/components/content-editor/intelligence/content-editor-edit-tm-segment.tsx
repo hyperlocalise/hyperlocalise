@@ -307,7 +307,7 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
             </Text>
           ) : !segment ? (
             <Box display="flex" alignX="center" paddingY="4u">
-              <Spinner className="size-5" />
+              <Spinner size="lg" />
             </Box>
           ) : (
             <DialogBody>
@@ -444,7 +444,7 @@ function TmSegmentRecordField({
         value={value}
         onChange={(event) => onChange(event.currentTarget.value)}
         rows={3}
-        className="max-h-48 overflow-y-auto"
+        maxHeight="medium"
       />
     </Field>
   );

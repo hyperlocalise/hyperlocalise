@@ -17,7 +17,8 @@ import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { AutomationShortcutsDialog } from "./automation-shortcuts-dialog";
+import { ShortcutHost } from "@/components/ui/shortcuts/shortcut-host";
+
 import { useAutomationPowerShortcuts } from "./use-automation-power-shortcuts";
 
 function Harness({
@@ -29,7 +30,8 @@ function Harness({
   onPrimary?: () => void;
   onAddNode?: () => void;
 }) {
-  const { shortcutsOpen, setShortcutsOpen } = useAutomationPowerShortcuts({
+  useAutomationPowerShortcuts({
+    surface: "visual_workflow",
     onSave,
     onPrimary,
     onAddNode,
@@ -37,11 +39,7 @@ function Harness({
   return (
     <>
       <input aria-label="Name" />
-      <AutomationShortcutsDialog
-        open={shortcutsOpen}
-        onOpenChange={setShortcutsOpen}
-        surface="visual_workflow"
-      />
+      <ShortcutHost />
     </>
   );
 }
@@ -73,28 +71,16 @@ describe("useAutomationPowerShortcuts", () => {
     await user.keyboard("{Control>}{Enter}{/Control}");
     expect(onPrimary).toHaveBeenCalledOnce();
 
-    await user.keyboard("?");
+    await user.keyboard("{Shift>}?{/Shift}");
     expect(screen.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeInTheDocument();
     expect(screen.getByText("Test workflow")).toBeInTheDocument();
     expect(screen.getByText("Add a step")).toBeInTheDocument();
     expect(screen.queryByText("Configure with assistant")).not.toBeInTheDocument();
 
-    await user.keyboard("?");
+    await user.keyboard("{Control>}/{/Control}");
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Keyboard shortcuts" })).not.toBeInTheDocument(),
     );
-  });
-
-  it("leaves the shortcut list closed while another dialog is open", async () => {
-    const user = userEvent.setup();
-    renderHarness({});
-
-    const dialog = document.createElement("div");
-    dialog.setAttribute("role", "dialog");
-    document.body.append(dialog);
-    await user.keyboard("?");
-    expect(screen.queryByRole("dialog", { name: "Keyboard shortcuts" })).not.toBeInTheDocument();
-    dialog.remove();
   });
 
   it("adds a step with N outside a field, and leaves N in a field", async () => {

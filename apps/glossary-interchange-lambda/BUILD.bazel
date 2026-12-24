@@ -25,6 +25,7 @@ go_library(
         "//internal/activitylog",
         "//internal/csvsafe",
         "//internal/glossaryimport",
+        "//internal/i18n/barelocale",
         "//internal/i18n/glossaryexport",
         "//internal/objectstore",
         "//internal/objectstore/s3compat",
@@ -53,6 +54,7 @@ go_binary(
 go_integration_test(
     name = "glossary-interchange-lambda_test",
     srcs = [
+        "database_benchmark_test.go",
         "database_connection_test.go",
         "fixture_test.go",
         "handler_test.go",

@@ -239,6 +239,7 @@ describe("findBestMemoryMatches", () => {
     ["lambda_invalid_response", true],
     ["lambda_timed_out", false],
     ["lambda_out_of_memory", false],
+    ["lambda_invalid_request", false],
   ] as const)("throws rather than matching many texts in process: %s", async (code, retryable) => {
     vi.useFakeTimers();
     envOverrides.MEMORY_MATCH_LAMBDA_FUNCTION = FUNCTION_NAME;
@@ -332,6 +333,14 @@ describe("findBestMemoryMatches", () => {
 
     expect(invokeLambda).toHaveBeenCalledTimes(2);
     expect(best.get("text 0")).toEqual({ score: 55, normalizedText: "retried" });
+  });
+
+  it("does not send a refused request again", async () => {
+    envOverrides.MEMORY_MATCH_LAMBDA_FUNCTION = FUNCTION_NAME;
+    invokeLambda.mockResolvedValue(err({ code: "lambda_invalid_request" }));
+
+    await expect(findBestMemoryMatches(scope, many)).rejects.toMatchObject({ retryable: false });
+    expect(invokeLambda).toHaveBeenCalledTimes(1);
   });
 
   it("cancels the other invocations and keeps nothing when one fails", async () => {

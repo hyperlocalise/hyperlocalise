@@ -89,7 +89,7 @@ function MatrixCellValue({
 
   if (cell.kind === "dash") {
     return (
-      <span className="text-muted-foreground/60" aria-label={notIncludedAriaLabel}>
+      <span role="img" className="text-muted-foreground/60" aria-label={notIncludedAriaLabel}>
         —
       </span>
     );
@@ -117,14 +117,14 @@ export function PricingComparisonMatrix({
 
   return (
     <section aria-labelledby="pricing-compare-heading" className="space-y-10">
-      <div className="max-w-2xl">
+      <div className="flex flex-col gap-3 max-w-2xl">
         <TypographyH2
           id="pricing-compare-heading"
           className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-4xl"
         >
           {heading}
         </TypographyH2>
-        <TypographyP className="mt-3 sm:text-lg" tone="subtle">
+        <TypographyP className="sm:text-lg" tone="subtle">
           {subcopy}
         </TypographyP>
       </div>
@@ -173,7 +173,7 @@ export function PricingComparisonMatrix({
                   key={section.id}
                   paddingY="4u"
                 >
-                  <Box maxWidth="form">
+                  <Box display="flex" flexDirection="column" spacing="1u" maxWidth="form">
                     <Row spacing="1.5u" alignY="center">
                       {Icon ? (
                         <span
@@ -190,7 +190,7 @@ export function PricingComparisonMatrix({
                         {section.title}
                       </TypographyH3>
                     </Row>
-                    <TypographyP className="mt-2" size="small" tone="subtle">
+                    <TypographyP size="small" tone="subtle">
                       {section.description}
                     </TypographyP>
                   </Box>
@@ -212,9 +212,9 @@ export function PricingComparisonMatrix({
                             {row.label}
                           </Text>
                           {row.detail ? (
-                            <p className="text-xs leading-snug text-muted-foreground">
+                            <Text size="xsmall" lineHeight="snug" tone="subtle">
                               {row.detail}
-                            </p>
+                            </Text>
                           ) : null}
                         </Box>
                         {pricingPlanOrder.map((planId) => (

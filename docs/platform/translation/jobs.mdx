@@ -57,6 +57,8 @@ Provider-backed jobs can expose different status and action names. Use **Open in
 
 For a translation job in a queued or failed state, the detail page can offer **Retry job**. Check the source file, target locales, permissions, usage, and error first. Select **Retry job** once, then follow the queued attempt.
 
+When some languages of a failed job finished, its panel on the project overview also offers **Retry 2 languages** (or however many are left) and lists them. Only those languages run again: the finished ones keep their translations and output files. **Retry job** runs every language again. The job's activity shows which languages a retry covered.
+
 Retrying without fixing a malformed file or disconnected provider is unlikely to help. See [Translation failures](/platform/help/translation-failures).
 
 ## Stop an active native job
@@ -100,11 +102,11 @@ A translate, post-edit or proofread task can be given to a group instead of one 
 - The task's page shows who can claim it under **Can claim**. **Open Editor** and **Mark done** appear once you have claimed it.
 - Team membership counts when you claim: someone who joins the team later can claim the task, and someone who leaves can no longer claim it.
 - Someone whose [project access](/platform/workspace/roles) is limited to some languages can claim, be handed, or be given automatically only tasks in those languages. A job template step given to a named person leaves a task unassigned when that person's access leaves out its language.
-- Only active members whose role can work on jobs can claim. A task on chosen strings, or a translate task with no file, also needs access to its project and can't go to a vendor; a translate, post-edit or proofread task on a file needs no project access. People whose project access is limited to some languages can only get tasks in those languages. A task can also leave people out, or ask for a different reviewer, so whoever did the step before it never does this one.
+- Only active members whose role can work on jobs can claim. A task on chosen strings, or a translate task with no file, also needs access to its project and can't go to a vendor; a translate, post-edit or proofread task on a file needs no project access. People whose project access is limited to some languages can only get tasks in those languages. A task can also leave people out, or ask for a different reviewer, so whoever did the step before it never does this one, and whoever already has this one can't take the step before it.
 - A task that waits for another can be claimed before it opens, so you can take the next step ahead of time.
 - Changed your mind? **Give back** returns a task you claimed to the group, and everyone who can claim it is told again.
 - Localization managers can still give an unclaimed task straight to someone in the group, or take it off its owner. **Change** next to **Who does it** on the task's page changes the group, how the task is given out, and the claim window.
-- If nobody claims a task within the hours set when it was made, or it is due within a day and still unclaimed, whoever made it (or the author of the automation that made it) and the workspace's localization managers get an **Unclaimed task** notice.
+- If nobody claims a task within the hours set when it was made, or it is due within a day and still unclaimed, whoever made it (or the author of the automation that made it) and the workspace's localization managers get an **Unclaimed task** notice. They get it too when the person who had a task leaves the workspace and nobody else can claim it.
 - Don't want **Task to claim** notices? Turn off **Tasks I can claim** in your notification settings.
 
 Instead of waiting for a claim, a task can be **assigned automatically** when it opens, to the least busy person in the group, to each in turn, or to the first in the list who can take it. Someone given a task this way can give it back, and it goes to someone else in the group. If nobody is left, the task waits for the group to claim it, and the localization managers are told.
@@ -117,7 +119,7 @@ A post-edit or proofread task can be made to come after another job in the same 
 
 - A waiting task shows as **Queued** in job lists and in its owner's jobs. Its page has a **Comes after** row that links to the earlier task.
 - It has no **Mark done** and no **Open Editor** until it opens. You can still change its owner or due date, or cancel it. The Content Editor itself is not locked: work saved on the file before the task opens counts on the earlier task.
-- It opens, as **Waiting for review**, when the earlier job is marked done, usually within a minute. If the earlier job failed or was cancelled, the task keeps waiting: retry the earlier job, cancel the waiting task, or delete the earlier job to open the task without it.
+- It opens, as **Waiting for review**, when the earlier job is marked done, usually within a minute. If an AI translation failed and the follow-up job it started by itself succeeds, the task opens too. If the earlier job otherwise failed or was cancelled, the task keeps waiting: retry the earlier job, cancel the waiting task, or delete the earlier job to open the task without it.
 - Reports counts work saved in the editor on the task that was open when it was saved, and shows a waiting task's cost in what is still to come.
 
 ## Hand off the result

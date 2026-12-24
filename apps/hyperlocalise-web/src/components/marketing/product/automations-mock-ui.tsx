@@ -69,7 +69,7 @@ function StepIcon({ status }: { status: StepStatus }) {
   if (status === "done") {
     return <span className="text-[11px] leading-none text-success">✓</span>;
   }
-  return <span className="size-3.5 rounded-full border border-border/40" />;
+  return <span className="size-3.5 rounded-full border border-border-faint" />;
 }
 
 function TerminalPanel({ useCase, visibleSteps }: { useCase: UseCase; visibleSteps: Step[] }) {
@@ -77,7 +77,15 @@ function TerminalPanel({ useCase, visibleSteps }: { useCase: UseCase; visibleSte
 
   return (
     <Box display="flex" height="full" flexDirection="column">
-      <div className="flex items-center gap-2 border-b border-border/50 px-4 py-3">
+      <Box
+        display="flex"
+        alignY="center"
+        spacing="1u"
+        border="bottom"
+        borderTone="faint"
+        paddingX="2u"
+        paddingY="1.5u"
+      >
         <Image
           src={brandLogomarkSrc}
           alt="Hyperlocalise"
@@ -88,12 +96,22 @@ function TerminalPanel({ useCase, visibleSteps }: { useCase: UseCase; visibleSte
         <Text tagName="span" size="xsmall" weight="semibold" tone="content">
           <FormattedMessage {...automationsMockMessages.botLabel} />
         </Text>
-      </div>
+      </Box>
 
-      <div className="flex items-center gap-1.5 border-b border-border/30 px-4 py-2.5 text-xs text-muted-foreground">
+      <Box
+        display="flex"
+        alignY="center"
+        spacing="0.75u"
+        border="bottom"
+        borderTone="faint"
+        paddingX="2u"
+        paddingY="1.25u"
+        textSize="xsmall"
+        textTone="subtle"
+      >
         {useCase.triggerIcon}
         <span>{useCase.triggerLabel}</span>
-      </div>
+      </Box>
 
       <div className="flex min-h-[10rem] flex-1 flex-col gap-2 px-4 py-4 font-mono">
         <AnimatePresence mode="popLayout">
@@ -122,12 +140,12 @@ function TerminalPanel({ useCase, visibleSteps }: { useCase: UseCase; visibleSte
         </AnimatePresence>
       </div>
 
-      <div className="border-t border-border/30 px-4 py-3">
+      <Box border="top" borderTone="faint" paddingX="2u" paddingY="1.5u">
         <div className="mb-3 flex flex-wrap gap-1.5">
           {useCase.tools.map((tool) => (
             <span
               key={tool}
-              className="rounded-full border border-border/60 bg-muted/40 px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground"
+              className="rounded-full border border-border-faint bg-muted-faint px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground"
             >
               {tool}
             </span>
@@ -141,7 +159,7 @@ function TerminalPanel({ useCase, visibleSteps }: { useCase: UseCase; visibleSte
             transition={{ duration: 0.5, ease: "easeOut" }}
           />
         </div>
-      </div>
+      </Box>
     </Box>
   );
 }
@@ -310,7 +328,7 @@ export function AutomationsMockUI({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm"
+            className="flex w-full flex-col overflow-hidden rounded-xl border border-border-faint bg-background/90 shadow-raised backdrop-blur-sm"
           >
             <TerminalPanel useCase={activeUseCase} visibleSteps={visibleSteps} />
           </motion.div>

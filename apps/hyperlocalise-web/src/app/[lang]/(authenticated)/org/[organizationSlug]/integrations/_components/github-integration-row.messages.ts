@@ -47,8 +47,8 @@ export const githubIntegrationRowMessages = defineMessages({
     description: "Error message when GitHub installation status fails to load",
   },
   retry: {
-    defaultMessage: "Retry",
-    id: "bHpDk7ICgp",
+    defaultMessage: "Try again",
+    id: "M4Iyv4OSon",
     description: "Button label to retry loading GitHub installation status",
   },
   manageAccessOnGitHub: {

@@ -69,14 +69,13 @@ import {
 import { Text } from "@/components/ui/typography";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import type { MemberProjectAccessSummary } from "@/lib/go-svc/go-svc-member-api";
-import { cn } from "@/lib/primitives/cn";
-import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
+import { identityInitials } from "@/lib/primitives/identity-visuals";
 
 import type { TeamSummaryRow } from "../teams/_components/teams-api";
 
 import { WorkspacePeopleNav } from "../../_components/workspace-people-nav";
 import { PageHeader } from "@/components/ui/page-header";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 
 import { membersPageContentMessages } from "./members-page-content.messages";
 import {
@@ -97,13 +96,9 @@ function MemberAvatar({
   identity: string;
 }) {
   return (
-    <Avatar className="size-8 shrink-0 rounded-full border-0 bg-background/60">
+    <Avatar>
       {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
-      <AvatarFallback
-        className={cn("rounded-full text-xs font-semibold", identityTintClass(identity))}
-      >
-        {identityInitials(displayName)}
-      </AvatarFallback>
+      <AvatarFallback identity={identity}>{identityInitials(displayName)}</AvatarFallback>
     </Avatar>
   );
 }
@@ -119,16 +114,9 @@ function RoleSelectItem({
     <SelectItem
       value={role}
       label={getRoleLabel(role, intl)}
-      className="items-start py-2 [&>:first-child]:w-full [&>:first-child]:min-w-0 [&>:first-child]:shrink [&>:first-child]:whitespace-normal"
+      description={getRoleDescription(role, intl)}
     >
-      <div className="flex min-w-0 flex-col gap-0.5 text-start">
-        <Text tagName="span" weight="medium" size="inherit">
-          {getRoleLabel(role, intl)}
-        </Text>
-        <p className="text-pretty text-xs leading-5 wrap-break-word text-muted-foreground">
-          {getRoleDescription(role, intl)}
-        </p>
-      </div>
+      {getRoleLabel(role, intl)}
     </SelectItem>
   );
 }
@@ -143,9 +131,9 @@ function StatusText({
   const isPending = status === "invited";
 
   return (
-    <span className={cn("text-sm font-medium", isPending ? "text-warning" : "text-success-solid")}>
+    <Text tagName="span" size="small" weight="medium" tone={isPending ? "warn" : "positive"}>
       {getMembershipStatusLabel(status ?? "active", intl)}
-    </span>
+    </Text>
   );
 }
 
@@ -154,12 +142,12 @@ function RoleText({ role, intl }: { role: OrganizationMembershipRole; intl: Memb
     <Tooltip>
       <TooltipTrigger
         render={
-          <span className="block max-w-full cursor-default truncate text-sm text-foreground">
+          <Text tagName="span" display="block" lineClamp={1} size="small" tone="content">
             {getRoleLabel(role, intl)}
-          </span>
+          </Text>
         }
       />
-      <TooltipContent side="bottom" align="start" className="max-w-xs">
+      <TooltipContent side="bottom" align="start">
         {getRoleDescription(role, intl)}
       </TooltipContent>
     </Tooltip>
@@ -190,7 +178,7 @@ function MemberProjects({
 }) {
   const intl = useIntl();
   if (projectAccess.status === "loading") {
-    return <Spinner className="size-3" />;
+    return <Spinner size="xs" />;
   }
   // "—" means no projects for this member, so a failed load must not look like it.
   if (projectAccess.status === "error") {
@@ -228,6 +216,7 @@ function MemberProjects({
       underline="always"
       className="text-sm font-normal underline-offset-[3px]"
       aria-label={intl.formatMessage(membersPageContentMessages.projectCountLabel, {
+        count: summary.projectCount,
         name: member.displayName,
       })}
       onClick={() => projectAccess.onOpen(member)}
@@ -246,7 +235,9 @@ function LastActiveHeader({ lastActive }: { lastActive: MembersLastActive }) {
     <Row spacing="0.5u" alignY="center" width="auto">
       <FormattedMessage {...membersPageContentMessages.columnLastActive} />
       {lastActive.status === "hidden" || lastActive.status === "error" ? (
-        <span aria-hidden>·</span>
+        <Text tagName="span" size="inherit" aria-hidden>
+          ·
+        </Text>
       ) : null}
       {lastActive.status === "hidden" || lastActive.status === "error" ? (
         <Button
@@ -265,7 +256,7 @@ function LastActiveHeader({ lastActive }: { lastActive: MembersLastActive }) {
           )}
         </Button>
       ) : null}
-      {lastActive.status === "loading" ? <Spinner className="size-3" /> : null}
+      {lastActive.status === "loading" ? <Spinner size="xs" /> : null}
     </Row>
   );
 }
@@ -334,15 +325,15 @@ function MemberLastActive({
             )}
           </Button>
         ) : null}
-        <span
+        <Box
+          tagName="span"
           aria-hidden
-          className={cn(
-            "text-sm text-muted-foreground",
-            lastActive.status !== "loading" && "hidden md:block",
-          )}
+          textSize="small"
+          textTone="subtle"
+          hideBelow={lastActive.status === "loading" ? undefined : "medium"}
         >
           —
-        </span>
+        </Box>
       </>
     );
   }
@@ -401,7 +392,7 @@ function MemberRowActions({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="text-foreground hover:bg-accent"
+            className="text-foreground hover:bg-accent-muted"
             aria-label={intl.formatMessage(membersPageContentMessages.actionsForMember, {
               name: member.displayName,
             })}
@@ -411,7 +402,7 @@ function MemberRowActions({
       >
         <DotsThreeIcon className="size-4" weight="bold" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-48">
+      <DropdownMenuContent align="end">
         {contributionsHref ? (
           <DropdownMenuGroup>
             <DropdownMenuItem render={<Link href={contributionsHref} />}>
@@ -522,10 +513,10 @@ function ChangeMemberRoleDialog({
               onValueChange={(value) => setRole(value as OrganizationMembershipRole)}
               disabled={isSaving}
             >
-              <SelectTrigger className="border-border bg-muted">
+              <SelectTrigger>
                 <SelectValue>{getRoleLabel(role, intl)}</SelectValue>
               </SelectTrigger>
-              <SelectContent className="max-w-sm">
+              <SelectContent width="content">
                 {assignableRoles.map((assignableRole) => (
                   <RoleSelectItem key={assignableRole} role={assignableRole} intl={intl} />
                 ))}
@@ -639,7 +630,7 @@ export function MembersPageView({
       : members.filter((member) => member.role === activeRoleFilter);
 
   return (
-    <WorkspacePageShell data-testid="page-members">
+    <PageShell data-testid="page-members">
       <WorkspacePeopleNav organizationSlug={organizationSlug} />
 
       <PageHeader
@@ -691,24 +682,36 @@ export function MembersPageView({
             </Text>
           </Box>
         ) : members.length === 0 ? (
-          <div className="py-10">
+          <Box display="flex" flexDirection="column" spacing="1u" paddingY="5u">
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...membersPageContentMessages.emptyTitle} />
             </Text>
-            <Text className="mt-2 max-w-xl leading-6" size="small" tone="subtle">
+            <Text lineHeight="loose" className="max-w-xl" size="small" tone="subtle">
               <FormattedMessage {...membersPageContentMessages.emptyDescription} />
             </Text>
-          </div>
+          </Box>
         ) : (
           <Rows spacing="3u">
-            <div
+            <Box
               role="group"
               aria-label={intl.formatMessage(membersPageContentMessages.filterRole)}
-              className="flex min-w-0 flex-wrap items-center gap-2 border-b border-border py-3.5"
+              display="flex"
+              flexWrap="wrap"
+              minWidth="0"
+              alignY="center"
+              spacing="1u"
+              border="bottom"
+              paddingY="1.5u"
             >
-              <span className="me-1 text-xs font-medium text-muted-foreground">
+              <Box
+                tagName="span"
+                paddingEnd="0.5u"
+                textSize="xsmall"
+                textWeight="medium"
+                textTone="subtle"
+              >
                 <FormattedMessage {...membersPageContentMessages.filterRole} />
-              </span>
+              </Box>
               <Button
                 type="button"
                 variant="pill"
@@ -730,7 +733,7 @@ export function MembersPageView({
                   {getRoleLabel(role, intl)}
                 </Button>
               ))}
-            </div>
+            </Box>
             <Table layout="fixed" rowHover stackBelow="medium">
               <MembersTableHeader lastActive={lastActive} projectAccess={projectAccess} />
               <TableBody>
@@ -839,7 +842,6 @@ export function MembersPageView({
                 value={inviteEmail}
                 onChange={(e) => onInviteEmailChange(e.target.value)}
                 placeholder={intl.formatMessage(membersPageContentMessages.emailPlaceholder)}
-                className="border-border bg-muted"
                 required
               />
             </Field>
@@ -851,10 +853,10 @@ export function MembersPageView({
                 value={inviteRole}
                 onValueChange={(value) => onInviteRoleChange(value as OrganizationMembershipRole)}
               >
-                <SelectTrigger className="border-border bg-muted">
+                <SelectTrigger>
                   <SelectValue>{getRoleLabel(inviteRole, intl)}</SelectValue>
                 </SelectTrigger>
-                <SelectContent className="max-w-sm">
+                <SelectContent width="content">
                   {assignableRoles.map((role) => (
                     <RoleSelectItem key={role} role={role} intl={intl} />
                   ))}
@@ -885,7 +887,7 @@ export function MembersPageView({
                     }}
                     disabled={isInviting || isLoadingTeams}
                   >
-                    <SelectTrigger className="border-border bg-muted">
+                    <SelectTrigger>
                       <SelectValue>
                         {inviteTeams.find((team) => team.id === inviteTeamId)?.name ??
                           intl.formatMessage(membersPageContentMessages.loading)}
@@ -986,6 +988,6 @@ export function MembersPageView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Badge } from "@/components/ui/badge";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -30,6 +31,7 @@ import {
   ChatDockFooterControls,
   ChatDockPanelHost,
 } from "@/components/app-shell/chat-dock/chat-dock";
+import { FooterLabel } from "@/components/app-shell/footer-label";
 import { ChatDockErrorBoundary } from "@/components/app-shell/chat-dock/chat-dock-error-boundary";
 import { AiCreditFooterControl } from "@/components/billing/plan-usage-summary";
 import {
@@ -134,7 +136,7 @@ export function AppShellFooter({
   );
 
   return (
-    <footer className="fixed inset-x-0 bottom-0 z-40 flex flex-col bg-sidebar">
+    <footer className="fixed inset-x-0 bottom-0 z-docked flex flex-col bg-sidebar">
       {showChatDock ? <ChatDockBridge organizationSlug={organizationSlug} /> : null}
       {showChatDock && currentUser ? (
         <ChatDockErrorBoundary organizationSlug={organizationSlug}>
@@ -157,8 +159,8 @@ export function AppShellFooter({
                 <AiCreditFooterControl organizationSlug={organizationSlug} />
               </Column>
             ) : null}
-            <Column width="content">
-              <Row spacing="0.5u" alignY="center">
+            <Box minWidth="0">
+              <Row spacing="0.5u" alignY="center" alignX="end">
                 {canShowGuideline && projectId ? (
                   <Button
                     type="button"
@@ -171,7 +173,9 @@ export function AppShellFooter({
                     aria-label={intl.formatMessage(appShellFooterMessages.guidelineAriaLabel)}
                   >
                     <BookmarkIcon data-icon="inline-start" />
-                    <FormattedMessage {...appShellFooterMessages.guidelineLabel} />
+                    <FooterLabel hideBelow="large">
+                      <FormattedMessage {...appShellFooterMessages.guidelineLabel} />
+                    </FooterLabel>
                   </Button>
                 ) : null}
                 {canShowStyleGuide && projectId ? (
@@ -186,7 +190,9 @@ export function AppShellFooter({
                     aria-label={intl.formatMessage(appShellFooterMessages.styleGuideAriaLabel)}
                   >
                     <TextTIcon data-icon="inline-start" />
-                    <FormattedMessage {...appShellFooterMessages.styleGuideLabel} />
+                    <FooterLabel hideBelow="large">
+                      <FormattedMessage {...appShellFooterMessages.styleGuideLabel} />
+                    </FooterLabel>
                   </Button>
                 ) : null}
                 {showGlossaryGuidance ? (
@@ -198,10 +204,13 @@ export function AppShellFooter({
                     aria-busy={glossaryGuidanceStatus.isLoading}
                   >
                     <BookOpenTextIcon data-icon="inline-start" />
-                    <FormattedMessage {...appShellFooterMessages.glossaryGuidanceLabel} />
+                    <FooterLabel hideBelow="large">
+                      <FormattedMessage {...appShellFooterMessages.glossaryGuidanceLabel} />
+                    </FooterLabel>
                     {glossaryGuidanceStatus.isLoading ? (
                       <Spinner
-                        className="size-3.5 text-muted-foreground"
+                        size="sm"
+                        tone="subtle"
                         aria-label={intl.formatMessage(
                           appShellFooterMessages.glossaryGuidanceLoading,
                         )}
@@ -209,35 +218,41 @@ export function AppShellFooter({
                     ) : (
                       <>
                         {glossaryGuidanceStatus.matchCount > 0 ? (
-                          <span
+                          <Badge
                             data-glossary-guidance-match-count
-                            className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-warning-muted px-1.5 text-xs font-semibold tabular-nums text-warning"
+                            intent="warning"
+                            appearance="muted"
+                            numeric="tabular"
                           >
-                            <span aria-hidden="true">{glossaryGuidanceStatus.matchCount}</span>
+                            <Text tagName="span" size="inherit" aria-hidden="true">
+                              {glossaryGuidanceStatus.matchCount}
+                            </Text>
                             <VisuallyHidden>
                               <FormattedMessage
                                 {...appShellFooterMessages.glossaryGuidanceMatchCount}
                                 values={{ count: glossaryGuidanceStatus.matchCount }}
                               />
                             </VisuallyHidden>
-                          </span>
+                          </Badge>
                         ) : null}
                         {glossaryGuidanceStatus.notRecommendedCount > 0 ? (
-                          <span
+                          <Badge
                             data-glossary-guidance-not-recommended-count
-                            className="inline-flex h-5 items-center gap-0.5 rounded-full bg-destructive-muted pe-1.5 ps-1 text-xs font-semibold tabular-nums text-destructive"
+                            intent="destructive"
+                            appearance="muted"
+                            numeric="tabular"
                           >
                             <MinusCircleIcon className="size-3.5" aria-hidden="true" />
-                            <span aria-hidden="true">
+                            <Text tagName="span" size="inherit" aria-hidden="true">
                               {glossaryGuidanceStatus.notRecommendedCount}
-                            </span>
+                            </Text>
                             <VisuallyHidden>
                               <FormattedMessage
                                 {...appShellFooterMessages.glossaryGuidanceNotRecommendedCount}
                                 values={{ count: glossaryGuidanceStatus.notRecommendedCount }}
                               />
                             </VisuallyHidden>
-                          </span>
+                          </Badge>
                         ) : null}
                       </>
                     )}
@@ -259,7 +274,9 @@ export function AppShellFooter({
                     )}
                   >
                     <CopyIcon data-icon="inline-start" />
-                    <FormattedMessage {...appShellFooterMessages.issueGuidanceLabel} />
+                    <FooterLabel hideBelow="large">
+                      <FormattedMessage {...appShellFooterMessages.issueGuidanceLabel} />
+                    </FooterLabel>
                     {issueGuidanceStatus.openIssueCount > 0 ? (
                       <Text
                         tagName="span"
@@ -268,7 +285,8 @@ export function AppShellFooter({
                         weight="medium"
                         tone="critical"
                       >
-                        {issueGuidanceStatus.openIssueCount}
+                        {/* The space keeps "Queries" and the count two words. */}
+                        {` ${issueGuidanceStatus.openIssueCount}`}
                       </Text>
                     ) : null}
                   </Button>
@@ -284,10 +302,12 @@ export function AppShellFooter({
                   aria-label={intl.formatMessage(appShellFooterMessages.emailSupportAriaLabel)}
                 >
                   <HeadsetIcon data-icon="inline-start" />
-                  <FormattedMessage {...appShellFooterMessages.supportLabel} />
+                  <FooterLabel hideBelow="small">
+                    <FormattedMessage {...appShellFooterMessages.supportLabel} />
+                  </FooterLabel>
                 </Button>
               </Row>
-            </Column>
+            </Box>
           </Columns>
         </Box>
       </div>

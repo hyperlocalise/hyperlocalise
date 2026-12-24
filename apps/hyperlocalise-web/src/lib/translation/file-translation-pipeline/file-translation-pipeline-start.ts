@@ -19,6 +19,8 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
 import { resolveWorkspaceFileTranslationPipelineFlag } from "@/lib/flags/workspace-flags";
+import { storedPreferences } from "@/lib/providers/model-preferences";
+import { isMachineTranslationChoice } from "@/lib/providers/shared/model-preferences";
 import { loadSandboxByokCredential } from "@/lib/translation/sandbox-byok";
 import { resolveSandboxLlmProfile } from "@/lib/translation/sandbox-llm";
 import { readTranslationModelChoice } from "@/lib/translation/translation-model-choice";
@@ -30,6 +32,8 @@ export type FileTranslationPrepareMessage = {
   version: 1;
   jobId: string;
   runId: string;
+  /** Run only these of the job's languages. */
+  targetLocales?: string[];
 };
 
 let client: SQSClient | null = null;
@@ -81,10 +85,12 @@ async function runsOnPipeline(jobId: string): Promise<{ organizationId: string }
   ) {
     return null;
   }
-  const byok = await loadSandboxByokCredential(
-    job.organizationId,
-    readTranslationModelChoice(input.metadata),
-  );
+  // The pipeline only runs the managed LLM. Lara jobs, pinned or by default, go to the workflow.
+  const model =
+    readTranslationModelChoice(input.metadata) ??
+    (await storedPreferences(job.organizationId))?.translation;
+  if (model && isMachineTranslationChoice(model)) return null;
+  const byok = await loadSandboxByokCredential(job.organizationId, model);
   if (byok) return null;
   if (resolveSandboxLlmProfile(env, null).provider !== "ai_gateway") return null;
   return { organizationId: job.organizationId };
@@ -93,8 +99,12 @@ async function runsOnPipeline(jobId: string): Promise<{ organizationId: string }
 /**
  * Starts a file job on the queued Go pipeline when it qualifies, and returns the run ID that
  * owns it. Returns null when the job should run in the sandbox workflow instead.
+ * `targetLocales` limits the run to those of the job's languages.
  */
-export async function startFileTranslationPipeline(jobId: string): Promise<string | null> {
+export async function startFileTranslationPipeline(
+  jobId: string,
+  targetLocales?: string[],
+): Promise<string | null> {
   const eligible = await runsOnPipeline(jobId);
   if (!eligible) return null;
   const runId = `ftp_${randomUUID()}`;
@@ -105,6 +115,7 @@ export async function startFileTranslationPipeline(jobId: string): Promise<strin
         version: 1,
         jobId,
         runId,
+        ...(targetLocales?.length ? { targetLocales } : {}),
       } satisfies FileTranslationPrepareMessage),
       // Fair queues: one workspace's large jobs do not hold up the others.
       MessageGroupId: eligible.organizationId,

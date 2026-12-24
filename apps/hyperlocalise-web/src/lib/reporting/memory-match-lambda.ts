@@ -10,12 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { InvokeCommand, LambdaClient } from "@aws-sdk/client-lambda";
-import { awsCredentialsProvider } from "@vercel/oidc-aws-credentials-provider";
 import { z } from "zod";
 
-import { env } from "@/lib/env";
-import { err, ok, type Result } from "@/lib/primitives/result/results";
+import { invokeLambda, type LambdaInvocationError } from "@/lib/aws/invoke-lambda";
+import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import type { MemoryMatch } from "@/lib/reporting/memory-match-index";
 
 /** The request version apps/memory-match-lambda reads. */
@@ -51,43 +49,11 @@ export type MemoryMatchLogContext = {
   jobId?: string;
 };
 
-export type MemoryMatchLambdaError =
-  /** The Lambda could not be called: not deployed, no permission, the network, an AWS fault. */
-  | { code: "lambda_invoke_failed"; cause: unknown }
-  /** The Lambda is at its concurrency limit. */
-  | { code: "lambda_throttled" }
-  /** It ran past its own timeout, this call's, or the caller's signal. */
-  | { code: "lambda_timed_out" }
-  /** It ran out of memory. */
-  | { code: "lambda_out_of_memory" }
-  /** The request or the response was over the 6 MB limit: send fewer texts. */
-  | { code: "lambda_payload_too_large" }
-  /** Any other error the function returned or crashed with. */
-  | { code: "lambda_function_error"; functionError: string; errorType: string | null }
-  | { code: "lambda_invalid_response" };
-
-const functionErrorSchema = z.object({ errorType: z.string().optional() }).passthrough();
+export type MemoryMatchLambdaError = LambdaInvocationError;
 
 const responseSchema = z.object({
   matches: z.array(z.object({ score: z.number().int(), normalizedText: z.string().nullable() })),
 });
-
-let client: LambdaClient | undefined;
-
-function lambdaClient(): LambdaClient {
-  client ??= new LambdaClient({
-    region: env.AWS_REGION,
-    ...(env.AWS_ROLE_ARN
-      ? {
-          credentials: awsCredentialsProvider({
-            audience: "sts.amazonaws.com",
-            roleArn: env.AWS_ROLE_ARN,
-          }),
-        }
-      : {}),
-  });
-  return client;
-}
 
 /** Splits texts into invocations that stay within the Lambda's payload limits. */
 export function memoryMatchLambdaBatches(texts: readonly string[]): string[][] {
@@ -122,58 +88,13 @@ export async function invokeMemoryMatchLambda(
   request: MemoryMatchLambdaRequest,
   options: { signal?: AbortSignal } = {},
 ): Promise<Result<MemoryMatch[], MemoryMatchLambdaError>> {
-  if (options.signal?.aborted) return err({ code: "lambda_timed_out" });
-  const timeout = AbortSignal.timeout(MEMORY_MATCH_LAMBDA_TIMEOUT_MS);
-  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
-  let output;
-  try {
-    output = await lambdaClient().send(
-      new InvokeCommand({
-        FunctionName: functionName,
-        InvocationType: "RequestResponse",
-        Payload: Buffer.from(
-          JSON.stringify({ schemaVersion: MEMORY_MATCH_SCHEMA_VERSION, ...request }),
-        ),
-      }),
-      { abortSignal: signal },
-    );
-  } catch (cause) {
-    if (signal.aborted) return err({ code: "lambda_timed_out" });
-    const name = cause instanceof Error ? cause.name : "";
-    if (name === "TooManyRequestsException") return err({ code: "lambda_throttled" });
-    if (name === "RequestTooLargeException" || name === "RequestEntityTooLargeException") {
-      return err({ code: "lambda_payload_too_large" });
-    }
-    return err({ code: "lambda_invoke_failed", cause });
-  }
-  let body: unknown;
-  try {
-    body = JSON.parse(Buffer.from(output.Payload ?? new Uint8Array()).toString("utf8"));
-  } catch {
-    body = undefined;
-  }
-  // An error the handler returned, a crash, a timeout or running out of memory: the status is
-  // still 200, and the payload's errorType says which.
-  if (output.FunctionError) {
-    const parsed = functionErrorSchema.safeParse(body);
-    const errorType = parsed.success ? (parsed.data.errorType ?? null) : null;
-    switch (errorType) {
-      case "Sandbox.Timedout":
-        return err({ code: "lambda_timed_out" });
-      case "Runtime.OutOfMemory":
-        return err({ code: "lambda_out_of_memory" });
-      case "Function.ResponseSizeTooLarge":
-        return err({ code: "lambda_payload_too_large" });
-      default:
-        return err({
-          code: "lambda_function_error",
-          functionError: output.FunctionError,
-          errorType,
-        });
-    }
-  }
-  if (body === undefined) return err({ code: "lambda_invalid_response" });
-  const parsed = responseSchema.safeParse(body);
+  const response = await invokeLambda(
+    functionName,
+    { schemaVersion: MEMORY_MATCH_SCHEMA_VERSION, ...request },
+    { timeoutMs: MEMORY_MATCH_LAMBDA_TIMEOUT_MS, signal: options.signal },
+  );
+  if (isErr(response)) return response;
+  const parsed = responseSchema.safeParse(response.value);
   if (!parsed.success || parsed.data.matches.length !== request.sourceTexts.length) {
     return err({ code: "lambda_invalid_response" });
   }

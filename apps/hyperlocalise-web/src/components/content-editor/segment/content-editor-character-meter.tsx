@@ -12,17 +12,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import {
   WarningIcon,
   WarningCircleIcon,
   CheckCircleIcon,
   InfinityIcon,
 } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, FormattedNumber, useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { Row } from "@/components/ui/layout/row";
 import { Meter, type MeterTone } from "@/components/ui/meter";
 import { Text } from "@/components/ui/typography";
 import { createElement } from "react";
@@ -135,12 +137,18 @@ export function ContentEditorCharacterMeter({
   count,
   maxLength,
   variant = "panel",
+  unit = true,
+  countOnly = false,
   className,
 }: {
   count: number;
   maxLength?: number | null;
   /** `inline` fits one line of a grid cell: the bar and the count, without the status. */
   variant?: "panel" | "compact" | "inline";
+  /** Turn off where the label beside it already says these are characters. */
+  unit?: boolean;
+  /** `inline` only: ends at the slash, for a field beside it that holds the limit. */
+  countOnly?: boolean;
   className?: string;
 }) {
   const intl = useIntl();
@@ -154,7 +162,9 @@ export function ContentEditorCharacterMeter({
     : intl.formatMessage(contentEditorTargetEditorMessages.characterCountOnlyAria, { count });
   const countLabel = hasLimit ? (
     <FormattedMessage
-      {...contentEditorTargetEditorMessages.characterCount}
+      {...(unit
+        ? contentEditorTargetEditorMessages.characterCount
+        : contentEditorTargetEditorMessages.characterCountShort)}
       values={{ count, maxLength }}
     />
   ) : (
@@ -167,13 +177,14 @@ export function ContentEditorCharacterMeter({
   if (variant === "inline") {
     return (
       <div
+        role="status"
         className={cn("flex min-w-0 items-center gap-1.5 text-xs whitespace-nowrap", className)}
         data-state={state}
         aria-live="polite"
         aria-label={ariaLabel}
       >
         {hasLimit ? (
-          <span className="w-10 shrink-0">
+          <Column tagName="span" width="2.5rem" alignY="center">
             <CharacterMeterBar
               label={ariaLabel}
               state={state}
@@ -181,17 +192,26 @@ export function ContentEditorCharacterMeter({
               maxLength={maxLength}
               size="small"
             />
-          </span>
+          </Column>
         ) : null}
-        <span
+        <Text
+          tagName="span"
+          size="inherit"
+          numeric="tabular"
           aria-hidden
-          className={cn(
-            "min-w-0 truncate tabular-nums",
-            state === "over" ? "font-medium text-destructive" : "text-muted-foreground",
-          )}
+          minWidth="0"
+          lineClamp={1}
+          weight={state === "over" ? "medium" : undefined}
+          tone={state === "over" ? "critical" : "subtle"}
         >
-          {countLabel}
-        </span>
+          {countOnly ? (
+            <>
+              <FormattedNumber value={count} /> /
+            </>
+          ) : (
+            countLabel
+          )}
+        </Text>
       </div>
     );
   }
@@ -199,13 +219,14 @@ export function ContentEditorCharacterMeter({
   if (variant === "compact") {
     return (
       <div
+        role="status"
         className={cn("flex min-w-0 items-center gap-2 text-xs", className)}
         data-state={state}
         aria-live="polite"
         aria-label={ariaLabel}
       >
         {hasLimit ? (
-          <span className="w-14 shrink-0">
+          <Column tagName="span" width="3.5rem" alignY="center">
             <CharacterMeterBar
               label={ariaLabel}
               state={state}
@@ -213,16 +234,18 @@ export function ContentEditorCharacterMeter({
               maxLength={maxLength}
               size="small"
             />
-          </span>
+          </Column>
         ) : null}
-        <span
-          className={cn(
-            "shrink-0 whitespace-nowrap tabular-nums",
-            state === "over" ? "font-medium text-destructive" : "text-muted-foreground",
-          )}
+        <Text
+          tagName="span"
+          size="inherit"
+          numeric="tabular"
+          flexSize="fixed"
+          weight={state === "over" ? "medium" : undefined}
+          tone={state === "over" ? "critical" : "subtle"}
         >
           {countLabel}
-        </span>
+        </Text>
         <CharacterMeterStatus state={state} count={count} maxLength={maxLength} />
       </div>
     );
@@ -230,6 +253,7 @@ export function ContentEditorCharacterMeter({
 
   return (
     <div
+      role="status"
       className={cn("min-w-0 space-y-2", className)}
       data-state={state}
       aria-live="polite"
@@ -240,17 +264,27 @@ export function ContentEditorCharacterMeter({
       ) : (
         <div className="h-1.5 rounded-full border border-dashed border-border" />
       )}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
-        <span
-          className={cn(
-            "tabular-nums",
-            state === "over" ? "font-medium text-destructive" : "text-muted-foreground",
-          )}
+      <Row
+        spacing="1.5u"
+        spacingY="0.5u"
+        alignX="spaceBetween"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+        textSize="small"
+        width="auto"
+      >
+        <Text
+          tagName="span"
+          size="inherit"
+          numeric="tabular"
+          weight={state === "over" ? "medium" : undefined}
+          tone={state === "over" ? "critical" : "subtle"}
         >
           {countLabel}
-        </span>
+        </Text>
         <CharacterMeterStatus state={state} count={count} maxLength={maxLength} />
-      </div>
+      </Row>
     </div>
   );
 }

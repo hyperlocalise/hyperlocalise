@@ -79,6 +79,7 @@ async function revisionCounts(keyIds: Record<string, string>) {
 describe("find and replace in the editor", () => {
   useE2eBrowser();
 
+  // @journey editor.replace
   it(
     "matches case only when asked, and changes only the strings it listed",
     async () => {
@@ -116,6 +117,7 @@ describe("find and replace in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.replace
   it(
     "finds whole words only when asked",
     async () => {
@@ -145,6 +147,7 @@ describe("find and replace in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.replace
   it(
     "replaces regular expression groups, one revision per string",
     async () => {
@@ -180,6 +183,7 @@ describe("find and replace in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.replace.scope
   it(
     "lists exactly this file, all files, or the filtered view, and leaves German alone",
     async () => {
@@ -256,6 +260,7 @@ describe("find and replace in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.replace.source
   it(
     "finds in source text without offering to replace it",
     async () => {
@@ -282,6 +287,7 @@ describe("find and replace in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.replace.safe
   it(
     "keeps placeholders, and refuses a replace that would drop one",
     async () => {
@@ -318,6 +324,7 @@ describe("find and replace in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.replace.many
   it(
     "lists the first 1,000 matches, replaces them, then finds the rest",
     async () => {
@@ -346,6 +353,7 @@ describe("find and replace in the editor", () => {
     OVER_THE_LIMIT_TIMEOUT_MS,
   );
 
+  // @journey editor.undo
   it(
     "undoes a replace from a string's activity after a reload",
     async () => {
@@ -385,6 +393,7 @@ describe("find and replace in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.replace.wrong
   it(
     "explains an invalid regular expression and writes nothing",
     async () => {
@@ -412,6 +421,7 @@ describe("find and replace in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.replace.wrong
   it(
     "cannot find nothing, and writes no revision when the text stays the same",
     async () => {
@@ -439,6 +449,7 @@ describe("find and replace in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.replace.roles
   it(
     "is not offered to a translator, and go-svc refuses them",
     async () => {

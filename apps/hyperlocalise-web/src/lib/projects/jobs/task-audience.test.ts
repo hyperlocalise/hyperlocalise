@@ -636,6 +636,115 @@ describe("assignment notices", () => {
   });
 });
 
+describe("tasks whose person left the workspace", () => {
+  type Setup = Awaited<ReturnType<typeof setup>>;
+
+  /** Takes the task off its owner as removing them from the workspace does, and tells people. */
+  async function ownerLeaves(t: Setup, jobId: string, actorUserId: string | null = null) {
+    await updateJobs(db, {
+      set: { ownerUserId: null, assigneeType: null },
+      where: eq(schema.jobs.id, jobId),
+      actorUserId,
+    });
+    const events = await db
+      .select()
+      .from(schema.jobChangeEvents)
+      .where(eq(schema.jobChangeEvents.jobId, jobId))
+      .orderBy(schema.jobChangeEvents.occurredAt);
+    // Handled twice: a replayed change must tell nobody again.
+    for (const event of [...events, ...events]) {
+      await notifyForJobChangeEvent(event);
+    }
+  }
+  const direct = (ownerUserId: string) => ({
+    assignmentMode: "direct" as const,
+    assigneeType: "user" as const,
+    ownerUserId,
+  });
+
+  it("tells the maker and the localization managers that nobody has it, open or waiting", async () => {
+    const t = await setup();
+    const ana = await t.member("translator");
+    const manager = await t.member("localization_manager");
+    const open = await t.task([], direct(ana));
+    const waiting = await t.task([], { ...direct(ana), status: "queued", afterJobId: open });
+    for (const jobId of [open, waiting]) {
+      await ownerLeaves(t, jobId);
+      expect(await t.noticesFor(jobId)).toEqual(
+        [t.creatorId, manager]
+          .toSorted()
+          .map((recipientUserId) => ({ type: "job_unclaimed", recipientUserId })),
+      );
+    }
+  });
+
+  it("tells nobody about a task a manager took off its owner, or one already given on", async () => {
+    const t = await setup();
+    const ana = await t.member("translator");
+    const manager = await t.member("localization_manager");
+    const byHand = await t.task([], direct(ana));
+    await ownerLeaves(t, byHand, manager);
+    expect(await t.noticesFor(byHand)).toEqual([]);
+
+    const givenOn = await t.task([], direct(ana));
+    await updateJobs(db, {
+      set: { ownerUserId: null, assigneeType: null },
+      where: eq(schema.jobs.id, givenOn),
+    });
+    const [left] = await db
+      .select()
+      .from(schema.jobChangeEvents)
+      .where(eq(schema.jobChangeEvents.jobId, givenOn));
+    await updateJobs(db, {
+      set: { ownerUserId: manager, assigneeType: "user" },
+      where: eq(schema.jobs.id, givenOn),
+      actorUserId: t.creatorId,
+    });
+    await notifyForJobChangeEvent(left!);
+    expect(await t.noticesFor(givenOn)).toEqual([]);
+  });
+
+  it("does not tell a maker who left too", async () => {
+    const t = await setup();
+    const ana = await t.member("translator");
+    const maker = await t.member("translator");
+    const manager = await t.member("localization_manager");
+    const jobId = await t.task([], { ...direct(ana), createdByUserId: maker });
+    await db
+      .delete(schema.organizationMemberships)
+      .where(eq(schema.organizationMemberships.userId, maker));
+    await ownerLeaves(t, jobId);
+    expect(await t.noticesFor(jobId)).toEqual([
+      { type: "job_unclaimed", recipientUserId: manager },
+    ]);
+  });
+
+  it("offers a claimed task to the rest of its audience, or says that nobody is left in it", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const claimed = { assigneeType: "user" as const, ownerUserId: ana };
+    const shared = await t.task(
+      [
+        { kind: "user", userId: ana },
+        { kind: "user", userId: ben },
+      ],
+      claimed,
+    );
+    const alone = await t.task([{ kind: "user", userId: ana }], claimed);
+    await db
+      .delete(schema.organizationMemberships)
+      .where(eq(schema.organizationMemberships.userId, ana));
+
+    await ownerLeaves(t, shared);
+    expect(await t.noticesFor(shared)).toEqual([{ type: "job_available", recipientUserId: ben }]);
+    await ownerLeaves(t, alone);
+    expect(await t.noticesFor(alone)).toEqual([
+      { type: "job_unclaimed", recipientUserId: t.creatorId },
+    ]);
+  });
+});
+
 describe("unclaimed task reminders", () => {
   const HOUR_MS = 60 * 60 * 1000;
   const DAY_MS = 24 * HOUR_MS;
@@ -790,6 +899,41 @@ describe("assigning automatically", () => {
     }
     // Ben was just given a task, so Ana goes first, then Ben.
     expect(owners).toEqual([ana, ben]);
+  });
+
+  it("keeps to the turn when an earlier task is edited or marked done", async () => {
+    const t = await setup();
+    const [ana, ben, chloe] = [
+      await t.member("reviewer"),
+      await t.member("reviewer"),
+      await t.member("reviewer"),
+    ].toSorted() as [string, string, string];
+    const team = await t.team([ana, ben, chloe]);
+    const give = async () => {
+      const jobId = await t.task([{ kind: "team", teamId: team }], auto("round_robin"));
+      const outcome = await autoAssignTask({ organizationId: t.organizationId, jobId });
+      return { jobId, owner: outcome.kind === "assigned" ? outcome.ownerUserId : null };
+    };
+    const first = await give();
+    const second = await give();
+    const third = await give();
+    expect([first.owner, second.owner, third.owner]).toEqual([ana, ben, chloe]);
+
+    // Ana finishes hers and Ben's gets a due date, both after Chloe was given the last one.
+    for (const [jobId, set] of [
+      [first.jobId, { status: "succeeded" as const }],
+      [second.jobId, { dueAt: new Date("2027-01-15T10:00:00Z") }],
+    ] as const) {
+      await updateJobs(db, {
+        set: { ...set, updatedAt: new Date() },
+        where: eq(schema.jobs.id, jobId),
+      });
+    }
+    expect([(await give()).owner, (await give()).owner, (await give()).owner]).toEqual([
+      ana,
+      ben,
+      chloe,
+    ]);
   });
 
   it("gives a released task to someone else, and opens it to claim when nobody is left", async () => {
@@ -1021,6 +1165,62 @@ describe("different reviewer", () => {
     const refused = await claimTask({ organizationId: t.organizationId, jobId, userId: ana });
     expect(isErr(refused) && refused.error).toEqual({ code: "not_in_task_audience" });
   });
+
+  it("keeps the steps before it from someone who claimed it ahead of time, until they give it back", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const team = await t.team([ana, ben]);
+    const audience = [{ kind: "team" as const, teamId: team }];
+    const translate = await t.task(audience);
+    const edit = await t.task(audience, { status: "queued", afterJobId: translate });
+    const proofread = await t.task(audience, {
+      status: "queued",
+      afterJobId: edit,
+      excludeAfterJobOwner: true,
+    });
+    const claim = async (jobId: string, userId: string) => {
+      const result = await claimTask({ organizationId: t.organizationId, jobId, userId });
+      return isErr(result) ? result.error.code : "claimed";
+    };
+    const mayOwn = async (jobId: string) =>
+      (await listEligibleTaskOwnerIds({ organizationId: t.organizationId, jobId })).sort();
+
+    expect(await claim(proofread, ana)).toBe("claimed");
+    expect(await mayOwn(edit)).toEqual([ben]);
+    expect(await claim(edit, ana)).toBe("not_in_task_audience");
+    // Two steps back is free with only the step right before ruled out, and not with every one.
+    expect(await mayOwn(translate)).toEqual([ana, ben].sort());
+    await db
+      .update(schema.jobs)
+      .set({ excludeAllEarlierOwners: true })
+      .where(eq(schema.jobs.id, proofread));
+    expect(await mayOwn(translate)).toEqual([ben]);
+
+    // A manager cannot hand it to her either.
+    await db
+      .update(schema.jobs)
+      .set({ assignmentMode: "direct" })
+      .where(eq(schema.jobs.id, translate));
+    const given = await updateNativeJob({
+      organizationId: t.organizationId,
+      jobId: translate,
+      accessWhere: eq(schema.jobs.organizationId, t.organizationId),
+      body: { ownerWorkosUserId: t.workosIdOf(ana) },
+    });
+    expect(isErr(given) && given.error.code).toBe("assignee_same_as_previous_review");
+
+    // A cancelled review keeps nobody out, and neither does one given back.
+    await db.update(schema.jobs).set({ status: "cancelled" }).where(eq(schema.jobs.id, proofread));
+    expect(await mayOwn(edit)).toEqual([ana, ben].sort());
+    await db.update(schema.jobs).set({ status: "queued" }).where(eq(schema.jobs.id, proofread));
+    expect(await mayOwn(edit)).toEqual([ben]);
+    expect(
+      isOk(await releaseTask({ organizationId: t.organizationId, jobId: proofread, userId: ana })),
+    ).toBe(true);
+    expect(await claim(edit, ana)).toBe("claimed");
+    expect(await claim(proofread, ana)).toBe("not_in_task_audience");
+  });
 });
 
 describe("managers", () => {
@@ -1078,6 +1278,51 @@ describe("managers", () => {
         .from(schema.jobAudienceEntries)
         .where(eq(schema.jobAudienceEntries.jobId, jobId)),
     ).toEqual([]);
+  });
+
+  it("cannot give a task for one person to someone left out of it or who did an earlier step", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const chloe = await t.member("reviewer");
+    const owned = (ownerUserId: string) => ({
+      assignmentMode: "direct" as const,
+      ownerUserId,
+      assigneeType: "user" as const,
+    });
+    const translate = await t.task([], owned(ana));
+    const edit = await t.task([], { ...owned(ben), afterJobId: translate });
+    const proofread = await t.task([], {
+      assignmentMode: "direct",
+      status: "queued",
+      afterJobId: edit,
+      excludeAfterJobOwner: true,
+      excludedUserIds: [chloe],
+    });
+    const give = async (userId: string) => {
+      const result = await updateNativeJob({
+        organizationId: t.organizationId,
+        jobId: proofread,
+        accessWhere: eq(schema.jobs.organizationId, t.organizationId),
+        body: { ownerWorkosUserId: t.workosIdOf(userId) },
+      });
+      return isErr(result) ? result.error.code : "given";
+    };
+
+    expect(await give(ben)).toBe("assignee_same_as_previous_review");
+    expect(await give(chloe)).toBe("assignee_same_as_previous_review");
+    expect((await t.ownerOf(proofread))?.ownerUserId).toBeNull();
+    // Only the step right before is ruled out, so whoever did the first one may have it.
+    expect(await give(ana)).toBe("given");
+
+    // With every earlier step ruled out she may not be given it, but someone who has it keeps it.
+    await db
+      .update(schema.jobs)
+      .set({ excludeAllEarlierOwners: true })
+      .where(eq(schema.jobs.id, proofread));
+    expect(await give(ana)).toBe("given");
+    await db.update(schema.jobs).set({ ownerUserId: null }).where(eq(schema.jobs.id, proofread));
+    expect(await give(ana)).toBe("assignee_same_as_previous_review");
   });
 
   it("refuses an audience for a job that is not a task for people", async () => {

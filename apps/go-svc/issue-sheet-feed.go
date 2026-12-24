@@ -500,7 +500,7 @@ func (api *issueSheetAPI) loadFeedCommentThreads(
 	rootPaths := map[string]string{}
 	rows, err := api.pool.Query(ctx, `
         select c.id, c.organization_id, c.project_id, c.issue_id, c.parent_id, c.path, c.depth,
-               c.body, c.author_user_id, c.mentioned_user_ids, c.mentioned_issue_ids,
+               c.body, c.author_user_id, c.author_kind, c.mentioned_user_ids, c.mentioned_issue_ids,
                c.created_at, c.updated_at, u.first_name, u.last_name, u.email, u.avatar_url
         from issue_sheet_comments c
         left join users u on u.id = c.author_user_id
@@ -534,7 +534,7 @@ func (api *issueSheetAPI) loadFeedCommentThreads(
 		}
 		replyRows, replyErr := api.pool.Query(ctx, `
             select c.id, c.organization_id, c.project_id, c.issue_id, c.parent_id, c.path, c.depth,
-                   c.body, c.author_user_id, c.mentioned_user_ids, c.mentioned_issue_ids,
+                   c.body, c.author_user_id, c.author_kind, c.mentioned_user_ids, c.mentioned_issue_ids,
                    c.created_at, c.updated_at, u.first_name, u.last_name, u.email, u.avatar_url
             from issue_sheet_comments c
             left join users u on u.id = c.author_user_id
@@ -564,6 +564,14 @@ func (api *issueSheetAPI) loadFeedCommentThreads(
 		}
 	}
 
+	comments := make([]map[string]any, 0, len(roots))
+	for rootID, root := range roots {
+		comments = append(append(comments, root), repliesByRoot[rootID]...)
+	}
+	if err := api.attachAgentReplies(ctx, comments); err != nil {
+		return nil, err
+	}
+
 	for _, rootID := range rootIDs {
 		root, ok := roots[rootID]
 		if !ok {
@@ -588,6 +596,7 @@ func scanFeedComment(rows interface {
 ) (map[string]any, string, error) {
 	var (
 		id, organizationID, projectID, issueID, path, body string
+		authorKind                                         string
 		parentID, authorUserID                             *string
 		depth                                              int
 		mentionedUsersRaw, mentionedIssuesRaw              []byte
@@ -596,13 +605,13 @@ func scanFeedComment(rows interface {
 	)
 	if err := rows.Scan(
 		&id, &organizationID, &projectID, &issueID, &parentID, &path, &depth,
-		&body, &authorUserID, &mentionedUsersRaw, &mentionedIssuesRaw,
+		&body, &authorUserID, &authorKind, &mentionedUsersRaw, &mentionedIssuesRaw,
 		&createdAt, &updatedAt, &firstName, &lastName, &email, &avatarURL,
 	); err != nil {
 		return nil, "", err
 	}
 	return mapCommentRow(
-		actor, id, organizationID, projectID, issueID, parentID, path, depth, body, authorUserID,
+		actor, id, organizationID, projectID, issueID, parentID, path, depth, body, authorUserID, authorKind,
 		mentionedUsersRaw, mentionedIssuesRaw, createdAt, updatedAt, firstName, lastName, email, avatarURL,
 	), path, nil
 }

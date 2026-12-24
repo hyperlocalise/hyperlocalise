@@ -15,7 +15,7 @@ Every change is sent, whoever made it: the Platform UI, the API, the CLI, an aut
 3. Enter an HTTPS URL on a public host.
 4. Optionally limit the endpoint to one project. Leave **All projects** selected to receive every project.
 5. Tick the changes to receive. Leave them all unticked to receive every job change. Content changes are sent only when you tick them.
-6. Copy the signing secret. It is shown once. Select **Rotate secret** to replace it (see [Rotate the secret](#rotate-the-secret)).
+6. Copy the signing secret. It is shown once. Select **Rotate signing secret** to replace it (see [Rotate the secret](#rotate-the-secret)).
 
 Select **Send test** to send a `webhook.test` event. Select **Recent deliveries** to see what was sent, each response status, and the next retry. Select **Send again** on a delivery to queue it again (see [Send a delivery again](#send-a-delivery-again)).
 
@@ -78,7 +78,49 @@ Progress events count strings as the project's progress bars do: hidden strings 
 
 ## Payload
 
-### Job payload## Verify signatures
+### Job payload
+
+```json
+{
+  "id": "6f1c2a4e-0b8e-4c1e-9d0f-2b6a8c1d3e5f",
+  "type": "job.status_changed",
+  "createdAt": "2026-11-09T08:15:30.120Z",
+  "data": {
+    "job": {
+      "id": "job_01J...",
+      "projectId": "proj_...",
+      "kind": "translation",
+      "status": "succeeded",
+      "previousStatus": "running",
+      "assigneeType": "agent"
+    }
+  }
+}
+```
+
+For types other than `job.status_changed`, `previousStatus` is the same as `status`.
+
+The payload holds IDs and statuses only. Call the [jobs API](/platform/api#read-jobs) with the job ID for details.
+
+### Content payload
+
+```json
+{
+  "id": "0d9b7c52-3a41-4f6e-8a57-91c2f4be6d10",
+  "type": "translation.approved",
+  "createdAt": "2026-11-09T08:15:30.120Z",
+  "data": {
+    "project": { "id": "proj_...", "branch": "main" },
+    "file": { "id": "..." },
+    "locale": "fr-FR",
+    "translations": [{ "id": "...", "stringId": "..." }]
+  }
+}
+```
+
+String events hold `strings`, a list of `{ "id" }`, instead of `translations`, and have no `locale`. `source_file.uploaded` also holds the file's `versionId`. Events about a whole project have no `file`. The payload holds IDs only, never text, keys, or file names.
+
+## Verify signatures
 
 Signatures follow the [Standard Webhooks](https://www.standardwebhooks.com) specification. Each request carries three headers:
 
@@ -109,7 +151,7 @@ Verify the raw body before you parse it. Reject requests whose timestamp is more
 
 ## Rotate the secret
 
-Select **Rotate secret**, or call `POST /v1/webhook-endpoints/{endpointId}/rotate-secret`. The new secret is shown once. For a day, deliveries are signed with both the new and the old secret, so you can deploy the new secret to your receiver without failing deliveries. The endpoint shows until when the old secret still works.
+Select **Rotate signing secret**, or call `POST /v1/webhook-endpoints/{endpointId}/rotate-secret`. The new secret is shown once. For a day, deliveries are signed with both the new and the old secret, so you can deploy the new secret to your receiver without failing deliveries. The endpoint shows until when the old secret still works.
 
 With the API, set `gracePeriodSeconds` to choose the grace period, from `0` (the old secret stops at once) to `604800` (seven days):
 
@@ -128,7 +170,7 @@ Return any `2xx` status within 10 seconds to accept a delivery. Hyperlocalise Pl
 
 Failed deliveries are retried after 1 minute, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours, and 10 hours, so for about 28 hours in all. Deliveries can arrive out of order; use `createdAt` to order them.
 
-After 40 failed attempts in a row, the endpoint is disabled. A disabled endpoint receives nothing, and deliveries still queued for it are dropped. Fix the receiver, then select **Enable** in **Settings** → **Webhooks**.
+After 40 failed attempts in a row, the endpoint is disabled. A disabled endpoint receives nothing, and deliveries still queued for it are dropped. Fix the receiver, then select **Enable endpoint** in **Settings** → **Webhooks**.
 
 ## Send a delivery again
 
@@ -140,4 +182,4 @@ A delivery still waiting for an attempt, a test event, and a delivery of a disab
 
 To act on job changes inside Hyperlocalise Platform, use the **Job changed** trigger in a [visual automation](/platform/automations). It takes the same filters for project, job kind, change type, and new status, with one more job kind: **Post-edit**. A post-edit task's kind reads `proofread` in webhooks and the API, but on this trigger it matches **Post-edit** and not **Proofread**, so a workflow that acts on finished proofread tasks does not start when a post-edit task is marked done.
 
-Later steps get the job's ID, kind, project, and new and previous status. When the job has them, they also get its task step (`taskStep`: `edit` for post-edit, `proofread`, or `translate`), source file (`sourceFileId`), languages (`targetLocales`), owner (`assigneeId`) and due date (`dueAt`), as they are when the run starts.
+Later steps get the job's ID, kind, project, and new and previous status. When the job has them, they also get its task step (`taskStep`: `edit` for post-edit, `proofread`, or `translate`), source file (`sourceFileId`), version branch (`branchName`), languages (`targetLocales`), owner (`assigneeId`) and due date (`dueAt`), as they are when the run starts. A task that covers several files also lists them as `files`, each with its `sourceFileId`, `path` and `name`; `sourceFileId` is then the first of them.

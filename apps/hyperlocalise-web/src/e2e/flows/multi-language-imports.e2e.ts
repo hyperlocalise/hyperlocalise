@@ -17,8 +17,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { importTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/import-translations-dialog.messages";
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
-import { translationImportProtectionOptionsMessages } from "@/components/translation-import/translation-import-protection-options.messages";
-import { translationImportStatusToggleMessages } from "@/components/translation-import/translation-import-status-toggle.messages";
+import { translationImportProtectionOptionsMessages } from "@/packages/importing-translations/translation-import-protection-options.messages";
+import { translationImportStatusToggleMessages } from "@/packages/importing-translations/translation-import-status-toggle.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
@@ -220,6 +220,7 @@ describe("uploading a file that already holds translations", () => {
     });
   }
 
+  // @journey offline.source
   it(
     "imports an XLIFF file's French translations with its source when asked",
     async () => {
@@ -249,6 +250,7 @@ describe("uploading a file that already holds translations", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.source
   it(
     "saves only the source strings of an XLIFF file when its box is not ticked",
     async () => {
@@ -271,6 +273,7 @@ describe("uploading a file that already holds translations", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.source
   it(
     "imports both project languages of a String Catalog",
     async () => {
@@ -300,6 +303,7 @@ describe("uploading a file that already holds translations", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.source.extra
   it(
     "skips a catalog language the project does not have, says so, and imports the rest",
     async () => {
@@ -328,6 +332,7 @@ describe("uploading a file that already holds translations", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.source.extra
   it(
     "uploads only the source of an XLIFF file whose language the project does not have",
     async () => {
@@ -352,6 +357,7 @@ describe("uploading a file that already holds translations", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.source
   it.each([
     [
       "an XLIFF file",
@@ -383,6 +389,7 @@ describe("uploading a file that already holds translations", () => {
   );
 
   // A developer may upload and import but not approve.
+  // @journey offline.source.review
   it(
     "sends translations to review for someone who cannot approve, and offers nothing else",
     async () => {
@@ -403,6 +410,7 @@ describe("uploading a file that already holds translations", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.source.review
   it.each([
     { replace: false, pay: "Régler" },
     { replace: true, pay: "Payer maintenant" },
@@ -531,6 +539,7 @@ describe("importing several translation files from the toolbar", () => {
       .click();
   }
 
+  // @journey offline.many
   it(
     "suggests the source file and language of each file and imports them all",
     async () => {
@@ -558,6 +567,7 @@ describe("importing several translation files from the toolbar", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.many
   it(
     "imports into the source file and language chosen over a wrong suggestion",
     async () => {
@@ -590,6 +600,7 @@ describe("importing several translation files from the toolbar", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.many.partly
   it(
     "imports the good files and says which ones failed or did not match",
     async () => {
@@ -633,6 +644,7 @@ describe("importing several translation files from the toolbar", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.many
   it(
     "approves and replaces in every file when an approver asks",
     async () => {
@@ -668,6 +680,7 @@ describe("importing several translation files from the toolbar", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.many.roles
   it(
     "never approves or replaces for someone who cannot approve",
     async () => {

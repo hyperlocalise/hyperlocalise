@@ -23,10 +23,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
-import { OperationProgress } from "@/components/ui/operation-progress";
-import { cn } from "@/lib/primitives/cn";
+import { OperationProgress, type OperationProgressProps } from "@/components/ui/operation-progress";
 
 import { IssueAssigneePicker } from "./issue-detail/issue-assignee-picker";
 import {
@@ -52,6 +52,8 @@ export function IssueBulkActionBar({
   selectedProjectIds,
   selectionLimitReached,
   isPending,
+  pendingCount,
+  countedProgress,
   onSelectAllLoaded,
   onClearSelection,
   onAssign,
@@ -66,6 +68,8 @@ export function IssueBulkActionBar({
   selectedProjectIds: Set<string>;
   selectionLimitReached: boolean;
   isPending: boolean;
+  pendingCount: number;
+  countedProgress: Partial<OperationProgressProps>;
   onSelectAllLoaded: () => void;
   onClearSelection: () => void;
   onAssign: (assigneeUserId: string) => void;
@@ -83,16 +87,21 @@ export function IssueBulkActionBar({
     enabled: Boolean(singleProjectId) && selectedCount > 0,
   });
 
-  if (selectedCount === 0) {
+  if (selectedCount === 0 && !isPending) {
     return null;
   }
 
   return (
-    <div
-      className={cn(
-        "flex flex-wrap items-center gap-3 rounded-xl border bg-muted/40 px-3 py-2",
-        isPending && "opacity-80",
-      )}
+    <Box
+      display="flex"
+      flexWrap="wrap"
+      alignY="center"
+      spacing="1.5u"
+      borderRadius="panel"
+      border="standard"
+      background="faint"
+      paddingX="1.5u"
+      paddingY="1u"
       aria-busy={isPending}
       aria-live="polite"
     >
@@ -195,7 +204,7 @@ export function IssueBulkActionBar({
               </Button>
             }
           />
-          <DropdownMenuContent align="start" className="max-h-72">
+          <DropdownMenuContent align="start" maxHeight="medium">
             {issueTypeValues.map((issueType) => (
               <DropdownMenuItem key={issueType} onClick={() => onSetIssueType(issueType)}>
                 {issueTypeLabel(intl, issueType)}
@@ -218,9 +227,10 @@ export function IssueBulkActionBar({
       {isPending ? (
         <OperationProgress
           layout="inline"
-          label={<FormattedMessage {...messages.bulkPending} values={{ count: selectedCount }} />}
+          label={<FormattedMessage {...messages.bulkPending} values={{ count: pendingCount }} />}
+          {...countedProgress}
         />
       ) : null}
-    </div>
+    </Box>
   );
 }

@@ -20,10 +20,15 @@ import {
   SlidersHorizontalIcon,
 } from "@phosphor-icons/react/ssr";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, screen, userEvent, waitFor } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { Button, ButtonChevron, ButtonCount, ButtonIndicator } from "./button";
 import { ButtonGroup, ButtonGroupSeparator } from "./button-group";
+import { Box } from "./layout/box";
+import { Grid } from "./layout/grid";
+import { Row } from "./layout/row";
+import { Rows } from "./layout/rows";
+import { Text } from "./typography";
 
 const buttonVariants = [
   "default",
@@ -35,179 +40,147 @@ const buttonVariants = [
   "pill",
   "quiet",
 ] as const;
-const buttonSizes = [
-  "xs",
-  "compact",
-  "sm",
-  "default",
-  "lg",
-  "icon-xs",
-  "icon-compact",
-  "icon-sm",
-  "icon",
-  "icon-lg",
-] as const;
+const textSizes = ["xs", "compact", "sm", "default", "lg"] as const;
+const iconSizes = ["icon-xs", "icon-compact", "icon-sm", "icon", "icon-lg"] as const;
 
 const meta = {
   title: "UI/Button",
   component: Button,
+  tags: ["autodocs"],
+  args: { children: "Create project", onClick: fn() },
+  argTypes: {
+    variant: { control: "select", options: buttonVariants },
+    size: { control: "select", options: [...textSizes, ...iconSizes] },
+    width: { control: "inline-radio", options: ["content", "full", "full-on-mobile"] },
+    shape: { control: "inline-radio", options: ["rounded", "pill"] },
+    align: { control: "inline-radio", options: ["start", "center", "between"] },
+    tone: { control: "inline-radio", options: ["default", "muted", "critical"] },
+    underline: { control: "inline-radio", options: ["hover", "always"] },
+    children: { control: "text" },
+    pendingLabel: { control: "text" },
+    disabledReason: { control: "text" },
+    onClick: { control: false },
+    render: { control: false },
+  },
 } satisfies Meta<typeof Button>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
+/** The main action of a page, dialog or form. Use one of these per view, and `outline` beside it. */
+export const Default: Story = {
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Create project" }));
+    await expect(args.onClick).toHaveBeenCalledOnce();
+  },
+};
+
+/**
+ * How much a button asks for attention. `default` is the main action, `outline` and `secondary` go
+ * beside it, and `ghost` and `quiet` suit toolbars and rows. `destructive` is for actions that
+ * remove something, and `link` sits in running text.
+ */
+export const Variants: Story = {
   render: () => (
-    <div className="flex max-w-5xl flex-col gap-8 p-6">
-      <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-muted-foreground">Variants</h2>
-        <div className="flex flex-wrap items-center gap-3">
-          {buttonVariants.map((variant) => (
-            <Button key={variant} variant={variant}>
-              {variant}
-            </Button>
-          ))}
-        </div>
-      </section>
+    <Row spacing="1.5u" alignY="center" wrap="wrap">
+      {buttonVariants.map((variant) => (
+        <Button key={variant} variant={variant}>
+          {variant}
+        </Button>
+      ))}
+    </Row>
+  ),
+};
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-muted-foreground">Sizes</h2>
-        <div className="flex flex-wrap items-center gap-3">
-          {buttonSizes.map((size) => (
-            <Button
-              key={size}
-              aria-label={size.startsWith("icon") ? `${size} button` : undefined}
-              size={size}
-            >
-              {size.startsWith("icon") ? <ArrowRightIcon /> : size}
-            </Button>
-          ))}
-        </div>
-      </section>
+/** Match the size of the controls beside it. `compact` and `xs` are for dense areas like the editor. */
+export const Sizes: Story = {
+  render: () => (
+    <Row spacing="1.5u" alignY="center" wrap="wrap">
+      {textSizes.map((size) => (
+        <Button key={size} size={size}>
+          {size}
+        </Button>
+      ))}
+    </Row>
+  ),
+};
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-muted-foreground">States</h2>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button>
-            <PlusIcon data-icon="inline-start" />
-            Leading icon
-          </Button>
-          <Button variant="outline">
-            Trailing icon
-            <GitPullRequestIcon data-icon="inline-end" />
-          </Button>
-          <Button disabled>Disabled</Button>
-          <Button render={<a href="#projects" />} variant="outline">
-            Link
-          </Button>
-          <Button disabled render={<a href="#projects" />} variant="outline">
-            Disabled link
-          </Button>
-          <Button aria-label="Open project" size="icon" variant="ghost">
-            <ArrowRightIcon />
-          </Button>
-        </div>
-      </section>
+/** Mark the icon with `data-icon`, so the padding on its side gets smaller. */
+export const WithIcon: Story = {
+  render: () => (
+    <Row spacing="1.5u" alignY="center" wrap="wrap">
+      <Button>
+        <PlusIcon data-icon="inline-start" />
+        Add language
+      </Button>
+      <Button variant="outline">
+        Open pull request
+        <GitPullRequestIcon data-icon="inline-end" />
+      </Button>
+    </Row>
+  ),
+};
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-muted-foreground">Dense (editor)</h2>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button size="compact" variant="outline">
-            Apply
-          </Button>
-          <Button size="compact" variant="quiet">
-            <PlusIcon data-icon="inline-start" />
-            Add note
-          </Button>
-          <Button aria-label="Collapse panel" size="icon-compact" variant="quiet">
-            <CaretDownIcon />
-          </Button>
-          <Button aria-label="Search (pressed)" aria-pressed size="icon-compact" variant="quiet">
-            <MagnifyingGlassIcon />
-          </Button>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          Push failed. <Button variant="link">Retry</Button> or{" "}
-          <Button size="xs" variant="link">
-            view details
-          </Button>
-          .
-        </p>
-      </section>
+/** Always give it an `aria-label`, because an icon has no name of its own. */
+export const IconOnly: Story = {
+  render: () => (
+    <Row spacing="1.5u" alignY="center" wrap="wrap">
+      {iconSizes.map((size) => (
+        <Button key={size} size={size} variant="outline" aria-label={`Open project, ${size}`}>
+          <ArrowRightIcon />
+        </Button>
+      ))}
+    </Row>
+  ),
+};
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-muted-foreground">Toggle pills</h2>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button aria-pressed size="sm" variant="pill">
-            Open
-          </Button>
-          <Button aria-pressed={false} size="sm" variant="pill">
-            Ignored
-          </Button>
-          <Button aria-pressed size="sm" variant="pill">
-            Fixed
-            <ButtonCount>12</ButtonCount>
-          </Button>
-          <Button aria-pressed={false} disabled size="sm" variant="pill">
-            All
-          </Button>
-        </div>
-      </section>
+/** Goes to another page. Pass the link to `render`, so it stays a real link that opens in a new tab. */
+export const AsLink: Story = {
+  render: () => (
+    <Row spacing="1.5u" alignY="center" wrap="wrap">
+      <Button render={<a href="#projects" />} variant="outline">
+        View projects
+      </Button>
+      <Button disabled render={<a href="#projects" />} variant="outline">
+        Unavailable link
+      </Button>
+    </Row>
+  ),
+};
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-muted-foreground">Icon buttons</h2>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button aria-label="Search" size="icon-sm" variant="ghost">
-            <MagnifyingGlassIcon />
-          </Button>
-          <Button aria-label="Search" size="icon-sm" variant="outline">
-            <MagnifyingGlassIcon />
-          </Button>
-          <Button aria-label="Filter" size="icon-sm" variant="pill">
-            <FunnelSimpleIcon />
-          </Button>
-          <Button aria-label="Filter (applied)" data-active size="icon-sm" variant="pill">
-            <FunnelSimpleIcon />
-          </Button>
-          <Button aria-label="Display options" size="icon-sm" variant="pill">
-            <SlidersHorizontalIcon />
-            <ButtonIndicator />
-          </Button>
-        </div>
-      </section>
+/** A `link` button for an action inside a sentence. It takes no button height or padding. */
+export const InText: Story = {
+  render: () => (
+    <Text tone="subtle">
+      Push failed. <Button variant="link">Try again</Button> or{" "}
+      <Button size="xs" variant="link">
+        view details
+      </Button>
+      .
+    </Text>
+  ),
+};
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-muted-foreground">Menu and split</h2>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button aria-haspopup="menu" variant="outline">
-            Import
-            <ButtonChevron />
-          </Button>
-          <Button aria-haspopup="menu" variant="outline">
-            <span className="text-muted-foreground">Sort</span>
-            Priority
-            <ButtonChevron />
-          </Button>
-          <Button aria-expanded aria-haspopup="menu" variant="outline">
-            Import
-            <ButtonChevron />
-          </Button>
-          <ButtonGroup>
-            <Button>
-              <PlusIcon data-icon="inline-start" />
-              Issue
-            </Button>
-            <ButtonGroupSeparator className="bg-primary-foreground/25" />
-            <Button aria-haspopup="menu" aria-label="More create options" size="icon">
-              <CaretDownIcon />
-            </Button>
-          </ButtonGroup>
-        </div>
-      </section>
-    </div>
+/** A filter that is on or off. Set `aria-pressed`, and add a `ButtonCount` to say how many match. */
+export const Toggle: Story = {
+  render: () => (
+    <Row spacing="1u" alignY="center" wrap="wrap">
+      <Button aria-pressed size="sm" variant="pill">
+        Open
+      </Button>
+      <Button aria-pressed={false} size="sm" variant="pill">
+        Ignored
+      </Button>
+      <Button aria-pressed size="sm" variant="pill">
+        Fixed
+        <ButtonCount>12</ButtonCount>
+      </Button>
+      <Button aria-pressed={false} disabled size="sm" variant="pill">
+        All
+      </Button>
+    </Row>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "default" })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Open" })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -215,43 +188,122 @@ export const Overview: Story = {
   },
 };
 
-export const WidthShapeAndTone: Story = {
+/** Round toolbar buttons. `data-active` marks an applied filter, and `ButtonIndicator` adds a dot. */
+export const Toolbar: Story = {
   render: () => (
-    <div className="flex max-w-sm flex-col gap-3 p-6">
-      <Button width="full">Full width</Button>
-      <Button width="full-on-mobile">Full width on phones</Button>
-      <Button width="content" variant="outline" shape="pill">
-        Pill
+    <Row spacing="1u" alignY="center" wrap="wrap">
+      <Button aria-label="Search" size="icon-sm" variant="pill">
+        <MagnifyingGlassIcon />
       </Button>
-      <Button width="full" variant="outline" align="between">
-        Choose a project
+      <Button aria-label="Filter (applied)" data-active size="icon-sm" variant="pill">
+        <FunnelSimpleIcon />
+      </Button>
+      <Button aria-label="Display options (changed)" size="icon-sm" variant="pill">
+        <SlidersHorizontalIcon />
+        <ButtonIndicator />
+      </Button>
+    </Row>
+  ),
+};
+
+/** `quiet` at `compact` size, for panel headers and row actions in the editor. */
+export const Dense: Story = {
+  render: () => (
+    <Row spacing="1u" alignY="center" wrap="wrap">
+      <Button size="compact" variant="outline">
+        Apply
+      </Button>
+      <Button size="compact" variant="quiet">
+        <PlusIcon data-icon="inline-start" />
+        Add note
+      </Button>
+      <Button aria-label="Collapse panel" size="icon-compact" variant="quiet">
+        <CaretDownIcon />
+      </Button>
+      <Button aria-label="Search" aria-pressed size="icon-compact" variant="quiet">
+        <MagnifyingGlassIcon />
+      </Button>
+    </Row>
+  ),
+};
+
+/** Opens a menu. `ButtonChevron` says so, and turns over while the menu is open. */
+export const OpensMenu: Story = {
+  render: () => (
+    <Row spacing="1u" alignY="center" wrap="wrap">
+      <Button aria-haspopup="menu" variant="outline">
+        Import
         <ButtonChevron />
       </Button>
-      <Button width="full" variant="ghost" align="start">
+      <Button aria-expanded aria-haspopup="menu" variant="outline">
+        Export
+        <ButtonChevron />
+      </Button>
+    </Row>
+  ),
+};
+
+/** The usual action, with related ones in a menu beside it. */
+export const Split: Story = {
+  render: () => (
+    <ButtonGroup>
+      <Button>
         <PlusIcon data-icon="inline-start" />
-        Add language
+        Query
       </Button>
-      <Button width="content" variant="link" tone="muted" underline="always">
-        Learn more
+      <ButtonGroupSeparator />
+      <Button aria-haspopup="menu" aria-label="More create options" size="icon">
+        <CaretDownIcon />
       </Button>
-      <Button width="content" variant="ghost" tone="critical">
-        Remove
-      </Button>
-    </div>
+    </ButtonGroup>
+  ),
+};
+
+/** Fills its line, or only on phones, or keeps to its content where a parent would stretch it. */
+export const Width: Story = {
+  render: () => (
+    <Box maxWidth="form">
+      <Rows spacing="1.5u">
+        <Button width="full">Full width</Button>
+        <Button width="full-on-mobile">Full width on phones</Button>
+        <Button width="content">Content width</Button>
+        <Button width="full" variant="outline" align="between">
+          Choose a project
+          <ButtonChevron />
+        </Button>
+      </Rows>
+    </Box>
   ),
   play: async ({ canvas }) => {
     const full = canvas.getByRole("button", { name: "Full width" });
-    const pill = canvas.getByRole("button", { name: "Pill" });
-    await expect(full.offsetWidth).toBeGreaterThan(pill.offsetWidth * 2);
+    const content = canvas.getByRole("button", { name: "Content width" });
+    await expect(full.offsetWidth).toBeGreaterThan(content.offsetWidth * 2);
+  },
+};
+
+/** Changes the text color without changing the variant, for less or more weight in a row. */
+export const Tone: Story = {
+  render: () => (
+    <Row spacing="1.5u" alignY="center" wrap="wrap">
+      <Button variant="link" tone="muted" underline="always">
+        Learn more
+      </Button>
+      <Button variant="ghost" tone="critical">
+        Remove
+      </Button>
+    </Row>
+  ),
+  play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "Learn more" })).toHaveStyle({
       textDecorationLine: "underline",
     });
   },
 };
 
+/** The action is running. Keep the button in place: it holds its width and keeps focus. */
 export const Pending: Story = {
   render: () => (
-    <div className="grid w-fit grid-cols-2 items-center justify-items-start gap-3 p-6">
+    <Grid columns={["auto", "fill"]} spacing="1.5u" alignX="start" alignY="center">
       <Button>
         <PlusIcon data-icon="inline-start" />
         Create project
@@ -276,7 +328,7 @@ export const Pending: Story = {
       <Button size="icon" variant="ghost" aria-label="Add language" pending>
         <PlusIcon />
       </Button>
-    </div>
+    </Grid>
   ),
   play: async ({ canvas }) => {
     const [idle, pending] = canvas.getAllByRole("button", { name: "Create project" });
@@ -286,16 +338,24 @@ export const Pending: Story = {
   },
 };
 
-/** Unavailable, and here is why: on hover, on keyboard focus and on a tap. */
+/** Can't be used, and the reason is clear from the page. Otherwise pass `disabledReason`. */
+export const Disabled: Story = {
+  args: { disabled: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Create project" })).toBeDisabled();
+  },
+};
+
+/** Can't be used, and here is why: on hover, on keyboard focus and on a tap. */
 export const DisabledReason: Story = {
   render: () => (
-    <div className="flex flex-wrap items-center gap-3 p-16">
+    <Row spacing="1.5u" alignY="center" wrap="wrap">
       {buttonVariants.map((variant) => (
         <Button key={variant} variant={variant} disabledReason="Disconnect the other TMS first.">
           {variant}
         </Button>
       ))}
-    </div>
+    </Row>
   ),
   play: async ({ canvas }) => {
     const button = canvas.getByRole("button", { name: "default" });

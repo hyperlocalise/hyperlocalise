@@ -757,7 +757,7 @@ function SideBySideMoreRowsPlaceholder({ height }: { height: number }) {
     <div
       role="status"
       aria-label={intl.formatMessage(contentEditorQueuePanelMessages.loadingMoreStrings)}
-      className="flex w-full gap-4 border-t border-border/60 px-4 py-3"
+      className="flex w-full gap-4 border-t border-border-faint px-4 py-3"
       style={{ height }}
     >
       <Skeleton shape="control" height="full" grow />

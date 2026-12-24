@@ -41,7 +41,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
-import { cn } from "@/lib/primitives/cn";
 import {
   dailySeriesDays,
   type OverviewActivityItem,
@@ -57,7 +56,8 @@ import { OverviewDeveloperResources } from "../../_components/overview/overview-
 import { IssuePriorityIcon } from "../../_components/issue-detail/issue-priority-icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { getJobTargetLocaleIds, type JobRow } from "../../jobs/_components/job-row";
 import { jobDueDate } from "../../jobs/_components/jobs-view-helpers";
 import { PROJECT_OVERVIEW_CALM_MESH_SRC } from "../../projects/[projectId]/_components/project-overview-mesh-stage";
@@ -67,6 +67,7 @@ import { recordRecentProjectVisit } from "../../projects/_components/recent-proj
 import { dashboardPageViewMessages } from "./dashboard-page-view.messages";
 import type { OverviewLinkRenderer } from "./overview-action-row";
 import { calendarDaysUntil, formatNextDelivery } from "./overview-format";
+import { OverviewGreeting } from "./overview-greeting";
 import { OverviewProjectProgress } from "./overview-project-progress";
 import {
   OVERVIEW_ASSIGNMENT_LIMIT,
@@ -83,7 +84,6 @@ import { formatOverviewJobKind, formatOverviewTitle } from "./overview-titles";
 import type { OverviewAdaptiveState } from "./use-overview-adaptive-state";
 
 const PROGRESS_UNAVAILABLE: OverviewProgressState = { status: "unavailable" };
-const OVERVIEW_LIST_CLASSES = "gap-0 divide-y divide-border rounded-xl border border-border";
 
 const STATUS_INTENTS: Partial<Record<string, SemanticIntent>> = {
   succeeded: "success",
@@ -213,7 +213,7 @@ function StatusPill({ status }: { status: string }) {
     <Badge
       intent={STATUS_INTENTS[status] ?? "neutral"}
       appearance="muted"
-      className="border-transparent capitalize"
+      capitalization="capitalize"
     >
       {formatStatusLabel(status, intl)}
     </Badge>
@@ -270,11 +270,11 @@ function OverviewFeed({
 }) {
   // Fade in only when content replaces a skeleton, not when cached data renders straight away.
   const [revealOnLoad] = useState(Boolean(isLoading));
-  const revealClassName = revealOnLoad ? "fade-in-on-mount" : undefined;
+  const entrance = revealOnLoad ? "fade" : undefined;
 
   if (isLoading) {
     return (
-      <Rows spacing="1.5u" aria-busy="true" aria-label={loadingLabel}>
+      <Rows role="status" spacing="1.5u" aria-busy="true" aria-label={loadingLabel}>
         <Skeleton height={14} width="full" />
         <Skeleton height={14} width="full" />
         <Skeleton height={14} width="full" />
@@ -284,18 +284,18 @@ function OverviewFeed({
 
   if (isError || isEmpty) {
     return (
-      <div className={cn("rounded-xl border border-border px-4 py-5", revealClassName)}>
+      <Box entrance={entrance} border="standard" borderRadius="panel" paddingX="2u" paddingY="2.5u">
         <TypographyP size="small" tone="subtle">
           {isError ? errorMessage : emptyMessage}
         </TypographyP>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className={revealClassName}>
+    <Box entrance={entrance}>
       <Rows spacing="1.5u">{children}</Rows>
-    </div>
+    </Box>
   );
 }
 
@@ -489,7 +489,7 @@ function OverviewMetricsTray({
         className="object-cover object-center"
         priority
       />
-      <div className="relative">
+      <Box position="relative">
         {isLoading ? (
           <StatGroupSkeleton variant="cards" charts count={Math.max(metrics.length, 1)} />
         ) : isError || metrics.length === 0 ? (
@@ -501,7 +501,7 @@ function OverviewMetricsTray({
             </CardContent>
           </Card>
         ) : (
-          <div className={revealOnLoad ? "fade-in-on-mount" : undefined}>
+          <Box entrance={revealOnLoad ? "fade" : undefined}>
             <StatGroup variant="cards">
               {metrics.map(({ key, label, value, detail, series }) => (
                 <Stat
@@ -513,9 +513,9 @@ function OverviewMetricsTray({
                 />
               ))}
             </StatGroup>
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
     </section>
   );
 }
@@ -526,7 +526,7 @@ function overviewSubtitle(mode: OverviewMode, now: number, intl: IntlShape): Rea
       return (
         <span
           aria-hidden
-          className="inline-block h-4 w-64 max-w-full animate-pulse rounded bg-muted align-middle"
+          className="inline-block h-4 w-64 max-w-full animate-pulse rounded-sm bg-muted align-middle"
         />
       );
     case "setup":
@@ -651,7 +651,7 @@ export function DashboardPageView({
         {...feedStatus(sectionStatus?.activity, overview.activity.length)}
         emptyMessage={intl.formatMessage(dashboardPageViewMessages.activityEmpty)}
       >
-        <ItemGroup className={OVERVIEW_LIST_CLASSES}>
+        <ItemGroup frame="outline">
           {overview.activity.map((item) => (
             <OverviewActivityRow key={item.id} item={item} renderLink={renderLink} />
           ))}
@@ -679,7 +679,7 @@ export function DashboardPageView({
         {...feedStatus(sectionStatus?.projects, overview.projects.length)}
         emptyMessage={intl.formatMessage(dashboardPageViewMessages.projectsEmpty)}
       >
-        <ItemGroup className={OVERVIEW_LIST_CLASSES}>
+        <ItemGroup frame="outline">
           {overview.projects.map((project) => (
             <OverviewProjectRow
               key={project.id}
@@ -747,7 +747,7 @@ export function DashboardPageView({
         {...feedStatus(sectionStatus?.automations, overview.automations.length)}
         emptyMessage={intl.formatMessage(dashboardPageViewMessages.automationsEmpty)}
       >
-        <ItemGroup className={OVERVIEW_LIST_CLASSES}>
+        <ItemGroup frame="outline">
           {overview.automations.map((run) => (
             <OverviewAutomationRow key={run.id} run={run} renderLink={renderLink} />
           ))}
@@ -789,7 +789,7 @@ export function DashboardPageView({
     ) : null;
 
   return (
-    <WorkspacePageShell data-testid="page-dashboard">
+    <PageShell data-testid="page-dashboard">
       <PageHeader
         titleVisibility="visible"
         icon={SquaresFourIcon}
@@ -805,27 +805,30 @@ export function DashboardPageView({
         }
       />
 
-      <OverviewMetricsTray
-        metrics={
-          isPersonal && !adaptive.personal.isLoading
-            ? personalMetrics(mode, adaptive, queriesEnabled, intl)
-            : teamMetrics({
-                overview,
-                adaptive,
-                automationsVisible: automationsMetricVisible,
-                queriesEnabled,
-                intl,
-              })
-        }
-        isLoading={
-          isPersonal
-            ? adaptive.personal.isLoading
-            : metricsStatus.isLoading || (mode.kind === "loading" && mode.holdMetrics)
-        }
-        isError={isPersonal ? false : metricsStatus.isError}
-        loadingLabel={loadingLabel}
-        errorMessage={errorMessage}
-      />
+      <Box position="relative">
+        <OverviewGreeting adaptive={adaptive} />
+        <OverviewMetricsTray
+          metrics={
+            isPersonal && !adaptive.personal.isLoading
+              ? personalMetrics(mode, adaptive, queriesEnabled, intl)
+              : teamMetrics({
+                  overview,
+                  adaptive,
+                  automationsVisible: automationsMetricVisible,
+                  queriesEnabled,
+                  intl,
+                })
+          }
+          isLoading={
+            isPersonal
+              ? adaptive.personal.isLoading
+              : metricsStatus.isLoading || (mode.kind === "loading" && mode.holdMetrics)
+          }
+          isError={isPersonal ? false : metricsStatus.isError}
+          loadingLabel={loadingLabel}
+          errorMessage={errorMessage}
+        />
+      </Box>
 
       {mode.kind === "setup" ? (
         <>
@@ -855,10 +858,12 @@ export function DashboardPageView({
               renderLink={renderLink}
             />
           </Rows>
-          <section className="flex flex-col gap-4 lg:flex-row lg:items-stretch">
-            <OverviewConnectAgentCard compact className="min-w-0 flex-1" />
+          <Row tagName="section" spacing="2u" collapseBelow="large">
+            <Box flexSize="fill">
+              <OverviewConnectAgentCard compact />
+            </Box>
             {slackConnectCard}
-          </section>
+          </Row>
           <OverviewDeveloperResources />
         </>
       ) : null}
@@ -937,19 +942,19 @@ export function DashboardPageView({
       {isSetup ? null : (
         <>
           {qaAttentionCard}
-          <section className="flex flex-col gap-4 lg:flex-row lg:items-start">
+          <Row tagName="section" spacing="2u" alignY="start" collapseBelow="large">
             {isPersonal ? waitingSection : activitySection}
             {projectsSection}
-          </section>
+          </Row>
           {!isPersonal && (queriesSection || automationsSection) ? (
-            <section className="flex flex-col gap-4 lg:flex-row lg:items-start">
+            <Row tagName="section" spacing="2u" alignY="start" collapseBelow="large">
               {queriesSection}
               {automationsSection}
-            </section>
+            </Row>
           ) : null}
         </>
       )}
-    </WorkspacePageShell>
+    </PageShell>
   );
 }
 
@@ -979,34 +984,39 @@ function OverviewListRow({
   const intl = useIntl();
   const date = timestamp ? new Date(timestamp) : null;
   const item = (
-    <Item className="flex-nowrap gap-2 rounded-none border-0 px-3 py-3">
+    <Item size="xs">
       {avatar ? <ItemMedia>{avatar}</ItemMedia> : null}
-      <ItemContent className="min-w-0">
-        <ItemTitle className="line-clamp-2 w-full wrap-anywhere" title={title}>
-          {title}
-        </ItemTitle>
-        {description ? (
-          <ItemDescription className="wrap-anywhere text-xs">{description}</ItemDescription>
-        ) : null}
-        {secondary ? (
-          <ItemDescription className="wrap-anywhere text-xs">{secondary}</ItemDescription>
-        ) : null}
+      <ItemContent>
+        <Tooltip whenTruncated>
+          <TooltipTrigger render={<ItemTitle lineClamp={2} />}>{title}</TooltipTrigger>
+          <TooltipContent>{title}</TooltipContent>
+        </Tooltip>
+        {description ? <ItemDescription size="xsmall">{description}</ItemDescription> : null}
+        {secondary ? <ItemDescription size="xsmall">{secondary}</ItemDescription> : null}
       </ItemContent>
       <Rows spacing="0.5u" alignX="end">
         {badge}
         {date && !Number.isNaN(date.getTime()) ? (
-          <time
-            dateTime={timestamp ?? undefined}
-            title={intl.formatDate(date, { dateStyle: "medium", timeStyle: "short" })}
-            className="max-w-28 text-end text-xs leading-tight text-muted-foreground"
-          >
-            {intl.formatDate(date, {
-              month: "short",
-              day: "numeric",
-              hour: "numeric",
-              minute: "2-digit",
-            })}
-          </time>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <time
+                  dateTime={timestamp ?? undefined}
+                  className="max-w-28 text-end text-xs leading-tight text-muted-foreground"
+                />
+              }
+            >
+              {intl.formatDate(date, {
+                month: "short",
+                day: "numeric",
+                hour: "numeric",
+                minute: "2-digit",
+              })}
+            </TooltipTrigger>
+            <TooltipContent>
+              {intl.formatDate(date, { dateStyle: "medium", timeStyle: "short" })}
+            </TooltipContent>
+          </Tooltip>
         ) : null}
       </Rows>
       {href ? (
@@ -1032,7 +1042,7 @@ function OverviewListRow({
             href,
             onClick,
             className:
-              "block rounded-[inherit] hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+              "block rounded-[inherit] hover:bg-accent-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
             children: row,
           })
         : row}
@@ -1127,7 +1137,7 @@ function OverviewProjectRow({
         />
       }
       badge={
-        <Badge intent={badge.intent} appearance="muted" className="border-transparent">
+        <Badge intent={badge.intent} appearance="muted">
           {badge.label}
         </Badge>
       }
@@ -1162,7 +1172,7 @@ function OverviewBoardRow({
   return renderLink({
     href: issue.href,
     className:
-      "flex items-center gap-2.5 rounded-xl border border-border px-3 py-2.5 hover:bg-muted/40",
+      "flex items-center gap-2.5 rounded-xl border border-border px-3 py-2.5 hover:bg-accent-muted",
     children: (
       <>
         <IssuePriorityIcon
@@ -1170,19 +1180,23 @@ function OverviewBoardRow({
           size="sm"
           className={issue.priority === "P1" ? "bg-warning-solid text-2xs" : "text-2xs"}
         />
-        <span
-          className="w-24 shrink-0 truncate font-mono text-xs leading-4 text-muted-foreground tabular-nums"
-          title={issue.identifier}
-        >
-          {issue.identifier}
-        </span>
+        <Tooltip whenTruncated>
+          <TooltipTrigger
+            render={
+              <span className="w-24 shrink-0 truncate font-mono text-xs leading-4 text-muted-foreground tabular-nums" />
+            }
+          >
+            {issue.identifier}
+          </TooltipTrigger>
+          <TooltipContent>{issue.identifier}</TooltipContent>
+        </Tooltip>
         <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.25u">
           <Text lineClamp={1} size="small" weight="medium" tone="content">
             {issue.title}
           </Text>
-          <p className="truncate text-xs leading-4 text-muted-foreground">
+          <Text lineClamp={1} size="xsmall" tone="subtle">
             {[issue.projectName, issue.locale, asked].filter(Boolean).join(" · ")}
-          </p>
+          </Text>
         </Box>
         <span className="flex w-8 shrink-0 justify-end text-end text-xs leading-4 text-muted-foreground">
           <RelativeTime value={issue.updatedAt} format="compact" />

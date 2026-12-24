@@ -32,7 +32,7 @@ import { contentEditorWorkspaceCompassMessages } from "@/components/content-edit
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
 import type { ContentEditorLayoutPresetId } from "@/components/content-editor/workspace/views/content-editor-layout-presets";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
-import { onboardingMessages } from "@/components/onboarding/onboarding.messages";
+import { onboardingMessages } from "@/packages/onboarding/onboarding.messages";
 import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
@@ -602,6 +602,7 @@ describe("content editor layout", () => {
   useE2eBrowser();
 
   describe("first visit", () => {
+    // @journey editor.layout
     it.each(STARTING_LAYOUTS)(
       "opens the $preset starting layout with its panels in place",
       async ({ preset, places }) => {
@@ -613,10 +614,7 @@ describe("content editor layout", () => {
         const labels = CONTENT_EDITOR_LAYOUT_PRESET_LABELS[preset];
         await page
           .getByRole("button", {
-            name: uiText(contentEditorLayoutOnboardingMessages.pickerChoice, {
-              name: uiText(labels.name),
-              hint: uiText(labels.hint),
-            }),
+            name: `${uiText(labels.name)} ${uiText(labels.hint)}`,
           })
           .click();
         // The tour follows the choice.
@@ -642,6 +640,7 @@ describe("content editor layout", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.layout
     it(
       "steps through the tour, and a skipped tour does not come back",
       async () => {
@@ -698,6 +697,7 @@ describe("content editor layout", () => {
   });
 
   describe("panels", () => {
+    // @journey editor.layout.panels
     it(
       "hides a panel from its menu and from View, and shows it again",
       async () => {
@@ -727,6 +727,7 @@ describe("content editor layout", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.layout.panels
     it(
       "collapses a panel into its rail and expands it from its tab",
       async () => {
@@ -746,6 +747,7 @@ describe("content editor layout", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.layout.panels
     it(
       "moves a panel to each place with Move to, and the toast names the place",
       async () => {
@@ -763,6 +765,7 @@ describe("content editor layout", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.layout.panels
     it(
       "keeps each panel's state when two panels share a place as tabs",
       async () => {
@@ -786,6 +789,7 @@ describe("content editor layout", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.layout.panels
     it(
       "shows, hides and resizes the files panel",
       async () => {
@@ -824,6 +828,7 @@ describe("content editor layout", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey files.hide
     it(
       "lets a manager hide a file for everyone, and shows it again from View",
       async () => {
@@ -936,6 +941,7 @@ describe("content editor layout", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey files.hide
     it.each(["developer", "reviewer", "translator"] as const)(
       "never lets a %s hide a file",
       async (role) => {
@@ -986,6 +992,7 @@ describe("content editor layout", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.layout.panels
     it(
       "moves focus and the panels with the panel shortcuts",
       async () => {
@@ -1053,6 +1060,7 @@ describe("content editor layout", () => {
   });
 
   describe("row size", () => {
+    // @journey editor.layout.rows
     it(
       "fits more rows in Compact, and the row size prompt stops after Keep current or Try it",
       async () => {
@@ -1194,6 +1202,7 @@ describe("content editor layout", () => {
       },
     ];
 
+    // @journey editor.layout.panels
     it(
       "drops a panel on each kind of target, where the compass shows it",
       async () => {
@@ -1224,6 +1233,7 @@ describe("content editor layout", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.layout.panels
     it(
       "leaves a panel where it was when it is dropped outside any target",
       async () => {
@@ -1255,6 +1265,7 @@ describe("content editor layout", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.layout.panels
     it(
       "moves a panel with the keyboard, and Esc leaves it where it was",
       async () => {
@@ -1316,6 +1327,7 @@ describe("content editor layout", () => {
   });
 
   describe("lock, undo and reset", () => {
+    // @journey editor.layout.lock
     it(
       "refuses drags and Move to while the layout is locked, and Unlock allows them again",
       async () => {
@@ -1348,6 +1360,7 @@ describe("content editor layout", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.layout.lock
     it(
       "undoes three changes one at a time",
       async () => {
@@ -1385,6 +1398,7 @@ describe("content editor layout", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.layout.lock
     it(
       "resets to the starting layout, and a new starting layout keeps nothing from the old one",
       async () => {
@@ -1412,10 +1426,7 @@ describe("content editor layout", () => {
         const gridContext = CONTENT_EDITOR_LAYOUT_PRESET_LABELS["grid-context"];
         await page
           .getByRole("button", {
-            name: uiText(contentEditorLayoutOnboardingMessages.pickerChoice, {
-              name: uiText(gridContext.name),
-              hint: uiText(gridContext.hint),
-            }),
+            name: `${uiText(gridContext.name)} ${uiText(gridContext.hint)}`,
           })
           .click({ timeout: EDITOR_TIMEOUT_MS });
         await page
@@ -1441,6 +1452,7 @@ describe("content editor layout", () => {
   });
 
   describe("kept per person", () => {
+    // @journey editor.layout.own
     it(
       "keeps a person's layout after a reload, and another person has their own",
       async () => {
@@ -1487,6 +1499,7 @@ describe("content editor layout", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.layout.safe
     it(
       "hides the tab of a panel that does not apply to the file, and keeps its place",
       async () => {
@@ -1534,6 +1547,7 @@ describe("content editor layout", () => {
   });
 
   describe("bad paths", () => {
+    // @journey editor.layout.safe
     it(
       "never lets the translation box be hidden or moved out of the centre",
       async () => {
@@ -1576,6 +1590,7 @@ describe("content editor layout", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey home.devices > editor.layout.safe
     it(
       "keeps panels off the translation box in a small window",
       async () => {
@@ -1613,6 +1628,7 @@ describe("content editor layout", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.layout.own
     it(
       "opens the default layout when the saved layout is broken or from another version",
       async () => {
@@ -1670,6 +1686,7 @@ describe("content editor layout", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.layout.safe
     it(
       "shows a panel's error in that panel only, and editing and saving still work",
       async () => {

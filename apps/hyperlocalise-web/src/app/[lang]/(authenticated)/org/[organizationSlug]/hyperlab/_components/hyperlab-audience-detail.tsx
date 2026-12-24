@@ -34,6 +34,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Grid } from "@/components/ui/layout/grid";
+import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -311,8 +313,8 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                 <AlertTitle>
                   <FormattedMessage {...messages.conflictTitle} />
                 </AlertTitle>
-                <AlertDescription className="flex flex-col gap-3">
-                  <span>
+                <AlertDescription spacing="1.5u">
+                  <Text tagName="span" size="inherit">
                     <FormattedMessage
                       {...messages.conflictBody}
                       values={{
@@ -321,7 +323,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                           intl.formatMessage(messages.everyone),
                       }}
                     />
-                  </span>
+                  </Text>
                   <Row
                     tagName="span"
                     spacing="1u"
@@ -357,25 +359,25 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                 <AlertTitle>
                   <FormattedMessage {...messages.impactTitle} />
                 </AlertTitle>
-                <AlertDescription className="flex flex-col">
+                <AlertDescription spacing="0">
                   {running > 0 ? (
-                    <span>
+                    <Text tagName="span" size="inherit">
                       <FormattedMessage {...messages.impactRunning} values={{ count: running }} />
-                    </span>
+                    </Text>
                   ) : null}
                   {scheduled > 0 ? (
-                    <span>
+                    <Text tagName="span" size="inherit">
                       <FormattedMessage
                         {...messages.impactScheduled}
                         values={{ count: scheduled }}
                       />
-                    </span>
+                    </Text>
                   ) : null}
                   {running + scheduled === 0 ? <FormattedMessage {...messages.impactNone} /> : null}
                 </AlertDescription>
               </Alert>
             ) : null}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <Grid columns={{ small: 2, base: 1 }} spacing="2u">
               <Field>
                 <FieldLabel htmlFor="hyperlab-audience-name">
                   <FormattedMessage {...hyperlabMessages.audienceNameLabel} />
@@ -406,9 +408,9 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                   disabled={!canWrite}
                 />
               </Field>
-            </div>
+            </Grid>
             <Rows tagName="section" spacing="1.5u">
-              <TypographyH4 className="pb-0">
+              <TypographyH4 tagName="h2" className="pb-0">
                 <FormattedMessage {...hyperlabMessages.audienceRulesTitle} />
               </TypographyH4>
               {showProblems && hasProblems ? (
@@ -431,7 +433,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
             <HyperlabAudienceTest group={store.group} />
             {isNew ? null : (
               <section ref={dependencies} className="flex scroll-mt-4 flex-col gap-3">
-                <TypographyH4 className="pb-0">
+                <TypographyH4 tagName="h2" className="pb-0">
                   <FormattedMessage {...messages.usedByTitle} />
                 </TypographyH4>
                 {inUse ? (
@@ -552,14 +554,14 @@ function AudienceReviewDialog({
           ))}
         </dl>
         <ScrollArea maxHeight="medium">
-          <div className="flex flex-col gap-3 text-sm">
+          <Rows spacing="1.5u" textSize="small">
             {groups.map((group) =>
               group.experiments.length > 0 ? (
                 <Rows key={group.title.defaultMessage as string} spacing="0.5u">
                   <Text size="xsmall" weight="medium" tone="subtle">
                     <FormattedMessage {...group.title} />
                   </Text>
-                  <ul className="flex flex-col gap-1">
+                  <List spacing="0.5u">
                     {group.experiments.map((experiment) => (
                       <li key={experiment.id} className="flex flex-wrap items-baseline gap-x-2">
                         <ExperimentLink
@@ -574,11 +576,11 @@ function AudienceReviewDialog({
                         </Text>
                       </li>
                     ))}
-                  </ul>
+                  </List>
                 </Rows>
               ) : null,
             )}
-          </div>
+          </Rows>
         </ScrollArea>
         {error ? (
           usageFromError(error) ? (

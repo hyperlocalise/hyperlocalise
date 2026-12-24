@@ -10,6 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  failureCauseDetails,
+  failureCauseMessage,
+  workspaceKeyFailureCause,
+  type FailureCause,
+  type FailureCounts,
+} from "@/lib/job-events/failure-cause";
+import { classifyModelFailure, NO_TRANSLATION_PROBLEM } from "@/lib/translation/model-failure";
 import { readTranslationModelChoice } from "./translation-model-choice";
 import { and, eq, isNull, or } from "drizzle-orm";
 
@@ -29,18 +37,28 @@ import {
 } from "@/lib/billing/usage-control";
 import { isErr } from "@/lib/primitives/result/results";
 import { captureAnalysis, captureCompletions, captureJobStatus } from "@/lib/reporting/capture";
-import {
-  defaultGlossaryMatchResolution,
-  defaultTranslationMemoryMatchResolution,
-} from "@/lib/providers/capabilities/match-resolution";
+import { defaultTranslationMemoryMatchResolution } from "@/lib/providers/capabilities/match-resolution";
 import { TranslationContextBuilder } from "@/lib/translation/context";
-import { OrganizationModelResolver } from "@/lib/translation/generation";
-import { generationModelFromGatewayId } from "@/lib/translation/generation-provenance";
+import {
+  OrganizationModelResolver,
+  StringTranslationOutputError,
+} from "@/lib/translation/generation";
+import {
+  generationModelFromGatewayId,
+  laraGenerationProvenance,
+} from "@/lib/translation/generation-provenance";
 import { recordJobGenerationProvenance } from "@/lib/translation/generation-provenance-store";
 import type {
   StringTranslationGenerator,
   StringTranslationJobResult,
+  TranslationFileSettings,
 } from "@/lib/translation/domain";
+import {
+  billLaraUsage,
+  LaraStringTranslationError,
+  translationFailureCounts,
+} from "@/lib/translation/lara-string-translation";
+import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
 
 export type ClaimedTranslationJob = {
   id: string;
@@ -62,6 +80,50 @@ export type ClaimTranslationJobResult =
       job: StoredTranslationJob;
     };
 
+const TRANSLATION_FAILED_MESSAGE = "the AI model returned an error. Try again.";
+
+/** Why a string job's model call gave no translation to save. */
+function stringJobFailureCause(error: unknown, credentialSource: "gateway" | "byok"): FailureCause {
+  if (error instanceof StringTranslationOutputError) {
+    const problems = [...error.localeProblems.values()];
+    return problems.length > 0 && problems.every((problem) => problem === NO_TRANSLATION_PROBLEM)
+      ? "empty_answer"
+      : "answer_rejected";
+  }
+  const cause = classifyModelFailure(error);
+  return credentialSource === "byok" ? workspaceKeyFailureCause(cause) : cause;
+}
+
+/** Causes that come with an answer Lara has already charged us for. */
+const ANSWER_CAUSES: ReadonlySet<FailureCause> = new Set([
+  "answer_rejected",
+  "empty_answer",
+  "validation_failed",
+]);
+
+/** The file format and placeholders of a stored string. */
+async function loadKeyFileSettings(input: {
+  projectId: string;
+  translationKeyId: string;
+}): Promise<TranslationFileSettings | undefined> {
+  const keys = schema.projectTranslationKeys;
+  const files = schema.repositorySourceFiles;
+  const [row] = await db
+    .select({
+      sourcePath: files.sourcePath,
+      messageFormat: files.messageFormat,
+      placeholderPatterns: effectivePlaceholderPatternsSql(
+        files.placeholderPatterns,
+        keys.projectId,
+      ),
+    })
+    .from(keys)
+    .leftJoin(files, eq(files.id, keys.repositorySourceFileId))
+    .where(and(eq(keys.id, input.translationKeyId), eq(keys.projectId, input.projectId)))
+    .limit(1);
+  return row;
+}
+
 export type TranslationJobExecutionResult =
   | {
       ok: true;
@@ -71,6 +133,11 @@ export type TranslationJobExecutionResult =
       ok: false;
       code: string;
       message: string;
+      failedLocales?: string[];
+      cause?: FailureCause;
+      failureCounts?: FailureCounts;
+      /** Set when asking again would only pay for the same rejected answer. */
+      final?: true;
     };
 
 type StoredTranslationJob = NonNullable<Awaited<ReturnType<TranslationJobRepository["getStored"]>>>;
@@ -319,7 +386,6 @@ class TranslationJobExecutor {
       {
         knowledgeMemoryEnabled: claimedJob.knowledgeMemoryEnabled,
         translationMemoryMatchResolution: defaultTranslationMemoryMatchResolution,
-        glossaryMatchResolution: defaultGlossaryMatchResolution,
       },
     );
 
@@ -367,23 +433,58 @@ class TranslationJobExecutor {
       };
     }
 
-    await recordJobGenerationProvenance(claimedJob.id, {
-      model: generationModelFromGatewayId(
-        organizationGenerator.modelId,
-        organizationGenerator.credentialSource,
-      ),
-      ...contextResult.use,
-      customInstructions: Boolean(parsedInput.data.context?.trim()),
-    });
-
-    const result = await organizationGenerator.translateStringJob(
-      contextResult.context.toStringTranslationInput(
-        organizationGenerator.project.name,
-        organizationGenerator.project.translationContext,
-      ),
+    await recordJobGenerationProvenance(
+      claimedJob.id,
+      organizationGenerator.engine === "lara"
+        ? laraGenerationProvenance(organizationGenerator.modelId)
+        : {
+            model: generationModelFromGatewayId(
+              organizationGenerator.modelId,
+              organizationGenerator.credentialSource,
+            ),
+            ...contextResult.use,
+            customInstructions: Boolean(parsedInput.data.context?.trim()),
+          },
     );
 
-    return { ok: true, result };
+    try {
+      const request = contextResult.context.toStringTranslationInput(
+        organizationGenerator.project.name,
+        organizationGenerator.project.translationContext,
+      );
+      const { translationKeyId } = parsedInput.data;
+      const fileSettings =
+        organizationGenerator.engine === "lara" && translationKeyId
+          ? await loadKeyFileSettings({ projectId: claimedJob.projectId, translationKeyId })
+          : undefined;
+      const result = await organizationGenerator.translateStringJob({
+        ...request,
+        ...(fileSettings ? { fileSettings } : {}),
+      });
+      return { ok: true, result };
+    } catch (error) {
+      if (error instanceof LaraStringTranslationError) {
+        const { failures } = error;
+        return {
+          ok: false,
+          code: "translation_execution_failed",
+          message: error.message,
+          failedLocales: failures.map((failure) => failure.locale),
+          ...failureCauseDetails(translationFailureCounts(failures)),
+          ...(failures.some(({ cause }) => ANSWER_CAUSES.has(cause)) ? { final: true } : {}),
+        };
+      }
+      const cause = stringJobFailureCause(error, organizationGenerator.credentialSource);
+      const failedLocales = [...new Set(parsedInput.data.targetLocales)];
+      return {
+        ok: false,
+        code: "translation_execution_failed",
+        message: failureCauseMessage(cause) ?? TRANSLATION_FAILED_MESSAGE,
+        failedLocales,
+        cause,
+        failureCounts: { [cause]: failedLocales.length },
+      };
+    }
   }
 }
 
@@ -396,11 +497,20 @@ class TranslationJobCompletionService {
     workflowRunId: string;
     result: StringTranslationJobResult;
   }) {
+    // Languages Lara could not translate are recorded as a key job records its own.
+    const { failures = [], laraCharacters, ...outcome } = input.result;
     const didSucceed = await db.transaction(async (tx) => {
       const [updatedJob] = await updateJobs(tx, {
         set: {
           status: "succeeded",
-          outcomePayload: input.result,
+          outcomePayload:
+            failures.length > 0
+              ? {
+                  ...outcome,
+                  failedLocales: failures.map((failure) => failure.locale),
+                  ...failureCauseDetails(translationFailureCounts(failures)),
+                }
+              : outcome,
           lastError: null,
           completedAt: new Date(),
         },
@@ -410,7 +520,7 @@ class TranslationJobCompletionService {
           eq(schema.jobs.projectId, input.projectId),
           eq(schema.jobs.workflowRunId, input.workflowRunId),
         ),
-        returning: { id: schema.jobs.id },
+        returning: { id: schema.jobs.id, organizationId: schema.jobs.organizationId },
       });
 
       if (!updatedJob) {
@@ -421,6 +531,13 @@ class TranslationJobCompletionService {
         .update(schema.translationJobDetails)
         .set({ outcomeKind: "string_result" })
         .where(eq(schema.translationJobDetails.jobId, input.jobId));
+      await billLaraUsage(tx, {
+        organizationId: updatedJob.organizationId,
+        workKey: `job:${input.jobId}:run:${input.workflowRunId}`,
+        characters: laraCharacters,
+        projectId: input.projectId,
+        jobId: input.jobId,
+      });
 
       return true;
     });
@@ -528,6 +645,11 @@ class TranslationJobCompletionService {
     message: string;
     failedLocales?: string[];
     followUpJobId?: string | null;
+    /** Why most strings failed, and how many failed for each reason. */
+    cause?: string;
+    failureCounts?: FailureCounts;
+    /** The part of the run that crashed. */
+    stage?: string;
   }) {
     const didFail = await db.transaction(async (tx) => {
       const [updatedJob] = await updateJobs(tx, {
@@ -540,6 +662,9 @@ class TranslationJobCompletionService {
               ? { failedLocales: input.failedLocales }
               : {}),
             ...(input.followUpJobId ? { followUpJobId: input.followUpJobId } : {}),
+            ...(input.cause ? { cause: input.cause } : {}),
+            ...(input.failureCounts ? { failureCounts: input.failureCounts } : {}),
+            ...(input.stage ? { stage: input.stage } : {}),
           },
           lastError: input.message,
           completedAt: new Date(),
@@ -623,6 +748,11 @@ export class TranslationJobService {
     message: string;
     failedLocales?: string[];
     followUpJobId?: string | null;
+    /** Why most strings failed, and how many failed for each reason. */
+    cause?: string;
+    failureCounts?: FailureCounts;
+    /** The part of the run that crashed. */
+    stage?: string;
   }) {
     return this.completion.fail(input);
   }
@@ -661,6 +791,11 @@ export async function failTranslationJob(input: {
   message: string;
   failedLocales?: string[];
   followUpJobId?: string | null;
+  /** Why most strings failed, and how many failed for each reason. */
+  cause?: string;
+  failureCounts?: FailureCounts;
+  /** The part of the run that crashed. */
+  stage?: string;
 }) {
   return defaultJobService.fail(input);
 }

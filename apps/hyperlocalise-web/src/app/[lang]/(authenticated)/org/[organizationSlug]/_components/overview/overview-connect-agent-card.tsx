@@ -26,11 +26,12 @@ import {
 } from "@/components/ai-elements/snippet";
 import { Card, CardContent } from "@/components/ui/card";
 import { Kbd } from "@/components/ui/kbd";
+import { Row } from "@/components/ui/layout/row";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
-import { SimpleBrandIcon } from "../../integrations/_components/simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import {
   buildHyperlocaliseMcpUrl,
   buildMcpAgentSnippet,
@@ -122,12 +123,10 @@ function ClientNextStep({ client }: { client: McpAgentClient }) {
 
 export function OverviewConnectAgentCard({
   mcpUrl: mcpUrlProp,
-  className,
   compact = false,
   showAuthMdRegistration = false,
 }: {
   mcpUrl?: string;
-  className?: string;
   compact?: boolean;
   showAuthMdRegistration?: boolean;
 }) {
@@ -142,14 +141,8 @@ export function OverviewConnectAgentCard({
   );
 
   return (
-    <Card
-      className={cn(
-        "border border-border bg-card py-0 ring-0",
-        compact ? "rounded-xl" : "rounded-2xl",
-        className,
-      )}
-    >
-      <CardContent className={cn("flex flex-col", compact ? "gap-3 px-4 py-4" : "gap-4 px-6 py-6")}>
+    <Card size={compact ? "sm" : "default"} height="fill">
+      <CardContent spacing={compact ? "1.5u" : "2u"}>
         <Tabs
           onValueChange={(value) => {
             if (isMcpAgentClient(value)) {
@@ -158,7 +151,7 @@ export function OverviewConnectAgentCard({
           }}
           value={client}
         >
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <Row spacing="1.5u" alignX="spaceBetween" alignY="center" collapseBelow="small">
             <h2
               className={cn(
                 "text-balance text-foreground",
@@ -167,23 +160,26 @@ export function OverviewConnectAgentCard({
             >
               <FormattedMessage {...messages.title} />
             </h2>
-            <TabsList className="h-8 self-start rounded-full p-0.5 sm:self-auto">
+            <TabsList size="small">
               {CLIENT_TABS.map((tab) => (
-                <TabsTrigger
-                  className="h-7 gap-1.5 rounded-full px-2.5 text-xs"
-                  key={tab.id}
-                  value={tab.id}
-                >
+                <TabsTrigger key={tab.id} value={tab.id}>
                   {tab.icon}
                   <FormattedMessage {...tab.label} />
                 </TabsTrigger>
               ))}
             </TabsList>
-          </div>
+          </Row>
         </Tabs>
 
         {compact ? null : (
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <Row
+            spacing="1u"
+            spacingY="0.5u"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            width="auto"
+          >
             <TypographyP wrapStyle="pretty" size="small" tone="subtle">
               <FormattedMessage {...messages.description} />
             </TypographyP>
@@ -196,10 +192,10 @@ export function OverviewConnectAgentCard({
               <FormattedMessage {...messages.setupGuide} />
               <ArrowSquareOutIcon className="size-3.5" />
             </a>
-          </div>
+          </Row>
         )}
 
-        <Snippet className={cn(client === "cursor" && "h-auto items-start")} code={snippet}>
+        <Snippet multiline={client === "cursor"} code={snippet}>
           {mcpAgentSnippetUsesShellPrompt(client) ? <SnippetText>$</SnippetText> : null}
           {client === "cursor" ? (
             <pre

@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { observer } from "mobx-react-lite";
-import { useHotkeys } from "react-hotkeys-hook";
+import { useHotkeys } from "@/hooks/use-hotkeys";
 
 import { useAiCreditRefusalToast } from "@/components/billing/use-ai-credit-refusal-toast";
 import { getCatShortcutHotkey } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";

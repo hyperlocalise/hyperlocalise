@@ -22,6 +22,7 @@ import { app, createApp } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
+import { WORKSPACE_LARA_TRANSLATION_FLAG } from "@/lib/flags/workos-flag-entities";
 import {
   GO_SVC_SERVICE_TOKEN_HEADER,
   mintGoSvcServiceToken,
@@ -106,6 +107,21 @@ vi.mock("@/lib/billing/ai-features", async (importOriginal) => {
   };
 });
 
+const laraFlag = vi.hoisted(() => ({ enabled: false }));
+
+vi.mock("@/api/middleware/workspace-feature-flag", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/middleware/workspace-feature-flag")>();
+  return {
+    ...actual,
+    isWorkspaceFeatureFlagEnabled: async (
+      ...args: Parameters<typeof actual.isWorkspaceFeatureFlagEnabled>
+    ) =>
+      args[0].key === WORKSPACE_LARA_TRANSLATION_FLAG
+        ? laraFlag.enabled
+        : actual.isWorkspaceFeatureFlagEnabled(...args),
+  };
+});
+
 vi.mock("@/lib/reporting/task-analysis-start", () => ({
   startTaskAnalysis: startTaskAnalysisMock,
 }));
@@ -131,6 +147,7 @@ beforeAll(async () => {
 
 afterEach(async () => {
   vi.clearAllMocks();
+  laraFlag.enabled = false;
   ensureAiFeaturesAllowedMock.mockResolvedValue(ok(undefined));
   await projectFixture.cleanup();
 });
@@ -353,6 +370,14 @@ describe("project job create", () => {
     const hiddenOnly = await request([keyRows[1]!.id]);
     expect(hiddenOnly.status).toBe(400);
     await expect(hiddenOnly.json()).resolves.toMatchObject({ error: "no_strings_matched" });
+
+    await db
+      .update(schema.projects)
+      .set({ isActive: false })
+      .where(eq(schema.projects.id, project.id));
+    const archived = await request([keyRows[0]!.id]);
+    expect(archived.status).toBe(409);
+    await expect(archived.json()).resolves.toMatchObject({ error: "project_archived" });
   });
 
   it("creates a key job from key names or tags and skips hidden or file-less strings", async () => {
@@ -575,6 +600,148 @@ describe("project job create", () => {
     );
   });
 
+  it("leaves strings an open task has out of a job of what is left, and takes rejected ones", async () => {
+    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
+    const headers = await createFixture.authHeadersFor(identity);
+    const scope = { organizationId: organization.id, projectId: project.id };
+    await db
+      .update(schema.projects)
+      .set({ targetLocales: ["fr-FR", "de-DE"] })
+      .where(eq(schema.projects.id, project.id));
+    const storedFile = await insertStoredSourceFile({
+      ...scope,
+      filename: "en.json",
+      contentType: "application/json",
+    });
+    const [sourceFile] = await db
+      .insert(schema.repositorySourceFiles)
+      .values({ ...scope, sourcePath: "en.json" })
+      .returning({ id: schema.repositorySourceFiles.id });
+    await db.insert(schema.repositorySourceFileVersions).values({
+      ...scope,
+      repositorySourceFileId: sourceFile!.id,
+      sourcePath: "en.json",
+      storedFileId: storedFile.id,
+    });
+    const addString = async (key: string, sourceText = key, rejected = false) => {
+      const [row] = await db
+        .insert(schema.projectTranslationKeys)
+        .values({
+          ...scope,
+          repositorySourceFileId: sourceFile!.id,
+          key,
+          sourceText,
+          normalizedSourceText: sourceText,
+        })
+        .returning({ id: schema.projectTranslationKeys.id });
+      if (rejected) {
+        await db.insert(schema.projectTranslations).values({
+          ...scope,
+          translationKeyId: row!.id,
+          targetLocale: "fr-FR",
+          text: "non",
+          status: "rejected",
+        });
+      }
+      return row!.id;
+    };
+    const create = (targetLocales: string[]) =>
+      createClient.api.orgs[":organizationSlug"].projects[":projectId"].jobs.$post(
+        {
+          param: {
+            organizationSlug: identity.organization.slug ?? "missing-slug",
+            projectId: project.id,
+          },
+          json: {
+            type: "keys",
+            kind: "translation",
+            assignToAgent: false,
+            title: "Left to do",
+            keysInput: {
+              sourceLocale: "en-US",
+              targetLocales,
+              sourceFileIds: [storedFile.id],
+              needing: "translation",
+            },
+          },
+        },
+        { headers },
+      );
+    const created = async (response: Response) => {
+      expect(response.status).toBe(201);
+      const body = (await response.json()) as { job: { id: string }; skippedStringCount: number };
+      const rows = await db
+        .select({ id: schema.translationJobKeys.translationKeyId })
+        .from(schema.translationJobKeys)
+        .where(eq(schema.translationJobKeys.jobId, body.job.id));
+      return {
+        jobId: body.job.id,
+        ids: rows.map(({ id }) => id).toSorted(),
+        skipped: body.skippedStringCount,
+      };
+    };
+
+    const missing = await addString("missing");
+    const rejected = await addString("rejected", "rejected", true);
+    // Markup is no work, in the dialog's counts or in the job.
+    await addString("fence", ":::");
+    expect(await created(await create(["fr-FR"]))).toMatchObject({
+      ids: [missing, rejected].toSorted(),
+      skipped: 0,
+    });
+
+    // Nothing but the open task's strings: refused, as before.
+    expect((await create(["fr-FR"])).status).toBe(409);
+
+    const later = await addString("later");
+    // The first strings still need German, which no task has: they are not dropped in silence.
+    expect((await create(["fr-FR", "de-DE"])).status).toBe(409);
+    const second = await created(await create(["fr-FR"]));
+    expect(second).toMatchObject({ ids: [later], skipped: 2 });
+
+    // Its review opens when it ends, so it leaves out what the first task may still be translating,
+    // and keeps a draft that no task has.
+    const draft = await addString("draft");
+    await db.insert(schema.projectTranslations).values({
+      ...scope,
+      translationKeyId: draft,
+      targetLocale: "fr-FR",
+      text: "brouillon",
+      status: "needs_review",
+    });
+    const review = (targetLocales: string[]) =>
+      createClient.api.orgs[":organizationSlug"].projects[":projectId"].jobs.$post(
+        {
+          param: {
+            organizationSlug: identity.organization.slug ?? "missing-slug",
+            projectId: project.id,
+          },
+          json: {
+            type: "keys",
+            kind: "proofread",
+            title: "Review",
+            afterJobId: second.jobId,
+            keysInput: {
+              sourceLocale: "en-US",
+              targetLocales,
+              sourceFileIds: [storedFile.id],
+              needing: "approval",
+            },
+          },
+        },
+        { headers },
+      );
+    // The first task's strings still need a German review, which no other task covers.
+    const reviewed = await created(await review(["fr-FR", "de-DE"]));
+    expect(reviewed.ids).toEqual([missing, rejected, later, draft].toSorted());
+    await db.delete(schema.jobs).where(eq(schema.jobs.id, reviewed.jobId));
+
+    expect(await created(await review(["fr-FR"]))).toMatchObject({
+      ids: [later, draft].toSorted(),
+      skipped: 0,
+    });
+  });
+
   it("creates a key job from a stored file on the asked branch when a clone shares the blob", async () => {
     const { identity, organization, project } = await createFixture.createStoredProjectFixture();
     const headers = await createFixture.authHeadersFor(identity);
@@ -680,6 +847,76 @@ describe("project job create", () => {
       .from(schema.jobs)
       .where(eq(schema.jobs.id, cloneJob.jobId));
     expect(clonePayload?.inputPayload).toMatchObject({ branch: "feature-checkout" });
+  });
+
+  it("creates a key job from the strings that source file versions changed", async () => {
+    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
+    const headers = await createFixture.authHeadersFor(identity);
+    const scope = { organizationId: organization.id, projectId: project.id };
+    const storedFile = await insertStoredSourceFile({
+      ...scope,
+      filename: "en.json",
+      contentType: "application/json",
+    });
+    const [file] = await db
+      .insert(schema.repositorySourceFiles)
+      .values({ ...scope, sourcePath: "en.json" })
+      .returning({ id: schema.repositorySourceFiles.id });
+    const [first, second] = await db
+      .insert(schema.repositorySourceFileVersions)
+      .values(
+        [1, 2].map(() => ({
+          ...scope,
+          repositorySourceFileId: file!.id,
+          sourcePath: "en.json",
+          storedFileId: storedFile.id,
+        })),
+      )
+      .returning({ id: schema.repositorySourceFileVersions.id });
+    const [, changed] = await db
+      .insert(schema.projectTranslationKeys)
+      .values(
+        [
+          { key: "old", sourceChangedVersionId: first!.id },
+          { key: "changed", sourceChangedVersionId: second!.id },
+          { key: "hidden", sourceChangedVersionId: second!.id, isHidden: true },
+        ].map((row) => ({
+          ...scope,
+          ...row,
+          repositorySourceFileId: file!.id,
+          sourceText: row.key,
+          normalizedSourceText: row.key,
+        })),
+      )
+      .returning({ id: schema.projectTranslationKeys.id });
+
+    const response = await createClient.api.orgs[":organizationSlug"].projects[
+      ":projectId"
+    ].jobs.$post(
+      {
+        param: {
+          organizationSlug: identity.organization.slug ?? "missing-slug",
+          projectId: project.id,
+        },
+        json: {
+          type: "keys",
+          title: "Changes",
+          keysInput: {
+            sourceLocale: "en-US",
+            targetLocales: ["fr-FR"],
+            sourceVersionIds: [second!.id],
+          },
+        },
+      },
+      { headers },
+    );
+    expect(response.status).toBe(201);
+    const body = (await response.json()) as { job: { id: string } };
+    const rows = await db
+      .select({ id: schema.translationJobKeys.translationKeyId })
+      .from(schema.translationJobKeys)
+      .where(eq(schema.translationJobKeys.jobId, body.job.id));
+    expect(rows).toEqual([{ id: changed!.id }]);
   });
 
   it("creates a proofread job that waits for the job it comes after", async () => {
@@ -915,6 +1152,65 @@ describe("project job create", () => {
       .from(schema.usageEvents)
       .where(eq(schema.usageEvents.operationKey, `job:${body.job.id}:translation_jobs`));
     expect(reserved).toHaveLength(1);
+  });
+
+  it("pins Lara on a job, and refuses the job when no AI credit is left", async () => {
+    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
+    const headers = await createFixture.authHeadersFor(identity);
+    const sourceFile = await insertStoredSourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      filename: "messages.json",
+      contentType: "application/json",
+    });
+    const create = () =>
+      createClient.api.orgs[":organizationSlug"].projects[":projectId"].jobs.$post(
+        {
+          param: {
+            organizationSlug: identity.organization.slug ?? "missing-slug",
+            projectId: project.id,
+          },
+          json: {
+            type: "file",
+            assignToAgent: true,
+            model: { source: "managed", provider: "lara", id: "lara" },
+            fileInput: {
+              sourceFileId: sourceFile.id,
+              fileFormat: "json",
+              sourceLocale: "en-US",
+              targetLocales: ["fr-FR"],
+            },
+          },
+        },
+        { headers },
+      );
+
+    const unavailable = await create();
+    expect(unavailable.status).toBe(403);
+    await expect(unavailable.json()).resolves.toMatchObject({
+      error: "machine_translation_unavailable",
+    });
+
+    laraFlag.enabled = true;
+    const response = await create();
+    expect(response.status).toBe(201);
+    const body = (await response.json()) as { job: { id: string } };
+    const [stored] = await db
+      .select({ inputPayload: schema.jobs.inputPayload })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, body.job.id));
+    expect(stored?.inputPayload).toMatchObject({
+      metadata: { modelSource: "managed", modelProvider: "lara", modelId: "lara" },
+    });
+
+    ensureAiFeaturesAllowedMock.mockResolvedValueOnce(
+      err({ code: "ai_credit_exhausted", message: "No AI credit left." }),
+    );
+    expect((await create()).status).toBe(402);
+    expect(ensureAiFeaturesAllowedMock).toHaveBeenLastCalledWith({
+      organizationId: organization.id,
+      modelSource: "managed",
+    });
   });
 
   it("defaults file job metadata.title from filename and UTC time", async () => {
@@ -2315,6 +2611,19 @@ describe("starting the workflow of work go-svc recorded", () => {
     });
     expect(elsewhere.status).toBe(404);
     expect(enqueueJob).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts a retry of the languages left with only those", async () => {
+    const { job, payload } = await setUpJob();
+    const response = await postGoSvcJobAction(startApp, "translation_job_start", {
+      ...payload,
+      jobId: job.id,
+      targetLocales: ["de-DE"],
+    });
+    expect(response.status).toBe(200);
+    expect(enqueueJob).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ jobId: job.id, targetLocales: ["de-DE"] }),
+    );
   });
 
   it("leaves a job that has moved on alone", async () => {

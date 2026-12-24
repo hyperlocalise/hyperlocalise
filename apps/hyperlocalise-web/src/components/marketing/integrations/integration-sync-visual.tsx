@@ -252,7 +252,7 @@ export function IntegrationSyncVisual({
             </AnimatePresence>
           </Row>
 
-          <ul className="flex flex-col divide-y divide-border/70">
+          <ul className="flex flex-col divide-y divide-border-faint">
             {SAMPLE_LOCALES.map((code, index) => {
               const progress = progressFor(index, tick);
               const status = statusFor(progress);

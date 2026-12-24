@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Row } from "@/components/ui/layout/row";
 import { PageHeader } from "@/components/ui/page-header";
 import { useMemo, useState } from "react";
 import { ArrowCounterClockwiseIcon, ColumnsIcon } from "@phosphor-icons/react";
@@ -202,8 +203,8 @@ export function GlossaryConceptHistoryPage({
             </Button>
           }
         />
-        <div>
-          <ViewToolbar className="bg-transparent px-0">
+        <Box>
+          <ViewToolbar variant="page">
             <ViewToolbarViews
               views={KIND_FILTERS.map((filter) => ({
                 id: filter.value,
@@ -248,9 +249,9 @@ export function GlossaryConceptHistoryPage({
             }
             onRemove={() => setLocale(null)}
             onClearAll={() => setLocale(null)}
-            className="px-0"
+            variant="page"
           />
-        </div>
+        </Box>
       </Rows>
 
       {historyQuery.isPending ? (
@@ -357,14 +358,21 @@ function HistoryEntry({
   const intl = useIntl();
   const summary = describeGlossaryEvent(event, intl);
   return (
-    <article className="flex gap-3 text-sm">
+    <Row tagName="article" spacing="1.5u" textSize="small" width="auto">
       <GlossaryPersonAvatar
         name={event.actorDisplayName}
         userId={event.actorUserId}
         avatarUrl={event.actorAvatarUrl}
       />
       <Box display="grid" minWidth="0" flexSize="grow" spacing="1u">
-        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+        <Row
+          spacing="1.5u"
+          spacingY="0.5u"
+          alignX="spaceBetween"
+          alignY="start"
+          wrap="wrap"
+          constrainChildren={false}
+        >
           <Box minWidth="0">
             <Text wrapStyle="pretty" breakBehavior="anywhere" size="inherit">
               <Text tagName="span" weight="medium" size="inherit">
@@ -394,7 +402,7 @@ function HistoryEntry({
               </Button>
             ) : null}
           </Box>
-        </div>
+        </Row>
         {event.reason ? (
           <Text size="small" tone="subtle">
             <FormattedMessage
@@ -405,6 +413,6 @@ function HistoryEntry({
         ) : null}
         <GlossaryChangeList changes={event.changes} />
       </Box>
-    </article>
+    </Row>
   );
 }

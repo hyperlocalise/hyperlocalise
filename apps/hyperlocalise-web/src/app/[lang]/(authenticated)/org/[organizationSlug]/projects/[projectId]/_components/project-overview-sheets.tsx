@@ -48,7 +48,6 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
-import { cn } from "@/lib/primitives/cn";
 import {
   agentRunHasReviewableProposals,
   parseAgentRunProposalItems,
@@ -62,7 +61,7 @@ import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/jo
 import type { AgentRunRecord } from "../jobs/[jobId]/_components/job-detail-types";
 
 import { jobTitle } from "./project-overview-focus";
-import { summarizeJobProgress } from "./project-overview-focus-model";
+import { remainingJobLocales, summarizeJobProgress } from "./project-overview-focus-model";
 import {
   languageRowAction,
   type LanguageRowAction,
@@ -106,17 +105,12 @@ function OverviewSheet({
   const isMobile = useIsMobile();
   return (
     <Sheet side={isMobile ? "bottom" : "end"} open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        className={cn(
-          "sm:max-w-md",
-          "data-[side=bottom]:max-h-[85dvh] data-[side=bottom]:rounded-t-2xl",
-        )}
-      >
+      <SheetContent size="md">
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
           {description ? <SheetDescription>{description}</SheetDescription> : null}
         </SheetHeader>
-        <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+        <ScrollArea overscroll="contain" height="fill">
           <Box paddingX="2u" paddingBottom="2u">
             {children}
           </Box>
@@ -182,7 +176,22 @@ export function FailedJobSheet({
   const events = eventsQuery.data ?? [];
   const progress = summarizeJobProgress([events]);
   const remaining = Math.max(0, progress.total - progress.translated);
-  const locales = getJobTargetLocaleIds(job).map((locale) => formatLocaleDisplayName(intl, locale));
+  const localeIds = getJobTargetLocaleIds(job);
+  const locales = localeIds.map((locale) => formatLocaleDisplayName(intl, locale));
+  const localesLeft = remainingJobLocales(localeIds, events);
+  // With nothing finished, or nothing left, only the whole job can be retried.
+  const canRetryLeft = localesLeft.length > 0 && localesLeft.length < localeIds.length;
+  const retryJob = (scope?: "remaining") =>
+    retry.mutate(
+      { jobId: job.id, scope },
+      {
+        onSuccess: () => {
+          toast.success(intl.formatMessage(messages.retryQueued));
+          onOpenChange(false);
+        },
+        onError: () => toast.error(intl.formatMessage(messages.retryFailed)),
+      },
+    );
   const file = jobFileName(job);
   const history = events
     .filter((event) => event.type in RUN_EVENT_MESSAGES)
@@ -213,25 +222,30 @@ export function FailedJobSheet({
           {viewOnly ? null : (
             <Button
               type="button"
-              pending={retry.isPending}
+              variant={canRetryLeft ? "outline" : "default"}
+              pending={retry.isPending && !retry.variables.scope}
               pendingLabel={<FormattedMessage {...messages.retrying} />}
-              onClick={() =>
-                retry.mutate(job.id, {
-                  onSuccess: () => {
-                    toast.success(intl.formatMessage(messages.retryQueued));
-                    onOpenChange(false);
-                  },
-                  onError: () => toast.error(intl.formatMessage(messages.retryFailed)),
-                })
-              }
+              // Until the events load, the sheet can't tell which languages finished.
+              disabled={retry.isPending || eventsQuery.isLoading}
+              onClick={() => retryJob()}
             >
-              {remaining > 0 ? (
-                <FormattedMessage {...messages.retryStrings} values={{ count: remaining }} />
-              ) : (
-                <FormattedMessage {...messages.retryJob} />
-              )}
+              <FormattedMessage {...messages.retryJob} />
             </Button>
           )}
+          {!viewOnly && canRetryLeft ? (
+            <Button
+              type="button"
+              pending={retry.isPending && retry.variables.scope === "remaining"}
+              pendingLabel={<FormattedMessage {...messages.retrying} />}
+              disabled={retry.isPending}
+              onClick={() => retryJob("remaining")}
+            >
+              <FormattedMessage
+                {...messages.retryLanguages}
+                values={{ count: localesLeft.length }}
+              />
+            </Button>
+          ) : null}
         </Row>
       }
     >
@@ -250,6 +264,16 @@ export function FailedJobSheet({
               label: <FormattedMessage {...messages.fieldLanguages} />,
               value: intl.formatList(locales),
             },
+            ...(canRetryLeft
+              ? [
+                  {
+                    label: <FormattedMessage {...messages.fieldLanguagesLeft} />,
+                    value: intl.formatList(
+                      localesLeft.map((locale) => formatLocaleDisplayName(intl, locale)),
+                    ),
+                  },
+                ]
+              : []),
             ...(progress.total > 0
               ? [
                   {
@@ -341,21 +365,22 @@ function TextBlock({
   return (
     <Rows spacing="0.5u">
       <SectionLabel>{label}</SectionLabel>
-      <div
-        className={cn(
-          "rounded-lg border border-border px-3 py-2",
-          muted ? "bg-muted/40" : "bg-primary-muted/40",
-        )}
+      <Box
+        border="standard"
+        borderRadius="medium"
+        paddingX="1.5u"
+        paddingY="1u"
+        background={muted ? "faint" : "primary"}
       >
         <Text
           size="small"
           tone={muted ? "subtle" : "content"}
           breakBehavior="word"
-          className="whitespace-pre-wrap"
+          preserveWhitespace
         >
           {children}
         </Text>
-      </div>
+      </Box>
     </Rows>
   );
 }

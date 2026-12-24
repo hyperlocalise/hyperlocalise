@@ -19,6 +19,7 @@ import { SAGE_MESH_GRADIENT_SRC } from "@/components/marketing/hero-frame-mesh-s
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 
@@ -90,8 +91,18 @@ function ReportsDashboard({ focus }: { focus: ReportFocus }) {
     }, [focus, intl]);
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/50 px-4 py-3">
+    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border-faint bg-background/90 shadow-raised backdrop-blur-sm">
+      <Box
+        display="flex"
+        flexWrap="wrap"
+        alignY="start"
+        alignX="spaceBetween"
+        spacing="1.5u"
+        border="bottom"
+        borderTone="faint"
+        paddingX="2u"
+        paddingY="1.5u"
+      >
         <Rows spacing="0.5u">
           <Text tagName="div" size="small" weight="semibold" tone="content">
             <FormattedMessage {...reportsMockMessages.panelTitle} />
@@ -100,22 +111,32 @@ function ReportsDashboard({ focus }: { focus: ReportFocus }) {
             <FormattedMessage {...reportsMockMessages.panelRange} />
           </Text>
         </Rows>
-      </div>
+      </Box>
 
-      <div className="grid grid-cols-2 gap-3 border-b border-border/50 px-4 py-4">
+      <div className="grid grid-cols-2 gap-3 border-b border-border-faint px-4 py-4">
         {metrics.map((metric) => (
-          <div key={metric.label} className="rounded-lg border border-border/60 px-3 py-2.5">
+          <Box
+            key={metric.label}
+            display="flex"
+            flexDirection="column"
+            spacing="0.5u"
+            borderRadius="medium"
+            border="standard"
+            borderTone="faint"
+            paddingX="1.5u"
+            paddingY="1.25u"
+          >
             <div className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
               {metric.label}
             </div>
-            <div className="mt-1 font-heading text-2xl font-medium tabular-nums text-foreground">
+            <div className="font-heading text-2xl font-medium tabular-nums text-foreground">
               {metric.value}
             </div>
-          </div>
+          </Box>
         ))}
       </div>
 
-      <ul className="divide-y divide-border/50">
+      <ul className="divide-y divide-border-faint">
         {rows.map((row) => (
           <li
             key={`${row.locale}-${row.step}`}

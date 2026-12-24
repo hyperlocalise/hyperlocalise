@@ -142,7 +142,7 @@ export function NotifySendFields({
   };
 
   return (
-    <div className="grid gap-3" data-slot="notify-send">
+    <Box display="grid" spacing="1.5u" data-slot="notify-send">
       <Box display="grid" spacing="0.75u">
         <Label htmlFor={`${idPrefix}-send`}>
           <FormattedMessage {...messages.sendLabel} />
@@ -176,7 +176,7 @@ export function NotifySendFields({
             id={`${idPrefix}-send-minutes`}
             type="number"
             inputMode="numeric"
-            className="w-24"
+            width="3xs"
             min={NOTIFY_GATHER_MIN_MINUTES}
             max={NOTIFY_GATHER_MAX_MINUTES}
             step={1}
@@ -212,7 +212,7 @@ export function NotifySendFields({
               }
             }}
           >
-            <SelectTrigger id={`${idPrefix}-send-hour`} className="w-40">
+            <SelectTrigger id={`${idPrefix}-send-hour`} width="xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -232,7 +232,7 @@ export function NotifySendFields({
           </Text>
         </Box>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -265,9 +265,9 @@ export function NotifySlackSendFields({
             <FormattedMessage {...messages.replyInThread} />
           </Label>
         </Row>
-        <p className="ps-6 text-xs text-muted-foreground">
+        <Box tagName="p" paddingStart="3u" textSize="xsmall" textTone="subtle">
           <FormattedMessage {...messages.replyInThreadHelp} />
-        </p>
+        </Box>
       </Box>
     </>
   );

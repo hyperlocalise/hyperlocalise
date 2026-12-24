@@ -11,7 +11,9 @@
  * Version 2.0 or later.
  */
 // @vitest-environment happy-dom
+import type { ComponentProps } from "react";
 import { cleanup, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ContentEditorGroupingProvider } from "@/components/content-editor/groups/content-editor-grouping-context";
@@ -21,10 +23,7 @@ import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { CatGroupVariant } from "@/lib/go-svc/go-svc-cat-groups.types";
 
 import { ContentEditorDetailsSectionsProvider } from "./content-editor-details-sections";
-import {
-  ContentEditorDetailsContextSection,
-  ContentEditorDetailsKeySection,
-} from "./content-editor-details-section-views";
+import { ContentEditorDetailsKeySection } from "./content-editor-details-section-views";
 import { ContentEditorKeyDetailsEditingContext } from "./content-editor-key-details";
 
 afterEach(cleanup);
@@ -58,7 +57,7 @@ function renderSection(props: { occurrenceCount?: number; grouped?: boolean }) {
   const client = { cat: { groupVariants } } as unknown as GoSvcClient;
   const section = (
     <ContentEditorDetailsSectionsProvider resetKey="k1" standalone>
-      <ContentEditorDetailsContextSection
+      <ContentEditorDetailsKeySection
         intelligence={{ ...contentEditorIntelligenceFixture, productMeaning: "Header button" }}
         segmentId="k1"
         occurrenceCount={props.occurrenceCount}
@@ -90,7 +89,7 @@ function renderSection(props: { occurrenceCount?: number; grouped?: boolean }) {
   return { groupVariants };
 }
 
-describe("ContentEditorDetailsContextSection", () => {
+describe("ContentEditorDetailsKeySection file context", () => {
   it("shows every copy's note, key and limit on a merged row", async () => {
     renderSection({ occurrenceCount: 2 });
 
@@ -148,5 +147,71 @@ describe("ContentEditorDetailsKeySection", () => {
     expect(screen.getByText("Primary checkout CTA")).toBeInTheDocument();
     expect(screen.getByText("Rendered inside CheckoutFooter")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Refresh context" })).toBeInTheDocument();
+  });
+
+  function renderAgentContext(
+    props: Partial<ComponentProps<typeof ContentEditorDetailsKeySection>>,
+    agentContext?: string | null,
+  ) {
+    const onFindContext = vi.fn();
+    const section = (next: typeof props) => (
+      <ContentEditorDetailsSectionsProvider resetKey="k1" standalone>
+        <ContentEditorDetailsKeySection
+          segmentId="k1"
+          intelligence={{
+            ...contentEditorIntelligenceFixture,
+            agentContext,
+            intent: undefined,
+            locationBreadcrumb: undefined,
+            componentName: undefined,
+            filePath: undefined,
+          }}
+          showAgentContext
+          showFindContextButton
+          canTriggerFindContext
+          onFindContext={onFindContext}
+          {...next}
+        />
+      </ContentEditorDetailsSectionsProvider>
+    );
+    const { rerender } = renderWithContentEditorProviders(section(props));
+    return { onFindContext, update: (next: typeof props) => rerender(section(next)) };
+  }
+
+  it("says a failed search failed, and why, instead of that nothing was found", async () => {
+    const { onFindContext } = renderAgentContext({ contextLookupError: "Repository is gone" });
+
+    expect(screen.getByText("Search failed")).toBeInTheDocument();
+    expect(screen.getByText("Repository is gone")).toBeInTheDocument();
+    expect(screen.queryByText("No context found")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onFindContext).toHaveBeenCalled();
+  });
+
+  it("tells an empty answer from a search that has not run", () => {
+    renderAgentContext({}, null);
+    expect(screen.getByText("No context found")).toBeInTheDocument();
+    cleanup();
+    renderAgentContext({});
+    expect(screen.getByText("Not searched yet")).toBeInTheDocument();
+  });
+
+  it("keeps the last answer readable while it searches again", () => {
+    renderAgentContext({ isLookingUpContext: true }, "Rendered inside CheckoutFooter");
+
+    expect(screen.getByRole("progressbar", { name: "Searching the repository" })).toBeVisible();
+    expect(screen.getByText("Rendered inside CheckoutFooter")).toBeInTheDocument();
+  });
+
+  it("keeps keyboard focus in the section when the button gives way to the progress", async () => {
+    const { update } = renderAgentContext({});
+    await userEvent.click(screen.getByRole("button", { name: /Find context/ }));
+    update({ isLookingUpContext: true, canTriggerFindContext: false });
+
+    expect(screen.queryByRole("button", { name: /Find context/ })).toBeNull();
+    expect(document.activeElement).toContainElement(
+      screen.getByRole("region", { name: "Context found by AI" }),
+    );
+    expect(document.body).not.toHaveFocus();
   });
 });

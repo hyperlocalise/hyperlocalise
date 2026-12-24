@@ -20,6 +20,7 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
+import { Rows } from "@/components/ui/layout/rows";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -226,9 +227,9 @@ export function JobSourceFilesPanel({
       </TypographyH4>
 
       {isLoading ? (
-        <div>
+        <Box>
           <Skeleton height={80} width="full" />
-        </div>
+        </Box>
       ) : null}
 
       {isError ? (
@@ -244,9 +245,20 @@ export function JobSourceFilesPanel({
       ) : null}
 
       {!isLoading && !isError && sortedFiles.length > 0 ? (
-        <div className="space-y-2">
+        <Rows spacing="1u">
           {encodedJobId ? (
-            <div className="flex flex-col gap-2 rounded-lg border border-border bg-background px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <Box
+              display="flex"
+              spacing="1u"
+              alignY="center"
+              alignX="spaceBetween"
+              collapseBelow="small"
+              border="standard"
+              borderRadius="medium"
+              background="canvas"
+              paddingX="2u"
+              paddingY="1.5u"
+            >
               <Box minWidth="0">
                 <TypographyP font="mono" lineClamp={1} size="xsmall" tone="content">
                   {selectedFileLabel}
@@ -272,7 +284,7 @@ export function JobSourceFilesPanel({
                 <ListBulletsIcon />
                 <FormattedMessage {...messages.openEditor} />
               </Button>
-            </div>
+            </Box>
           ) : null}
           <Box
             overflow="hidden"
@@ -289,7 +301,7 @@ export function JobSourceFilesPanel({
               onActivateFile={encodedJobId ? openFileInCat : undefined}
             />
           </Box>
-        </div>
+        </Rows>
       ) : null}
     </Box>
   );

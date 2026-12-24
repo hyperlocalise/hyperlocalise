@@ -15,9 +15,9 @@ import { IDBFactory, IDBKeyRange, IDBObjectStore } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { KeySchema, TranslationSchema } from "./gen/harmonia/v1/entities_pb";
-import { ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
+import { ScopeKind, ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
 import { IndexedDbReplica, SAVED_BY_ONE_TAB_MS } from "./indexed-db-replica";
-import { type Cache, emptyCache } from "./replica";
+import { type Cache, emptyCache, scopeKey } from "./replica";
 import { CHUNK_ROWS } from "./scope-chunks";
 
 const owner = { userId: "alice", organizationId: "org" };
@@ -145,6 +145,21 @@ describe("IndexedDbReplica", () => {
     expect((await stored()).cursor).toBe("");
     await replica.store(owner, scope, cache);
     expect((await stored()).keys.size).toBe(2);
+  });
+
+  it("keeps the scopes of one project apart, and a file's rows where they were", async () => {
+    expect(scopeKey(scope)).toBe('["org","p","main","f","fr"]');
+    // As a scope that was stored before kinds existed.
+    expect(scopeKey({ ...scope, kind: undefined! })).toBe(scopeKey(scope));
+    const ofProject = (kind: ScopeKind) =>
+      create(ScopeSchema, { organizationId: "org", projectId: "p", kind });
+    const status = ofProject(ScopeKind.PROJECT_STATUS);
+    const queries = ofProject(ScopeKind.PROJECT_QUERIES);
+    await replica.store(owner, status, file(["a"], "c1"));
+    await replica.store(owner, queries, file(["b", "c"], "c2"));
+    await replica.remove(owner, status);
+    expect((await replica.load(owner, status)).cursor).toBe("");
+    expect([...(await replica.load(owner, queries)).keys.keys()]).toEqual(["b", "c"]);
   });
 
   it("drops the rows of the format before, and keeps the queue", async () => {

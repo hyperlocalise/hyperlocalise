@@ -105,11 +105,16 @@ func (api *memoryAPI) requireMemoryCapability(ctx context.Context, actor memoryA
 
 func (api *memoryAPI) memoryEntryReviewSummaryHandler(r *http.Request, _ memoryActor, m memoryRecord) (any, int, error) {
 	var summary memoryEntryReviewSummary
+	limit, args := "", []any{m.ID}
+	if m.readLocales != nil {
+		limit, args = ` and target_locale = any($2::text[])`, append(args, m.readLocales)
+	}
+	// Three counts, not one scan with filters, so each reads only its own index range.
+	// `source_text = target_text` must match idx_memory_entries_memory_same_as_source.
 	err := api.pool.QueryRow(r.Context(), `select
-		count(*) filter (where review_status = 'pending'),
-		count(*) filter (where review_status = 'rejected'),
-		count(*) filter (where source_text = target_text)
-		from memory_entries where memory_id=$1`, m.ID).Scan(&summary.Pending, &summary.Rejected, &summary.SameAsSource)
+		(select count(*) from memory_entries where memory_id=$1 and review_status = 'pending'`+limit+`),
+		(select count(*) from memory_entries where memory_id=$1 and review_status = 'rejected'`+limit+`),
+		(select count(*) from memory_entries where memory_id=$1 and source_text = target_text`+limit+`)`, args...).Scan(&summary.Pending, &summary.Rejected, &summary.SameAsSource)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -140,7 +145,7 @@ func (api *memoryAPI) bulkReviewMemoryEntriesHandler(r *http.Request, actor memo
 		if err != nil {
 			return nil, 0, err
 		}
-		updated, err := api.reviewMemoryEntriesMatching(ctx, m.ID, filters, payload.ReviewStatus, actor.userID, limit)
+		updated, err := api.reviewMemoryEntriesMatching(ctx, m, filters, payload.ReviewStatus, actor.userID, limit)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -161,7 +166,7 @@ func (api *memoryAPI) bulkReviewMemoryEntriesHandler(r *http.Request, actor memo
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	rows, err := tx.Query(ctx, `select id::text, version from memory_entries where memory_id=$1 and id = any($2::uuid[]) for update`, m.ID, ids)
+	rows, err := tx.Query(ctx, `select id::text, version from memory_entries where memory_id=$1 and id = any($2::uuid[]) and ($3::text[] is null or target_locale = any($3)) for update`, m.ID, ids, m.readLocales)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -228,7 +233,7 @@ func (api *memoryAPI) bulkDeleteMemoryEntriesHandler(r *http.Request, actor memo
 		if err != nil {
 			return nil, 0, err
 		}
-		deleted, err = api.deleteMemoryEntriesMatching(ctx, m.ID, filters, actor.userID, limit)
+		deleted, err = api.deleteMemoryEntriesMatching(ctx, m, filters, actor.userID, limit)
 		// Batches that finished before an error stay deleted, so record them, even
 		// when the error is the request's own timeout or cancellation.
 		if deleted > 0 {
@@ -313,8 +318,8 @@ func memoryEntryBulkFilters(raw map[string]string) (memoryEntryListFilters, erro
 // filters and does not have it yet, one batch per statement, and returns how many
 // changed. Changed entries no longer match the batch query, so the loop ends. A
 // positive limit runs one batch of that size.
-func (api *memoryAPI) reviewMemoryEntriesMatching(ctx context.Context, memoryID string, filters memoryEntryListFilters, reviewStatus, actorUserID string, limit int) (int, error) {
-	where, args, err := memoryEntryListWhere(memoryID, filters)
+func (api *memoryAPI) reviewMemoryEntriesMatching(ctx context.Context, m memoryRecord, filters memoryEntryListFilters, reviewStatus, actorUserID string, limit int) (int, error) {
+	where, args, err := memoryEntryListWhere(m, filters)
 	if err != nil {
 		return 0, err
 	}
@@ -340,8 +345,8 @@ func (api *memoryAPI) reviewMemoryEntriesMatching(ctx context.Context, memoryID 
 // deleteMemoryEntriesMatching deletes every entry that matches the filters, one
 // batch per statement, and returns how many it deleted. A positive limit runs one
 // batch of that size.
-func (api *memoryAPI) deleteMemoryEntriesMatching(ctx context.Context, memoryID string, filters memoryEntryListFilters, actorUserID string, limit int) (int, error) {
-	where, args, err := memoryEntryListWhere(memoryID, filters)
+func (api *memoryAPI) deleteMemoryEntriesMatching(ctx context.Context, m memoryRecord, filters memoryEntryListFilters, actorUserID string, limit int) (int, error) {
+	where, args, err := memoryEntryListWhere(m, filters)
 	if err != nil {
 		return 0, err
 	}

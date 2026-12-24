@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { List } from "@/components/ui/list";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { type FormEvent, useId, useState } from "react";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
@@ -47,7 +48,7 @@ import type { VendorTeamMember, VendorTeamRole } from "@/lib/go-svc/go-svc-membe
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { PageHeader } from "@/components/ui/page-header";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import { vendorTeamPageContentMessages as messages } from "./vendor-team-page-content.messages";
 
 const VENDOR_TEAM_ROLES: VendorTeamRole[] = ["translator", "reviewer"];
@@ -117,7 +118,7 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
   const others = data?.members.filter((member) => !member.isCurrentUser) ?? [];
 
   return (
-    <WorkspacePageShell data-testid="page-my-team">
+    <PageShell data-testid="page-my-team">
       <PageHeader
         title={data?.team.name ?? intl.formatMessage(messages.pageLabel)}
         actions={
@@ -135,15 +136,15 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
       </PageHeader>
 
       {teamQuery.isPending ? (
-        <div className="flex justify-center py-10">
+        <Box display="flex" alignX="center" paddingY="5u">
           <Spinner />
-        </div>
+        </Box>
       ) : teamQuery.isError ? (
         <TypographyP size="small" tone="critical">
           {teamQuery.error.message}
         </TypographyP>
       ) : data ? (
-        <ul className="divide-y divide-border rounded-lg border border-border">
+        <List variant="divided" frame="outline">
           {data.members.map((member) => (
             <Box
               tagName="li"
@@ -195,11 +196,11 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
             </Box>
           ))}
           {others.length === 0 ? (
-            <li className="px-4 py-6 text-sm text-muted-foreground">
+            <Box tagName="li" paddingX="2u" paddingY="3u" textSize="small" textTone="subtle">
               <FormattedMessage {...messages.empty} />
-            </li>
+            </Box>
           ) : null}
-        </ul>
+        </List>
       ) : null}
 
       {isInviteOpen ? (
@@ -230,7 +231,7 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
           if (removing) remove.mutate(removing);
         }}
       />
-    </WorkspacePageShell>
+    </PageShell>
   );
 }
 
@@ -300,7 +301,7 @@ function VendorTeamInviteDialog({
               }}
               disabled={isSaving}
             >
-              <SelectTrigger id={roleId} className="border-border bg-muted">
+              <SelectTrigger id={roleId}>
                 <SelectValue>{intl.formatMessage(ROLE_LABELS[role])}</SelectValue>
               </SelectTrigger>
               <SelectContent>

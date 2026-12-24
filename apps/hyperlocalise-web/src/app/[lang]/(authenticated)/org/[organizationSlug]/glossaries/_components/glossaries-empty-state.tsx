@@ -25,13 +25,14 @@ import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/primitives/cn";
 
 import {
-  WorkspaceEmptyState,
-  WorkspaceEmptyStateRows,
-  WorkspaceEmptyStateSheet,
-} from "../../_components/workspace-empty-state";
+  FirstRun,
+  FirstRunLine,
+  FirstRunMark,
+  FirstRunRows,
+  FirstRunSheet,
+} from "@/components/ui/first-run";
 import { glossariesEmptyStateMessages as messages } from "./glossaries-empty-state.messages";
 import { glossariesPageViewMessages } from "./glossaries-page-view.messages";
 
@@ -45,32 +46,25 @@ const GLOSSARY_SKETCH = [
 /** Decorative sketch: the unicorn fills in each term's approved translation, row by row. */
 function GlossaryPreview() {
   return (
-    <WorkspaceEmptyStateSheet>
-      <WorkspaceEmptyStateRows
+    <FirstRunSheet>
+      <FirstRunRows
         rows={GLOSSARY_SKETCH}
         renderRow={({ source, target, kept }, delay) => (
           <>
-            <span className={cn("h-1.5 shrink-0 rounded-full bg-foreground/60", source)} />
+            <FirstRunLine width={source} />
             <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground rtl:rotate-180" />
-            <span
-              className={cn(
-                "empty-state-fill h-1.5 shrink-0 rounded-full",
-                target,
-                kept ? "bg-foreground/60" : "bg-primary-solid/70",
-              )}
-              style={delay}
-            />
-            <span className="empty-state-pop ms-auto flex" style={delay}>
+            <FirstRunLine width={target} delay={kept ? undefined : delay} />
+            <FirstRunMark delay={delay}>
               {kept ? (
                 <LockSimpleIcon className="size-3 text-muted-foreground" />
               ) : (
                 <CheckIcon weight="bold" className="size-3 text-foreground" />
               )}
-            </span>
+            </FirstRunMark>
           </>
         )}
       />
-    </WorkspaceEmptyStateSheet>
+    </FirstRunSheet>
   );
 }
 
@@ -82,7 +76,7 @@ export function GlossariesEmptyState({
   secondaryAction?: ReactNode;
 }) {
   return (
-    <WorkspaceEmptyState
+    <FirstRun
       title={<FormattedMessage {...messages.title} />}
       description={<FormattedMessage {...messages.description} />}
       preview={<GlossaryPreview />}

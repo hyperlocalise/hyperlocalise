@@ -26,10 +26,12 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { LOCALISATION_AUDIT_METHODOLOGY_VERSION } from "@/lib/localisation-audit/credits/catalog";
 import {
   buildLocalisationAuditCriteria,
@@ -82,7 +84,7 @@ import {
   ScoreRing,
 } from "./localisation-audit-score-visuals";
 import { LocalisationAuditThresholdLegend } from "./localisation-audit-scoring-explainer";
-import { auditToneBadgeClass, auditToneTextClass } from "./localisation-audit-tone";
+import { auditToneIntent, auditToneTextClass } from "./localisation-audit-tone";
 
 const FIX_FIRST_LIMIT = 3;
 const SEVERITY_ORDER = { critical: 0, high: 1, warning: 1, medium: 2, low: 3, info: 4 } as const;
@@ -214,14 +216,14 @@ function Card({ children, className }: { children: ReactNode; className?: string
 
 function SectionHeading({ title, subcopy }: { title: string; subcopy?: string }) {
   return (
-    <>
+    <Rows spacing="1u">
       <TypographyH2 className="pb-0">{title}</TypographyH2>
       {subcopy ? (
-        <TypographyP className="mt-2 max-w-2xl" tone="subtle">
+        <TypographyP className="max-w-2xl" tone="subtle">
           {subcopy}
         </TypographyP>
       ) : null}
-    </>
+    </Rows>
   );
 }
 
@@ -460,30 +462,34 @@ export function LocalisationAuditReportView({
           )}
         >
           <CompanyMark profile={companyProfile} domainKey={audit.domainKey} />
-          <Box minWidth="0" flexSize="grow">
-            <p className="text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase">
-              {copy.companyReportEyebrow}
-            </p>
-            <div className="mt-1 flex flex-wrap items-center gap-3">
-              <h1 className="font-sans text-3xl font-semibold tracking-tight text-balance sm:text-4xl lg:text-5xl">
-                {displayName}
-              </h1>
-              {companyProfile?.industry ? (
-                <Badge variant="outline" className="capitalize">
-                  {companyProfile.industry}
-                </Badge>
-              ) : null}
-            </div>
-            <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-              <span>{audit.domainKey}</span>
-              {freshnessLabel ? (
-                <span>
-                  {copy.freshnessLabel}: {freshnessLabel}
-                </span>
-              ) : null}
-            </p>
+          <Box display="flex" flexDirection="column" spacing="1.5u" minWidth="0" flexSize="grow">
+            <Rows spacing="1u">
+              <Rows spacing="0.5u">
+                <p className="text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase">
+                  {copy.companyReportEyebrow}
+                </p>
+                <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false}>
+                  <h1 className="font-sans text-3xl font-semibold tracking-tight text-balance sm:text-4xl lg:text-5xl">
+                    {displayName}
+                  </h1>
+                  {companyProfile?.industry ? (
+                    <Badge variant="outline" capitalization="capitalize">
+                      {companyProfile.industry}
+                    </Badge>
+                  ) : null}
+                </Row>
+              </Rows>
+              <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                <span>{audit.domainKey}</span>
+                {freshnessLabel ? (
+                  <span>
+                    {copy.freshnessLabel}: {freshnessLabel}
+                  </span>
+                ) : null}
+              </p>
+            </Rows>
             {companyProfile?.productSummary ? (
-              <p className="mt-3 max-w-2xl text-pretty text-sm text-muted-foreground">
+              <p className="max-w-2xl text-pretty text-sm text-muted-foreground">
                 <Text tagName="span" weight="medium" tone="content" size="inherit">
                   {copy.companyProductLabel}:{" "}
                 </Text>
@@ -533,8 +539,9 @@ export function LocalisationAuditReportView({
               <div className="min-w-0 text-center sm:text-start">
                 {ratingLabel ? (
                   <Badge
-                    variant="outline"
-                    className={cn("capitalize", auditToneBadgeClass(scoreTone(score)))}
+                    intent={auditToneIntent(scoreTone(score))}
+                    appearance="muted"
+                    capitalization="capitalize"
                   >
                     {ratingLabel}
                   </Badge>
@@ -685,7 +692,7 @@ export function LocalisationAuditReportView({
                       <span className="font-sans text-2xl leading-none font-semibold text-muted-foreground tabular-nums">
                         {index + 1}
                       </span>
-                      <Text tagName="div" alignment="end" size="inherit">
+                      <Box textAlign="end">
                         <p
                           className={cn(
                             "font-sans text-3xl leading-none font-semibold tracking-tight tabular-nums",
@@ -697,7 +704,7 @@ export function LocalisationAuditReportView({
                         <p className="mt-1 text-xs text-muted-foreground">
                           {copy.fixFirstGainLabel}
                         </p>
-                      </Text>
+                      </Box>
                     </Row>
                     <p className="mt-5 text-xs text-muted-foreground">
                       {labels[criterion.dimension]}
@@ -727,11 +734,9 @@ export function LocalisationAuditReportView({
                   <Box minWidth="0">
                     <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                       <Badge
-                        variant="outline"
-                        className={cn(
-                          "capitalize",
-                          auditToneBadgeClass(severityTone(finding.severity)),
-                        )}
+                        intent={auditToneIntent(severityTone(finding.severity))}
+                        appearance="muted"
+                        capitalization="capitalize"
                       >
                         {finding.severity}
                       </Badge>
@@ -771,7 +776,7 @@ export function LocalisationAuditReportView({
                   />
                 </Card>
                 <div className="space-y-4">
-                  <ol className="space-y-3">
+                  <List ordered spacing="1.5u">
                     {scoringSteps.map((step, index) => (
                       <Row tagName="li" key={step.title} spacing="1.5u" width="auto">
                         <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground text-xs font-medium text-background tabular-nums">
@@ -787,7 +792,7 @@ export function LocalisationAuditReportView({
                         </Rows>
                       </Row>
                     ))}
-                  </ol>
+                  </List>
                   <Link
                     href={getLocalisationAuditGuideHref(locale)}
                     className="inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
@@ -798,7 +803,7 @@ export function LocalisationAuditReportView({
                 </div>
               </div>
             ) : (
-              <p className="mt-6 max-w-2xl rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground">
+              <p className="mt-6 max-w-2xl rounded-xl bg-muted-faint p-4 text-sm text-muted-foreground">
                 {copy.breakdownMismatch}
               </p>
             )}
@@ -871,9 +876,9 @@ export function LocalisationAuditReportView({
           )}
 
           {report?.linguisticNotes && report.linguisticNotes.length > 0 ? (
-            <div className="mt-12">
+            <div className="flex flex-col gap-4 mt-12">
               <h3 className="font-medium">{copy.linguisticHeading}</h3>
-              <ul className="mt-4 grid gap-4 md:grid-cols-2">
+              <ul className="grid gap-4 md:grid-cols-2">
                 {report.linguisticNotes.map((note) => (
                   <li key={note.locale} className="rounded-xl border border-border p-5">
                     <Text font="mono" size="small" weight="medium">
@@ -915,7 +920,6 @@ export function LocalisationAuditReportView({
                     <Link
                       href={`/${locale}/localisation-audit/${entry.domainSlug}`}
                       className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/40 sm:px-5"
-                      aria-label={copy.relatedScoreLink({ name, score: entry.score })}
                     >
                       <LocalisationAuditSiteMark
                         domainKey={entry.domainKey}
@@ -950,7 +954,8 @@ export function LocalisationAuditReportView({
                           auditToneTextClass(scoreTone(entry.score)),
                         )}
                       >
-                        {entry.score}
+                        <span aria-hidden>{entry.score}</span>
+                        <VisuallyHidden>{copy.relatedScore({ score: entry.score })}</VisuallyHidden>
                       </span>
                     </Link>
                   </li>
@@ -973,12 +978,12 @@ export function LocalisationAuditReportView({
       {isWorkspace ? null : (
         <IsolatedReportSection section="audit-yours">
           <section id="audit-yours" className={sectionClassName}>
-            <div className="rounded-3xl bg-muted/40 p-6 sm:p-10">
+            <div className="flex flex-col gap-6 rounded-3xl bg-muted-faint p-6 sm:p-10">
               <SectionHeading
                 title={copy.auditYoursHeading}
                 subcopy={copy.auditYoursBody({ domain: audit.domainKey })}
               />
-              <div className="mt-6">
+              <div>
                 <LocalisationAuditForm locale={locale} idPrefix="audit-yours" />
               </div>
             </div>
@@ -992,52 +997,64 @@ export function LocalisationAuditReportView({
           resetKeys={[audit.rerunnable, audit.rerunAvailableAt, showSignInCtas]}
         >
           <section id="next-step" className={cn(sectionClassName, "pb-20")}>
-            <div className="grid gap-8 rounded-3xl bg-muted/40 p-6 sm:p-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-              <div>
+            <div className="grid gap-8 rounded-3xl bg-muted-faint p-6 sm:p-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+              <Rows spacing="3u">
                 <SectionHeading title={copy.reauditHeading} subcopy={ctaBody} />
-                <div className="mt-6 flex flex-wrap gap-3">
-                  {showSignInCtas ? (
-                    <Link
-                      href={
-                        audit.claimed
-                          ? claimDomainHref
-                          : `/auth/sign-in?returnTo=${encodeURIComponent(claimDomainHref)}`
-                      }
-                      onClick={() =>
-                        actions.onTrackCta(audit.claimed ? "open_claimed_domain" : "claim_domain")
-                      }
-                      className={buttonVariants({ size: "lg" })}
+                <Rows spacing="2u">
+                  <Row spacing="1.5u" wrap="wrap" constrainChildren={false}>
+                    {showSignInCtas ? (
+                      <Link
+                        href={
+                          audit.claimed
+                            ? claimDomainHref
+                            : `/auth/sign-in?returnTo=${encodeURIComponent(claimDomainHref)}`
+                        }
+                        onClick={() =>
+                          actions.onTrackCta(audit.claimed ? "open_claimed_domain" : "claim_domain")
+                        }
+                        className={buttonVariants({ size: "lg" })}
+                      >
+                        {audit.claimed ? copy.openInWorkspace : copy.claimDomain}
+                      </Link>
+                    ) : null}
+                    <a
+                      href={demoHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => actions.onTrackCta("book_review")}
+                      className={buttonVariants({
+                        size: "lg",
+                        variant: showSignInCtas ? "outline" : "default",
+                      })}
                     >
-                      {audit.claimed ? copy.openInWorkspace : copy.claimDomain}
-                    </Link>
+                      {copy.bookReview}
+                    </a>
+                  </Row>
+                  {rerunWhen ? (
+                    <Text size="small" tone="subtle">
+                      {copy.rerunCooldown({ when: rerunWhen })}
+                    </Text>
                   ) : null}
-                  <a
-                    href={demoHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => actions.onTrackCta("book_review")}
-                    className={buttonVariants({
-                      size: "lg",
-                      variant: showSignInCtas ? "outline" : "default",
-                    })}
-                  >
-                    {copy.bookReview}
-                  </a>
-                </div>
-                {rerunWhen ? (
-                  <p className="mt-4 text-sm text-muted-foreground">
-                    {copy.rerunCooldown({ when: rerunWhen })}
-                  </p>
-                ) : null}
-              </div>
-              <Box borderRadius="large" border="standard" background="canvas" padding="2.5u">
-                <Text weight="medium" size="inherit">
-                  {copy.emailSummaryHeading}
-                </Text>
-                <TypographyP size="small" className="mt-1" tone="subtle">
-                  {copy.unlockBody}
-                </TypographyP>
-                <div className="mt-4">{actions.emailForm}</div>
+                </Rows>
+              </Rows>
+              <Box
+                display="flex"
+                flexDirection="column"
+                spacing="2u"
+                borderRadius="large"
+                border="standard"
+                background="canvas"
+                padding="2.5u"
+              >
+                <Rows spacing="0.5u">
+                  <Text weight="medium" size="inherit">
+                    {copy.emailSummaryHeading}
+                  </Text>
+                  <TypographyP size="small" tone="subtle">
+                    {copy.unlockBody}
+                  </TypographyP>
+                </Rows>
+                <div>{actions.emailForm}</div>
               </Box>
             </div>
           </section>
@@ -1059,79 +1076,82 @@ function SampledPages({
   const [open, setOpen] = useState(false);
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="mt-12">
-      <Row
-        spacing="1.5u"
-        alignX="spaceBetween"
-        alignY="center"
-        wrap="wrap"
-        constrainChildren={false}
-        width="auto"
-      >
-        <h3 id="pages" className="scroll-mt-16 font-medium">
-          {copy.pagesHeading}
-        </h3>
-        <CollapsibleTrigger className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-          {open ? copy.pagesCollapse : copy.pagesExpand({ count: pages.length })}
-          <CaretDownIcon className={cn("size-4 transition-transform", open && "rotate-180")} />
-        </CollapsibleTrigger>
-      </Row>
-      <CollapsibleContent>
-        <ul className="mt-4 divide-y divide-border overflow-hidden rounded-xl border border-border text-sm">
-          {pages.map((page) => {
-            const href = sanitizeLocalisationAuditFindingUrl(page.url, domainKey);
-            const path = pagePathLabel(page.url);
-            return (
-              <li
-                key={page.url}
-                className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3"
-              >
-                <Box tagName="span" minWidth="0" flexSize="grow">
-                  <Text
-                    tagName="span"
-                    display="block"
-                    weight="medium"
-                    wrapStyle="pretty"
-                    size="inherit"
-                  >
-                    {page.title?.trim() || path}
-                  </Text>
-                  {href ? (
-                    <a
-                      href={href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block break-all text-muted-foreground underline-offset-2 hover:underline"
-                    >
-                      {path}
-                    </a>
-                  ) : (
+    <Box paddingTop="6u">
+      {" "}
+      <Collapsible open={open} onOpenChange={setOpen}>
+        <Row
+          spacing="1.5u"
+          alignX="spaceBetween"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
+          <h3 id="pages" className="scroll-mt-16 font-medium">
+            {copy.pagesHeading}
+          </h3>
+          <CollapsibleTrigger variant="text">
+            {open ? copy.pagesCollapse : copy.pagesExpand({ count: pages.length })}
+            <CaretDownIcon className={cn("size-4 transition-transform", open && "rotate-180")} />
+          </CollapsibleTrigger>
+        </Row>
+        <CollapsibleContent paddingTop="2u">
+          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border text-sm">
+            {pages.map((page) => {
+              const href = sanitizeLocalisationAuditFindingUrl(page.url, domainKey);
+              const path = pagePathLabel(page.url);
+              return (
+                <li
+                  key={page.url}
+                  className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3"
+                >
+                  <Box tagName="span" minWidth="0" flexSize="grow">
                     <Text
                       tagName="span"
                       display="block"
-                      breakBehavior="all"
-                      tone="subtle"
+                      weight="medium"
+                      wrapStyle="pretty"
                       size="inherit"
                     >
-                      {path}
+                      {page.title?.trim() || path}
                     </Text>
+                    {href ? (
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block break-all text-muted-foreground underline-offset-2 hover:underline"
+                      >
+                        {path}
+                      </a>
+                    ) : (
+                      <Text
+                        tagName="span"
+                        display="block"
+                        breakBehavior="all"
+                        tone="subtle"
+                        size="inherit"
+                      >
+                        {path}
+                      </Text>
+                    )}
+                  </Box>
+                  {page.htmlLang ? (
+                    <Text tagName="span" font="mono" size="xsmall" tone="subtle">
+                      {page.htmlLang}
+                    </Text>
+                  ) : null}
+                  {isSuccessfulLocalisationAuditPageStatus(page.status) ? null : (
+                    <Badge intent="destructive" appearance="muted">
+                      {copy.pagesHttpStatus({ status: page.status })}
+                    </Badge>
                   )}
-                </Box>
-                {page.htmlLang ? (
-                  <Text tagName="span" font="mono" size="xsmall" tone="subtle">
-                    {page.htmlLang}
-                  </Text>
-                ) : null}
-                {isSuccessfulLocalisationAuditPageStatus(page.status) ? null : (
-                  <Badge variant="outline" className={auditToneBadgeClass("risk")}>
-                    {copy.pagesHttpStatus({ status: page.status })}
-                  </Badge>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </CollapsibleContent>
-    </Collapsible>
+                </li>
+              );
+            })}
+          </ul>
+        </CollapsibleContent>
+      </Collapsible>
+    </Box>
   );
 }

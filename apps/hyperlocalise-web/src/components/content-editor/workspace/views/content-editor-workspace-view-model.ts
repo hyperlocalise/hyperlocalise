@@ -13,6 +13,7 @@
 import { isServerQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import type { ContentEditorSegmentCheckHandler } from "@/components/content-editor/segment/content-editor-segment-checkbox";
+import type { ContentEditorStringQueries } from "@/components/content-editor/intelligence/content-editor-details-section-views";
 import type { ContentEditorIntelligencePanelProps } from "@/components/content-editor/intelligence/content-editor-intelligence-panel";
 import { resolveCatLinkedIssueTranslationKeyId } from "@/components/content-editor/issues/content-editor-linked-issue-translation-key";
 import { isContentEditorAssetContentKind } from "@/components/content-editor/shared/content-editor-content-kind";
@@ -28,7 +29,10 @@ import {
 } from "@/components/content-editor/side-by-side/content-editor-side-by-side-qa";
 
 import { resolveCatFileViewCapabilities } from "../content-editor-file-view-capabilities";
-import { concordanceFailedCheckId } from "../controllers/content-editor-lookup-failure-checks";
+import {
+  concordanceFailedCheckId,
+  contextLookupFailedCheckId,
+} from "../controllers/content-editor-lookup-failure-checks";
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
 import type { ContentEditorRowSelectGesture } from "../store/content-editor-queue-store";
 import type { ContentEditorWorkspaceViewInputs } from "../store/content-editor-workspace-view-inputs-store";
@@ -250,6 +254,12 @@ export function selectIsConcordanceFailed(store: Workspace, segmentId: string) {
   return checks.some((check) => check.id === concordanceFailedCheckId(segmentId));
 }
 
+/** Why the string's last context lookup failed. A lookup that succeeds clears it. */
+export function selectContextLookupError(store: Workspace, segmentId: string) {
+  const checks = store.intelligenceState.segmentFormatChecks[segmentId] ?? [];
+  return checks.find((check) => check.id === contextLookupFailedCheckId(segmentId))?.message;
+}
+
 /** Fetches the string's TM and glossary again, for the language the tools show. */
 export function selectReloadConcordance(store: Workspace, segmentId: string) {
   const inputs = readViewInputs(store);
@@ -257,7 +267,9 @@ export function selectReloadConcordance(store: Workspace, segmentId: string) {
     return () => {
       const segment = selectDetailsSegment(store);
       if (segment) {
-        void store.panelLocale.load(segment, inputs.dependencies.services, { force: true });
+        void store.panelLocaleController.load(segment, inputs.dependencies.services, {
+          force: true,
+        });
       }
     };
   }
@@ -273,7 +285,7 @@ function writePanelLocaleText(store: Workspace, segment: ContentEditorSegment, t
     return;
   }
   const original = store.getSegmentView(segment.id) ?? segment;
-  void store.panelLocale.writeText(text, (value) =>
+  void store.panelLocaleController.saveText(text, (value) =>
     save(original, focus.locale, value, store.panelLocale.entry?.formatChecks),
   );
 }
@@ -395,6 +407,8 @@ export function selectDetailsPanelProps(
     organizationSlug: inputs.organizationSlug,
     projectId: inputs.projectId,
     isLookingUpContext,
+    contextLookupError: selectContextLookupError(store, segment.id),
+    stringQueries: selectStringQueries(store, segment),
     isConcordanceLoading: store.isLoadingConcordance,
     isConcordanceFailed: selectIsConcordanceFailed(store, segment.id),
     onRetryConcordance: selectReloadConcordance(store, segment.id),
@@ -448,6 +462,24 @@ export function selectDetailsPanelProps(
           onTmSegmentMutated: selectReloadConcordance(store, segment.id),
         }
       : {}),
+  };
+}
+
+/** The string's queries, for asking the team about it. Undefined where the project has none. */
+function selectStringQueries(
+  store: Workspace,
+  segment: ContentEditorSegment,
+): ContentEditorStringQueries | undefined {
+  const { organizationSlug, projectId } = readViewInputs(store);
+  if (!organizationSlug || !projectId || !selectIssueStringLink(store, segment).stringLink) {
+    return undefined;
+  }
+  return {
+    openCount: store.segments.openIssueCounts.get(segment.id) ?? 0,
+    onOpen: () => store.viewInputs.setIssuePanelOpen(true),
+    onAsk: selectWorkspacePermissions(store).canAddComment
+      ? () => store.viewInputs.setNewIssueOpen(true)
+      : undefined,
   };
 }
 

@@ -17,7 +17,7 @@ import { FormattedMessage } from "react-intl";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 
 import type { AgentCapabilityModelSource } from "./ai-engine-agent-capabilities";
 import { aiEnginePageContentMessages } from "./ai-engine-page-content.messages";
@@ -45,8 +45,12 @@ export function AiEngineAgentCapabilityRow({
       )}
     >
       <Box display="flex" flexDirection="column" spacing="0.25u" minWidth="0" flexSize="grow">
-        <p className="text-base font-medium text-foreground">{name}</p>
-        <p className="text-sm leading-6 text-muted-foreground">{description}</p>
+        <Title tagName="p" size="xsmall" weight="medium" tone="content">
+          {name}
+        </Title>
+        <Text lineHeight="loose" size="small" tone="subtle">
+          {description}
+        </Text>
       </Box>
 
       <div className="flex shrink-0 flex-col items-start gap-2 sm:min-w-[14rem] sm:items-end">

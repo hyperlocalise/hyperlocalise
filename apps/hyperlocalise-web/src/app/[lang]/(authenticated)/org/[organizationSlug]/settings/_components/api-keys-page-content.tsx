@@ -12,6 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { PageHeader } from "@/components/ui/page-header";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -94,35 +101,45 @@ function PermissionSelector({
         <FormattedMessage {...apiKeysPageContentMessages.permissionsHelp} />
       </Text>
       <Box overflow="hidden" borderRadius="medium" border="standard">
-        <div className="grid grid-cols-[1fr_4rem_4rem] bg-muted px-3 py-2 text-xs font-medium text-muted-foreground">
-          <FormattedMessage {...apiKeysPageContentMessages.resource} />
-          <FormattedMessage {...apiKeysPageContentMessages.read} />
-          <FormattedMessage {...apiKeysPageContentMessages.write} />
-        </div>
+        <Box
+          background="muted"
+          paddingX="1.5u"
+          paddingY="1u"
+          textSize="xsmall"
+          textWeight="medium"
+          textTone="subtle"
+        >
+          <Grid columns={["fill", "4rem", "4rem"]}>
+            <FormattedMessage {...apiKeysPageContentMessages.resource} />
+            <FormattedMessage {...apiKeysPageContentMessages.read} />
+            <FormattedMessage {...apiKeysPageContentMessages.write} />
+          </Grid>
+        </Box>
         {scopeRows.map((row) => (
-          <div
-            key={row.label}
-            className="grid grid-cols-[1fr_4rem_4rem] items-center border-t border-border px-3 py-2.5 text-sm"
-          >
-            <span>{intl.formatMessage(apiKeysPageContentMessages[row.label])}</span>
-            {[row.read, row.write].map((scope, index) =>
-              scope ? (
-                <input
-                  key={scope}
-                  type="checkbox"
-                  className="size-4 accent-primary"
-                  aria-label={scope}
-                  checked={value.includes(scope)}
-                  disabled={!available.includes(scope) && !value.includes(scope)}
-                  onChange={() => toggle(scope)}
-                />
-              ) : (
-                <Text tagName="span" key={index} tone="subtle" size="inherit">
-                  —
-                </Text>
-              ),
-            )}
-          </div>
+          <Box key={row.label} border="top" paddingX="1.5u" paddingY="1.25u" textSize="small">
+            <Grid columns={["fill", "4rem", "4rem"]} alignY="center">
+              <Text tagName="span" size="inherit">
+                {intl.formatMessage(apiKeysPageContentMessages[row.label])}
+              </Text>
+              {[row.read, row.write].map((scope, index) =>
+                scope ? (
+                  <input
+                    key={scope}
+                    type="checkbox"
+                    className="size-4 accent-primary"
+                    aria-label={scope}
+                    checked={value.includes(scope)}
+                    disabled={!available.includes(scope) && !value.includes(scope)}
+                    onChange={() => toggle(scope)}
+                  />
+                ) : (
+                  <Text tagName="span" key={index} tone="subtle" size="inherit">
+                    —
+                  </Text>
+                ),
+              )}
+            </Grid>
+          </Box>
         ))}
       </Box>
     </fieldset>
@@ -300,7 +317,7 @@ export function ApiKeySettingsPageContent({
         />
         <Row spacing="2u" align="spaceBetween" alignY="center">
           {hyperlab ? (
-            <ViewToolbar className="min-w-0 bg-transparent px-0">
+            <ViewToolbar variant="page">
               <ViewToolbarViews
                 views={[
                   {
@@ -378,7 +395,10 @@ export function ApiKeySettingsPageContent({
           />
         ) : null}
         {view !== "hyperlab" ? (
-          <section aria-label={intl.formatMessage(apiKeysPageContentMessages.sectionAriaLabel)}>
+          <Box
+            tagName="section"
+            aria-label={intl.formatMessage(apiKeysPageContentMessages.sectionAriaLabel)}
+          >
             {apiKeysQuery.isLoading || (view === "all" && hyperlabKeysQuery.isLoading) ? (
               <Text size="small" tone="subtle">
                 <FormattedMessage {...apiKeysPageContentMessages.loading} />
@@ -408,7 +428,13 @@ export function ApiKeySettingsPageContent({
                 <Text size="small" weight="medium" tone="content">
                   <FormattedMessage {...apiKeysPageContentMessages.emptyTitle} />
                 </Text>
-                <Text className="max-w-xl leading-6" wrapStyle="pretty" size="small" tone="subtle">
+                <Text
+                  lineHeight="loose"
+                  className="max-w-xl"
+                  wrapStyle="pretty"
+                  size="small"
+                  tone="subtle"
+                >
                   <FormattedMessage {...apiKeysPageContentMessages.emptyDescription} />
                 </Text>
               </Rows>
@@ -425,12 +451,12 @@ export function ApiKeySettingsPageContent({
                   onRevoke={(token) => setRevokingKeyId(token.id)}
                   revokePending={revokeKey.isPending}
                 />
-                <p className="mt-2 text-sm leading-5 text-muted-foreground">
+                <Box tagName="p" paddingTop="1u" textSize="small" textTone="subtle">
                   <FormattedMessage {...apiKeysPageContentMessages.tableNote} />
-                </p>
+                </Box>
               </>
             )}
-          </section>
+          </Box>
         ) : null}
       </Rows>
 
@@ -476,32 +502,33 @@ export function ApiKeySettingsPageContent({
 
           {createdKey ? (
             <Box display="grid" spacing="2u">
-              <div className="relative">
-                <Input readOnly value={createdKey} font="mono" className="pe-24" />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="absolute top-1/2 end-2 -translate-y-1/2"
-                  onClick={() => handleCopyKey(createdKey)}
-                >
-                  {copied ? (
-                    <>
-                      <CheckIcon className="size-4" />
-                      <FormattedMessage {...apiKeysPageContentMessages.copied} />
-                    </>
-                  ) : (
-                    <>
-                      <CopyIcon className="size-4" />
-                      <FormattedMessage {...apiKeysPageContentMessages.copy} />
-                    </>
-                  )}
-                </Button>
-              </div>
+              <InputGroup>
+                <InputGroupInput
+                  readOnly
+                  aria-label={intl.formatMessage(apiKeysPageContentMessages.createdKeyName)}
+                  value={createdKey}
+                  font="mono"
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton size="compact" onClick={() => handleCopyKey(createdKey)}>
+                    {copied ? (
+                      <>
+                        <CheckIcon className="size-4" />
+                        <FormattedMessage {...apiKeysPageContentMessages.copied} />
+                      </>
+                    ) : (
+                      <>
+                        <CopyIcon className="size-4" />
+                        <FormattedMessage {...apiKeysPageContentMessages.copy} />
+                      </>
+                    )}
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
             </Box>
           ) : (
             <form onSubmit={handleCreateSubmit} className="grid gap-4">
-              <Field className="gap-2">
+              <Field density="compact">
                 <FieldLabel htmlFor="key-name">
                   <FormattedMessage {...apiKeysPageContentMessages.keyNameLabel} />
                 </FieldLabel>

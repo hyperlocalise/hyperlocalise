@@ -15,7 +15,7 @@
 import { ListChecksIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { useHotkeys } from "react-hotkeys-hook";
+import { useHotkeys } from "@/hooks/use-hotkeys";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button, ButtonChevron } from "@/components/ui/button";
@@ -67,6 +67,7 @@ import type { ContentEditorBulkAction } from "@/components/content-editor/worksp
 import {
   contentEditorBulkBarMessages,
   contentEditorBulkProgressMessages,
+  contentEditorOverflowMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 
@@ -288,9 +289,19 @@ export function ContentEditorQueueToolbar({
       spacing="1u"
     >
       {jobId && onQueueAdvancedChange ? (
-        <div
+        <Box
           role="status"
-          className="flex w-full items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-2 py-1 text-xs"
+          display="flex"
+          width="full"
+          alignY="center"
+          alignX="spaceBetween"
+          spacing="1u"
+          borderRadius="standard"
+          border="standard"
+          background="faint"
+          paddingX="1u"
+          paddingY="0.5u"
+          textSize="xsmall"
         >
           <FormattedMessage {...contentEditorQueuePanelMessages.keyJobScope} />
           <Button
@@ -306,12 +317,22 @@ export function ContentEditorQueueToolbar({
           >
             <FormattedMessage {...contentEditorQueuePanelMessages.keyJobShowAll} />
           </Button>
-        </div>
+        </Box>
       ) : null}
       {onDismissNewTaskHint && isSelecting && onBulkCreateTask ? (
-        <div
+        <Box
           role="status"
-          className="flex w-full items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-2 py-1 text-xs"
+          display="flex"
+          width="full"
+          alignY="center"
+          alignX="spaceBetween"
+          spacing="1u"
+          borderRadius="standard"
+          border="standard"
+          background="faint"
+          paddingX="1u"
+          paddingY="0.5u"
+          textSize="xsmall"
         >
           <FormattedMessage {...contentEditorQueuePanelMessages.newTaskHint} />
           <Button
@@ -323,7 +344,7 @@ export function ContentEditorQueueToolbar({
           >
             <FormattedMessage {...contentEditorQueuePanelMessages.newTaskHintDismiss} />
           </Button>
-        </div>
+        </Box>
       ) : null}
       {showBulkBar ? (
         <ContentEditorBulkBar
@@ -354,11 +375,8 @@ export function ContentEditorQueueToolbar({
               {tagSearch.active ? (
                 // Tag filters sit in the box as pills before the text, as fields do in a
                 // visual workflow's settings.
-                <InputGroup className="h-8 rounded-lg">
-                  <InputGroupAddon
-                    align="inline-start"
-                    className="max-w-[60%] gap-1 overflow-x-auto py-0 ps-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                  >
+                <InputGroup size="sm">
+                  <InputGroupAddon align="inline-start" overflow="scroll">
                     <MagnifyingGlassIcon className="size-4 shrink-0 text-muted-foreground" />
                     {tagSearch.chips}
                   </InputGroupAddon>
@@ -379,9 +397,14 @@ export function ContentEditorQueueToolbar({
                         : intl.formatMessage(contentEditorTagSearchMessages.searchPlaceholder)
                     }
                     aria-label={intl.formatMessage(contentEditorQueuePanelMessages.searchAria)}
-                    className="h-8 pe-9 font-mono text-xs [@media(pointer:coarse)]:text-base"
+                    font="mono"
                     data-content-editor-string-search="true"
                   />
+                  {isSearching ? (
+                    <InputGroupAddon align="inline-end">
+                      <Spinner size="sm" />
+                    </InputGroupAddon>
+                  ) : null}
                 </InputGroup>
               ) : (
                 <SearchField
@@ -398,13 +421,8 @@ export function ContentEditorQueueToolbar({
                   data-content-editor-string-search="true"
                 />
               )}
-              {isSearching && tagSearch.active ? (
-                <Spinner className="absolute top-1/2 end-2.5 size-3.5 -translate-y-1/2" />
-              ) : (
-                <ContentEditorShortcutHint
-                  shortcut="searchStrings"
-                  className="top-1/2 end-2 -translate-y-1/2"
-                />
+              {isSearching && tagSearch.active ? null : (
+                <ContentEditorShortcutHint shortcut="searchStrings" placement="fieldEnd" />
               )}
               {tagSearch.suggestions}
             </div>
@@ -459,14 +477,25 @@ export function ContentEditorQueueToolbar({
         </>
       )}
 
-      <ViewToolbarControls className="gap-1.5">
+      {isDownloadingFilteredView || isImportingBilingualFile ? (
+        <OperationProgress
+          layout="inline"
+          label={
+            <FormattedMessage
+              {...(isImportingBilingualFile
+                ? contentEditorOverflowMenuMessages.importing
+                : contentEditorOverflowMenuMessages.preparingDownload)}
+            />
+          }
+        />
+      ) : null}
+      <ViewToolbarControls>
         {extensionControls}
         {canEnterSelectionMode && !showBulkBar ? (
           <ViewToolbarIconButton
             label={intl.formatMessage(contentEditorBulkBarMessages.select)}
             active={isSelecting}
             aria-pressed={isSelecting}
-            className="touch-manipulation select-none"
             onClick={() => onSelectionModeChange?.(!isSelecting)}
           >
             <ListChecksIcon weight={isSelecting ? "duotone" : "regular"} aria-hidden />
@@ -575,14 +604,22 @@ function ContentEditorBulkBar({
     <div
       role="toolbar"
       aria-label={intl.formatMessage(contentEditorBulkBarMessages.barAria)}
-      className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-2 py-px"
+      className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-muted-faint px-2 py-px"
     >
-      <span role="status" className="px-1 text-xs font-medium text-foreground tabular-nums">
+      <Box
+        tagName="span"
+        role="status"
+        paddingX="0.5u"
+        textSize="xsmall"
+        textWeight="medium"
+        textTone="content"
+        textNumeric="tabular"
+      >
         <FormattedMessage
           {...contentEditorBulkBarMessages.selectedCount}
           values={{ count: selectedCount }}
         />
-      </span>
+      </Box>
       {selectAllButton}
       {onBulkApprove ? (
         <Button type="button" size="compact" onClick={onBulkApprove} disabled={!canMutate}>
@@ -619,7 +656,7 @@ function ContentEditorBulkBar({
             <FormattedMessage {...contentEditorBulkBarMessages.more} />
             <ButtonChevron />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-48">
+          <DropdownMenuContent align="start" width="2xs">
             {moreActions.length > 0 ? (
               <DropdownMenuGroup>
                 {moreActions.map((action) => (

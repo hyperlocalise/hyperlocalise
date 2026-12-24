@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -46,7 +48,11 @@ func (api *glossaryAPI) conceptHistoryEvent(r *http.Request, g glossaryRecord) (
 	if !validGlossaryID(conceptID) || !validGlossaryID(eventID) {
 		return glossaryHistoryEventRow{}, nil, missingGlossaryHistoryEvent()
 	}
-	events, err := api.queryGlossaryHistory(r.Context(), `e.glossary_id=$1 and e.concept_id=$2 and e.id=$3`, []any{g.ID, conceptID, eventID}, 1)
+	where, args := `e.glossary_id=$1 and e.concept_id=$2 and e.id=$3`, []any{g.ID, conceptID, eventID}
+	if g.readLocales != nil {
+		where, args = where+` and `+strings.ReplaceAll(glossaryHistoryReadableSQL, "?", "$4"), append(args, g.readLocales)
+	}
+	events, err := api.queryGlossaryHistory(r.Context(), where, args, 1)
 	if err != nil {
 		return glossaryHistoryEventRow{}, nil, err
 	}
@@ -286,6 +292,10 @@ func (api *glossaryAPI) glossaryConceptSnapshotHandler(r *http.Request, _ glossa
 		return nil, 0, err
 	}
 	concept = rewindGlossaryConcept(concept, terms, later)
+	maps.DeleteFunc(terms, func(_ string, values map[string]any) bool {
+		locale, _ := values["locale"].(string)
+		return !g.canRead(locale)
+	})
 	return map[string]any{"eventId": event.ID, "occurredAt": event.OccurredAt, "concept": concept, "terms": sortedSnapshotTerms(terms)}, 200, nil
 }
 

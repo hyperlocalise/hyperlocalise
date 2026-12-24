@@ -1,13 +1,13 @@
 # Production-mode stack for browser e2e: web app (`next start`), go-svc, public-api, harmonia, the WorkOS
-# emulator, AI, Autumn, Vercel Blob, Crowdin, HubSpot, Linear, Resend, Slack and turbopuffer mocks, a
-# gateway for services with a fixed HTTPS address, Postgres behind PgBouncer, Valkey and Floci (local
-# AWS: S3, SQS and the worker Lambdas).
+# emulator, AI, Autumn, Bitbucket, Vercel Blob, Crowdin, GitHub, GitLab, HubSpot, Lara, Linear, Resend, Slack and
+# turbopuffer mocks, a webhook receiver, a gateway for services with a fixed HTTPS address, Postgres
+# behind PgBouncer, Valkey and Floci (local AWS: S3, SQS and the worker Lambdas).
 # Playwright runs on the host and drives http://localhost:3000.
 # Build with the stack stopped, and build web on its own: its next build needs most of Docker's
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock mock-gateway pgbouncer go-svc public-api harmonia workers
+#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock contentful-mock crowdin-mock github-mock gitlab-mock google-drive-mock hubspot-mock lara-mock linear-mock lokalise-mock phrase-mock resend-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -70,6 +70,27 @@ x-slack-env: &slack-env
   SLACK_CONNECT_BOT_TOKEN: xoxb-e2e-slack-connect
   SLACK_CONNECT_HOST_USER_IDS: U0SUPPORT
 
+# The Resend account, for web and resend-mock, which must agree on it. None of it is real, and it wins
+# over real keys in .env.e2e.
+x-resend-env: &resend-env
+  # Signs the webhooks that tell web about received emails.
+  RESEND_WEBHOOK_SECRET: whsec_ZTJlLXJlc2VuZC13ZWJob29rLXNlY3JldA==
+
+# Our Lara account, for web and lara-mock, which must agree on it. It is not real, and it wins over a real
+# key in .env.e2e.
+x-lara-env: &lara-env
+  LARA_ACCESS_KEY_ID: e2e-lara-key
+  LARA_ACCESS_KEY_SECRET: e2e-lara-secret
+
+# The GitHub App, for web and github-mock, which must agree on it. None of it is real, and it wins over
+# real keys in .env.e2e. The private key was made for this file and opens nothing: it is a PEM file in
+# base64.
+x-github-env: &github-env
+  GITHUB_APP_ID: "990001"
+  GITHUB_APP_SLUG: hyperlocalise-e2e
+  GITHUB_APP_WEBHOOK_SECRET: e2e-github-webhook-secret
+  GITHUB_APP_PRIVATE_KEY: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFb3dJQkFBS0NBUUVBaHNzY1lnSTF2VWROVHh4dFhJd3pKZlF6TzJNNUxhcEttUEpjSHZZcTBFSjVHa3QyCkhlREpYV09JYnBaMW9uaGtzbUw1NGM3c0puc05VQXMyT1k1ZXlSRGdvOE56eU9IWnhZWk9kL2x1anVvMEpJdDQKdFgrZ3pBVFJFK014RWxlSmUzZ1pNSjREZnlvQTEvS3VxZGxtVG5Lc3BsUzA1REZYMmkyVmZodGRVekZnZUdNWgo1RmZUNSt0UFdKVVV3MEIxdkVhSStVR0JRN1J3cHlKcFBVMDhwazg1N2NqK1NFbmo0RHgwYnVDa3J5VU0ydGJxCk5JQ2xaU2d0bk1nUE1RTUdibWU4MmhaNjhqQXpxc09BVEVMZjc3aDJKRHVkck5XSm1FbFpiL21qSHNRYkZRcysKNWFwRXlZV05MQktjeWFHemxLRGJJanlPRS83Vk0xVTIzZ1dTZ3dJREFRQUJBb0lCQUF3SFByNk1ONGx2Q3RPbApiWTlJMlIwMXVhQ2xRUkRDVmFzQ1UvenVnOWZ3alFHVmZFdlYyclZ1SFZwbytNUldNTXI3S250RnpaTHdzdXpTCm8wNU5pWHFYWU1ScElnRlFkSW5Wbm9qMTBwZ0hiZGdsemdPSkNSR3lDNG84bEhOd1hMUW9GendwTS95dG5kNE4KdzA4a2FxYUdwL1VMeXp5VnVEeWZ2UjYvN3NmVS9mL3NDaUlTWEtWTjBRMXlzalBuZjNKcVAya0xyWXdSRzM3ZAp3cjJ6QXhRbTRibGxxZURKekJYVHVrd09LZ0N1UThkeDhKV21SNWREZVoydm4yTHlqWHlBUlpCM2lYenZVTDRLCjNyRWgvWUdZM1dyRnRBZzEyZ0Mrdnp5enNBU1dZcDh6VzNkS0orUXlJS0tZeFdDdmNaMHh3cnJKbVNRUERmYlkKTVdrYVg4RUNnWUVBdlQzVitaOENJaUZRamZPRGRTREhUSThydlFVc0prMm1mMXpHUHQ2ZFRpTkhRb3RtTi9JRApjVUZ6WFZURy9SM3ZCNXNaOHl0L1oyQjB5Um90Z3FVM3U4UGNscStqNk5oNnhhMlgwMWRMYW5HbTREbTZjaldmCkdzTkJlWFNlS3EwV0YyVXBWNVRsc1AybFN5TVNUWVVCbnBnTFVLY3RpYkYzdlNpd0NZTDI2R0VDZ1lFQXRsZ2gKMHc2ZkpHOVhwczIxZFpGVHNUcmw3TmRkSERlN0ZxWURDbi9wODI4Q3M0eG1teWZxUVpNYklwU05KVStYTWs0bQo4eDBNOUZjVzducXdDZmdWMUMwTGZmWkJiRTE4RUlxdTR4cjhPb2Q3UFFBV3RmckpDbTZSQUt1V0twZkRXN2VzCjFtOGpMcy9BNmcrcDBtREE3enZ4cDJIMk0wZ3hnWFJENzFMUjFXTUNnWUVBbzNoYThqcHMrVmFWNDBsTGNVNVQKV3NzQ0dWSHloVlBtVTNhc3VYcExvRWZSTXFhQU1pdVkxYWlZSXpNc2dWSHVQVCs1OXRqSVFXQ05BWHJmZlUrRApDV3R6amFkRGk4d1VvZFlHcE1Wdm5BOTQrNUJpZ20zWGRxTGNXREpvdnF5dHZKL2lTb21Rc0ljcTFmRUJ5bnp1Cm5UVHg4VVc0akkwRXhoM3prd1BTallFQ2dZQjdJQ1d1MjFld2haSjlLcmhWNjh6RWhzM00wRnVwK3lQVWxrTEYKYXp3eFNZdGNhL2k0MmduL1AzTDZOYTdkTzlJUGdPQWlGMEt4RnNHQVJNM3IzVjM0Q0hhVEZwNTBvQm1mSGRZYgp1aFFJL1lURTJ2TjY3QjJtY3FScy9IQUkwTE4wa2lFZUpxdHVKNURQTzhaakxUdjZEdE1OUUVPN3V3cmFyQVJYCmJPZ05td0tCZ0RlK28vQ0h4d1VpWkl3SHpyL1VTYUFnR1JwTnN0OE9NQWFGNTJqMCtUOXZmMUQ1QS9wWE9WbEMKODZpUnpqeERscThDZXN4UW5yeTIydW9jTTNjRWZjK3BhNVNkR1RNcDFkaTMrcldPaU8vMFBTZWd2ajFsUFNENQpXaW91dGQ0dGdKWEVabFg5TitxYXVDYTJSd2RoQlUwOC9UL090Wk0zYnFSYUh3V3RQMHF5Ci0tLS0tRU5EIFJTQSBQUklWQVRFIEtFWS0tLS0tCg==
+
 # How the Go services trust mock-gateway. Go still reads the system bundle file, then every file in
 # this folder. git, which go-svc runs, trusts only the gateway.
 x-gateway-ca-env: &gateway-ca-env
@@ -107,19 +128,43 @@ x-app: &app
       condition: service_healthy
     autumn-mock:
       condition: service_healthy
+    bitbucket-mock:
+      condition: service_healthy
     blob-mock:
+      condition: service_healthy
+    contentful-mock:
       condition: service_healthy
     crowdin-mock:
       condition: service_healthy
+    github-mock:
+      condition: service_healthy
+    gitlab-mock:
+      condition: service_healthy
+    google-drive-mock:
+      condition: service_healthy
     hubspot-mock:
       condition: service_healthy
+    lara-mock:
+      condition: service_healthy
     linear-mock:
+      condition: service_healthy
+    lokalise-mock:
+      condition: service_healthy
+    phrase-mock:
+      condition: service_healthy
+    smartling-mock:
       condition: service_healthy
     resend-mock:
       condition: service_healthy
     slack-mock:
       condition: service_healthy
+    storyblok-mock:
+      condition: service_healthy
     turbopuffer-mock:
+      condition: service_healthy
+    webflow-mock:
+      condition: service_healthy
+    webhook-receiver:
       condition: service_healthy
     mock-gateway:
       condition: service_healthy
@@ -280,6 +325,24 @@ services:
       timeout: 5s
       retries: 30
 
+  # Stands in for Contentful, behind mock-gateway at https://api.contentful.com. It sends publish events
+  # to web. docker/contentful-mock-e2e/server.mjs says how it answers. Tests load a space, publish as an
+  # editor and read what the app wrote on the published control port.
+  contentful-mock:
+    build:
+      context: .
+      dockerfile: docker/contentful-mock-e2e/Dockerfile
+    init: true
+    environment:
+      APP_URL: http://web:3000
+    ports:
+      - "127.0.0.1:4170:4170"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4170/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   # Stands in for the Crowdin API v2, behind mock-gateway. The Crowdin connections tests save have
   # the base URL https://api.crowdin-mock.test/api/v2. docker/crowdin-mock-e2e/server.mjs keeps each
   # connection's projects, jobs and glossaries in memory, by its token. Tests load them, make Crowdin
@@ -297,6 +360,72 @@ services:
       timeout: 5s
       retries: 30
 
+  # Stands in for Lokalise's sign-in and API v2, behind mock-gateway. docker/lokalise-mock-e2e/server.mjs
+  # keeps each account's projects in memory. Tests load them, make Lokalise fail or take the app's
+  # access away, and read the requests it received on the published control port.
+  lokalise-mock:
+    build:
+      context: .
+      dockerfile: docker/lokalise-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4210:4210"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4210/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for Smartling's REST APIs, behind mock-gateway. docker/smartling-mock-e2e/server.mjs keeps
+  # each account's projects, glossaries and translation memories in memory. Tests load them, make
+  # Smartling fail or refuse the credentials, and read the requests it received on the published
+  # control port.
+  smartling-mock:
+    build:
+      context: .
+      dockerfile: docker/smartling-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4180:4180"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4180/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for Phrase TMS's sign-in and API, behind mock-gateway. docker/phrase-mock-e2e/server.mjs
+  # keeps each account's term bases and translation memories in memory. Tests load them, make Phrase
+  # fail or take the app's access away, and read the requests it received on the published control port.
+  phrase-mock:
+    build:
+      context: .
+      dockerfile: docker/phrase-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4200:4200"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4200/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for the Google Drive API, behind mock-gateway at https://www.googleapis.com.
+  # docker/google-drive-mock-e2e/server.mjs says how it answers. Tests load an account, change files as
+  # a person in Drive does, make Google fail or refuse the token, and read what the app wrote on the
+  # published control port.
+  google-drive-mock:
+    build:
+      context: .
+      dockerfile: docker/google-drive-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4240:4240"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4240/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   # Stands in for the HubSpot API, behind mock-gateway. docker/hubspot-mock-e2e/server.mjs holds one
   # marketing email, the same for every account.
   hubspot-mock:
@@ -306,6 +435,60 @@ services:
     init: true
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4061/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for GitLab.com, behind mock-gateway at https://gitlab.com: its REST API, and Git
+  # repositories that go-svc clones. docker/gitlab-mock-e2e/server.mjs keeps them on its own disk, and
+  # lets each access token reach only its projects. Tests load the projects, act as a colleague or a
+  # reviewer, make GitLab fail, and read branches and merge requests on the published control port.
+  gitlab-mock:
+    build:
+      context: .
+      dockerfile: docker/gitlab-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4150:4150"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4150/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for Bitbucket Cloud's REST API, behind mock-gateway at https://api.bitbucket.org, with
+  # real Git repositories. docker/bitbucket-mock-e2e/server.mjs lets each access token reach only its
+  # repositories, and sends signed push webhooks to web. Tests load the repositories, act as a
+  # colleague or a reviewer, make Bitbucket fail, and read branches and pull requests on the
+  # published control port.
+  bitbucket-mock:
+    build:
+      context: .
+      dockerfile: docker/bitbucket-mock-e2e/Dockerfile
+    init: true
+    environment:
+      WEBHOOK_ORIGIN: http://web:3000
+    ports:
+      - "127.0.0.1:4250:4250"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4250/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for Lara Translate, behind mock-gateway at https://api.laratranslate.com, for web and the
+  # `hl` in its sandboxes. docker/lara-mock-e2e/server.mjs says how it answers. Tests read the texts it
+  # received, and how they were sent, on the published control port.
+  lara-mock:
+    build:
+      context: .
+      dockerfile: docker/lara-mock-e2e/Dockerfile
+    init: true
+    environment: *lara-env
+    ports:
+      - "127.0.0.1:4160:4160"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4160/health"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -326,17 +509,42 @@ services:
       timeout: 5s
       retries: 30
 
-  # Stands in for Resend: Vercel's emulator. It keeps every email the web app sends in memory. Tests
-  # read them on the published port.
+  # Stands in for Resend: Vercel's emulator. It keeps every email the web app sends in memory.
+  # docker/resend-mock-e2e/server.mjs says what it adds. It tells web about received emails with signed
+  # webhooks. Tests send emails to the app and read its emails on the published port.
   resend-mock:
     build:
       context: .
       dockerfile: docker/resend-mock-e2e/Dockerfile
     init: true
+    environment:
+      <<: *resend-env
+      RESEND_WEBHOOK_URL: http://web:3000/api/webhooks/resend
     ports:
       - "127.0.0.1:4080:4080"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4080/emails"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for GitHub, behind mock-gateway at https://api.github.com and https://github.com: Vercel's
+  # emulator for the API, and Git repositories to clone and push to. docker/github-mock-e2e/server.mjs
+  # says what it adds. It sends signed webhooks to web.
+  github-mock:
+    build:
+      context: .
+      dockerfile: docker/github-mock-e2e/Dockerfile
+    init: true
+    environment:
+      <<: *github-env
+      GITHUB_WEBHOOK_URL: http://web:3000/api/webhooks/github
+      # The browser goes there.
+      GITHUB_SETUP_URL: http://localhost:3000/auth/github/callback
+    ports:
+      - "127.0.0.1:4140:4140"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4140/health"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -375,6 +583,54 @@ services:
       timeout: 5s
       retries: 30
 
+  # Stands in for Webflow, behind mock-gateway at https://api.webflow.com.
+  # docker/webflow-mock-e2e/server.mjs says how it answers. Tests load a site, edit its items as an
+  # editor and read what the app wrote on the published control port.
+  webflow-mock:
+    build:
+      context: .
+      dockerfile: docker/webflow-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4220:4220"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4220/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for Storyblok, behind mock-gateway at https://mapi.storyblok.com and
+  # https://api-us.storyblok.com. docker/storyblok-mock-e2e/server.mjs says how it answers. Tests load a
+  # space, edit its stories as an editor and read what the app wrote on the published control port.
+  storyblok-mock:
+    build:
+      context: .
+      dockerfile: docker/storyblok-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4230:4230"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4230/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for a customer's server that receives webhooks, behind mock-gateway at
+  # https://hooks.webhook-receiver.test/<inbox>. Tests open an inbox, choose how it answers and read the
+  # requests it received on the published control port.
+  webhook-receiver:
+    build:
+      context: .
+      dockerfile: docker/webhook-receiver-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4130:4130"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4130/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   # Answers over HTTPS for the services whose address is fixed in the code, and passes each call on to
   # its mock. docker/mock-gateway-e2e/routes.mjs says which. A host without a mock gets an error and a
   # log line. Tests read the requests it received on the published control port. It writes its CA
@@ -401,14 +657,30 @@ services:
         aliases:
           - api.crowdin.com
           - api.crowdin-mock.test
+          - ai-gateway-mock.test
           - api.hubapi.com
+          - www.googleapis.com
           - e2e.turbopuffer.com
           - api.linear.app
+          - api.laratranslate.com
+          - api.lokalise.com
+          - app.lokalise.com
+          - api.smartling.com
+          - cloud.memsource.com
           - slack.com
+          - api.github.com
+          - github.com
           - storage.customer-bucket.test
+          - hooks.webhook-receiver.test
           - api.contentful.com
           - upload.contentful.com
+          - images.ctfassets.net
+          - api.webflow.com
+          - mapi.storyblok.com
+          - api-us.storyblok.com
+          - zernio.com
           - gitlab.com
+          - api.bitbucket.org
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4070/health"]
       interval: 2s
@@ -504,8 +776,8 @@ services:
       postgres:
         condition: service_healthy
 
-  # Creates the workspace that dev@hyperlocalise.local signs in to. The emulator has the same user
-  # and organization in e2e/workos-emulate.config.yaml.
+  # Creates the people and workspaces to sign in to by hand. The emulator has the same
+  # ones in e2e/workos-emulate.config.yaml.
   seed:
     image: hyperlocalise-e2e-web
     pull_policy: never
@@ -514,12 +786,15 @@ services:
     network_mode: service:postgres
     environment:
       DATABASE_URL: postgresql://hyperlocalise:hyperlocalise@localhost:5432/hyperlocalise
+      LOCAL_SEED_S3_ENDPOINT: http://floci:4566
     # Mounted, so editing the seed does not need a new image.
     volumes:
       - ./apps/hyperlocalise-web/scripts/seed-local-db.ts:/app/scripts/seed-local-db.ts:ro
     depends_on:
       migrate:
         condition: service_completed_successfully
+      floci:
+        condition: service_healthy
 
   go-svc:
     <<: *app
@@ -532,10 +807,11 @@ services:
       PORT: "8080"
       DATABASE_POOLER_URL: postgresql://hyperlocalise:hyperlocalise@pgbouncer:6432/hyperlocalise?application_name=go-svc
       VALKEY_URL: redis://valkey:6379
-      AI_GATEWAY_BASE_URL: http://ai-mock:4010/v1
+      # ai-mock, through mock-gateway: the OpenAI client sends a key over HTTPS only.
+      AI_GATEWAY_BASE_URL: https://ai-gateway-mock.test/v1
       # Decisions use the gateway's own protocol. The mock answers guideline checks and
       # quality estimates and refuses other decisions. Without this they would go to the real service.
-      AI_GATEWAY_EVALUATE_BASE_URL: http://ai-mock:4010/v1
+      AI_GATEWAY_EVALUATE_BASE_URL: https://ai-gateway-mock.test/v1
       WORKOS_API_HOSTNAME: workos-emulator
       ACTIVITY_LOG_QUEUE_URL: http://floci:4566/000000000000/activity-log
       GLOSSARY_INTERCHANGE_QUEUE_URL: http://floci:4566/000000000000/glossary-interchange
@@ -592,7 +868,7 @@ services:
       dockerfile: Dockerfile.e2e
     env_file: *e2e-env-file
     environment:
-      <<: [*stack-env, *slack-env]
+      <<: [*stack-env, *slack-env, *github-env, *lara-env, *resend-env]
       NODE_ENV: production
       PORT: "3000"
       DATABASE_POOLER_URL: postgresql://hyperlocalise:hyperlocalise@pgbouncer:6432/hyperlocalise?application_name=web
@@ -607,6 +883,7 @@ services:
       RESEND_API_KEY: e2e-mock
       RESEND_BASE_URL: http://resend-mock:4080
       SLACK_OAUTH_STATE_SECRET: e2e-slack-oauth-state-secret
+      GITHUB_OAUTH_STATE_SECRET: e2e-github-oauth-state-secret
       # Where the Slack bot keeps its installations. Without it they are in memory, once for the bot
       # and once for the code that posts to channels, which then finds none.
       CHAT_STATE_DATABASE_URL: *database-url
@@ -617,7 +894,9 @@ services:
       # Trusts mock-gateway and ai-mock, on top of Node's own CAs. The command below writes the file.
       NODE_EXTRA_CA_CERTS: /tmp/mock-cas.pem
       # The same for `hl`, which src/e2e/sandbox runs here.
-      SSL_CERT_DIR: /ai-mock-ca
+      SSL_CERT_DIR: /ai-mock-ca:/mock-gateway-ca
+      # The same for `git`, which src/e2e/sandbox runs here too. It trusts only the gateway.
+      GIT_SSL_CAINFO: /mock-gateway-ca/ca.pem
     volumes:
       - mock-gateway-ca:/mock-gateway-ca:ro
       - ai-mock-ca:/ai-mock-ca:ro

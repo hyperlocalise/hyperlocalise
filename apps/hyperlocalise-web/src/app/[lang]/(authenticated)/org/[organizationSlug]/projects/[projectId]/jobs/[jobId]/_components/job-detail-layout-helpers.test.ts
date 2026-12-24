@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { createIntl, createIntlCache } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -87,10 +88,10 @@ describe("jobDetailTaskLayoutFromRecord", () => {
       assigneeType: "agent",
       ownerUserId: null,
       status: "failed",
-      lastError: "translating the json file failed. This is usually temporary — try again.",
+      lastError: "translating the json file failed. This is usually temporary. Try again.",
       outcomePayload: {
         code: "file_translation_failed",
-        message: "translating the json file failed. This is usually temporary — try again.",
+        message: "translating the json file failed. This is usually temporary. Try again.",
         failedLocales: ["ja-JP", "ko-KR"],
         followUpJobId: "job_retry",
       },
@@ -102,6 +103,7 @@ describe("jobDetailTaskLayoutFromRecord", () => {
     expect(layout.properties.find((property) => property.id === "failed-locales")).toBeUndefined();
     expect(layout.secondaryProperties.find((property) => property.id === "follow-up-job")).toEqual({
       id: "follow-up-job",
+      icon: ArrowClockwiseIcon,
       label: "Retry job",
       value: "job_retry",
     });
@@ -118,7 +120,7 @@ describe("jobDetailTaskLayoutFromRecord", () => {
         failedLocales: ["ja-JP"],
         followUpJobId: "job_retry",
         message:
-          "the translation environment disconnected mid-run. This is usually temporary — try again.",
+          "the translation environment disconnected mid-run. This is usually temporary. Try again.",
         code: "sandbox_timeout",
       },
     });
@@ -129,6 +131,7 @@ describe("jobDetailTaskLayoutFromRecord", () => {
     expect(layout.properties.find((property) => property.id === "failed-locales")).toBeUndefined();
     expect(layout.secondaryProperties.find((property) => property.id === "follow-up-job")).toEqual({
       id: "follow-up-job",
+      icon: ArrowClockwiseIcon,
       label: "Retry job",
       value: "job_retry",
     });

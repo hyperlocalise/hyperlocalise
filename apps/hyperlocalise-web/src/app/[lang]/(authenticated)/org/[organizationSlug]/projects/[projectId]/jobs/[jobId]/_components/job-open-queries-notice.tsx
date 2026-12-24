@@ -21,6 +21,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { Text } from "@/components/ui/typography";
 
 import { jobOpenQueriesNoticeMessages as messages } from "./job-open-queries-notice.messages";
 
@@ -77,13 +78,13 @@ export function JobOpenQueriesNotice({
       <AlertTitle>
         <FormattedMessage {...messages.title} values={{ count }} />
       </AlertTitle>
-      <AlertDescription className="flex flex-col gap-2">
-        <p>
+      <AlertDescription spacing="1u">
+        <Text size="inherit">
           <FormattedMessage
             {...messages.description}
             values={{ locales: intl.formatList([...targetLocales]) }}
           />
-        </p>
+        </Text>
         <Link
           href={buildProjectPath(organizationSlug, projectId, "issue-sheet")}
           className="w-fit font-medium text-foreground underline underline-offset-4"

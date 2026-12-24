@@ -575,8 +575,8 @@ describe("ContentEditorWorkspaceUiStore", () => {
     ui.openChromeDialog("import");
     expect(ui.chromeDialog).toBe("import");
 
-    ui.openChromeDialog("shortcuts");
-    expect(ui.chromeDialog).toBe("shortcuts");
+    ui.openChromeDialog("activity");
+    expect(ui.chromeDialog).toBe("activity");
 
     ui.closeChromeDialog();
     ui.openChromeDialog("export");
@@ -650,27 +650,12 @@ describe("ContentEditorWorkspaceUiStore", () => {
       // The docked layout keeps its own state.
       expect(setItem).not.toHaveBeenCalled();
 
-      ui.revealQaDetails();
+      ui.openDetailsTab("qa");
       applyPending();
       expect(layout.visibleViews).toEqual(["grid", "qa"]);
 
       layout.setHostMounted(false);
       expect(ui.filesPanelCollapsed).toBe(false);
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("opens the QA tab when QA details are revealed", () => {
-    vi.stubGlobal("localStorage", { getItem: vi.fn(), setItem: vi.fn() });
-
-    try {
-      const ui = new ContentEditorWorkspaceUiStore();
-
-      ui.revealQaDetails();
-
-      expect(ui.qaDetailsRevealNonce).toBe(1);
-      expect(ui.detailsTab).toBe("qa");
     } finally {
       vi.unstubAllGlobals();
     }
@@ -710,17 +695,6 @@ describe("ContentEditorWorkspaceUiStore", () => {
     } finally {
       vi.unstubAllGlobals();
     }
-  });
-
-  it("reveals QA details through a store signal instead of a window event", () => {
-    const ui = new ContentEditorWorkspaceUiStore();
-
-    expect(ui.qaDetailsRevealNonce).toBe(0);
-
-    ui.revealQaDetails();
-    ui.revealQaDetails();
-
-    expect(ui.qaDetailsRevealNonce).toBe(2);
   });
 
   it("tracks the virtualized side-by-side viewport and load range", () => {

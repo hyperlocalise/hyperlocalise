@@ -17,6 +17,7 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -104,7 +105,7 @@ export function PlaceholderPatternsField({
         aria-invalid={draft.invalid || undefined}
         aria-describedby={`${fieldId}-hint`}
         font="mono"
-        className="max-h-48"
+        maxHeight="medium"
         spellCheck={false}
         autoCapitalize="off"
         autoCorrect="off"
@@ -116,29 +117,31 @@ export function PlaceholderPatternsField({
       {draft.invalid && !readOnly ? (
         <ul className="flex flex-col gap-1 text-sm text-destructive" role="alert">
           {draft.tooMany ? (
-            <li>
+            <Box tagName="li">
               <FormattedMessage
                 {...messages.patternErrorTooMany}
                 values={{ max: MAX_PLACEHOLDER_PATTERNS }}
               />
-            </li>
+            </Box>
           ) : null}
           {draft.errors.map(({ line, error }) => (
-            <li key={line}>
+            <Box tagName="li" key={line}>
               <FormattedMessage
                 {...PATTERN_ERROR_MESSAGES[error]}
                 values={{ line, max: MAX_PLACEHOLDER_PATTERN_LENGTH }}
               />
-            </li>
+            </Box>
           ))}
         </ul>
       ) : null}
 
       {draft.patterns.length > 0 && !draft.invalid ? (
         <>
-          <Label htmlFor={sampleFieldId} className="mt-2">
-            <FormattedMessage {...messages.sampleLabel} />
-          </Label>
+          <Box paddingTop="1u">
+            <Label htmlFor={sampleFieldId}>
+              <FormattedMessage {...messages.sampleLabel} />
+            </Label>
+          </Box>
           <Input
             id={sampleFieldId}
             value={sampleText}

@@ -18,7 +18,7 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { IssueAssigneePicker } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker";
+import { IssueAssigneeMenu } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-menu";
 import type { AssignableIssueMember } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/use-assignable-issue-members";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,14 +33,19 @@ import {
 } from "@/components/ui/command";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { apiClient } from "@/lib/api-client-instance";
 import { readApiError } from "@/lib/api-error";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import type { TmsProviderLiveJobDetail } from "@/lib/providers/jobs/tms-provider-live";
+import type { ExternalTmsProjectMemberMetadata } from "@/lib/providers/jobs/tms-provider-types";
 import { cn } from "@/lib/primitives/cn";
 
 import { JobAssigneeOverflowLabel } from "./job-assignee-overflow-label";
 import { getAssigneeOverflowParts } from "./job-assignee-overflow";
+import { jobActivityViewMessages } from "./job-activity-view.messages";
 import { jobDetailAssigneeFieldMessages as messages } from "./job-detail-assignee-field.messages";
 
 function toggleValue(values: string[], value: string) {
@@ -149,7 +154,7 @@ export function NativeJobOwnerField({
   });
 
   return (
-    <IssueAssigneePicker
+    <IssueAssigneeMenu
       value={assigneeType === "agent" ? "agent" : ownerUserId}
       members={members}
       onChange={(next) => saveOwner.mutate({ ownerUserId: next })}
@@ -162,10 +167,10 @@ export function NativeJobOwnerField({
       onSelectTeam={(teamId) => saveOwner.mutate({ ownerTeamId: teamId })}
       disabled={disabled || saveOwner.isPending}
       isLoading={membersQuery.isLoading}
-      size="ghost"
+      currentIcon={assigneeType === "agent" ? <UnicornIcon className="size-4" /> : undefined}
       currentLabel={
         assigneeType === "agent"
-          ? intl.formatMessage(messages.agent)
+          ? intl.formatMessage(jobActivityViewMessages.agentName)
           : intl.formatMessage(messages.unassigned)
       }
     />
@@ -235,13 +240,12 @@ export function TeamTaskHandOutField({
   });
 
   return (
-    <IssueAssigneePicker
+    <IssueAssigneeMenu
       value={ownerUserId}
       members={membersQuery.data?.members ?? []}
       onChange={(next) => handOut.mutate(next)}
       disabled={disabled || handOut.isPending}
       isLoading={membersQuery.isLoading}
-      size="ghost"
       unassignedLabel={intl.formatMessage(messages.notHandedOut)}
       currentLabel={intl.formatMessage(
         membersQuery.isLoading ? messages.loading : messages.outsideTeam,
@@ -253,7 +257,7 @@ export function TeamTaskHandOutField({
 export function CrowdinJobAssigneesField({
   organizationSlug,
   encodedJobId,
-  externalProjectId,
+  projectId,
   selectedExternalUserIds,
   fallbackLabels,
   queryKey,
@@ -261,7 +265,7 @@ export function CrowdinJobAssigneesField({
 }: {
   organizationSlug: string;
   encodedJobId: string;
-  externalProjectId: string;
+  projectId: string;
   selectedExternalUserIds: string[];
   fallbackLabels: string[];
   queryKey: readonly unknown[];
@@ -269,6 +273,7 @@ export function CrowdinJobAssigneesField({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
   const [open, setOpen] = useState(false);
   const [draftSelectedIds, setDraftSelectedIds] = useState(selectedExternalUserIds);
   const draftSelectedIdsRef = useRef(selectedExternalUserIds);
@@ -278,34 +283,34 @@ export function CrowdinJobAssigneesField({
   selectedExternalUserIdsRef.current = selectedExternalUserIds;
 
   const membersQuery = useQuery({
-    queryKey: ["tms-project-members", organizationSlug, externalProjectId, "job-detail"],
+    queryKey: ["tms-project-members", organizationSlug, projectId, "job-detail"],
     queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].projects[
-        ":externalProjectId"
-      ].members.$get({
-        param: { organizationSlug, externalProjectId },
-      });
-      if (response.status !== 200) {
-        throw new Error(intl.formatMessage(messages.loadMembersFailed));
+      try {
+        const body = await goSvcClient.tms.listProjectMembers<ExternalTmsProjectMemberMetadata>(
+          organizationSlug,
+          projectId,
+        );
+        return body.members;
+      } catch (error) {
+        throw new Error(intl.formatMessage(messages.loadMembersFailed), { cause: error });
       }
-      const body = await response.json();
-      return body.members;
     },
   });
 
   const saveAssignees = useMutation({
     mutationFn: async (assigneeExternalUserIds: string[]) => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].jobs[
-        ":encodedJobId"
-      ].$patch({
-        param: { organizationSlug, encodedJobId },
-        json: { assigneeExternalUserIds },
-      });
-      if (response.status !== 200) {
-        throw new Error(await readApiError(response, intl.formatMessage(messages.saveFailed)));
+      try {
+        const body = await goSvcClient.tms.updateJob<TmsProviderLiveJobDetail>(
+          organizationSlug,
+          encodedJobId,
+          { assigneeExternalUserIds },
+        );
+        return body.job;
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.saveFailed)), {
+          cause: error,
+        });
       }
-      const body = await response.json();
-      return body.job;
     },
     onSuccess: async (job) => {
       queryClient.setQueryData(queryKey, (current: unknown) => {
@@ -402,15 +407,22 @@ export function CrowdinJobAssigneesField({
             variant="ghost"
             size="default"
             disabled={disabled || saveAssignees.isPending || membersQuery.isLoading}
-            aria-label={triggerAria}
-            title={fullLabel || undefined}
             width="full"
             align="between"
-            className="h-auto min-w-0 max-w-full shrink gap-2 overflow-hidden px-2 py-1.5 font-normal hover:bg-muted/60"
+            className="h-auto min-w-0 max-w-full shrink gap-2 overflow-hidden px-2 py-1.5 font-normal hover:bg-accent-muted"
           />
         }
       >
-        <Text tagName="span" minWidth="0" flexSize="grow" alignment="start" size="small">
+        {/* Names everyone, where the visible text shortens the list to "Ada +4". */}
+        <VisuallyHidden>{triggerAria}</VisuallyHidden>
+        <Text
+          tagName="span"
+          minWidth="0"
+          flexSize="grow"
+          alignment="start"
+          size="small"
+          aria-hidden={selectedLabels.length > 0 ? true : undefined}
+        >
           <JobAssigneeOverflowLabel labels={selectedLabels} emptyLabel={emptyLabel} />
         </Text>
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />

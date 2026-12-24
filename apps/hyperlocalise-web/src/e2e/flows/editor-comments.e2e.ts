@@ -16,6 +16,7 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
+import { issueStatusPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-status-panel.messages";
 import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
 import { issueSheetCreateIssueDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
 import { issueSheetSharedMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-shared.messages";
@@ -23,7 +24,7 @@ import { contentEditorCommentThreadsMessages as threadMessages } from "@/compone
 import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/components/content-editor/issues/content-editor-linked-issues-dialog.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
-import { markdownEditorMessages } from "@/components/markdown-editor/markdown-editor.messages";
+import { mentioningMessages } from "@/packages/editing-markdown/mentioning/mentioning.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -279,6 +280,7 @@ function linkButton(scope: Page | Locator, message: MessageDescriptor) {
 describe("comments, mentions and linked issues on a string", () => {
   useE2eBrowser();
 
+  // @journey query.comment
   it(
     "takes a question to the mentioned manager, who replies, resolves and reopens it",
     async () => {
@@ -381,6 +383,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.comment.thread
   it(
     "keeps a string with a resolved thread in Comments: With",
     async () => {
@@ -413,6 +416,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.raise
   it(
     "creates and links queries that lead from the string and back to it",
     async () => {
@@ -453,7 +457,7 @@ describe("comments, mentions and linked issues on a string", () => {
 
       const [editor] = await Promise.all([
         page.context().waitForEvent("page", { timeout: UI_TIMEOUT }),
-        linkButton(page, issueDetailPanelMessages.openInContentEditor).click(),
+        linkButton(page, issueStatusPanelMessages.openInEditor).click(),
       ]);
       try {
         await editorRow(editor, CANCEL)
@@ -466,6 +470,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.raise
   it(
     "saves each query with its type, and tells only the manager about a source mistake",
     async () => {
@@ -500,6 +505,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.screenshot
   it(
     "answers a request for context with a screenshot the translator sees",
     async () => {
@@ -543,6 +549,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.comment.outside
   it(
     "neither offers nor notifies a member who is not on the project",
     async () => {
@@ -566,7 +573,7 @@ describe("comments, mentions and linked issues on a string", () => {
 
       await page.keyboard.type(`@${OUTSIDER.firstName}`);
       await page
-        .getByText(uiText(markdownEditorMessages.mentionEmpty), { exact: true })
+        .getByText(uiText(mentioningMessages.mentionEmpty), { exact: true })
         .waitFor({ timeout: UI_TIMEOUT });
       expect(await option(OUTSIDER).count()).toBe(0);
       await page.keyboard.type(` ${OUTSIDER.lastName} can you check?`);
@@ -583,6 +590,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.comment.failed
   it(
     "refuses a blank comment, and keeps the text when posting fails",
     async () => {
@@ -630,6 +638,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.comment.safe
   it(
     "shows a script in a comment as text",
     async () => {
@@ -666,6 +675,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.comment.thread
   it(
     "lets a translator resolve their own thread and nobody else's",
     async () => {

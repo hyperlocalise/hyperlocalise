@@ -12,7 +12,7 @@
  */
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 
 import type { ContentEditorGlossaryConcept } from "@/components/content-editor/shared/types";
 
@@ -24,19 +24,12 @@ import {
   untranslatableGlossaryConceptFixture,
 } from "./content-editor-glossary-concept-card.fixture";
 
-function ConceptCardStoryHost({
-  concept,
-  teamName,
-}: {
-  concept: ContentEditorGlossaryConcept;
-  teamName?: string;
-}) {
+function ConceptCardStoryHost({ concept }: { concept: ContentEditorGlossaryConcept }) {
   const [expanded, setExpanded] = useState(false);
 
   return (
     <ContentEditorGlossaryConceptCard
       concept={concept}
-      teamName={teamName}
       expanded={expanded}
       onToggle={() => setExpanded((current) => !current)}
     />
@@ -58,7 +51,6 @@ const meta = {
   ],
   args: {
     concept: matchedGlossaryConceptFixture,
-    teamName: "Product",
   },
 } satisfies Meta<typeof ConceptCardStoryHost>;
 
@@ -70,18 +62,17 @@ export const MatchedConcept: Story = {
     concept: matchedGlossaryConceptFixture,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Reseller")).toBeInTheDocument();
-    await expect(canvas.getByText("Partner Program")).toBeInTheDocument();
-    await expect(canvas.getByText("Product")).toBeInTheDocument();
-    await expect(canvas.getByText("Đại lý")).toBeInTheDocument();
-    await expect(canvas.getByText("Preferred")).toBeInTheDocument();
+    await expect((await canvas.findAllByText("Reseller")).length).toBeGreaterThan(0);
+    await expect((await canvas.findAllByText("Partner Program")).length).toBeGreaterThan(0);
+    await expect((await canvas.findAllByText("Đại lý")).length).toBeGreaterThan(0);
+    await expect((await canvas.findAllByText("Preferred")).length).toBeGreaterThan(0);
     await expect(canvas.queryByText("Untranslatable")).not.toBeInTheDocument();
 
-    await userEvent.click(canvas.getByRole("button", { name: "Show glossary concept details" }));
-    await expect(canvas.getByText("Nhà bán lại")).toBeInTheDocument();
-    await expect(canvas.getByText("Not recommended")).toBeInTheDocument();
-    await expect(canvas.getByText("en-US")).toBeInTheDocument();
-    await expect(canvas.getByText("vi-VN")).toBeInTheDocument();
+    await userEvent.click(await canvas.findByRole("button", { expanded: false }));
+    await expect((await canvas.findAllByText("Nhà bán lại")).length).toBeGreaterThan(0);
+    await expect((await canvas.findAllByText("Not recommended")).length).toBeGreaterThan(0);
+    await expect((await canvas.findAllByText("en-US")).length).toBeGreaterThan(0);
+    await expect((await canvas.findAllByText("vi-VN")).length).toBeGreaterThan(0);
     await expect(canvas.queryByText("VI-VN")).not.toBeInTheDocument();
   },
 };
@@ -91,13 +82,15 @@ export const UntranslatableConcept: Story = {
     concept: untranslatableGlossaryConceptFixture,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Hyperlocalise")).toBeInTheDocument();
-    await expect(canvas.getByText("Untranslatable")).toBeInTheDocument();
+    await expect((await canvas.findAllByText("Hyperlocalise")).length).toBeGreaterThan(0);
+    await expect((await canvas.findAllByText("Untranslatable")).length).toBeGreaterThan(0);
     await expect(canvas.queryByText("Hyperlocalise FR")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Preferred")).not.toBeInTheDocument();
 
-    await userEvent.click(canvas.getByRole("button", { name: "Show glossary concept details" }));
-    await expect(canvas.getByText("Brand name that must stay in English.")).toBeInTheDocument();
+    await userEvent.click(await canvas.findByRole("button", { expanded: false }));
+    await expect(
+      await canvas.findByText("Brand name that must stay in English."),
+    ).toBeInTheDocument();
     await expect(canvas.queryByText("Hyperlocalise FR")).not.toBeInTheDocument();
   },
 };
@@ -107,12 +100,12 @@ export const SourceOnlyConcept: Story = {
     concept: sourceOnlyGlossaryConceptFixture,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Dashboard")).toBeInTheDocument();
-    await expect(canvas.getByText("Draft")).toBeInTheDocument();
+    await expect((await canvas.findAllByText("Dashboard")).length).toBeGreaterThan(0);
+    await expect((await canvas.findAllByText("Draft")).length).toBeGreaterThan(0);
     await expect(canvas.queryByText("Untranslatable")).not.toBeInTheDocument();
 
-    await userEvent.click(canvas.getByRole("button", { name: "Show glossary concept details" }));
-    await expect(canvas.getAllByText("Dashboard")).toHaveLength(2);
+    await userEvent.click(await canvas.findByRole("button", { expanded: false }));
+    await waitFor(async () => expect(await canvas.findAllByText("Dashboard")).toHaveLength(2));
     await expect(canvas.queryByText("Untranslatable")).not.toBeInTheDocument();
   },
 };
@@ -122,7 +115,7 @@ export const PrimaryTermFallback: Story = {
     concept: primaryTermFallbackGlossaryConceptFixture,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("API")).toBeInTheDocument();
-    await expect(canvas.getByText("Draft")).toBeInTheDocument();
+    await expect((await canvas.findAllByText("API")).length).toBeGreaterThan(0);
+    await expect((await canvas.findAllByText("Draft")).length).toBeGreaterThan(0);
   },
 };

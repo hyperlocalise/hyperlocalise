@@ -33,6 +33,8 @@ import {
   ComboboxValue,
 } from "@/components/ui/combobox";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { List, ListItem } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -602,16 +604,23 @@ export function WorkspaceAutomationSanitySettings({
   }
 
   return (
-    <div className="space-y-4 rounded-lg border border-border p-4">
+    <Box
+      display="flex"
+      flexDirection="column"
+      spacing="2u"
+      borderRadius="medium"
+      border="standard"
+      padding="2u"
+    >
       <Rows spacing="1u">
         <Label htmlFor="sanity-project">
           <FormattedMessage {...connectorSettingsMessages.sanityProject} />
         </Label>
         {canLoad && projectsQuery.isPending ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
             <Spinner />
             <FormattedMessage {...connectorSettingsMessages.loadingProjects} />
-          </div>
+          </Row>
         ) : (
           <Select
             value={form.sanityProjectId || undefined}
@@ -662,10 +671,10 @@ export function WorkspaceAutomationSanitySettings({
           <FormattedMessage {...connectorSettingsMessages.dataset} />
         </Label>
         {canLoadDatasets && datasetsQuery.isPending ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
             <Spinner />
             <FormattedMessage {...connectorSettingsMessages.loadingDatasets} />
-          </div>
+          </Row>
         ) : (
           <Select
             value={form.sanityDataset || undefined}
@@ -707,7 +716,7 @@ export function WorkspaceAutomationSanitySettings({
         ) : null}
       </Rows>
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="sanity-document-types">
           <FormattedMessage {...connectorSettingsMessages.documentTypes} />
         </Label>
@@ -716,10 +725,10 @@ export function WorkspaceAutomationSanitySettings({
             <FormattedMessage {...connectorSettingsMessages.selectDatasetFirst} />
           </Text>
         ) : canLoadDataset && translatableDocumentTypesQuery.isPending ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
             <Spinner />
             <FormattedMessage {...connectorSettingsMessages.loadingDocumentTypes} />
-          </div>
+          </Row>
         ) : translatableDocumentTypesQuery.isError ? (
           <Text size="small" tone="critical">
             <FormattedMessage {...connectorSettingsMessages.documentTypesLoadError} />
@@ -741,7 +750,6 @@ export function WorkspaceAutomationSanitySettings({
           >
             <ComboboxChips
               id="sanity-document-types"
-              className="w-full"
               aria-invalid={Boolean(errors.sanityDocumentTypes) || undefined}
             >
               <ComboboxValue>
@@ -752,6 +760,7 @@ export function WorkspaceAutomationSanitySettings({
                 ))}
               </ComboboxValue>
               <ComboboxChipsInput
+                aria-label={intl.formatMessage(connectorSettingsMessages.searchDocumentTypes)}
                 placeholder={intl.formatMessage(connectorSettingsMessages.searchDocumentTypes)}
               />
             </ComboboxChips>
@@ -791,254 +800,279 @@ export function WorkspaceAutomationSanitySettings({
             <FormattedMessage {...connectorSettingsMessages.documentTypesHint} />
           </Text>
         ) : null}
-      </div>
+      </Rows>
 
-      <Collapsible
-        open={localeCatalogOpen}
-        onOpenChange={setLocaleCatalogOpen}
-        className="rounded-lg border border-border p-3"
-      >
-        <CollapsibleTrigger className="flex w-full items-start justify-between gap-3 text-start">
-          <span className="flex min-w-0 items-start gap-2">
-            <CaretRightIcon
-              className={cn(
-                "mt-0.5 size-4 shrink-0 text-muted-foreground",
-                localeCatalogOpen && "rotate-90",
-              )}
-            />
-            <span className="min-w-0 space-y-0.5">
-              <Text tagName="span" display="block" size="small" weight="medium">
-                <FormattedMessage {...connectorSettingsMessages.localesCollection} />
-              </Text>
-              <Text tagName="span" display="block" size="xsmall" weight="regular" tone="subtle">
-                {localeCatalogSummary}
-              </Text>
-            </span>
-          </span>
-          {!isDefaultLocaleCatalog(form) ? (
-            <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-              <FormattedMessage {...connectorSettingsMessages.customLocalesCollection} />
-            </span>
-          ) : null}
-        </CollapsibleTrigger>
-        <CollapsibleContent className="space-y-4 pt-4">
-          <div className="space-y-2 rounded-md border border-border/60 bg-muted/30 p-3">
-            <Row spacing="1u" alignX="spaceBetween" alignY="center">
-              <Text size="small" weight="medium">
-                <FormattedMessage {...connectorSettingsMessages.preview} />
-              </Text>
-              {(sanityLocalesQuery.isFetching || datasetTypeNamesQuery.isFetching) && (
-                <Spinner className="size-4" />
-              )}
+      <Box border="standard" borderRadius="medium" overflow="hidden">
+        {" "}
+        <Collapsible open={localeCatalogOpen} onOpenChange={setLocaleCatalogOpen}>
+          <CollapsibleTrigger variant="panel">
+            <Row tagName="span" spacing="1u" alignY="start" minWidth="0">
+              <CaretRightIcon
+                className={cn(
+                  "mt-0.5 size-4 shrink-0 text-muted-foreground",
+                  localeCatalogOpen && "rotate-90",
+                )}
+              />
+              <Rows tagName="span" spacing="0.25u" minWidth="0">
+                <Text tagName="span" display="block" size="small" weight="medium">
+                  <FormattedMessage {...connectorSettingsMessages.localesCollection} />
+                </Text>
+                <Text tagName="span" display="block" size="xsmall" weight="regular" tone="subtle">
+                  {localeCatalogSummary}
+                </Text>
+              </Rows>
             </Row>
-            {!form.sanityDataset ? (
-              <Text size="xsmall" tone="subtle">
-                <FormattedMessage {...connectorSettingsMessages.previewNeedsDataset} />
-              </Text>
-            ) : localeCatalogPreviewLocales.length > 0 ? (
-              <>
+            {!isDefaultLocaleCatalog(form) ? (
+              <Box
+                tagName="span"
+                flexSize="fixed"
+                borderRadius="standard"
+                background="muted"
+                paddingX="1u"
+                paddingY="0.25u"
+                textSize="xsmall"
+                textTone="subtle"
+              >
+                <FormattedMessage {...connectorSettingsMessages.customLocalesCollection} />
+              </Box>
+            ) : null}
+          </CollapsibleTrigger>
+          <CollapsibleContent inset paddingTop="0.5u" spacing="2u">
+            <Box
+              borderRadius="standard"
+              border="standard"
+              borderTone="faint"
+              background="faint"
+              padding="1.5u"
+              display="flex"
+              flexDirection="column"
+              spacing="1u"
+            >
+              <Row spacing="1u" alignX="spaceBetween" alignY="center">
+                <Text size="small" weight="medium">
+                  <FormattedMessage {...connectorSettingsMessages.preview} />
+                </Text>
+                {(sanityLocalesQuery.isFetching || datasetTypeNamesQuery.isFetching) && <Spinner />}
+              </Row>
+              {!form.sanityDataset ? (
+                <Text size="xsmall" tone="subtle">
+                  <FormattedMessage {...connectorSettingsMessages.previewNeedsDataset} />
+                </Text>
+              ) : localeCatalogPreviewLocales.length > 0 ? (
+                <>
+                  <Text size="xsmall" tone="subtle">
+                    <FormattedMessage
+                      {...connectorSettingsMessages.localesPreviewFields}
+                      values={{
+                        type: () => (
+                          <code className="text-xs">{localeCatalogFields.documentType}</code>
+                        ),
+                        tag: () => <code className="text-xs">{localeCatalogFields.tagField}</code>,
+                        title: () => (
+                          <code className="text-xs">{localeCatalogFields.titleField}</code>
+                        ),
+                      }}
+                    />
+                  </Text>
+                  <List direction="row" spacing="0.75u">
+                    {localeCatalogPreviewLocales.slice(0, 12).map((entry) => (
+                      <Box
+                        tagName="li"
+                        key={entry.tag}
+                        borderRadius="standard"
+                        border="standard"
+                        background="canvas"
+                        paddingX="1u"
+                        paddingY="0.25u"
+                        textSize="xsmall"
+                      >
+                        {formatSanityLocaleLabel(intl, entry.tag, localeTitleByTag)}
+                      </Box>
+                    ))}
+                    {localeCatalogPreviewLocales.length > 12 ? (
+                      <Box
+                        tagName="li"
+                        paddingX="0.5u"
+                        paddingY="0.25u"
+                        textSize="xsmall"
+                        textTone="subtle"
+                      >
+                        <FormattedMessage
+                          {...connectorSettingsMessages.moreLocales}
+                          values={{ count: localeCatalogPreviewLocales.length - 12 }}
+                        />
+                      </Box>
+                    ) : null}
+                  </List>
+                </>
+              ) : (
                 <Text size="xsmall" tone="subtle">
                   <FormattedMessage
-                    {...connectorSettingsMessages.localesPreviewFields}
+                    {...(isDefaultLocaleCatalog(form)
+                      ? connectorSettingsMessages.localesPreviewEmptyDefault
+                      : connectorSettingsMessages.localesPreviewEmptyCustom)}
                     values={{
                       type: () => (
-                        <code className="text-xs">{localeCatalogFields.documentType}</code>
+                        <code className="text-xs">
+                          _type == &quot;{localeCatalogFields.documentType}&quot;
+                        </code>
                       ),
                       tag: () => <code className="text-xs">{localeCatalogFields.tagField}</code>,
-                      title: () => (
-                        <code className="text-xs">{localeCatalogFields.titleField}</code>
-                      ),
                     }}
                   />
                 </Text>
-                <ul className="flex flex-wrap gap-1.5">
-                  {localeCatalogPreviewLocales.slice(0, 12).map((entry) => (
-                    <li
-                      key={entry.tag}
-                      className="rounded-md border border-border bg-background px-2 py-0.5 text-xs"
-                    >
-                      {formatSanityLocaleLabel(intl, entry.tag, localeTitleByTag)}
-                    </li>
-                  ))}
-                  {localeCatalogPreviewLocales.length > 12 ? (
-                    <li className="px-1 py-0.5 text-xs text-muted-foreground">
-                      <FormattedMessage
-                        {...connectorSettingsMessages.moreLocales}
-                        values={{ count: localeCatalogPreviewLocales.length - 12 }}
-                      />
-                    </li>
-                  ) : null}
-                </ul>
-              </>
-            ) : (
+              )}
+            </Box>
+
+            <Row
+              spacing="1u"
+              alignX="spaceBetween"
+              alignY="center"
+              wrap="wrap"
+              constrainChildren={false}
+              width="auto"
+            >
               <Text size="xsmall" tone="subtle">
-                <FormattedMessage
-                  {...(isDefaultLocaleCatalog(form)
-                    ? connectorSettingsMessages.localesPreviewEmptyDefault
-                    : connectorSettingsMessages.localesPreviewEmptyCustom)}
-                  values={{
-                    type: () => (
-                      <code className="text-xs">
-                        _type == &quot;{localeCatalogFields.documentType}&quot;
-                      </code>
-                    ),
-                    tag: () => <code className="text-xs">{localeCatalogFields.tagField}</code>,
-                  }}
-                />
+                <FormattedMessage {...connectorSettingsMessages.localesCollectionHint} />
               </Text>
-            )}
-          </div>
-
-          <Row
-            spacing="1u"
-            alignX="spaceBetween"
-            alignY="center"
-            wrap="wrap"
-            constrainChildren={false}
-            width="auto"
-          >
-            <Text size="xsmall" tone="subtle">
-              <FormattedMessage {...connectorSettingsMessages.localesCollectionHint} />
-            </Text>
-            {!isDefaultLocaleCatalog(form) ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  onChange({
-                    ...form,
-                    sanityLocaleCatalogDocumentType: DEFAULT_SANITY_LOCALE_CATALOG.documentType,
-                    sanityLocaleCatalogTagField: DEFAULT_SANITY_LOCALE_CATALOG.tagField,
-                    sanityLocaleCatalogTitleField: DEFAULT_SANITY_LOCALE_CATALOG.titleField,
-                  })
-                }
-              >
-                <FormattedMessage {...connectorSettingsMessages.resetSanityDefaults} />
-              </Button>
-            ) : null}
-          </Row>
-
-          <div className="grid gap-4 sm:grid-cols-1">
-            <Rows spacing="1u">
-              <Label htmlFor="sanity-locale-document-type">
-                <FormattedMessage {...connectorSettingsMessages.documentType} />
-              </Label>
-              {localeCatalogTypeOptions.length > 0 ? (
-                <Select
-                  value={localeCatalogFields.documentType}
-                  onValueChange={(documentType) => {
-                    if (!documentType) {
-                      return;
-                    }
-                    onChange({ ...form, sanityLocaleCatalogDocumentType: documentType });
-                  }}
-                  disabled={!form.sanityDataset}
-                >
-                  <SelectTrigger
-                    id="sanity-locale-document-type"
-                    width="full"
-                    className="font-mono text-sm"
-                  >
-                    <SelectValue placeholder={DEFAULT_SANITY_LOCALE_CATALOG.documentType}>
-                      {localeCatalogFields.documentType}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {localeCatalogTypeOptions.map((typeName) => (
-                      <SelectItem key={typeName} value={typeName} label={typeName}>
-                        {typeName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              ) : (
-                <Input
-                  id="sanity-locale-document-type"
-                  value={form.sanityLocaleCatalogDocumentType}
-                  onChange={(event) =>
-                    onChange({ ...form, sanityLocaleCatalogDocumentType: event.target.value })
+              {!isDefaultLocaleCatalog(form) ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    onChange({
+                      ...form,
+                      sanityLocaleCatalogDocumentType: DEFAULT_SANITY_LOCALE_CATALOG.documentType,
+                      sanityLocaleCatalogTagField: DEFAULT_SANITY_LOCALE_CATALOG.tagField,
+                      sanityLocaleCatalogTitleField: DEFAULT_SANITY_LOCALE_CATALOG.titleField,
+                    })
                   }
-                  placeholder={DEFAULT_SANITY_LOCALE_CATALOG.documentType}
+                >
+                  <FormattedMessage {...connectorSettingsMessages.resetSanityDefaults} />
+                </Button>
+              ) : null}
+            </Row>
+
+            <Rows spacing="2u">
+              <Rows spacing="1u">
+                <Label htmlFor="sanity-locale-document-type">
+                  <FormattedMessage {...connectorSettingsMessages.documentType} />
+                </Label>
+                {localeCatalogTypeOptions.length > 0 ? (
+                  <Select
+                    value={localeCatalogFields.documentType}
+                    onValueChange={(documentType) => {
+                      if (!documentType) {
+                        return;
+                      }
+                      onChange({ ...form, sanityLocaleCatalogDocumentType: documentType });
+                    }}
+                    disabled={!form.sanityDataset}
+                  >
+                    <SelectTrigger id="sanity-locale-document-type" width="full" font="mono">
+                      <SelectValue placeholder={DEFAULT_SANITY_LOCALE_CATALOG.documentType}>
+                        {localeCatalogFields.documentType}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {localeCatalogTypeOptions.map((typeName) => (
+                        <SelectItem key={typeName} value={typeName} label={typeName}>
+                          {typeName}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Input
+                    id="sanity-locale-document-type"
+                    value={form.sanityLocaleCatalogDocumentType}
+                    onChange={(event) =>
+                      onChange({ ...form, sanityLocaleCatalogDocumentType: event.target.value })
+                    }
+                    placeholder={DEFAULT_SANITY_LOCALE_CATALOG.documentType}
+                    disabled={!form.sanityDataset}
+                    font="mono"
+                    aria-invalid={
+                      form.sanityLocaleCatalogDocumentType.trim().length > 0 &&
+                      !isValidSanitySchemaFieldName(localeCatalogFields.documentType)
+                    }
+                  />
+                )}
+                <Text size="xsmall" tone="subtle">
+                  <FormattedMessage
+                    {...connectorSettingsMessages.documentTypeHint}
+                    values={{ code: (chunks) => <code className="text-xs">{chunks}</code> }}
+                  />
+                </Text>
+              </Rows>
+
+              <Rows spacing="1u">
+                <Label htmlFor="sanity-locale-tag-field">
+                  <FormattedMessage {...connectorSettingsMessages.languageTagField} />
+                </Label>
+                <Input
+                  id="sanity-locale-tag-field"
+                  value={form.sanityLocaleCatalogTagField}
+                  onChange={(event) =>
+                    onChange({ ...form, sanityLocaleCatalogTagField: event.target.value })
+                  }
+                  placeholder={DEFAULT_SANITY_LOCALE_CATALOG.tagField}
                   disabled={!form.sanityDataset}
                   font="mono"
                   aria-invalid={
-                    form.sanityLocaleCatalogDocumentType.trim().length > 0 &&
-                    !isValidSanitySchemaFieldName(localeCatalogFields.documentType)
+                    form.sanityLocaleCatalogTagField.trim().length > 0 &&
+                    !isValidSanitySchemaFieldName(localeCatalogFields.tagField)
                   }
                 />
-              )}
-              <Text size="xsmall" tone="subtle">
-                <FormattedMessage
-                  {...connectorSettingsMessages.documentTypeHint}
-                  values={{ code: (chunks) => <code className="text-xs">{chunks}</code> }}
+                <LocaleCatalogFieldSuggestions
+                  options={SANITY_LOCALE_TAG_FIELD_SUGGESTIONS}
+                  current={localeCatalogFields.tagField}
+                  onPick={(tagField) =>
+                    onChange({ ...form, sanityLocaleCatalogTagField: tagField })
+                  }
                 />
-              </Text>
+                <Text size="xsmall" tone="subtle">
+                  <FormattedMessage
+                    {...connectorSettingsMessages.languageTagFieldHint}
+                    values={{ code: (chunks) => <code className="text-xs">{chunks}</code> }}
+                  />
+                </Text>
+              </Rows>
+
+              <Rows spacing="1u">
+                <Label htmlFor="sanity-locale-title-field">
+                  <FormattedMessage {...connectorSettingsMessages.displayNameField} />
+                </Label>
+                <Input
+                  id="sanity-locale-title-field"
+                  value={form.sanityLocaleCatalogTitleField}
+                  onChange={(event) =>
+                    onChange({ ...form, sanityLocaleCatalogTitleField: event.target.value })
+                  }
+                  placeholder={DEFAULT_SANITY_LOCALE_CATALOG.titleField}
+                  disabled={!form.sanityDataset}
+                  font="mono"
+                  aria-invalid={
+                    form.sanityLocaleCatalogTitleField.trim().length > 0 &&
+                    !isValidSanitySchemaFieldName(localeCatalogFields.titleField)
+                  }
+                />
+                <LocaleCatalogFieldSuggestions
+                  options={SANITY_LOCALE_TITLE_FIELD_SUGGESTIONS}
+                  current={localeCatalogFields.titleField}
+                  onPick={(titleField) =>
+                    onChange({ ...form, sanityLocaleCatalogTitleField: titleField })
+                  }
+                />
+                <Text size="xsmall" tone="subtle">
+                  <FormattedMessage {...connectorSettingsMessages.displayNameFieldHint} />
+                </Text>
+              </Rows>
             </Rows>
-
-            <div className="space-y-2">
-              <Label htmlFor="sanity-locale-tag-field">
-                <FormattedMessage {...connectorSettingsMessages.languageTagField} />
-              </Label>
-              <Input
-                id="sanity-locale-tag-field"
-                value={form.sanityLocaleCatalogTagField}
-                onChange={(event) =>
-                  onChange({ ...form, sanityLocaleCatalogTagField: event.target.value })
-                }
-                placeholder={DEFAULT_SANITY_LOCALE_CATALOG.tagField}
-                disabled={!form.sanityDataset}
-                font="mono"
-                aria-invalid={
-                  form.sanityLocaleCatalogTagField.trim().length > 0 &&
-                  !isValidSanitySchemaFieldName(localeCatalogFields.tagField)
-                }
-              />
-              <LocaleCatalogFieldSuggestions
-                options={SANITY_LOCALE_TAG_FIELD_SUGGESTIONS}
-                current={localeCatalogFields.tagField}
-                onPick={(tagField) => onChange({ ...form, sanityLocaleCatalogTagField: tagField })}
-              />
-              <Text size="xsmall" tone="subtle">
-                <FormattedMessage
-                  {...connectorSettingsMessages.languageTagFieldHint}
-                  values={{ code: (chunks) => <code className="text-xs">{chunks}</code> }}
-                />
-              </Text>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="sanity-locale-title-field">
-                <FormattedMessage {...connectorSettingsMessages.displayNameField} />
-              </Label>
-              <Input
-                id="sanity-locale-title-field"
-                value={form.sanityLocaleCatalogTitleField}
-                onChange={(event) =>
-                  onChange({ ...form, sanityLocaleCatalogTitleField: event.target.value })
-                }
-                placeholder={DEFAULT_SANITY_LOCALE_CATALOG.titleField}
-                disabled={!form.sanityDataset}
-                font="mono"
-                aria-invalid={
-                  form.sanityLocaleCatalogTitleField.trim().length > 0 &&
-                  !isValidSanitySchemaFieldName(localeCatalogFields.titleField)
-                }
-              />
-              <LocaleCatalogFieldSuggestions
-                options={SANITY_LOCALE_TITLE_FIELD_SUGGESTIONS}
-                current={localeCatalogFields.titleField}
-                onPick={(titleField) =>
-                  onChange({ ...form, sanityLocaleCatalogTitleField: titleField })
-                }
-              />
-              <Text size="xsmall" tone="subtle">
-                <FormattedMessage {...connectorSettingsMessages.displayNameFieldHint} />
-              </Text>
-            </div>
-          </div>
-        </CollapsibleContent>
-      </Collapsible>
+          </CollapsibleContent>
+        </Collapsible>
+      </Box>
 
       <Rows spacing="1u">
         <Label htmlFor="sanity-source-locale">
@@ -1085,9 +1119,9 @@ export function WorkspaceAutomationSanitySettings({
           </SelectContent>
         </Select>
         {errors.sanitySourceLocale ? (
-          <p data-slot="field-error" className="text-sm text-destructive">
+          <Text data-slot="field-error" size="small" tone="critical">
             {errors.sanitySourceLocale}
-          </p>
+          </Text>
         ) : (
           <Text size="xsmall" tone="subtle">
             {localeSourceDescription(intl, resolvedLocaleSource, languageOptions.length)}
@@ -1099,11 +1133,11 @@ export function WorkspaceAutomationSanitySettings({
           </Text>
         ) : null}
         {localeMappingRows.length > 0 ? (
-          <ul className="space-y-1 text-xs text-muted-foreground">
+          <List size="xsmall" tone="subtle" spacing="0.5u">
             {localeMappingRows.map((row) => {
               const unsupportedTypes = unsupportedTypesForSanityLocale(row.sanityLocale);
               return (
-                <li key={`${row.role}-${row.projectLocale}`}>
+                <ListItem key={`${row.role}-${row.projectLocale}`}>
                   {row.role === "source"
                     ? intl.formatMessage(connectorSettingsMessages.sourceLanguage, {
                         language: formatLocaleOptionLabel(intl, row.projectLocale),
@@ -1127,10 +1161,10 @@ export function WorkspaceAutomationSanitySettings({
                       />
                     </>
                   ) : null}
-                </li>
+                </ListItem>
               );
             })}
-          </ul>
+          </List>
         ) : null}
       </Rows>
 
@@ -1188,6 +1222,6 @@ export function WorkspaceAutomationSanitySettings({
           </SelectContent>
         </Select>
       </Rows>
-    </div>
+    </Box>
   );
 }

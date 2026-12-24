@@ -221,8 +221,9 @@ func plainTextIngestEntries(content []byte) map[string]IngestEntry {
 }
 
 func MarshalPlainText(template []byte, values map[string]string) []byte {
-	doc, _ := parsePlainTextDocument(stripBOM(template))
-	return doc.render(values)
+	plain, layout := splitTextLayout(template)
+	doc, _ := parsePlainTextDocument(plain)
+	return layout.restore(doc.render(values))
 }
 
 func AlignPlainTextTargetToSource(sourceTemplate, targetTemplate []byte) map[string]string {

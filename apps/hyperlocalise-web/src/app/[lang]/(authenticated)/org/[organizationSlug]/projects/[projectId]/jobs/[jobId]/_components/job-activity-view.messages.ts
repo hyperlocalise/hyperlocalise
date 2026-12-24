@@ -50,6 +50,12 @@ export const jobActivityViewMessages = defineMessages({
     id: "e20COVbVmV",
     description: "Job activity row when a user retries the job",
   },
+  jobRetriedLanguages: {
+    defaultMessage: "{name} retried {languages}",
+    id: "jQ32hPiuGP",
+    description:
+      "Job activity row when a user retries only the languages of the job that did not finish",
+  },
   jobMarkedFailed: {
     defaultMessage: "{name} marked the job as failed",
     id: "RWcK8ZIk5R",
@@ -165,6 +171,12 @@ export const jobActivityViewMessages = defineMessages({
     description:
       "Per-locale count of strings reused from translation memory or existing translations",
   },
+  localeHeld: {
+    defaultMessage: "{count} left for people",
+    id: "2sCWhyeWDK",
+    description:
+      "Per-locale count of strings the job did not translate, so a person has to translate them",
+  },
   localeStatusPending: {
     defaultMessage: "Waiting",
     id: "HLsBym6CGz",
@@ -222,6 +234,43 @@ export const jobActivityViewMessages = defineMessages({
     defaultMessage: "Retrying {locale} on its own",
     id: "1iLZoyqURE",
     description: "Run step when a locale is retried separately after a batch problem",
+  },
+  stepLocaleWaiting: {
+    defaultMessage: "Waiting to retry {locale}",
+    id: "Z/8aRUKBIj",
+    description: "Run step while a locale waits for its next automatic attempt",
+  },
+  stepLocaleNextAttempt: {
+    defaultMessage: "Retrying {locale}",
+    id: "otFixPb9jU",
+    description: "Run step when a locale's next automatic attempt is due or running",
+  },
+  stepLocaleRetried: {
+    defaultMessage: "Retried {locale}",
+    id: "C485khtp8z",
+    description: "Run step for an automatic attempt of a locale that is over",
+  },
+  stepLocaleRetrySkipped: {
+    defaultMessage: "Stopped before retrying {locale}",
+    id: "HRZHigf3di",
+    description:
+      "Run step for an automatic attempt that never began, as the job was cancelled first",
+  },
+  retryAttempt: {
+    defaultMessage: "Attempt {attempt, number} of {max, number}",
+    id: "3F6HigajIB",
+    description: "Which automatic attempt of a locale a run step is about",
+  },
+  nextAttempt: {
+    defaultMessage: "Attempt {attempt, number} of {max, number} starts {time}.",
+    id: "XQ4/XjsQ3e",
+    description:
+      "When a waiting locale is tried again. {time} is a relative time such as 'in 10 minutes' or 'now'",
+  },
+  nextAttemptDue: {
+    defaultMessage: "Next attempt",
+    id: "olNMwJ1YiX",
+    description: "Label for the time of a locale's next automatic attempt, in the event details",
   },
   stepLocaleCompleted: {
     defaultMessage: "Saved the {locale} file",
@@ -415,21 +464,6 @@ export const jobActivityViewMessages = defineMessages({
     defaultMessage: "{count, plural, one {# translation} other {# translations}}",
     id: "NwkHm8aAEP",
     description: "Translation run timeline · volume",
-  },
-  lastCheckpoint: {
-    defaultMessage: "Last progress",
-    id: "JAr/Zs56hq",
-    description: "Translation run timeline · lastCheckpoint",
-  },
-  retryStarted: {
-    defaultMessage: "Retry started",
-    id: "VWJ/yMGkfE",
-    description: "Translation run timeline · retryStarted",
-  },
-  savedLocale: {
-    defaultMessage: "Saved {locale}",
-    id: "k05QHdPsCO",
-    description: "Translation run timeline · savedLocale",
   },
   retryFinished: {
     defaultMessage: "Retried {locale} separately",

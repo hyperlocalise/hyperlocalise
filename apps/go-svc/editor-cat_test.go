@@ -30,7 +30,7 @@ func editorCatPathFor(scope *testenv.Scope, suffix string) string {
 	return scope.OrgPath("/projects/" + scope.ProjectID + suffix)
 }
 
-func editorCatTestAPI(t *testing.T, role string) (*editorCatAPI, *testenv.Scope) {
+func editorCatTestAPI(t testing.TB, role string) (*editorCatAPI, *testenv.Scope) {
 	t.Helper()
 	scope := testenv.Seed(t, testenv.Options{Role: role, WithProject: true})
 	if role == "member" || role == "translator" || role == "reviewer" || role == "developer" {
@@ -719,7 +719,7 @@ func TestEditorCatQueueHTMLKeysAndDocumentView(t *testing.T) {
 	require.Equal(t, fileID, body.ContentEditorQueue.DocumentView.ExternalStringID)
 	require.NotNil(t, body.ContentEditorQueue.DocumentView.TargetAssetURL)
 	require.Equal(t,
-		"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape("pages/formatting-test.html")+"&locale=fr",
+		"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape("pages/formatting-test.html")+"&locale=fr&preview=true",
 		*body.ContentEditorQueue.DocumentView.TargetAssetURL)
 }
 
@@ -807,7 +807,7 @@ func TestEditorCatQueueOfficeKeysAndGeneratedFileView(t *testing.T) {
 			require.Equal(t, fileID, body.ContentEditorQueue.DocumentView.ExternalStringID)
 			require.NotNil(t, body.ContentEditorQueue.DocumentView.TargetAssetURL)
 			require.Equal(t,
-				"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape(sourcePath)+"&locale=fr",
+				"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape(sourcePath)+"&locale=fr&preview=true",
 				*body.ContentEditorQueue.DocumentView.TargetAssetURL)
 
 			target := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/target?sourcePath="+sourcePath+"&targetLocale=fr"), "")
@@ -833,7 +833,7 @@ func TestEditorCatQueuePdfKeysAndGeneratedFileView(t *testing.T) {
 	require.Equal(t, fileID, body.ContentEditorQueue.DocumentView.ExternalStringID)
 	require.NotNil(t, body.ContentEditorQueue.DocumentView.TargetAssetURL)
 	require.Equal(t,
-		"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape(sourcePath)+"&locale=fr",
+		"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape(sourcePath)+"&locale=fr&preview=true",
 		*body.ContentEditorQueue.DocumentView.TargetAssetURL)
 
 	target := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/target?sourcePath="+sourcePath+"&targetLocale=fr"), "")

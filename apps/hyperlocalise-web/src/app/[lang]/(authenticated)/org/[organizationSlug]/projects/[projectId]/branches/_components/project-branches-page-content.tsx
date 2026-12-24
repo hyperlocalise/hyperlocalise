@@ -56,11 +56,11 @@ export function ProjectBranchesPageContent({
   const branchesQuery = useQuery({
     queryKey: projectBranchesQueryKey(organizationSlug, projectId),
     enabled: !isProviderProject && !loading,
-    queryFn: async () => (await client.projectBranch.list(organizationSlug, projectId)).branches,
+    queryFn: () => client.projectBranch.list(organizationSlug, projectId),
   });
 
   // The branch chosen to copy from may have been deleted or merged since.
-  const copyFromBranchName = branchesQuery.data?.some(
+  const copyFromBranchName = branchesQuery.data?.branches.some(
     (branch) => branch.name === baseBranchName && branch.status === "active",
   )
     ? baseBranchName
@@ -183,7 +183,8 @@ export function ProjectBranchesPageContent({
 
   return (
     <ProjectBranchesPageContentView
-      canManage={canManage}
+      // A project shared with the person may let them read branches but not change them.
+      canManage={canManage && branchesQuery.data?.canManage !== false}
       isProviderProject={isProviderProject}
       isLoading={(!isProviderProject && loading) || branchesQuery.isLoading}
       isError={branchesQuery.isError}
@@ -192,7 +193,7 @@ export function ProjectBranchesPageContent({
           ? goSvcErrorMessage(branchesQuery.error, intl.formatMessage(messages.loadFailed))
           : undefined
       }
-      branches={branchesQuery.data ?? []}
+      branches={branchesQuery.data?.branches ?? []}
       name={name}
       title={title}
       baseBranchName={copyFromBranchName}

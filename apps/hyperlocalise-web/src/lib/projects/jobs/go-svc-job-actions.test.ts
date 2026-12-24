@@ -44,7 +44,9 @@ import { runGoSvcJobAction, type GoSvcJobActionDeps } from "./go-svc-job-actions
 
 const enqueueImport = vi.fn();
 const jobQueue = { enqueue: vi.fn() };
+const issueAgentReplyQueue = { enqueue: vi.fn() };
 const deps = {
+  issueAgentReplyQueue,
   importQueue: { enqueue: enqueueImport },
   jobQueue,
 } as unknown as GoSvcJobActionDeps;
@@ -284,5 +286,35 @@ describe("job_template_apply", () => {
         details: { revision: 3 },
       },
     });
+  });
+});
+
+describe("issue_agent_reply_start", () => {
+  const payload = { ...identity, replyId: versionId, attempt: 2 };
+
+  it("starts the try go-svc recorded, in the caller's organization", async () => {
+    const result = await runGoSvcJobAction("issue_agent_reply_start", payload, deps);
+    expect(result).toEqual({ status: 200, body: { result: { started: true } } });
+    expect(issueAgentReplyQueue.enqueue).toHaveBeenCalledWith({
+      organizationId: "org_1",
+      replyId: versionId,
+      attempt: 2,
+    });
+  });
+
+  it("refuses a payload without a try", async () => {
+    const result = await runGoSvcJobAction(
+      "issue_agent_reply_start",
+      { ...payload, attempt: undefined },
+      deps,
+    );
+    expect(result.status).toBe(400);
+    expect(issueAgentReplyQueue.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("says when the workflow did not start", async () => {
+    issueAgentReplyQueue.enqueue.mockRejectedValue(new Error("queue down"));
+    const result = await runGoSvcJobAction("issue_agent_reply_start", payload, deps);
+    expect(result).toMatchObject({ status: 503, body: { error: "workflow_queue_unavailable" } });
   });
 });

@@ -17,28 +17,28 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Spinner } from "@/components/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { cn } from "@/lib/primitives/cn";
 
 import { ContentEditorFormatCheckStatusIcon } from "@/components/content-editor/editor/content-editor-format-check-status-icon";
-import {
-  formatCheckRowBackgroundClass,
-  formatCheckStatusClass,
-} from "@/components/content-editor/segment/content-editor-tone";
 import { contentEditorGuidelineCheckMessages } from "@/components/content-editor/project-file/content-editor-guideline-checks.messages";
 import { guidelineCheckNeedsExplain } from "@/components/content-editor/project-file/content-editor-guideline-checks";
 import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
-import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 
 import {
   actionableFormatChecks,
   applyQaSuggestion,
+  errorsFirst,
   presentQaIssue,
   qaProblemTokenMatches,
   replacesQaTermAsWholeWord,
 } from "./content-editor-side-by-side-qa";
+import { useQaStatusLabel } from "./content-editor-side-by-side-qa-status";
 
 export function ContentEditorSideBySideInlineQa({
   formatChecks,
@@ -55,37 +55,81 @@ export function ContentEditorSideBySideInlineQa({
   explainingCheckId?: string | null;
   onExplain?: (check: ContentEditorFormatCheck) => void;
 }) {
-  const workspace = useOptionalCatWorkspace();
-  const issues = actionableFormatChecks(formatChecks);
-  const firstIssue = issues[0];
-
-  if (!firstIssue) {
+  const issues = errorsFirst(actionableFormatChecks(formatChecks));
+  if (issues.length === 0) {
     return null;
   }
 
-  const presented = presentQaIssue(firstIssue);
-  const moreCount = issues.length - 1;
-  const wholeTerm = replacesQaTermAsWholeWord(firstIssue);
+  const lines = (
+    <Rows spacing="0.5u">
+      {issues.map((check) => (
+        <InlineQaIssue
+          key={check.id}
+          check={check}
+          targetText={targetText}
+          onFix={onFix}
+          explainingCheckId={explainingCheckId}
+          onExplain={onExplain}
+        />
+      ))}
+    </Rows>
+  );
+
+  if (isLoading) {
+    // Re-checking keeps the box exactly as tall as the issues it replaces, so the rows
+    // below do not move on every check. The stale issues and their Fix are hidden.
+    return (
+      <Box data-testid="content-editor-inline-qa" position="relative" paddingY="0.5u">
+        <div className="invisible" aria-hidden inert>
+          {lines}
+        </div>
+        <ContentEditorSideBySideQaChecking className="absolute inset-0" />
+      </Box>
+    );
+  }
+
+  return (
+    <Box data-testid="content-editor-inline-qa" paddingY="0.5u">
+      {lines}
+    </Box>
+  );
+}
+
+function InlineQaIssue({
+  check,
+  targetText,
+  onFix,
+  explainingCheckId,
+  onExplain,
+}: {
+  check: ContentEditorFormatCheck;
+  targetText: string;
+  onFix?: (nextText: string) => void;
+  explainingCheckId: string | null;
+  onExplain?: (check: ContentEditorFormatCheck) => void;
+}) {
+  const presented = presentQaIssue(check);
+  const wholeTerm = replacesQaTermAsWholeWord(check);
   const canFix = Boolean(
     presented.problemToken &&
     presented.suggestion &&
     qaProblemTokenMatches(targetText, presented.problemToken, wholeTerm) &&
     onFix,
   );
-  const canExplain = Boolean(onExplain && guidelineCheckNeedsExplain(firstIssue));
+  const canExplain = Boolean(onExplain && guidelineCheckNeedsExplain(check));
 
   const actions =
-    canFix || canExplain || (moreCount > 0 && workspace) ? (
+    canFix || canExplain ? (
       <Row spacing="0.5u" alignY="center">
         {canExplain ? (
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="xs"
-            disabled={explainingCheckId === firstIssue.id}
-            onClick={() => onExplain?.(firstIssue)}
+            disabled={explainingCheckId === check.id}
+            onClick={() => onExplain?.(check)}
           >
-            {explainingCheckId === firstIssue.id ? (
+            {explainingCheckId === check.id ? (
               <FormattedMessage {...contentEditorGuidelineCheckMessages.explaining} />
             ) : (
               <FormattedMessage {...contentEditorGuidelineCheckMessages.explain} />
@@ -95,7 +139,7 @@ export function ContentEditorSideBySideInlineQa({
         {canFix ? (
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="xs"
             onClick={() => {
               onFix?.(
@@ -108,77 +152,94 @@ export function ContentEditorSideBySideInlineQa({
             <FormattedMessage {...contentEditorSideBySidePanelMessages.qaIssueFix} />
           </Button>
         ) : null}
-        {moreCount > 0 && workspace ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            onClick={() => workspace.ui.revealQaDetails()}
-          >
-            <FormattedMessage
-              {...contentEditorSideBySidePanelMessages.qaIssueMore}
-              values={{ count: moreCount }}
-            />
-          </Button>
-        ) : null}
       </Row>
     ) : null;
 
-  const issue = (
-    <Row spacing="1u" alignY="start" width="auto">
-      <ContentEditorFormatCheckStatusIcon
-        status={presented.status}
-        className="mt-0.5 size-3.5 shrink-0"
-      />
-      <Box minWidth="0" flexSize="grow" display="flex" flexDirection="column" spacing="0.25u">
-        <Text
-          size="xsmall"
-          weight="medium"
-          lineClamp={1}
-          className={formatCheckStatusClass(presented.status)}
-        >
-          {presented.label}
-        </Text>
-        <Text size="xsmall" wrapStyle="pretty" lineClamp={2}>
-          {presented.message}
-          {presented.suggestion ? (
-            <>
-              {" · "}
-              <FormattedMessage
-                {...contentEditorSideBySidePanelMessages.qaIssueSuggested}
-                values={{ suggestion: presented.suggestion }}
-              />
-            </>
-          ) : null}
-        </Text>
-      </Box>
-      {actions ? <div className="-my-0.5 shrink-0">{actions}</div> : null}
-    </Row>
+  const text = (
+    <>
+      <VisuallyHidden>{presented.label}</VisuallyHidden> {presented.message}
+      {presented.suggestion ? (
+        <>
+          {" · "}
+          <FormattedMessage
+            {...contentEditorSideBySidePanelMessages.qaIssueSuggested}
+            values={{ suggestion: presented.suggestion }}
+          />
+        </>
+      ) : null}
+    </>
   );
+  return (
+    <Box
+      background={presented.status === "fail" ? "critical" : "warn"}
+      borderRadius="standard"
+      paddingX="1u"
+      paddingY="0.5u"
+    >
+      <Row spacing="1u" alignY="start" width="auto">
+        <ContentEditorFormatCheckStatusIcon
+          status={presented.status}
+          className="mt-0.5 size-3.5 shrink-0"
+        />
+        <Box minWidth="0" flexSize="grow">
+          <Tooltip whenTruncated>
+            <TooltipTrigger
+              render={
+                <Text
+                  size="xsmall"
+                  wrapStyle="pretty"
+                  lineClamp={2}
+                  breakBehavior="anywhere"
+                  tone="content"
+                />
+              }
+            >
+              {text}
+            </TooltipTrigger>
+            <TooltipContent>{text}</TooltipContent>
+          </Tooltip>
+        </Box>
+        {actions ? <div className="-my-0.5 shrink-0">{actions}</div> : null}
+      </Row>
+    </Box>
+  );
+}
 
-  if (isLoading) {
-    // Re-checking keeps the box exactly as tall as the issue it replaces, so the rows
-    // below do not move on every check. The stale issue and its Fix are hidden.
-    return (
-      <div
-        data-testid="content-editor-inline-qa"
-        className="relative rounded-md bg-muted/50 px-2.5 py-2"
-      >
-        <div className="invisible" aria-hidden inert>
-          {issue}
-        </div>
-        <ContentEditorSideBySideQaChecking className="absolute inset-0 px-2.5" />
-      </div>
-    );
-  }
+/**
+ * What the checks found, on rows that are not open. It sits level with the key line of the source
+ * card, so one issue does not make the row taller. No tint: many rows show one at the same time.
+ */
+export function ContentEditorSideBySideQaLines({
+  formatChecks,
+  onActivate,
+}: {
+  formatChecks: ContentEditorFormatCheck[];
+  onActivate: () => void;
+}) {
+  const issues = errorsFirst(actionableFormatChecks(formatChecks));
+  const statusLabel = useQaStatusLabel(issues);
+  if (issues.length === 0) return null;
 
   return (
-    <div
-      data-testid="content-editor-inline-qa"
-      className={cn("rounded-md px-2.5 py-2", formatCheckRowBackgroundClass(presented.status))}
+    <button
+      type="button"
+      data-slot="qa-lines"
+      className="flex w-full flex-col gap-1 rounded-md px-2.5 py-1 text-start hover:bg-accent-muted focus-visible:outline-2 focus-visible:outline-ring"
+      onClick={onActivate}
     >
-      {issue}
-    </div>
+      <VisuallyHidden>{statusLabel}</VisuallyHidden>
+      {issues.map((check) => {
+        const { label, message } = presentQaIssue(check);
+        return (
+          <Row tagName="span" key={check.id} spacing="0.75u" alignY="start">
+            <ContentEditorFormatCheckStatusIcon status={check.status} className="mt-px size-3.5" />
+            <Text tagName="span" size="xsmall" wrapStyle="pretty" lineClamp={2} tone="content">
+              <VisuallyHidden>{label}</VisuallyHidden> {message}
+            </Text>
+          </Row>
+        );
+      })}
+    </button>
   );
 }
 
@@ -191,7 +252,7 @@ export function ContentEditorSideBySideQaChecking({ className }: { className?: s
       aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.formatCheckLoading)}
       className={cn("flex items-center gap-1", className)}
     >
-      <Spinner className="size-3" />
+      <Spinner size="xs" />
       <Text size="xsmall" tone="subtle">
         <FormattedMessage {...contentEditorSideBySidePanelMessages.formatCheckLoading} />
       </Text>

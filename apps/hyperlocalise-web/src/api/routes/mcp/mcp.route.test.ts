@@ -116,9 +116,14 @@ const loadUploadedGuidelinesContextMock = vi.hoisted(() =>
   vi.fn(async (): Promise<UploadedGuidelinesContext> => ({ text: "", documents: [] })),
 );
 
-vi.mock("@/lib/knowledge-memory/uploaded-guidelines-context", () => ({
-  loadUploadedGuidelinesContext: loadUploadedGuidelinesContextMock,
-}));
+vi.mock("@/lib/knowledge-memory/uploaded-guidelines-context", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/knowledge-memory/uploaded-guidelines-context")>();
+  return {
+    ...actual,
+    loadUploadedGuidelinesContext: loadUploadedGuidelinesContextMock,
+  };
+});
 
 const { resolveMcpClientMetadataMock } = vi.hoisted(() => ({
   resolveMcpClientMetadataMock: vi.fn(),
@@ -604,18 +609,58 @@ describe("mcpRoutes", () => {
     await expect(response.json()).resolves.toEqual({ error: "invalid_client" });
   });
 
-  it("keeps the requested loopback port through sign-in", async () => {
+  it.each(["localhost", "127.0.0.1", "[::1]"])(
+    "keeps the requested port on %s through sign-in",
+    async (host) => {
+      const registerResponse = await app.request("http://localhost/mcp/register", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          redirect_uris: [`http://${host}/callback`],
+        }),
+      });
+      expect(registerResponse.status).toBe(201);
+      const { client_id: clientId } = await registerResponse.json();
+      const redirectUri = `http://${host}:60351/callback`;
+      const authorizeUrl = new URL("http://localhost/mcp/authorize");
+      authorizeUrl.searchParams.set("response_type", "code");
+      authorizeUrl.searchParams.set("client_id", clientId);
+      authorizeUrl.searchParams.set("redirect_uri", redirectUri);
+      authorizeUrl.searchParams.set("code_challenge", pkceChallenge("a".repeat(64)));
+      authorizeUrl.searchParams.set("code_challenge_method", "S256");
+
+      const response = await app.request(authorizeUrl);
+
+      expect(response.status).toBe(302);
+      const signInUrl = new URL(response.headers.get("location") ?? "");
+      const callbackUrl = new URL(signInUrl.searchParams.get("returnTo") ?? "", signInUrl);
+      expect(callbackUrl.searchParams.get("redirect_uri")).toBe(redirectUri);
+    },
+  );
+
+  it.each([
+    "http://client.example/callback",
+    "http://[::2]/callback",
+    "http://[::1].attacker.example/callback",
+    "http://localhost.attacker.example/callback",
+    "http://[::1]@attacker.example/callback",
+    "example-app://callback",
+  ])("refuses to register or authorize %s", async (redirectUri) => {
     const registerResponse = await app.request("http://localhost/mcp/register", {
       method: "POST",
       headers: {
         "content-type": "application/json",
       },
-      body: JSON.stringify({
-        redirect_uris: ["http://localhost/callback"],
-      }),
+      body: JSON.stringify({ redirect_uris: [redirectUri] }),
     });
-    const { client_id: clientId } = await registerResponse.json();
-    const redirectUri = "http://localhost:60351/callback";
+
+    expect(registerResponse.status).toBe(400);
+
+    // Even a client that already has the address saved must not sign in with it.
+    const clientId = `mcp_${randomUUID()}`;
+    await db.insert(schema.mcpOAuthClients).values({ clientId, redirectUris: [redirectUri] });
     const authorizeUrl = new URL("http://localhost/mcp/authorize");
     authorizeUrl.searchParams.set("response_type", "code");
     authorizeUrl.searchParams.set("client_id", clientId);
@@ -625,10 +670,7 @@ describe("mcpRoutes", () => {
 
     const response = await app.request(authorizeUrl);
 
-    expect(response.status).toBe(302);
-    const signInUrl = new URL(response.headers.get("location") ?? "");
-    const callbackUrl = new URL(signInUrl.searchParams.get("returnTo") ?? "", signInUrl);
-    expect(callbackUrl.searchParams.get("redirect_uri")).toBe(redirectUri);
+    expect(response.status).toBe(400);
   });
 
   it("does not expose MCP through the API alias", async () => {

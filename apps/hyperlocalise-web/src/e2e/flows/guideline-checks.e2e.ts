@@ -44,7 +44,7 @@ import {
   seedGuideline,
 } from "../helpers/guideline-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { expandFindingRow, openProjectQa, runScan } from "../helpers/qa-findings-fixture";
+import { openFinding, openProjectQa, runScan } from "../helpers/qa-findings-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -134,6 +134,7 @@ async function guidelineAnswer(page: Page, text: string) {
 describe("Guideline checks", () => {
   useE2eBrowser();
 
+  // @journey guide.check
   it(
     "shows a broken guideline in the editor, explains it and clears it once the text is fixed",
     async () => {
@@ -184,6 +185,7 @@ describe("Guideline checks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.check.scan
   it(
     "reports only the string and the language that break the guideline in a QA scan",
     async () => {
@@ -223,6 +225,7 @@ describe("Guideline checks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.check.scan
   it(
     "explains a finding of a QA scan and keeps the guideline text it cites",
     async () => {
@@ -231,14 +234,14 @@ describe("Guideline checks", () => {
       await seedCheckedFile(project, word);
       const run = await runScan(page, project);
 
-      const row = await expandFindingRow(page, BROKEN_KEY);
-      await row
+      const panel = await openFinding(page, BROKEN_KEY);
+      await panel
         .getByRole("button", {
           name: uiText(contentEditorGuidelineCheckMessages.explain),
           exact: true,
         })
         .click();
-      await row.getByText(world.content, { exact: true }).waitFor(VISIBLE);
+      await panel.getByText(world.content, { exact: true }).waitFor(VISIBLE);
 
       const findings = schema.translationQaFindings;
       expect(
@@ -249,12 +252,13 @@ describe("Guideline checks", () => {
       ).toEqual([{ message: `The guideline forbids "${word}".`, passageText: world.content }]);
 
       await openProjectQa(page, project);
-      const reopened = await expandFindingRow(page, BROKEN_KEY);
+      const reopened = await openFinding(page, BROKEN_KEY);
       await reopened.getByText(world.content, { exact: true }).waitFor(VISIBLE);
     },
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.check.scan
   it(
     "does not check guidelines in a QA scan when the project has the check off",
     async () => {
@@ -275,6 +279,7 @@ describe("Guideline checks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.check.scan
   it(
     "does not use a guideline of another project in a QA scan",
     async () => {
@@ -297,6 +302,7 @@ describe("Guideline checks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.check.failed
   it.each([
     { problem: "the guideline check fails", haltCode: "guideline_check_failed" },
     { problem: "the check limit is reached", haltCode: "guideline_check_limit_reached" },

@@ -32,6 +32,7 @@ import { readApiResponseError } from "@/lib/api-error";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { getProjectWorkspaceCapabilities } from "@/lib/projects/workspace-resource-capabilities";
 import {
@@ -44,6 +45,7 @@ import { ProjectFilesErrorBoundary } from "./project-files-error-boundary";
 import { ProjectFilesTree } from "./project-files-tree";
 import type { ProjectFileTreeActionsConfig } from "./project-file-tree-context-menu";
 import type { ProjectFilesTreeFileReceipts, ProjectFilesTreeFileSends } from "./project-files-tree";
+import { ProjectFilesEmpty } from "./project-files-empty";
 import { projectFilesTreePanelMessages as messages } from "./project-files-tree-panel.messages";
 import { dedupeProjectFilesBySourcePath } from "./project-files-shared";
 import {
@@ -53,6 +55,9 @@ import {
   translationAsSourceReceiptsQueryKey,
   translationAsSourceSendsQueryKey,
 } from "./translation-as-source-sent-mark";
+
+const hasImportInProgress = (files: readonly ProjectFileRecord[] | undefined) =>
+  files?.some((file) => isSourceFileIngestInProgress(file.ingestState)) ?? false;
 
 export const PROJECT_FILES_PAGE_SIZE = 500;
 export const PROJECT_FILES_MAX_LIMIT = 1_000;
@@ -261,22 +266,7 @@ function ProjectFilesTreeBody({
   const isProviderProject = projectCapabilities.isProviderProject;
 
   if (files.length === 0) {
-    return (
-      <Box display="flex" flexDirection="column" spacing="1u" padding="2u">
-        <TypographyP size="small" weight="medium" tone="content">
-          <FormattedMessage {...messages.noFilesYet} />
-        </TypographyP>
-        {isProviderProject || canUploadSources ? (
-          <TypographyP size="small" tone="subtle">
-            {isProviderProject ? (
-              <FormattedMessage {...messages.noProviderFiles} />
-            ) : (
-              <FormattedMessage {...messages.noNativeFiles} />
-            )}
-          </TypographyP>
-        ) : null}
-      </Box>
-    );
+    return <ProjectFilesEmpty isProviderProject={isProviderProject} canUpload={canUploadSources} />;
   }
 
   return (
@@ -398,6 +388,7 @@ export function ProjectFilesTreePanel({
   const fetchLimit = Math.min(fileLimit + 1, PROJECT_FILES_MAX_LIMIT);
   const queryKey = projectFilesQueryKey(organizationSlug, projectId, fetchLimit, branch);
   const loadFailedMessage = intl.formatMessage(messages.loadFailed);
+  const [isLive, setIsLive] = useState(false);
   const filesQuery = useQuery({
     queryKey,
     queryFn: () =>
@@ -410,12 +401,19 @@ export function ProjectFilesTreePanel({
         loadFailedMessage,
       ),
     placeholderData: () => findCachedProjectFiles(queryClient, organizationSlug, projectId, branch),
-    refetchInterval: (query) => {
-      const files = query.state.data ?? [];
-      return files.some((file) => isSourceFileIngestInProgress(file.ingestState))
-        ? sourceFileIngestPollIntervalMs
-        : false;
-    },
+    refetchInterval: (query) =>
+      hasImportInProgress(query.state.data)
+        ? livePollInterval(isLive, query, sourceFileIngestPollIntervalMs)
+        : false,
+  });
+  useProjectStatusChanges({
+    projectId,
+    kind: "imports",
+    enabled: hasImportInProgress(filesQuery.data),
+    onChange: () => void queryClient.invalidateQueries({ queryKey }),
+    onLive: setIsLive,
+    // The list is long to read, and a repository's files are imported one after another.
+    minIntervalMs: sourceFileIngestPollIntervalMs,
   });
 
   const showsMarks = showsTranslationSourceMarks(projectId, branch);

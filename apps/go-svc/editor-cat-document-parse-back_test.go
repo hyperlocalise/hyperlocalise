@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -45,7 +46,7 @@ func TestMapParsedDocumentToKeysMapsTranslatedMarkdownByStructure(t *testing.T) 
 		t.Fatalf("parse edited: %v", err)
 	}
 
-	result := mapParsedDocumentToKeys(edited, keys)
+	result, _ := mapParsedDocumentToKeys(edited, keys, nil)
 
 	if len(result.Unmapped) != 0 {
 		t.Fatalf("unexpected unmapped edits: %+v", result.Unmapped)
@@ -62,7 +63,7 @@ func TestMapParsedDocumentToKeysMapsTranslatedHTMLByPath(t *testing.T) {
 		t.Fatalf("parse edited: %v", err)
 	}
 
-	result := mapParsedDocumentToKeys(edited, keys)
+	result, _ := mapParsedDocumentToKeys(edited, keys, nil)
 
 	if len(result.Changes) != 2 || len(result.Unmapped) != 0 {
 		t.Fatalf("expected both elements to map, got %+v", result)
@@ -82,7 +83,7 @@ func TestMapParsedDocumentToKeysReportsWhatItCannotMap(t *testing.T) {
 		"md.h1":  "Nouveau titre",
 	}
 
-	result := mapParsedDocumentToKeys(parsed, keys)
+	result, _ := mapParsedDocumentToKeys(parsed, keys, nil)
 
 	if len(result.Changes) != 0 {
 		t.Fatalf("expected no changes, got %+v", result.Changes)
@@ -103,7 +104,7 @@ func TestMapParsedDocumentToKeysSkipsUnchangedSplitParagraphs(t *testing.T) {
 		{id: "a", key: srx.SpanKey("md.p", 0), source: "One.", target: "Un."},
 	}
 
-	result := mapParsedDocumentToKeys(map[string]string{"md.p": "Un.\nDeux."}, keys)
+	result, _ := mapParsedDocumentToKeys(map[string]string{"md.p": "Un.\nDeux."}, keys, nil)
 
 	if len(result.Changes) != 0 || len(result.Unmapped) != 0 {
 		t.Fatalf("expected an unchanged paragraph, got %+v", result)
@@ -125,7 +126,7 @@ func TestMapParsedDocumentToKeysIgnoresUntouchedUntranslatedParagraphs(t *testin
 		t.Fatalf("parse edited: %v", err)
 	}
 
-	result := mapParsedDocumentToKeys(edited, keys)
+	result, _ := mapParsedDocumentToKeys(edited, keys, nil)
 
 	if len(result.Unmapped) != 0 {
 		t.Fatalf("unexpected unmapped edits: %+v", result.Unmapped)
@@ -133,6 +134,98 @@ func TestMapParsedDocumentToKeysIgnoresUntouchedUntranslatedParagraphs(t *testin
 	if len(result.Changes) != 1 || result.Changes[0].TargetText != "Premiers pas" {
 		t.Fatalf("expected only the edited heading to change, got %+v", result.Changes)
 	}
+}
+
+// A colleague changed the heading while this person had the document open.
+func TestMapParsedDocumentToKeysKeepsWhatOthersChanged(t *testing.T) {
+	keys := []editorCatParseBackKey{
+		{id: "a", key: "md.h1", source: "Welcome", target: "Bienvenue !", version: 7},
+		{id: "b", key: "md.p", source: "Read this.", target: "Lisez ceci.", version: 3},
+		{id: "c", key: "md.p.2", source: "Bye."},
+	}
+	opened := map[string]string{"md.h1": "Bienvenue", "md.p": "Lisez ceci.", "md.p.2": "Bye."}
+	version := func(value int64) *int64 { return &value }
+	edit := func(changes map[string]string) map[string]string {
+		edited := maps.Clone(opened)
+		maps.Copy(edited, changes)
+		return edited
+	}
+
+	for name, test := range map[string]struct {
+		edited    map[string]string
+		base      editorCatParseBackBase
+		changes   []editorCatDocumentChange
+		conflicts []editorCatDocumentConflict
+		newer     map[string]string
+	}{
+		"saves only the edited paragraph": {
+			edited:  edit(map[string]string{"md.p": "Lisez bien ceci."}),
+			base:    editorCatParseBackBase{before: opened, opened: opened},
+			changes: []editorCatDocumentChange{{ExternalStringID: "b", Key: "md.p", TargetText: "Lisez bien ceci.", BaseVersion: version(3)}},
+			newer:   map[string]string{"md.h1": "Bienvenue !"},
+		},
+		"refuses a paragraph both changed": {
+			edited:    edit(map[string]string{"md.h1": "Salut", "md.p": "Lisez bien ceci."}),
+			base:      editorCatParseBackBase{before: opened, opened: opened},
+			changes:   []editorCatDocumentChange{{ExternalStringID: "b", Key: "md.p", TargetText: "Lisez bien ceci.", BaseVersion: version(3)}},
+			conflicts: []editorCatDocumentConflict{{Key: "md.h1", Text: "Salut"}},
+			newer:     map[string]string{"md.h1": "Bienvenue !"},
+		},
+		"saves it when the person keeps theirs": {
+			edited:  edit(map[string]string{"md.h1": "Salut"}),
+			base:    editorCatParseBackBase{before: opened, opened: opened, keepMine: true},
+			changes: []editorCatDocumentChange{{ExternalStringID: "a", Key: "md.h1", TargetText: "Salut", BaseVersion: version(7)}},
+			newer:   map[string]string{},
+		},
+		"does not refuse the same text": {
+			edited:  edit(map[string]string{"md.h1": "Bienvenue !"}),
+			base:    editorCatParseBackBase{before: opened, opened: opened},
+			changes: []editorCatDocumentChange{},
+			newer:   map[string]string{},
+		},
+		"does not take the editor's own spelling for a colleague's change": {
+			edited:  edit(map[string]string{"md.h1": "Bienvenue !", "md.p": "Lisez _bien_ ceci."}),
+			base:    editorCatParseBackBase{before: edit(map[string]string{"md.h1": "Bienvenue !", "md.p": "Lisez  ceci."}), opened: opened},
+			changes: []editorCatDocumentChange{{ExternalStringID: "b", Key: "md.p", TargetText: "Lisez _bien_ ceci.", BaseVersion: version(3)}},
+			newer:   map[string]string{},
+		},
+		"translates a paragraph that had no translation": {
+			edited:  edit(map[string]string{"md.h1": "Bienvenue !", "md.p.2": "Au revoir."}),
+			base:    editorCatParseBackBase{before: opened, opened: opened},
+			changes: []editorCatDocumentChange{{ExternalStringID: "c", Key: "md.p.2", TargetText: "Au revoir.", BaseVersion: version(0)}},
+			newer:   map[string]string{},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			result, restored := mapParsedDocumentToKeys(test.edited, keys, &test.base)
+			require.Equal(t, test.changes, result.Changes)
+			require.Equal(t, test.conflicts, result.Conflicts)
+			require.Equal(t, test.newer, restored)
+			require.Empty(t, result.Unmapped)
+		})
+	}
+
+	// Without a base, as an older client sends it, all text that differs is a change.
+	result, _ := mapParsedDocumentToKeys(edit(map[string]string{"md.p": "Lisez bien ceci."}), keys, nil)
+	require.Len(t, result.Changes, 2)
+	require.Nil(t, result.Changes[0].BaseVersion)
+}
+
+// The saved copy gets the colleague's paragraph and keeps everything else as the person wrote it.
+func TestParseBackCopyTakesNewerParagraphs(t *testing.T) {
+	const sourcePath = "docs/guide.md"
+	edited := []byte("# Bienvenue\n\nLisez bien ceci.\n\nUn paragraphe de plus.\n")
+	parsed, err := translationfileparser.NewDefaultStrategy().Parse(sourcePath, edited)
+	require.NoError(t, err)
+	newer := map[string]string{}
+	for key, text := range parsed {
+		if text == "Bienvenue" {
+			newer[key] = "Bonjour"
+		}
+	}
+	require.Len(t, newer, 1)
+	require.Equal(t, "# Bonjour\n\nLisez bien ceci.\n\nUn paragraphe de plus.\n",
+		string(translationfileparser.MarshalMarkdown(edited, newer, false)))
 }
 
 func TestIsEditorCatParseBackPathAcceptsDocumentAliases(t *testing.T) {
@@ -194,6 +287,7 @@ func TestEditorCatParseBackDocument(t *testing.T) {
 		paragraph := mustEditorCatKey(t, scope, fileID, "html.body.p", "Start free.")
 		mustEditorCatTranslation(t, scope, heading, "fr", "Tarifs", "approved")
 
+		editorCatGiveTask(t, scope, "fr")
 		document := editorCatDownloadedDocument(t, api, scope, sourcePath)
 		require.Equal(t, editorCatDocumentParseBack{Changes: []editorCatDocumentChange{}, Unmapped: []editorCatDocumentUnmapped{}},
 			editorCatParseBack(t, api, scope, sourcePath, document), "nothing was edited")
@@ -237,6 +331,7 @@ func TestEditorCatParseBackDocument(t *testing.T) {
 		joined := mustEditorCatKey(t, scope, fileID, key, segmentedit.JoinText([]string{"Pricing", "Start free."}))
 		mustEditorCatTranslation(t, scope, joined, "fr", segmentedit.JoinText([]string{"Tarifs", "Essai gratuit."}), "needs_review")
 
+		editorCatGiveTask(t, scope, "fr")
 		document := editorCatDownloadedDocument(t, api, scope, sourcePath)
 		require.Contains(t, document, "Essai gratuit.")
 		require.Equal(t, editorCatDocumentParseBack{Changes: []editorCatDocumentChange{}, Unmapped: []editorCatDocumentUnmapped{}},
@@ -308,6 +403,140 @@ func TestEditorCatParseBackDocument(t *testing.T) {
 			mustEditorCatTranslation(t, scope, change.ExternalStringID, "fr", change.TargetText, "draft")
 		}
 		require.Equal(t, edited, editorCatDownloadedDocument(t, api, scope, sourcePath))
+	})
+
+	t.Run("keeps a paragraph a colleague changed after the document was opened", func(t *testing.T) {
+		const sourcePath = "docs/guide.md"
+		source := []byte("# Welcome\n\nRead the guide first.\n")
+		api, scope := editorCatTestAPI(t, "translator")
+		fileID := mustEditorCatStoredSource(t, api, scope, sourcePath, source, "text/markdown")
+		entries, err := translationfileparser.NewDefaultStrategy().Parse(sourcePath, source)
+		require.NoError(t, err)
+		ids := map[string]string{}
+		for key, text := range entries {
+			ids[text] = mustEditorCatKey(t, scope, fileID, key, text)
+		}
+		mustEditorCatTranslation(t, scope, ids["Welcome"], "fr", "Bienvenue", "draft")
+		mustEditorCatTranslation(t, scope, ids["Read the guide first."], "fr", "Lisez le guide.", "draft")
+		editorCatGiveTask(t, scope, "fr")
+		opened := editorCatDownloadedDocument(t, api, scope, sourcePath)
+
+		_, err = scope.Pool.Exec(t.Context(), `update project_translations set text='Bonjour' where translation_key_id=$1`, ids["Welcome"])
+		require.NoError(t, err)
+
+		post := func(edited string, keepMine bool) editorCatDocumentParseBack {
+			body, err := json.Marshal(map[string]any{
+				"sourcePath": sourcePath, "targetLocale": "fr", "content": edited,
+				"baseContent": opened, "openedContent": opened, "keepMine": keepMine,
+			})
+			require.NoError(t, err)
+			rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/document/parse-back"), string(body))
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			var result editorCatDocumentParseBack
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &result))
+			return result
+		}
+
+		result := post(strings.Replace(opened, "Lisez le guide.", "Lisez d'abord le guide.", 1), false)
+		require.Len(t, result.Changes, 1)
+		require.Equal(t, "Lisez d'abord le guide.", result.Changes[0].TargetText)
+		require.NotNil(t, result.Changes[0].BaseVersion)
+		require.Empty(t, result.Conflicts)
+		require.Equal(t, "# Bonjour\n\nLisez d'abord le guide.\n", result.Content)
+
+		both := strings.Replace(opened, "Bienvenue", "Salut", 1)
+		result = post(both, false)
+		require.Empty(t, result.Changes)
+		require.Len(t, result.Conflicts, 1)
+		require.Equal(t, "Salut", result.Conflicts[0].Text)
+		require.Equal(t, "Salut", post(both, true).Changes[0].TargetText)
+	})
+
+	t.Run("puts a colleague's text back in an HTML page", func(t *testing.T) {
+		api, scope := editorCatTestAPI(t, "admin")
+		fileID := mustEditorCatHTMLSource(t, api, scope, sourcePath, html)
+		mustEditorCatTranslation(t, scope, mustEditorCatKey(t, scope, fileID, "html.body.h1", "Pricing"), "fr", "Tarifs", "draft")
+		mustEditorCatKey(t, scope, fileID, "html.body.p", "Start free.")
+
+		// The page was opened before the heading was translated.
+		opened := string(html)
+		body, err := json.Marshal(map[string]any{
+			"sourcePath": sourcePath, "targetLocale": "fr", "content": strings.Replace(opened, "Pricing", "Prix", 1),
+			"baseContent": opened, "openedContent": opened,
+		})
+		require.NoError(t, err)
+		rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/document/parse-back"), string(body))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var result editorCatDocumentParseBack
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &result))
+		require.Equal(t, []editorCatDocumentConflict{{Key: "html.body.h1", Text: "Prix"}}, result.Conflicts)
+		require.Equal(t, strings.Replace(opened, "Pricing", "Tarifs", 1), result.Content)
+	})
+
+	// The client stores Content as the file's saved copy, and the download shows that copy.
+	t.Run("leaves out edits of strings the person may not change", func(t *testing.T) {
+		documents := map[string]struct{ contentType, source string }{
+			"docs/guide.md":   {"text/markdown", "# Welcome\n\nRead the guide first.\n"},
+			"docs/guide.txt":  {"text/plain", "Welcome\n\nRead the guide first.\n"},
+			"docs/guide.html": {"text/html", "<html><body><h1>Welcome</h1><p>Read the guide first.</p></body></html>"},
+		}
+		for sourcePath, document := range documents {
+			for _, refusal := range []string{"locked", "locked without a translation", "approved", "outside task", "none"} {
+				t.Run(sourcePath+" "+refusal, func(t *testing.T) {
+					role := "translator"
+					if refusal == "none" {
+						role = "admin"
+					}
+					api, scope := editorCatTestAPI(t, role)
+					fileID := mustEditorCatStoredSource(t, api, scope, sourcePath, []byte(document.source), document.contentType)
+					entries, err := translationfileparser.NewDefaultStrategy().Parse(sourcePath, []byte(document.source))
+					require.NoError(t, err)
+					ids := map[string]string{}
+					for key, text := range entries {
+						ids[text] = mustEditorCatKey(t, scope, fileID, key, text)
+					}
+					editorCatGiveTask(t, scope, "fr")
+					heading := "Bienvenue"
+					status := "draft"
+					switch refusal {
+					case "locked without a translation":
+						heading = "Welcome"
+					case "approved", "none":
+						status = "approved"
+					}
+					if heading != "Welcome" {
+						mustEditorCatTranslation(t, scope, ids["Welcome"], "fr", heading, status)
+					}
+					switch refusal {
+					case "locked", "locked without a translation":
+						_, err = scope.Pool.Exec(t.Context(), `insert into project_cat_segment_locks(organization_id,project_id,target_locale,external_string_id) values($1,$2,'fr',$3)`,
+							scope.OrganizationID, scope.ProjectID, ids["Welcome"])
+					case "outside task":
+						_, err = scope.Pool.Exec(t.Context(), `delete from translation_job_keys where translation_key_id=$1`, ids["Welcome"])
+					}
+					require.NoError(t, err)
+
+					opened := strings.Replace(document.source, "Welcome", heading, 1)
+					edited := strings.Replace(opened, heading, "Salut", 1)
+					edited = strings.Replace(edited, "Read the guide first.", "Lisez le guide.", 1)
+					body, err := json.Marshal(map[string]any{
+						"sourcePath": sourcePath, "targetLocale": "fr", "content": edited,
+						"baseContent": opened, "openedContent": opened,
+					})
+					require.NoError(t, err)
+					rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/document/parse-back"), string(body))
+					require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+					var result editorCatDocumentParseBack
+					require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &result))
+					require.Len(t, result.Changes, 2, "the save says why an edit is refused")
+					if refusal == "none" {
+						require.Empty(t, result.Content)
+						return
+					}
+					require.Equal(t, strings.Replace(edited, "Salut", heading, 1), result.Content)
+				})
+			}
+		}
 	})
 
 	t.Run("refuses what it cannot map", func(t *testing.T) {

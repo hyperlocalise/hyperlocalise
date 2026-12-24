@@ -64,22 +64,34 @@ export async function writeSourceIngestFileStep(
   content: Buffer,
   /** For a source file: `hl entries` then reads an XLIFF file's source text, not its targets. */
   options?: { sourceTextOnly?: boolean },
-) {
+): Promise<{ unreadableText: boolean }> {
   "use step";
   const { writeFileToSandbox } = await import("@/lib/translation/sandbox");
   const { isXliffFilename, removeXliffTargets } =
     await import("@/lib/projects/files/bilingual-file-inspection");
-  return writeFileToSandbox(
+  const { isUnreadableTextFile, withoutGettextByteOrderMark } =
+    await import("@/lib/projects/files/text-file-encoding");
+  await writeFileToSandbox(
     sandboxId,
     filename,
-    options?.sourceTextOnly && isXliffFilename(filename) ? removeXliffTargets(content) : content,
+    options?.sourceTextOnly && isXliffFilename(filename)
+      ? removeXliffTargets(content)
+      : withoutGettextByteOrderMark(filename, content),
   );
+  return { unreadableText: isUnreadableTextFile(filename, content) };
 }
 
 export async function extractSourceIngestEntriesStep(
   sandboxId: string,
   filePath: string,
-  options?: { srx?: string; sourceLocale?: string; locale?: string; importSettingsPath?: string },
+  options?: {
+    srx?: string;
+    sourceLocale?: string;
+    locale?: string;
+    importSettingsPath?: string;
+    /** The file is not UTF-8: refuse it when a string lost letters, instead of saving it. */
+    unreadableText?: boolean;
+  },
 ) {
   "use step";
   const { extractSandboxEntries } = await import("@/lib/translation/sandbox");
@@ -95,6 +107,14 @@ export async function extractSourceIngestEntriesStep(
   // the file and deletes its strings. CLI releases before 1.17.0 return no entries instead.
   if (result.ok && options?.importSettingsPath && Object.keys(result.entries).length === 0) {
     result = await extract();
+  }
+  const { hasLostCharacters, NOT_UTF8_REASON } =
+    await import("@/lib/projects/files/text-file-encoding");
+  if (options?.unreadableText && (!result.ok || hasLostCharacters(result.entries))) {
+    const { PARSER_ERROR_MARKER } = await import("@/lib/projects/files/cli-parser-failure-reason");
+    throw new Error(
+      `failed to extract entries for ${filePath}: ${PARSER_ERROR_MARKER}${NOT_UTF8_REASON}`,
+    );
   }
   if (!result.ok) {
     const { cliParserFailureReason, PARSER_ERROR_MARKER } =
@@ -364,6 +384,20 @@ export async function ensureImageVariantsForSourceFileStep(input: {
   const { ensureImageVariantsForSourceFile } =
     await import("@/lib/projects/files/image-variant-service");
   return ensureImageVariantsForSourceFile(input);
+}
+
+export async function markFileVariantsSourceOutdatedStep(input: {
+  kind: "image" | "video";
+  organizationId: string;
+  projectId: string;
+  sourcePath: string;
+  repositorySourceFileId: string;
+  sourceFileVersionId: string;
+}) {
+  "use step";
+  const { markFileVariantsSourceOutdated } =
+    await import("@/lib/projects/files/file-variant-source-outdated");
+  return markFileVariantsSourceOutdated(input);
 }
 
 export async function ensureVideoVariantsForSourceFileStep(input: {

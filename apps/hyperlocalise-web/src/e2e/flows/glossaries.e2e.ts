@@ -116,7 +116,7 @@ function nameField(page: Page) {
  */
 async function searchLibrary(page: Page, organizationSlug: string, query: string) {
   const box = page.getByRole("searchbox", { name: uiText(workspaceListHeaderMessages.search) });
-  const open = page.getByRole("button", {
+  const open = page.getByTestId("page-glossaries").getByRole("button", {
     name: uiText(workspaceListHeaderMessages.search),
     exact: true,
   });
@@ -210,6 +210,7 @@ async function openCreateDialog(page: Page, organizationSlug: string) {
 describe("glossaries", () => {
   useE2eBrowser();
 
+  // @journey term.create
   it("creates a glossary and opens it from the list", async () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);
@@ -244,6 +245,7 @@ describe("glossaries", () => {
 describe("glossary creation, rename and deletion", () => {
   useE2eBrowser();
 
+  // @journey term.create
   it(
     "HL-1388: creates a glossary with a description and source locale, and reopens it empty from the library",
     async () => {
@@ -300,6 +302,7 @@ describe("glossary creation, rename and deletion", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.create.change
   it(
     "HL-1388: renames a glossary, and after a reload only the new name finds the same glossary",
     async () => {
@@ -342,6 +345,7 @@ describe("glossary creation, rename and deletion", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.create.change
   it(
     "HL-1388: deletes a glossary with a concept, and its old URL and terms are gone while the unrelated glossary stays",
     async () => {
@@ -402,6 +406,7 @@ describe("glossary creation, rename and deletion", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.create.refused
   it(
     "HL-1388: refuses a whitespace-only name, then creates exactly one glossary",
     async () => {
@@ -446,6 +451,7 @@ describe("glossary creation, rename and deletion", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.create.change
   it(
     "HL-1388: keeps the name and concept after a cancelled rename and a dismissed delete",
     async () => {
@@ -502,6 +508,7 @@ describe("glossary creation, rename and deletion", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.create.change
   it(
     "HL-1388: shows an error when a rename fails, keeps the stored name, and a retry saves it",
     async () => {

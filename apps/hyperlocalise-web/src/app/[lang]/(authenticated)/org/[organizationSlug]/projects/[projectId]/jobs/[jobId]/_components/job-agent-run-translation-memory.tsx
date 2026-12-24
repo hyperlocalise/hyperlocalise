@@ -14,6 +14,7 @@
  */
 import { useIntl } from "react-intl";
 
+import { Rows } from "@/components/ui/layout/rows";
 import { Badge } from "@/components/ui/badge";
 import type { AgentRunTranslationMemoryMatchUsage } from "@/lib/translation/translation-memory-match";
 import {
@@ -25,12 +26,12 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { List, ListItem } from "@/components/ui/list";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-import { toneClass } from "../../../../../_components/workspace-resource-shared";
 import { jobAgentRunTranslationMemoryMessages as messages } from "./job-agent-run-translation-memory.messages";
 
 function matchSourceTone(matchSource: AgentRunTranslationMemoryMatchUsage["matchSource"]) {
-  return matchSource === "synced_database" ? "safe" : "info";
+  return matchSource === "synced_database" ? "success" : "info";
 }
 
 export function TranslationMemoryMatchBadges({
@@ -49,12 +50,23 @@ export function TranslationMemoryMatchBadges({
   return (
     <div className={cn("flex flex-wrap gap-1.5", className)}>
       {matches.map((match, index) => (
-        <Badge
-          key={`${match.memoryId}:${match.targetLocale}:${index}`}
-          variant="outline"
-          className={cn("rounded-full", toneClass(matchSourceTone(match.matchSource)))}
-          title={
-            match.matchScore !== null
+        <Tooltip key={`${match.memoryId}:${match.targetLocale}:${index}`}>
+          <TooltipTrigger
+            render={<Badge intent={matchSourceTone(match.matchSource)} appearance="muted" />}
+          >
+            {match.matchScore !== null
+              ? intl.formatMessage(messages.tmBadgeLabelWithScore, {
+                  source: formatTranslationMemoryMatchSourceLabel(match),
+                  memoryName: match.memoryName,
+                  matchScore: match.matchScore,
+                })
+              : intl.formatMessage(messages.tmBadgeLabel, {
+                  source: formatTranslationMemoryMatchSourceLabel(match),
+                  memoryName: match.memoryName,
+                })}
+          </TooltipTrigger>
+          <TooltipContent>
+            {match.matchScore !== null
               ? intl.formatMessage(messages.tmMatchTitleWithScore, {
                   memoryName: match.memoryName,
                   sourceText: match.sourceText,
@@ -65,20 +77,9 @@ export function TranslationMemoryMatchBadges({
                   memoryName: match.memoryName,
                   sourceText: match.sourceText,
                   targetText: match.targetText,
-                })
-          }
-        >
-          {match.matchScore !== null
-            ? intl.formatMessage(messages.tmBadgeLabelWithScore, {
-                source: formatTranslationMemoryMatchSourceLabel(match),
-                memoryName: match.memoryName,
-                matchScore: match.matchScore,
-              })
-            : intl.formatMessage(messages.tmBadgeLabel, {
-                source: formatTranslationMemoryMatchSourceLabel(match),
-                memoryName: match.memoryName,
-              })}
-        </Badge>
+                })}
+          </TooltipContent>
+        </Tooltip>
       ))}
     </div>
   );
@@ -105,21 +106,18 @@ export function TranslationMemoryMatchesDetail({
       flexDirection="column"
       spacing="1u"
     >
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+      <Text size="xsmall" weight="medium" tone="subtle" capitalization="label">
         {intl.formatMessage(messages.translationMemoryUsed)}
-      </p>
+      </Text>
       <List spacing="1u">
         {matches.map((match, index) => (
           <ListItem key={`${match.memoryId}:${match.targetLocale}:${index}`}>
-            <div className="space-y-1 text-sm text-subtle-foreground">
+            <Rows spacing="0.5u" textSize="small" textTone="subtlest">
               <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                 <Text tagName="span" weight="medium" tone="content" size="inherit">
                   {match.memoryName}
                 </Text>
-                <Badge
-                  variant="outline"
-                  className={cn("rounded-full", toneClass(matchSourceTone(match.matchSource)))}
-                >
+                <Badge intent={matchSourceTone(match.matchSource)} appearance="muted">
                   {formatTranslationMemoryResourceLabel(match)}
                 </Badge>
                 {match.matchScore !== null ? (
@@ -130,13 +128,13 @@ export function TranslationMemoryMatchesDetail({
                   </Text>
                 ) : null}
               </Row>
-              <p className="text-xs whitespace-pre-wrap text-muted-foreground">
+              <Text size="xsmall" preserveWhitespace tone="subtle">
                 {intl.formatMessage(messages.tmTextPair, {
                   sourceText: match.sourceText,
                   targetText: match.targetText,
                 })}
-              </p>
-            </div>
+              </Text>
+            </Rows>
           </ListItem>
         ))}
       </List>

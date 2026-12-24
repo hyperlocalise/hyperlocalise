@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Row } from "@/components/ui/layout/row";
@@ -86,7 +87,7 @@ export function HyperlabCriterionBuilder({
           }}
           disabled={disabled}
         >
-          <SelectTrigger className="w-48">
+          <SelectTrigger aria-label={intl.formatMessage(messages.matchModeLabel)} width="sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -129,7 +130,7 @@ export function HyperlabCriterionBuilder({
             const problem = showProblems ? ruleProblem(rule) : null;
             const matchOption = HYPERLAB_MATCH_OPTIONS.find((item) => item.value === rule.match);
             return (
-              <div key={index} className="rounded-xl bg-muted/40 p-4 ring-1 ring-border">
+              <div key={index} className="rounded-xl bg-muted-faint p-4 ring-1 ring-border">
                 <FieldGroup>
                   <Columns spacing="1.5u" collapseBelow="small">
                     <Column width="1/3">
@@ -233,7 +234,7 @@ export function HyperlabCriterionBuilder({
                           ) : null}
                         </Field>
                       ) : (
-                        <div />
+                        <Box />
                       )}
                     </Column>
                   </Columns>

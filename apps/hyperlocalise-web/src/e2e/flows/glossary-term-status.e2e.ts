@@ -227,6 +227,7 @@ async function expectFrenchStatusResults(
 describe("glossary term review and usage status", () => {
   useE2eBrowser();
 
+  // @journey term.status
   it(
     "HL-1390: saves a French term as a draft, then approves it, in the concept and the table",
     async () => {
@@ -252,8 +253,8 @@ describe("glossary term review and usage status", () => {
       await openGlossary(page, fixture);
       const row = conceptRow(page, CHECKOUT);
       await row
-        .locator(`[title="${draftTitle}"]`)
         .filter({ hasText: FRENCH_TERM })
+        .getByText(draftTitle, { exact: true })
         .waitFor({ state: "visible", timeout: 30_000 });
       // The Review column shows the concept's own review, which a term's review leaves alone.
       await row
@@ -275,7 +276,9 @@ describe("glossary term review and usage status", () => {
       await expectPanelStatus(page, "preferred");
       await openGlossary(page, fixture);
       await vi.waitFor(async () => {
-        expect(await conceptRow(page, CHECKOUT).locator(`[title="${draftTitle}"]`).count()).toBe(0);
+        expect(
+          await conceptRow(page, CHECKOUT).getByText(draftTitle, { exact: true }).count(),
+        ).toBe(0);
       }, SETTLED);
       await conceptRow(page, CHECKOUT)
         .getByText(uiText(tableMessages.reviewApproved), { exact: true })
@@ -286,6 +289,7 @@ describe("glossary term review and usage status", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.status
   it(
     "HL-1390: sets a French term to Admitted, Deprecated and Forbidden, each shown by its status filter",
     async () => {
@@ -316,6 +320,7 @@ describe("glossary term review and usage status", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.status
   it(
     "HL-1390: sets a forbidden French term back to Preferred, out of the Forbidden results",
     async () => {
@@ -343,6 +348,7 @@ describe("glossary term review and usage status", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.status.cancel
   it(
     "HL-1390: keeps the previous status when a pending status edit is left without saving",
     async () => {
@@ -374,6 +380,7 @@ describe("glossary term review and usage status", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.status.cancel
   it(
     "HL-1390: shows a rejected review save as an error, keeps the stored values, and saves on retry",
     async () => {

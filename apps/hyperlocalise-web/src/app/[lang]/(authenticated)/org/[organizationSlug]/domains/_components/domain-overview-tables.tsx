@@ -12,32 +12,28 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { observer } from "mobx-react-lite";
+import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
-import { Text } from "@/components/ui/typography";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn } from "@/lib/primitives/cn";
 
 import { DomainResearchEmpty } from "./domain-research-empty";
 import { domainOverviewViewMessages as messages } from "./domain-overview-view.messages";
 import type { DomainOverview } from "@/lib/domains/domain-overview";
-import { useDomainResearchShellStore } from "../store/domains-store-context";
 
-const KEYWORD_GRID =
-  "grid grid-cols-[minmax(12rem,1.4fr)_repeat(3,minmax(4.5rem,0.55fr))] items-center gap-3 px-3 py-2.5";
-const PAGE_GRID =
-  "grid grid-cols-[minmax(12rem,1.4fr)_repeat(2,minmax(4.5rem,0.55fr))] items-center gap-3 px-3 py-2.5";
-
-export const DomainOverviewTables = observer(function DomainOverviewTables({
-  overview,
-}: {
-  overview: DomainOverview;
-}) {
+export function DomainOverviewTables({ overview }: { overview: DomainOverview }) {
   const intl = useIntl();
-  const { ui } = useDomainResearchShellStore();
-  const tab = ui.overviewTab;
+  const [tab, setTab] = useState<"keywords" | "pages">("keywords");
   const rows = tab === "keywords" ? overview.topKeywords : overview.topPages;
 
   return (
@@ -46,7 +42,7 @@ export const DomainOverviewTables = observer(function DomainOverviewTables({
         value={tab}
         onValueChange={(value) => {
           if (value === "keywords" || value === "pages") {
-            ui.setOverviewTab(value);
+            setTab(value);
           }
         }}
       >
@@ -71,80 +67,82 @@ export const DomainOverviewTables = observer(function DomainOverviewTables({
           }
         />
       ) : tab === "keywords" ? (
-        <Box overflow="scrollX" borderRadius="medium" border="standard">
-          <div
-            className={cn(
-              KEYWORD_GRID,
-              "border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground",
-            )}
-          >
-            <span>
-              <FormattedMessage {...messages.columnKeyword} />
-            </span>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.columnPosition} />
-            </Text>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.columnVolume} />
-            </Text>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.columnEstimatedTraffic} />
-            </Text>
-          </div>
-          <div className="divide-y divide-border">
+        <Table
+          frame="outline"
+          layout="fixed"
+          minWidth="medium"
+          aria-label={intl.formatMessage(messages.keywordsTab)}
+        >
+          <TableHeader background="muted">
+            <TableRow>
+              <TableHead>
+                <FormattedMessage {...messages.columnKeyword} />
+              </TableHead>
+              <TableHead numeric width="narrow">
+                <FormattedMessage {...messages.columnPosition} />
+              </TableHead>
+              <TableHead numeric width="narrow">
+                <FormattedMessage {...messages.columnVolume} />
+              </TableHead>
+              <TableHead numeric width="narrow">
+                <FormattedMessage {...messages.columnEstimatedTraffic} />
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {overview.topKeywords.map((row) => (
-              <div key={row.keyword} className={KEYWORD_GRID}>
-                <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
-                  {row.keyword}
-                </Text>
-                <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
+              <TableRow key={row.keyword}>
+                <TableRowHeader overflow="truncate">{row.keyword}</TableRowHeader>
+                <TableCell numeric tone="subtle">
                   {row.position ?? "—"}
-                </Text>
-                <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
+                </TableCell>
+                <TableCell numeric tone="subtle">
                   {intl.formatNumber(row.volume)}
-                </Text>
-                <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
+                </TableCell>
+                <TableCell numeric tone="subtle">
                   {intl.formatNumber(row.etv, { maximumFractionDigits: 0 })}
-                </Text>
-              </div>
+                </TableCell>
+              </TableRow>
             ))}
-          </div>
-        </Box>
+          </TableBody>
+        </Table>
       ) : (
-        <Box overflow="scrollX" borderRadius="medium" border="standard">
-          <div
-            className={cn(
-              PAGE_GRID,
-              "border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground",
-            )}
-          >
-            <span>
-              <FormattedMessage {...messages.columnPage} />
-            </span>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.columnKeywords} />
-            </Text>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.columnEstimatedTraffic} />
-            </Text>
-          </div>
-          <div className="divide-y divide-border">
+        <Table
+          frame="outline"
+          layout="fixed"
+          minWidth="medium"
+          aria-label={intl.formatMessage(messages.pagesTab)}
+        >
+          <TableHeader background="muted">
+            <TableRow>
+              <TableHead>
+                <FormattedMessage {...messages.columnPage} />
+              </TableHead>
+              <TableHead numeric width="narrow">
+                <FormattedMessage {...messages.columnKeywords} />
+              </TableHead>
+              <TableHead numeric width="narrow">
+                <FormattedMessage {...messages.columnEstimatedTraffic} />
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {overview.topPages.map((row) => (
-              <div key={row.page} className={PAGE_GRID}>
-                <Text tagName="span" lineClamp={1} font="mono" size="small">
+              <TableRow key={row.page}>
+                <TableRowHeader overflow="truncate" mono weight="regular">
                   {row.page}
-                </Text>
-                <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
+                </TableRowHeader>
+                <TableCell numeric tone="subtle">
                   {intl.formatNumber(row.keywordCount)}
-                </Text>
-                <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
+                </TableCell>
+                <TableCell numeric tone="subtle">
                   {intl.formatNumber(row.etv, { maximumFractionDigits: 0 })}
-                </Text>
-              </div>
+                </TableCell>
+              </TableRow>
             ))}
-          </div>
-        </Box>
+          </TableBody>
+        </Table>
       )}
     </Box>
   );
-});
+}

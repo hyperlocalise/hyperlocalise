@@ -60,6 +60,8 @@ export function projectOfficeTranslationDownloadPath(input: {
   if (branch && branch !== DEFAULT_PROJECT_BRANCH_NAME) {
     params.set("branch", branch);
   }
+  // The File view shows text in review too, whatever the project's delivery requirement.
+  params.set("preview", "true");
   return `/api/orgs/${encodeURIComponent(input.organizationSlug)}/projects/${encodeURIComponent(input.projectId)}/files/translations/download?${params.toString()}`;
 }
 

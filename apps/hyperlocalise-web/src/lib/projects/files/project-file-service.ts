@@ -27,6 +27,7 @@ import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import { normalizeSourcePath } from "@/lib/file-storage/records";
 import { normalizeProjectFileContent } from "@/lib/projects/files/project-file-content";
 import { canInlineProjectFileText } from "@/lib/projects/files/project-file-inline-text";
+import { decodeTextFile } from "@/lib/projects/files/text-file-encoding";
 import { buildNativeFileLocaleReadiness } from "@/lib/projects/files/native-locale-readiness";
 import { excludeMarkdownCalloutFenceKeys } from "@/lib/projects/translations/project-translation-service";
 import { ProjectServiceBase } from "@/lib/projects/project-service-base";
@@ -708,7 +709,7 @@ export class ProjectFileService extends ProjectServiceBase {
     }
 
     const buffer = await bufferFromStream(object.body);
-    const text = new TextDecoder("utf-8", { fatal: false }).decode(buffer);
+    const text = decodeTextFile(input.file.filename, buffer);
     return normalizeProjectFileContent({ text });
   }
 

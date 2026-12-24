@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Grid } from "@/components/ui/layout/grid";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -199,7 +200,7 @@ export function TextTemplateConfig({
             border="standard"
             padding="1u"
           >
-            <div className="grid grid-cols-[1fr_7rem] gap-2">
+            <Grid columns={["fill", "7rem"]} spacing="1u">
               <Input
                 aria-label={intl.formatMessage(messages.textPlaceholderName, { index: index + 1 })}
                 value={placeholder.name}
@@ -240,7 +241,7 @@ export function TextTemplateConfig({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Grid>
             <MissingBehaviorFields
               id={`vw-placeholder-${placeholder.id}`}
               index={index + 1}
@@ -405,7 +406,7 @@ export function ConcatenateConfig({
               />
             ) : (
               <>
-                <div className="grid grid-cols-[1fr_7rem] gap-2">
+                <Grid columns={["fill", "7rem"]} spacing="1u">
                   <Input
                     aria-label={intl.formatMessage(messages.concatenateInputName, {
                       index: index + 1,
@@ -439,7 +440,7 @@ export function ConcatenateConfig({
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
+                </Grid>
                 <MissingBehaviorFields
                   id={`vw-concatenate-${segment.id}`}
                   index={index + 1}
@@ -494,7 +495,7 @@ export function ConcatenateConfig({
           </Box>
         );
       })}
-      <div className="grid grid-cols-2 gap-2">
+      <Grid columns={2} spacing="1u">
         <Button
           type="button"
           variant="outline"
@@ -537,7 +538,7 @@ export function ConcatenateConfig({
           <PlusIcon className="size-4" />
           <FormattedMessage {...messages.addConcatenateInput} />
         </Button>
-      </div>
+      </Grid>
     </Box>
   );
 }

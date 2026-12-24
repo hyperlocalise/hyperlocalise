@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+/* oxlint-disable hyperlocalise/no-raw-html -- this draws a sample customer page, not our own interface */
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
@@ -124,7 +125,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
     <>
       <section
         data-node="trust"
-        className="border-t border-gray-200 bg-gray-50/80 px-6 py-10 sm:px-10"
+        className="flex flex-col gap-6 border-t border-gray-200 bg-gray-50/80 px-6 py-10 sm:px-10"
       >
         <Row spacing="0" alignX="center">
           {renderNode(
@@ -134,7 +135,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
             "block text-center text-2xs font-medium tracking-[0.18em] text-gray-400 uppercase",
           )}
         </Row>
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
+        <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
           {HOME_LOGOS.map((logo) => (
             <span key={logo} className="text-sm font-semibold tracking-tight text-gray-300">
               {logo}
@@ -148,7 +149,15 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
         className="border-t border-gray-200 px-6 py-12 sm:px-10 sm:py-14"
       >
         <Box centered maxWidth="wide">
-          <div className="mx-auto flex max-w-xl flex-col items-center gap-2 text-center">
+          <Box
+            centered
+            display="flex"
+            maxWidth="form"
+            flexDirection="column"
+            alignY="center"
+            spacing="1u"
+            textAlign="center"
+          >
             {renderNode(
               "ve-seg-features-eyebrow",
               "Why teams switch",
@@ -161,7 +170,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
               "inline-block px-1.5 py-0.5",
               "block text-2xl font-semibold tracking-tight text-gray-1000 text-balance sm:text-3xl",
             )}
-          </div>
+          </Box>
           <div className="mt-10 grid gap-4 sm:grid-cols-3">
             {(
               [
@@ -256,42 +265,42 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
               </div>
             </div>
             <div className="grid min-h-56 grid-cols-[7.5rem_minmax(0,1fr)] sm:grid-cols-[9rem_minmax(0,1fr)]">
-              <aside className="space-y-2 border-e border-gray-200 bg-gray-50/90 p-3">
-                <div className="h-2 w-14 rounded bg-gray-200" />
+              <div className="space-y-2 border-e border-gray-200 bg-gray-50/90 p-3">
+                <div className="h-2 w-14 rounded-sm bg-gray-200" />
                 <div className="mt-4 space-y-1.5">
                   <div className="h-7 rounded-md bg-success-muted ring-1 ring-success/15" />
                   <div className="h-7 rounded-md bg-gray-200/70" />
                   <div className="h-7 rounded-md bg-gray-200/70" />
                   <div className="h-7 rounded-md bg-gray-200/70" />
                 </div>
-              </aside>
+              </div>
               <div className="space-y-4 p-4 sm:p-5">
                 <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
                   <Rows spacing="0.75u">
-                    <div className="h-3 w-28 rounded bg-gray-1000/80" />
-                    <div className="h-2 w-40 rounded bg-gray-200" />
+                    <div className="h-3 w-28 rounded-sm bg-gray-1000/80" />
+                    <div className="h-2 w-40 rounded-sm bg-gray-200" />
                   </Rows>
                   <div className="h-7 w-20 rounded-md bg-success-solid" />
                 </Row>
                 <div className="overflow-hidden rounded-lg border border-gray-200">
                   <div className="grid grid-cols-[1.2fr_1fr_0.7fr] gap-3 border-b border-gray-200 bg-gray-50 px-3 py-2">
-                    <div className="h-2 rounded bg-gray-300" />
-                    <div className="h-2 rounded bg-gray-300" />
-                    <div className="h-2 rounded bg-gray-300" />
+                    <div className="h-2 rounded-sm bg-gray-300" />
+                    <div className="h-2 rounded-sm bg-gray-300" />
+                    <div className="h-2 rounded-sm bg-gray-300" />
                   </div>
                   {[78, 54, 91, 36].map((progress) => (
                     <div
                       key={progress}
                       className="grid grid-cols-[1.2fr_1fr_0.7fr] items-center gap-3 border-b border-gray-100 px-3 py-2.5 last:border-b-0"
                     >
-                      <div className="h-2 rounded bg-gray-200" />
+                      <div className="h-2 rounded-sm bg-gray-200" />
                       <div className="h-1.5 overflow-hidden rounded-full bg-gray-100">
                         <div
                           className="h-full rounded-full bg-success-solid/80"
                           style={{ width: `${progress}%` }}
                         />
                       </div>
-                      <div className="h-2 w-10 justify-self-end rounded bg-gray-200" />
+                      <div className="h-2 w-10 justify-self-end rounded-sm bg-gray-200" />
                     </div>
                   ))}
                 </div>
@@ -412,7 +421,7 @@ function HomePreview({
         )}
       </header>
 
-      <main>
+      <div>
         <section className="relative overflow-hidden border-b border-gray-200 bg-[radial-gradient(120%_80%_at_50%_-10%,#ecfdf3_0%,#ffffff_55%)] px-8 py-14 sm:px-12 sm:py-16">
           <div className="mx-auto flex max-w-2xl flex-col items-center gap-6 text-center">
             {renderNode(
@@ -448,7 +457,7 @@ function HomePreview({
             </Box>
           </div>
         </section>
-      </main>
+      </div>
 
       <HomePageChrome renderNode={renderNode} />
     </>
@@ -474,7 +483,7 @@ function PricingPreview({
   );
 
   return (
-    <main className="px-8 py-14 sm:px-12 sm:py-16">
+    <div className="px-8 py-14 sm:px-12 sm:py-16">
       <div className="mx-auto flex max-w-2xl flex-col items-center gap-6 text-center">
         {renderNode(
           "ve-seg-pricing-title",
@@ -494,7 +503,7 @@ function PricingPreview({
           "rounded-md bg-success-solid px-4 py-2 text-sm font-medium text-white",
         )}
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -520,7 +529,7 @@ function GenericPreview({
   const [title, ...rest] = segments;
 
   return (
-    <main className="space-y-5 px-8 py-14 sm:px-12 sm:py-16">
+    <div className="space-y-5 px-8 py-14 sm:px-12 sm:py-16">
       {title ? (
         <TranslatableNode
           segment={title}
@@ -550,7 +559,7 @@ function GenericPreview({
           </TranslatableNode>
         ))}
       </div>
-    </main>
+    </div>
   );
 }
 

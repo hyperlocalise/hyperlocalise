@@ -50,7 +50,7 @@ const COLUMNS_CLASS_NAMES = {
 const FRAME_CLASS_NAMES = {
   none: undefined,
   outline: "rounded-xl border border-border px-4 py-3",
-  muted: "rounded-xl bg-muted/50 px-4 py-3",
+  muted: "rounded-xl bg-muted-faint px-4 py-3",
 } as const;
 
 type InlineProps = {
@@ -83,7 +83,7 @@ export type DescriptionListProps = ElementProps<"dl"> &
     labelTone?: "subtle" | "content";
   };
 
-/** Label and value pairs. */
+/** Labels with their values, for the facts about one thing. For many things, use `Table`. */
 function DescriptionList({
   layout = "inline",
   labelWidth = "content",

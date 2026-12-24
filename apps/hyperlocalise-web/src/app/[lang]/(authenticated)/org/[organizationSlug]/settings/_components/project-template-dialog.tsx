@@ -27,7 +27,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldContent,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Row } from "@/components/ui/layout/row";
@@ -44,7 +50,10 @@ import { PretranslationFields } from "@/components/projects/pretranslation-field
 import { MemoryRoleSelect } from "@/components/translation-memory/memory-role-select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import type { ApprovedTranslationsOnSourceChange } from "@/lib/go-svc/go-svc-client.types";
+import type {
+  ApprovedTranslationsOnSourceChange,
+  ProjectDeliveryRequirement,
+} from "@/lib/go-svc/go-svc-client.types";
 import type { JobTemplateOption } from "@/lib/projects/job-templates/use-job-template-options";
 
 import { DefaultJobTemplateSelect } from "../../projects/_components/default-job-template-select";
@@ -110,6 +119,7 @@ export function ProjectTemplateDialog({
     team: useId(),
     memoryRole: useId(),
     sourceChange: useId(),
+    delivery: useId(),
     sourceTextEditable: useId(),
     grouping: useId(),
     placeholderPatterns: useId(),
@@ -141,6 +151,12 @@ export function ProjectTemplateDialog({
     { value: NO_TEAM_VALUE, label: intl.formatMessage(messages.creatorTeam) },
     ...teams.map((team) => ({ value: team.id, label: team.name })),
   ];
+  const deliveryItems: { value: ProjectDeliveryRequirement; label: string }[] = [
+    { value: "any", label: intl.formatMessage(messages.deliveryAny) },
+    { value: "approved", label: intl.formatMessage(messages.deliveryApproved) },
+    { value: "one_review", label: intl.formatMessage(messages.deliveryOneReview) },
+    { value: "two_reviews", label: intl.formatMessage(messages.deliveryTwoReviews) },
+  ];
   const sourceChangeItems: { value: ApprovedTranslationsOnSourceChange; label: string }[] = [
     { value: "stay_approved", label: intl.formatMessage(messages.sourceChangeStayApproved) },
     { value: "needs_review", label: intl.formatMessage(messages.sourceChangeNeedsReview) },
@@ -168,9 +184,9 @@ export function ProjectTemplateDialog({
               <FormattedMessage {...messages.dialogDescription} />
             </DialogDescription>
           </DialogHeader>
-          <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+          <ScrollArea overscroll="contain" height="fill">
             <Box display="grid" spacing="2.5u" paddingX="3u" paddingY="2u">
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor={ids.name}>
                   <FormattedMessage {...messages.nameLabel} />
                 </FieldLabel>
@@ -184,7 +200,7 @@ export function ProjectTemplateDialog({
                 />
                 <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />
               </Field>
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor={ids.description}>
                   <FormattedMessage {...messages.descriptionLabel} />
                 </FieldLabel>
@@ -224,7 +240,7 @@ export function ProjectTemplateDialog({
                 onChange={(targetLocales) => update({ targetLocales })}
               />
 
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor={ids.team}>
                   <FormattedMessage {...messages.teamLabel} />
                 </FieldLabel>
@@ -318,7 +334,7 @@ export function ProjectTemplateDialog({
                 onToggle={(id) => update({ glossaryIds: toggleOrderedId(values.glossaryIds, id) })}
               />
 
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor={ids.projectDescription}>
                   <FormattedMessage {...messages.projectDescriptionLabel} />
                 </FieldLabel>
@@ -326,7 +342,7 @@ export function ProjectTemplateDialog({
                   id={ids.projectDescription}
                   value={values.projectDescription}
                   disabled={isSaving}
-                  className="min-h-16"
+
                   aria-invalid={Boolean(errors.projectDescription)}
                   onChange={(event) => update({ projectDescription: event.target.value })}
                 />
@@ -336,7 +352,7 @@ export function ProjectTemplateDialog({
                   }
                 />
               </Field>
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor={ids.translationContext}>
                   <FormattedMessage {...messages.translationContextLabel} />
                 </FieldLabel>
@@ -344,7 +360,7 @@ export function ProjectTemplateDialog({
                   id={ids.translationContext}
                   value={values.translationContext}
                   disabled={isSaving}
-                  className="min-h-20"
+                  minHeight="medium"
                   aria-invalid={Boolean(errors.translationContext)}
                   placeholder={intl.formatMessage(messages.translationContextPlaceholder)}
                   onChange={(event) => update({ translationContext: event.target.value })}
@@ -357,15 +373,15 @@ export function ProjectTemplateDialog({
               </Field>
 
               <Box display="grid" spacing="2u" borderRadius="medium" border="standard" padding="2u">
-                <Field orientation="horizontal" className="items-start justify-between gap-4">
-                  <Box display="grid" spacing="0.5u">
+                <Field orientation="horizontal">
+                  <FieldContent>
                     <FieldLabel htmlFor={ids.sourceTextEditable}>
                       <FormattedMessage {...messages.sourceTextEditableLabel} />
                     </FieldLabel>
                     <FieldDescription>
                       <FormattedMessage {...messages.sourceTextEditableHint} />
                     </FieldDescription>
-                  </Box>
+                  </FieldContent>
                   <Switch
                     id={ids.sourceTextEditable}
                     checked={values.sourceTextEditable}
@@ -373,15 +389,15 @@ export function ProjectTemplateDialog({
                     onCheckedChange={(checked) => update({ sourceTextEditable: checked })}
                   />
                 </Field>
-                <Field orientation="horizontal" className="items-start justify-between gap-4">
-                  <Box display="grid" spacing="0.5u">
+                <Field orientation="horizontal">
+                  <FieldContent>
                     <FieldLabel htmlFor={ids.grouping}>
                       <FormattedMessage {...messages.groupingLabel} />
                     </FieldLabel>
                     <FieldDescription>
                       <FormattedMessage {...messages.groupingHint} />
                     </FieldDescription>
-                  </Box>
+                  </FieldContent>
                   <Switch
                     id={ids.grouping}
                     checked={values.automaticallyGroupIdenticalStrings}
@@ -391,7 +407,7 @@ export function ProjectTemplateDialog({
                     }
                   />
                 </Field>
-                <Field className="gap-1.5">
+                <Field density="compact">
                   <FieldLabel htmlFor={ids.sourceChange}>
                     <FormattedMessage {...messages.sourceChangeLabel} />
                   </FieldLabel>
@@ -410,6 +426,33 @@ export function ProjectTemplateDialog({
                     </SelectTrigger>
                     <SelectContent>
                       {sourceChangeItems.map((item) => (
+                        <SelectItem key={item.value} value={item.value} label={item.label}>
+                          {item.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <Field density="compact">
+                  <FieldLabel htmlFor={ids.delivery}>
+                    <FormattedMessage {...messages.deliveryLabel} />
+                  </FieldLabel>
+                  <FieldDescription>
+                    <FormattedMessage {...messages.deliveryHint} />
+                  </FieldDescription>
+                  <Select
+                    items={deliveryItems}
+                    value={values.deliveryRequirement}
+                    disabled={isSaving}
+                    onValueChange={(value) => {
+                      if (value) update({ deliveryRequirement: value });
+                    }}
+                  >
+                    <SelectTrigger id={ids.delivery}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {deliveryItems.map((item) => (
                         <SelectItem key={item.value} value={item.value} label={item.label}>
                           {item.label}
                         </SelectItem>
@@ -500,29 +543,32 @@ function ProjectTemplateQualityFields({
           <Text size="small" weight="medium">
             <FormattedMessage {...messages.qaPolicyLabel} />
           </Text>
-          <div
-            className="grid gap-0.5 text-xs text-muted-foreground"
+          <Box
+            display="grid"
+            spacing="0.25u"
+            textSize="xsmall"
+            textTone="subtle"
             data-testid="project-template-qa-status"
           >
             {values.qaCheckPolicy !== null ? (
-              <p>
+              <Text size="inherit">
                 <FormattedMessage
                   {...messages.qaPolicyCustomChecks}
                   values={{ checks: enabledChecks }}
                 />
-              </p>
+              </Text>
             ) : null}
             {values.qaScoringPolicy !== null ? (
-              <p>
+              <Text size="inherit">
                 <FormattedMessage {...messages.qaPolicyCustomScoring} />
-              </p>
+              </Text>
             ) : null}
             {hasCustomQa ? null : (
-              <p>
+              <Text size="inherit">
                 <FormattedMessage {...messages.qaPolicyDefault} />
-              </p>
+              </Text>
             )}
-          </div>
+          </Box>
         </Box>
         {hasCustomQa ? (
           <Button
@@ -536,7 +582,7 @@ function ProjectTemplateQualityFields({
           </Button>
         ) : null}
       </Row>
-      <Field className="gap-1.5">
+      <Field density="compact">
         <FieldLabel htmlFor={placeholderPatternsId}>
           <FormattedMessage {...messages.placeholderPatternsLabel} />
         </FieldLabel>
@@ -599,33 +645,31 @@ function ResourcePicker({
           {empty}
         </Text>
       ) : (
-        <ScrollArea
-          maxHeight="medium"
-          overscroll="contain"
-          className="rounded-lg border border-border"
-        >
+        <ScrollArea maxHeight="medium" overscroll="contain" frame="outline">
           <Box display="grid" spacing="0.5u" padding="1u">
             {options.map((option) => {
               const position = selected.indexOf(option.id);
               const checkboxId = `${baseId}-${option.id}`;
               return (
-                <div key={option.id} className="flex items-center gap-2 rounded px-1 py-1">
+                <Box key={option.id} display="flex" alignY="center" spacing="1u" padding="0.5u">
                   <Checkbox
                     id={checkboxId}
                     checked={position >= 0}
                     disabled={disabled}
                     onCheckedChange={() => onToggle(option.id)}
                   />
-                  <Label htmlFor={checkboxId} className="min-w-0 flex-1 truncate font-normal">
-                    {option.name}
-                  </Label>
+                  <Box flexSize="fill">
+                    <Label htmlFor={checkboxId} weight="regular" lineClamp={1}>
+                      {option.name}
+                    </Label>
+                  </Box>
                   {position >= 0 && renderSelected ? renderSelected(option) : null}
                   {position >= 0 ? (
                     <Text tagName="span" numeric="tabular" size="xsmall" tone="subtle">
                       {position + 1}
                     </Text>
                   ) : null}
-                </div>
+                </Box>
               );
             })}
           </Box>

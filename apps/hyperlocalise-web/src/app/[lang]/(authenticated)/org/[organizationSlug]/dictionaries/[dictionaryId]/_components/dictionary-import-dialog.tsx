@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import { useRef, useState } from "react";
 import { FileTextIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -29,6 +30,7 @@ import {
 } from "@/components/ui/dialog";
 import { Text } from "@/components/ui/typography";
 
+import type { DictionaryImportSummary } from "../store/dictionary-detail-store";
 import { dictionaryImportMessages as messages } from "./dictionary-import.messages";
 import {
   DictionaryImportProgress,
@@ -43,7 +45,6 @@ import {
   parseDictionaryImportFile,
   type DictionaryImportChunk,
   type DictionaryImportFile,
-  type DictionaryImportSummary,
 } from "./dictionary-word-input";
 
 type ChosenFile = { name: string; parsed: DictionaryImportFile };
@@ -192,7 +193,7 @@ function ImportForm({
         ref={inputRef}
         type="file"
         accept=".txt,.csv,.dic,text/plain,text/csv"
-        className="hidden"
+        hidden
         onChange={(event) => {
           const selected = event.currentTarget.files?.[0];
           event.currentTarget.value = "";
@@ -200,10 +201,18 @@ function ImportForm({
         }}
       />
       {file ? (
-        <div className="flex items-center gap-3 rounded-lg border border-border bg-muted px-3.5 py-3">
-          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-muted text-primary">
+        <Box
+          display="flex"
+          alignY="center"
+          spacing="1.5u"
+          borderRadius="medium"
+          border="standard"
+          background="muted"
+          padding="1.5u"
+        >
+          <IconTile tone="primary" size="lg">
             <FileTextIcon aria-hidden className="size-4.5" />
-          </span>
+          </IconTile>
           <Box display="grid" minWidth="0" flexSize="grow">
             <Text tagName="span" lineClamp={1} size="small" weight="semibold">
               {file.name}
@@ -224,7 +233,7 @@ function ImportForm({
           >
             <FormattedMessage {...messages.replaceFile} />
           </Button>
-        </div>
+        </Box>
       ) : (
         <Button type="button" variant="outline" onClick={() => inputRef.current?.click()}>
           <FileTextIcon data-icon="inline-start" />

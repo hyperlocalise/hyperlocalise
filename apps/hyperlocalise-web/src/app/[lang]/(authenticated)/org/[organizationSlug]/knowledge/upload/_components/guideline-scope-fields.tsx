@@ -68,7 +68,7 @@ function ScopePill({
           aria-invalid={invalid ? true : undefined}
           className={cn(
             "h-8 max-w-full rounded-full ps-2.5 pe-2 font-normal",
-            active && "border-primary-border bg-primary-muted hover:bg-primary/10",
+            active && "border-primary-border bg-primary-muted hover:bg-primary-muted-hover",
           )}
         />
       }
@@ -117,7 +117,7 @@ function CheckRow({
   children: ReactNode;
 }) {
   return (
-    <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm hover:bg-muted">
+    <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm hover:bg-accent-muted">
       <Checkbox checked={checked} onCheckedChange={(next) => onCheckedChange(next === true)} />
       <Box tagName="span" display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u">
         {children}
@@ -175,7 +175,14 @@ const LocalesPill = observer(function LocalesPill({ suggestions }: { suggestions
           onChange={(query) => store.setLocaleQuery(query)}
           placeholder={intl.formatMessage(messages.localesSearchPlaceholder)}
         />
-        <div className="flex items-center justify-between px-2 text-xs text-muted-foreground">
+        <Box
+          display="flex"
+          alignY="center"
+          alignX="spaceBetween"
+          paddingX="1u"
+          textSize="xsmall"
+          textTone="subtle"
+        >
           <FormattedMessage {...messages.localesHint} />
           {selected.length > 0 ? (
             <Button
@@ -188,44 +195,49 @@ const LocalesPill = observer(function LocalesPill({ suggestions }: { suggestions
               <FormattedMessage {...messages.clear} />
             </Button>
           ) : null}
-        </div>
-        <ScrollArea className="-mx-2 max-h-72">
-          <Box paddingX="1u">
-            {visible.map((option) => (
-              <CheckRow
-                key={option.id}
-                checked={locales.includes(option.id)}
-                onCheckedChange={(checked) => store.toggleLocale(option.id, checked)}
-              >
-                {option.flag ? (
-                  <span aria-hidden="true" className="leading-none">
-                    {option.flag}
-                  </span>
-                ) : null}
-                <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
-                  {option.label}
+        </Box>
+        <ScrollArea bleed="1u" maxHeight="medium">
+          {visible.map((option) => (
+            <CheckRow
+              key={option.id}
+              checked={locales.includes(option.id)}
+              onCheckedChange={(checked) => store.toggleLocale(option.id, checked)}
+            >
+              {option.flag ? (
+                <Text tagName="span" aria-hidden="true" lineHeight="none" size="inherit">
+                  {option.flag}
                 </Text>
-                <Text tagName="span" size="xsmall" tone="subtle">
-                  {option.id}
-                </Text>
-              </CheckRow>
-            ))}
-            {customLocale ? (
-              <button
-                type="button"
-                onClick={() => store.addCustomLocale(customLocale)}
-                className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start text-sm hover:bg-muted"
-              >
-                <PlusIcon className="size-4 text-muted-foreground" />
-                <FormattedMessage {...messages.addCustomLocale} values={{ locale: customLocale }} />
-              </button>
-            ) : null}
-            {visible.length === 0 && !customLocale ? (
-              <p className="px-2 py-3 text-center text-sm text-muted-foreground">
-                <FormattedMessage {...messages.noMatchingLocales} />
-              </p>
-            ) : null}
-          </Box>
+              ) : null}
+              <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+                {option.label}
+              </Text>
+              <Text tagName="span" size="xsmall" tone="subtle">
+                {option.id}
+              </Text>
+            </CheckRow>
+          ))}
+          {customLocale ? (
+            <button
+              type="button"
+              onClick={() => store.addCustomLocale(customLocale)}
+              className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start text-sm hover:bg-accent-muted"
+            >
+              <PlusIcon className="size-4 text-muted-foreground" />
+              <FormattedMessage {...messages.addCustomLocale} values={{ locale: customLocale }} />
+            </button>
+          ) : null}
+          {visible.length === 0 && !customLocale ? (
+            <Box
+              tagName="p"
+              paddingX="1u"
+              paddingY="1.5u"
+              textAlign="center"
+              textSize="small"
+              textTone="subtle"
+            >
+              <FormattedMessage {...messages.noMatchingLocales} />
+            </Box>
+          ) : null}
         </ScrollArea>
       </PopoverContent>
     </Popover>
@@ -292,9 +304,9 @@ const ProjectsPill = observer(function ProjectsPill({
             {loadingProjects ? (
               <Skeleton height={20} width="full" />
             ) : projects.length === 0 ? (
-              <p className="px-2 py-2 text-sm text-muted-foreground">
+              <Box tagName="p" paddingX="1u" paddingY="1u" textSize="small" textTone="subtle">
                 <FormattedMessage {...messages.noProjects} />
-              </p>
+              </Box>
             ) : (
               <>
                 <SearchInput
@@ -302,31 +314,36 @@ const ProjectsPill = observer(function ProjectsPill({
                   onChange={(query) => store.setProjectQuery(query)}
                   placeholder={intl.formatMessage(messages.projectsSearchPlaceholder)}
                 />
-                <ScrollArea className="-mx-2 max-h-56">
-                  <Box paddingX="1u">
-                    {visible.map((project) => (
-                      <CheckRow
-                        key={project.id}
-                        checked={selectedProjectIds.includes(project.id)}
-                        onCheckedChange={(checked) => store.toggleProject(project.id, checked)}
+                <ScrollArea bleed="1u" maxHeight="medium">
+                  {visible.map((project) => (
+                    <CheckRow
+                      key={project.id}
+                      checked={selectedProjectIds.includes(project.id)}
+                      onCheckedChange={(checked) => store.toggleProject(project.id, checked)}
+                    >
+                      <Text
+                        tagName="span"
+                        minWidth="0"
+                        flexSize="grow"
+                        lineClamp={1}
+                        size="inherit"
                       >
-                        <Text
-                          tagName="span"
-                          minWidth="0"
-                          flexSize="grow"
-                          lineClamp={1}
-                          size="inherit"
-                        >
-                          {project.name}
-                        </Text>
-                      </CheckRow>
-                    ))}
-                    {visible.length === 0 ? (
-                      <p className="px-2 py-3 text-center text-sm text-muted-foreground">
-                        <FormattedMessage {...messages.noMatchingProjects} />
-                      </p>
-                    ) : null}
-                  </Box>
+                        {project.name}
+                      </Text>
+                    </CheckRow>
+                  ))}
+                  {visible.length === 0 ? (
+                    <Box
+                      tagName="p"
+                      paddingX="1u"
+                      paddingY="1.5u"
+                      textAlign="center"
+                      textSize="small"
+                      textTone="subtle"
+                    >
+                      <FormattedMessage {...messages.noMatchingProjects} />
+                    </Box>
+                  ) : null}
                 </ScrollArea>
               </>
             )}
@@ -355,9 +372,9 @@ export const GuidelineScopeToolbar = observer(function GuidelineScopeToolbar({
   return (
     <Rows spacing="0.75u">
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-        <span className="me-1 text-sm text-muted-foreground">
+        <Box tagName="span" paddingEnd="0.5u" textSize="small" textTone="subtle">
           <FormattedMessage {...messages.appliesToHeading} />
-        </span>
+        </Box>
         <LocalesPill suggestions={localeSuggestions} />
         <ProjectsPill projects={projects} loadingProjects={loadingProjects} />
       </Row>

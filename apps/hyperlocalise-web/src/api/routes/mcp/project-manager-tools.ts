@@ -229,7 +229,7 @@ const mcpGetReportInputSchema = z.object({
     .enum(AI_USAGE_MEASURES)
     .optional()
     .describe(
-      "AI only: what the largest groups are by: tokens (default, including cache and reasoning), calls or charge (AI credit used).",
+      "AI only: what the largest groups are by: tokens (default, including cache and reasoning), characters (source characters translated by Lara, which has no tokens), calls or charge (AI credit used).",
     ),
   area: z.enum(AI_ORIGINS).optional().describe("AI only: where the AI was called."),
   feature: z
@@ -435,7 +435,7 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
       const [project] = await db
         .select({ id: schema.projects.id })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, projectId))
+        .where(await ownedProjectWhere(apiAuth, projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project) {
@@ -469,13 +469,13 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
       inputSchema: mcpListOpenJobsInputSchema,
     },
     async ({ projectId, owner, includeFailed, limit, offset }) => {
-      if (projectId && !(await canAccessProject(apiAuth, projectId))) {
+      if (projectId && !(await canAccessProject(apiAuth, projectId, { includeGrants: true }))) {
         return mcpToolError("project_not_found", "Project not found or inaccessible");
       }
 
       const statuses = includeFailed ? overviewTriageJobStatusValues : openJobStatusValues;
       const filters: SQL[] = [
-        await buildAccessibleJobsWhere(apiAuth),
+        await buildAccessibleJobsWhere(apiAuth, { includeGrants: true }),
         inArray(schema.jobs.status, [...statuses]),
       ];
 
@@ -548,7 +548,7 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
         ownerWorkosUserId = owner.workosUserId;
       }
 
-      const accessWhere = await buildAccessibleJobsWhere(apiAuth);
+      const accessWhere = await buildAccessibleJobsWhere(apiAuth, { includeGrants: true });
       const manageWhere = and(
         accessWhere,
         jobManagementWhere({
@@ -618,7 +618,7 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
       }
 
       const manageWhere = and(
-        await buildAccessibleJobsWhere(apiAuth),
+        await buildAccessibleJobsWhere(apiAuth, { includeGrants: true }),
         jobManagementWhere({
           role: apiAuth.membership.role,
           userId: apiAuth.user.localUserId,

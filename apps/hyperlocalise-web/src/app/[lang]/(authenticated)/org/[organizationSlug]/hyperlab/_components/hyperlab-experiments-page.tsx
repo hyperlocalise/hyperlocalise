@@ -116,6 +116,7 @@ export function HyperlabExperimentsPage({
       {experimentsQuery.isPending ? <HyperlabLoadingRows /> : null}
       {experimentsQuery.isSuccess && experiments.length === 0 ? (
         <HyperlabEmptyState
+          scene="files"
           title={<FormattedMessage {...messages.experimentsEmptyTitle} />}
           description={<FormattedMessage {...messages.experimentsEmpty} />}
           action={createAction}
@@ -123,7 +124,7 @@ export function HyperlabExperimentsPage({
       ) : null}
       {experiments.length > 0 ? (
         <>
-          <ViewToolbar className="px-0">
+          <ViewToolbar variant="page">
             <ViewToolbarViews
               views={[
                 {
@@ -210,10 +211,7 @@ function ScopeSelect({
       items={items}
       onValueChange={(next) => onChange(!next || next === WORKSPACE_SCOPE ? null : next)}
     >
-      <SelectTrigger
-        className="w-60"
-        aria-label={intl.formatMessage(experimentMessages.scopeLabel)}
-      >
+      <SelectTrigger width="md" aria-label={intl.formatMessage(experimentMessages.scopeLabel)}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

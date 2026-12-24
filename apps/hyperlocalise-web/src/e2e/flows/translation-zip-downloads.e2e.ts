@@ -11,27 +11,28 @@
  * Version 2.0 or later.
  */
 import { and, eq, inArray } from "drizzle-orm";
-import JSZip from "jszip";
 import mammoth from "mammoth";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { parse as parseYaml } from "yaml";
 
 import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
 import { db, schema } from "@/lib/database/client";
 import { ooxmlFixture } from "@/lib/translation/ooxml/ooxml.fixture";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import type { SeededString } from "../helpers/content-editor-fixture";
-import {
-  type NativeProjectFixture,
-  provisionNativeProjectFixture,
-} from "../helpers/issue-sheet-fixture";
+import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { createBranch } from "../helpers/project-branches";
-import { chooseFileAction, openFilesPage, readPlaywrightDownload } from "../helpers/project-files";
 import { BACKGROUND_WORK, createApiKey, uploadSourceFile } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
+import {
+  downloadZip,
+  openDownloadDialog,
+  parseJsonFiles,
+  readBuild,
+  toast,
+} from "../helpers/zip-download";
 
 const TEST_TIMEOUT_MS = 300_000;
 const FRENCH = "fr-FR";
@@ -136,121 +137,6 @@ async function provisionProject(targetLocales: string[]) {
   return { page, project, addFile };
 }
 
-type ZipOptions = {
-  /** Every file to put in the zip. The first is the one whose menu opens the dialog. */
-  sourcePaths: readonly [string, ...string[]];
-  /** One language; every language when left out. */
-  locale?: string;
-  branch?: string;
-  approvedOnly?: boolean;
-  skipUntranslatedStrings?: boolean;
-  skipUntranslatedFiles?: boolean;
-};
-
-/** Opens the Download dialog from the first file's menu and makes these choices. */
-async function openDownloadDialog(
-  page: Page,
-  project: NativeProjectFixture,
-  { sourcePaths, locale, branch, ...options }: ZipOptions,
-) {
-  const [first, ...others] = sourcePaths;
-  await openFilesPage(page, project, first, branch);
-  await chooseFileAction(page, first, projectFileTreeContextMenuMessages.download);
-  const dialog = page.getByRole("dialog", {
-    name: uiText(downloadTranslationsDialogMessages.title),
-  });
-  await dialog.waitFor({ state: "visible" });
-  for (const sourcePath of others) {
-    await dialog.getByRole("checkbox", { name: sourcePath, exact: true }).check();
-  }
-  await dialog
-    .getByRole("radio", {
-      name: locale ?? uiText(downloadTranslationsDialogMessages.allLocales),
-      exact: true,
-    })
-    .check();
-  for (const option of [
-    "approvedOnly",
-    "skipUntranslatedStrings",
-    "skipUntranslatedFiles",
-  ] as const) {
-    if (options[option]) {
-      await dialog
-        .getByRole("checkbox", { name: uiText(downloadTranslationsDialogMessages[option]) })
-        .check();
-    }
-  }
-  const submit = dialog.getByRole("button", {
-    name: uiText(downloadTranslationsDialogMessages.download),
-    exact: true,
-  });
-  return { dialog, submit };
-}
-
-function toast(page: Page, text: string) {
-  return page.locator("[data-sonner-toast]").filter({ hasText: text });
-}
-
-/** The project's only build, as the database has it. */
-async function readBuild(projectId: string) {
-  const { projectTranslationBuilds: builds } = schema;
-  const rows = await db
-    .select({
-      id: builds.id,
-      status: builds.status,
-      branchName: builds.branchName,
-      fileCount: builds.fileCount,
-      skipped: builds.skipped,
-      failures: builds.failures,
-      error: builds.error,
-    })
-    .from(builds)
-    .where(eq(builds.projectId, projectId));
-  expect(rows).toHaveLength(1);
-  return rows[0]!;
-}
-
-/**
- * Downloads a zip from the Files page. Checks that the page and the database both say the build
- * finished with every file in the zip, and returns the files by path.
- */
-async function downloadZip(page: Page, project: NativeProjectFixture, options: ZipOptions) {
-  const { dialog, submit } = await openDownloadDialog(page, project, options);
-  const [download] = await Promise.all([
-    page.waitForEvent("download", { timeout: BACKGROUND_WORK.timeout }),
-    submit.click(),
-  ]);
-  const zip = await JSZip.loadAsync(await readPlaywrightDownload(download), { checkCRC32: true });
-  const files: Record<string, Buffer> = {};
-  for (const entry of Object.values(zip.files)) {
-    if (!entry.dir) {
-      files[entry.name] = await entry.async("nodebuffer");
-    }
-  }
-  const count = Object.keys(files).length;
-  await toast(page, uiText(downloadTranslationsDialogMessages.buildSuccess, { count })).waitFor({
-    state: "visible",
-  });
-  await dialog.waitFor({ state: "hidden" });
-
-  const build = await readBuild(project.projectId);
-  expect(build).toMatchObject({
-    status: "finished",
-    branchName: options.branch ?? "main",
-    fileCount: count,
-    failures: [],
-    error: null,
-  });
-  return { files, build, filename: download.suggestedFilename() };
-}
-
-/** The files of a zip that holds only JSON, parsed. */
-function parseJsonFiles(files: Record<string, Buffer>): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.entries(files).map(([path, content]) => [path, JSON.parse(content.toString("utf8"))]),
-  );
-}
-
 /** Checks that the page names exactly these files and languages as left out of the zip. */
 async function expectLeftOut(page: Page, files: { sourcePath: string; locale: string }[]) {
   const warning = toast(
@@ -266,6 +152,7 @@ async function expectLeftOut(page: Page, files: { sourcePath: string; locale: st
 describe("downloading translations as a zip", () => {
   useE2eBrowser();
 
+  // @journey deliver.zip
   it(
     "puts two files in one language into the zip",
     async () => {
@@ -295,6 +182,7 @@ describe("downloading translations as a zip", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.zip
   it(
     "puts one file in every language into the zip",
     async () => {
@@ -315,6 +203,7 @@ describe("downloading translations as a zip", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.zip.approved
   it(
     "keeps text nobody approved out of every file when asked for approved translations only",
     async () => {
@@ -355,6 +244,7 @@ describe("downloading translations as a zip", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.zip.approved
   it(
     "leaves untranslated strings out of JSON and YAML files when asked",
     async () => {
@@ -387,6 +277,7 @@ describe("downloading translations as a zip", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.zip.missing
   it(
     "leaves out a file with no translations when asked, and names it",
     async () => {
@@ -413,6 +304,7 @@ describe("downloading translations as a zip", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.zip.missing
   it(
     "leaves out a language with no translations when asked, and names it",
     async () => {
@@ -437,6 +329,7 @@ describe("downloading translations as a zip", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.zip.missing
   it(
     "downloads nothing, and says so, when no chosen file has translations",
     async () => {
@@ -474,6 +367,7 @@ describe("downloading translations as a zip", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.zip.clash
   it(
     "keeps both files when two would get the same path in the zip",
     async () => {
@@ -512,6 +406,7 @@ describe("downloading translations as a zip", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.zip
   it(
     "writes a Word file in the zip that opens as a document",
     async () => {
@@ -545,6 +440,7 @@ describe("downloading translations as a zip", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.zip.branch
   it(
     "builds the selected branch's text and names the zip after the branch",
     async () => {
@@ -570,6 +466,7 @@ describe("downloading translations as a zip", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.zip.missing
   it(
     "does not offer all languages in a project with one",
     async () => {

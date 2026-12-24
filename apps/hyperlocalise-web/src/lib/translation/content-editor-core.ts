@@ -20,10 +20,7 @@ import { inferTmMatchKind } from "@/components/content-editor/intelligence/tm-ma
 import type { MemoryUnitContext } from "@/lib/translation/memory-entry-context";
 import { crowdinTmsProvider } from "@/lib/providers/adapters/crowdin/crowdin-provider";
 import { CrowdinApiClient } from "@/lib/providers/adapters/crowdin/crowdin-api";
-import {
-  crowdinAuth,
-  type CrowdinProjectCredential,
-} from "@/lib/providers/adapters/crowdin/crowdin-auth";
+import { crowdinAuth } from "@/lib/providers/adapters/crowdin/crowdin-auth";
 import { lokaliseTmsProvider } from "@/lib/providers/adapters/lokalise/lokalise-provider";
 import { LokaliseApiClient } from "@/lib/providers/adapters/lokalise/lokalise-api";
 import { lokaliseAuth } from "@/lib/providers/adapters/lokalise/lokalise-auth";
@@ -31,9 +28,7 @@ import { PhraseApiClient } from "@/lib/providers/adapters/phrase/phrase-api";
 import { phraseTmsProvider } from "@/lib/providers/adapters/phrase/phrase-provider";
 import { SmartlingApiClient } from "@/lib/providers/adapters/smartling/smartling-api";
 import { smartlingTmsProvider } from "@/lib/providers/adapters/smartling/smartling-provider";
-import { TmsProviderLiveError } from "@/lib/providers/jobs/tms-provider-live-error";
 import { tryLoadActiveTmsProviderContext } from "@/lib/providers/jobs/tms-provider-live";
-import { resolveExternalTmsSecretMaterialForActor } from "@/lib/providers/shared/tms-provider-content";
 import type { ExternalTmsProviderKind } from "@/lib/providers/contracts/external-tms-provider-kind";
 import type {
   NormalizedGlossaryConceptTerm,
@@ -47,10 +42,8 @@ import {
 import { filterByGlossaryLocale } from "@/lib/glossary/glossary-term-match";
 import type { NormalizedTranslationMemoryMatch } from "@/lib/providers/contracts/translation-memory-match";
 import { catTranslationMemorySegmentAccess } from "@/lib/translation/content-editor-tm-segment";
-import {
-  defaultGlossaryMatchResolution,
-  defaultTranslationMemoryMatchResolution,
-} from "@/lib/providers/capabilities/match-resolution";
+import { searchLiveConcordance } from "@/lib/providers/capabilities/live-concordance";
+import { defaultTranslationMemoryMatchResolution } from "@/lib/providers/capabilities/match-resolution";
 import {
   buildGlossaryConceptDetailUrl,
   buildGlossaryDetailUrl,
@@ -71,9 +64,10 @@ import type {
 } from "@/lib/translation/domain";
 import {
   ContentEditorRecommendationEngine,
-  loadOrganizationTranslationModel,
+  loadContentEditorSuggestionModel,
 } from "@/lib/translation/generation";
-import { err, ok, type Result } from "@/lib/primitives/result/results";
+import { recommendWithLara } from "@/lib/translation/lara-content-editor-recommendation";
+import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
 import { extractAiSdkTokenUsage, trackAiCallTokenUsage } from "@/lib/billing/agent-runtime-usage";
 
@@ -351,180 +345,14 @@ function toCatTranslationMemoryMatch(
   };
 }
 
-type LiveConcordanceBundle = {
-  glossaryTerms: NormalizedGlossaryMatch[];
-  translationMemoryMatches: NormalizedTranslationMemoryMatch[];
+const projectCredentialLoaders = {
+  crowdin: crowdinAuth,
+  lokalise: lokaliseAuth,
 };
-
-interface LiveConcordanceStrategy {
-  readonly providerKind: ExternalTmsProviderKind;
-  search(input: {
-    organizationId: string;
-    projectId: string;
-    actorUserId?: string | null;
-    sourceLocale: string;
-    targetLocale: string;
-    sourceText: string;
-  }): Promise<LiveConcordanceBundle | null>;
-}
-
-const CROWDIN_USER_CONNECTION_ERROR_MESSAGES: Record<string, string> = {
-  crowdin_user_connection_required:
-    "Connect your Crowdin account before loading glossary and translation memory matches.",
-  crowdin_user_connection_auth_mode_mismatch:
-    "Reconnect your Crowdin account after the workspace authentication mode changed.",
-};
-
-const CROWDIN_OAUTH_ERROR_CODES = new Set([
-  "crowdin_oauth_refresh_failed",
-  "crowdin_oauth_token_invalid",
-]);
-
-const CROWDIN_USER_AUTH_INVALID_MESSAGE =
-  "Your Crowdin connection is invalid. Reconnect Crowdin and try again.";
-
-const LOKALISE_USER_CONNECTION_ERROR_MESSAGES: Record<string, string> = {
-  lokalise_user_connection_required:
-    "Connect your Lokalise account before loading glossary and translation memory matches.",
-};
-
-const LOKALISE_OAUTH_ERROR_CODES = new Set([
-  "lokalise_oauth_refresh_failed",
-  "lokalise_oauth_token_invalid",
-  "lokalise_oauth_token_response_invalid",
-]);
-
-const LOKALISE_USER_AUTH_INVALID_MESSAGE =
-  "Your Lokalise connection is invalid. Reconnect Lokalise and try again.";
-
-async function resolveConcordanceToken(input: {
-  organizationId: string;
-  credential: CrowdinProjectCredential["credential"];
-  actorUserId?: string | null;
-  userConnectionMessages: Record<string, string>;
-  oauthErrorCodes: Set<string>;
-  invalidAuthCode: string;
-  invalidAuthMessage: string;
-}): Promise<string> {
-  try {
-    return await resolveExternalTmsSecretMaterialForActor({
-      credential: input.credential,
-      organizationId: input.organizationId,
-      actorUserId: input.actorUserId,
-    });
-  } catch (error) {
-    if (error instanceof Error) {
-      const message = input.userConnectionMessages[error.message];
-      if (message) {
-        throw new TmsProviderLiveError(error.message, message);
-      }
-
-      if (input.oauthErrorCodes.has(error.message)) {
-        throw new TmsProviderLiveError(input.invalidAuthCode, input.invalidAuthMessage);
-      }
-    }
-
-    throw error;
-  }
-}
-
-class CrowdinLiveConcordanceStrategy implements LiveConcordanceStrategy {
-  readonly providerKind = "crowdin" as const;
-
-  async search(input: {
-    organizationId: string;
-    projectId: string;
-    actorUserId?: string | null;
-    sourceLocale: string;
-    targetLocale: string;
-    sourceText: string;
-  }) {
-    const projectCredential = await crowdinAuth.loadProjectCredential({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-    });
-    if (!projectCredential) {
-      return null;
-    }
-
-    const { credential, externalProjectId } = projectCredential;
-    const token = await resolveConcordanceToken({
-      organizationId: input.organizationId,
-      credential,
-      actorUserId: input.actorUserId,
-      userConnectionMessages: CROWDIN_USER_CONNECTION_ERROR_MESSAGES,
-      oauthErrorCodes: CROWDIN_OAUTH_ERROR_CODES,
-      invalidAuthCode: "crowdin_user_auth_invalid",
-      invalidAuthMessage: CROWDIN_USER_AUTH_INVALID_MESSAGE,
-    });
-
-    const client = new CrowdinApiClient({
-      token,
-      baseUrl: credential.baseUrl ?? undefined,
-    });
-
-    return crowdinTmsProvider.searchCatConcordance({
-      client,
-      externalProjectId,
-      sourceLocale: input.sourceLocale,
-      targetLocale: input.targetLocale,
-      sourceText: input.sourceText,
-    });
-  }
-}
-
-class LokaliseLiveConcordanceStrategy implements LiveConcordanceStrategy {
-  readonly providerKind = "lokalise" as const;
-
-  async search(input: {
-    organizationId: string;
-    projectId: string;
-    actorUserId?: string | null;
-    sourceLocale: string;
-    targetLocale: string;
-    sourceText: string;
-  }) {
-    const projectCredential = await lokaliseAuth.loadProjectCredential({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-    });
-    if (!projectCredential) {
-      return null;
-    }
-
-    const { credential, externalProjectId } = projectCredential;
-    const token = await resolveConcordanceToken({
-      organizationId: input.organizationId,
-      credential,
-      actorUserId: input.actorUserId,
-      userConnectionMessages: LOKALISE_USER_CONNECTION_ERROR_MESSAGES,
-      oauthErrorCodes: LOKALISE_OAUTH_ERROR_CODES,
-      invalidAuthCode: "lokalise_user_auth_invalid",
-      invalidAuthMessage: LOKALISE_USER_AUTH_INVALID_MESSAGE,
-    });
-
-    const client = new LokaliseApiClient({
-      token,
-      baseUrl: credential.baseUrl,
-    });
-
-    return lokaliseTmsProvider.searchCatConcordance({
-      client,
-      externalProjectId,
-      sourceLocale: input.sourceLocale,
-      targetLocale: input.targetLocale,
-      sourceText: input.sourceText,
-    });
-  }
-}
 
 export class ContentEditorConcordanceService {
   private readonly glossaryService = new GlossaryConcordanceService();
   private readonly memoryService = new TranslationMemoryConcordanceService();
-  private readonly liveStrategies = new Map<ExternalTmsProviderKind, LiveConcordanceStrategy>([
-    ["crowdin", new CrowdinLiveConcordanceStrategy()],
-    ["lokalise", new LokaliseLiveConcordanceStrategy()],
-  ]);
 
   async loadSegmentConcordance(input: {
     organizationId: string;
@@ -541,30 +369,31 @@ export class ContentEditorConcordanceService {
      */
     sourceContext?: MemoryUnitContext;
   }): Promise<ContentEditorSegmentConcordance> {
-    if (input.providerKind) {
-      const strategy = this.liveStrategies.get(input.providerKind);
-      if (strategy) {
-        const liveMatches = await strategy.search({
+    if (input.providerKind === "crowdin" || input.providerKind === "lokalise") {
+      const project = await projectCredentialLoaders[input.providerKind].loadProjectCredential({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+      });
+      if (project) {
+        const live = await searchLiveConcordance({
           organizationId: input.organizationId,
-          projectId: input.projectId,
+          credential: project.credential,
           actorUserId: input.actorUserId,
+          externalProjectId: project.externalProjectId,
           sourceLocale: input.sourceLocale,
           targetLocale: input.targetLocale,
           sourceText: input.sourceText,
         });
-
-        if (liveMatches) {
-          return {
-            glossaryTerms: toCatSegmentGlossaryTerms(liveMatches.glossaryTerms, input.targetLocale),
-            glossaryConcepts: toCatGlossaryConcepts(
-              liveMatches.glossaryTerms,
-              input.organizationSlug,
-            ),
-            translationMemoryMatches: liveMatches.translationMemoryMatches.map((match) =>
-              toCatTranslationMemoryMatch(match, input.sourceText),
-            ),
-          };
+        if (isErr(live)) {
+          throw live.error;
         }
+        return {
+          glossaryTerms: toCatSegmentGlossaryTerms(live.value.glossaryTerms, input.targetLocale),
+          glossaryConcepts: toCatGlossaryConcepts(live.value.glossaryTerms, input.organizationSlug),
+          translationMemoryMatches: live.value.translationMemoryMatches.map((match) =>
+            toCatTranslationMemoryMatch(match, input.sourceText),
+          ),
+        };
       }
     }
 
@@ -577,7 +406,6 @@ export class ContentEditorConcordanceService {
         sourceLocale: input.sourceLocale,
         targetLocales: [input.targetLocale],
         sourceText: input.sourceText,
-        glossaryMatchResolution: defaultGlossaryMatchResolution,
       }),
       loadForbiddenGlossaryTargetTerms({
         projectId: input.projectId,
@@ -588,6 +416,7 @@ export class ContentEditorConcordanceService {
         projectId: input.projectId,
         organizationId: input.organizationId,
         providerKind: input.providerKind ?? undefined,
+        actorUserId: input.actorUserId,
         sourceLocale: input.sourceLocale,
         targetLocales: [input.targetLocale],
         sourceText: input.sourceText,
@@ -716,9 +545,14 @@ export async function generateContentEditorAiRecommendation(
     return err(aiFeatures.error);
   }
 
-  const modelResult = await loadOrganizationTranslationModel(input.projectId);
+  const modelResult = await loadContentEditorSuggestionModel(input.projectId, {
+    acceptsMachineTranslation: input.acceptsMachineTranslation,
+  });
   if (!modelResult.ok) {
     return err({ code: modelResult.code, message: modelResult.message });
+  }
+  if (modelResult.engine === "lara") {
+    return recommendWithLara(input, modelResult);
   }
 
   const hasPreloadedConcordance =
@@ -740,7 +574,6 @@ export async function generateContentEditorAiRecommendation(
     undefined,
     {
       organizationId: input.organizationId,
-      glossaryMatchResolution: defaultGlossaryMatchResolution,
       translationMemoryMatchResolution: defaultTranslationMemoryMatchResolution,
       skipConcordance: hasPreloadedConcordance,
     },

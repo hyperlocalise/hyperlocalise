@@ -63,10 +63,12 @@ export const Disconnected: Story = {
   parameters: { msw: { handlers: pipeHandlers() } },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Connect" }));
-    await expect(
-      await canvas.findByText("Paste a Loops API key from Settings → API to connect."),
-    ).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
+    await waitFor(() =>
+      expect(
+        canvas.getByText("Paste a Loops API key from Settings → API to connect."),
+      ).toBeVisible(),
+    );
+    await expect(await canvas.findByRole("button", { name: "Save" })).toBeDisabled();
   },
 };
 
@@ -74,7 +76,7 @@ export const Connected: Story = {
   parameters: { msw: { handlers: pipeHandlers({ connected: true }) } },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Manage" }));
-    await expect(await canvas.findByText("Token ending in wxyz")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Token ending in wxyz")).toBeVisible());
   },
 };
 
@@ -123,7 +125,7 @@ export const ReadOnlyDisconnected: Story = {
   args: { disabled: true },
   parameters: { msw: { handlers: pipeHandlers() } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Admins can connect")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Admins can connect")).toBeVisible());
   },
 };
 

@@ -17,10 +17,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { DEFAULT_WORKSPACE_AUTOMATION_MODEL } from "@/lib/agents/workspace-automation-types";
 import { db, schema } from "@/lib/database/client";
+import { err, ok } from "@/lib/primitives/result/results";
 
 import { createWorkspaceToolsFixture, PROJECT } from "./workspace-tools.fixture";
 
-const { resolveApiAuthContextFromSessionMock } = vi.hoisted(() => ({
+const { lookupStringContextMock, resolveApiAuthContextFromSessionMock } = vi.hoisted(() => ({
+  lookupStringContextMock: vi.fn(),
   resolveApiAuthContextFromSessionMock: vi.fn(
     (options) =>
       globalThis.__resolveTestApiAuthContextFromSession?.(options) ??
@@ -32,6 +34,13 @@ const { resolveApiAuthContextFromSessionMock } = vi.hoisted(() => ({
 vi.mock("@/api/auth/workos-session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/auth/workos-session")>()),
   resolveApiAuthContextFromSession: resolveApiAuthContextFromSessionMock,
+}));
+
+vi.mock("@/lib/projects/string-context/project-string-context-service", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/lib/projects/string-context/project-string-context-service")
+  >()),
+  lookupProjectFileStringRepositoryContext: lookupStringContextMock,
 }));
 
 const fixture = createWorkspaceToolsFixture();
@@ -356,6 +365,30 @@ describe("QA MCP tools", () => {
 });
 
 describe("saved values and long lists in MCP tools", () => {
+  it("says why a guideline file could not be read", async () => {
+    const document = {
+      id: "document_1",
+      title: "Brand",
+      filename: "brand.pdf",
+      updatedAt: "2026-12-01T00:00:00.000Z",
+    };
+    fixture.answer("GET /guidelines/documents?limit=200", {
+      guidelineDocuments: [
+        { ...document, status: "failed", errorCode: "encrypted" },
+        { ...document, id: "document_2", status: "ready" },
+      ],
+    });
+    fixture.answer("GET /guidelines/documents/assignments", { assignments: [] });
+    const { call } = await fixture.signIn();
+
+    expect((await call("guidelines")).output).toMatchObject({
+      documents: [
+        { id: "document_1", status: "failed", errorCode: "encrypted" },
+        { id: "document_2", status: "ready", errorCode: null },
+      ],
+    });
+  });
+
   it("keeps the issue template settings a change leaves out", async () => {
     const templateConfig = {
       defaultTemplateKey: "bug",
@@ -543,7 +576,10 @@ describe("project and glossary MCP tools", () => {
     expect(fixture.sent()).toEqual([]);
 
     const body = { name: "Docs", sourceLocale: "en-US", targetLocales: ["fr-FR"] };
-    expect((await call("create_project", body)).output).toMatchObject({ project: { id: project } });
+    expect((await call("create_project", body)).output).toMatchObject({
+      project: { id: project },
+      alreadyCreated: false,
+    });
     expect(fixture.sent()).toEqual([{ method: "POST", path: "/projects", body }]);
   });
 
@@ -712,6 +748,63 @@ describe("string and file MCP tools", () => {
     expect(
       (await call("find_string_context", { ...string, key: "title", text: "Docs" })).output,
     ).toMatchObject({ summary: "The page title" });
+  });
+
+  describe("when go-svc leaves a string's context to the app", () => {
+    const args = { project, sourcePath, key: "title", text: "Docs" };
+
+    beforeEach(() => {
+      lookupStringContextMock.mockReset();
+      fixture.answer(
+        `POST ${P}/files/string-context`,
+        { error: "string_context_deferred", message: "Stays on the Hono route" },
+        501,
+      );
+    });
+
+    it("looks it up in the repositories as the signed-in person", async () => {
+      lookupStringContextMock.mockResolvedValue(
+        ok({ summary: "The page title", cached: false, results: [] }),
+      );
+      const { call, context } = await fixture.signIn();
+
+      expect(await call("find_string_context", args)).toEqual({
+        isError: false,
+        output: { summary: "The page title", cached: false },
+      });
+      expect(lookupStringContextMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          organizationId: context.organization.localOrganizationId,
+          projectId: project,
+          sourcePath,
+          key: "title",
+          text: "Docs",
+          localUserId: context.user.localUserId,
+          membershipRole: "admin",
+        }),
+      );
+    });
+
+    it("says why there is none", async () => {
+      lookupStringContextMock.mockResolvedValue(
+        err({ code: "repository_not_enabled", message: "Connect a repository first." }),
+      );
+      const { call } = await fixture.signIn();
+
+      expect(await call("find_string_context", args)).toEqual({
+        isError: true,
+        output: { error: "repository_not_enabled", message: "Connect a repository first." },
+      });
+    });
+
+    it("refuses somebody who may not run AI actions", async () => {
+      const { call } = await fixture.signIn("member");
+
+      expect((await call("find_string_context", args)).output).toMatchObject({
+        error: "forbidden",
+      });
+      expect(lookupStringContextMock).not.toHaveBeenCalled();
+    });
   });
 });
 

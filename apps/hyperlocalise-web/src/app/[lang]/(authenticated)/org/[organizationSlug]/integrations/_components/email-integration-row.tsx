@@ -21,7 +21,7 @@ import { toast } from "sonner";
 
 import { emailIntegrationRowMessages } from "./email-integration-row.messages";
 import { IntegrationRow } from "./integration-row";
-import { SimpleBrandIcon } from "./simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
@@ -143,17 +143,16 @@ export function EmailIntegrationRow({
           </TypographyP>
         ) : null}
 
-        <InputGroup className="h-10 bg-background focus-within:border-primary/40 focus-within:ring-primary/20">
+        <InputGroup size="lg">
           {isLoading ? (
-            <div className="flex h-full w-full items-center px-3">
+            <Box display="flex" height="full" width="full" alignY="center" paddingX="1.5u">
               <Skeleton height={4} width="full" />
-            </div>
+            </Box>
           ) : (
             <InputGroupInput
               readOnly
               value={emailAddress}
               aria-label={intl.formatMessage(emailIntegrationRowMessages.intakeAddressAriaLabel)}
-              className="truncate text-sm"
               disabled={!emailAgent?.enabled}
               placeholder={
                 isError

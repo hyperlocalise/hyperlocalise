@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { scoreTone } from "@/lib/localisation-audit/score-tone";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 
 import { auditToneFillClass, auditToneStrokeClass } from "./localisation-audit-tone";
@@ -169,7 +170,7 @@ export function ScoreBandScale({
   const reduceMotion = useReducedMotion();
   return (
     <div className={cn("w-full", className)} role="group" aria-label={label}>
-      <div className="relative">
+      <Box position="relative">
         <div className="flex h-2 gap-0.5 overflow-hidden rounded-full">
           {SCORE_BANDS.map((band) => (
             <span
@@ -188,14 +189,19 @@ export function ScoreBandScale({
             transition={{ duration: reduceMotion ? 0 : 1.2, ease: REVEAL_EASE }}
           />
         )}
-      </div>
-      <div className="relative mt-1.5 h-4 text-xs text-muted-foreground tabular-nums" aria-hidden>
+      </Box>
+      <div
+        className="@container relative mt-1.5 h-4 text-xs text-muted-foreground tabular-nums"
+        aria-hidden
+      >
         {[0, 25, 50, 75, 90, 100].map((tick) => (
           <span
             key={tick}
             className={cn(
               "absolute",
               tick === 0 ? "start-0" : tick === 100 ? "end-0" : "-translate-x-1/2",
+              // 90 touches 100 when the bar is narrow: on phones, and in the side-by-side card.
+              tick === 90 && "@max-sm:hidden",
             )}
             style={tick === 0 || tick === 100 ? undefined : { left: `${tick}%` }}
           >

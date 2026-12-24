@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { useEffect, useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import { useSearchParams } from "next/navigation";
@@ -44,6 +45,7 @@ import {
   providerLabel,
   type ApiMemory,
 } from "./memory-list";
+import { readMemoryAddressFilters } from "./memory-list-url-state";
 import type { TmsProviderLiveTranslationMemory } from "@/lib/providers/jobs/tms-provider-live";
 import type { MemoryCreateForm } from "../store/translation-memories-page-store";
 import {
@@ -117,19 +119,27 @@ export function TranslationMemoriesPageContent({
   canCreateMemories: boolean;
 }) {
   const searchParams = useSearchParams();
+  // A link with other filters starts over. Other changes to the address, such as taking out
+  // `create=1` once the dialog is open, must not.
+  const filters = readMemoryAddressFilters(searchParams);
   return (
     <TranslationMemoriesPageStoreProvider
-      organizationSlug={organizationSlug}
-      searchParams={searchParams}
+      key={JSON.stringify([organizationSlug, filters])}
+      filters={filters}
     >
-      <TranslationMemoriesPageContentView canCreateMemories={canCreateMemories} />
+      <TranslationMemoriesPageContentView
+        organizationSlug={organizationSlug}
+        canCreateMemories={canCreateMemories}
+      />
     </TranslationMemoriesPageStoreProvider>
   );
 }
 
 const TranslationMemoriesPageContentView = observer(function TranslationMemoriesPageContentView({
+  organizationSlug,
   canCreateMemories,
 }: {
+  organizationSlug: string;
   canCreateMemories: boolean;
 }) {
   const intl = useIntl();
@@ -137,10 +147,10 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const pageStore = useTranslationMemoriesPageStore();
-  const organizationSlug = pageStore.organizationSlug;
   const { data: activeTmsProvider } = useActiveTmsProvider(organizationSlug);
   const useLiveProviderMemories = Boolean(activeTmsProvider);
   const allowCreateMemories = canCreateMemories;
+  useOpenCreateFromUrl(() => pageStore.setCreateDialogOpen(true), { ready: allowCreateMemories });
   const searchQuery = pageStore.searchQuery;
   const sourceFilter = pageStore.sourceFilter;
   const providerFilter = pageStore.providerFilter;
@@ -241,26 +251,25 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
     ],
     enabled: useLiveProviderMemories && Boolean(selectedExternalProjectId),
     queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"][
-        "translation-memories"
-      ].$get({
-        param: { organizationSlug },
-        query: {
-          externalProjectId: selectedExternalProjectId,
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(
-          intl.formatMessage(translationMemoriesPageContentMessages.loadProviderMemoriesFailed, {
-            status: response.status,
-          }),
-        );
-      }
-
-      const body = (await response.json()) as {
-        translationMemories: TmsProviderLiveTranslationMemory[];
-      };
+      const body = await goSvcClient.tms
+        .listTranslationMemories<TmsProviderLiveTranslationMemory>(
+          organizationSlug,
+          selectedExternalProjectId,
+        )
+        .catch((error: unknown) => {
+          throw new Error(
+            goSvcErrorMessage(
+              error,
+              intl.formatMessage(
+                translationMemoriesPageContentMessages.loadProviderMemoriesFailed,
+                {
+                  status: error instanceof GoSvcClientError ? error.status : 0,
+                },
+              ),
+            ),
+            { cause: error },
+          );
+        });
       return body.translationMemories.map((memory) =>
         mapLiveTmsProviderMemoryToListRow(memory, activeTmsProvider!.providerKind, intl),
       );

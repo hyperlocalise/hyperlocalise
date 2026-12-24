@@ -59,9 +59,10 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 
+import { AppShellShortcuts } from "./app-shell-shortcuts";
 import { SignOutLink } from "./sign-out-link";
 import { navUserMessages } from "./nav-user.messages";
-import type { NavigationGroup } from "./navigation-config";
+import { parseContentEditorRoute, type NavigationGroup } from "./navigation-config";
 import { AppShellHeaderActions } from "./store/app-shell-header-actions";
 import { AppShellSessionProvider } from "./store/app-shell-session-context";
 import { AppShellStoreProvider } from "./store/app-shell-store-context";
@@ -165,6 +166,10 @@ export function VendorShellClient({
           className="min-h-svh bg-background text-foreground"
         >
           <SidebarStoreBridge />
+          <AppShellShortcuts
+            commandMenuShortcut={null}
+            isContentEditor={Boolean(parseContentEditorRoute(pathname))}
+          />
           <Sidebar variant="sidebar" collapsible="icon">
             <SidebarHeader className="h-(--app-shell-header-height) shrink-0 justify-center border-b border-sidebar-border px-3 py-0 group-data-[collapsible=icon]:items-center">
               <span className="truncate text-sm font-semibold group-data-[collapsible=icon]:hidden">
@@ -180,9 +185,9 @@ export function VendorShellClient({
                     render={<Link href={homePath} />}
                   >
                     <ListChecksIcon className="size-4" />
-                    <span>
+                    <Text tagName="span" size="inherit">
                       <FormattedMessage {...vendorShellMessages.myJobs} />
-                    </span>
+                    </Text>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 {isVendorManager ? (
@@ -193,9 +198,9 @@ export function VendorShellClient({
                       render={<Link href={teamPath} />}
                     >
                       <UsersThreeIcon className="size-4" />
-                      <span>
+                      <Text tagName="span" size="inherit">
                         <FormattedMessage {...vendorShellMessages.myTeam} />
-                      </span>
+                      </Text>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ) : null}
@@ -204,15 +209,15 @@ export function VendorShellClient({
             <SidebarRail />
           </Sidebar>
 
-          <SidebarInset className="h-svh max-h-svh min-h-0 overflow-hidden bg-background">
+          <SidebarInset
+            tagName="div"
+            className="h-svh max-h-svh min-h-0 overflow-hidden bg-background"
+          >
             <div className="sticky top-0 z-20 shrink-0 border-b border-border bg-background/96 backdrop-blur">
               <div className="flex h-(--app-shell-header-height) items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
                 <Row spacing="1.5u" alignY="center" width="auto" minWidth="0">
                   <SidebarTrigger className="-ms-1" />
-                  <Separator
-                    orientation="vertical"
-                    className="me-2 data-vertical:h-4 data-vertical:self-auto"
-                  />
+                  <Separator orientation="vertical" length="short" />
                   <Link href={homePath} className="truncate text-sm font-medium">
                     <FormattedMessage {...vendorShellMessages.myJobs} />
                   </Link>
@@ -229,11 +234,9 @@ export function VendorShellClient({
                           shape="pill"
                           className="p-0 data-open:bg-accent"
                         >
-                          <Avatar className="size-7 rounded-full">
+                          <Avatar size="md">
                             <AvatarImage src={user.avatarUrl ?? ""} alt={user.name} />
-                            <AvatarFallback className="rounded-full text-xs">
-                              {initials}
-                            </AvatarFallback>
+                            <AvatarFallback>{initials}</AvatarFallback>
                           </Avatar>
                           <VisuallyHidden>
                             <FormattedMessage
@@ -244,15 +247,10 @@ export function VendorShellClient({
                         </Button>
                       }
                     />
-                    <DropdownMenuContent
-                      className="min-w-64 rounded-lg"
-                      side="bottom"
-                      align="end"
-                      sideOffset={4}
-                    >
+                    <DropdownMenuContent minWidth="sm" side="bottom" align="end" sideOffset={4}>
                       <DropdownMenuGroup>
-                        <DropdownMenuLabel className="p-0 font-normal">
-                          <div className="grid min-w-0 px-2 py-1.5 text-start text-sm leading-tight">
+                        <DropdownMenuLabel>
+                          <div className="grid min-w-0 text-start text-sm leading-tight">
                             <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
                               {user.name}
                             </Text>
@@ -288,9 +286,17 @@ export function VendorShellClient({
               </div>
             </div>
 
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 sm:px-6 lg:px-8">
+            <Box
+              display="flex"
+              minHeight="0"
+              flexSize="grow"
+              flexDirection="column"
+              overflow="scrollY"
+              paddingX={{ base: "2u", small: "3u", large: "4u" }}
+              paddingY="2u"
+            >
               {isAllowedPage ? children : null}
-            </div>
+            </Box>
           </SidebarInset>
         </SidebarProvider>
         <LocaleDialog open={languageDialogOpen} onOpenChange={setLanguageDialogOpen} />

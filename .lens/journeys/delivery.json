@@ -1,0 +1,184 @@
+{
+  "title": "Deliver",
+  "order": 15,
+  "about": "Getting finished translations to the product: files, over the air, and experiments.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
+  "stages": [
+    {
+      "id": "file",
+      "title": "Download",
+      "steps": [
+        {
+          "id": "deliver.file",
+          "title": "Download a translated file",
+          "who": "Manager",
+          "steps": [
+            { "id": "deliver.file.approved", "title": "Only approved text", "who": "Manager" },
+            {
+              "id": "deliver.file.reviews",
+              "title": "Only after the reviews the project asks for",
+              "who": "Manager"
+            },
+            {
+              "id": "deliver.file.skip",
+              "title": "Leave out what is not translated",
+              "who": "Manager"
+            },
+            {
+              "id": "deliver.file.html",
+              "title": "Corrections stay after another job",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "deliver.zip",
+          "title": "Download many files or languages as a zip",
+          "who": "Manager",
+          "steps": [
+            { "id": "deliver.zip.approved", "title": "Only approved text", "who": "Manager" },
+            {
+              "id": "deliver.zip.missing",
+              "title": "A file or language has no translations",
+              "who": "Manager"
+            },
+            {
+              "id": "deliver.zip.clash",
+              "title": "Two files want the same path",
+              "who": "Manager"
+            },
+            { "id": "deliver.zip.branch", "title": "From a branch", "who": "Manager" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ota",
+      "title": "Release over the air",
+      "steps": [
+        {
+          "id": "deliver.release",
+          "title": "Publish a release, and see what it changes",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "deliver.release.stale",
+              "title": "Someone approved more during the review",
+              "who": "Manager"
+            },
+            {
+              "id": "deliver.release.failed",
+              "title": "The storage refuses the files, and the old release stays",
+              "who": "Manager"
+            },
+            {
+              "id": "deliver.release.settings",
+              "title": "Save settings without publishing",
+              "who": "Manager"
+            },
+            {
+              "id": "deliver.release.history",
+              "title": "See past releases, who published them and when",
+              "who": "Manager"
+            },
+            {
+              "id": "deliver.release.compare",
+              "title": "See the texts a release changed",
+              "who": "Manager"
+            },
+            {
+              "id": "deliver.release.activity",
+              "title": "See everything that happened to the distributions",
+              "who": "Manager"
+            },
+            { "id": "deliver.release.move", "title": "Move to another address", "who": "Manager" }
+          ]
+        },
+        {
+          "id": "deliver.app",
+          "title": "The app loads the release",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "deliver.app.offline",
+              "title": "It finds a new one by itself, and works offline",
+              "who": "Developer"
+            },
+            {
+              "id": "deliver.app.address",
+              "title": "The address changes or is revoked",
+              "who": "Developer"
+            },
+            {
+              "id": "deliver.app.mapping",
+              "title": "Send one language to another, such as es-419 to es-ES",
+              "who": "Manager"
+            },
+            {
+              "id": "deliver.app.language",
+              "title": "The closest language, or a language is turned off",
+              "who": "Developer"
+            }
+          ]
+        },
+        {
+          "id": "deliver.bucket",
+          "title": "Use the company's own storage",
+          "who": "Admin",
+          "steps": [
+            { "id": "deliver.bucket.keys", "title": "Change its keys", "who": "Admin" },
+            {
+              "id": "deliver.bucket.refused",
+              "title": "It can't be used, or its address is private",
+              "who": "Admin"
+            },
+            { "id": "deliver.bucket.remove", "title": "Remove it", "who": "Admin" },
+            {
+              "id": "deliver.bucket.roles",
+              "title": "A translator can look, and change nothing",
+              "who": "Translator"
+            }
+          ]
+        },
+        { "id": "deliver.access", "title": "The Releases pages for everyone", "who": "Anyone" }
+      ]
+    },
+    {
+      "id": "test",
+      "title": "Test two wordings",
+      "steps": [
+        {
+          "id": "deliver.experiment",
+          "title": "Set up an experiment on a release",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "deliver.experiment.release",
+              "title": "A release changes a running one",
+              "who": "Manager"
+            },
+            {
+              "id": "deliver.experiment.roles",
+              "title": "A translator reads and changes nothing",
+              "who": "Translator"
+            }
+          ]
+        },
+        {
+          "id": "deliver.visitors",
+          "title": "Each visitor stays in one version",
+          "who": "Developer",
+          "steps": [
+            { "id": "deliver.visitors.key", "title": "The site's key", "who": "Developer" },
+            {
+              "id": "deliver.visitors.change",
+              "title": "A version is removed, or a value changes",
+              "who": "Manager"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

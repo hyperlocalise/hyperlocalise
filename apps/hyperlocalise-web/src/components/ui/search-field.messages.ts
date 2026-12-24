@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const searchFieldMessages = defineMessages({
+  focusSearch: {
+    defaultMessage: "Search this page",
+    id: "zOgnTjSy9L",
+    description: "Keyboard shortcut that moves focus to the search box of the current page",
+  },
   clear: {
     defaultMessage: "Clear search",
     id: "UbsPBHStnn",

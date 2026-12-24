@@ -14,7 +14,6 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { CrowdinApiError } from "@/lib/providers/adapters/crowdin/crowdin-api";
 
-import { TmsProviderLivePartialCreateError } from "./tms-provider-live-error";
 import {
   getTmsProviderLiveErrorStatus,
   tmsProviderLiveErrorResponse,
@@ -37,9 +36,9 @@ describe("getTmsProviderLiveErrorStatus", () => {
     ["invalid_smartling_project_id", 400],
     ["invalid_smartling_string_id", 400],
     ["smartling_auth_invalid", 401],
+    ["stale_base", 409],
     ["provider_fetcher_unavailable", 501],
     ["provider_description_edit_unsupported", 501],
-    ["provider_task_create_partial", 207],
     ["tms_provider_unavailable", 503],
     ["unknown_code", 500],
   ] as const)("maps %s to %i", (code, status) => {
@@ -68,35 +67,5 @@ describe("tmsProviderLiveErrorResponse", () => {
     ["a bug of ours", new TypeError("x is not a function")],
   ])("rethrows %s", (_name, error) => {
     expect(() => tmsProviderLiveErrorResponse(jsonContext, error)).toThrow(error);
-  });
-
-  it("includes created jobs for partial provider create failures", async () => {
-    const jobs = [{ id: "job-1" }, { id: "job-2" }];
-    let captured: { body: unknown; status: number } | null = null;
-    const c = {
-      json(body: object, status: number) {
-        captured = { body, status };
-        return new Response(JSON.stringify(body), { status }) as never;
-      },
-    };
-
-    tmsProviderLiveErrorResponse(
-      c,
-      new TmsProviderLivePartialCreateError(
-        "Created 2 of 3 jobs, then failed: boom",
-        jobs.length,
-        jobs,
-      ),
-    );
-
-    expect(captured).toEqual({
-      status: 207,
-      body: {
-        error: "provider_task_create_partial",
-        message: "Created 2 of 3 jobs, then failed: boom",
-        createdCount: 2,
-        jobs,
-      },
-    });
   });
 });

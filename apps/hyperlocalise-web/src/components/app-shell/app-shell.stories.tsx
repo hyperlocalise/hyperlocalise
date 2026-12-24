@@ -11,7 +11,8 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { http, HttpResponse } from "msw";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { autumnMswHandlers } from "@/components/billing/autumn-msw-handlers";
 
@@ -44,9 +45,12 @@ type Story = StoryObj<typeof meta>;
 
 export const WorkspaceDashboard: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: /Account/i })).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Email support" })).toBeInTheDocument();
-    await expect(canvas.getByText("Overview")).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: /Account/i })).toBeInTheDocument();
+    await expect(await canvas.findByRole("link", { name: "Email support" })).toBeInTheDocument();
+    await expect(
+      // The breadcrumb and the sidebar.
+      await canvas.findAllByRole("link", { name: "Overview", current: "page" }),
+    ).toHaveLength(2);
   },
 };
 
@@ -65,8 +69,11 @@ export const ProjectSettings: Story = {
     </AppShellStoryFrame>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Save changes" })).toBeInTheDocument();
-    await expect(canvas.getByText("Settings")).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "Save changes" })).toBeInTheDocument();
+    await expect(
+      // The breadcrumb and the project panel.
+      await canvas.findAllByRole("link", { name: "Settings", current: "page" }),
+    ).toHaveLength(2);
   },
 };
 
@@ -97,27 +104,23 @@ export const ContentEditorFooter: Story = {
   render: () => (
     <AppShellStoryFrame autumnConfigured showBillingLink>
       <p className="text-sm text-muted-foreground">
-        Content editor routes enable style guide, glossary, and issue guidance controls in the
-        footer.
+        Content editor routes enable the guideline and glossary controls in the footer.
       </p>
     </AppShellStoryFrame>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Open style guide" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "Open guideline" })).toBeInTheDocument();
     await expect(
-      canvas.getByRole("button", { name: "Open glossary guidance" }),
+      await canvas.findByRole("button", { name: "Glossary guidance" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Open Queries" })).toBeInTheDocument();
-    await expect(
-      await canvas.findByRole("button", { name: /Open AI credit usage:/i }),
-    ).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: /^AI credit/ })).toBeInTheDocument();
   },
 };
 
 export const AiCreditQuickView: Story = {
   play: async ({ canvas, canvasElement }) => {
     const trigger = await canvas.findByRole("button", {
-      name: "Open AI credit usage: $42.10 / $100.00",
+      name: /^AI credit.*\$42\.10 \/ \$100\.00/,
     });
     await userEvent.click(trigger);
     const body = within(canvasElement.ownerDocument.body);
@@ -163,14 +166,75 @@ export const LimitedAdminMenu: Story = {
 
 export const AccountMenuOpen: Story = {
   play: async ({ canvas }) => {
-    const accountButton = canvas.getByRole("button", { name: /Account/i });
+    const accountButton = await canvas.findByRole("button", { name: /Account/i });
     await userEvent.click(accountButton);
 
     const menu = within(document.body);
-    await expect(menu.getByText(appShellStoryUser.name)).toBeInTheDocument();
-    await expect(menu.getByText(appShellStoryUser.email)).toBeInTheDocument();
-    await expect(menu.getByRole("radio", { name: "Light" })).toBeInTheDocument();
-    await expect(menu.getByRole("radio", { name: "Dark" })).toBeInTheDocument();
-    await expect(menu.getByRole("radio", { name: "System" })).toBeInTheDocument();
+    await expect(await menu.findByText(appShellStoryUser.name)).toBeInTheDocument();
+    await expect(await menu.findByText(appShellStoryUser.email)).toBeInTheDocument();
+    await expect(await menu.findByRole("menuitemradio", { name: "Light" })).toBeInTheDocument();
+    await expect(await menu.findByRole("menuitemradio", { name: "Dark" })).toBeInTheDocument();
+    await expect(await menu.findByRole("menuitemradio", { name: "System" })).toBeInTheDocument();
+  },
+};
+
+const commandMenuHandlers = [
+  http.get("*/v1/orgs/:organizationSlug/issue-sheet/search", () =>
+    HttpResponse.json({
+      issues: [
+        {
+          issueId: "issue_1",
+          projectId: APP_SHELL_STORY_PROJECT_ID,
+          title: "Is the checkout tone formal?",
+          status: "open",
+        },
+      ],
+    }),
+  ),
+  http.get("*/v1/orgs/:organizationSlug/projects", () =>
+    HttpResponse.json({ projects: [{ id: APP_SHELL_STORY_PROJECT_ID, name: "Checkout website" }] }),
+  ),
+  http.get("*/v1/orgs/:organizationSlug/jobs", () => HttpResponse.json({ jobs: [] })),
+  http.get("*/v1/orgs/:organizationSlug/glossaries", () =>
+    HttpResponse.json({ glossaries: [{ id: "glossary_1", name: "Checkout terms" }], total: 1 }),
+  ),
+  http.get("*/v1/orgs/:organizationSlug/translation-memories", ({ request }) => {
+    const search = new URL(request.url).searchParams.get("search")?.toLowerCase() ?? "";
+    const memories = [
+      { id: "memory_1", name: "Checkout and payments" },
+      { id: "memory_2", name: "Legal" },
+    ].filter(({ name }) => name.toLowerCase().includes(search));
+    return HttpResponse.json({ memories, total: memories.length });
+  }),
+  http.get("*/v1/orgs/:organizationSlug/dictionaries", () =>
+    HttpResponse.json({ dictionaries: [], total: 0 }),
+  ),
+  http.get("*/api/orgs/:organizationSlug/automations", () =>
+    HttpResponse.json({ automations: [] }),
+  ),
+  http.get("*/api/orgs/:organizationSlug/visual-workflows", () =>
+    HttpResponse.json({ visualWorkflows: [] }),
+  ),
+  http.get("*/api/orgs/:organizationSlug/tms-provider/connection", () =>
+    HttpResponse.json({ connection: null }),
+  ),
+];
+
+export const CommandMenuFindsContent: Story = {
+  parameters: { msw: { handlers: [...commandMenuHandlers, ...autumnMswHandlers()] } },
+  beforeEach: () => localStorage.clear(),
+  play: async () => {
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await userEvent.type(await screen.findByRole("combobox"), "checkout");
+    await waitFor(() =>
+      expect(screen.getByRole("option", { name: "Checkout and payments" })).toBeVisible(),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("option", { name: "Checkout terms" })).toBeVisible(),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("option", { name: /checkout tone/ })).toBeVisible(),
+    );
+    await expect(screen.queryByRole("option", { name: "Legal" })).not.toBeInTheDocument();
   },
 };

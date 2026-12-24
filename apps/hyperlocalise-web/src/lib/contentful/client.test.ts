@@ -88,6 +88,57 @@ describe("ContentfulManagementClient", () => {
     expect(successfulPut).toBeDefined();
   });
 
+  it("waits and tries again while Contentful is busy, and keeps the entry's tags", async () => {
+    const metadata = { tags: [{ sys: { type: "Link", linkType: "Tag", id: "campaign" } }] };
+    const busy = () =>
+      new Response(null, { status: 429, headers: { "x-contentful-ratelimit-reset": "2" } });
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(busy())
+      .mockResolvedValueOnce(busy())
+      .mockResolvedValueOnce(Response.json(entry(2)));
+    const sleep = vi.fn(async () => {});
+    const client = new ContentfulManagementClient({
+      accessToken: "token",
+      spaceId: "space",
+      environmentId: "master",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      sleep,
+    });
+
+    const result = await client.updateEntryDraft({
+      entry: { ...entry(1), metadata },
+      translations: [{ fieldId: "title", locale: "fr-FR", value: "Bonjour" }],
+    });
+
+    expect(isErr(result)).toBe(false);
+    expect(sleep.mock.calls).toEqual([[2000], [2000]]);
+    expect(parseRequestBody(fetchImpl.mock.lastCall?.[1]?.body)).toEqual({
+      fields: { title: { "en-US": "Hello", "fr-FR": "Bonjour" } },
+      metadata,
+    });
+  });
+
+  it.each([
+    ["the limit lasts long", "3600", 1],
+    ["it stays busy", "1", 6],
+  ])("gives up when %s", async (_name, reset, calls) => {
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(null, { status: 429, headers: { "x-contentful-ratelimit-reset": reset } }),
+    );
+    const client = new ContentfulManagementClient({
+      accessToken: "token",
+      spaceId: "space",
+      environmentId: "master",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      sleep: async () => {},
+    });
+
+    expect(await client.getEntry("entry-1")).toMatchObject({ error: { status: 429 } });
+    expect(fetchImpl).toHaveBeenCalledTimes(calls);
+  });
+
   it("creates, updates, lists, and deletes provider webhooks", async () => {
     const webhooks = new Map<string, { version: number; body: Record<string, unknown> }>();
     let nextId = 1;
@@ -198,6 +249,33 @@ describe("ContentfulManagementClient", () => {
       throw new Error("expected empty webhook list");
     }
     expect(emptyListResult.value).toHaveLength(0);
+  });
+
+  it("reads every page of a space's languages", async () => {
+    const codes = Array.from({ length: 101 }, (_, index) => `x-${index}`);
+    const fetchImpl = vi.fn(async (url: string) => {
+      const { searchParams } = new URL(url);
+      const skip = Number(searchParams.get("skip"));
+      return Response.json({
+        total: codes.length,
+        items: codes
+          .slice(skip, skip + Number(searchParams.get("limit")))
+          .map((code) => ({ code, name: code })),
+      });
+    });
+    const client = new ContentfulManagementClient({
+      accessToken: "token",
+      spaceId: "space",
+      environmentId: "master",
+      fetchImpl: fetchImpl as typeof fetch,
+    });
+
+    const result = await client.listLocales();
+    if (isErr(result)) {
+      throw new Error("expected locales");
+    }
+    expect(result.value.map(({ code }) => code)).toEqual(codes);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
   it("lists content types for the configured environment", async () => {

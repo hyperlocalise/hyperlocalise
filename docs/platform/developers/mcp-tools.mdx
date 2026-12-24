@@ -3,7 +3,7 @@ title: "MCP tool reference"
 description: "Inputs, behavior, permissions, and errors for Hyperlocalise MCP tools."
 ---
 
-[Connect your agent](/platform/mcp) before using these tools. Tool availability and successful actions depend on your workspace access.
+[Connect your agent](/platform/mcp) before using these tools. Tool availability and successful actions depend on your workspace access. Accessible projects include those [shared with you](/platform/projects/access#share-a-project-beyond-the-owning-team), at the share's level and in its languages.
 
 ## Endpoint and discovery
 
@@ -55,7 +55,7 @@ Tool responses are JSON text in MCP content blocks. Errors use `{ "error": "<cod
 
 `get_translation` is the detail view for a translation returned by `list_translations`. Pass the row's `id` as `translationKeyId` together with its `projectId` and `targetLocale`. The tool returns source and target text, locales, status, context, maximum length, and linked Board issue identifiers. A key without a target translation is returned with `targetText` and `status` set to `null`.
 
-`upload_sources` uploads one source file using the same native or external TMS path as `POST /v1/files`. It needs the admin, localization manager or developer role. Provide exactly one of `content` or `contentBase64`. Native uploads are queued for background ingestion so their keys become available to `list_translations`. The maximum payload size is 25 MiB. This tool does not create a translation job; use `run_workflow` for that.
+`upload_sources` uploads one source file using the same native or external TMS path as `POST /v1/files`. It needs the admin, localization manager or developer role. For a project shared with you, it also needs a manager share on all languages. Provide exactly one of `content` or `contentBase64`. Native uploads are queued for background ingestion so their keys become available to `list_translations`. The maximum payload size is 25 MiB. This tool does not create a translation job; use `run_workflow` for that.
 
 `download_translations` reconstructs a target file using the same native translation data as the public API and CLI `sync pull`. The response includes `filename`, `contentType`, `locale`, `sourcePath`, and `content`. JSON-compatible sources and HTML set `contentEncoding` to `utf8`. Segmented Office files, PDFs, and dotLottie archives set `contentEncoding` to `base64` and put encoded bytes in `content`. PDF responses may include `overflowKeys` when block text could not fit after wrapping. Keys without a ready target translation use their source text as a fallback where the export path supports it. Formats without a supported reconstruction path return `unsupported_binary_download` instead of JSON content with an incorrect extension. HTML export failures return `html_export_failed`. PDF export failures return `pdf_export_failed`; scripts that need complex shaping (Arabic, Hebrew, Indic, Khmer, Myanmar) return `pdf_script_unsupported`, as does text no bundled font covers. Latin, Chinese, Japanese, Korean, Vietnamese, Thai, and Lao targets are supported.
 
@@ -67,7 +67,7 @@ Optional filters match the Content Editor queue:
 - `queueFilter` — `all`, `untranslated`, `needs_review`, `approved` (same as CAT `reviewed`), `has_issues`, `hidden`, `not_hidden`, plus the other Content Editor filters.
 - `queueSort` — `file_order` (default) or `untranslated_first`.
 
-`update_translation` uses the same text constraints, segment locks, permissions, and native save/approve path as the Content Editor. It saves drafts by default; pass `approve: true` to save and approve as the authenticated MCP user. Placeholder or ICU failures return `invalid_translation` with structured `issues` and do not save. A translator can save, or send back to `needs_review`, only the strings and languages of [an open task assigned to them](/platform/workspace/roles#choose-roles-for-a-translation-team); other strings return `outside_assigned_task`, and in `update_translations` only those rows fail. Provider-only live CAT writes return `provider_cat_unsupported` unless a native overlay is available.
+`update_translation` uses the same text constraints, segment locks, permissions, and native save/approve path as the Content Editor. It saves drafts by default; pass `approve: true` to save and approve as the authenticated MCP user. Placeholder or ICU failures return `invalid_translation` with structured `issues` and do not save. Text that fails a QA check the project marks as must fix returns `qa_must_fix_failed` and does not save. A translator can save, or send back to `needs_review`, only the strings and languages of [an open task assigned to them](/platform/workspace/roles#choose-roles-for-a-translation-team); other strings return `outside_assigned_task`, and in `update_translations` only those rows fail. Provider-only live CAT writes return `provider_cat_unsupported` unless a native overlay is available.
 
 Read-only roles may list. Saving translations requires a translator, reviewer, developer, localization manager, or admin; approving requires a reviewer, localization manager, or admin. Missing or inaccessible projects, including cross-team and cross-organization reads, return `project_not_found`.
 
@@ -87,7 +87,7 @@ Each hit includes `glossaryId`, `conceptId`, `sourceTerm`, `targetTerm`, `forbid
 
 The search is the same native concordance path used in-app: an OR candidate query, then a source-text containment filter. A sentence such as `Proceed to checkout` still matches a `checkout` term.
 
-Native pairs come from concept-linked terms. Leftover `source_term` / `target_term` rows are ignored. Provider glossaries stay read-only; an inaccessible, non-UUID, or provider `glossaryId` returns `glossary_not_found`. An inaccessible `projectId` returns `{ "terms": [] }`.
+Native pairs come from concept-linked terms. Leftover `source_term` / `target_term` rows are ignored. Provider glossaries stay read-only; an inaccessible, non-UUID, or provider `glossaryId` returns `glossary_not_found`. An inaccessible `projectId` returns `{ "terms": [] }`. If you reach the glossary only through a [project share](/platform/projects/access#share-a-project-beyond-the-owning-team), another language than the share's returns `locale_forbidden`, and `get_glossary_entries` leaves those languages out.
 
 `create_glossary_concept` adds one source term and one target term to a new concept in a native glossary. Provide `glossaryId`, `sourceLocale`, `sourceTerm`, `targetLocale`, and `targetTerm`; optional fields include `description`, `partOfSpeech`, and `forbidden`. The response contains `conceptId`, `sourceTermId`, and `targetTermId`. When `forbidden` is true, the target term is stored as not recommended so glossary searches and translation review can tell agents not to use it.
 
@@ -111,7 +111,7 @@ Optional input:
 
 The tool first searches for an exact match using normalized source text. If no exact match exists, it falls back to lexical full-text search. Results are ranked and returned with `memoryId`, `sourceText`, `targetText`, `locale`, and `similarity` when available.
 
-Only approved memory entries are returned. When `projectId` is provided, unlinked memories are excluded. Missing or inaccessible projects return `project_not_found`. Missing, inaccessible, malformed, or project-unlinked memories return `memory_not_found`.
+Only approved memory entries are returned. When `projectId` is provided, unlinked memories are excluded. Missing or inaccessible projects return `project_not_found`. Missing, inaccessible, malformed, or project-unlinked memories return `memory_not_found`. If you reach the memory only through a project share, another language than the share's returns `locale_forbidden`.
 
 Provider-backed translation memories use entries already stored or synchronized in Hyperlocalise. This tool does not initiate a live provider search.
 
@@ -258,7 +258,7 @@ The tools below act with your own workspace role, team, project and language acc
 
 | Tool                      | Description                                                                                   |
 | ------------------------- | --------------------------------------------------------------------------------------------- |
-| `create_project`          | Create a native project, or create one from a project template                                |
+| `create_project`          | Create a native project, or create one from a project template. The same call within ten minutes returns the project it already made, with `alreadyCreated: true` |
 | `update_project`          | Change a project's name, identifier, description, brief or locales, or archive and restore it. Restoring needs the project's ID |
 | `project_templates`       | List project templates                                                                        |
 | `create_project_template` | Save a project template, copied from a project or with its own languages                      |
@@ -306,7 +306,7 @@ The tools below act with your own workspace role, team, project and language acc
 | `list_activity_logs`        | List what happened to a file's strings                                                    |
 | `resolve_comment`           | Resolve a comment thread on a string                                                      |
 | `import_translations`       | Import a translated file into one locale                                                  |
-| `translate_file`            | Queue AI translation of one file. Uses AI credit                                          |
+| `translate_file`            | Queue AI translation of one file. Uses AI credit. The same call while that job is open returns it, with `alreadyQueued: true` |
 | `file_settings`             | Read or change a file's segmentation, placeholder or import settings                      |
 | `use_translation_as_source` | Use one locale of a Word or Excel file as a source file of another project                |
 | `export_editor_strings`     | Export strings as CSV, TMX or XLIFF text (at most 500 a call; continue from `nextOffset`) |

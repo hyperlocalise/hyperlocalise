@@ -19,9 +19,10 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { siGoogledrive, siNotion } from "simple-icons";
 import { toast } from "sonner";
 
-import { SimpleBrandIcon } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Row } from "@/components/ui/layout/row";
 import { Title } from "@/components/ui/typography";
 
 import {
@@ -135,11 +136,11 @@ export function KnowledgeUploadSection({
             onFiles={onFilesSelected}
           />
 
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <Row spacing="1.5u" alignY="center" textSize="xsmall" textTone="subtle" width="auto">
             <span aria-hidden="true" className="h-px flex-1 bg-border" />
             <FormattedMessage {...knowledgeUploadSectionMessages.or} />
             <span aria-hidden="true" className="h-px flex-1 bg-border" />
-          </div>
+          </Row>
         </>
       ) : null}
 

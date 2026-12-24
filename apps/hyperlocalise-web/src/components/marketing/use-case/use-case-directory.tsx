@@ -177,7 +177,8 @@ export function UseCaseDirectory() {
                       </TypographyH3>
                       <TypographyP
                         tone="subtlest"
-                        className="col-start-2 row-start-2 leading-snug sm:col-auto sm:row-auto sm:text-[1.0625rem]"
+                        lineHeight="snug"
+                        className="col-start-2 row-start-2 sm:col-auto sm:row-auto sm:text-[1.0625rem]"
                       >
                         <FormattedMessage {...story.hero.headline} />
                       </TypographyP>

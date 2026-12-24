@@ -17,6 +17,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -120,8 +121,8 @@ export function WorkflowPastSyncPicker({
   });
 
   return (
-    <div className="grid gap-2" data-slot="past-sync-picker">
-      <div>
+    <Box display="grid" spacing="1u" data-slot="past-sync-picker">
+      <Box>
         <Button
           type="button"
           variant="outline"
@@ -136,7 +137,7 @@ export function WorkflowPastSyncPicker({
           <ClockCounterClockwiseIcon data-icon="inline-start" aria-hidden />
           <FormattedMessage {...messages.open} />
         </Button>
-      </div>
+      </Box>
       {loadedCount !== null && !open ? (
         <Text size="xsmall" tone="subtle" role="status">
           {loadedCount > 0 ? (
@@ -171,8 +172,8 @@ export function WorkflowPastSyncPicker({
               <FormattedMessage {...messages.empty} />
             </Text>
           ) : (
-            <ScrollArea overscroll="contain" className="max-h-72">
-              <ul className="grid gap-1">
+            <ScrollArea overscroll="contain" maxHeight="medium">
+              <List spacing="0.5u">
                 {batches.data.map((batch) => {
                   const source = sourceLabel(intl, batch.source);
                   const files = intl.formatMessage(messages.fileCount, { count: batch.fileCount });
@@ -181,12 +182,12 @@ export function WorkflowPastSyncPicker({
                     timeStyle: "short",
                   });
                   return (
-                    <li key={batch.id}>
+                    <Box tagName="li" key={batch.id}>
                       <button
                         type="button"
                         disabled={use.isPending}
                         aria-label={intl.formatMessage(messages.useBatch, { source, files, when })}
-                        className="grid w-full gap-0.5 rounded-md px-2 py-1.5 text-start text-sm outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
+                        className="grid w-full gap-0.5 rounded-md px-2 py-1.5 text-start text-sm outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 disabled:opacity-50"
                         onClick={() => use.mutate(batch.id)}
                       >
                         <Row
@@ -199,7 +200,15 @@ export function WorkflowPastSyncPicker({
                           <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
                             {source}
                           </Text>
-                          <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+                          <Row
+                            tagName="span"
+                            spacing="0.5u"
+                            alignY="center"
+                            textSize="xsmall"
+                            textTone="subtle"
+                            width="auto"
+                            minWidth="0"
+                          >
                             <GitBranchIcon className="size-3.5 shrink-0" aria-hidden />
                             <Text tagName="span" lineClamp={1} size="inherit">
                               {batch.branch}
@@ -209,16 +218,16 @@ export function WorkflowPastSyncPicker({
                                 {batch.commit.slice(0, SHORT_COMMIT_LENGTH)}
                               </Text>
                             ) : null}
-                          </span>
+                          </Row>
                         </Row>
                         <Text tagName="span" size="xsmall" tone="subtle">
                           {files} · {when}
                         </Text>
                       </button>
-                    </li>
+                    </Box>
                   );
                 })}
-              </ul>
+              </List>
             </ScrollArea>
           )}
           {use.isError ? (
@@ -228,6 +237,6 @@ export function WorkflowPastSyncPicker({
           ) : null}
         </Box>
       ) : null}
-    </div>
+    </Box>
   );
 }

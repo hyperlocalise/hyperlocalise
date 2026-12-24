@@ -21,6 +21,8 @@ export type JobEventData<Kind extends string, Type extends string = string> = {
 
 export type TranslationJobEventData = JobEventData<"translation", "string" | "file" | "keys"> & {
   knowledgeMemoryEnabled?: boolean;
+  /** File jobs: run only these of the job's languages, for a retry of the ones left. */
+  targetLocales?: string[];
 };
 
 export type ReviewJobEventData = JobEventData<"review", "native">;
@@ -121,6 +123,15 @@ export type ProviderAgentCommentEventData = {
 };
 
 export type ProviderAgentCommentQueue = JobQueue<ProviderAgentCommentEventData>;
+
+export type IssueAgentReplyEventData = {
+  replyId: string;
+  organizationId: string;
+  /** Which try this is. A later retry makes the earlier one stop. */
+  attempt: number;
+};
+
+export type IssueAgentReplyQueue = JobQueue<IssueAgentReplyEventData>;
 
 export type ProviderAgentWritebackEventData = {
   agentRunId: string;

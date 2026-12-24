@@ -226,6 +226,39 @@ func TestLoadTranslationRouting(t *testing.T) {
 			errContains: "mt.profiles.lara.access_key_secret_env: must not be empty",
 		},
 		{
+			name: "mt profile no_trace is for lara only",
+			content: `{
+			  "locales": {"source": "en-US", "targets": ["es-ES"]},
+			  "buckets": {"ui": {"files": [{"from": "a", "to": "b"}]}},
+			  "groups": {"g": {"targets": ["es-ES"], "buckets": ["ui"]}},
+			  "llm": {"profiles": {"default": {"provider": "openai", "model": "x", "prompt": "p"}}},
+			  "mt": {"profiles": {"google": {"provider": "google", "api_key_env": "K", "no_trace": true}}}
+			}`,
+			errContains: "mt.profiles.google.no_trace: only supported for provider",
+		},
+		{
+			name: "mt profile reasoning_effort is for lara only",
+			content: `{
+			  "locales": {"source": "en-US", "targets": ["es-ES"]},
+			  "buckets": {"ui": {"files": [{"from": "a", "to": "b"}]}},
+			  "groups": {"g": {"targets": ["es-ES"], "buckets": ["ui"]}},
+			  "llm": {"profiles": {"default": {"provider": "openai", "model": "x", "prompt": "p"}}},
+			  "mt": {"profiles": {"google": {"provider": "google", "api_key_env": "K", "reasoning_effort": "low"}}}
+			}`,
+			errContains: "mt.profiles.google.reasoning_effort: only supported for provider",
+		},
+		{
+			name: "mt profile reasoning_effort must be known",
+			content: `{
+			  "locales": {"source": "en-US", "targets": ["es-ES"]},
+			  "buckets": {"ui": {"files": [{"from": "a", "to": "b"}]}},
+			  "groups": {"g": {"targets": ["es-ES"], "buckets": ["ui"]}},
+			  "llm": {"profiles": {"default": {"provider": "openai", "model": "x", "prompt": "p"}}},
+			  "mt": {"profiles": {"lara": {"provider": "lara", "access_key_id_env": "I", "access_key_secret_env": "S", "reasoning_effort": "max"}}}
+			}`,
+			errContains: "mt.profiles.lara.reasoning_effort: must be one of low, medium, high",
+		},
+		{
 			name: "mt profile amazon is not yet an accepted provider",
 			content: `{
 			  "locales": {"source": "en-US", "targets": ["es-ES"]},

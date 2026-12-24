@@ -35,6 +35,7 @@ import { ContentEditorQueueToolbarHost } from "@/components/content-editor/queue
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { contentEditorWorkspaceViewMessages } from "@/components/content-editor/workspace/content-editor-workspace.messages";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -63,7 +64,16 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
   // preview is on screen, which hides the queue toolbar.
   const showChromeShortcuts = workspace.showsFileViewOnly;
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-2 sm:px-4 lg:px-6">
+    <Box
+      display="flex"
+      flexSize="fixed"
+      flexWrap="wrap"
+      alignY="center"
+      spacing="1u"
+      border="bottom"
+      paddingX={{ base: "1.5u", small: "2u", large: "3u" }}
+      paddingY="1u"
+    >
       <div className="flex min-h-8 min-w-0 basis-full items-center gap-2 lg:basis-auto">
         {page.showFileSidebar ? (
           <ContentEditorPanelToggle
@@ -81,24 +91,28 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
           />
         ) : null}
 
-        <nav
+        <Box
+          tagName="nav"
           aria-label={intl.formatMessage(messages.backToFilesLabel)}
-          className="flex shrink-0 items-center gap-1 text-sm"
+          display="flex"
+          flexSize="fixed"
+          alignY="center"
+          spacing="0.5u"
+          textSize="small"
         >
           <Link
             href={backHref}
             className="rounded-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-            aria-label={intl.formatMessage(messages.backToFilesLabel)}
           >
             {intl.formatMessage(messages.backToFiles)}
           </Link>
           <Text tagName="span" aria-hidden tone="subtlest" size="inherit">
             /
           </Text>
-        </nav>
+        </Box>
 
         {showFilePicker ? (
-          <div className="min-w-0 lg:hidden">
+          <Box minWidth="0" hideAbove="large">
             <ContentEditorFileTreePicker
               files={resolveVisibleContentEditorFiles(
                 page.files,
@@ -114,7 +128,7 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
               selectedRepositoryFullName={page.selectedRepositoryFullName}
               onRepositoryChange={actions.onRepositoryChange}
             />
-          </div>
+          </Box>
         ) : page.selectedSourcePath ? (
           <TypographyP
             className={cn("max-w-44 font-mono", page.showFileSidebar && "lg:hidden")}
@@ -149,14 +163,23 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
         ) : null}
       </div>
 
-      <div className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
+      <Box
+        display="flex"
+        minHeight="control"
+        minWidth="0"
+        flexSize="grow"
+        flexWrap="wrap"
+        alignX="end"
+        alignY="center"
+        spacing="1u"
+      >
         <ContentEditorSyncStatus />
         <ContentEditorPresenceHeaderAvatars />
         {headerTrailing}
         {/* On phones the search field and actions occupy separate rows once the portal mounts. */}
         <ContentEditorQueueToolbarHost className="max-sm:empty:min-h-18" />
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 });
 
@@ -196,8 +219,10 @@ function ContentEditorPanelToggle({
       >
         {icon}
       </TooltipTrigger>
-      <TooltipContent side="bottom" className="flex items-center gap-2">
-        <span>{label}</span>
+      <TooltipContent side="bottom">
+        <Text tagName="span" size="inherit">
+          {label}
+        </Text>
         <kbd className="font-sans text-2xs opacity-70">{getCatShortcutLabel(isMac, shortcut)}</kbd>
       </TooltipContent>
     </Tooltip>

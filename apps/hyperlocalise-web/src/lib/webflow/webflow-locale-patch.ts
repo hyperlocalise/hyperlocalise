@@ -13,6 +13,36 @@
 import type { WebflowCollectionFieldType } from "./types";
 import { validateSecondaryLocaleComponentWrite } from "./wf-component";
 
+export const WEBFLOW_SLUG_FIELD = "slug";
+const WEBFLOW_MAX_SLUG_LENGTH = 256;
+/** Letters that are not a plain letter with an accent. */
+const SLUG_LETTERS: Record<string, string> = {
+  æ: "ae",
+  đ: "d",
+  ð: "d",
+  ı: "i",
+  ł: "l",
+  ø: "o",
+  œ: "oe",
+  ß: "ss",
+  þ: "th",
+};
+
+/**
+ * Webflow takes only unaccented letters, digits, hyphens and underscores in a slug. Returns an empty
+ * string when nothing of the translation is left, as for one in Japanese.
+ */
+export function toWebflowSlug(text: string): string {
+  return text
+    .normalize("NFKD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/[æđðıłøœßþ]/g, (letter) => SLUG_LETTERS[letter]!)
+    .replace(/[^a-z0-9_]+/g, "-")
+    .slice(0, WEBFLOW_MAX_SLUG_LENGTH)
+    .replace(/^-+|-+$/g, "");
+}
+
 /**
  * Builds the field data written to one Webflow locale from approved
  * translations. Fails as a whole when any RichText translation would break a
@@ -39,6 +69,13 @@ export function buildWebflowLocalePatch(input: {
       if (!guard.ok) {
         return { ok: false, code: guard.code };
       }
+    }
+    if (field.slug === WEBFLOW_SLUG_FIELD) {
+      const slug = toWebflowSlug(translated);
+      if (slug) {
+        fieldData[field.slug] = slug;
+      }
+      continue;
     }
     fieldData[field.slug] = translated;
   }

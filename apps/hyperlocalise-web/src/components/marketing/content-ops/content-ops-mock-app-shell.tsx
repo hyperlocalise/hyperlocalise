@@ -46,6 +46,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Separator } from "@/components/ui/separator";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
 import {
@@ -97,19 +98,25 @@ function MockNavButton({ item, active }: { item: MockNavItem; active: boolean })
   const label = intl.formatMessage(contentOpsMockStageMessages[item.labelKey]);
 
   return (
-    <div
-      className={cn(
-        "flex size-8 items-center justify-center overflow-hidden rounded-lg p-2 text-sm transition-colors",
-        active
-          ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-          : "text-sidebar-foreground/75",
-      )}
-      aria-current={active ? "page" : undefined}
-      title={label}
-    >
-      {createElement(item.icon, { className: "size-4 shrink-0" })}
-      <VisuallyHidden>{label}</VisuallyHidden>
-    </div>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <div
+            className={cn(
+              "flex size-8 items-center justify-center overflow-hidden rounded-lg p-2 text-sm transition-colors",
+              active
+                ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                : "text-sidebar-foreground/75",
+            )}
+            aria-current={active ? "page" : undefined}
+          />
+        }
+      >
+        {createElement(item.icon, { className: "size-4 shrink-0" })}
+        <VisuallyHidden>{label}</VisuallyHidden>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -189,7 +196,7 @@ function MockEditorGlossaryPanel({
         {terms.map((entry) => (
           <li
             key={entry.term}
-            className="rounded-lg border border-border/70 bg-muted/20 px-3 py-2.5"
+            className="rounded-lg border border-border-faint bg-muted-faint px-3 py-2.5"
           >
             <Row spacing="1u" alignX="spaceBetween" alignY="start">
               <Text tagName="span" size="small" weight="medium" tone="content">
@@ -243,7 +250,10 @@ function MockEditorIssuesPanel({
     >
       <ul className="space-y-2 p-2">
         {issues.map((issue) => (
-          <li key={issue.id} className="rounded-lg border border-border/70 bg-muted/20 px-3 py-2.5">
+          <li
+            key={issue.id}
+            className="rounded-lg border border-border-faint bg-muted-faint px-3 py-2.5"
+          >
             <Row spacing="1u" alignX="spaceBetween" alignY="start">
               <span className="font-mono text-[10px] font-medium text-muted-foreground">
                 {issue.identifier}
@@ -278,10 +288,20 @@ function MockEditorChatPanel({ onClose, closeLabel }: { onClose: () => void; clo
           <div className="ms-auto max-w-[92%] rounded-2xl bg-muted px-3 py-2 text-pretty text-xs leading-5 text-foreground">
             {suggestion}
           </div>
-          <p className="text-pretty text-xs leading-5 text-foreground">{answer}</p>
+          <Text lineHeight="loose" wrapStyle="pretty" size="xsmall" tone="content">
+            {answer}
+          </Text>
         </Box>
       ) : (
-        <div className="flex flex-col items-center gap-3 px-4 py-6 text-center">
+        <Box
+          display="flex"
+          flexDirection="column"
+          alignY="center"
+          spacing="1.5u"
+          paddingX="2u"
+          paddingY="3u"
+          textAlign="center"
+        >
           <div className="flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
             <ChatCircleIcon className="size-4" />
           </div>
@@ -289,9 +309,9 @@ function MockEditorChatPanel({ onClose, closeLabel }: { onClose: () => void; clo
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...chatDockMessages.emptyTitle} />
             </Text>
-            <p className="text-pretty text-xs leading-5 text-muted-foreground">
+            <Text lineHeight="loose" wrapStyle="pretty" size="xsmall" tone="subtle">
               <FormattedMessage {...chatDockMessages.emptySubtitle} />
-            </p>
+            </Text>
           </div>
           <Button
             type="button"
@@ -302,7 +322,7 @@ function MockEditorChatPanel({ onClose, closeLabel }: { onClose: () => void; clo
           >
             {suggestion}
           </Button>
-        </div>
+        </Box>
       )}
     </MockFloatingFooterPanel>
   );
@@ -481,20 +501,29 @@ export function ContentOpsMockAppShell({
           </div>
         </aside>
 
-        <div className="relative flex min-w-0 flex-1 flex-col bg-background">
+        <Box
+          position="relative"
+          display="flex"
+          minWidth="0"
+          flexSize="grow"
+          flexDirection="column"
+          background="canvas"
+        >
           <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border px-4 sm:px-5">
             <Row spacing="1u" alignY="center" width="auto" minWidth="0">
               <span className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground sm:hidden">
                 <ListIcon className="size-4" />
               </span>
-              <Separator orientation="vertical" className="hidden h-4 sm:block" />
+              <Box hideBelow="small">
+                <Separator orientation="vertical" length="short" />
+              </Box>
               <Text lineClamp={1} size="small" tone="subtle">
                 {breadcrumb}
               </Text>
             </Row>
             <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
               {activeTab === "editor" ? (
-                <span className="hidden items-center gap-1.5 rounded-md border border-border/70 bg-muted/30 px-2 py-1 text-[10px] font-medium text-muted-foreground sm:inline-flex">
+                <span className="hidden items-center gap-1.5 rounded-md border border-border-faint bg-muted-faint px-2 py-1 text-[10px] font-medium text-muted-foreground sm:inline-flex">
                   <FileIcon className="size-3" />
                   hero-section.tsx
                 </span>
@@ -515,7 +544,7 @@ export function ContentOpsMockAppShell({
           </main>
 
           {activeTab === "editor" ? <MockEditorFooter /> : <MockDefaultFooter />}
-        </div>
+        </Box>
       </Box>
     </div>
   );

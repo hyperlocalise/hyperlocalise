@@ -11,17 +11,27 @@
  * Version 2.0 or later.
  */
 import { observer } from "mobx-react-lite";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 
 import { ContentEditorConflictNotice } from "../conflicts/content-editor-conflict-notice";
 import type { ContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync";
 import { useContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync-context";
+import { PresenceEditedContext } from "./content-editor-presence-edited";
 import { ContentEditorPresenceMarker } from "./content-editor-presence-marker";
 import { contentEditorPresenceMessages as messages } from "./content-editor-presence.messages";
 import { usePresenceNames } from "./use-presence-names";
+
+export type PresenceDocument = {
+  fileId: string;
+  /** Someone who only reads the document cannot overwrite anything, so is not warned. */
+  canEdit: boolean;
+  /** Its strings are saved one by one, rather than the whole file at once. */
+  savesStrings: boolean;
+};
 
 type FieldProps = {
   /** The strings the input saves to: more than one when identical strings are merged. */
@@ -29,14 +39,30 @@ type FieldProps = {
   targetLocale: string;
   /** For an image or video, which has no text input: being open counts as being on it. */
   isOpen?: boolean;
+  /** Fills a whole panel, whose header says who else is there. */
+  isPane?: boolean;
+  /**
+   * For a document edited as a whole. People anywhere in the file count, not only those on the same
+   * string, and its editor says when it was changed with `useReportPresenceEdited`.
+   */
+  document?: PresenceDocument;
   className?: string;
   children: ReactNode;
 };
 
-/** Adds nothing around the input of an editor without live sync. */
+/** Without live sync, only says when the server refused a save because someone saved first. */
 export function ContentEditorPresenceField(props: FieldProps) {
   const liveSync = useContentEditorLiveSync();
-  return liveSync ? <LiveField {...props} liveSync={liveSync} /> : props.children;
+  if (liveSync) return <LiveField {...props} liveSync={liveSync} />;
+  return (
+    <>
+      {props.children}
+      <ContentEditorConflictNotice
+        segmentIds={props.segmentIds}
+        targetLocale={props.targetLocale}
+      />
+    </>
+  );
 }
 
 /**
@@ -48,6 +74,8 @@ const LiveField = observer(function LiveField({
   segmentIds,
   targetLocale,
   isOpen = false,
+  isPane = false,
+  document: openDocument,
   className,
   children,
   liveSync,
@@ -58,6 +86,8 @@ const LiveField = observer(function LiveField({
   const { namesOf } = usePresenceNames();
   const fieldRef = useRef<HTMLDivElement>(null);
   const isEditing = useRef(false);
+  /** The document the person has changed. Moving about in it does not undo that. */
+  const editedFileId = useRef<string | null>(null);
   const [isFocused, setIsFocused] = useState(false);
   const segmentKey = segmentIds.join("\0");
 
@@ -68,6 +98,16 @@ const LiveField = observer(function LiveField({
       liveSync.focusString(fieldRef.current, { segmentIds, targetLocale, editing });
     }
   };
+  const reportArrival = () =>
+    report(openDocument !== undefined && editedFileId.current === openDocument.fileId);
+  const reportEditedRef = useRef(() => {});
+  reportEditedRef.current = () => {
+    if (!openDocument) return;
+    const isNew = editedFileId.current !== openDocument.fileId;
+    editedFileId.current = openDocument.fileId;
+    if (isNew) report(true);
+  };
+  const reportEdited = useCallback(() => reportEditedRef.current(), []);
 
   // The same field can move to another string. An input removed while focused sends no blur.
   useEffect(() => {
@@ -75,14 +115,22 @@ const LiveField = observer(function LiveField({
     if (!field) return;
     const focused = hasFocus();
     setIsFocused(focused);
-    if (focused) report(false);
+    if (focused) reportArrival();
     return () => liveSync.leaveString(field);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `segmentKey` stands for the ids
   }, [liveSync, segmentKey, targetLocale]);
 
-  const editors = isFocused
-    ? liveSync.presence.peopleOn(segmentIds, targetLocale).filter((person) => person.editing)
-    : [];
+  const others = openDocument
+    ? openDocument.canEdit
+      ? liveSync.presence.peopleInFile(openDocument.fileId, targetLocale)
+      : []
+    : liveSync.presence.peopleOn(segmentIds, targetLocale);
+  const editors = isFocused ? others.filter((person) => person.editing) : [];
+  const warning = !openDocument
+    ? messages.alsoEditing
+    : openDocument.savesStrings
+      ? messages.alsoEditingDocument
+      : messages.alsoEditingWholeFile;
 
   return (
     <div
@@ -91,7 +139,7 @@ const LiveField = observer(function LiveField({
       onFocus={() => {
         if (isFocused && !isOpen) return;
         setIsFocused(true);
-        report(false);
+        reportArrival();
       }}
       onBlur={(event) => {
         // Switching to another window leaves the caret here, and so the person.
@@ -100,22 +148,38 @@ const LiveField = observer(function LiveField({
         liveSync.leaveString(event.currentTarget);
       }}
       onInput={() => {
-        if (!isEditing.current) report(true);
+        if (!openDocument && !isEditing.current) report(true);
       }}
     >
-      <div className="relative">
-        {children}
-        <ContentEditorPresenceMarker segmentIds={segmentIds} targetLocale={targetLocale} />
-      </div>
+      {isPane ? (
+        <Box display="flex" flexDirection="column" flexSize="fill" minHeight="0">
+          <PresenceEditedContext.Provider value={reportEdited}>
+            {children}
+          </PresenceEditedContext.Provider>
+        </Box>
+      ) : (
+        <Box position="relative">
+          {children}
+          <ContentEditorPresenceMarker
+            segmentIds={segmentIds}
+            targetLocale={targetLocale}
+            isInput
+          />
+        </Box>
+      )}
       <ContentEditorConflictNotice segmentIds={segmentIds} targetLocale={targetLocale} />
       {/* Mounted with the focus, before it has anything to say, so that it is read out. */}
       {isFocused ? (
         <p
           role="status"
-          className={cn("text-xs text-pretty text-warning", editors.length > 0 && "mt-1.5")}
+          className={cn(
+            "text-xs text-pretty text-warning",
+            editors.length > 0 &&
+              (openDocument ? "border-t border-border-faint px-4 py-2" : "mt-3"),
+          )}
         >
           {editors.length > 0
-            ? intl.formatMessage(messages.alsoEditing, {
+            ? intl.formatMessage(warning, {
                 names: namesOf(editors),
                 count: editors.length,
               })

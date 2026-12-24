@@ -47,6 +47,7 @@ import { AiFeatureAction } from "@/components/billing/ai-feature-action";
 import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { projectFileTreeContextMenuMessages as messages } from "./project-file-tree-context-menu.messages";
 import type { ProjectFileActionCapabilities } from "./use-project-file-actions";
@@ -86,6 +87,9 @@ type AnchorRect = { top: number; right: number; bottom: number; left: number };
  * scroll/focus ownership it holds) can fully unmount first. Otherwise the modal
  * would return focus to a menu item that no longer exists.
  */
+/** Time for the tree to draw itself with its menu open. */
+const TREE_REDRAW_MS = 50;
+
 function runAfterMenuClose(action: () => void) {
   window.setTimeout(action, 0);
 }
@@ -120,7 +124,7 @@ export function resolveMenuStyle(
       position: "fixed",
       top: MENU_VIEWPORT_GAP_PX,
       left: MENU_VIEWPORT_GAP_PX,
-      zIndex: 50,
+      zIndex: "var(--layer-popover)",
     };
   }
 
@@ -138,7 +142,7 @@ export function resolveMenuStyle(
     position: "fixed",
     top: Math.max(MENU_VIEWPORT_GAP_PX, top),
     left,
-    zIndex: 50,
+    zIndex: "var(--layer-popover)",
     maxHeight: viewport.height - MENU_VIEWPORT_GAP_PX * 2,
   };
 }
@@ -166,35 +170,41 @@ function MenuItem({
   onSelect: () => void;
 }) {
   return (
-    <button
-      type="button"
-      role="menuitem"
-      // aria-disabled instead of disabled keeps the row hoverable, so its title explains why.
-      aria-disabled={disabled || undefined}
-      title={title}
-      tabIndex={-1}
-      className={cn(
-        menuItemClassName,
-        emphasized && "font-medium",
-        destructive &&
-          "text-destructive hover:bg-destructive/10 hover:text-destructive focus-visible:bg-destructive/10 focus-visible:text-destructive",
-      )}
-      onClick={() => {
-        if (!disabled) {
-          onSelect();
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            role="menuitem"
+            // aria-disabled instead of disabled keeps the row hoverable, so its title explains why.
+            aria-disabled={disabled || undefined}
+            tabIndex={-1}
+            className={cn(
+              menuItemClassName,
+              emphasized && "font-medium",
+              destructive &&
+                "text-destructive hover:bg-destructive-muted hover:text-destructive focus-visible:bg-destructive-muted focus-visible:text-destructive",
+            )}
+            onClick={() => {
+              if (!disabled) {
+                onSelect();
+              }
+            }}
+          />
         }
-      }}
-    >
-      {icon}
-      <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
-        {children}
-      </Text>
-      {hint ? (
-        <Text tagName="span" size="xsmall" weight="regular" tone="subtle">
-          {hint}
+      >
+        {icon}
+        <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+          {children}
         </Text>
-      ) : null}
-    </button>
+        {hint ? (
+          <Text tagName="span" size="xsmall" weight="regular" tone="subtle">
+            {hint}
+          </Text>
+        ) : null}
+      </TooltipTrigger>
+      <TooltipContent>{title}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -240,7 +250,7 @@ export function ProjectFileTreeContextMenu({
     position: "fixed",
     top: 0,
     left: 0,
-    zIndex: 50,
+    zIndex: "var(--layer-popover)",
     visibility: "hidden",
   });
 
@@ -257,10 +267,20 @@ export function ProjectFileTreeContextMenu({
   }, [context, mounted, settingsOpen]);
 
   useEffect(() => {
-    if (mounted) {
-      // Focus the menu itself, so arrow keys work without highlighting a row for pointer users.
-      menuRef.current?.focus({ preventScroll: true });
+    if (!mounted) {
+      return;
     }
+    // Focus the menu itself, so arrow keys work without highlighting a row for pointer users.
+    const focusMenu = () => {
+      if (menuRef.current && !menuRef.current.contains(document.activeElement)) {
+        menuRef.current.focus({ preventScroll: true });
+      }
+    };
+    focusMenu();
+    // The tree focuses its row again when it draws the open menu, which leaves a person who opened
+    // the menu with the keyboard outside it.
+    const timer = window.setTimeout(focusMenu, TREE_REDRAW_MS);
+    return () => window.clearTimeout(timer);
   }, [mounted]);
 
   const closeMenu = () => {
@@ -268,7 +288,8 @@ export function ProjectFileTreeContextMenu({
   };
 
   const closeThen = (action: (() => void) | undefined) => () => {
-    closeMenu();
+    // Back to the file's row first: the dialog that opens next returns focus there when it closes.
+    context.close({ restoreFocus: true });
     runAfterMenuClose(() => {
       action?.();
     });

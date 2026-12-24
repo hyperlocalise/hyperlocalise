@@ -25,7 +25,7 @@ import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[orga
 import { issueDuplicateBannerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-duplicate-banner.messages";
 import { issueRelationshipKindMessages as kinds } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-kind.messages";
 import { issueRelationshipPickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-picker.messages";
-import { issueRelationshipSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-section.messages";
+import { issueRelationshipRowsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-rows.messages";
 import { issueWatchControlMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-watch-control.messages";
 import { issueGroupedListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-grouped-list.messages";
 import { issueListFiltersBarMessages as filters } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-list-filters-bar.messages";
@@ -124,11 +124,18 @@ async function expectReadOnlyQuery(page: Page, query: Query) {
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   const content = page.getByTestId("page-issue-detail");
   expect(await content.getByRole("combobox").count()).toBe(0);
+  for (const field of [
+    issueDetailPanelMessages.fieldStatus,
+    issueDetailPanelMessages.fieldPriority,
+    issueDetailPanelMessages.fieldType,
+  ]) {
+    expect(await queryField(page, field).count(), uiText(field)).toBe(0);
+  }
   expect(await assigneeButton(page).count()).toBe(0);
   for (const message of [
     issueDetailPanelMessages.queryActions,
     issueRelationshipPickerMessages.addButton,
-    issueRelationshipSectionMessages.remove,
+    issueRelationshipRowsMessages.remove,
   ]) {
     const button = content.getByRole("button", { name: uiText(message), exact: true });
     expect(await button.count(), uiText(message)).toBe(0);
@@ -138,6 +145,7 @@ async function expectReadOnlyQuery(page: Page, query: Query) {
 describe("query workflow", () => {
   useE2eBrowser();
 
+  // @journey query.work
   it(
     "is edited, given to someone and resolved, and tells the right person each time",
     async () => {
@@ -233,6 +241,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work
   it(
     "tells the old and the new assignee when it moves, and nobody who takes it themselves",
     async () => {
@@ -255,9 +264,7 @@ describe("query workflow", () => {
       await openQuery(page, project, own);
       const response = await saveQuery(page, async () => {
         await assigneeButton(page).click();
-        await page
-          .getByRole("option", { name: uiText(issueAssigneePickerMessages.assignToMe) })
-          .click();
+        await assigneeOption(page, admin).click();
       });
       expect(response.status()).toBe(200);
       expect((await readQuery(own.id)).assigneeUserId).toBe(admin.userId);
@@ -266,6 +273,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.link
   it(
     "shows a blocking and a duplicate link from both queries, until either side removes it",
     async () => {
@@ -326,6 +334,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.link
   it(
     "refuses a link that would make a circle",
     async () => {
@@ -372,6 +381,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.watch
   it(
     "tells the people who watch it about the next change, and stops when they unwatch",
     async () => {
@@ -423,6 +433,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.find
   it(
     "is found in the workspace by search and filters, also from a copied link",
     async () => {
@@ -511,6 +522,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.many
   it(
     "is given away and resolved together with others",
     async () => {
@@ -573,6 +585,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.roles
   it(
     "stays hidden from someone outside the project, who cannot be given it",
     async () => {
@@ -657,6 +670,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.roles
   it(
     "opens for someone the project is shared with, who changes only what the share allows",
     async () => {
@@ -731,6 +745,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.roles
   it(
     "cannot be changed by a member, who can only read it",
     async () => {
@@ -758,8 +773,9 @@ describe("query workflow", () => {
           0,
         );
       }
+      // A row is a button too, and its name ends with the assignee's.
       const listAssignees = list.getByRole("button", {
-        name: uiText(issueAssigneePickerMessages.triggerAria),
+        name: new RegExp(`^${uiText(issueAssigneePickerMessages.triggerAria)}`),
       });
       expect(await listAssignees.count()).toBe(2);
       for (const assignee of await listAssignees.all()) {

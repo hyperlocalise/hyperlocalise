@@ -331,14 +331,14 @@ type existingProjectSettings struct {
 	defaultJobTemplateID *string
 }
 
-func (api *projectAPI) loadOwnedNativeProjectSettings(ctx context.Context, actor projectActor, projectID string) (existingProjectSettings, error) {
+func (api *projectAPI) loadManagedNativeProjectSettings(ctx context.Context, actor projectActor, projectID string) (existingProjectSettings, error) {
 	var settings existingProjectSettings
 	var sourceLocale *string
 	var targets []byte
 	err := api.pool.QueryRow(ctx, `
 		select p.identifier, p.source_locale, p.target_locales, p.default_job_template_id::text
 		from projects p
-		where `+nativeProjectOwnedWhere+formatQaProjectTeamAccessSQL(3, 4, 2),
+		where `+nativeProjectOwnedWhere+formatProjectManageAccessSQL(3, 4, 2),
 		projectID, actor.organizationID, actor.canReadAllTeams(), actor.userID,
 	).Scan(&settings.identifier, &sourceLocale, &targets, &settings.defaultJobTemplateID)
 	if isNoRows(err) {
@@ -377,7 +377,7 @@ func (api *projectAPI) lockAndLoadProjectLocales(ctx context.Context, tx diction
 	err := tx.QueryRow(ctx, `
 		select p.source_locale, p.target_locales
 		from projects p
-		where `+nativeProjectOwnedWhere+formatQaProjectTeamAccessSQL(3, 4, 2)+`
+		where `+nativeProjectOwnedWhere+formatProjectManageAccessSQL(3, 4, 2)+`
 		for update`,
 		projectID, actor.organizationID, actor.canReadAllTeams(), actor.userID,
 	).Scan(&sourceLocale, &targets)
@@ -408,7 +408,7 @@ func appendProjectWriteWhere(args []any, projectID string, actor projectActor) (
 	args = append(args, actor.userID)
 	userIdx := len(args)
 	whereClause := fmt.Sprintf("p.id=$%d and p.organization_id=$%d and p.source='native' and ", idIdx, orgIdx) +
-		formatQaProjectTeamAccessSQL(orgWideIdx, userIdx, orgIdx)
+		formatProjectManageAccessSQL(orgWideIdx, userIdx, orgIdx)
 	return args, whereClause
 }
 
@@ -588,7 +588,13 @@ func (api *projectAPI) updateHandler(r *http.Request, actor projectActor) (any, 
 	}
 
 	ctx := r.Context()
-	existing, err := api.loadOwnedNativeProjectSettings(ctx, actor, projectID)
+	if err := api.requireReadableNativeProject(ctx, actor, projectID); err != nil {
+		return nil, 0, err
+	}
+	if _, err := api.requireProjectManagement(ctx, actor, projectID); err != nil {
+		return nil, 0, err
+	}
+	existing, err := api.loadManagedNativeProjectSettings(ctx, actor, projectID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -636,6 +642,14 @@ func (api *projectAPI) updateHandler(r *http.Request, actor projectActor) (any, 
 		sets = append(sets, "identifier="+arg(normalized))
 	}
 	if req.teamID != nil {
+		// A grant does not let someone hand another team's project over.
+		inOwningTeam, err := api.reachesProjectThroughTeam(ctx, actor, projectID)
+		if err != nil {
+			return nil, 0, err
+		}
+		if !inOwningTeam {
+			return nil, 0, projectGrantForbidden()
+		}
 		teamID, err := resolveProjectTeam(ctx, api.pool, actor, req.teamID)
 		if err != nil {
 			return nil, 0, err
@@ -953,6 +967,7 @@ func teamGlossariesAttachedToProject(ctx context.Context, db dictionaryDB, organ
 type updateContentEditorBehaviorRequest struct {
 	AutomaticallyGroupIdenticalStrings *bool   `json:"automaticallyGroupIdenticalStrings"`
 	ApprovedTranslationsOnSourceChange *string `json:"approvedTranslationsOnSourceChange"`
+	DeliveryRequirement                *string `json:"deliveryRequirement"`
 	SourceTextEditable                 *bool   `json:"sourceTextEditable"`
 	// Pretranslation changes how translation jobs fill strings before the model runs.
 	Pretranslation *nativeproject.PretranslationPatch `json:"pretranslation"`
@@ -971,10 +986,13 @@ func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor
 		return nil, 0, err
 	}
 	if req.AutomaticallyGroupIdenticalStrings == nil && req.ApprovedTranslationsOnSourceChange == nil &&
-		req.SourceTextEditable == nil && (req.Pretranslation == nil || req.Pretranslation.Empty()) {
+		req.DeliveryRequirement == nil && req.SourceTextEditable == nil && (req.Pretranslation == nil || req.Pretranslation.Empty()) {
 		return nil, 0, invalidProjectPayload()
 	}
 	if value := req.ApprovedTranslationsOnSourceChange; value != nil && *value != "stay_approved" && *value != "needs_review" {
+		return nil, 0, invalidProjectPayload()
+	}
+	if value := req.DeliveryRequirement; value != nil && !nativeproject.ValidDeliveryRequirement(*value) {
 		return nil, 0, invalidProjectPayload()
 	}
 
@@ -1009,6 +1027,20 @@ func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor
 			where `+nativeProjectOwnedWhere+formatQaProjectTeamAccessSQL(5, 6, 2)+`
 				and p.approved_translations_on_source_change is distinct from $3`,
 			projectID, actor.organizationID, *req.ApprovedTranslationsOnSourceChange, actor.userID,
+			actor.canReadAllTeams(), actor.userID,
+		); err != nil {
+			return nil, 0, err
+		}
+	}
+	if req.DeliveryRequirement != nil {
+		if _, err := tx.Exec(ctx, `
+			update projects p
+			set delivery_requirement=$3,
+				updated_by_user_id=$4,
+				updated_at=now()
+			where `+nativeProjectOwnedWhere+formatQaProjectTeamAccessSQL(5, 6, 2)+`
+				and p.delivery_requirement is distinct from $3`,
+			projectID, actor.organizationID, *req.DeliveryRequirement, actor.userID,
 			actor.canReadAllTeams(), actor.userID,
 		); err != nil {
 			return nil, 0, err

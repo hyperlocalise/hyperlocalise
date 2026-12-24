@@ -103,8 +103,8 @@ export function ReportsDateRange({
   const leftMonth = addMonths(dates.to, -1).slice(0, 7);
 
   return (
-    <Field className="w-auto">
-      <FieldLabel id={labelId} className="sr-only">
+    <Field width="auto">
+      <FieldLabel id={labelId} visuallyHidden>
         {intl.formatMessage(messages.dates)}
       </FieldLabel>
       <Popover
@@ -142,15 +142,15 @@ export function ReportsDateRange({
           width="auto"
           padding="0"
           spacing="0"
-          className="max-h-(--available-height) overflow-y-auto"
+          overflow="auto"
         >
-          <div className="flex flex-col sm:flex-row">
+          <Box display="flex" collapseBelow="small">
             <ul
               aria-label={intl.formatMessage(messages.readyRanges)}
               className="flex flex-wrap gap-1 border-b p-2 sm:w-44 sm:flex-col sm:flex-nowrap sm:border-e sm:border-b-0"
             >
               {PRESETS.map((preset) => (
-                <li key={preset}>
+                <Box tagName="li" key={preset}>
                   <Button
                     variant="ghost"
                     size="sm"
@@ -165,7 +165,7 @@ export function ReportsDateRange({
                   >
                     {presetLabel(intl, preset)}
                   </Button>
-                </li>
+                </Box>
               ))}
             </ul>
             <Box display="flex" flexDirection="column" spacing="1.5u" padding="1.5u">
@@ -213,7 +213,7 @@ export function ReportsDateRange({
                 {intl.formatMessage(pickedFrom ? messages.pickLastDay : messages.pickFirstDay)}
               </Text>
             </Box>
-          </div>
+          </Box>
         </PopoverContent>
       </Popover>
     </Field>

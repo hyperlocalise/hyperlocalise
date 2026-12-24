@@ -18,6 +18,7 @@ import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
 import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
+import { contentEditorKeyTaskDialogMessages } from "@/components/content-editor/project-file/content-editor-key-task-dialog.messages";
 import {
   contentEditorBulkBarMessages,
   contentEditorSegmentActionsMessages,
@@ -30,7 +31,7 @@ import {
 } from "@/components/content-editor/shared/content-editor.messages";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
-import { onboardingMessages } from "@/components/onboarding/onboarding.messages";
+import { onboardingMessages } from "@/packages/onboarding/onboarding.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
@@ -150,6 +151,34 @@ export async function seedSourceFile(
     }
   }
   return { sourcePath, storedFileId, versionId: version!.id, keyIds };
+}
+
+/** An uploaded file, as the tasks seeded on it need it. The file must be the project's only one. */
+export async function readUploadedFile(projectId: string, sourcePath: string): Promise<SeededFile> {
+  const [version] = await db
+    .select({
+      versionId: schema.repositorySourceFileVersions.id,
+      storedFileId: schema.repositorySourceFileVersions.storedFileId,
+    })
+    .from(schema.repositorySourceFileVersions)
+    .innerJoin(
+      schema.repositorySourceFiles,
+      eq(
+        schema.repositorySourceFiles.id,
+        schema.repositorySourceFileVersions.repositorySourceFileId,
+      ),
+    )
+    .where(eq(schema.repositorySourceFiles.projectId, projectId));
+  const keys = await db
+    .select({ id: schema.projectTranslationKeys.id, key: schema.projectTranslationKeys.key })
+    .from(schema.projectTranslationKeys)
+    .where(eq(schema.projectTranslationKeys.projectId, projectId));
+  return {
+    sourcePath,
+    storedFileId: version!.storedFileId!,
+    versionId: version!.versionId,
+    keyIds: Object.fromEntries(keys.map(({ id, key }) => [key, id])),
+  };
 }
 
 /** Adds translations, by string key, to the strings of an uploaded file. */
@@ -592,6 +621,34 @@ export async function tickRows(page: Page, sourceTexts: readonly string[]) {
   for (const text of sourceTexts) await editorRow(page, text).getByRole("checkbox").check();
 }
 
+/** Ticks the rows that show these source texts and opens the selection's More menu. */
+export async function openSelectionMenu(page: Page, sourceTexts: readonly string[]) {
+  await tickRows(page, sourceTexts);
+  await page.getByRole("toolbar").getByRole("button", { name: "More", exact: true }).click();
+}
+
+/** Opens the dialog that puts the rows with these source texts into a task. */
+export async function openKeyTaskDialog(page: Page, sourceTexts: readonly string[]) {
+  await openSelectionMenu(page, sourceTexts);
+  await page.getByRole("menuitem", { name: "Add to a task…" }).click();
+  const dialog = page.getByRole("dialog", {
+    name: uiText(contentEditorKeyTaskDialogMessages.title),
+  });
+  await dialog.waitFor();
+  return dialog;
+}
+
+/** Sets the open task dialog to have AI translate the strings. */
+export async function chooseAiTranslation(dialog: Locator) {
+  await dialog
+    .getByRole("combobox", { name: uiText(contentEditorKeyTaskDialogMessages.taskType) })
+    .click();
+  await dialog
+    .page()
+    .getByRole("option", { name: uiText(contentEditorKeyTaskDialogMessages.taskTypeAi) })
+    .click();
+}
+
 function escapeRegExp(text: string) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -951,4 +1008,61 @@ export async function seedLargeSourceFile(
     }
   }
   return { ...file, sourceText };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Lists longer than one page
+// ---------------------------------------------------------------------------------------------
+
+/** The end of the path the editor reads its list of strings from. */
+export const QUEUE_PATH = "/files/detail/cat/queue";
+/** How long scrolling may take to ask for the next page. */
+const NEXT_PAGE_MS = 30_000;
+
+/** Whether this is the editor asking for a page of strings after the first. */
+function isLaterPage(request: Request) {
+  const url = new URL(request.url());
+  return (
+    request.method() === "GET" &&
+    url.pathname.endsWith(QUEUE_PATH) &&
+    Number(url.searchParams.get("offset") ?? "0") > 0
+  );
+}
+
+/** Scrolls the grid of strings to its bottom, as far as the rows loaded so far go. */
+export async function scrollGridToBottom(page: Page) {
+  await page
+    .locator("[data-segment-row]")
+    .first()
+    .evaluate((row) => {
+      let element: HTMLElement | null = row.parentElement;
+      while (element) {
+        const { overflowY } = getComputedStyle(element);
+        if (
+          (overflowY === "auto" || overflowY === "scroll") &&
+          element.scrollHeight > element.clientHeight
+        ) {
+          element.scrollTop = element.scrollHeight;
+          return;
+        }
+        element = element.parentElement;
+      }
+      throw new Error("The grid of strings has no scrolling container");
+    });
+}
+
+/**
+ * Scrolls the grid to its bottom until the editor asks for the next page, and stops there: more
+ * scrolling once that page is in would carry its first rows out of view again.
+ */
+export async function scrollUntilNextPage(page: Page) {
+  let asked = false;
+  const nextPage = page
+    .waitForRequest(isLaterPage, { timeout: NEXT_PAGE_MS })
+    .finally(() => (asked = true));
+  while (!asked) {
+    await scrollGridToBottom(page);
+    await Promise.race([nextPage.catch(() => undefined), page.waitForTimeout(250)]);
+  }
+  return nextPage;
 }

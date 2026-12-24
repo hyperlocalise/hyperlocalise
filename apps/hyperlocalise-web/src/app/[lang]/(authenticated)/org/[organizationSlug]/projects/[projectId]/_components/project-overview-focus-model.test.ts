@@ -13,6 +13,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
+import type { ProjectSourceChanges } from "@/lib/go-svc/go-svc-project-api";
 import type { JobEventRecord } from "@/lib/job-events/job-events-contract";
 
 import type { ApiJob } from "../../../jobs/_components/job-row";
@@ -28,6 +29,7 @@ import {
   projectOverviewFixture,
   projectOverviewJobsFixture,
   projectOverviewLocaleProgressFixture,
+  projectOverviewSourceChangesFixture,
   projectOverviewTmsFixture,
 } from "./project-overview.fixture";
 
@@ -45,6 +47,7 @@ function focus(input: {
   jobs?: OverviewJob[];
   locales?: ProjectLocaleProgressRow[];
   project?: typeof projectOverviewFixture;
+  sourceChanges?: ProjectSourceChanges;
 }) {
   return deriveProjectOverviewFocus({
     project: input.project ?? projectOverviewFixture,
@@ -53,6 +56,7 @@ function focus(input: {
     localesLoaded: true,
     qa: null,
     needsTmsReconnect: false,
+    sourceChanges: input.sourceChanges,
   });
 }
 
@@ -76,6 +80,38 @@ describe("deriveProjectOverviewFocus", () => {
       locales: ["fr-FR", "de-DE", "es-ES"],
     });
     expect(focus({}).kind).toBe("caught-up");
+  });
+
+  it("shows what the last sync changed before older untranslated work", () => {
+    const locales = projectOverviewLocaleProgressFixture;
+    const sourceChanges = projectOverviewSourceChangesFixture;
+    expect(focus({ locales, sourceChanges })).toEqual({
+      kind: "source-updated",
+      changes: sourceChanges,
+      // Languages without a translation come before those with an outdated one.
+      locales: ["de-DE", "es-ES", "fr-FR"],
+    });
+    expect(focus({ sourceChanges, jobs: [job({ status: "failed" })] }).kind).toBe("attention");
+  });
+
+  it("does not say the source was updated when nothing in it needs work", () => {
+    const locales = projectOverviewLocaleProgressFixture;
+    const sourceChanges = projectOverviewSourceChangesFixture;
+    // The last sync or upload changed no string.
+    expect(
+      focus({ locales, sourceChanges: { ...sourceChanges, strings: 0, files: [] } }).kind,
+    ).toBe("work-to-translate");
+    // The project's first files.
+    expect(focus({ locales, sourceChanges: { ...sourceChanges, firstImport: true } }).kind).toBe(
+      "work-to-translate",
+    );
+    // Every changed string has an up-to-date translation.
+    const done = sourceChanges.locales.map((row) => ({
+      ...row,
+      untranslatedStrings: 0,
+      outdatedStrings: 0,
+    }));
+    expect(focus({ sourceChanges: { ...sourceChanges, locales: done } }).kind).toBe("caught-up");
   });
 
   it("asks for review while translated words still await approval", () => {
@@ -183,5 +219,19 @@ describe("summarizeJobProgress", () => {
       ],
     ]);
     expect(summary).toMatchObject({ translated: 84, total: 120 });
+  });
+
+  it("leaves out the strings left for people", () => {
+    const event = {
+      id: "event",
+      jobId: "job",
+      workflowRunId: "run",
+      actorUserId: null,
+      type: "locale_progress",
+      locale: "de",
+      payload: { translatedCount: 20, totalCount: 60, heldCount: 30 },
+      createdAt: "2026-01-01T00:00:00Z",
+    } satisfies JobEventRecord;
+    expect(summarizeJobProgress([[event]])).toMatchObject({ translated: 20, total: 30 });
   });
 });

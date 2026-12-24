@@ -42,6 +42,7 @@ const {
   contentEditorStringsHiddenPostMock,
   contentEditorStringsLockedPostMock,
   contentEditorImagesRegeneratePostMock,
+  contentEditorImagesUploadPostMock,
   invalidateSegmentTargetMock,
   syncSegmentTargetAfterSaveMock,
   invalidateSegmentCommentsMock,
@@ -54,6 +55,7 @@ const {
   contentEditorStringsHiddenPostMock: vi.fn(),
   contentEditorStringsLockedPostMock: vi.fn(),
   contentEditorImagesRegeneratePostMock: vi.fn(),
+  contentEditorImagesUploadPostMock: vi.fn(),
   invalidateSegmentTargetMock: vi.fn(),
   syncSegmentTargetAfterSaveMock: vi.fn(),
   invalidateSegmentCommentsMock: vi.fn(),
@@ -85,6 +87,9 @@ vi.mock("@/lib/api-client-instance", () => ({
                       },
                     },
                     images: {
+                      upload: {
+                        $post: (...args: unknown[]) => contentEditorImagesUploadPostMock(...args),
+                      },
                       regenerate: {
                         $post: (...args: unknown[]) =>
                           contentEditorImagesRegeneratePostMock(...args),
@@ -135,7 +140,13 @@ vi.mock("./use-content-editor-segment-comments", async (importOriginal) => ({
   useInvalidateCatSegmentComments: () => invalidateSegmentCommentsMock,
 }));
 
-import type { ContentEditorLiveSync } from "./live-sync/content-editor-live-sync";
+import { ContentEditorStaleFileError } from "@/components/content-editor/shared/content-editor-file-save";
+import { RejectReason } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
+import {
+  ContentEditorRejectedSaveError,
+  ContentEditorUnansweredSaveError,
+  type ContentEditorLiveSync,
+} from "./live-sync/content-editor-live-sync";
 import { useContentEditorMutations } from "./use-content-editor-mutations";
 import { projectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
 import type { ContentEditorQueueRowSync } from "./queue-sync/content-editor-queue-sync";
@@ -456,6 +467,52 @@ describe("useContentEditorMutations", () => {
     );
   });
 
+  it("sends the text a TMS string showed, and refreshes it when the TMS has another", async () => {
+    const queryClient = new QueryClient();
+    const { result } = renderCatMutations(undefined, undefined, queryClient);
+    const targetKey = projectFileCatSegmentTargetQueryKey({
+      ...contentEditorApiTestContext,
+      externalResourceId: createCatFileResponse().contentEditorFile.provider?.externalResourceId,
+      resourceType: createCatFileResponse().contentEditorFile.provider?.resourceType,
+      externalStringId: "segment-1",
+    });
+    const save = () =>
+      result.current.saveTranslation({ externalStringId: "segment-1", text: "Coucou" });
+    const sentBase = () => contentEditorTranslationsPostMock.mock.lastCall?.[0].json.baseText;
+    contentEditorTranslationsPostMock.mockImplementation(async () =>
+      jsonResponse({ translation: createCatTranslation({ text: "Coucou" }) }),
+    );
+
+    await act(async () => {
+      await save();
+    });
+    expect(contentEditorTranslationsPostMock.mock.lastCall?.[0].json).not.toHaveProperty(
+      "baseText",
+    );
+    queryClient.setQueryData(targetKey, null);
+    await act(async () => {
+      await save();
+    });
+    expect(sentBase()).toBe("");
+
+    queryClient.setQueryData(targetKey, createCatTranslation({ text: "Bonjour" }));
+    contentEditorTranslationsPostMock.mockImplementation(async () =>
+      jsonResponse({ error: "stale_base", message: "Changed in Lokalise" }, 409),
+    );
+    await act(async () => {
+      await expect(save()).rejects.toBeInstanceOf(ContentEditorStaleTranslationError);
+    });
+    expect(sentBase()).toBe("Bonjour");
+    expect(invalidateSegmentTargetMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ externalStringId: "segment-1", targetLocale: "fr" }),
+      { evenIfLive: true },
+    );
+    expect(toastWarningMock).toHaveBeenLastCalledWith(
+      expect.stringContaining("Someone changed this translation after you opened it."),
+      expect.anything(),
+    );
+  });
+
   it("asks the person to sign in again when the session has ended, in a new tab", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     const saveTranslation = vi
@@ -555,6 +612,78 @@ describe("useContentEditorMutations", () => {
       }),
       expect.anything(),
     );
+  });
+
+  it("sends back the version the reviewer saw, and shows the newer text when refused", async () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(
+      projectFileCatSegmentTargetQueryKey({
+        ...contentEditorApiTestContext,
+        externalStringId: "segment-1",
+      }),
+      createCatTranslation({ text: "Bonjour", version: 3 }),
+    );
+    const sendBackTranslation = vi
+      .fn()
+      .mockRejectedValue(
+        new GoSvcClientError({ code: "stale_base", message: "Translation changed", status: 409 }),
+      );
+    const { result } = renderCatMutations(
+      createCatFileResponse({ provider: undefined }).contentEditorFile,
+      { cat: { sendBackTranslation } } as unknown as GoSvcClient,
+      queryClient,
+    );
+
+    await act(async () => {
+      await expect(
+        result.current.sendBack({ externalStringId: "segment-1", reason: "Too short" }),
+      ).rejects.toThrow(/^Someone changed this translation/);
+    });
+    expect(sendBackTranslation).toHaveBeenCalledExactlyOnceWith(
+      "acme",
+      "project_1",
+      "segment-1",
+      expect.objectContaining({ reason: "Too short", baseVersion: 3 }),
+      {},
+    );
+    expect(invalidateSegmentTargetMock).toHaveBeenCalledWith(
+      expect.objectContaining({ externalStringId: "segment-1", targetLocale: "fr" }),
+      { evenIfLive: true },
+    );
+    expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-1"]);
+  });
+
+  it("names the file a save started from, and reports the newer one when refused", async () => {
+    contentEditorImagesUploadPostMock.mockResolvedValue(
+      jsonResponse(
+        {
+          error: "stale_base",
+          message: "File changed",
+          details: { targetAssetUrl: "/api/orgs/acme/projects/p1/assets/theirs" },
+        },
+        409,
+      ),
+    );
+    const { result } = renderCatMutations();
+
+    let refused: unknown;
+    await act(async () => {
+      refused = await result.current
+        .uploadImage({
+          externalStringId: "segment-1",
+          file: new File(["= Guide"], "guide.adoc"),
+          baseFileId: "mine",
+        })
+        .catch((error: unknown) => error);
+    });
+
+    expect(contentEditorImagesUploadPostMock.mock.calls[0]?.[0]).toMatchObject({
+      form: { baseFileId: "mine" },
+    });
+    expect(refused).toBeInstanceOf(ContentEditorStaleFileError);
+    expect((refused as ContentEditorStaleFileError).staleFile).toEqual({
+      theirsSrc: "/api/orgs/acme/projects/p1/assets/theirs",
+    });
   });
 
   it("never reads the queue again for rapid inline saves", async () => {
@@ -1725,6 +1854,29 @@ describe("useContentEditorMutations optimistic queue rows", () => {
       expect(live.addComment).toHaveBeenCalledTimes(1);
       expect(rest.saveTranslation).not.toHaveBeenCalled();
       expect(rest.saveComment).not.toHaveBeenCalled();
+    });
+
+    it("refuses a document's paragraph that the server refused or did not answer", async () => {
+      const { result } = renderLive("live");
+      const saveParagraph = () =>
+        result.current.saveTranslation({ ...variables, baseVersion: 2, requireAnswer: true });
+      live.save.mockRejectedValueOnce(
+        new ContentEditorRejectedSaveError({
+          reason: RejectReason.CONFLICT,
+          message: "stale_base",
+        } as ContentEditorRejectedSaveError["rejection"]),
+      );
+      await act(async () => {
+        await expect(saveParagraph()).rejects.toBeInstanceOf(ContentEditorStaleTranslationError);
+      });
+      expect(live.save).toHaveBeenLastCalledWith(
+        expect.objectContaining({ baseVersion: 2 }),
+        expect.objectContaining({ requireAnswer: true }),
+      );
+      live.save.mockRejectedValueOnce(new ContentEditorUnansweredSaveError());
+      await act(async () => {
+        await expect(saveParagraph()).rejects.toThrow();
+      });
     });
 
     it("keeps a save that REST could not deliver", async () => {

@@ -58,7 +58,7 @@ function view(overrides: Partial<ComponentProps<typeof ProjectScreenshotsPageCon
         onMatch={vi.fn(async () => undefined)}
         bulkRun={null}
         onDownload={vi.fn()}
-        isDownloading={false}
+        downloadingCount={0}
         onRename={vi.fn(async () => true)}
         isRenaming={false}
         onDelete={vi.fn(async () => undefined)}
@@ -80,7 +80,7 @@ describe("ProjectScreenshotsPageContentView", () => {
     render(view(loading));
 
     expect(slot("screenshots-header-action")).toHaveLength(1);
-    expect(slot("screenshots-selection-skeleton")).toHaveLength(1);
+    expect(screen.queryAllByTestId("screenshots-selection-skeleton")).toHaveLength(1);
     expect(slot("screenshot-card-skeleton")).toHaveLength(6);
     expect(uploadButton()).toBeNull();
     expect(viewOnlyButton()).toBeNull();
@@ -93,7 +93,7 @@ describe("ProjectScreenshotsPageContentView", () => {
 
     expect(slot("screenshots-header-action")[0]).toContainElement(uploadButton());
     expect(viewOnlyButton()).toBeNull();
-    expect(slot("screenshots-selection-skeleton")).toHaveLength(0);
+    expect(screen.queryAllByTestId("screenshots-selection-skeleton")).toHaveLength(0);
     expect(slot("screenshot-card-skeleton")).toHaveLength(0);
     expect(screen.getByText("4 screenshots")).toBeVisible();
   });

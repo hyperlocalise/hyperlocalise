@@ -18,6 +18,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { aiGroupLabel } from "@/components/reports/ai-usage-labels";
+import { Text } from "@/components/ui/typography";
 import { Column } from "@/components/ui/layout/column";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -90,9 +91,9 @@ export function BillingAiUsageCard({
           </Link>
         }
       />
-      <p className="text-xs leading-none text-muted-foreground">
+      <Text size="xsmall" lineHeight="none" tone="subtle">
         <FormattedMessage {...messages.aiCreditByFeatureDescription} />
-      </p>
+      </Text>
 
       {usageQuery.isLoading ? (
         <Box display="flex" flexDirection="column" spacing="1.5u" border="top" paddingTop="1.5u">
@@ -101,13 +102,13 @@ export function BillingAiUsageCard({
           <Skeleton height={4} width="3/5" />
         </Box>
       ) : usageQuery.isError || from === null ? (
-        <p className="border-t border-border pt-3 text-sm text-muted-foreground">
+        <Box tagName="p" border="top" paddingTop="1.5u" textSize="small" textTone="subtle">
           <FormattedMessage {...messages.aiCreditByFeatureUnavailable} />
-        </p>
+        </Box>
       ) : rows.length === 0 ? (
-        <p className="border-t border-border pt-3 text-sm text-muted-foreground">
+        <Box tagName="p" border="top" paddingTop="1.5u" textSize="small" textTone="subtle">
           <FormattedMessage {...messages.aiCreditByFeatureEmpty} />
-        </p>
+        </Box>
       ) : (
         <Box border="top">
           <List variant="divided" density="compact" size="small">
@@ -116,15 +117,32 @@ export function BillingAiUsageCard({
               return (
                 <ListItem key={row.key}>
                   <Row spacing="1.5u" alignY="center">
-                    <span className="w-37 shrink-0 truncate font-medium text-foreground">
-                      {row.label}
-                    </span>
+                    <Column tagName="span" width="9.25rem" alignY="center">
+                      <Text
+                        tagName="span"
+                        display="block"
+                        size="inherit"
+                        weight="medium"
+                        tone="content"
+                        lineClamp={1}
+                      >
+                        {row.label}
+                      </Text>
+                    </Column>
                     <Column tagName="span" alignY="center">
                       <Meter size="small" value={share} />
                     </Column>
-                    <span className="w-16.5 shrink-0 text-end font-semibold text-foreground tabular-nums">
+                    <Column
+                      tagName="span"
+                      width="4.125rem"
+                      alignY="center"
+                      textAlign="end"
+                      textWeight="semibold"
+                      textTone="content"
+                      textNumeric="tabular"
+                    >
                       {formatBillingUsd(intl, row.charge)}
-                    </span>
+                    </Column>
                   </Row>
                 </ListItem>
               );

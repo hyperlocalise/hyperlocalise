@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useModelSettings } from "@/components/model-picker/use-model-settings";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
@@ -183,6 +184,9 @@ export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
     },
   });
 
+  // What the workspace translates with by default, and the machine translation engines it may choose.
+  const modelSettingsQuery = useModelSettings(organizationSlug ?? "", enabled);
+
   const githubQuery = useQuery({
     queryKey: ["github-installation", organizationSlug],
     enabled,
@@ -301,6 +305,10 @@ export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
     modelKeys: modelKeysQuery.data?.providerCredentials ?? [],
     /** The key runs use when a step names no model; null with no key or while loading. */
     defaultModelKey: modelKeysQuery.data?.providerCredential ?? null,
+    /** Machine translation engines a translate step can name; empty while none is offered. */
+    machineTranslationEngines: modelSettingsQuery.data?.machineTranslationEngines ?? [],
+    /** What a step without a model runs with; null while loading or unknown to this person. */
+    defaultTranslationChoice: modelSettingsQuery.data?.preferences.translation ?? null,
     modelKeysLoading: modelKeysQuery.isLoading,
     /** Whether the keys above are the workspace's real list, not unknown to this person. */
     modelKeysKnown: modelKeysQuery.isSuccess && modelKeysQuery.data !== null,

@@ -27,7 +27,7 @@ passwordless sudo), with:
 | hyperlocalise CLI (`hl`) | pinned (`HYPERLOCALISE_VERSION`, currently **1.20.0**) |
 | Playwright + Chromium | pinned (`PLAYWRIGHT_VERSION`), under `/tmp/hyperlocalise-browser-runtime` |
 | Hunspell (`hunspell`) | apt |
-| Hunspell dictionaries (20 locales) | pinned by [`DICTIONARIES.md`](../../internal/i18n/spellcheck/DICTIONARIES.md), under `/usr/share/hunspell` |
+| Hunspell dictionaries (30 locales) | pinned by [`DICTIONARIES.md`](../../internal/i18n/spellcheck/DICTIONARIES.md), under `/usr/share/hunspell` |
 
 Keep those `ARG`s aligned with
 `apps/hyperlocalise-web/src/lib/vercel-sandbox-config.ts`. The CLI pin lives in
@@ -47,7 +47,7 @@ dictionaries, checked against pinned upstream commits and SHA-256 checksums.
 
 | Path | Contents |
 |------|----------|
-| `/usr/share/hunspell` (override with `HUNSPELL_DICT_DIR`) | 20 `.aff`/`.dic` pairs; `DICPATH` is set to the same path so `hunspell -d en_US` resolves without an absolute path |
+| `/usr/share/hunspell` (override with `HUNSPELL_DICT_DIR`) | 30 `.aff`/`.dic` pairs; `DICPATH` is set to the same path so `hunspell -d en_US` resolves without an absolute path |
 | `/usr/share/doc/hunspell-dictionaries/<locale>` | licence evidence, required because the dictionaries are redistributed under GPL/LGPL/MPL terms |
 | `/usr/share/doc/hunspell-dictionaries/SHA256SUMS` | checksums of the staged dictionaries, asserted at build time |
 
@@ -63,10 +63,10 @@ Dictionary basenames do **not** always follow the BCP 47 tag: `de-DE` maps to
 `spellcheck.LoadRegistry()` rather than transforming the tag.
 
 Four dictionaries declare legacy 8-bit encodings (`de_DE_frami` and `id_ID`
-ISO8859-1, `ms_MY` ISO8859-1, `pl_PL` ISO8859-2). The `hunspell` binary
+ISO8859-1, `pl_PL` ISO8859-2, `el_GR` ISO8859-7). The `hunspell` binary
 transcodes these itself, so pass `-i UTF-8` and send UTF-8 words; no
 caller-side transcoding is needed. The CGO wrapper in
-[`apps/go-svc/internal/hunspell`](../go-svc/internal/hunspell) still needs its
+[`internal/hunspell`](../../internal/hunspell) still needs its
 own transcoding because it talks to the C API directly.
 
 Rebuild and push the image when the canonical `DICTIONARIES.md` or

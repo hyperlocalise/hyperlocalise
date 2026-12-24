@@ -103,7 +103,7 @@ async function chooseCsv(page: Page, project: NativeProjectFixture, rows: readon
 function mappingOf(dialog: Locator, header: string) {
   return dialog
     .getByRole("row")
-    .filter({ has: dialog.page().getByRole("cell", { name: header, exact: true }) })
+    .filter({ has: dialog.page().getByRole("rowheader", { name: header, exact: true }) })
     .getByRole("combobox")
     .first();
 }
@@ -148,6 +148,15 @@ async function runImport(page: Page, dialog: Locator, count: number) {
   expect(response.status()).toBe(201);
   await expectToast(page, uiText(importMessages.importSuccess, { count }));
   return ((await response.json()) as ImportAnswer).import;
+}
+
+/** Waits until the page has taken in the last save, and would not ask before leaving. */
+async function waitUntilFreeToLeave(page: Page) {
+  await page.waitForFunction(
+    () => window.dispatchEvent(new Event("beforeunload", { cancelable: true })),
+    undefined,
+    { timeout: UI_TIMEOUT_MS },
+  );
 }
 
 async function openSettings(
@@ -257,6 +266,7 @@ async function submitNewQuery(dialog: Locator, title: string) {
 describe("query import, columns and templates", () => {
   useE2eBrowser();
 
+  // @journey query.raise.import
   it(
     "imports a CSV as its preview says, with a new column, and names the rows it leaves out",
     async () => {
@@ -359,6 +369,7 @@ describe("query import, columns and templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.raise.import
   it(
     "skips and counts what it already has when the same file comes again",
     async () => {
@@ -394,6 +405,7 @@ describe("query import, columns and templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.raise.import.refused
   it(
     "refuses a broken CSV, in the app and the API, and creates nothing",
     async () => {
@@ -420,6 +432,7 @@ describe("query import, columns and templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.columns
   it(
     "adds columns that hold values, keep their order, and leave the built-in ones alone",
     async () => {
@@ -467,6 +480,7 @@ describe("query import, columns and templates", () => {
         await page.keyboard.press("Tab");
       });
       expect(typed.ok()).toBe(true);
+      await waitUntilFreeToLeave(page);
 
       const reordering = await openSettings(page, project, "issue-columns");
       const moved = await saveQuery(page, () =>
@@ -488,6 +502,7 @@ describe("query import, columns and templates", () => {
       await openQuery(page, project, query);
       expect(await shownColumns(page, labels)).toEqual(["Contact", "Product area"]);
       await customField(page, "Product area")
+        .getByRole("combobox")
         .getByText("Account", { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await customField(page, "Contact").getByRole("textbox").inputValue()).toBe(
@@ -511,6 +526,7 @@ describe("query import, columns and templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.raise.template
   it(
     "starts a new query from the project's template and person, until they lose access",
     async () => {
@@ -571,6 +587,7 @@ describe("query import, columns and templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.roles
   it(
     "keeps imports, columns and templates from people whose role does not include them",
     async () => {

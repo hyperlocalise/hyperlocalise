@@ -28,6 +28,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
@@ -57,21 +58,27 @@ export const ContentEditorRowSizeMenu = observer(function ContentEditorRowSizeMe
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            className={cn("size-7 shrink-0", className)}
-            aria-label={label}
-            title={label}
-          />
-        }
-      >
-        <RowsIcon className="size-3.5" aria-hidden />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-sm"
+                  className={cn("size-7 shrink-0", className)}
+                  aria-label={label}
+                />
+              }
+            />
+          }
+        >
+          <RowsIcon className="size-3.5" aria-hidden />
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align="end" width="sm">
         <DropdownMenuGroup>
           <DropdownMenuLabel>
             <FormattedMessage {...messages.rowSizeGroup} />

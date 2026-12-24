@@ -225,6 +225,26 @@ type staleTranslation struct {
 
 func (*staleTranslation) Error() string { return "Translation changed" }
 
+// staleTranslationError reads the translation an out-of-date edit lost to, for the person to
+// compare with theirs.
+func staleTranslationError(ctx context.Context, tx pgx.Tx, keyID, locale string) error {
+	conflict := &staleTranslation{}
+	err := scanHarmoniaRecords(ctx, tx, harmoniafeed.KindTranslation,
+		`select `+translationColumns+` from project_translations t
+        where t.translation_key_id=$1 and t.target_locale=$2`, []any{keyID, locale},
+		func(record *pb.Record, _ int64) error {
+			conflict.current = record
+			return nil
+		})
+	if err != nil {
+		return err
+	}
+	if conflict.changedBy, err = translationAuthorName(ctx, tx, keyID, locale); err != nil {
+		return err
+	}
+	return conflict
+}
+
 // translationAuthorName names the person behind a translation's newest revision. It is empty when
 // an agent, a job or an import wrote it, or the person has set no name.
 func translationAuthorName(ctx context.Context, tx pgx.Tx, keyID, locale string) (string, error) {
@@ -338,7 +358,7 @@ func (m Mutator) edit(ctx context.Context, tx pgx.Tx, identity harmoniagateway.I
 		if uuid.Validate(commentID) != nil {
 			return 0, invalid
 		}
-		err := tx.QueryRow(ctx, `select translation_key_id::text,target_locale from project_translation_comments where id=$1 and type='comment'`, commentID).Scan(&key, &locale)
+		err := tx.QueryRow(ctx, `select translation_key_id::text,target_locale from project_translation_comments where id=$1 and type='comment' and translation_key_id is not null`, commentID).Scan(&key, &locale)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return 0, harmoniagateway.ErrNotFound
 		}
@@ -366,23 +386,6 @@ func (m Mutator) edit(ctx context.Context, tx pgx.Tx, identity harmoniagateway.I
 	switch intent := mutation.Intent.(type) {
 	case *pb.Mutation_SaveTranslation:
 		_, _, err = api.ApplyTranslation(r, actor, project, saveInput(intent.SaveTranslation, path, key, mutation.BaseVersion))
-		var cat *contenteditor.Error
-		if errors.As(err, &cat) && cat.Code == "stale_base" {
-			conflict := &staleTranslation{}
-			err = scanHarmoniaRecords(ctx, tx, harmoniafeed.KindTranslation,
-				`select `+translationColumns+` from project_translations t
-                where t.translation_key_id=$1 and t.target_locale=$2`, []any{key, locale},
-				func(record *pb.Record, _ int64) error {
-					conflict.current = record
-					return nil
-				})
-			if err == nil {
-				conflict.changedBy, err = translationAuthorName(ctx, tx, key, locale)
-			}
-			if err == nil {
-				return 0, conflict
-			}
-		}
 	case *pb.Mutation_SetTranslationStatus:
 		var status string
 		switch intent.SetTranslationStatus.Status {
@@ -395,7 +398,7 @@ func (m Mutator) edit(ctx context.Context, tx pgx.Tx, identity harmoniagateway.I
 		default:
 			return 0, contenteditor.Failure(400, "invalid_transition", "Unsupported translation status")
 		}
-		_, _, err = api.ApplyStatus(r, actor, project, contenteditor.StatusInput{SourcePath: path, TargetLocale: locale, ExternalStringID: key, Status: status})
+		_, _, err = api.ApplyStatus(r, actor, project, contenteditor.StatusInput{SourcePath: path, TargetLocale: locale, ExternalStringID: key, Status: status, BaseVersion: &mutation.BaseVersion})
 	case *pb.Mutation_AddComment:
 		c := intent.AddComment
 		_, _, err = api.ApplyComment(r, actor, project, contenteditor.CommentInput{SourcePath: path, TargetLocale: locale, ExternalStringID: key, Text: c.Text, ParentCommentID: &c.ParentId, MentionedUserIDs: c.MentionedUserIds, CommentID: commentID})
@@ -404,6 +407,10 @@ func (m Mutator) edit(ctx context.Context, tx pgx.Tx, identity harmoniagateway.I
 			return 0, harmoniagateway.ErrPermissionDenied
 		}
 		_, _, err = api.SetCommentThreadResolved(r, actor, project, commentID, intent.ResolveComment.Resolved)
+	}
+	var cat *contenteditor.Error
+	if errors.As(err, &cat) && cat.Code == "stale_base" {
+		return 0, staleTranslationError(ctx, tx, key, locale)
 	}
 	if err != nil {
 		return 0, err

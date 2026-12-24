@@ -20,12 +20,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import type { ProjectQaReport } from "@/lib/qa/qa-report-client";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { qaMessages as m } from "./qa.messages";
-import { StopCircleIcon } from "@phosphor-icons/react";
+import { StopCircleIcon, WarningCircleIcon, WarningIcon } from "@phosphor-icons/react";
 
 type RunStatusReport = Pick<
   ProjectQaReport,
@@ -97,14 +98,21 @@ function QaFailureStatus({
   const stopped = report.errorCode === CANCELLED_CODE;
   if (compact) {
     return (
-      <div className="flex flex-wrap items-center gap-2 text-sm">
+      <Row
+        spacing="1u"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+        textSize="small"
+        width="auto"
+      >
         <Badge variant={stopped ? "secondary" : "destructive"}>
           {intl.formatMessage(stopped ? m.scanStoppedBadge : m.scanFailed)}
         </Badge>
         <Text tagName="span" wrapStyle="pretty" tone="subtle" size="inherit">
           {reason}
         </Text>
-      </div>
+      </Row>
     );
   }
   const attemptedAt = report.startedAt ?? report.createdAt;
@@ -113,7 +121,7 @@ function QaFailureStatus({
       role={stopped ? "status" : "alert"}
       className={
         stopped
-          ? "flex flex-col gap-4 rounded-lg border border-border bg-muted/30 p-4 sm:p-5"
+          ? "flex flex-col gap-4 rounded-lg border border-border bg-muted-faint p-4 sm:p-5"
           : "flex flex-col gap-4 rounded-lg border border-destructive-border bg-destructive-muted p-4 sm:p-5"
       }
     >
@@ -126,15 +134,18 @@ function QaFailureStatus({
         width="auto"
       >
         <div className="flex max-w-prose flex-col gap-1">
-          <h3
+          <h2
             className={
               stopped
                 ? "text-balance text-base font-semibold"
                 : "text-balance text-base font-semibold text-destructive"
             }
           >
+            {stopped ? null : (
+              <WarningCircleIcon aria-hidden weight="fill" className="me-1.5 inline size-5" />
+            )}
             {intl.formatMessage(stopped ? m.scanStopped : m.scanFailed)}
-          </h3>
+          </h2>
           <Text wrapStyle="pretty" size="small">
             {reason}
           </Text>
@@ -177,21 +188,21 @@ function QaFailureStatus({
         <summary className="w-fit cursor-pointer font-medium">
           {intl.formatMessage(m.technicalDetails)}
         </summary>
-        <div className="mt-3 flex flex-col gap-2">
-          <div className="flex flex-wrap gap-x-3">
+        <Box display="flex" flexDirection="column" spacing="1u" paddingTop="1.5u">
+          <Row width="auto" wrap="wrap" constrainChildren={false} spacing="1.5u" spacingY="0">
             <Text tagName="span" tone="subtle" size="inherit">
               {intl.formatMessage(m.failureCode)}
             </Text>
             <code className="break-all">{report.errorCode ?? "qa_scan_failed"}</code>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          </Row>
+          <Row spacing="1.5u" spacingY="1u" alignY="center" wrap="wrap" constrainChildren={false}>
             <Text tagName="span" tone="subtle" size="inherit">
               {intl.formatMessage(m.runId)}
             </Text>
             <code className="select-all break-all">{report.id}</code>
             <CopyButton value={report.id}>{intl.formatMessage(m.copyRunId)}</CopyButton>
-          </div>
-        </div>
+          </Row>
+        </Box>
       </details>
     </section>
   );
@@ -202,18 +213,28 @@ export function QaNotice({
   onRetry,
   actionLabel,
   actionDisabled,
+  intent,
 }: {
   message: string;
+  /** Something the scan could not check, which the counts don't show. */
+  intent?: "warning";
   onRetry?: () => void;
-  /** Replaces the default "Retry" label. */
+  /** Replaces the default "Try again" label. */
   actionLabel?: string;
   actionDisabled?: boolean;
 }) {
   const intl = useIntl();
   return (
-    <Alert announce="urgent">
-      <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-        <span>{message}</span>
+    <Alert
+      announce={intent === "warning" ? "static" : "urgent"}
+      intent={intent}
+      size={intent === "warning" ? "compact" : "default"}
+    >
+      {intent === "warning" ? <WarningIcon weight="fill" /> : null}
+      <AlertDescription layout="row">
+        <Text tagName="span" size="inherit" tone="content">
+          {message}
+        </Text>
         {onRetry ? (
           <Button
             variant={actionLabel ? "default" : "outline"}
@@ -277,7 +298,7 @@ function QaRunningStatus({
     return (
       <Alert announce="polite" intent="warning">
         <AlertTitle>{intl.formatMessage(m.stalledTitle)}</AlertTitle>
-        <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+        <AlertDescription layout="row">
           <span className="max-w-prose text-pretty">
             <FormattedMessage
               {...m.stalledBody}
@@ -291,9 +312,11 @@ function QaRunningStatus({
   }
   return (
     <Alert announce="polite">
-      <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+      <AlertDescription layout="row">
         <Rows tagName="span" spacing="0.5u">
-          <span>{intl.formatMessage(m.running)}</span>
+          <Text tagName="span" size="inherit">
+            {intl.formatMessage(m.running)}
+          </Text>
           <Text tagName="span" size="xsmall" tone="subtle">
             <FormattedMessage
               {...m.runningStartedAt}
@@ -351,9 +374,9 @@ export function QaRunStatus({
   if (report.status !== "succeeded") {
     if (compact) {
       return (
-        <div role="status">
+        <Box role="status">
           <QaNotice message={intl.formatMessage(m.running)} />
-        </div>
+        </Box>
       );
     }
     return <QaRunningStatus report={report} onStop={onStop} isStopping={isStopping} />;
@@ -364,43 +387,45 @@ export function QaRunStatus({
         `${locale}: ${checks.map((check) => intl.formatMessage(check === "spelling" ? m.spelling : m.check)).join(", ")}`,
     )
     .join("; ");
+  const { summary } = report;
+  const hasNotes =
+    skipped ||
+    summary.guidelineCheckHaltCode ||
+    summary.guidelineChecksIncomplete ||
+    summary.estimationIncomplete ||
+    summary.uncheckedSegmentCount ||
+    summary.carryIncomplete ||
+    summary.scoreUnavailable ||
+    !summary.checkVersion;
+  if (!hasNotes) return null;
   return (
     <Rows spacing="1u" role="status">
-      <Text size="small" numeric="tabular">
-        {[
-          intl.formatMessage(m.summarySegments, { count: report.segmentCount }),
-          intl.formatMessage(m.summaryErrors, { count: report.errorCount }),
-          intl.formatMessage(m.summaryWarnings, { count: report.warningCount }),
-        ].join(" · ")}
-      </Text>
-      {report.completedAt ? (
-        <Text size="xsmall" tone="subtle">
-          {intl.formatMessage(m.lastChecked, {
-            date: intl.formatDate(report.completedAt, { dateStyle: "medium", timeStyle: "short" }),
-          })}
-        </Text>
+      {skipped ? (
+        <QaNotice intent="warning" message={intl.formatMessage(m.skipped, { checks: skipped })} />
       ) : null}
-      {skipped ? <QaNotice message={intl.formatMessage(m.skipped, { checks: skipped })} /> : null}
       {report.summary.guidelineCheckHaltCode || report.summary.guidelineChecksIncomplete ? (
-        <QaNotice message={intl.formatMessage(m.guidelineCheckHalted)} />
+        <QaNotice intent="warning" message={intl.formatMessage(m.guidelineCheckHalted)} />
       ) : null}
       {report.summary.estimationIncomplete ? (
-        <QaNotice message={intl.formatMessage(m.qualityEstimateIncomplete)} />
+        <QaNotice intent="warning" message={intl.formatMessage(m.qualityEstimateIncomplete)} />
       ) : null}
       {report.summary.uncheckedSegmentCount ? (
         <QaNotice
+          intent="warning"
           message={intl.formatMessage(m.uncheckedSegments, {
             count: report.summary.uncheckedSegmentCount,
           })}
         />
       ) : null}
       {report.summary.carryIncomplete ? (
-        <QaNotice message={intl.formatMessage(m.carryIncomplete)} />
+        <QaNotice intent="warning" message={intl.formatMessage(m.carryIncomplete)} />
       ) : null}
       {report.summary.scoreUnavailable ? (
-        <QaNotice message={intl.formatMessage(m.scoreUnavailable)} />
+        <QaNotice intent="warning" message={intl.formatMessage(m.scoreUnavailable)} />
       ) : null}
-      {!report.summary.checkVersion ? <QaNotice message={intl.formatMessage(m.legacy)} /> : null}
+      {!report.summary.checkVersion ? (
+        <QaNotice intent="warning" message={intl.formatMessage(m.legacy)} />
+      ) : null}
     </Rows>
   );
 }

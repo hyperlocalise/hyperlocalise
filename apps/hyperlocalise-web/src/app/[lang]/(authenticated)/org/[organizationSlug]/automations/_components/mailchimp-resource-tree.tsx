@@ -17,12 +17,14 @@ import { FormattedMessage, type MessageDescriptor } from "react-intl";
 import { useEffect, useState } from "react";
 import { CaretRightIcon, FileIcon, FolderIcon } from "@phosphor-icons/react";
 
+import { List, ListItem } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type {
@@ -134,15 +136,15 @@ function MailchimpTreeGroup({
     <Box paddingY="0.5u">
       <button
         type="button"
-        className="flex w-full items-center gap-2 px-2 py-1.5 text-start text-sm font-medium hover:bg-muted/50"
+        className="flex w-full items-center gap-2 px-2 py-1.5 text-start text-sm font-medium hover:bg-accent-muted"
         onClick={() => setOpen((value) => !value)}
         disabled={!connected}
       >
         <CaretRightIcon className={cn(TREE_ICON_CLASS, open ? "rotate-90" : "")} />
         <FolderIcon className={cn(TREE_ICON_CLASS, "text-muted-foreground")} />
-        <span>
+        <Text tagName="span" size="inherit">
           <FormattedMessage {...group.label} />
-        </span>
+        </Text>
         <Text tagName="span" tone="subtle" size="inherit">
           ({rowCount})
         </Text>
@@ -180,22 +182,32 @@ function MailchimpTreeGroup({
             })
           )}
           {(unsupportedItems ?? []).map((resource) => (
-            <div
-              key={resource.id}
-              className="flex items-start gap-2 px-2 py-1 text-muted-foreground"
-              title={resource.reason}
-            >
-              <Checkbox checked={false} disabled aria-label={resource.name} />
-              <FileIcon className={cn(TREE_ICON_CLASS, "opacity-50")} />
-              <Text tagName="span" minWidth="0" size="small">
-                <Text tagName="span" display="block" lineClamp={1} size="inherit">
-                  {resource.name}
+            <Tooltip key={resource.id}>
+              <TooltipTrigger
+                render={
+                  <Box
+                    display="flex"
+                    alignY="start"
+                    spacing="1u"
+                    paddingX="1u"
+                    paddingY="0.5u"
+                    textTone="subtle"
+                  />
+                }
+              >
+                <Checkbox checked={false} disabled aria-label={resource.name} />
+                <FileIcon className={cn(TREE_ICON_CLASS, "opacity-50")} />
+                <Text tagName="span" minWidth="0" size="small">
+                  <Text tagName="span" display="block" lineClamp={1} size="inherit">
+                    {resource.name}
+                  </Text>
+                  <Text tagName="span" display="block" size="xsmall" lineHeight="snug">
+                    <FormattedMessage {...connectorSettingsMessages.dragAndDrop} />
+                  </Text>
                 </Text>
-                <span className="block text-xs leading-snug">
-                  <FormattedMessage {...connectorSettingsMessages.dragAndDrop} />
-                </span>
-              </Text>
-            </div>
+              </TooltipTrigger>
+              <TooltipContent>{resource.reason}</TooltipContent>
+            </Tooltip>
           ))}
         </div>
       ) : null}
@@ -268,7 +280,7 @@ export function MailchimpResourceTree({
 
   return (
     <Rows spacing="1u">
-      <ScrollArea className="max-h-72 rounded-lg border bg-canvas">
+      <ScrollArea maxHeight="medium" frame="outline">
         <Box paddingY="0.5u">
           {GROUPS.map((group) => (
             <Box key={group.kind} paddingStart="2u">
@@ -288,11 +300,11 @@ export function MailchimpResourceTree({
         </Box>
       </ScrollArea>
       {library.warnings.length > 0 ? (
-        <ul className="space-y-1 text-xs text-muted-foreground">
+        <List size="xsmall" tone="subtle" spacing="0.5u">
           {library.warnings.map((warning) => (
-            <li key={warning}>{warning}</li>
+            <ListItem key={warning}>{warning}</ListItem>
           ))}
-        </ul>
+        </List>
       ) : null}
     </Rows>
   );

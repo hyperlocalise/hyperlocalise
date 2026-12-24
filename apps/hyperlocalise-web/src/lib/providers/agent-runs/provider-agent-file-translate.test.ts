@@ -141,6 +141,8 @@ vi.mock("@/lib/translation/sandbox", async () => {
   };
 });
 
+import { loadSandboxByokCredential } from "@/lib/translation/sandbox-byok";
+
 import {
   isProviderFileFullyTranslated,
   mergeLocaleKeyedPrefills,
@@ -1175,5 +1177,68 @@ describe("translateProviderJobFiles", () => {
     expect(result.warnings.some((warning) => warning.includes("Skipped file a.json"))).toBe(true);
     expect(result.changedItems).toEqual([expect.objectContaining({ key: "bye", to: "Au revoir" })]);
     expect(result.changedItems.some((item) => item.key === "hello")).toBe(false);
+  });
+
+  it("keeps what Lara translated, counts it, and proposes nothing for a failed string", async () => {
+    vi.mocked(loadSandboxByokCredential).mockResolvedValueOnce({
+      managed: true,
+      provider: "lara",
+      engineId: "lara",
+    });
+    // The CLI exits with an error when any string failed.
+    runSandboxCommandMock.mockResolvedValueOnce({ exitCode: 1, output: "SECRET" });
+    const [first, second] = ["work_file-1_c2bb3ccfff6a_a", "work_file-2_69453e62c1ee_b"];
+    const fileEntries = (source: string, entry: object) => ({
+      source: `${source}.json`,
+      target: `${source}-fr.json`,
+      locale: "fr",
+      entries: [entry],
+    });
+    const readFile = readTranslatedFileMock.getMockImplementation()!;
+    readTranslatedFileMock.mockImplementation(async (sandboxId: string, path: string) =>
+      path.includes("hl-run-entries")
+        ? Buffer.from(
+            JSON.stringify({
+              schemaVersion: 1,
+              files: [
+                fileEntries(first!, { key: "hello", status: "translated", value: "Bonjour" }),
+                fileEntries(second!, {
+                  key: "bye",
+                  status: "failed",
+                  error: { code: "validation_failed" },
+                }),
+              ],
+            }),
+          )
+        : readFile(sandboxId, path),
+    );
+
+    const unit = (key: string, sourceText: string, fileId: string) => ({
+      externalStringId: key,
+      key,
+      sourceText,
+      fileId,
+      translations: [],
+    });
+    const result = await translateProviderJobFiles({
+      organizationId: "org_1",
+      projectId: "project_1",
+      providerKind: "crowdin",
+      sourceFiles: [
+        { id: "file-1", displayName: "a.json", sourcePath: "locales/a.json" },
+        { id: "file-2", displayName: "b.json", sourcePath: "locales/b.json" },
+      ],
+      content: {
+        externalJobId: "task-1",
+        sourceLocale: "en",
+        targetLocales: ["fr"],
+        units: [unit("hello", "Hello", "file-1"), unit("bye", "Goodbye", "file-2")],
+      },
+    });
+
+    expect(result.changedItems.map((item) => item.key)).toEqual(["hello"]);
+    expect(result.laraCharacters).toEqual({ lara: { fr: 5 } });
+    expect(result.tokenUsage).toBeNull();
+    expect(result.warnings).toEqual([expect.stringMatching(/^1 string in b\.json \(fr\)/)]);
   });
 });

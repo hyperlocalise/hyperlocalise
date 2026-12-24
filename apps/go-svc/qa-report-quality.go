@@ -6,6 +6,7 @@ import (
 	"math"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -303,8 +304,11 @@ func newQaQuality(setting qaScoringSetting, wordCountByLocale, totalWordCountByL
 // stored before snapshots existed. Scans stored before weights existed use the MQM defaults.
 func rescoreQaQuality(quality qaQuality, findings []qaScoringFinding, fallbackPenalties map[string]string) qaQuality {
 	rules := qaQualityRules(quality, fallbackPenalties)
-	charges := qaChargeFindings(findings, rules)
+	return qaQualityFromCharges(quality, findings, qaChargeFindings(findings, rules), rules)
+}
 
+// qaQualityFromCharges scores findings whose charges are already known.
+func qaQualityFromCharges(quality qaQuality, findings []qaScoringFinding, charges []qaFindingCharge, rules qaScoringRules) qaQuality {
 	type localePenalty struct {
 		points   float64
 		critical int
@@ -464,7 +468,7 @@ func loadQaScoringFindings(ctx context.Context, db dictionaryDB, runID uuid.UUID
             coalesce(f.translation_id::text, coalesce(f.translation_key_id::text, f.key) || '|' || f.target_locale),
             f.check_type, f.severity, f.origin, coalesce(f.mqm_severity, ''), coalesce(f.mqm_dimension, ''),
             coalesce(f.mqm_subcategory, ''), f.target_locale, f.related_tokens, f.source_text, f.message,
-            f.target_text, f.span_start, f.span_end,
+            case when f.span_start is not null then f.target_text else '' end, f.span_start, f.span_end,
             (f.origin = 'reviewer' or f.classified_at is not null or f.reviewed_at is not null)
         from translation_qa_findings f where f.run_id = $1 and f.status <> 'ignored'
         order by f.id`, runID)
@@ -511,28 +515,14 @@ func qaFindingEvidence(target string, spanStart, spanEnd *int, tokens []byte) []
 	return evidence
 }
 
-// qaRunCharges is what each counting finding of a scored run costs, by finding id.
-func qaRunCharges(ctx context.Context, db dictionaryDB, runID uuid.UUID, rules qaScoringRules) (map[string]qaFindingCharge, error) {
-	findings, err := loadQaScoringFindings(ctx, db, runID)
-	if err != nil {
-		return nil, err
-	}
-	charges := qaChargeFindings(findings, rules)
-	byID := make(map[string]qaFindingCharge, len(findings))
-	for i, finding := range findings {
-		byID[finding.ID] = charges[i]
-	}
-	return byID, nil
-}
-
 // rescoreQaRunsForFindings rewrites the stored score of every scored run holding one of the
 // findings, so a review, reclassification or new annotation updates the score at once.
-func rescoreQaRunsForFindings(ctx context.Context, db dictionaryDB, organizationID string, findingIDs []uuid.UUID) error {
+func (api *qaReportAPI) rescoreQaRunsForFindings(ctx context.Context, db dictionaryDB, organizationID string, findingIDs []uuid.UUID) error {
 	runIDs, err := qaRunIDsForFindings(ctx, db, organizationID, findingIDs)
 	if err != nil {
 		return err
 	}
-	return rescoreQaRuns(ctx, db, organizationID, runIDs)
+	return api.rescoreQaRuns(ctx, db, organizationID, runIDs)
 }
 
 func qaRunIDsForFindings(ctx context.Context, db dictionaryDB, organizationID string, findingIDs []uuid.UUID) ([]uuid.UUID, error) {
@@ -553,15 +543,18 @@ func qaRunIDsForFindings(ctx context.Context, db dictionaryDB, organizationID st
 	return runIDs, rows.Err()
 }
 
-// rescoreQaRuns rewrites the stored score of each scored run.
-func rescoreQaRuns(ctx context.Context, db dictionaryDB, organizationID string, runIDs []uuid.UUID) error {
+// rescoreQaRuns rewrites the stored score of each scored run. It locks the runs first, so that of
+// two reviews at the same time the second one also counts the findings that the first one changed.
+func (api *qaReportAPI) rescoreQaRuns(ctx context.Context, db dictionaryDB, organizationID string, runIDs []uuid.UUID) error {
 	if len(runIDs) == 0 {
 		return nil
 	}
 	rows, err := db.Query(ctx, `select r.id, r.summary->'quality', p.qa_scoring_policy
         from translation_qa_runs r
         join projects p on p.id = r.project_id and p.organization_id = r.organization_id
-        where r.organization_id = $1 and r.summary ? 'quality' and r.id = any($2::uuid[])`,
+        where r.organization_id = $1 and r.summary ? 'quality' and r.id = any($2::uuid[])
+        order by r.id
+        for no key update of r`,
 		organizationID, runIDs)
 	if err != nil {
 		return err
@@ -594,16 +587,21 @@ func rescoreQaRuns(ctx context.Context, db dictionaryDB, organizationID string, 
 		if err != nil {
 			return err
 		}
-		next := rescoreQaQuality(run.quality, findings, resolveQaScoringSetting(run.policy).Penalties)
+		rules := qaQualityRules(run.quality, resolveQaScoringSetting(run.policy).Penalties)
+		charges := qaChargeFindings(findings, rules)
+		next := qaQualityFromCharges(run.quality, findings, charges, rules)
 		encoded, err := json.Marshal(next)
 		if err != nil {
 			return err
 		}
-		if _, err := db.Exec(ctx, `update translation_qa_runs
+		var updatedAt time.Time
+		if err := db.QueryRow(ctx, `update translation_qa_runs
             set summary = jsonb_set(summary, '{quality}', $2::jsonb), updated_at = now()
-            where id = $1`, run.id, encoded); err != nil {
+            where id = $1 returning updated_at`, run.id, encoded).Scan(&updatedAt); err != nil {
 			return err
 		}
+		// If the transaction rolls back, no request ever reads this updated_at.
+		api.uncounted.put(run.id, qaUncountedVersion(updatedAt, rules), qaUncountedFindings(findings, charges))
 	}
 	return nil
 }

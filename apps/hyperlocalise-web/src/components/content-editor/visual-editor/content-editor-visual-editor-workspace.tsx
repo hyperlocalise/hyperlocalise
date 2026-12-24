@@ -20,6 +20,7 @@ import { useContentEditorEditorHotkeys } from "@/components/content-editor/edito
 import type { ContentEditorSegmentStatus } from "@/components/content-editor/shared/types";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 
@@ -390,26 +391,38 @@ export function ContentEditorVisualEditorWorkspace({
         />
       </div>
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-2 text-xs text-muted-foreground">
-        <p>
+      <Box
+        tagName="footer"
+        display="flex"
+        flexWrap="wrap"
+        alignY="center"
+        alignX="spaceBetween"
+        spacing="1.5u"
+        border="top"
+        paddingX="2u"
+        paddingY="1u"
+        textSize="xsmall"
+        textTone="subtle"
+      >
+        <Text size="inherit">
           <FormattedMessage
             {...contentEditorVisualEditorMessages.footerCopyright}
             values={{ year: 2026 }}
           />
-        </p>
+        </Text>
         <Row spacing="1.5u" alignY="center" width="auto">
-          <span>
+          <Text tagName="span" size="inherit">
             <FormattedMessage
               {...contentEditorVisualEditorMessages.statusBarProgress}
               values={{ done: reviewedCount, total: segments.length }}
             />
-          </span>
-          <span>
+          </Text>
+          <Text tagName="span" size="inherit">
             <FormattedMessage
               {...contentEditorVisualEditorMessages.statusBarRemaining}
               values={{ count: remainingCount }}
             />
-          </span>
+          </Text>
         </Row>
         <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
           <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
@@ -428,7 +441,7 @@ export function ContentEditorVisualEditorWorkspace({
             <FormattedMessage {...contentEditorVisualEditorMessages.deselectHint} />
           </Box>
         </Row>
-      </footer>
+      </Box>
     </div>
   );
 }

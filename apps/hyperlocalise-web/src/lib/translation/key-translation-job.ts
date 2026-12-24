@@ -14,8 +14,14 @@ import {
   readTranslationModelChoice,
   type TranslationModelChoice,
 } from "./translation-model-choice";
+import {
+  sumFailureCounts,
+  workspaceKeyFailureCause,
+  type FailureCause,
+} from "@/lib/job-events/failure-cause";
 import type { TranslationRevisionQaCheck } from "@/lib/qa/revision-qa-check";
 import { and, eq, inArray, sql } from "drizzle-orm";
+import { classifyModelFailure, NO_TRANSLATION_PROBLEM } from "@/lib/translation/model-failure";
 import { z } from "zod";
 
 import {
@@ -39,10 +45,7 @@ import {
   recordProjectTranslationRevisions,
   writeProjectTranslations,
 } from "@/lib/projects/translations/project-translation-revisions";
-import {
-  defaultGlossaryMatchResolution,
-  defaultTranslationMemoryMatchResolution,
-} from "@/lib/providers/capabilities/match-resolution";
+import { defaultTranslationMemoryMatchResolution } from "@/lib/providers/capabilities/match-resolution";
 import {
   customPlaceholderInstructions,
   joinInstructions,
@@ -77,6 +80,7 @@ import {
 } from "@/lib/projects/pretranslation-policy";
 import { captureAnalysis, captureJobStatus, recordCompletions } from "@/lib/reporting/capture";
 import { findCustomPlaceholderMismatch } from "@/lib/translation/custom-placeholder-protection";
+import { countRunes } from "@/lib/qa/count-runes";
 import type { MemoryMatch } from "@/lib/reporting/memory-match-index";
 import {
   findFileTranslationMemoryFuzzyMatches,
@@ -96,7 +100,19 @@ import {
   type KeyTranslationJobOutcome,
   type KeyTranslationTokenUsage,
 } from "@/lib/translation/key-translation-job-results";
-import { generationModelFromGatewayId } from "@/lib/translation/generation-provenance";
+import {
+  keepLaraLocales,
+  mergeLaraCharacters,
+  type LaraCharacters,
+} from "@/lib/billing/lara-characters";
+import {
+  billLaraUsage,
+  reportingEveryLaraFailure,
+} from "@/lib/translation/lara-string-translation";
+import {
+  generationModelFromGatewayId,
+  laraGenerationProvenance,
+} from "@/lib/translation/generation-provenance";
 import { recordJobGenerationProvenance } from "@/lib/translation/generation-provenance-store";
 import { tagSyncChanges } from "@/lib/sync/sync-changes";
 
@@ -110,6 +126,7 @@ const keyTranslationJobInputSchema = z.object({
   sourceLocale: z.string().min(1),
   targetLocales: z.array(z.string().min(1)).min(1),
   overwriteUnapproved: z.boolean().optional(),
+  replaceRejected: z.boolean().optional(),
   pretranslation: pretranslationOverrideSchema.optional(),
 });
 
@@ -119,6 +136,8 @@ export type KeyTranslationJobPlan = {
   sourceLocale: string;
   targetLocales: string[];
   overwriteUnapproved: boolean;
+  /** The job counts rejected translations as missing. Not set on plans stored before this. */
+  replaceRejected?: boolean;
   /** Each string with the languages it still needs. Strings that need none are left out. */
   items: Array<{ translationKeyId: string; targetLocales: string[] }>;
   stringCount: number;
@@ -137,16 +156,19 @@ export type KeyTranslationJobPlan = {
 
 /**
  * Whether a job may write a translation in this state. A Needs review copy of the source is no
- * translation, so it counts as missing, as in the file job's prefill.
+ * translation, so it counts as missing, as in the file job's prefill. So does a rejected one, for
+ * a job made of untranslated strings (`replaceRejected`).
  */
-function isWritable(
+export function isWritable(
   existing: { text: string; status: string } | undefined,
   overwriteUnapproved: boolean,
   copy: { sourceText: string; sourceLocale: string; targetLocale: string },
+  replaceRejected = false,
 ) {
   if (!existing) return true;
   if (existing.status === "approved") return false;
   if (overwriteUnapproved || existing.text.trim() === "") return true;
+  if (replaceRejected && existing.status === "rejected") return true;
   return (
     existing.status === "needs_review" &&
     isUntranslatedCopy({ ...copy, translatedText: existing.text })
@@ -223,6 +245,7 @@ export async function planKeyTranslationJob(input: {
   }
   const { sourceLocale, targetLocales } = parsed.data;
   const overwriteUnapproved = parsed.data.overwriteUnapproved === true;
+  const replaceRejected = parsed.data.replaceRejected === true;
   const plannedAt = (await db.execute<{ now: string }>(sql`select now()::text as now`)).rows[0]!
     .now;
   const knowledgeMemoryEnabled = await resolveWorkspaceKnowledgeFlag({
@@ -263,6 +286,7 @@ export async function planKeyTranslationJob(input: {
       sourceLocale,
       targetLocales,
       overwriteUnapproved,
+      replaceRejected,
       items: [],
       stringCount: 0,
       plannedAt,
@@ -311,11 +335,12 @@ export async function planKeyTranslationJob(input: {
       return (
         pluralFormApplies(row, categoriesByLocale.get(locale)) &&
         !locked.has(id) &&
-        isWritable(existing.get(id), overwriteUnapproved, {
-          sourceText,
-          sourceLocale,
-          targetLocale: locale,
-        })
+        isWritable(
+          existing.get(id),
+          overwriteUnapproved,
+          { sourceText, sourceLocale, targetLocale: locale },
+          replaceRejected,
+        )
       );
     });
     if (needed.length > 0) {
@@ -329,6 +354,7 @@ export async function planKeyTranslationJob(input: {
     sourceLocale,
     targetLocales,
     overwriteUnapproved,
+    replaceRejected,
     items,
     stringCount: keyIds.length,
     plannedAt,
@@ -344,7 +370,12 @@ export async function planKeyTranslationJob(input: {
  * texts were made from it.
  */
 export type KeyJobWriteResult =
-  | { status: "saved"; locales: string[] }
+  | {
+      status: "saved";
+      locales: string[];
+      /** Of `locales`, those that replaced a machine translation this job had already saved. */
+      repeatedLocales: string[];
+    }
   | { status: "stopped" }
   | { status: "source_changed" };
 
@@ -367,6 +398,7 @@ export async function persistKeyJobTranslations(input: {
   sourceText: string;
   sourceLocale: string;
   overwriteUnapproved: boolean;
+  replaceRejected?: boolean;
   translations: Array<{
     locale: string;
     text: string;
@@ -387,10 +419,11 @@ export async function persistKeyJobTranslations(input: {
 }): Promise<KeyJobWriteResult> {
   const candidates = input.translations.filter((translation) => translation.text.trim() !== "");
   if (candidates.length === 0) {
-    return { status: "saved", locales: [] };
+    return { status: "saved", locales: [], repeatedLocales: [] };
   }
   const targetLocales = candidates.map((translation) => translation.locale);
   const addedLocales = new Set<string>();
+  const approvedLocales = new Set<string>();
 
   const result = await writeProjectTranslations(
     db,
@@ -422,7 +455,7 @@ export async function persistKeyJobTranslations(input: {
         )
         .limit(1);
       if (!key || key.isHidden) {
-        return { status: "saved", locales: [] };
+        return { status: "saved", locales: [], repeatedLocales: [] };
       }
       if (key.sourceText !== input.sourceText) {
         return { status: "source_changed" };
@@ -437,7 +470,7 @@ export async function persistKeyJobTranslations(input: {
         database: tx,
       });
       const plannedAt = new Date(input.plannedAt);
-      const writable = candidates.filter((translation) => {
+      const accepted = candidates.filter((translation) => {
         const existing = current.get(translation.locale);
         const changedSincePlan = changedSinceJobStarted(existing, {
           jobId: input.jobId,
@@ -446,17 +479,30 @@ export async function persistKeyJobTranslations(input: {
         return (
           !changedSincePlan &&
           !locked.has(lockKey(input.translationKeyId, translation.locale)) &&
-          isWritable(existing, input.overwriteUnapproved, {
-            sourceText: key.sourceText,
-            sourceLocale: input.sourceLocale,
-            targetLocale: translation.locale,
-          })
+          isWritable(
+            existing,
+            input.overwriteUnapproved,
+            {
+              sourceText: key.sourceText,
+              sourceLocale: input.sourceLocale,
+              targetLocale: translation.locale,
+            },
+            input.replaceRejected,
+          )
         );
       });
-      if (writable.length === 0) {
-        return { status: "saved", locales: [] };
+      if (accepted.length === 0) {
+        return { status: "saved", locales: [], repeatedLocales: [] };
       }
+      // Someone rejected the text before it, so a person checks what replaces it, even an exact
+      // memory match the project confirms.
+      const writable = accepted.map((translation) =>
+        input.replaceRejected && current.get(translation.locale)?.status === "rejected"
+          ? { ...translation, approved: false, lock: false }
+          : translation,
+      );
       for (const translation of writable) {
+        if (translation.approved) approvedLocales.add(translation.locale);
         if (!current.get(translation.locale)?.text.trim()) {
           addedLocales.add(translation.locale);
         }
@@ -528,7 +574,12 @@ export async function persistKeyJobTranslations(input: {
           )
           .onConflictDoNothing();
       }
-      return { status: "saved", locales: writable.map((translation) => translation.locale) };
+      const locales = writable.map((translation) => translation.locale);
+      const repeatedLocales = locales.filter((locale) => {
+        const existing = current.get(locale);
+        return existing?.sourceJobId === input.jobId && existing.origin === "machine";
+      });
+      return { status: "saved", locales, repeatedLocales };
     },
   );
 
@@ -537,9 +588,6 @@ export async function persistKeyJobTranslations(input: {
   }
   const written = result.locales;
   if (written.length > 0 && input.activity?.sourcePath) {
-    const approvedLocales = new Set(
-      candidates.flatMap((translation) => (translation.approved ? [translation.locale] : [])),
-    );
     for (const nextStatus of ["needs_review", "approved"] as const) {
       const locales = written.filter(
         (locale) => approvedLocales.has(locale) === (nextStatus === "approved"),
@@ -722,6 +770,70 @@ async function findKeyMemoryMatches(input: {
 }
 
 /**
+ * Source characters of a key job's strings, once per language each still needs, without exact
+ * memory matches: what the job is expected to send to a machine translation engine. A project that
+ * also reuses fuzzy matches sends less.
+ */
+export async function countKeyJobCharacters(input: {
+  organizationId: string;
+  jobId: string;
+  projectId: string;
+  sourceLocale: string;
+  pretranslation?: PretranslationPolicy;
+  items: KeyTranslationJobPlan["items"];
+}): Promise<number> {
+  if (input.pretranslation?.aiFill === false) return 0;
+  const keys = schema.projectTranslationKeys;
+  let characters = 0;
+  for (let start = 0; start < input.items.length; start += KEY_SOURCE_LOOKUP_BATCH_SIZE) {
+    const items = input.items.slice(start, start + KEY_SOURCE_LOOKUP_BATCH_SIZE);
+    const rows = await db
+      .select({
+        id: keys.id,
+        key: keys.key,
+        context: keys.context,
+        sourceText: keys.sourceText,
+        isHidden: keys.isHidden,
+        placeholderPatterns: effectivePlaceholderPatternsSql(
+          schema.repositorySourceFiles.placeholderPatterns,
+          keys.projectId,
+        ),
+      })
+      .from(keys)
+      .leftJoin(
+        schema.repositorySourceFiles,
+        eq(schema.repositorySourceFiles.id, keys.repositorySourceFileId),
+      )
+      .where(
+        and(
+          eq(keys.organizationId, input.organizationId),
+          eq(keys.projectId, input.projectId),
+          inArray(
+            keys.id,
+            items.map((item) => item.translationKeyId),
+          ),
+        ),
+      );
+    const keysById = new Map(rows.map((row) => [row.id, row] as const));
+    const matches = await findKeyMemoryMatches({
+      ...input,
+      items,
+      memoryThreshold: EXACT_MEMORY_MATCH_SCORE,
+      keysById,
+    });
+    for (const item of items) {
+      const key = keysById.get(item.translationKeyId);
+      if (!key || key.isHidden || !key.sourceText.trim()) continue;
+      const languages = item.targetLocales.filter(
+        (locale) => !matches.has(lockKey(key.id, locale)),
+      ).length;
+      characters += languages * countRunes(key.sourceText);
+    }
+  }
+  return characters;
+}
+
+/**
  * The job's fuzzy matches for these strings, keyed by source text as the memory store reads them.
  * A match scored for a source text other than the string's current one (the source changed after
  * the job's fuzzy lookup, or the match predates `sourceText`) is dropped, so the string goes to
@@ -782,6 +894,7 @@ export function joinStringContext(
  * settings decide how close a memory match must be, which exact matches are approved and locked,
  * and whether the model fills what the memory did not; off, those strings stay empty for people. Each answer passes the accept checks (`accept-translations.ts`);
  * languages that came back unusable or failed a check get one retry with the problems described.
+ * With Lara there is no retry, as it takes no feedback and each request is paid for.
  * A string that fails counts as failed in its languages; the others carry on.
  */
 export async function translateKeyBatch(input: {
@@ -793,6 +906,7 @@ export async function translateKeyBatch(input: {
   organizationId: string;
   sourceLocale: string;
   overwriteUnapproved: boolean;
+  replaceRejected?: boolean;
   knowledgeMemoryEnabled: boolean;
   /** Drops a retry that still breaks a glossary term instead of saving it for review. */
   strictTerminology?: boolean;
@@ -811,9 +925,17 @@ export async function translateKeyBatch(input: {
   loadVisualContext?: QeLoadVisualContext;
 }): Promise<KeyTranslationBatchResult> {
   const result: KeyTranslationBatchResult = { translated: {}, failed: {}, tokenUsage: null };
-  const countFailed = (locales: string[]) => {
+  const countFailed = (
+    locales: string[],
+    causeOf: FailureCause | ((locale: string) => FailureCause),
+  ) => {
     for (const locale of locales) {
+      const cause = typeof causeOf === "string" ? causeOf : causeOf(locale);
       result.failed[locale] = (result.failed[locale] ?? 0) + 1;
+      result.failureCounts = {
+        ...result.failureCounts,
+        [locale]: sumFailureCounts([result.failureCounts?.[locale], { [cause]: 1 }]),
+      };
     }
   };
   // The string's source changed while the job ran: its texts were made from the old one.
@@ -899,6 +1021,7 @@ export async function translateKeyBatch(input: {
         sourceText: key.sourceText,
         sourceLocale: input.sourceLocale,
         overwriteUnapproved: input.overwriteUnapproved,
+        replaceRejected: input.replaceRejected,
         translations: matched.map((match) => {
           const approved = policy.confirmExactMatches && isConfirmableMemoryMatchScore(match.score);
           return {
@@ -943,7 +1066,10 @@ export async function translateKeyBatch(input: {
         translationKeyId: item.translationKeyId,
         error: error instanceof Error ? error.message : "unknown error",
       });
-      countFailed(matched.map((match) => match.locale));
+      countFailed(
+        matched.map((match) => match.locale),
+        "translation_save_failed",
+      );
     }
   });
   if (result.stopped) {
@@ -990,7 +1116,10 @@ export async function translateKeyBatch(input: {
   );
   if (!generator.ok) {
     // The workspace's model can't be reached; no call was made for this batch.
-    countFailed(modelItems.flatMap((item) => item.targetLocales));
+    countFailed(
+      modelItems.flatMap((item) => item.targetLocales),
+      "locale_prepare_failed",
+    );
     return result;
   }
   const visualContexts = await loadShortStringVisualContexts({
@@ -1007,6 +1136,10 @@ export async function translateKeyBatch(input: {
       : async () => false,
     load: input.loadVisualContext ?? loadQeVisualContext,
   });
+  const modelFailureCause = (error: unknown): FailureCause => {
+    const cause = classifyModelFailure(error);
+    return generator.credentialSource === "byok" ? workspaceKeyFailureCause(cause) : cause;
+  };
   const contextBuilder = new TranslationContextBuilder();
   let provenancePending = input.recordProvenance;
 
@@ -1015,6 +1148,11 @@ export async function translateKeyBatch(input: {
     if (result.stopped || !key || key.isHidden || !key.sourceText.trim()) {
       return;
     }
+    // Why a language has no accepted text, from its last answer.
+    const causes = new Map<string, FailureCause>();
+    const causeOf = (locale: string) => causes.get(locale) ?? "no_answer";
+    // What a thrown error stopped: each stage fails for its own reason.
+    let stage: "prepare" | "translate" | "save" = "prepare";
     try {
       const stringContext = joinInstructions(
         joinStringContext(
@@ -1041,7 +1179,6 @@ export async function translateKeyBatch(input: {
         {
           knowledgeMemoryEnabled: input.knowledgeMemoryEnabled,
           translationMemoryMatchResolution: defaultTranslationMemoryMatchResolution,
-          glossaryMatchResolution: defaultGlossaryMatchResolution,
         },
       );
       if (!context.ok) {
@@ -1049,16 +1186,21 @@ export async function translateKeyBatch(input: {
           jobId: input.jobId,
           translationKeyId: item.translationKeyId,
         });
-        countFailed(item.targetLocales);
+        countFailed(item.targetLocales, "locale_prepare_failed");
         return;
       }
       if (provenancePending) {
         provenancePending = false;
-        await recordJobGenerationProvenance(input.jobId, {
-          model: generationModelFromGatewayId(generator.modelId, generator.credentialSource),
-          ...context.use,
-          customInstructions: false,
-        });
+        await recordJobGenerationProvenance(
+          input.jobId,
+          generator.engine === "lara"
+            ? laraGenerationProvenance(generator.modelId)
+            : {
+                model: generationModelFromGatewayId(generator.modelId, generator.credentialSource),
+                ...context.use,
+                customInstructions: false,
+              },
+        );
       }
 
       const request = context.context.toStringTranslationInput(
@@ -1067,6 +1209,7 @@ export async function translateKeyBatch(input: {
       );
       const accepted = new Map<string, string>();
       const acceptedChecks = new Map<string, TranslationRevisionQaCheck | null>();
+      let laraCharacters: LaraCharacters | undefined;
       // Dropped for the rest of the string once a call with it fails, so a model that refuses
       // images still translates the string from its text.
       let visualContext = visualContexts.get(key.id) ?? null;
@@ -1081,7 +1224,7 @@ export async function translateKeyBatch(input: {
           console.warn("[key-translation-job] call with screenshot failed; retrying on text", {
             jobId: input.jobId,
             translationKeyId: item.translationKeyId,
-            error: error instanceof Error ? error.message : "unknown error",
+            cause: modelFailureCause(error),
           });
           visualContext = null;
           return generator.translateStringJob({ ...jobRequest, visualContext: null });
@@ -1092,28 +1235,36 @@ export async function translateKeyBatch(input: {
       // only problem is a glossary term is kept for review, unless the project's terminology is
       // strict.
       const translate = async (targetLocales: string[], retryContext?: string) => {
+        const lastAttempt = Boolean(retryContext) || generator.engine === "lara";
         let translation: StringTranslationJobResult;
         const retry = new Map<string, string[]>();
         try {
-          translation = await callModel({
+          const call = callModel({
             ...request,
+            checkedByCaller: true,
             jobInput: {
               ...request.jobInput,
               targetLocales,
               ...(retryContext ? { context: retryContext } : {}),
             },
           });
+          translation = await reportingEveryLaraFailure(call);
         } catch (error) {
           if (!(error instanceof StringTranslationOutputError)) throw error;
           // The call was made, so its tokens count, and the languages that came back fine are kept.
           console.warn("[key-translation-job] part of a string translation was unusable", {
             jobId: input.jobId,
             translationKeyId: item.translationKeyId,
-            error: error.message,
+            problemCount: error.localeProblems.size,
           });
           translation = { translations: error.validTranslations, tokenUsage: error.tokenUsage };
           for (const [locale, problem] of error.localeProblems) {
-            if (targetLocales.includes(locale)) retry.set(locale, [problem]);
+            if (!targetLocales.includes(locale)) continue;
+            retry.set(locale, [problem]);
+            causes.set(
+              locale,
+              problem === NO_TRANSLATION_PROBLEM ? "empty_answer" : "answer_rejected",
+            );
           }
         }
         result.tokenUsage = addTokenUsage(result.tokenUsage, translation.tokenUsage);
@@ -1123,9 +1274,14 @@ export async function translateKeyBatch(input: {
         );
         for (const locale of targetLocales) {
           if (!retry.has(locale) && !answers.some((entry) => entry.locale === locale)) {
-            retry.set(locale, ["No translation came back."]);
+            retry.set(locale, [NO_TRANSLATION_PROBLEM]);
+            causes.set(locale, "empty_answer");
           }
         }
+        for (const failure of translation.failures ?? []) {
+          causes.set(failure.locale, failure.cause);
+        }
+        laraCharacters = translation.laraCharacters;
         const checks = await Promise.all(
           answers.map((entry) =>
             checkTranslation({
@@ -1142,17 +1298,21 @@ export async function translateKeyBatch(input: {
         );
         answers.forEach((entry, index) => {
           const check = checks[index]!;
-          if (check.ok || (retryContext && !check.blocking && !strictTerminology)) {
+          if (check.ok || (lastAttempt && !check.blocking && !strictTerminology)) {
             accepted.set(entry.locale, entry.text);
             acceptedChecks.set(entry.locale, jobRevisionQaCheck(check));
             return;
           }
-          if (!retryContext) {
+          causes.set(
+            entry.locale,
+            check.blocking && !check.copy ? "validation_failed" : "answer_rejected",
+          );
+          if (!lastAttempt) {
             retry.set(entry.locale, check.problems);
             return;
           }
           // The answer's text and problems can hold customer text, so only the reason is logged.
-          console.warn("[key-translation-job] answer rejected after the retry", {
+          console.warn("[key-translation-job] answer rejected on the last attempt", {
             jobId: input.jobId,
             translationKeyId: item.translationKeyId,
             locale: entry.locale,
@@ -1166,8 +1326,9 @@ export async function translateKeyBatch(input: {
         return retry;
       };
 
+      stage = "translate";
       const retry = await translate(item.targetLocales);
-      if (retry.size > 0) {
+      if (retry.size > 0 && generator.engine === "llm") {
         // No retry call once the job is no longer this run's, so Cancel stops the work.
         if (result.stopped || !(await ownsJob(db, input))) {
           result.stopped = true;
@@ -1178,13 +1339,17 @@ export async function translateKeyBatch(input: {
           [...retry.keys()],
           withRetryFeedback(request.jobInput.context, retry),
         ).catch((error: unknown) => {
+          const cause = modelFailureCause(error);
+          for (const locale of retry.keys()) causes.set(locale, cause);
           console.warn("[key-translation-job] retry of a string translation failed", {
             jobId: input.jobId,
             translationKeyId: item.translationKeyId,
-            error: error instanceof Error ? error.message : "unknown error",
+            cause,
           });
         });
       }
+
+      stage = "save";
 
       const saved = await persistKeyJobTranslations({
         organizationId: input.organizationId,
@@ -1196,6 +1361,7 @@ export async function translateKeyBatch(input: {
         sourceText: key.sourceText,
         sourceLocale: input.sourceLocale,
         overwriteUnapproved: input.overwriteUnapproved,
+        replaceRejected: input.replaceRejected,
         translations: [...accepted].map(([locale, text]) => ({
           locale,
           text,
@@ -1210,12 +1376,22 @@ export async function translateKeyBatch(input: {
       if (saved.status === "source_changed") {
         // Answers made from the old source are dropped; what failed still counts as failed.
         countStale(key.id, [...accepted.keys()]);
-        countFailed(item.targetLocales.filter((locale) => !accepted.has(locale)));
+        countFailed(
+          item.targetLocales.filter((locale) => !accepted.has(locale)),
+          causeOf,
+        );
         return;
       }
       const written = saved.locales;
       for (const locale of written) {
         result.translated[locale] = (result.translated[locale] ?? 0) + 1;
+      }
+      const billed = keepLaraLocales(
+        laraCharacters,
+        (locale) => written.includes(locale) && !saved.repeatedLocales.includes(locale),
+      );
+      if (billed) {
+        result.laraCharacters = mergeLaraCharacters(result.laraCharacters ?? {}, billed);
       }
       // Recorded right after the save, so a step that dies later loses no finished strings.
       if (written.length > 0) {
@@ -1228,14 +1404,25 @@ export async function translateKeyBatch(input: {
         });
       }
       // A language with no accepted text failed; one kept because someone wrote it meanwhile did not.
-      countFailed(item.targetLocales.filter((locale) => !accepted.has(locale)));
+      countFailed(
+        item.targetLocales.filter((locale) => !accepted.has(locale)),
+        causeOf,
+      );
     } catch (error) {
+      const cause =
+        stage === "translate"
+          ? modelFailureCause(error)
+          : stage === "save"
+            ? "translation_save_failed"
+            : "locale_prepare_failed";
       console.warn("[key-translation-job] string translation failed", {
         jobId: input.jobId,
         translationKeyId: item.translationKeyId,
-        error: error instanceof Error ? error.message : "unknown error",
+        stage,
+        cause,
+        errorName: error instanceof Error ? error.name : "unknown error",
       });
-      countFailed(item.targetLocales);
+      countFailed(item.targetLocales, cause);
     }
   });
 
@@ -1391,22 +1578,27 @@ export async function completeKeyTranslationJob(input: {
   organizationId: string;
   outcome: KeyTranslationJobOutcome;
   tokenUsage: KeyTranslationTokenUsage | null;
+  laraCharacters?: LaraCharacters;
   madeModelCalls: boolean;
 }): Promise<{ completed: boolean }> {
-  const [updated] = await updateJobs(db, {
-    set: {
-      status: "succeeded",
-      outcomePayload: input.outcome,
-      lastError: null,
-      completedAt: new Date(),
-    },
-    where: and(
-      eq(schema.jobs.kind, "translation"),
-      eq(schema.jobs.id, input.jobId),
-      eq(schema.jobs.projectId, input.projectId),
-      eq(schema.jobs.workflowRunId, input.workflowRunId),
-    ),
-    returning: { id: schema.jobs.id },
+  const updated = await db.transaction(async (tx) => {
+    const [job] = await updateJobs(tx, {
+      set: {
+        status: "succeeded",
+        outcomePayload: input.outcome,
+        lastError: null,
+        completedAt: new Date(),
+      },
+      where: and(
+        eq(schema.jobs.kind, "translation"),
+        eq(schema.jobs.id, input.jobId),
+        eq(schema.jobs.projectId, input.projectId),
+        eq(schema.jobs.workflowRunId, input.workflowRunId),
+      ),
+      returning: { id: schema.jobs.id },
+    });
+    if (job) await billLaraUsage(tx, keyJobLaraUsage(input));
+    return job;
   });
   if (!updated) {
     return { completed: false };
@@ -1439,18 +1631,38 @@ export async function completeKeyTranslationJob(input: {
   return { completed: true };
 }
 
+function keyJobLaraUsage(input: {
+  jobId: string;
+  projectId?: string;
+  workflowRunId: string;
+  organizationId: string;
+  laraCharacters?: LaraCharacters;
+}) {
+  return {
+    organizationId: input.organizationId,
+    workKey: `job:${input.jobId}:run:${input.workflowRunId}`,
+    characters: input.laraCharacters,
+    projectId: input.projectId,
+    jobId: input.jobId,
+  };
+}
+
 /**
  * Charges the AI tokens of a run that ends without succeeding although its model calls answered:
- * every answer failed the checks, or the job was cancelled while it ran. The job itself is not
- * charged; each run is charged once.
+ * every answer failed the checks, or the job was cancelled while it ran. With Lara it charges the
+ * translations the run saved. The job itself is not charged; each run is charged once.
  */
 export async function chargeFailedKeyTranslationRun(input: {
   jobId: string;
   workflowRunId: string;
   organizationId: string;
-  tokenUsage: KeyTranslationTokenUsage;
+  projectId?: string;
+  tokenUsage: KeyTranslationTokenUsage | null;
+  laraCharacters?: LaraCharacters;
   reason?: "failed" | "cancelled";
 }) {
+  await billLaraUsage(db, keyJobLaraUsage(input));
+  if (!input.tokenUsage) return;
   const parentOperationKey = `job:${input.jobId}:run:${input.workflowRunId}`;
   const result = await trackAiCreditUsageInAutumn({
     organizationId: input.organizationId,

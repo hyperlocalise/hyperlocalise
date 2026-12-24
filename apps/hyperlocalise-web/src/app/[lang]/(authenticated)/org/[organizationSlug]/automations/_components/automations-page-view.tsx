@@ -15,7 +15,6 @@
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import {
-  ArrowRightIcon,
   ArrowsClockwiseIcon,
   ChatTextIcon,
   ClockIcon,
@@ -61,7 +60,8 @@ import type { VisualWorkflowRecord } from "@/lib/visual-workflows/visual-workflo
 import { PageHeader } from "@/components/ui/page-header";
 import { SearchField } from "@/components/ui/search-field";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { toneClass, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { AutomationAssistantPrompt } from "./automation-assistant-prompt";
 import { AutomationIconTile } from "./automation-icon-tile";
 import {
@@ -69,6 +69,7 @@ import {
   type AutomationsLinkRenderer,
 } from "./automation-template-card";
 import type { GithubAutoReviewSettingsDto, GithubAutoReviewSettingsWrite } from "./automations-api";
+import { AutomationsEmptyState } from "./automations-empty-state";
 import { automationsPageViewMessages } from "./automations-page-view.messages";
 import {
   filterAutomationListItems,
@@ -145,7 +146,8 @@ function AutomationListSkeleton({ showProject }: { showProject: boolean }) {
     : AUTOMATION_LIST_GRID_CLASS;
 
   return (
-    <div
+    <Box
+      role="status"
       aria-busy="true"
       aria-label={intl.formatMessage(automationsPageViewMessages.loadingAutomations)}
     >
@@ -167,7 +169,7 @@ function AutomationListSkeleton({ showProject }: { showProject: boolean }) {
           <Skeleton shape="round" height={4} width={12} hideBelow="small" />
         </div>
       ))}
-    </div>
+    </Box>
   );
 }
 
@@ -216,14 +218,21 @@ function AutomationTypeLabel({ type }: { type: AutomationListType }) {
   const TypeIcon = AUTOMATION_TYPE_ICONS[type];
 
   return (
-    <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+    <Box
+      tagName="span"
+      display="inline-flex"
+      alignY="center"
+      spacing="0.75u"
+      textSize="small"
+      textTone="subtle"
+    >
       <TypeIcon className="size-3.5 shrink-0" />
       <FormattedMessage
         {...(type === "agent"
           ? automationsPageViewMessages.typeAgent
           : automationsPageViewMessages.typeWorkflow)}
       />
-    </span>
+    </Box>
   );
 }
 
@@ -240,16 +249,16 @@ function AutomationProjectCell({
   switch (label.kind) {
     case "project":
       return (
-        <Text
-          tagName="span"
-          display="block"
-          lineClamp={1}
-          size="small"
-          tone="content"
-          title={label.name}
-        >
-          {label.name}
-        </Text>
+        <Tooltip whenTruncated>
+          <TooltipTrigger
+            render={
+              <Text tagName="span" display="block" lineClamp={1} size="small" tone="content" />
+            }
+          >
+            {label.name}
+          </TooltipTrigger>
+          <TooltipContent>{label.name}</TooltipContent>
+        </Tooltip>
       );
     case "workspace":
       return (
@@ -260,6 +269,7 @@ function AutomationProjectCell({
     case "unknown":
       return (
         <Text
+          role="img"
           tagName="span"
           size="small"
           tone="subtle"
@@ -278,8 +288,9 @@ function AutomationProjectCell({
 function AutomationStatusBadge({ status }: { status: AutomationListStatus }) {
   return (
     <Badge
-      variant={status === "active" ? "outline" : "secondary"}
-      className={status === "active" ? toneClass("safe") : undefined}
+      variant="secondary"
+      intent={status === "active" ? "success" : undefined}
+      appearance={status === "active" ? "muted" : undefined}
     >
       <FormattedMessage {...STATUS_MESSAGES[status]} />
     </Badge>
@@ -321,7 +332,14 @@ function AutomationLastRun({ item, now }: { item: AutomationListItem; now?: numb
 
   // The workflow list does not carry runs yet; they are on the workflow's canvas.
   return (
-    <span aria-label={intl.formatMessage(automationsPageViewMessages.lastRunUnavailable)}>—</span>
+    <Text
+      role="img"
+      tagName="span"
+      size="inherit"
+      aria-label={intl.formatMessage(automationsPageViewMessages.lastRunUnavailable)}
+    >
+      —
+    </Text>
   );
 }
 
@@ -336,46 +354,6 @@ function resolveAutomationItemHref(
 }
 
 /** When, Do, Using: the three parts every automation has, shown to a workspace with none yet. */
-function AutomationConcept() {
-  const parts = [
-    {
-      title: automationsPageViewMessages.conceptWhen,
-      example: automationsPageViewMessages.conceptWhenExample,
-    },
-    {
-      title: automationsPageViewMessages.conceptDo,
-      example: automationsPageViewMessages.conceptDoExample,
-    },
-    {
-      title: automationsPageViewMessages.conceptUsing,
-      example: automationsPageViewMessages.conceptUsingExample,
-    },
-  ];
-
-  return (
-    <ol className="grid gap-2 sm:grid-cols-[1fr_auto_1fr_auto_1fr] sm:items-center">
-      {parts.map((part, index) => (
-        <Fragment key={part.title.id}>
-          {index > 0 ? (
-            <ArrowRightIcon
-              aria-hidden
-              className="mx-auto hidden size-4 text-muted-foreground sm:block"
-            />
-          ) : null}
-          <li className="flex h-full flex-col gap-1 rounded-lg border border-border bg-muted/40 px-4 py-3">
-            <Text tagName="span" size="small" weight="medium" tone="content">
-              <FormattedMessage {...part.title} />
-            </Text>
-            <Text tagName="span" size="xsmall" wrapStyle="pretty" tone="subtle">
-              <FormattedMessage {...part.example} />
-            </Text>
-          </li>
-        </Fragment>
-      ))}
-    </ol>
-  );
-}
-
 /**
  * What the page needs to offer the setup assistant. With it, a workspace with no automations can
  * describe its first one right on this page.
@@ -460,7 +438,7 @@ export function AutomationsPageView({
     filters.query !== EMPTY_FILTERS.query;
 
   return (
-    <WorkspacePageShell data-testid="page-automations">
+    <PageShell data-testid="page-automations">
       <PageHeader
         title={intl.formatMessage(automationsPageViewMessages.pageTitle)}
         actions={renderActionLink({
@@ -475,8 +453,9 @@ export function AutomationsPageView({
         })}
       >
         {isEmpty ? null : (
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Row spacing="1u" alignY="center" collapseBelow="small">
             <SearchField
+              pageSearch
               width="large"
               value={filters.query}
               onValueChange={(query) => setFilters((current) => ({ ...current, query }))}
@@ -494,7 +473,7 @@ export function AutomationsPageView({
                 }
               >
                 <SelectTrigger
-                  className="sm:w-36"
+                  width="xs"
                   aria-label={intl.formatMessage(automationsPageViewMessages.filterTypeLabel)}
                 >
                   <SelectValue>
@@ -514,7 +493,7 @@ export function AutomationsPageView({
                 </SelectContent>
               </Select>
             ) : null}
-          </div>
+          </Row>
         )}
       </PageHeader>
 
@@ -530,38 +509,23 @@ export function AutomationsPageView({
       )}
 
       {isEmpty ? (
-        <section
-          aria-labelledby="automations-empty-title"
-          className="flex flex-col gap-6 rounded-xl border border-border px-5 py-6 sm:px-8 sm:py-8"
-        >
-          <Rows spacing="0.5u">
-            <h2
-              id="automations-empty-title"
-              className="font-sans text-lg font-medium text-balance text-foreground"
-            >
-              <FormattedMessage {...automationsPageViewMessages.emptyTitle} />
-            </h2>
-            <TypographyP tone="subtle">
-              <FormattedMessage {...automationsPageViewMessages.emptyDescription} />
-            </TypographyP>
-          </Rows>
-          <AutomationConcept />
-          {assistant ? (
-            <AutomationAssistantPrompt
-              aiFeaturesStatus={assistant.aiFeaturesStatus}
-              onSubmitPrompt={assistant.onSubmitPrompt}
-              organizationSlug={organizationSlug}
-              pending={assistant.pending}
-            />
-          ) : null}
-          <div>
-            {renderActionLink({
-              href: createHref,
-              kind: "secondary",
-              children: <FormattedMessage {...automationsPageViewMessages.browseWaysToStart} />,
-            })}
-          </div>
-        </section>
+        <AutomationsEmptyState
+          assistantPrompt={
+            assistant ? (
+              <AutomationAssistantPrompt
+                aiFeaturesStatus={assistant.aiFeaturesStatus}
+                onSubmitPrompt={assistant.onSubmitPrompt}
+                organizationSlug={organizationSlug}
+                pending={assistant.pending}
+              />
+            ) : null
+          }
+          browseLink={renderActionLink({
+            href: createHref,
+            kind: "secondary",
+            children: <FormattedMessage {...automationsPageViewMessages.browseWaysToStart} />,
+          })}
+        />
       ) : (
         <Rows tagName="section" spacing="1.5u">
           {isLoading || error ? null : (
@@ -594,39 +558,46 @@ export function AutomationsPageView({
             <div
               className={`${listGridClass} hidden border-b border-border px-4 py-3 text-xs font-medium text-muted-foreground sm:grid`}
             >
-              <span>
+              <Text tagName="span" size="inherit">
                 <FormattedMessage {...automationsPageViewMessages.columnAutomation} />
-              </span>
+              </Text>
               {showProject ? (
-                <span>
+                <Text tagName="span" size="inherit">
                   <FormattedMessage {...automationsPageViewMessages.columnProject} />
-                </span>
+                </Text>
               ) : null}
-              <span>
+              <Text tagName="span" size="inherit">
                 <FormattedMessage {...automationsPageViewMessages.columnType} />
-              </span>
-              <span>
+              </Text>
+              <Text tagName="span" size="inherit">
                 <FormattedMessage {...automationsPageViewMessages.columnStatus} />
-              </span>
-              <span>
+              </Text>
+              <Text tagName="span" size="inherit">
                 <FormattedMessage {...automationsPageViewMessages.columnLastRun} />
-              </span>
+              </Text>
             </div>
             {isLoading ? (
               <AutomationListSkeleton showProject={showProject} />
             ) : error ? (
-              <div className="px-4 py-10">
+              <Box display="flex" flexDirection="column" spacing="0.5u" paddingX="2u" paddingY="5u">
                 <TypographyP tone="critical" size="small" weight="medium">
                   <FormattedMessage {...automationsPageViewMessages.loadError} />
                 </TypographyP>
-                <TypographyP className="mt-1" size="xsmall" tone="subtle">
+                <TypographyP size="xsmall" tone="subtle">
                   {error instanceof Error
                     ? error.message
                     : intl.formatMessage(automationsPageViewMessages.loadErrorFallback)}
                 </TypographyP>
-              </div>
+              </Box>
             ) : visibleItems.length === 0 ? (
-              <div className="flex flex-col items-start gap-3 px-4 py-10">
+              <Box
+                display="flex"
+                flexDirection="column"
+                alignY="start"
+                spacing="1.5u"
+                paddingX="2u"
+                paddingY="5u"
+              >
                 <TypographyP size="small" tone="subtle">
                   <FormattedMessage {...automationsPageViewMessages.noMatches} />
                 </TypographyP>
@@ -635,7 +606,7 @@ export function AutomationsPageView({
                     <FormattedMessage {...automationsPageViewMessages.clearFilters} />
                   </Button>
                 ) : null}
-              </div>
+              </Box>
             ) : (
               visibleItems.map((item) => (
                 <Fragment key={`${item.type}:${item.id}`}>
@@ -643,7 +614,7 @@ export function AutomationsPageView({
                     href: resolveAutomationItemHref(item, organizationSlug, automationsBasePath),
                     className: cn(
                       listGridClass,
-                      "border-b border-border px-4 py-4 transition-colors last:border-b-0 hover:bg-muted",
+                      "border-b border-border px-4 py-4 transition-colors last:border-b-0 hover:bg-accent-muted",
                     ),
                     children: (
                       <>
@@ -661,19 +632,25 @@ export function AutomationsPageView({
                           </Box>
                         </Row>
                         {showProject ? (
-                          <span className="hidden min-w-0 sm:block">
+                          <Box tagName="span" minWidth="0" hideBelow="small" display="block">
                             <AutomationProjectCell item={item} projectNames={projectNames} />
-                          </span>
+                          </Box>
                         ) : null}
-                        <span className="hidden sm:block">
+                        <Box tagName="span" hideBelow="small" display="block">
                           <AutomationTypeLabel type={item.type} />
-                        </span>
-                        <span>
+                        </Box>
+                        <Text tagName="span" size="inherit">
                           <AutomationStatusBadge status={item.status} />
-                        </span>
-                        <span className="hidden text-sm text-muted-foreground sm:block">
+                        </Text>
+                        <Box
+                          tagName="span"
+                          textSize="small"
+                          textTone="subtle"
+                          hideBelow="small"
+                          display="block"
+                        >
                           <AutomationLastRun item={item} now={now} />
-                        </span>
+                        </Box>
                       </>
                     ),
                   })}
@@ -683,6 +660,6 @@ export function AutomationsPageView({
           </Box>
         </Rows>
       )}
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

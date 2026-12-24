@@ -20,7 +20,7 @@ const appDir = fileURLToPath(new URL("../../../", import.meta.url));
 const guide = readFileSync(path.join(appDir, "COMPONENTS.md"), "utf8");
 const links = [...guide.matchAll(/\]\(([^)\s]+)\)/g)].map(([, target]) => target);
 
-const NOT_A_COMPONENT = /\.(stories|test|browser)\.tsx$/;
+const NOT_A_COMPONENT = /\.(stories|story-view|test|browser)\.tsx$/;
 
 describe("COMPONENTS.md", () => {
   it("lists every component in components/ui", () => {

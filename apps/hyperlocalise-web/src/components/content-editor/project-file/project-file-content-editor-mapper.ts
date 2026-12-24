@@ -38,6 +38,7 @@ import type {
   ContentEditorWorkspaceState,
 } from "@/components/content-editor/shared/types";
 
+import { contentEditorEditorPanelMessages } from "../shared/content-editor.messages";
 import { projectFileCatMapperMessages } from "./project-file-content-editor-mapper.messages";
 
 type ContentEditorFile = ProjectFileContentEditorQueueFile;
@@ -447,7 +448,7 @@ export function projectFileCatToWorkspaceState(
     ],
     primaryActionLabel: contentEditorFile.provider
       ? intl.formatMessage(projectFileCatMapperMessages.saveToProvider)
-      : intl.formatMessage(projectFileCatMapperMessages.approve),
+      : intl.formatMessage(contentEditorEditorPanelMessages.approve),
     canEditTranslations: contentEditorFile.canEditTranslations,
     canAddComments: Boolean(contentEditorFile.canEditTranslations),
     providerKind: fileContext.providerKind,

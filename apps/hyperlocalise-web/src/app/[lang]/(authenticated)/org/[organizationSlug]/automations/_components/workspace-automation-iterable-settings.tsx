@@ -27,6 +27,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -300,13 +301,13 @@ function LibraryPicker({
 }) {
   const intl = useIntl();
   return (
-    <div className="space-y-2">
+    <Rows spacing="1u">
       <Label htmlFor={id}>{label}</Label>
       {loading ? (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
           <Spinner />
           <FormattedMessage {...connectorSettingsMessages.loadingLibrary} />
-        </div>
+        </Row>
       ) : error ? (
         <Text size="small" tone="critical">
           <FormattedMessage {...connectorSettingsMessages.iterableLibraryLoadError} />
@@ -367,6 +368,6 @@ function LibraryPicker({
       <Text size="xsmall" tone="subtle">
         {hint}
       </Text>
-    </div>
+    </Rows>
   );
 }

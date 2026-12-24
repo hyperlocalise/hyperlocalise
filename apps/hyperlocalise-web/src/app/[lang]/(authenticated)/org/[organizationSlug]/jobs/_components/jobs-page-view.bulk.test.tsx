@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
   toastWarning: vi.fn(),
   toastError: vi.fn(),
+  toastInfo: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -33,7 +34,12 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   }),
 }));
 vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, warning: mocks.toastWarning, error: mocks.toastError },
+  toast: {
+    success: mocks.toastSuccess,
+    warning: mocks.toastWarning,
+    error: mocks.toastError,
+    info: mocks.toastInfo,
+  },
 }));
 
 import { JobsPageStore } from "./jobs-page-store";
@@ -150,6 +156,50 @@ describe("jobs list bulk actions", () => {
     await waitFor(() => expect(screen.queryByRole("toolbar")).not.toBeInTheDocument());
   });
 
+  const manyJobs = Array.from({ length: 12 }, (_, index) => job(`job_${index}`, "queued"));
+
+  it("counts a change to many jobs and stops when asked, keeping the rest ticked", async () => {
+    const request = Promise.withResolvers<unknown>();
+    mocks.bulk.mockReturnValue(request.promise);
+    const store = renderJobs({ canManageJobs: true, nativeJobs: manyJobs });
+    await userEvent.click(screen.getByRole("checkbox", { name: "Select all jobs, Today" }));
+    const selected = [...store.selectedJobIds];
+    await userEvent.click(screen.getByRole("button", { name: "Assign" }));
+    await userEvent.click(await screen.findByText("Unassign"));
+    expect(await screen.findByText("0 of 12")).toBeInTheDocument();
+    expect(mocks.bulk.mock.calls[0]![1].jobIds).toEqual(selected.slice(0, 10));
+
+    await userEvent.click(await screen.findByRole("button", { name: "Stop" }));
+    request.resolve({ jobs: selected.slice(0, 10).map((id) => ({ id, outcome: "updated" })) });
+
+    await waitFor(() => expect(store.selectedJobIds).toEqual(selected.slice(10)));
+    expect(mocks.bulk).toHaveBeenCalledTimes(1);
+    expect(mocks.toastInfo).toHaveBeenCalledWith(
+      "Stopped. 10 jobs were changed. The rest are still selected.",
+    );
+  });
+
+  it("counts a job that an earlier request's cascade cancelled, without sending it again", async () => {
+    const store = renderJobs({ canManageJobs: true, nativeJobs: manyJobs });
+    await userEvent.click(screen.getByRole("checkbox", { name: "Select all jobs, Today" }));
+    const selected = [...store.selectedJobIds];
+    mocks.bulk.mockImplementation(async (_slug, body: { jobIds: string[] }) => ({
+      jobs: body.jobIds.map((id) => ({
+        id,
+        outcome: "cancelled",
+        cancelledLaterJobIds: id === selected[0] ? [selected[11]] : [],
+      })),
+    }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel jobs" }));
+    await userEvent.click(await screen.findByRole("checkbox", { name: /Also cancel the tasks/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel 12 jobs" }));
+
+    await waitFor(() => expect(store.selectedJobIds).toEqual([]));
+    expect(mocks.bulk.mock.calls[1]![1].jobIds).toEqual([selected[10]]);
+    expect(mocks.toastSuccess).toHaveBeenCalledWith("12 jobs cancelled");
+    expect(mocks.toastWarning).not.toHaveBeenCalled();
+  });
+
   it("selects across statuses within a date group and clears selection on the TMS tab", async () => {
     const store = renderJobs({ canManageJobs: true, tmsJobs: [job("external", "running")] });
     await userEvent.click(screen.getByRole("checkbox", { name: "Select all jobs, Today" }));
@@ -205,16 +255,16 @@ describe("jobs list bulk actions", () => {
         />
       </IntlProvider>,
     );
-    expect(screen.getByRole("button", { name: "Collapse Today" })).toBeVisible();
+    expect(screen.getByRole("button", { name: /^Today/ })).toBeVisible();
     expect(screen.queryByText("Copy one")).toBeNull();
     expect(screen.getByText("Copy two")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Board" }));
-    expect(screen.queryByRole("button", { name: "Collapse Today" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Today/ })).toBeNull();
     expect(container.querySelector('[data-board-column="queued"]')).toHaveTextContent("Copy one");
     expect(container.querySelector('[data-board-column="running"]')).toHaveTextContent("Copy two");
   });
 
-  it("shows unfinished locales alongside a successful file job's deadline", () => {
+  it("shows unfinished locales alongside a successful file job's deadline", async () => {
     renderJobs({
       canManageJobs: false,
       nativeJobs: [
@@ -228,7 +278,10 @@ describe("jobs list bulk actions", () => {
       ],
     });
     expect(screen.getByText("Unfinished: ja-JP, it-IT")).toBeVisible();
-    expect(screen.getByTitle(/^Due /)).toBeVisible();
+    const dueChip = document.querySelector("[data-slot='due-chip']")!;
+    expect(dueChip).toBeVisible();
+    await userEvent.hover(dueChip);
+    expect((await screen.findByRole("tooltip")).textContent).toMatch(/^Due /);
   });
 
   it.each([
@@ -244,7 +297,7 @@ describe("jobs list bulk actions", () => {
         { ...job("older", "queued"), updatedAt: "2025-12-20T12:00:00Z" },
       ],
     });
-    expect(screen.getByRole("button", { name: "Collapse " + group })).toBeVisible();
+    expect(screen.getByRole("button", { name: new RegExp(`^${group}`) })).toBeVisible();
     expect(screen.getByText(date)).toBeVisible();
   });
 
@@ -272,11 +325,11 @@ describe("jobs list bulk actions", () => {
       ["Previous 7 days", 2],
       ["Older", 1],
     ] as const) {
-      expect(screen.getByRole("button", { name: "Collapse " + label })).toHaveTextContent(
+      expect(screen.getByRole("button", { name: new RegExp(`^${label}`) })).toHaveTextContent(
         label + count,
       );
     }
-    await userEvent.click(screen.getByRole("button", { name: "Collapse Today" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Today/ }));
     expect(screen.queryByText("Copy 20-12")).toBeNull();
     expect(screen.getByText("Copy 19-23")).toBeVisible();
   });

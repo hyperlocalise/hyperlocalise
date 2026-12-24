@@ -220,6 +220,26 @@ func TestReportingMTUsageSplitsMachineAndHumanWordsByEngine(t *testing.T) {
 	require.Equal(t, float64(60), totals["humanWords"])
 }
 
+func TestReportingMTUsageNamesLaraForATaskItTranslated(t *testing.T) {
+	f := seedReportingRaw(t)
+	at := "2026-06-04T09:00:00Z"
+	// The AI review made more calls than the translation.
+	for range 3 {
+		f.usage("ai_tokens", "translation_job_create", "", map[string]any{
+			"jobId": f.translate, "modelId": "anthropic/claude-opus", "credentialSource": "gateway", "createdAt": at,
+		})
+	}
+	f.lara("job:"+f.translate+":run:"+uuid.NewString(), "fr-FR", 500, nil, `{"jobId": "`+f.translate+`"}`, at)
+
+	rows := rawRows(f.rawJSON(t, "mt-usage", "mtUsage", map[string]string{
+		"from": "2026-06-01", "to": "2026-06-30", "interval": "period", "groupBy": "engine,profile",
+	}))
+	require.Len(t, rows, 2)
+	require.Equal(t, "lara/lara", rows[1]["engine"])
+	require.Equal(t, "our_ai", rows[1]["profile"])
+	require.Equal(t, float64(500), rows[1]["mtCharacters"])
+}
+
 func TestReportingDeliveryCountsEachTaskAgainstItsDueDate(t *testing.T) {
 	f := seedReportingRaw(t)
 	delivery := f.rawJSON(t, "delivery", "delivery", map[string]string{

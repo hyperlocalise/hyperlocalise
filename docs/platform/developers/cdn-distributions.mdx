@@ -90,9 +90,9 @@ Choose a **Preview locale** to open its live files. **Test access** reads the ma
 }
 ```
 
-Clients concatenate the origin, the hash, and a path from `content[locale]`, then append `?t={timestamp}`. Fetch content only after `timestamp` changes.
+Clients concatenate the origin, the hash, and a path from `content[locale]`, then append `?t={timestamp}`. Fetch content only after `timestamp` changes. Every release has a later `timestamp` than the one before it.
 
-A release includes a key only when it is **approved**, non-empty, not hidden, and in a selected file and locale. Source-locale exports use `source_text`. Draft and needs-review copy stay off the CDN. Empty locale files are still written so paths stay stable.
+A release includes a key only when it is **approved**, non-empty, not hidden, and in a selected file and locale. Source-locale exports use `source_text`. Draft and needs-review copy stay off the CDN. In a project that [delivers after reviews](/platform/projects/settings#choose-when-translations-are-delivered), an approved key also waits until its reviews are finished; the release review counts those keys. Empty locale files are still written so paths stay stable.
 
 ## Edit a distribution
 

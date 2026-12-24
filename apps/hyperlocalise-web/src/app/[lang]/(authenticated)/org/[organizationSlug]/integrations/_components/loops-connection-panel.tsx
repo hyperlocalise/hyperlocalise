@@ -13,14 +13,14 @@
  * Version 2.0 or later.
  */
 import { useId, useMemo, useState } from "react";
-import { EyeIcon, EyeSlashIcon, FloppyDiskIcon } from "@phosphor-icons/react";
+import { FloppyDiskIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { PasswordInput } from "@/components/ui/password-input";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
@@ -29,7 +29,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
-import { IntegrationLogo } from "./integration-logo";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { pipesConnectionPanelMessages } from "./pipes-connection-panel.messages";
 import { usePipesStatus } from "./pipes-connection-panel";
@@ -50,7 +50,6 @@ export function LoopsConnectionPanel({
   const apiKeyFieldId = useId();
   const [expanded, setExpanded] = useState(false);
   const [apiKey, setApiKey] = useState("");
-  const [showApiKey, setShowApiKey] = useState(false);
   const statusQuery = usePipesStatus(organizationSlug, LOOPS_PIPES_SLUG, expanded);
   const summary = useMemo(() => resolveWorkspaceIntegrationSummary(intl, LOOPS_PIPES_SLUG), [intl]);
   const providerName = summary?.name ?? "Loops";
@@ -72,7 +71,6 @@ export function LoopsConnectionPanel({
         queryKey: ["pipes", organizationSlug, LOOPS_PIPES_SLUG],
       });
       setApiKey("");
-      setShowApiKey(false);
       setExpanded(false);
       toast.success(intl.formatMessage(loopsConnectionPanelMessages.disconnectedToast));
     },
@@ -97,7 +95,6 @@ export function LoopsConnectionPanel({
     },
     onSuccess: async () => {
       setApiKey("");
-      setShowApiKey(false);
       await queryClient.invalidateQueries({
         queryKey: ["pipes", organizationSlug, LOOPS_PIPES_SLUG],
       });
@@ -150,40 +147,23 @@ export function LoopsConnectionPanel({
             })}
           </Text>
         ) : (
-          <p className="text-sm leading-6 text-muted-foreground">
+          <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage {...loopsConnectionPanelMessages.connectIntro} />
-          </p>
+          </Text>
         )}
         <Field>
           <FieldLabel htmlFor={apiKeyFieldId}>
             <FormattedMessage {...loopsConnectionPanelMessages.apiKeyLabel} />
           </FieldLabel>
-          <div className="relative">
-            <Input
-              id={apiKeyFieldId}
-              type={showApiKey ? "text" : "password"}
-              autoComplete="off"
-              value={apiKey}
-              disabled={!userCanManage || saveConnection.isPending}
-              onChange={(event) => setApiKey(event.target.value)}
-              className="pe-9"
-            />
-            <Button
-              type="button"
-              variant="quiet"
-              size="icon-xs"
-              onClick={() => setShowApiKey((current) => !current)}
-              disabled={!userCanManage || saveConnection.isPending}
-              className="absolute inset-y-0 end-2 my-auto"
-              aria-label={intl.formatMessage(
-                showApiKey
-                  ? loopsConnectionPanelMessages.hideApiKeyAriaLabel
-                  : loopsConnectionPanelMessages.showApiKeyAriaLabel,
-              )}
-            >
-              {showApiKey ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
-            </Button>
-          </div>
+          <PasswordInput
+            id={apiKeyFieldId}
+            autoComplete="off"
+            value={apiKey}
+            disabled={!userCanManage || saveConnection.isPending}
+            onChange={(event) => setApiKey(event.target.value)}
+            showLabel={intl.formatMessage(loopsConnectionPanelMessages.showApiKeyAriaLabel)}
+            hideLabel={intl.formatMessage(loopsConnectionPanelMessages.hideApiKeyAriaLabel)}
+          />
           <Text size="xsmall" tone="subtle">
             <FormattedMessage
               {...(isConnected

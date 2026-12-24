@@ -112,19 +112,17 @@ function ThemeMenuSegmentedControl() {
       aria-label={intl.formatMessage(themeToggleMessages.colorThemeAria)}
       value={activeTheme}
       onValueChange={(value) => changeTheme(value as ThemeOption)}
-      className="mx-1 my-1 grid grid-cols-3 gap-1 rounded-xl bg-muted p-1"
+      layout="segmented"
     >
       {THEME_OPTIONS.map(({ value, icon: Icon, label }) => (
-        <DropdownMenuRadioItem
-          key={value}
-          value={value}
-          indicator="none"
-          aria-label={intl.formatMessage(label)}
-          title={intl.formatMessage(label)}
-          className="h-8 justify-center rounded-lg p-0 text-muted-foreground data-checked:bg-background data-checked:text-foreground data-checked:shadow-resting data-highlighted:bg-transparent data-highlighted:text-foreground data-highlighted:ring-2 data-highlighted:ring-ring/40 data-highlighted:data-checked:bg-background data-checked:dark:bg-accent"
-        >
-          <Icon className="size-4" />
-        </DropdownMenuRadioItem>
+        <Tooltip key={value}>
+          <TooltipTrigger
+            render={<DropdownMenuRadioItem value={value} aria-label={intl.formatMessage(label)} />}
+          >
+            <Icon className="size-4" />
+          </TooltipTrigger>
+          <TooltipContent>{intl.formatMessage(label)}</TooltipContent>
+        </Tooltip>
       ))}
     </DropdownMenuRadioGroup>
   );

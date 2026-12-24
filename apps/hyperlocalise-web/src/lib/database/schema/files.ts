@@ -280,6 +280,10 @@ export const repositorySourceFileVersions = pgTable(
       table.createdAt,
     ),
     index("idx_repository_source_file_versions_workflow_run").on(table.workflowRunId),
+    // Harmonia reads what is importing in the projects people have open, every second.
+    index("idx_repository_source_file_versions_project_importing")
+      .on(table.projectId)
+      .where(sql`${table.ingestState} in ('pending', 'ingesting')`),
     // The sweep that enqueues ingest again for uploads whose enqueue was lost.
     index("idx_repository_source_file_versions_pending_created")
       .on(table.createdAt)

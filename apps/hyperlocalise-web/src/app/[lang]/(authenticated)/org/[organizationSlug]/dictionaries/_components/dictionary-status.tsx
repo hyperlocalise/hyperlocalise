@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatusDot, type StatusDotTone } from "@/components/ui/status-dot";
 import { CaretDownIcon, CheckCircleIcon, InfoIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
@@ -25,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -36,10 +38,10 @@ export type DictionaryStatus = "active" | "draft" | "archived";
 
 const STATUSES: DictionaryStatus[] = ["active", "draft", "archived"];
 
-const DOT_CLASS: Record<DictionaryStatus, string> = {
-  active: "bg-success",
-  draft: "bg-foreground",
-  archived: "bg-muted-foreground/60",
+const DOT_TONE: Record<DictionaryStatus, StatusDotTone> = {
+  active: "success",
+  draft: "primary",
+  archived: "neutral",
 };
 
 export function dictionaryStatusLabel(status: DictionaryStatus, intl: IntlShape): string {
@@ -56,20 +58,16 @@ function statusDescription(status: DictionaryStatus, intl: IntlShape): string {
   );
 }
 
-function StatusDot({ status }: { status: DictionaryStatus }) {
-  return <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", DOT_CLASS[status])} />;
+function DictionaryStatusDot({ status }: { status: DictionaryStatus }) {
+  return <StatusDot tone={DOT_TONE[status]} size="small" />;
 }
 
 /** The status badge in the dictionaries list. Draft and Archived explain themselves on hover. */
 export function DictionaryStatusBadge({ status }: { status: DictionaryStatus }) {
   const intl = useIntl();
   const badge = (
-    <Badge
-      intent={status === "active" ? "success" : "neutral"}
-      appearance="muted"
-      className="gap-1.5"
-    >
-      <StatusDot status={status} />
+    <Badge intent={status === "active" ? "success" : "neutral"} appearance="muted">
+      <DictionaryStatusDot status={status} />
       {dictionaryStatusLabel(status, intl)}
       {status === "active" ? null : <InfoIcon aria-hidden className="size-3" />}
     </Badge>
@@ -80,17 +78,19 @@ export function DictionaryStatusBadge({ status }: { status: DictionaryStatus }) 
   return (
     <Tooltip>
       <TooltipTrigger render={<Box tagName="span" display="inline-flex" />}>{badge}</TooltipTrigger>
-      <TooltipContent className="max-w-64">
-        <Text weight="semibold" size="inherit">
-          {dictionaryStatusLabel(status, intl)}
-        </Text>
-        <p>
-          {intl.formatMessage(
-            status === "draft"
-              ? dictionaryStatusMessages.draftTooltip
-              : dictionaryStatusMessages.archivedTooltip,
-          )}
-        </p>
+      <TooltipContent>
+        <Rows spacing="0">
+          <Text weight="semibold" size="inherit">
+            {dictionaryStatusLabel(status, intl)}
+          </Text>
+          <Text size="inherit">
+            {intl.formatMessage(
+              status === "draft"
+                ? dictionaryStatusMessages.draftTooltip
+                : dictionaryStatusMessages.archivedTooltip,
+            )}
+          </Text>
+        </Rows>
       </TooltipContent>
     </Tooltip>
   );
@@ -118,7 +118,7 @@ export function DictionaryStatusMenu({
   if (!canChange) {
     return (
       <span className={badgeClass}>
-        <StatusDot status={status} />
+        <DictionaryStatusDot status={status} />
         {label}
       </span>
     );
@@ -128,36 +128,42 @@ export function DictionaryStatusMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         disabled={pending}
-        aria-label={intl.formatMessage(dictionaryStatusMessages.changeStatus, { status: label })}
-        className={cn(
-          badgeClass,
-          "hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-        )}
+        render={
+          <Button
+            type="button"
+            variant="secondary"
+            size="compact"
+            className={cn(badgeClass, "hover:opacity-90")}
+            aria-label={intl.formatMessage(dictionaryStatusMessages.changeStatus, {
+              status: label,
+            })}
+          />
+        }
       >
-        {pending ? <Spinner className="size-3" /> : <StatusDot status={status} />}
+        {pending ? <Spinner size="xs" /> : <DictionaryStatusDot status={status} />}
         {label}
         <CaretDownIcon aria-hidden className="size-3" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-80">
+      <DropdownMenuContent align="start" width="lg">
         {STATUSES.map((option) => (
           <DropdownMenuItem
             key={option}
             onClick={() => {
               if (option !== status) onChange(option);
             }}
-            className="items-start gap-2.5 py-2"
+            align="start"
           >
-            <span className="mt-1.5">
-              <StatusDot status={option} />
-            </span>
-            <span className="grid min-w-0 flex-1 gap-0.5">
+            <Box tagName="span" paddingTop="0.75u">
+              <DictionaryStatusDot status={option} />
+            </Box>
+            <Box tagName="span" display="grid" minWidth="0" flexSize="grow" spacing="0.25u">
               <Text tagName="span" weight="semibold" size="inherit">
                 {dictionaryStatusLabel(option, intl)}
               </Text>
               <Text tagName="span" size="xsmall" tone="subtle">
                 {statusDescription(option, intl)}
               </Text>
-            </span>
+            </Box>
             {option === status ? (
               <CheckCircleIcon
                 aria-label={intl.formatMessage(dictionaryStatusMessages.current)}

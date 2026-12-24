@@ -787,7 +787,8 @@ export function createDefaultConfig(type: VisualCatalogType): VisualNodeConfig {
         reviewerType: "user",
         reviewerId: "",
         prompt: "",
-        deadline: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        // A period, not a date: a workflow that runs again needs a new deadline each time.
+        dueInHours: 24,
       };
     case "flow.wait":
       return {

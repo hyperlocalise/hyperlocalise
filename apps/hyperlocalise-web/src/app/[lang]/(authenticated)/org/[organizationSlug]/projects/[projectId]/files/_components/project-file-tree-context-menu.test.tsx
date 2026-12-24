@@ -97,6 +97,20 @@ describe("ProjectFileTreeContextMenu", () => {
     expect(screen.queryAllByRole("separator")).toHaveLength(0);
   });
 
+  it("takes the focus again when the tree puts it back on the file's row", async () => {
+    renderMenu();
+    await waitFor(() =>
+      expect(screen.getByRole("menu").contains(document.activeElement)).toBe(true),
+    );
+
+    const row = document.body.appendChild(document.createElement("button"));
+    row.focus();
+    await waitFor(() =>
+      expect(screen.getByRole("menu").contains(document.activeElement)).toBe(true),
+    );
+    row.remove();
+  });
+
   it("hides a native file, and unhides one a manager hid", () => {
     vi.useFakeTimers();
     try {
@@ -106,7 +120,7 @@ describe("ProjectFileTreeContextMenu", () => {
 
       screen.getByRole("menuitem", { name: "Hide file" }).click();
       vi.runAllTimers();
-      expect(close).toHaveBeenCalledWith({ restoreFocus: false });
+      expect(close).toHaveBeenCalledWith({ restoreFocus: true });
       expect(onSetFileHidden).toHaveBeenCalledWith(pricingFile, true);
       unmount();
 
@@ -164,7 +178,7 @@ describe("ProjectFileTreeContextMenu", () => {
     await waitFor(() => {
       expect(onTranslateFile).toHaveBeenCalledWith(pricingFile);
     });
-    expect(close).toHaveBeenCalledWith({ restoreFocus: false });
+    expect(close).toHaveBeenCalledWith({ restoreFocus: true });
     expect(events).toEqual(["close", "translate"]);
   });
 
@@ -225,7 +239,7 @@ describe("ProjectFileTreeContextMenu", () => {
 
       fireEvent.click(screen.getByRole("menuitem", { name: "Segmentation" }));
       vi.runAllTimers();
-      expect(close).toHaveBeenCalledWith({ restoreFocus: false });
+      expect(close).toHaveBeenCalledWith({ restoreFocus: true });
       expect(onSegmentationSettings).toHaveBeenCalledWith(pricingFile);
     } finally {
       vi.useRealTimers();
@@ -270,7 +284,7 @@ describe("ProjectFileTreeContextMenu", () => {
     }
   });
 
-  it("disables rename or move for a repository-synced file", () => {
+  it("disables rename or move for a repository-synced file", async () => {
     const onMoveFile = vi.fn();
     renderMenu({
       fileActions: { onMoveFile },
@@ -279,10 +293,21 @@ describe("ProjectFileTreeContextMenu", () => {
 
     const moveItem = screen.getByRole("menuitem", { name: "Rename or move" });
     expect(moveItem).toHaveAttribute("aria-disabled", "true");
-    expect(moveItem).toHaveAttribute("title", "Move it in the repository");
+    await userEvent.hover(moveItem);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Move it in the repository");
   });
 
-  it("explains why a repository-synced file cannot be deleted here", () => {
+  it("explains why a repository-synced file cannot be deleted here", async () => {
+    renderMenu({
+      fileActions: { onDeleteFile: vi.fn() },
+      capabilities: { canDeleteFile: false, deleteDisabledTitle: "Remove it in the repository" },
+    });
+
+    await userEvent.hover(screen.getByRole("menuitem", { name: "Delete file" }));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Remove it in the repository");
+  });
+
+  it("does nothing when a delete that is not allowed is pressed", () => {
     vi.useFakeTimers();
     try {
       const close = vi.fn();
@@ -295,7 +320,6 @@ describe("ProjectFileTreeContextMenu", () => {
 
       const deleteItem = screen.getByRole("menuitem", { name: "Delete file" });
       expect(deleteItem).toHaveAttribute("aria-disabled", "true");
-      expect(deleteItem).toHaveAttribute("title", "Remove it in the repository");
       deleteItem.click();
       vi.runAllTimers();
       expect(close).not.toHaveBeenCalled();

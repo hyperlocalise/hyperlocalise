@@ -17,9 +17,9 @@ import { FormattedMessage } from "react-intl";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardTitle } from "@/components/ui/card";
+import { Text } from "@/components/ui/typography";
 import type { WorkspaceAutomationTemplate } from "@/lib/agents/workspace-automation-templates";
-import { cn } from "@/lib/primitives/cn";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 
@@ -55,30 +55,28 @@ export function AutomationTemplateCard({
   template: WorkspaceAutomationTemplate;
 }) {
   const card = (
-    <Card
-      size="sm"
-      className={cn(
-        "flex-row items-start gap-3.5 bg-muted px-5 py-5",
-        template.activatable && "transition-colors hover:bg-accent",
-      )}
-    >
-      <AutomationIconTile tone="trigger" className="size-10 rounded-full">
-        <AutomationTemplateTriggerIcon template={template} />
-      </AutomationIconTile>
-      <Rows spacing="1u" minWidth="0">
-        <Row spacing="1u" alignY="start">
-          <CardTitle className="text-sm font-semibold">{template.name}</CardTitle>
-          {template.activatable ? null : (
-            <Badge variant="outline">
-              <FormattedMessage {...automationsPageViewMessages.comingSoon} />
-            </Badge>
-          )}
+    <Card size="sm" background="muted" interactive={template.activatable}>
+      <CardContent>
+        <Row spacing="1.5u" alignY="start">
+          <AutomationIconTile tone="trigger" className="size-10 rounded-full">
+            <AutomationTemplateTriggerIcon template={template} />
+          </AutomationIconTile>
+          <Rows spacing="1u" minWidth="0">
+            <Row spacing="1u" alignY="start">
+              <CardTitle>{template.name}</CardTitle>
+              {template.activatable ? null : (
+                <Badge variant="outline">
+                  <FormattedMessage {...automationsPageViewMessages.comingSoon} />
+                </Badge>
+              )}
+            </Row>
+            <Text lineClamp={2} size="small" tone="subtle" wrapStyle="pretty">
+              {template.description}
+            </Text>
+            <AutomationTemplateFlow template={template} />
+          </Rows>
         </Row>
-        <CardDescription className="line-clamp-2 text-pretty">
-          {template.description}
-        </CardDescription>
-        <AutomationTemplateFlow template={template} />
-      </Rows>
+      </CardContent>
     </Card>
   );
 
@@ -88,7 +86,8 @@ export function AutomationTemplateCard({
 
   return renderAutomationLink({
     href: `${automationsBasePath}/new?template=${template.id}`,
-    className: "rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    className:
+      "rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
     children: card,
   });
 }

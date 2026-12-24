@@ -10,6 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { keepLaraLocales } from "@/lib/billing/lara-characters";
+import { holdLaraCredit, releaseLaraCredit } from "@/lib/billing/lara-credit-hold";
+import { countRunes } from "@/lib/qa/count-runes";
 import { createHash } from "node:crypto";
 
 import { and, desc, eq, inArray } from "drizzle-orm";
@@ -20,7 +23,12 @@ import { db, schema } from "@/lib/database/client";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { assembleStringTranslationContextSnapshot } from "@/lib/translation/context";
+import { failureCauseMessage } from "@/lib/job-events/failure-cause";
 import { loadOrganizationTranslationGenerator } from "@/lib/translation/generation";
+import {
+  billLaraUsage,
+  reportingEveryLaraFailure,
+} from "@/lib/translation/lara-string-translation";
 import type { StringTranslationGenerator } from "@/lib/translation/domain";
 
 import { createLogger, serializeErrorForLog } from "@/lib/log";
@@ -28,8 +36,8 @@ import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { ContentfulManagementClient, isContentfulClientError } from "./client";
 import {
   collectEntryLocaleKeys,
-  resolveContentfulLocaleKeys,
   resolveContentfulSourceLocale,
+  resolveContentfulTargetLocales,
 } from "./contentful-locale";
 import { loadContentfulConnectionWithToken } from "./connections";
 import {
@@ -48,6 +56,10 @@ import type {
   ContentfulTranslatableFieldUnit,
   ContentfulTranslatableUnit,
 } from "./types";
+import {
+  loadProjectDeliveryRequirement,
+  requiresApproval,
+} from "@/lib/projects/delivery/delivery-requirement";
 
 const logger = createLogger("contentful-automation-executor");
 
@@ -363,15 +375,17 @@ export async function translateTextUnit(input: {
     };
   }
 
-  const result = await input.translateStringJob({
-    projectName: input.projectName,
-    projectTranslationContext: input.projectTranslationContext,
-    jobInput,
-    contextSnapshot: {
-      glossaryTerms: contextSnapshot.snapshot.glossaryTerms,
-      translationMemoryMatches: contextSnapshot.snapshot.translationMemoryMatches,
-    },
-  });
+  const result = await reportingEveryLaraFailure(
+    input.translateStringJob({
+      projectName: input.projectName,
+      projectTranslationContext: input.projectTranslationContext,
+      jobInput,
+      contextSnapshot: {
+        glossaryTerms: contextSnapshot.snapshot.glossaryTerms,
+        translationMemoryMatches: contextSnapshot.snapshot.translationMemoryMatches,
+      },
+    }),
+  );
   await trackStringTranslationTokenUsage({
     organizationId: input.organizationId,
     source: "contentful_field_translation",
@@ -382,8 +396,18 @@ export async function translateTextUnit(input: {
   const qaFindings: Array<Record<string, unknown>> = [];
   const translations: ContentfulDraftTranslation[] = [];
   const staleLocales = new Set(input.unit.staleLocales ?? []);
-  let failed = 0;
+  const failures = result.failures ?? [];
+  let failed = failures.length;
   let refreshed = 0;
+  for (const { locale, cause } of failures) {
+    await createTextRunItem({
+      runId: input.runId,
+      unit: input.unit,
+      locale,
+      status: "failed",
+      error: { code: cause, message: failureCauseMessage(cause) ?? "translation failed" },
+    });
+  }
   for (const translation of result.translations) {
     const findings = input.runQa
       ? collectBasicQaFindings({
@@ -501,6 +525,14 @@ export async function translateTextUnit(input: {
       qaFindings: findings,
     });
   }
+
+  const kept = new Set(translations.map((translation) => translation.locale));
+  await billLaraUsage(db, {
+    organizationId: input.organizationId,
+    workKey: `contentful-run:${input.runId}:${input.unit.externalStringId}`,
+    characters: keepLaraLocales(result.laraCharacters, (locale) => kept.has(locale)),
+    projectId: input.projectId,
+  });
 
   return {
     translations,
@@ -624,11 +656,22 @@ async function translateFieldUnit(input: {
   targetLocales: string[];
   translateStringJob: StringTranslationGenerator;
   runQa: boolean;
+  writeDrafts: boolean;
   client: ContentfulManagementClient;
   localizedAssetCache: LocalizedAssetCache;
   logContext: ContentfulAutomationFieldLogContext;
 }) {
   if (input.unit.kind === "image") {
+    // A translated image is saved in Contentful as it is made, so this run makes none.
+    if (!input.writeDrafts) {
+      return {
+        translations: [] as ContentfulDraftTranslation[],
+        qaFindings: [] as Array<Record<string, unknown>>,
+        skipped: input.targetLocales.length,
+        failed: 0,
+        refreshed: 0,
+      };
+    }
     return translateImageUnit({
       organizationId: input.organizationId,
       runId: input.runId,
@@ -646,7 +689,7 @@ async function translateFieldUnit(input: {
     projectName: input.projectName,
     projectTranslationContext: input.projectTranslationContext,
     runId: input.runId,
-    unit: input.unit,
+    unit: input.writeDrafts ? input.unit : { ...input.unit, embeddedAssetIds: undefined },
     targetLocales: input.targetLocales,
     translateStringJob: input.translateStringJob,
     runQa: input.runQa,
@@ -834,6 +877,7 @@ export async function executeContentfulAutomation(
       );
   }
 
+  let creditHoldId: string | null = null;
   try {
     const loaded = await loadContentfulConnectionWithToken({
       organizationId: input.organizationId,
@@ -844,6 +888,16 @@ export async function executeContentfulAutomation(
     }
     if (!loaded.connection.enabled) {
       throw new Error("contentful_connection_disabled");
+    }
+    // A run writes new AI text straight into Contentful, where no review task can cover it.
+    if (run.writeDrafts !== false && run.projectId) {
+      const requirement = await loadProjectDeliveryRequirement({
+        organizationId: input.organizationId,
+        projectId: run.projectId,
+      });
+      if (requiresApproval(requirement)) {
+        throw new Error("contentful_project_delivers_after_review");
+      }
     }
 
     const generator = await loadOrganizationTranslationGenerator(run.projectId);
@@ -865,7 +919,10 @@ export async function executeContentfulAutomation(
     }
     const entry = entryResult.value;
     const localesResult = await client.listLocales();
-    const spaceLocales = isErr(localesResult) ? [] : localesResult.value;
+    if (isErr(localesResult)) {
+      throw localesResult.error;
+    }
+    const spaceLocales = localesResult.value;
     const defaultLocale = spaceLocales.find((locale) => locale.default)?.code ?? null;
     const spaceLocaleCodes = spaceLocales.map((locale) => locale.code);
     const entryLocaleKeys = collectEntryLocaleKeys(entry);
@@ -875,12 +932,17 @@ export async function executeContentfulAutomation(
       entryLocaleKeys,
       defaultLocale,
     });
-    const resolvedTargetLocales = resolveContentfulLocaleKeys({
-      preferredLocales: targetLocales,
-      spaceLocaleCodes,
-      entryLocaleKeys,
-      defaultLocale,
-    });
+    const { locales: resolvedTargetLocales, skipped: skippedLocales } =
+      resolveContentfulTargetLocales({
+        preferredLocales: targetLocales,
+        spaceLocaleCodes,
+        sourceLocale,
+      });
+    if (resolvedTargetLocales.length === 0) {
+      throw new Error(
+        `The Contentful space has none of the target locales: ${skippedLocales.join(", ")}`,
+      );
+    }
     const contentTypeId =
       entry.sys.contentType?.sys?.id ?? run.contentTypeId ?? loaded.connection.contentTypeIds[0];
     if (!contentTypeId) {
@@ -970,6 +1032,17 @@ export async function executeContentfulAutomation(
       })
       .where(eq(schema.contentfulTranslationRuns.id, run.id));
 
+    const credit = await holdLaraCredit({
+      organizationId: input.organizationId,
+      workKey: `contentful-run:${run.id}`,
+      model: null,
+      characters: () => countUntranslatedCharacters(units, resolvedTargetLocales),
+    });
+    if (isErr(credit)) {
+      throw new Error(credit.error.message);
+    }
+    creditHoldId = credit.value;
+
     const localizedAssetCache = createLocalizedAssetCache();
     const results = await mapWithConcurrency(
       units,
@@ -985,6 +1058,7 @@ export async function executeContentfulAutomation(
           targetLocales: resolvedTargetLocales,
           translateStringJob: generator.translateStringJob,
           runQa: run.runQa,
+          writeDrafts: run.writeDrafts !== false,
           client,
           localizedAssetCache,
           logContext: {
@@ -1050,7 +1124,10 @@ export async function executeContentfulAutomation(
       .update(schema.contentfulTranslationRuns)
       .set({
         status:
-          qaErrorCount > 0 || failedLocaleCount > 0 || staleEditedLocales.length > 0
+          qaErrorCount > 0 ||
+          failedLocaleCount > 0 ||
+          staleEditedLocales.length > 0 ||
+          skippedLocales.length > 0
             ? "succeeded_with_warnings"
             : "succeeded",
         qaSummary: {
@@ -1071,6 +1148,8 @@ export async function executeContentfulAutomation(
           localeValuesRefreshed: run.writeDrafts !== false ? refreshedLocaleCount : 0,
           // Source changed, but the locale was edited after our last write: kept for review.
           staleLocalesEdited: staleEditedLocales,
+          // Target locales that the space does not have.
+          skippedLocales,
         },
         completedAt,
         updatedAt: completedAt,
@@ -1088,6 +1167,7 @@ export async function executeContentfulAutomation(
             localeValuesFailed: failedLocaleCount,
             localeValuesRefreshed: refreshedLocaleCount,
             staleLocalesEdited: staleEditedLocales.length,
+            skippedLocales,
             qaFindings: qaFindings.length,
           },
           completedAt,
@@ -1130,6 +1210,7 @@ export async function executeContentfulAutomation(
       qaFindingCount: qaFindings.length,
       localeValuesFailed: failedLocaleCount,
       localeValuesRefreshed: refreshedLocaleCount,
+      skippedLocales,
     });
   } catch (error) {
     const completedAt = new Date();
@@ -1184,5 +1265,20 @@ export async function executeContentfulAutomation(
       runId: run.id,
       message,
     });
+  } finally {
+    await releaseLaraCredit({ organizationId: input.organizationId, holdId: creditHoldId });
   }
+}
+
+/** Source characters of the text fields each language still needs, counted once per language. */
+export function countUntranslatedCharacters(
+  units: readonly ContentfulTranslatableFieldUnit[],
+  targetLocales: readonly string[],
+): number {
+  return units.reduce((total, unit) => {
+    if (unit.kind !== "text") return total;
+    const existing = new Set(unit.existingTranslations.map((translation) => translation.locale));
+    const pending = targetLocales.filter((locale) => !existing.has(locale)).length;
+    return total + pending * countRunes(unit.sourceText);
+  }, 0);
 }

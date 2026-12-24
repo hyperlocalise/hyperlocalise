@@ -29,6 +29,13 @@ export const contentEditorConflictNoticeMessages = defineMessages({
     description:
       "Under a translation field after a save was refused, when it is not known who saved first",
   },
+  conflictSaveAgain: {
+    defaultMessage:
+      "This translation changed before your save arrived, so yours was not saved. Save again to replace the saved text, or take it.",
+    id: "qU3w55pfB+",
+    description:
+      "Under a translation field after a save was refused, in an editor where the person saves again to keep their own text",
+  },
   changed: {
     defaultMessage:
       "This translation changed while you were editing. Your unsaved text is still here.",

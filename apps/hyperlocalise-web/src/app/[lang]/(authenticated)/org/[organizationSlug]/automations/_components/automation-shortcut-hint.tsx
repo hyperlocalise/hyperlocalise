@@ -12,53 +12,24 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createContext, useContext, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Shortcut, ShortcutHint } from "@/components/ui/shortcuts/shortcut";
+import { formatKeyCaps } from "@/components/ui/shortcuts/shortcut-keys";
+import { shortcutStore } from "@/components/ui/shortcuts/shortcut-store";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { cn } from "@/lib/primitives/cn";
 
-import {
-  getAutomationShortcutKeys,
-  getRevealKeyLabel,
-  type AutomationShortcutId,
-} from "./automation-shortcut-keys";
+import { AUTOMATION_SHORTCUT_KEYS, type AutomationShortcutId } from "./automation-shortcut-keys";
 import { automationShortcutsMessages as messages } from "./automation-shortcuts.messages";
-import { useHeldRevealKey } from "./use-held-reveal-key";
 
-const AutomationShortcutRevealContext = createContext(false);
-
-export function AutomationShortcutRevealProvider({ children }: { children: ReactNode }) {
-  return (
-    <AutomationShortcutRevealContext.Provider value={useHeldRevealKey()}>
-      {children}
-    </AutomationShortcutRevealContext.Provider>
-  );
-}
-
-export function useAutomationShortcutReveal(): boolean {
-  return useContext(AutomationShortcutRevealContext);
-}
-
-export function ShortcutKeys({ keys }: { keys: string[] }) {
-  return (
-    <KbdGroup aria-hidden="true" className="inline-flex items-center gap-0.5">
-      {keys.map((key, index) => (
-        <Kbd key={`${key}-${index}`}>{key}</Kbd>
-      ))}
-    </KbdGroup>
-  );
-}
-
-/**
- * Floats a shortcut under its action while Alt or Option is held. The action
- * keeps its size; the hint is only a label, not a second control.
- */
+/** Floats a shortcut under its action while Ctrl or Cmd is held. The action keeps its size. */
 export function ShortcutHintAnchor({
   shortcut,
   children,
@@ -68,39 +39,19 @@ export function ShortcutHintAnchor({
   children: ReactNode;
   className?: string;
 }) {
-  const intl = useIntl();
-  const isMac = useIsMac();
-  const reveal = useAutomationShortcutReveal();
-  const keys = getAutomationShortcutKeys(isMac, shortcut);
-
   return (
     <span className={cn("relative inline-flex", className)}>
       {children}
-      {reveal ? (
-        <span
-          role="note"
-          aria-label={intl.formatMessage(messages.hintRegion)}
-          className="pointer-events-none absolute start-1/2 top-full z-30 mt-1 -translate-x-1/2"
-        >
-          <KbdGroup
-            aria-hidden="true"
-            className="inline-flex items-center gap-0.5 rounded-md border border-border bg-popover px-1 py-0.5 shadow-resting"
-          >
-            {keys.map((key, index) => (
-              <Kbd key={`${key}-${index}`}>{key}</Kbd>
-            ))}
-          </KbdGroup>
-          <VisuallyHidden>{keys.join(" + ")}</VisuallyHidden>
-        </span>
-      ) : null}
+      <ShortcutHint keys={AUTOMATION_SHORTCUT_KEYS[shortcut]} placement="below" />
     </span>
   );
 }
 
-export function AutomationShortcutAffordance({ onOpen }: { onOpen: () => void }) {
+/** Says which key shows the hints, and opens the shortcut list. */
+export function AutomationShortcutAffordance() {
   const intl = useIntl();
   const isMac = useIsMac();
-  const key = getRevealKeyLabel(isMac);
+  const key = formatKeyCaps(["mod"], isMac)[0]!;
 
   return (
     <Tooltip>
@@ -111,7 +62,7 @@ export function AutomationShortcutAffordance({ onOpen }: { onOpen: () => void })
             tone="muted"
             size="xs"
             className="hidden font-normal sm:inline-flex"
-            onClick={onOpen}
+            onClick={() => shortcutStore.setHelpOpen(true)}
           >
             {intl.formatMessage(messages.holdToReveal, { key })}
           </Button>
@@ -124,43 +75,42 @@ export function AutomationShortcutAffordance({ onOpen }: { onOpen: () => void })
   );
 }
 
-export function VisualWorkflowCanvasShortcutHints() {
-  const intl = useIntl();
-  const isMac = useIsMac();
-  const reveal = useAutomationShortcutReveal();
-  if (!reveal) {
-    return null;
-  }
+const CANVAS_HINTS = [
+  { shortcut: "addNode", label: messages.addNode },
+  { shortcut: "fitView", label: messages.fitView },
+  { shortcut: "primary", label: messages.testWorkflow },
+] as const;
 
-  const hints: Array<{ shortcut: AutomationShortcutId; label: string }> = [
-    {
-      shortcut: "addNode",
-      label: intl.formatMessage(messages.addNode),
-    },
-    {
-      shortcut: "fitView",
-      label: intl.formatMessage(messages.fitView),
-    },
-    {
-      shortcut: "primary",
-      label: intl.formatMessage(messages.testWorkflow),
-    },
-  ];
+export const VisualWorkflowCanvasShortcutHints = observer(
+  function VisualWorkflowCanvasShortcutHints() {
+    const intl = useIntl();
+    if (!shortcutStore.revealed) {
+      return null;
+    }
 
-  return (
-    <div
-      role="note"
-      aria-label={intl.formatMessage(messages.canvasHints)}
-      className="pointer-events-none absolute inset-x-0 bottom-16 z-20 flex justify-center px-3"
-    >
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-full border border-border bg-popover/95 px-3 py-1.5 text-xs text-muted-foreground shadow-resting">
-        {hints.map(({ shortcut, label }) => (
-          <Box tagName="span" key={shortcut} display="inline-flex" alignY="center" spacing="0.75u">
-            <ShortcutKeys keys={getAutomationShortcutKeys(isMac, shortcut)} />
-            <span>{label}</span>
-          </Box>
-        ))}
+    return (
+      <div
+        role="note"
+        aria-label={intl.formatMessage(messages.canvasHints)}
+        className="pointer-events-none absolute inset-x-0 bottom-16 z-20 flex justify-center px-3"
+      >
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-full border border-border bg-popover/95 px-3 py-1.5 text-xs text-muted-foreground shadow-resting">
+          {CANVAS_HINTS.map(({ shortcut, label }) => (
+            <Box
+              tagName="span"
+              key={shortcut}
+              display="inline-flex"
+              alignY="center"
+              spacing="0.75u"
+            >
+              <Shortcut keys={AUTOMATION_SHORTCUT_KEYS[shortcut]} />
+              <Text tagName="span" size="inherit">
+                {intl.formatMessage(label)}
+              </Text>
+            </Box>
+          ))}
+        </div>
       </div>
-    </div>
-  );
-}
+    );
+  },
+);

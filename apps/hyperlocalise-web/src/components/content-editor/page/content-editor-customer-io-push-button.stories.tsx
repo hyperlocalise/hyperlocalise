@@ -69,7 +69,9 @@ export const SingleAutomationEnabled: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("button", { name: "Push to Customer.io" })).toBeEnabled();
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Push to Customer.io" })).toBeEnabled(),
+    );
   },
 };
 
@@ -83,7 +85,7 @@ export const DisabledWhilePushInProgress: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("button", { name: "Push to Customer.io" })).toBeDisabled();
+    await expect(await canvas.findByRole("button", { name: "Push to Customer.io" })).toBeDisabled();
   },
 };
 
@@ -95,27 +97,35 @@ export const DefaultsToOpenMessage: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Push to Customer.io" }));
+    const pushButton = await canvas.findByRole("button", { name: "Push to Customer.io" });
+    // It stays off until the automation has loaded.
+    await waitFor(() => expect(pushButton).toBeEnabled());
+    await userEvent.click(pushButton);
     const dialog = await within(document.body).findByRole("dialog", {
       name: "Push to Customer.io",
     });
     const dialogCanvas = within(dialog);
-    await expect(
-      dialogCanvas.getByText(
-        "Choose which mapped messages to update with approved translations. This only writes content — it never sends.",
-      ),
-    ).toBeVisible();
-    await expect(dialogCanvas.getByText("Push policy")).toBeVisible();
-    await expect(
-      dialogCanvas.getByText("Overwrite Customer.io locales when the remote locale is newer."),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        dialogCanvas.getByText(
+          "Choose which mapped messages to update with approved translations. This only writes content and never sends.",
+        ),
+      ).toBeVisible(),
+    );
+    await expect(dialog).toHaveTextContent(
+      "Push policy: Overwrite Customer.io locales when the remote locale is newer.",
+    );
     const openMessage = await dialogCanvas.findByRole("checkbox", {
-      name: /welcome broadcast/i,
+      name: /welcome email/i,
     });
     await expect(openMessage).toBeChecked();
-    await expect(dialogCanvas.getByRole("checkbox", { name: /upgrade nudge/i })).not.toBeChecked();
-    await expect(dialogCanvas.getByRole("checkbox", { name: /day one push/i })).not.toBeChecked();
-    await expect(dialogCanvas.getByRole("button", { name: "Push 1 message" })).toBeEnabled();
+    await expect(
+      await dialogCanvas.findByRole("checkbox", { name: /upgrade nudge/i }),
+    ).not.toBeChecked();
+    await expect(
+      await dialogCanvas.findByRole("checkbox", { name: /day one push/i }),
+    ).not.toBeChecked();
+    await expect(await dialogCanvas.findByRole("button", { name: "Push 1 message" })).toBeEnabled();
   },
 };
 
@@ -136,12 +146,18 @@ export const MultipleAutomationsPicker: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Push to Customer.io" }));
+    const pushButton = await canvas.findByRole("button", { name: "Push to Customer.io" });
+    // It stays off until the automation has loaded.
+    await waitFor(() => expect(pushButton).toBeEnabled());
+    await userEvent.click(pushButton);
     const dialog = await within(document.body).findByRole("dialog", {
       name: "Push to Customer.io",
     });
-    await expect(within(dialog).getByLabelText("Automation")).toBeVisible();
-    await expect(within(dialog).getByText("Translate Customer.io campaigns")).toBeVisible();
+    await waitFor(() =>
+      expect(within(dialog).getByRole("combobox", { name: "Automation" })).toHaveTextContent(
+        "Translate Customer.io campaigns",
+      ),
+    );
   },
 };
 
@@ -160,14 +176,17 @@ export const ConfirmQueuesSelectedMessages: Story = {
   play: async ({ canvasElement }) => {
     queuedPushBodies.length = 0;
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Push to Customer.io" }));
+    const pushButton = await canvas.findByRole("button", { name: "Push to Customer.io" });
+    // It stays off until the automation has loaded.
+    await waitFor(() => expect(pushButton).toBeEnabled());
+    await userEvent.click(pushButton);
     const dialog = await within(document.body).findByRole("dialog", {
       name: "Push to Customer.io",
     });
     const dialogCanvas = within(dialog);
-    await dialogCanvas.findByRole("checkbox", { name: /welcome broadcast/i });
-    await userEvent.click(dialogCanvas.getByRole("checkbox", { name: /upgrade nudge/i }));
-    await userEvent.click(dialogCanvas.getByRole("button", { name: "Push 2 messages" }));
+    await dialogCanvas.findByRole("checkbox", { name: /welcome email/i });
+    await userEvent.click(await dialogCanvas.findByRole("checkbox", { name: /upgrade nudge/i }));
+    await userEvent.click(await dialogCanvas.findByRole("button", { name: "Push 2 messages" }));
     await waitFor(() => {
       void expect(queuedPushBodies[0]?.inputSnapshot).toEqual({
         operation: "push_approved",

@@ -12,7 +12,13 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fn } from "storybook/test";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { http, HttpResponse } from "msw";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+
+import {
+  issueSheetEmptyMswHandlers,
+  issueSheetMswHandlers,
+} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-msw-handlers";
 
 import { ContentEditorWorkspaceContainer } from "./content-editor-workspace-container";
 import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
@@ -152,11 +158,7 @@ export const MobileReview: Story = {
 };
 
 export const MobileEmptyQueue: Story = {
-  parameters: {
-    viewport: {
-      defaultViewport: "mobile1",
-    },
-  },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: {
     initialState: createContentEditorWorkspaceState({ segments: [], selectedSegmentId: "" }),
   },
@@ -224,12 +226,14 @@ export const PluralIcuSegment: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    await expect(canvas.getByText("ICU structure")).toBeInTheDocument();
-    await expect(canvas.getAllByText("count").at(0)).toBeInTheDocument();
-    await expect(canvas.getByText(/^·\s*plural$/)).toBeInTheDocument();
-    await expect(canvas.getAllByText("one").at(0)).toBeInTheDocument();
-    await expect(canvas.getAllByText("other").at(0)).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "{count, plural}" })).toBeInTheDocument();
+    await expect(await canvas.findByText("ICU structure")).toBeInTheDocument();
+    await expect((await canvas.findAllByText("count")).at(0)).toBeInTheDocument();
+    await expect(await canvas.findByText(/^·\s*plural$/)).toBeInTheDocument();
+    await expect((await canvas.findAllByText("one")).at(0)).toBeInTheDocument();
+    await expect((await canvas.findAllByText("other")).at(0)).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("button", { name: "{count, plural}" }),
+    ).toBeInTheDocument();
   },
 };
 
@@ -264,11 +268,83 @@ export const MissingPlaceholderSegment: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    await expect(canvas.getByText("Required tokens")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "{name}" })).toBeInTheDocument();
-    await expect(canvas.getByText("Missing placeholders")).toBeInTheDocument();
+    await expect(await canvas.findByText("Required tokens")).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "{name}" })).toBeInTheDocument();
+    await expect(await canvas.findByText("Missing placeholders")).toBeInTheDocument();
     await expect(
-      canvas.getByText("Target is missing {name} from the source string."),
+      await canvas.findByText("Target is missing {name} from the source string"),
     ).toBeInTheDocument();
+  },
+};
+
+const ISSUE_SHEET_PATH = "*/v1/orgs/:organizationSlug/projects/:projectId/issue-sheet";
+
+/** Keeps the queries people create, so the panel sees them when it reads the list again. */
+function askQuestionHandlers() {
+  const created: unknown[] = [];
+  return [
+    http.get(ISSUE_SHEET_PATH, () =>
+      HttpResponse.json({ issues: created, total: created.length, columns: [] }),
+    ),
+    http.post(ISSUE_SHEET_PATH, async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      const issue = {
+        ...body,
+        id: "issue-1",
+        identifier: "ACME-1",
+        status: "open",
+        assignee: null,
+        assigneeUserId: null,
+        updatedAt: "2026-12-24T00:00:00.000Z",
+      };
+      created.push(issue);
+      return HttpResponse.json({ issue }, { status: 201 });
+    }),
+    ...issueSheetMswHandlers,
+    ...issueSheetEmptyMswHandlers,
+  ];
+}
+
+/** A string that nothing explains: ask the team from Key details, then find the open query there. */
+export const AskQuestionFromKeyDetails: Story = {
+  args: {
+    lazySegment: {
+      organizationSlug: "acme",
+      projectId: "project",
+      sourcePath: "src/locales/en-US.json",
+      targetLocale: "vi",
+      contentEditorFile: undefined,
+      enabled: false,
+    },
+    nativeIssuesEnabled: true,
+    layoutPreset: "sidebars",
+    initialState: createContentEditorWorkspaceState({
+      segmentIntelligence: {
+        "seg-02": {
+          ...contentEditorIntelligenceFixture,
+          productMeaning: undefined,
+          agentContext: undefined,
+        },
+      },
+    }),
+    services: { validateFormat: mockValidateFormat },
+  },
+  parameters: {
+    nextjs: { appDirectory: true },
+    msw: { handlers: askQuestionHandlers() },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("tab", { name: "Key details" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Ask a question" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "New query" });
+    // The Queries panel stays closed behind it.
+    await expect(screen.queryByRole("heading", { name: "Queries" })).not.toBeInTheDocument();
+    const create = await within(dialog).findByRole("button", { name: "Create query" });
+    await waitFor(() => expect(create).toBeEnabled());
+    await userEvent.click(create);
+
+    await userEvent.click(await canvas.findByRole("button", { name: "1 open query" }));
+    await expect(await screen.findByRole("heading", { name: "Queries" })).toBeInTheDocument();
   },
 };

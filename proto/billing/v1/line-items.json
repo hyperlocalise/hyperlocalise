@@ -28,5 +28,11 @@
   },
   "media.video": {
     "unit": "second"
+  },
+  "mt.lara.characters": {
+    "unit": "character"
+  },
+  "mt.lara_think.low.characters": {
+    "unit": "character"
   }
 }

@@ -12,12 +12,12 @@
  */
 "use client";
 
-import { XIcon } from "@phosphor-icons/react";
+import { RemovableChip } from "@/components/ui/removable-chip";
 import { Fragment } from "react";
 import Link from "next/link";
 import { useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -159,7 +159,7 @@ export function AiUsageTab({
 }) {
   const usage = useAiUsage(input);
   return (
-    <div className="flex flex-col gap-10">
+    <Rows spacing="5u">
       <AiFilterChips
         state={input.state}
         names={{
@@ -181,7 +181,7 @@ export function AiUsageTab({
         {(data) => <AiUsageChart data={data} input={input} onChange={onChange} />}
       </ReportSectionState>
       <AiUsageTable input={input} usage={usage} onChange={onChange} />
-    </div>
+    </Rows>
   );
 }
 
@@ -215,38 +215,28 @@ function AiFilterChips({
   });
   if (chosen.length === 0) return null;
   return (
-    <ul className="flex flex-wrap gap-2">
+    <List direction="row" spacing="1u">
       {chosen.map(({ dimension, key }) => {
         const label = dimensionLabel(intl, dimension);
         const { [dimension]: _dropped, ...rest } = state.aiFilters;
         return (
-          <li
-            key={dimension}
-            className="inline-flex items-center gap-1 rounded-md border bg-muted px-2 py-1 text-sm"
-          >
-            {intl.formatMessage(messages.narrowedTo, {
-              dimension: label,
-              value:
-                isNamedFilter(dimension) && !names[dimension] && loading
-                  ? "…"
-                  : aiGroupLabel(intl, dimension, {
-                      key,
-                      label: isNamedFilter(dimension) ? names[dimension] : null,
-                    }),
-            })}
-            <Button
-              variant="quiet"
-              size="icon-xs"
-              className="size-4 rounded-sm"
-              aria-label={intl.formatMessage(messages.removeFilter, { dimension: label })}
-              onClick={() => onChange({ aiFilters: rest })}
+          <Box tagName="li" key={dimension}>
+            <RemovableChip
+              label={label}
+              removeLabel={intl.formatMessage(messages.removeFilter, { dimension: label })}
+              onRemove={() => onChange({ aiFilters: rest })}
             >
-              <XIcon aria-hidden className="size-3.5" />
-            </Button>
-          </li>
+              {isNamedFilter(dimension) && !names[dimension] && loading
+                ? "…"
+                : aiGroupLabel(intl, dimension, {
+                    key,
+                    label: isNamedFilter(dimension) ? names[dimension] : null,
+                  })}
+            </RemovableChip>
+          </Box>
         );
       })}
-    </ul>
+    </List>
   );
 }
 
@@ -294,6 +284,16 @@ function AiUsageCards({ data, organizationSlug }: { data: AiUsageData; organizat
             other: formatCompact(intl, totals.cacheAndReasoningTokens),
           })}
         />
+        {totals.characters + previous.characters > 0 ? (
+          <Stat
+            label={intl.formatMessage(messages.characters)}
+            value={formatCompact(intl, totals.characters)}
+            {...change(totals.characters, previous.characters, (value) =>
+              formatCompact(intl, value),
+            )}
+            hint={intl.formatMessage(messages.charactersDetail)}
+          />
+        ) : null}
         <Stat
           label={intl.formatMessage(messages.images)}
           value={formatCount(intl, totals.images)}
@@ -305,31 +305,42 @@ function AiUsageCards({ data, organizationSlug }: { data: AiUsageData; organizat
           {...change(totals.videos, previous.videos)}
         />
       </StatGroup>
-      <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+      <Rows spacing="0.5u" textSize="small" textTone="subtle">
         {totals.unrecordedCharges > 0 ? (
-          <p>{intl.formatMessage(messages.unrecordedNote, { count: totals.unrecordedCharges })}</p>
+          <Text size="inherit">
+            {intl.formatMessage(messages.unrecordedNote, { count: totals.unrecordedCharges })}
+          </Text>
         ) : null}
         {totals.ownKeyCalls > 0 ? (
-          <p>{intl.formatMessage(messages.ownKeyNote, { count: totals.ownKeyCalls })}</p>
+          <Text size="inherit">
+            {intl.formatMessage(messages.ownKeyNote, { count: totals.ownKeyCalls })}
+          </Text>
         ) : null}
-        <p>
+        <Text size="inherit">
           <Link
             className="underline underline-offset-4"
             href={buildPlanUsageHref(organizationSlug)}
           >
             {intl.formatMessage(messages.planCreditLink)}
           </Link>
-        </p>
-      </div>
+        </Text>
+      </Rows>
     </Rows>
   );
 }
 
-const MEASURE_FIELDS = { tokens: "tokens", calls: "calls", charge: "chargeUsd" } as const;
+const MEASURE_FIELDS = {
+  tokens: "tokens",
+  characters: "characters",
+  calls: "calls",
+  charge: "chargeUsd",
+} as const;
 
 function formatMeasure(intl: Intl, measure: Measure, value: number) {
   if (measure === "charge") return formatCredit(intl, value.toFixed(8));
-  return measure === "tokens" ? formatCompact(intl, value) : formatCount(intl, value);
+  return measure === "tokens" || measure === "characters"
+    ? formatCompact(intl, value)
+    : formatCount(intl, value);
 }
 
 function AiUsageChart({
@@ -342,7 +353,15 @@ function AiUsageChart({
   onChange: (change: Partial<ReportsUrlState>) => void;
 }) {
   const intl = useIntl();
-  const measure = input.state.aiMeasure;
+  // Lara has characters and no tokens, so a view of Lara alone starts on characters.
+  const hasCharacters = data.totals.characters > 0;
+  const measure =
+    input.state.aiMeasure === "tokens" && hasCharacters && tokenTotal(data.totals) === 0
+      ? "characters"
+      : input.state.aiMeasure;
+  const measures = AI_USAGE_MEASURES.filter(
+    (value) => value !== "characters" || hasCharacters || measure === "characters",
+  );
   const weekly = data.period.interval === "week";
   const { points } = data.series;
   const field = MEASURE_FIELDS[measure];
@@ -380,7 +399,7 @@ function AiUsageChart({
           <SegmentedSwitch<Measure>
             label={intl.formatMessage(messages.chartMeasure)}
             value={measure}
-            options={AI_USAGE_MEASURES.map((value) => ({
+            options={measures.map((value) => ({
               value,
               label: intl.formatMessage(messages[`measure_${value}`]),
             }))}
@@ -452,7 +471,7 @@ function AiUsageTable({
         <>
           <ReportSelect
             label={intl.formatMessage(messages.groupBy)}
-            className="w-40"
+            width="xs"
             value={state.aiGroup}
             options={options}
             onChange={(value) => {
@@ -462,7 +481,7 @@ function AiUsageTable({
           />
           <ReportSelect
             label={intl.formatMessage(messages.thenBy)}
-            className="w-40"
+            width="xs"
             value={state.aiThen ?? NONE}
             options={[
               { value: NONE, label: intl.formatMessage(messages.thenByNone) },
@@ -481,6 +500,7 @@ function AiUsageTable({
           if (data.totals.calls + data.totals.images + data.totals.videos === 0)
             return <ReportEmpty description={intl.formatMessage(messages.noAiUsage)} />;
           const media = data.totals.images + data.totals.videos > 0;
+          const characters = data.totals.characters > 0;
           const thenBy = data.thenBy;
           const cells = (totals: Totals) => (
             <>
@@ -488,6 +508,9 @@ function AiUsageTable({
               <TableCell numeric>{formatCompact(intl, totals.inputTokens)}</TableCell>
               <TableCell numeric>{formatCompact(intl, totals.outputTokens)}</TableCell>
               <TableCell numeric>{formatCompact(intl, totals.cacheAndReasoningTokens)}</TableCell>
+              {characters ? (
+                <TableCell numeric>{formatCompact(intl, totals.characters)}</TableCell>
+              ) : null}
               {media ? (
                 <>
                   <TableCell numeric>{formatCount(intl, totals.images)}</TableCell>
@@ -514,13 +537,15 @@ function AiUsageTable({
                       {intl.formatMessage(messages.underGroup, { group })}
                     </VisuallyHidden>
                   ) : null}
-                  <span className={muted ? "text-muted-foreground" : undefined}>{text}</span>
+                  <Text tagName="span" size="inherit" tone={muted ? "subtle" : "inherit"}>
+                    {text}
+                  </Text>
                 </>
               );
             return (
               <button
                 type="button"
-                className="rounded-sm text-start underline-offset-4 hover:underline focus-visible:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="-mx-1 rounded-sm px-1 text-start underline-offset-4 hover:underline focus-visible:underline focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 focus-visible:outline-none"
                 aria-label={
                   group
                     ? intl.formatMessage(messages.narrowToUnder, { name: text, group })
@@ -548,6 +573,9 @@ function AiUsageTable({
                     <TableHead numeric>
                       {intl.formatMessage(messages.cacheAndReasoningColumn)}
                     </TableHead>
+                    {characters ? (
+                      <TableHead numeric>{intl.formatMessage(messages.charactersColumn)}</TableHead>
+                    ) : null}
                     {media ? (
                       <>
                         <TableHead numeric>{intl.formatMessage(messages.imagesColumn)}</TableHead>

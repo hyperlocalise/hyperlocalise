@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { observer } from "mobx-react-lite";
@@ -25,6 +26,8 @@ import {
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -49,13 +52,13 @@ function ActivityLine({ index, children }: { index: number; children: ReactNode 
     <Text
       tagName="li"
       size="small"
-      className="flex items-center gap-2.5 transition-[opacity,translate] duration-200 ease-out-quint starting:translate-y-1 starting:opacity-0 motion-reduce:transition-opacity"
+      className="flex items-center gap-2.5 transition-[opacity,translate] duration-enter ease-out-quint starting:translate-y-1 starting:opacity-0 motion-reduce:transition-opacity"
       style={{ transitionDelay: `${delayMs}ms` }}
     >
       <CheckCircleIcon
         aria-hidden
         weight="fill"
-        className="size-4 shrink-0 text-success transition-[opacity,scale] duration-200 ease-out-quint starting:scale-50 starting:opacity-0 motion-reduce:transition-opacity"
+        className="size-4 shrink-0 text-success transition-[opacity,scale] duration-enter ease-out-quint starting:scale-50 starting:opacity-0 motion-reduce:transition-opacity"
         style={{ transitionDelay: `${delayMs + ACTIVITY_CHECK_LAG_MS}ms` }}
       />
       {children}
@@ -75,25 +78,23 @@ function NextStepLink({
   description: ReactNode;
 }) {
   return (
-    <li>
+    <Box tagName="li">
       <Link
         href={href}
-        className="flex items-center gap-3 rounded-xl border border-border px-3.5 py-3 transition-colors hover:bg-gray-alpha-100"
+        className="flex items-center gap-3 rounded-xl border border-border px-3.5 py-3 transition-colors hover:bg-accent-muted"
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
-          {icon}
-        </span>
-        <span className="flex min-w-0 grow flex-col gap-0.5">
+        <IconTile tone="content">{icon}</IconTile>
+        <Box tagName="span" display="flex" flexDirection="column" spacing="0.25u" flexSize="fill">
           <Text tagName="span" size="small" weight="medium">
             {title}
           </Text>
           <Text tagName="span" size="small" tone="subtle">
             {description}
           </Text>
-        </span>
+        </Box>
         <CaretRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       </Link>
-    </li>
+    </Box>
   );
 }
 
@@ -146,19 +147,26 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
         <WorkspaceSetupSectionHeading>
           <FormattedMessage {...messages.activityHeading} />
         </WorkspaceSetupSectionHeading>
-        <ul className="flex flex-col gap-2">
+        <List spacing="1u">
           {activityLines.map(({ key, content }, index) => (
             <ActivityLine key={key} index={index}>
               {content}
             </ActivityLine>
           ))}
-        </ul>
+        </List>
       </Rows>
-      <section className="flex w-full max-w-[460px] flex-col gap-3">
+      <Box
+        tagName="section"
+        width="full"
+        maxWidth="step"
+        display="flex"
+        flexDirection="column"
+        spacing="1.5u"
+      >
         <WorkspaceSetupSectionHeading>
           <FormattedMessage {...messages.nextHeading} />
         </WorkspaceSetupSectionHeading>
-        <ul className="flex flex-col gap-2">
+        <List spacing="1u">
           {project ? (
             <NextStepLink
               href={projectPath}
@@ -184,8 +192,8 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
             title={<FormattedMessage {...messages.nextProviderTitle} />}
             description={<FormattedMessage {...messages.nextProviderDescription} />}
           />
-        </ul>
-      </section>
+        </List>
+      </Box>
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         {project ? (
           <Button size="lg" render={<Link href={projectPath} />}>

@@ -57,11 +57,11 @@ export function WorkspaceAutomationCustomerIoSettings({
   const pickersEnabled = form.customerIoEnabled && customerIoConnected;
 
   return (
-    <div className="space-y-4">
+    <Rows spacing="2u">
       <Text size="xsmall" tone="subtle">
         <FormattedMessage {...connectorSettingsMessages.customerIoScope} />
       </Text>
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Text tagName="span" size="small" weight="medium">
           <FormattedMessage {...connectorSettingsMessages.contentToTranslate} />
         </Text>
@@ -99,7 +99,7 @@ export function WorkspaceAutomationCustomerIoSettings({
         <Text size="xsmall" tone="subtle">
           <FormattedMessage {...connectorSettingsMessages.customerIoContentHint} />
         </Text>
-      </div>
+      </Rows>
 
       <Rows spacing="1u">
         <Label htmlFor="customer-io-existing-translation-policy">
@@ -147,6 +147,6 @@ export function WorkspaceAutomationCustomerIoSettings({
         />
         <FormattedMessage {...connectorSettingsMessages.overwriteCustomerIoTranslations} />
       </label>
-    </div>
+    </Rows>
   );
 }

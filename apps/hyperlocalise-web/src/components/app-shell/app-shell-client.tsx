@@ -16,6 +16,7 @@ import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import {
   COMMAND_MENU_SHORTCUT,
@@ -28,6 +29,7 @@ import { AppShellBreadcrumb } from "./app-shell-breadcrumb";
 import { AppShellCommandMenu } from "./app-shell-command-menu";
 import { AppShellRail } from "./app-shell-rail";
 import { AppShellScopedPanel } from "./app-shell-scoped-panel";
+import { AppShellShortcuts } from "./app-shell-shortcuts";
 import { TmsUserConnectButton } from "./tms-user-connect-button";
 import { TmsUserOAuthErrorToast } from "./tms-user-oauth-error-toast";
 import {
@@ -41,6 +43,7 @@ import { AppShellHeaderActions } from "./store/app-shell-header-actions";
 import { AppShellSessionProvider } from "./store/app-shell-session-context";
 import { AppShellStoreProvider } from "./store/app-shell-store-context";
 import { SidebarStoreBridge } from "./store/sidebar-store-bridge";
+import type { OrganizationCapability } from "@/api/auth/policy";
 import type { WorkspaceFeatureFlagState } from "@/lib/flags/workos-flag-entities";
 import type { TmsUserConnectCta } from "@/lib/providers/credentials/tms-user-connection-shared";
 import { useTmsUserConnectCta } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-user-connect-cta";
@@ -49,6 +52,8 @@ import { OrganizationSwitcher } from "./organization-switcher";
 import { Separator } from "@/components/ui/separator";
 import { AppShellFooter } from "./app-shell-footer";
 import { UpdateAnnouncer } from "./update-announcer/update-announcer";
+
+const NO_CAPABILITIES: readonly OrganizationCapability[] = [];
 
 type AppShellClientProps = {
   autumnConfigured?: boolean;
@@ -71,9 +76,12 @@ type AppShellClientProps = {
   canWriteProjects?: boolean;
   /** Admins and localization managers; the Guideline pages are closed to everyone else. */
   canManageGuidelines?: boolean;
+  canAskAgentInQueries?: boolean;
   canDeleteQueries?: boolean;
   /** Admins and localization managers act on many jobs at once from the jobs list. */
   canManageJobs?: boolean;
+  /** Decides which settings pages and create commands the command menu has. */
+  capabilities?: readonly OrganizationCapability[];
   user: {
     id: string;
     name: string;
@@ -96,8 +104,10 @@ export function AppShellClient({
   canInviteMembers = false,
   canWriteProjects = false,
   canManageGuidelines = false,
+  canAskAgentInQueries = false,
   canDeleteQueries = false,
   canManageJobs = false,
+  capabilities = NO_CAPABILITIES,
   user,
 }: AppShellClientProps) {
   const intl = useIntl();
@@ -136,6 +146,7 @@ export function AppShellClient({
 
   return (
     <AppShellSessionProvider
+      canAskAgentInQueries={canAskAgentInQueries}
       canDeleteQueries={canDeleteQueries}
       canManageGuidelines={canManageGuidelines}
       canManageJobs={canManageJobs}
@@ -175,15 +186,20 @@ export function AppShellClient({
                   variant="header"
                 />
               </div>
-              <div className="flex h-full min-w-0 flex-1 items-center gap-3 px-3">
+              <Box
+                display="flex"
+                height="full"
+                minWidth="0"
+                flexSize="grow"
+                alignY="center"
+                spacing="1.5u"
+                paddingX="1.5u"
+              >
                 <SidebarTrigger className="size-8" />
-                <Separator
-                  orientation="vertical"
-                  className="data-vertical:h-4 data-vertical:self-auto"
-                />
+                <Separator orientation="vertical" length="short" />
                 <AppShellBreadcrumb organizationSlug={organizationSlug} />
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
+              </Box>
+              <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
                 <AppShellHeaderActions />
                 <CommandMenuTrigger shortcut={commandMenuShortcut} />
                 {resolvedTmsUserConnectCta.showConnectCta && organizationSlug ? (
@@ -205,7 +221,7 @@ export function AppShellClient({
                     avatar: user.avatarUrl ?? "",
                   }}
                 />
-              </div>
+              </Box>
             </header>
 
             <div className="flex min-h-0 flex-1 pb-(--app-shell-footer-height)">
@@ -217,7 +233,10 @@ export function AppShellClient({
                 canInviteMembers={canInviteMembers}
               />
 
-              <SidebarInset className="mx-2 my-1.5 min-h-0 min-w-0 flex-row overflow-hidden rounded-2xl border border-border bg-surface-raised shadow-raised md:ms-0 md:me-3">
+              <SidebarInset
+                tagName="div"
+                className="mx-2 my-1.5 min-h-0 min-w-0 flex-row overflow-hidden rounded-2xl border border-border bg-surface-raised shadow-raised md:ms-0 md:me-3"
+              >
                 <AppShellScopedPanel organizationSlug={organizationSlug} />
                 <div
                   className={cn(
@@ -246,11 +265,17 @@ export function AppShellClient({
               canManageGuidelines={canManageGuidelines}
               currentUser={organizationSlug ? currentUser : undefined}
             />
+            <AppShellShortcuts
+              navigationGroups={resolvedNavigationGroups}
+              commandMenuShortcut={commandMenuShortcut}
+              isContentEditor={isContentEditorWorkspaceRoute}
+            />
             <AppShellCommandMenu
               organizationSlug={organizationSlug}
               navigationGroups={resolvedNavigationGroups}
               workspaceFeatureFlags={workspaceFeatureFlags}
               canManageGuidelines={canManageGuidelines}
+              capabilities={capabilities}
               shortcut={commandMenuShortcut}
             />
           </SidebarProvider>

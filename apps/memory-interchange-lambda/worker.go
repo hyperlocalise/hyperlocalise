@@ -131,6 +131,8 @@ type memoryImportRunOptions struct {
 	ReviewStatus string `json:"reviewStatus"`
 	// ConflictMode is add (default: keep existing entries) or overwrite.
 	ConflictMode string `json:"conflictMode"`
+	// RegionalLocales gives the bare languages of a TMS, such as fr, the region the workspace uses.
+	RegionalLocales bool `json:"regionalLocales"`
 }
 
 func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Registry, attemptID, mode, format, location, key string, options []byte) error {
@@ -185,6 +187,11 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 	candidates, issues, header, err := memoryinterchange.Parse(format, string(data))
 	if err != nil {
 		return permanentMemoryInterchangeFailure("unreadable_file", err)
+	}
+	if parsedOptions.RegionalLocales {
+		if err := useRegionalLocales(ctx, pool, memoryID, candidates); err != nil {
+			return err
+		}
 	}
 	if len(candidates) > maxUnits {
 		candidates = candidates[:maxUnits]
@@ -282,6 +289,28 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 	return tx.Commit(ctx)
 }
 
+// exportReadLocales reads the languages an export is limited to, or nil for every language. A
+// value it cannot read is an error, so the file never holds more than the person may see.
+func exportReadLocales(options map[string]any) ([]string, error) {
+	raw, limited := options[memoryinterchange.ExportOptionReadLocales]
+	if !limited {
+		return nil, nil
+	}
+	values, ok := raw.([]any)
+	if !ok {
+		return nil, errors.New("export languages are not a list")
+	}
+	locales := make([]string, 0, len(values))
+	for _, value := range values {
+		locale, ok := value.(string)
+		if !ok {
+			return nil, errors.New("export language is not text")
+		}
+		locales = append(locales, locale)
+	}
+	return locales, nil
+}
+
 func runMemoryExport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Registry, attemptID, format string, options []byte) error {
 	var memoryID, memoryName string
 	if err := pool.QueryRow(ctx, `select a.memory_id, m.name from memory_import_attempts a join memories m on m.id=a.memory_id where a.id=$1`, attemptID).Scan(&memoryID, &memoryName); err != nil {
@@ -312,6 +341,9 @@ func runMemoryExport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 	}
 	if metadata != nil && metadata.Project {
 		filter.AllProjectNames, filter.ProjectIDs = exportProjectNames(filters[memoryinterchange.ExportOptionVisibleProjects])
+	}
+	if filter.TargetLocales, err = exportReadLocales(filters); err != nil {
+		return permanentMemoryInterchangeFailure("invalid_options", err)
 	}
 	query, args := memoryinterchange.ExportQuery(memoryID, filter)
 	rows, err := pool.Query(ctx, query, args...)

@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { and, asc, eq, inArray } from "drizzle-orm";
-import type { Locator, Page, Response } from "playwright";
+import type { Page, Response } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
@@ -24,6 +24,13 @@ import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
+import {
+  fillTitle,
+  pickLocales,
+  pickProofreader,
+  pickTranslator,
+  submitButton,
+} from "../helpers/create-job-dialog";
 import { runCron } from "../helpers/cron";
 import {
   provisionNativeProjectFixture,
@@ -34,7 +41,6 @@ import {
   openCreateJobDialog,
   submitCreateJob,
   switchTo,
-  type Teammate,
 } from "../helpers/job-template-fixture";
 import {
   chooseFileAction,
@@ -195,74 +201,6 @@ async function readOpenedNotices(projectId: string) {
     .orderBy(schema.issueNotifications.createdAt);
 }
 
-/** Opens one of the dialog's pickers; its choices show outside the dialog. */
-async function openPicker(page: Page, dialog: Locator, label: Parameters<typeof uiText>[0]) {
-  const name = uiText(label);
-  await dialog.getByRole("button", { name, exact: true }).click();
-  const list = page.getByRole("listbox", { name, exact: true });
-  await list.waitFor({ state: "visible" });
-  return list;
-}
-
-/** A picker's option, found by text it shows, such as a locale code or a person's name. */
-function pickerOption(list: Locator, text: string) {
-  return list.getByRole("option").filter({ hasText: text });
-}
-
-async function closePicker(page: Page, list: Locator) {
-  await page.keyboard.press("Escape");
-  await list.waitFor({ state: "hidden" });
-}
-
-/** Leaves only these of the project's languages ticked. */
-async function pickLocales(page: Page, dialog: Locator, locales: string[]) {
-  const list = await openPicker(page, dialog, createJobDialogMessages.targetLocalesLabel);
-  // Clear is offered only while something is ticked.
-  const clear = list.getByRole("option", {
-    name: uiText(createJobDialogMessages.clear),
-    exact: true,
-  });
-  if ((await clear.count()) > 0) {
-    await clear.click();
-  }
-  for (const locale of locales) {
-    await pickerOption(list, locale).click();
-  }
-  await closePicker(page, list);
-}
-
-/** Gives the translation to one person instead of the agent. */
-async function pickTranslator(page: Page, dialog: Locator, person: Teammate) {
-  const list = await openPicker(page, dialog, createJobDialogMessages.assigneesLabel);
-  await pickerOption(list, person.displayName).click();
-  await closePicker(page, list);
-}
-
-/** Adds the review step, if it is not on yet, and gives it to a person or a team. */
-async function pickProofreader(page: Page, dialog: Locator, optionText: string) {
-  const toggle = dialog.getByRole("button", {
-    name: uiText(createJobDialogMessages.reviewStepLabel),
-    exact: true,
-  });
-  if ((await toggle.getAttribute("aria-pressed")) !== "true") {
-    await toggle.click();
-  }
-  const list = await openPicker(page, dialog, createJobDialogMessages.reviewerLabel);
-  // One choice: picking it closes the list.
-  await pickerOption(list, optionText).click();
-  await list.waitFor({ state: "hidden" });
-}
-
-async function fillTitle(dialog: Locator, title: string) {
-  await dialog
-    .getByRole("textbox", { name: uiText(createJobDialogMessages.titleLabel), exact: true })
-    .fill(title);
-}
-
-function submitButton(dialog: Locator) {
-  return dialog.getByRole("button", { name: uiText(createJobDialogMessages.submit), exact: true });
-}
-
 /** The next answer to creating a job in the project. */
 function nextCreateJobResponse(page: Page, projectId: string): Promise<Response> {
   return page.waitForResponse(
@@ -291,6 +229,7 @@ async function openJob(page: Page, project: NativeProjectFixture, jobId: string)
 describe("creating a job from files with steps picked by hand", () => {
   useE2eBrowser();
 
+  // @journey start.files.languages > ai.done > assign.person
   it(
     "covers exactly the files and languages picked, and opens one person's proofread when the AI ends",
     async () => {
@@ -378,6 +317,7 @@ describe("creating a job from files with steps picked by hand", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.files > ai.done > assign.claim
   it(
     "gives a proofread to a team, whose members claim it once the AI ends",
     async () => {
@@ -458,6 +398,8 @@ describe("creating a job from files with steps picked by hand", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.taken
+  // @journey assign.auto.different
   it(
     "refuses a proofreader who translates the files, and a second task on the same strings and languages",
     async () => {

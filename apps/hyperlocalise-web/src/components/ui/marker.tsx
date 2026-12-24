@@ -30,6 +30,10 @@ const markerVariants = cva(
   },
 );
 
+/**
+ * A quiet line between the messages of a conversation: an event, a date or a heading. For a line
+ * without words, use `Separator`.
+ */
 export function Marker({
   className,
   variant = "default",
@@ -64,7 +68,7 @@ export function MarkerContent({ className, ...props }: ComponentProps<"span">) {
     <span
       data-slot="marker-content"
       className={cn(
-        "min-w-0 wrap-break-word group-data-[variant=separator]/marker:flex-none group-data-[variant=separator]/marker:text-center *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
+        "min-w-0 wrap-break-word group-data-[variant=separator]/marker:flex-initial group-data-[variant=separator]/marker:text-center *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
         className,
       )}
       {...props}

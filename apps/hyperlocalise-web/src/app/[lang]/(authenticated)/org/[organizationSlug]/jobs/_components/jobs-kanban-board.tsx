@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
+import { Badge } from "@/components/ui/badge";
 import { useState, type ComponentType } from "react";
 import {
   ArrowsInLineHorizontalIcon,
@@ -40,6 +42,7 @@ import { Text, Title } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import {
   formatJobFailureReason,
@@ -78,8 +81,7 @@ type ColumnStyle = {
   iconWeight: IconWeight;
   iconClassName: string;
   accentClassName: string;
-  surfaceClassName: string;
-  countClassName: string;
+  countIntent: SemanticIntent;
 };
 
 /*
@@ -92,56 +94,49 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconWeight: "bold",
     iconClassName: "text-neutral",
     accentClassName: "border-t-neutral",
-    surfaceClassName: "bg-muted/50",
-    countClassName: "bg-neutral-muted text-neutral",
+    countIntent: "neutral",
   },
   running: {
     icon: CircleHalfIcon,
     iconWeight: "fill",
     iconClassName: "text-info",
     accentClassName: "border-t-info",
-    surfaceClassName: "bg-muted/50",
-    countClassName: "bg-info-muted text-info",
+    countIntent: "info",
   },
   waiting_for_review: {
     icon: EyeIcon,
     iconWeight: "bold",
     iconClassName: "text-warning",
     accentClassName: "border-t-warning",
-    surfaceClassName: "bg-warning-muted",
-    countClassName: "bg-warning-muted text-warning",
+    countIntent: "warning",
   },
   failed: {
     icon: XCircleIcon,
     iconWeight: "fill",
     iconClassName: "text-destructive",
     accentClassName: "border-t-destructive",
-    surfaceClassName: "bg-destructive-muted",
-    countClassName: "bg-destructive-muted text-destructive",
+    countIntent: "destructive",
   },
   succeeded: {
     icon: CheckCircleIcon,
     iconWeight: "fill",
     iconClassName: "text-success",
     accentClassName: "border-t-success",
-    surfaceClassName: "bg-muted/50",
-    countClassName: "bg-success-muted text-success",
+    countIntent: "success",
   },
   cancelled: {
     icon: ProhibitIcon,
     iconWeight: "bold",
     iconClassName: "text-subtle-foreground",
     accentClassName: "border-t-neutral-border",
-    surfaceClassName: "bg-muted/50",
-    countClassName: "bg-neutral-muted text-neutral",
+    countIntent: "neutral",
   },
   other: {
     icon: QuestionIcon,
     iconWeight: "bold",
     iconClassName: "text-subtle-foreground",
     accentClassName: "border-t-neutral-border",
-    surfaceClassName: "bg-muted/50",
-    countClassName: "bg-neutral-muted text-neutral",
+    countIntent: "neutral",
   },
 };
 
@@ -242,29 +237,32 @@ function LocaleChips({ localeIds }: { localeIds: string[] }) {
   const hiddenCount = localeIds.length - visible.length;
 
   return (
-    <Box
-      tagName="span"
-      display="flex"
-      minWidth="0"
-      alignY="center"
-      spacing="0.5u"
-      overflow="hidden"
-      title={formatLocaleList(localeIds)}
-    >
-      {visible.map((localeId) => (
-        <span
-          key={localeId}
-          className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-2xs leading-none text-muted-foreground"
-        >
-          {localeId}
-        </span>
-      ))}
-      {hiddenCount > 0 ? (
-        <span className="shrink-0 text-2xs leading-none text-muted-foreground">
-          {intl.formatMessage(jobsKanbanBoardMessages.moreLocales, { count: hiddenCount })}
-        </span>
-      ) : null}
-    </Box>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Box
+            tagName="span"
+            display="flex"
+            minWidth="0"
+            alignY="center"
+            spacing="0.5u"
+            overflow="hidden"
+          />
+        }
+      >
+        {visible.map((localeId) => (
+          <Badge key={localeId} variant="secondary" size="xs" font="mono">
+            {localeId}
+          </Badge>
+        ))}
+        {hiddenCount > 0 ? (
+          <Text tagName="span" flexSize="fixed" size="xxsmall" lineHeight="none" tone="subtle">
+            {intl.formatMessage(jobsKanbanBoardMessages.moreLocales, { count: hiddenCount })}
+          </Text>
+        ) : null}
+      </TooltipTrigger>
+      <TooltipContent>{formatLocaleList(localeIds)}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -281,23 +279,32 @@ export function DueChip({ job, now }: { job: JobRow; now?: number }) {
   const Icon = isOverdue ? WarningIcon : ClockIcon;
 
   return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-2xs leading-none font-medium",
-        isOverdue
-          ? "bg-destructive-muted text-destructive"
-          : isSoon
-            ? "bg-warning-muted text-warning"
-            : "text-muted-foreground",
-      )}
-      title={intl.formatMessage(
-        isOverdue ? jobsKanbanBoardMessages.overdueMeta : jobsKanbanBoardMessages.dueMeta,
-        { due },
-      )}
-    >
-      <Icon className="size-3" weight={isOverdue ? "fill" : "regular"} />
-      <RelativeTime value={dueDate} distant="relative" now={now} />
-    </span>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <span
+            data-slot="due-chip"
+            className={cn(
+              "inline-flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-0.5 text-2xs leading-none font-medium",
+              isOverdue
+                ? "bg-destructive-muted text-destructive"
+                : isSoon
+                  ? "bg-warning-muted text-warning"
+                  : "text-muted-foreground",
+            )}
+          />
+        }
+      >
+        <Icon className="size-3" weight={isOverdue ? "fill" : "regular"} />
+        <RelativeTime value={dueDate} distant="relative" now={now} showTooltip={false} />
+      </TooltipTrigger>
+      <TooltipContent>
+        {intl.formatMessage(
+          isOverdue ? jobsKanbanBoardMessages.overdueMeta : jobsKanbanBoardMessages.dueMeta,
+          { due },
+        )}
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -308,15 +315,23 @@ export function JobAssignees({ job }: { job: JobRow }) {
   if (users.length === 0) {
     if (job.assigneeType !== "agent") return null;
     return (
-      <Avatar
-        size="sm"
-        className="size-5"
-        title={intl.formatMessage(jobsPageViewMessages.assigneeAgent)}
-      >
-        <AvatarFallback className="bg-category-2-muted text-category-2">
-          <RobotIcon className="size-3" weight="bold" />
-        </AvatarFallback>
-      </Avatar>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Avatar
+              data-slot="avatar"
+              size="xs"
+              role="img"
+              aria-label={intl.formatMessage(jobsPageViewMessages.assigneeAgent)}
+            />
+          }
+        >
+          <AvatarFallback tone="category2">
+            <RobotIcon className="size-3" weight="bold" />
+          </AvatarFallback>
+        </TooltipTrigger>
+        <TooltipContent>{intl.formatMessage(jobsPageViewMessages.assigneeAgent)}</TooltipContent>
+      </Tooltip>
     );
   }
 
@@ -324,18 +339,21 @@ export function JobAssignees({ job }: { job: JobRow }) {
   const hiddenCount = users.length - visible.length;
 
   return (
-    <AvatarGroup className="shrink-0 -space-x-1.5" title={users.join(", ")}>
-      {visible.map((user) => (
-        <Avatar key={user} size="sm" className="size-5">
-          <AvatarFallback className="text-2xs font-medium">{getInitials(user)}</AvatarFallback>
-        </Avatar>
-      ))}
-      {hiddenCount > 0 ? (
-        <AvatarGroupCount className="size-5 text-2xs">
-          {intl.formatMessage(jobsKanbanBoardMessages.moreAssignees, { count: hiddenCount })}
-        </AvatarGroupCount>
-      ) : null}
-    </AvatarGroup>
+    <Tooltip>
+      <TooltipTrigger render={<AvatarGroup role="img" aria-label={users.join(", ")} />}>
+        {visible.map((user) => (
+          <Avatar key={user} size="xs">
+            <AvatarFallback>{getInitials(user)}</AvatarFallback>
+          </Avatar>
+        ))}
+        {hiddenCount > 0 ? (
+          <AvatarGroupCount>
+            {intl.formatMessage(jobsKanbanBoardMessages.moreAssignees, { count: hiddenCount })}
+          </AvatarGroupCount>
+        ) : null}
+      </TooltipTrigger>
+      <TooltipContent>{users.join(", ")}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -372,7 +390,7 @@ function JobBoardCard({
   return (
     <article
       className={cn(
-        "group/card relative rounded-lg border bg-background p-3 shadow-resting transition-[border-color,box-shadow] duration-150 hover:shadow-resting",
+        "group/card relative rounded-lg border bg-background p-3 shadow-resting transition-[border-color,box-shadow] duration-feedback hover:shadow-resting",
         job.status === "failed"
           ? "border-destructive-border hover:border-destructive-border"
           : "border-border hover:border-foreground/25",
@@ -384,19 +402,22 @@ function JobBoardCard({
             kind: "card",
             ariaLabel: intl.formatMessage(jobsKanbanBoardMessages.openJob, { name }),
             className:
-              "absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
             children: null,
           })
         : null}
 
       <Row spacing="0.75u" alignY="center" width="auto">
-        <Box tagName="span" title={providerName} flexSize="fixed">
-          <TmsProviderBrandMark
-            providerKind={job.externalProviderKind}
-            compact
-            className="size-5 rounded-md p-0.5"
-          />
-        </Box>
+        <Tooltip>
+          <TooltipTrigger render={<Box tagName="span" flexSize="fixed" />}>
+            <TmsProviderBrandMark
+              providerKind={job.externalProviderKind}
+              compact
+              className="size-5 rounded-md p-0.5"
+            />
+          </TooltipTrigger>
+          <TooltipContent>{providerName}</TooltipContent>
+        </Tooltip>
         <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="xsmall" tone="subtle">
           <FormattedMessage
             {...jobsKanbanBoardMessages.kindWithTaskId}
@@ -418,27 +439,43 @@ function JobBoardCard({
           : null}
       </Row>
 
-      <p
-        className="mt-1.5 line-clamp-2 text-sm leading-snug font-medium text-foreground"
-        title={name}
-      >
-        {name}
-      </p>
+      <Tooltip whenTruncated>
+        <TooltipTrigger
+          render={
+            <p className="mt-1.5 line-clamp-2 text-sm leading-snug font-medium text-foreground" />
+          }
+        >
+          {name}
+        </TooltipTrigger>
+        <TooltipContent>{name}</TooltipContent>
+      </Tooltip>
 
       {failureSummary ? (
-        <p
-          className="mt-1.5 flex items-start gap-1 text-xs text-destructive"
-          title={failureSummary}
-        >
-          <WarningIcon className="mt-px size-3.5 shrink-0" weight="fill" />
-          <Text tagName="span" lineClamp={2} size="inherit">
-            {failureSummary}
-          </Text>
-        </p>
+        <Tooltip whenTruncated>
+          <TooltipTrigger
+            render={
+              <Box
+                tagName="p"
+                display="flex"
+                alignY="start"
+                spacing="0.5u"
+                textSize="xsmall"
+                textTone="critical"
+                paddingTop="0.75u"
+              />
+            }
+          >
+            <WarningIcon className="mt-px size-3.5 shrink-0" weight="fill" />
+            <Text tagName="span" lineClamp={2} size="inherit">
+              {failureSummary}
+            </Text>
+          </TooltipTrigger>
+          <TooltipContent>{failureSummary}</TooltipContent>
+        </Tooltip>
       ) : null}
 
       {hasMeta ? (
-        <div className="mt-2.5 flex items-center gap-1.5">
+        <Box display="flex" alignY="center" spacing="0.75u" paddingTop="1.25u">
           {localeIds.length > 0 ? <LocaleChips localeIds={localeIds} /> : null}
           {!projectId ? (
             <Text tagName="span" minWidth="0" lineClamp={1} size="xxsmall" tone="subtle">
@@ -450,7 +487,7 @@ function JobBoardCard({
           <Box tagName="span" flexSize="grow" />
           <DueChip job={job} now={now} />
           <JobAssignees job={job} />
-        </div>
+        </Box>
       ) : null}
     </article>
   );
@@ -467,7 +504,6 @@ function CollapsedColumnRail({
   label: string;
   onExpand: () => void;
 }) {
-  const intl = useIntl();
   const style = columnStyles[columnKey];
   const Icon = style.icon;
 
@@ -475,22 +511,16 @@ function CollapsedColumnRail({
     <button
       type="button"
       onClick={onExpand}
-      aria-label={intl.formatMessage(jobsKanbanBoardMessages.expandColumn, { status: label })}
+      aria-expanded={false}
       className={cn(
-        "flex h-full w-11 shrink-0 flex-col items-center gap-3 rounded-xl border border-t-2 border-border py-3 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        "flex h-full w-11 shrink-0 flex-col items-center gap-3 rounded-xl border border-t-2 border-border bg-muted-faint py-3 transition-colors hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none",
         style.accentClassName,
-        style.surfaceClassName,
       )}
     >
       <Icon className={cn("size-4", style.iconClassName)} weight={style.iconWeight} />
-      <span
-        className={cn(
-          "rounded-full px-1.5 py-0.5 text-xs leading-none font-medium tabular-nums",
-          style.countClassName,
-        )}
-      >
+      <Badge intent={style.countIntent} appearance="muted" size="sm" numeric="tabular">
         {count}
-      </span>
+      </Badge>
       <span className="text-sm font-medium text-foreground [writing-mode:vertical-rl]">
         {label}
       </span>
@@ -528,10 +558,9 @@ function BoardColumn({
       })}
       data-board-column={column.key}
       className={cn(
-        "group/column flex h-full shrink-0 flex-col rounded-xl border border-t-2 border-border",
+        "group/column flex h-full shrink-0 flex-col rounded-xl border border-t-2 border-border bg-muted-faint",
         COLUMN_WIDTH_CLASS_NAME,
         style.accentClassName,
-        style.surfaceClassName,
       )}
     >
       <Box
@@ -544,17 +573,12 @@ function BoardColumn({
         paddingBottom="1u"
       >
         <Icon className={cn("size-4 shrink-0", style.iconClassName)} weight={style.iconWeight} />
-        <Title tagName="h3" lineClamp={1} size="xxsmall" weight="medium" tone="content">
+        <Title tagName="h2" lineClamp={1} size="xxsmall" weight="medium" tone="content">
           {label}
         </Title>
-        <span
-          className={cn(
-            "rounded-full px-1.5 py-0.5 text-xs leading-none font-medium tabular-nums",
-            style.countClassName,
-          )}
-        >
+        <Badge intent={style.countIntent} appearance="muted" size="sm" numeric="tabular">
           {column.jobs.length}
-        </span>
+        </Badge>
         <Button
           type="button"
           variant="quiet"
@@ -614,9 +638,8 @@ function BoardColumnSkeleton({ columnKey, label }: { columnKey: KanbanStatus; la
     return (
       <div
         className={cn(
-          "flex h-full w-11 shrink-0 flex-col items-center gap-3 rounded-xl border border-t-2 border-border py-3",
+          "flex h-full w-11 shrink-0 flex-col items-center gap-3 rounded-xl border border-t-2 border-border bg-muted-faint py-3",
           style.accentClassName,
-          style.surfaceClassName,
         )}
       >
         <Icon className={cn("size-4", style.iconClassName)} weight={style.iconWeight} />
@@ -628,10 +651,9 @@ function BoardColumnSkeleton({ columnKey, label }: { columnKey: KanbanStatus; la
   return (
     <div
       className={cn(
-        "flex h-full shrink-0 flex-col rounded-xl border border-t-2 border-border",
+        "flex h-full shrink-0 flex-col rounded-xl border border-t-2 border-border bg-muted-faint",
         COLUMN_WIDTH_CLASS_NAME,
         style.accentClassName,
-        style.surfaceClassName,
       )}
     >
       <Box
@@ -679,6 +701,7 @@ function JobsKanbanBoardSkeleton() {
 
   return (
     <div
+      role="status"
       className={cn("overflow-x-auto pb-2", BOARD_HEIGHT_CLASS_NAME)}
       aria-busy="true"
       aria-label={intl.formatMessage(jobsKanbanBoardMessages.loadingBoardAriaLabel)}
@@ -770,9 +793,18 @@ export function JobsKanbanBoard({
 
   if (jobs.length === 0) {
     return (
-      <div className="rounded-xl border bg-card px-4 py-12 text-center text-sm text-muted-foreground">
+      <Box
+        borderRadius="panel"
+        border="standard"
+        background="surface"
+        paddingX="2u"
+        paddingY="6u"
+        textAlign="center"
+        textSize="small"
+        textTone="subtle"
+      >
         {emptyLabel}
-      </div>
+      </Box>
     );
   }
 

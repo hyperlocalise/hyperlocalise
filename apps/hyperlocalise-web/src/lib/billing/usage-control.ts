@@ -317,6 +317,17 @@ export async function trackAiCreditUsageInAutumn(input: {
     return reserveResult;
   }
 
+  // Marking the row succeeded clears that it was charged, and Autumn's token charge has no
+  // idempotency key: a finished charge that is repeated has to stop here.
+  const [reserved] = await (input.db ?? db)
+    .select({ status: schema.usageEvents.status })
+    .from(schema.usageEvents)
+    .where(eq(schema.usageEvents.id, reserveResult.value.id))
+    .limit(1);
+  if (reserved?.status === "tracking_succeeded") {
+    return ok({ status: "already_tracked" });
+  }
+
   const markResult = await markUsageEventSucceededByOperationKey({
     db: input.db,
     operationKey,

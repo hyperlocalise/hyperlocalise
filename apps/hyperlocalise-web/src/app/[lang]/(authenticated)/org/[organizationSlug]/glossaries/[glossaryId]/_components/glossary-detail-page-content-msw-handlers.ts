@@ -93,6 +93,10 @@ export function createGlossaryDetailMswHandlers({
       missingRequiredLocaleCount,
     });
   const conceptUrl = "*/v1/orgs/:organizationSlug/glossaries/:glossaryId/concepts";
+  const conceptsResponse = async () => {
+    if (conceptsLoading) await delay("infinite");
+    return HttpResponse.json({ concepts: currentConcepts, total: currentConcepts.length });
+  };
   const attachedProjectsResponse = () => HttpResponse.json({ projects: currentAttachedProjects });
   const authorsResponse = () =>
     HttpResponse.json({
@@ -224,13 +228,8 @@ export function createGlossaryDetailMswHandlers({
         pagination: { limit: 10, returned: currentConcepts.length, hasMore: false },
       }),
     ),
-    http.get("/api/orgs/:organizationSlug/glossaries/:glossaryId/concepts", async () => {
-      if (conceptsLoading) await delay("infinite");
-      return HttpResponse.json({
-        concepts: currentConcepts,
-        total: currentConcepts.length,
-      });
-    }),
+    http.get("/api/orgs/:organizationSlug/glossaries/:glossaryId/concepts", conceptsResponse),
+    http.get(conceptUrl, conceptsResponse),
     http.get(
       "/api/orgs/:organizationSlug/glossaries/:glossaryId/concepts/:conceptId",
       async ({ params }) => {
@@ -244,7 +243,7 @@ export function createGlossaryDetailMswHandlers({
       },
     ),
     http.patch(
-      "/api/orgs/:organizationSlug/glossaries/:glossaryId/concepts/:conceptId",
+      "*/orgs/:organizationSlug/glossaries/:glossaryId/concepts/:conceptId",
       async ({ params, request }) => {
         const body = (await request.json()) as {
           primaryTerm?: string;
@@ -271,7 +270,7 @@ export function createGlossaryDetailMswHandlers({
       },
     ),
     http.delete(
-      "/api/orgs/:organizationSlug/glossaries/:glossaryId/concepts/:conceptId/terms/:termId",
+      "*/orgs/:organizationSlug/glossaries/:glossaryId/concepts/:conceptId/terms/:termId",
       ({ params }) => {
         onTermDelete?.(String(params.termId));
         return new HttpResponse(null, { status: 204 });

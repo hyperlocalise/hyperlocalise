@@ -12,6 +12,16 @@
  */
 "use client";
 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
+import { Grid } from "@/components/ui/layout/grid";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
@@ -56,8 +66,7 @@ import type {
 } from "@/lib/go-svc/go-svc-project-grant-api";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
-import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
+import { identityInitials } from "@/lib/primitives/identity-visuals";
 import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 
@@ -333,10 +342,17 @@ export function ProjectPeoplePanel({
                     <UsersThreeIcon className="size-4" />
                     {data.owningTeam.name}
                   </Link>
-                  <div
+                  <Row
                     role="group"
                     aria-label={intl.formatMessage(messages.owningTeamLanguagesLabel)}
-                    className="ms-auto flex flex-wrap items-center gap-1 text-xs text-muted-foreground"
+                    spacing="0.5u"
+                    pushToEnd
+                    alignY="center"
+                    wrap="wrap"
+                    constrainChildren={false}
+                    textSize="xsmall"
+                    textTone="subtle"
+                    width="auto"
                   >
                     <GrantLocales locales={data.owningTeamLocales} intl={intl} />
                     <Button
@@ -348,7 +364,7 @@ export function ProjectPeoplePanel({
                       <PencilSimpleIcon />
                       <FormattedMessage {...messages.changeLanguages} />
                     </Button>
-                  </div>
+                  </Row>
                 </Row>
                 <Text tagName="span" size="xsmall" tone="subtle">
                   <FormattedMessage {...messages.owningTeamHint} />
@@ -382,11 +398,23 @@ export function ProjectPeoplePanel({
                               />
                             </Badge>
                           </Row>
-                          <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-                            <span>{intl.formatMessage(ROLE_LABELS[grant.role])}</span>
-                            <span aria-hidden>·</span>
+                          <Row
+                            spacing="0.5u"
+                            alignY="center"
+                            wrap="wrap"
+                            constrainChildren={false}
+                            textSize="xsmall"
+                            textTone="subtle"
+                            width="auto"
+                          >
+                            <Text tagName="span" size="inherit">
+                              {intl.formatMessage(ROLE_LABELS[grant.role])}
+                            </Text>
+                            <Text tagName="span" size="inherit" aria-hidden>
+                              ·
+                            </Text>
                             <GrantLocales locales={grant.locales} intl={intl} />
-                          </div>
+                          </Row>
                         </Box>
                         <Button
                           type="button"
@@ -493,6 +521,7 @@ export function ProjectAccessPeopleSection({
   isPending: boolean;
   error: string | null;
 }) {
+  const intl = useIntl();
   return (
     <Box
       tagName="section"
@@ -525,67 +554,59 @@ export function ProjectAccessPeopleSection({
           {error}
         </Text>
       ) : (
-        <Box
-          role="table"
-          overflow="hidden"
-          borderRadius="panel"
-          border="standard"
-          background="canvas"
+        <Table
+          frame="card"
+          stackBelow="medium"
+          aria-label={intl.formatMessage(messages.everyoneTitle)}
         >
-          <div
-            role="row"
-            className="hidden gap-3 bg-muted px-3.5 py-2.5 text-xs text-muted-foreground md:grid md:grid-cols-[minmax(0,1fr)_200px_140px]"
-          >
-            <div role="columnheader">
-              <FormattedMessage {...messages.columnPerson} />
-            </div>
-            <div role="columnheader">
-              <FormattedMessage {...messages.columnAccessThrough} />
-            </div>
-            <div role="columnheader">
-              <FormattedMessage {...messages.columnLanguages} />
-            </div>
-          </div>
-          {people.map((person) => (
-            <div
-              key={person.workosUserId}
-              role="row"
-              className="grid gap-1 border-t border-border px-3.5 py-3 max-md:nth-2:border-t-0 md:grid-cols-[minmax(0,1fr)_200px_140px] md:items-center md:gap-3"
-            >
-              <Row role="cell" spacing="1.25u" alignY="center" width="auto" minWidth="0">
-                <Avatar className="size-7 shrink-0 rounded-full border-0">
-                  {person.avatarUrl ? (
-                    <AvatarImage src={person.avatarUrl} alt={accessPersonName(person)} />
-                  ) : null}
-                  <AvatarFallback
-                    className={cn(
-                      "rounded-full text-2xs font-semibold",
-                      identityTintClass(person.workosUserId),
-                    )}
-                  >
-                    {identityInitials(accessPersonName(person))}
-                  </AvatarFallback>
-                </Avatar>
-                <Rows spacing="0.25u" minWidth="0">
-                  <Text tagName="span" lineClamp={1} size="small" weight="medium">
-                    {accessPersonName(person)}
-                  </Text>
-                  {accessPersonName(person) !== person.email ? (
-                    <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
-                      {person.email}
-                    </Text>
-                  ) : null}
-                </Rows>
-              </Row>
-              <Text tagName="div" role="cell" minWidth="0" size="small">
-                <ProjectAccessPathList paths={person.access} />
-              </Text>
-              <Text tagName="div" role="cell" minWidth="0" size="small">
-                <ProjectAccessLanguages paths={person.access} />
-              </Text>
-            </div>
-          ))}
-        </Box>
+          <TableHeader background="muted">
+            <TableRow>
+              <TableHead>
+                <FormattedMessage {...messages.columnPerson} />
+              </TableHead>
+              <TableHead width="wide">
+                <FormattedMessage {...messages.columnAccessThrough} />
+              </TableHead>
+              <TableHead width="medium">
+                <FormattedMessage {...messages.columnLanguages} />
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {people.map((person) => (
+              <TableRow key={person.workosUserId}>
+                <TableRowHeader weight="regular">
+                  <Row spacing="1.25u" alignY="center" width="auto" minWidth="0">
+                    <Avatar size="md">
+                      {person.avatarUrl ? (
+                        <AvatarImage src={person.avatarUrl} alt={accessPersonName(person)} />
+                      ) : null}
+                      <AvatarFallback identity={person.workosUserId}>
+                        {identityInitials(accessPersonName(person))}
+                      </AvatarFallback>
+                    </Avatar>
+                    <Rows spacing="0.25u" minWidth="0">
+                      <Text tagName="span" lineClamp={1} size="small" weight="medium">
+                        {accessPersonName(person)}
+                      </Text>
+                      {accessPersonName(person) !== person.email ? (
+                        <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
+                          {person.email}
+                        </Text>
+                      ) : null}
+                    </Rows>
+                  </Row>
+                </TableRowHeader>
+                <TableCell label={<FormattedMessage {...messages.columnAccessThrough} />}>
+                  <ProjectAccessPathList paths={person.access} />
+                </TableCell>
+                <TableCell label={<FormattedMessage {...messages.columnLanguages} />}>
+                  <ProjectAccessLanguages paths={person.access} />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
     </Box>
   );
@@ -644,12 +665,12 @@ function OwningTeamLanguagesDialog({
               />
             </DialogDescription>
           </DialogHeader>
-          <FieldSet className="gap-3">
-            <FieldLegend variant="label" className="mb-3">
+          <FieldSet density="compact">
+            <FieldLegend variant="label">
               <FormattedMessage {...messages.languagesLabel} />
             </FieldLegend>
-            <ScrollArea overscroll="contain" className="max-h-48">
-              <div className="grid grid-cols-2 gap-2">
+            <ScrollArea overscroll="contain" maxHeight="small">
+              <Grid columns={2} spacing="1u">
                 {localeChoices.map((locale) => (
                   <label key={locale} className="flex items-center gap-2 text-sm">
                     <Checkbox
@@ -668,7 +689,7 @@ function OwningTeamLanguagesDialog({
                     </Text>
                   </label>
                 ))}
-              </div>
+              </Grid>
             </ScrollArea>
             <FieldDescription>
               {locales.length === 0 ? intl.formatMessage(messages.allLanguages) : null}{" "}
@@ -696,7 +717,11 @@ function OwningTeamLanguagesDialog({
 
 function GrantLocales({ locales, intl }: { locales: string[]; intl: IntlShape }) {
   if (locales.length === 0) {
-    return <span>{intl.formatMessage(messages.allLanguages)}</span>;
+    return (
+      <Text tagName="span" size="inherit">
+        {intl.formatMessage(messages.allLanguages)}
+      </Text>
+    );
   }
   return (
     <>
@@ -820,7 +845,7 @@ function ProjectGrantDialog({
                   }}
                   disabled={isSaving || options.length === 0}
                 >
-                  <SelectTrigger id={principalId} className="border-border bg-muted">
+                  <SelectTrigger id={principalId}>
                     <SelectValue placeholder={intl.formatMessage(messages.selectPlaceholder)}>
                       {options.find((option) => option.id === selectedId)?.label}
                     </SelectValue>
@@ -848,7 +873,7 @@ function ProjectGrantDialog({
               }}
               disabled={isSaving}
             >
-              <SelectTrigger id={roleId} className="border-border bg-muted">
+              <SelectTrigger id={roleId}>
                 <SelectValue>{intl.formatMessage(ROLE_LABELS[role])}</SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -868,12 +893,12 @@ function ProjectGrantDialog({
             </FieldDescription>
           </Field>
 
-          <FieldSet className="gap-3">
-            <FieldLegend variant="label" className="mb-3">
+          <FieldSet density="compact">
+            <FieldLegend variant="label">
               <FormattedMessage {...messages.languagesLabel} />
             </FieldLegend>
-            <ScrollArea overscroll="contain" className="max-h-48">
-              <div className="grid grid-cols-2 gap-2">
+            <ScrollArea overscroll="contain" maxHeight="small">
+              <Grid columns={2} spacing="1u">
                 {localeChoices.map((locale) => (
                   <label key={locale} className="flex items-center gap-2 text-sm">
                     <Checkbox
@@ -886,7 +911,7 @@ function ProjectGrantDialog({
                     </Text>
                   </label>
                 ))}
-              </div>
+              </Grid>
             </ScrollArea>
             <FieldDescription>
               {locales.length === 0 ? intl.formatMessage(messages.allLanguages) : null}{" "}

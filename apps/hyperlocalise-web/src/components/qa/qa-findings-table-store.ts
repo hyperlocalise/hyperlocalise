@@ -41,8 +41,8 @@ export function selectQaFindings<T extends QaSelectableFinding>(
 export class QaFindingsTableStore {
   selectedIds = new Set<string>();
   whitespaceGroups = new Set<string>();
-  /** Segment rows opened to show their full text, findings and actions. */
-  expandedGroups = new Set<string>();
+  /** Segments whose long texts show in full instead of the part around the problem. */
+  fullTextGroups = new Set<string>();
   /** A finding id, `QA_BULK_IGNORE`, or null when no ignore form is open. */
   ignoringId: string | null = null;
   reason = "";
@@ -75,13 +75,13 @@ export class QaFindingsTableStore {
     return this.whitespaceGroups.has(groupId);
   }
 
-  isGroupExpanded(groupId: string) {
-    return this.expandedGroups.has(groupId);
+  showsFullText(groupId: string) {
+    return this.fullTextGroups.has(groupId);
   }
 
-  toggleGroup(groupId: string) {
-    if (this.expandedGroups.has(groupId)) this.expandedGroups.delete(groupId);
-    else this.expandedGroups.add(groupId);
+  toggleFullText(groupId: string) {
+    if (this.fullTextGroups.has(groupId)) this.fullTextGroups.delete(groupId);
+    else this.fullTextGroups.add(groupId);
   }
 
   /** Selects or clears several findings at once, e.g. every open finding of one segment. */

@@ -35,6 +35,72 @@ export const appShellCommandMenuMessages = defineMessages({
     id: "ZI3FLwip1L",
     description: "Command menu heading above projects that match the search",
   },
+  create: {
+    defaultMessage: "Create",
+    id: "FrMNu1a2mM",
+    description: "Command menu heading above commands that start something new",
+  },
+  newJob: {
+    defaultMessage: "New job",
+    id: "Vwf/lZQVZ/",
+    description: "Command menu item that starts a translation job in the project being viewed",
+  },
+  newProject: {
+    defaultMessage: "New project",
+    id: "krYdIAcbhA",
+    description: "Command menu item that starts creating a project",
+  },
+  newQuery: {
+    defaultMessage: "New query",
+    id: "TZt8UP4obw",
+    description: "Command menu item that starts a query, which is a question about a string",
+  },
+  newGlossary: {
+    defaultMessage: "New glossary",
+    id: "4Ypgv+n1xv",
+    description: "Command menu item that starts creating a glossary",
+  },
+  newTranslationMemory: {
+    defaultMessage: "New translation memory",
+    id: "9XMiZyf0H4",
+    description: "Command menu item that starts creating a translation memory",
+  },
+  newDictionary: {
+    defaultMessage: "New dictionary",
+    id: "FtyJYxjEPq",
+    description: "Command menu item that starts creating a spelling dictionary",
+  },
+  newAutomation: {
+    defaultMessage: "New automation",
+    id: "Krlh6CvTIp",
+    description: "Command menu item that starts creating an automation",
+  },
+  createKeywords: {
+    defaultMessage: "create, add",
+    id: "LxxOptYlO1",
+    description:
+      "Other words, separated by commas, that find the command menu items that start something new",
+  },
+  settings: {
+    defaultMessage: "Settings",
+    id: "RaLDo7D3gJ",
+    description: "Command menu heading above settings pages that match the search",
+  },
+  jobs: {
+    defaultMessage: "Jobs",
+    id: "UhGlleMW0n",
+    description: "Command menu heading above jobs that match the search",
+  },
+  keyboardShortcuts: {
+    defaultMessage: "Keyboard shortcuts",
+    id: "Ph10B/hwf8",
+    description: "Command menu item that opens the list of keyboard shortcuts",
+  },
+  keyboardShortcutsKeywords: {
+    defaultMessage: "keys, hotkeys, help",
+    id: "+vQYTC40xC",
+    description: "Other words, separated by commas, that find the Keyboard shortcuts item",
+  },
   preferences: {
     defaultMessage: "Preferences",
     id: "TUZvEjYfzt",

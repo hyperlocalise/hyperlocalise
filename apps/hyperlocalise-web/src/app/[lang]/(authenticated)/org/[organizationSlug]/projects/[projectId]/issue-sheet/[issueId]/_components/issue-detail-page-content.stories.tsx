@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
 
@@ -71,19 +71,21 @@ export const Default: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Source string needs context")).toBeInTheDocument();
-    await expect(canvas.getByText("Owner note")).toBeInTheDocument();
-    await expect(canvas.getByText("Context")).toBeInTheDocument();
-    await expect(canvas.getByText("Sprint")).toBeInTheDocument();
-    await expect(canvas.getByText("Waiting on product copy review.")).toBeInTheDocument();
-    const openInContentEditor = canvas.getByRole("link", { name: "Open in Content Editor" });
+    await expect(await canvas.findByText("Source string needs context")).toBeInTheDocument();
+    await expect(await canvas.findByText("Owner note")).toBeInTheDocument();
+    await expect(await canvas.findByText("Context")).toBeInTheDocument();
+    await expect(await canvas.findByText("Sprint")).toBeInTheDocument();
+    await expect(await canvas.findByText("Waiting on product copy review.")).toBeInTheDocument();
+    const openInContentEditor = await canvas.findByRole("link", { name: "Open in editor" });
     await expect(openInContentEditor).toBeInTheDocument();
     await expect(openInContentEditor).toHaveAttribute("target", "_blank");
-    await expect(canvas.getAllByRole("link", { name: "Open in Content Editor" })).toHaveLength(1);
+    await waitFor(async () =>
+      expect(await canvas.findAllByRole("link", { name: "Open in editor" })).toHaveLength(1),
+    );
     const unsubscribe = await canvas.findByRole("button", { name: "Unsubscribe" });
     await expect(unsubscribe).toBeInTheDocument();
-    await expect(canvas.getByTitle("Mina Chen")).toBeInTheDocument();
-    await expect(canvas.getByTitle("Otto Klein")).toBeInTheDocument();
+    await expect(await canvas.findByRole("img", { name: "Mina Chen" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("img", { name: "Otto Klein" })).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Notifications" })).not.toBeInTheDocument();
   },
 };
@@ -104,11 +106,9 @@ export const WithExternalLink: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Copy review tracked in Jira")).toBeInTheDocument();
-    await expect(
-      canvas.queryByRole("link", { name: "Open in Content Editor" }),
-    ).not.toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "View in Jira" })).toBeInTheDocument();
+    await expect(await canvas.findByText("Copy review tracked in Jira")).toBeInTheDocument();
+    await expect(canvas.queryByRole("link", { name: "Open in editor" })).not.toBeInTheDocument();
+    await expect(await canvas.findByRole("link", { name: "View in Jira" })).toBeInTheDocument();
   },
 };
 
@@ -119,10 +119,10 @@ export const NotSubscribed: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Source string needs context")).toBeInTheDocument();
+    await expect(await canvas.findByText("Source string needs context")).toBeInTheDocument();
     await expect(await canvas.findByRole("button", { name: "Subscribe" })).toBeInTheDocument();
-    await expect(canvas.getByTitle("Mina Chen")).toBeInTheDocument();
-    await expect(canvas.getByTitle("Otto Klein")).toBeInTheDocument();
+    await expect(await canvas.findByRole("img", { name: "Mina Chen" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("img", { name: "Otto Klein" })).toBeInTheDocument();
   },
 };
 
@@ -134,8 +134,8 @@ export const ManySubscribers: Story = {
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("button", { name: "Unsubscribe" })).toBeInTheDocument();
-    await expect(canvas.getByTitle("Aiko Tanaka")).toBeInTheDocument();
-    await expect(canvas.getByText("+2")).toBeInTheDocument();
+    await expect(await canvas.findByRole("img", { name: "Aiko Tanaka" })).toBeInTheDocument();
+    await expect(await canvas.findByText("+2")).toBeInTheDocument();
   },
 };
 
@@ -160,7 +160,9 @@ export const NotFound: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("This issue could not be found.")).toBeInTheDocument();
+    await expect(
+      await canvas.findByText("Issue not found or you do not have access."),
+    ).toBeInTheDocument();
   },
 };
 
@@ -171,9 +173,9 @@ export const ColumnsError: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Source string needs context")).toBeInTheDocument();
-    await expect(canvas.getByText("Custom fields could not be loaded.")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    await expect(await canvas.findByText("Source string needs context")).toBeInTheDocument();
+    await expect(await canvas.findByText("Custom fields could not be loaded.")).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "Try again" })).toBeInTheDocument();
     await expect(canvas.queryByText("Sprint")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Context")).not.toBeInTheDocument();
   },

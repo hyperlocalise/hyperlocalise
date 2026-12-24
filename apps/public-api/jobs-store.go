@@ -24,6 +24,7 @@ var (
 	errJobOwnerUnassigable = errors.New("job owner cannot access the project")
 	errJobOwnerVendor      = errors.New("a vendor can own only a post-edit or proofread task on a file")
 	errJobOwnerNotAudience = errors.New("job owner is not one of the people the task was given to")
+	errJobOwnerExcluded    = errors.New("job owner is left out of the task or did an earlier step")
 )
 
 var (
@@ -395,6 +396,17 @@ func applyJobPatch(ctx context.Context, tx pgx.Tx, actor principal, jobID string
 				}
 				if !eligible {
 					return job{}, errJobOwnerNotAudience
+				}
+			} else {
+				// A task for one named person still never goes to someone left out of it, or who did
+				// an earlier step it asks a different reviewer for (updateNativeJob).
+				var excluded bool
+				if err := tx.QueryRow(ctx, `SELECT j.owner_user_id IS DISTINCT FROM $2::uuid AND `+
+					taskaudience.ExcludedOwnerSQLFor("$2::uuid")+` FROM jobs j WHERE j.id = $1`, jobID, ownerID).Scan(&excluded); err != nil {
+					return job{}, fmt.Errorf("check job owner exclusions: %w", err)
+				}
+				if excluded {
+					return job{}, errJobOwnerExcluded
 				}
 			}
 			set.add("owner_user_id = ?::uuid", ownerID)

@@ -95,6 +95,7 @@ describe("importCatBilingualRows", () => {
       branchName: undefined,
       status: "needs_review",
       requireMatchingInlineTags: true,
+      ignoreLineBreakStyle: true,
     });
     expect(mocks.importApprovedProjectTranslationsFromEntries).toHaveBeenCalledWith({
       organizationId: "org-1",
@@ -106,6 +107,7 @@ describe("importCatBilingualRows", () => {
       branchName: undefined,
       status: "needs_review",
       requireMatchingInlineTags: true,
+      ignoreLineBreakStyle: true,
     });
     expect(mocks.enqueueFileTranslationsImportedActivity).toHaveBeenCalledTimes(2);
   });
@@ -141,6 +143,7 @@ describe("importCatBilingualRows", () => {
       branchName: "feature-checkout",
       status: "needs_review",
       requireMatchingInlineTags: true,
+      ignoreLineBreakStyle: true,
     });
   });
 

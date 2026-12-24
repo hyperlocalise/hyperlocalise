@@ -30,6 +30,10 @@ import type {
   ContentEditorTranslationMemoryMatch,
   ContentEditorWorkspaceShell,
 } from "./types";
+import type {
+  ContentEditorFileSaveOptions,
+  ContentEditorFileSaveResult,
+} from "@/components/content-editor/shared/content-editor-file-save";
 import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import type { QaMqmFormValues } from "@/components/qa/qa-mqm-error-form";
@@ -105,6 +109,8 @@ export type ContentEditorImageEditInput = {
   mask: Blob | null;
   references: Blob[];
   force?: boolean;
+  /** The image the person drew on, so an edit never replaces one they have not seen. */
+  baseFileId?: string;
   signal?: AbortSignal;
 };
 
@@ -121,7 +127,11 @@ export interface ContentEditorWorkspaceEditing {
   ) => void | Promise<void>;
   /** Runs a targeted AI edit (markup, comment, erase, remove background) on the segment's image. */
   onEditImage?: (segmentId: string, input: ContentEditorImageEditInput) => Promise<void>;
-  onUploadImage?: (segmentId: string, file: File) => void | Promise<void>;
+  onUploadImage?: (
+    segmentId: string,
+    file: File,
+    options?: ContentEditorFileSaveOptions,
+  ) => void | Promise<void | ContentEditorFileSaveResult>;
   onUploadVisualContext?: (
     segmentId: string,
     file: File,
@@ -241,6 +251,10 @@ export interface ContentEditorWorkspaceServices {
     segment: ContentEditorSegment,
     targetText: string,
     intelligence?: ContentEditorSegmentIntelligence,
+    options?: {
+      /** The segment's source text only needs translating, which Lara can do. */
+      acceptsMachineTranslation?: boolean;
+    },
   ) => Promise<ContentEditorAiRecommendationResult>;
 }
 

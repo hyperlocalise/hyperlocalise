@@ -13,15 +13,21 @@
  * Version 2.0 or later.
  */
 
+import { useEffect, useState } from "react";
 import { BellIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { toast } from "sonner";
 
+import { VENDOR_TASK_UPDATES_HASH } from "@/api/auth/vendor-access";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -29,7 +35,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { LoadError } from "@/components/ui/load-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import type { UserNotificationPreferences } from "@/lib/notifications/user-notification-preferences";
 import { cn } from "@/lib/primitives/cn";
 import { Text } from "@/components/ui/typography";
 
@@ -58,6 +66,8 @@ function typeMessage(type: string): MessageDescriptor | null {
       return messages.opened;
     case "job_available":
       return messages.available;
+    case "sent_back":
+      return messages.sentBack;
     case "job_due_soon":
       return messages.dueSoon;
     case "job_overdue":
@@ -69,9 +79,57 @@ function typeMessage(type: string): MessageDescriptor | null {
   }
 }
 
+/** Turns emails about their tasks on or off. The account settings are closed to vendors. */
+function VendorTaskEmailItem({ organizationSlug }: { organizationSlug: string }) {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
+  const queryKey = ["vendor-task-emails", organizationSlug] as const;
+  const query = useQuery({
+    queryKey,
+    queryFn: async () => (await goSvcClient.inbox.getPreferences(organizationSlug)).preferences,
+  });
+  const save = useMutation({
+    mutationFn: async (next: UserNotificationPreferences) =>
+      (await goSvcClient.inbox.updatePreferences(organizationSlug, next)).preferences,
+    onSuccess: (saved) => queryClient.setQueryData(queryKey, saved),
+    onError: () => {
+      toast.error(intl.formatMessage(messages.emailSaveError));
+    },
+  });
+
+  if (query.isLoadingError) {
+    return (
+      <Box paddingX="1u">
+        <LoadError
+          size="compact"
+          frame="none"
+          title={<FormattedMessage {...messages.emailLoadError} />}
+          onRetry={() => void query.refetch()}
+          retrying={query.isFetching}
+        />
+      </Box>
+    );
+  }
+
+  const preferences = query.data;
+  const shown = save.isPending ? save.variables : preferences;
+  return (
+    <DropdownMenuCheckboxItem
+      checked={shown?.emailEnabled ?? false}
+      disabled={!preferences || save.isPending}
+      onCheckedChange={(emailEnabled) => {
+        if (preferences) save.mutate({ ...preferences, emailEnabled });
+      }}
+    >
+      <FormattedMessage {...messages.emailMe} />
+    </DropdownMenuCheckboxItem>
+  );
+}
+
 /**
  * Task updates for a vendor, who has no Inbox: tasks given to them, opened, ready for review, due soon,
- * overdue or cancelled. Each opens the task's page.
+ * overdue or cancelled, and strings of their tasks sent back to them. Each opens the task's page.
  */
 export function VendorTaskNotificationsMenu({ organizationSlug }: { organizationSlug: string }) {
   const intl = useIntl();
@@ -106,8 +164,16 @@ export function VendorTaskNotificationsMenu({ organizationSlug }: { organization
   const items = notifications.data ?? [];
   const unread = items.filter((item) => !item.readAt).length;
 
+  // The "Unsubscribe" link of their emails.
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (window.location.hash === VENDOR_TASK_UPDATES_HASH) {
+      setOpen(true);
+    }
+  }, []);
+
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger
         render={
           <Button
@@ -125,37 +191,38 @@ export function VendorTaskNotificationsMenu({ organizationSlug }: { organization
           </Button>
         }
       />
-      <DropdownMenuContent className="w-80 rounded-lg" side="bottom" align="end" sideOffset={4}>
+      <DropdownMenuContent width="lg" side="bottom" align="end" sideOffset={4}>
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="flex items-center justify-between gap-2">
-            <span>
-              <FormattedMessage {...messages.title} />
-            </span>
-            {unread > 0 ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-6 px-2 text-xs"
-                onClick={() => markAllRead.mutate()}
-                disabled={markAllRead.isPending}
-              >
-                <FormattedMessage {...messages.markAllRead} />
-              </Button>
-            ) : null}
+          <DropdownMenuLabel>
+            <Row spacing="1u" align="spaceBetween" alignY="center">
+              <Text tagName="span" size="inherit">
+                <FormattedMessage {...messages.title} />
+              </Text>
+              {unread > 0 ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 px-2 text-xs"
+                  onClick={() => markAllRead.mutate()}
+                  disabled={markAllRead.isPending}
+                >
+                  <FormattedMessage {...messages.markAllRead} />
+                </Button>
+              ) : null}
+            </Row>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         {items.length === 0 ? (
-          <p className="px-2 py-3 text-sm text-muted-foreground">
+          <Box tagName="p" paddingX="1u" paddingY="1.5u" textSize="small" textTone="subtle">
             <FormattedMessage {...messages.empty} />
-          </p>
+          </Box>
         ) : (
           items.map((item) => {
             const label = typeMessage(item.type);
             return (
               <DropdownMenuItem
                 key={item.id}
-                className="flex flex-col items-start gap-0.5"
                 onClick={() => {
                   if (!item.readAt) {
                     markRead.mutate(item.id);
@@ -169,18 +236,29 @@ export function VendorTaskNotificationsMenu({ organizationSlug }: { organization
                   );
                 }}
               >
-                <span className={cn("w-full truncate text-sm", !item.readAt && "font-medium")}>
-                  {item.payload.issueTitle}
-                </span>
-                {label ? (
-                  <Text tagName="span" size="xsmall" tone="subtle">
-                    <FormattedMessage {...label} />
-                  </Text>
-                ) : null}
+                <Box
+                  tagName="span"
+                  display="flex"
+                  minWidth="0"
+                  flexSize="grow"
+                  flexDirection="column"
+                  spacing="0.25u"
+                >
+                  <span className={cn("w-full truncate text-sm", !item.readAt && "font-medium")}>
+                    {item.payload.issueTitle}
+                  </span>
+                  {label ? (
+                    <Text tagName="span" size="xsmall" tone="subtle">
+                      <FormattedMessage {...label} />
+                    </Text>
+                  ) : null}
+                </Box>
               </DropdownMenuItem>
             );
           })
         )}
+        <DropdownMenuSeparator />
+        <VendorTaskEmailItem organizationSlug={organizationSlug} />
       </DropdownMenuContent>
     </DropdownMenu>
   );

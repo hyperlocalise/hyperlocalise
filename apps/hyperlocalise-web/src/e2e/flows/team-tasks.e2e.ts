@@ -16,21 +16,13 @@
  */
 import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
-import { myJobsViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/my-jobs-view.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
-import { organizationPath } from "../constants";
-import {
-  getE2ePage,
-  loginAsAdmin,
-  loginAsIdentity,
-  openPage,
-  useE2eBrowser,
-} from "../fixtures/browser";
+import { getE2ePage, loginAsAdmin, loginAsIdentity, useE2eBrowser } from "../fixtures/browser";
 import { openSecondBrowser } from "../helpers/access-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import {
@@ -44,7 +36,10 @@ import { addTeammate, switchTo, type Teammate } from "../helpers/job-template-fi
 import { createTeam } from "../helpers/library-fixture";
 import {
   announceChanges,
+  expectAvailable,
+  expectNotAvailable,
   expectNotices,
+  expectOwner,
   joinTeam,
   markDone,
   openTask,
@@ -56,8 +51,6 @@ import {
 } from "../helpers/person-task-fixture";
 import { uiText } from "../helpers/ui-text";
 
-/** Time for a click to reach the database. */
-const SAVED = { timeout: 15_000, interval: 250 };
 const UI_TIMEOUT_MS = 30_000;
 /** Several people sign in in turn. */
 const TEST_TIMEOUT_MS = 300_000;
@@ -83,51 +76,8 @@ async function signInWithTeam(role: OrganizationMembershipRole) {
   return { page, admin, project, teamId, ana, ben, chloe };
 }
 
-/** Opens My jobs and returns the person's link to this task under Available to claim. */
-async function openAvailable(page: Page, organizationSlug: string, task: PersonTask) {
-  // The list shows nothing at all while it loads, so wait for its answer.
-  const [answer] = await Promise.all([
-    page.waitForResponse(
-      (response) => {
-        const url = new URL(response.url());
-        return (
-          response.request().method() === "GET" &&
-          url.pathname === `/v1/orgs/${organizationSlug}/jobs` &&
-          url.searchParams.get("relationship") === "available"
-        );
-      },
-      { timeout: UI_TIMEOUT_MS },
-    ),
-    openPage(page, organizationPath(organizationSlug, "/my-jobs"), "page-my-jobs"),
-  ]);
-  const { jobs } = (await answer.json()) as { jobs: { id: string }[] };
-  const link = page
-    .getByRole("region", { name: uiText(myJobsViewMessages.availableTitle), exact: true })
-    .getByRole("listitem")
-    .filter({ hasText: task.title });
-  return { listed: jobs.some(({ id }) => id === task.id), link };
-}
-
-async function expectAvailable(page: Page, organizationSlug: string, task: PersonTask) {
-  const { listed, link } = await openAvailable(page, organizationSlug, task);
-  expect(listed).toBe(true);
-  await link.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-}
-
-async function expectNotAvailable(page: Page, organizationSlug: string, task: PersonTask) {
-  const { listed, link } = await openAvailable(page, organizationSlug, task);
-  expect(listed).toBe(false);
-  expect(await link.count()).toBe(0);
-}
-
 async function claim(page: Page) {
   await jobButton(page, jobMessages.claimTask).click({ timeout: UI_TIMEOUT_MS });
-}
-
-async function expectOwner(task: PersonTask, owner: Teammate | null) {
-  await vi.waitFor(async () => {
-    expect((await readJob(task.id)).ownerUserId).toBe(owner?.userId ?? null);
-  }, SAVED);
 }
 
 /** Holds each page's claim until every page has sent one, so that they reach go-svc together. */
@@ -168,6 +118,7 @@ async function claimTogether(pages: readonly Page[], task: PersonTask) {
 describe("a task given to a team", () => {
   useE2eBrowser();
 
+  // @journey assign.claim.back
   it(
     "tells every member when it opens, goes to the one who claims it, and back to the others when given back",
     async () => {
@@ -249,6 +200,7 @@ describe("a task given to a team", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.claim.back
   it(
     "tells the others once when it is claimed and given back before anyone was told",
     async () => {
@@ -274,6 +226,7 @@ describe("a task given to a team", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.claim.race
   it(
     "goes to one of two people who claim it at once, and tells the other",
     async () => {
@@ -327,6 +280,7 @@ describe("a task given to a team", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.claim.late
   it(
     "tells its maker and the localization managers once when nobody claims it in time",
     async () => {
@@ -379,6 +333,7 @@ describe("a task given to a team", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.claim.removed
   it(
     "can no longer be claimed by someone removed from the team",
     async () => {
@@ -423,6 +378,7 @@ describe("a task given to a team", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.claim > edit.done
   it(
     "is marked done by its owner, and by no other translator",
     async () => {

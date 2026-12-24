@@ -218,6 +218,7 @@ export function DistributionDetail({
       </Row>
 
       <Tabs
+        spacing="3u"
         value={view === "mapping" ? "delivery" : view}
         onValueChange={(value) =>
           onNavigate({
@@ -263,7 +264,7 @@ export function DistributionDetail({
             <FormattedMessage {...historyMessages.viewActivity} />
           </Link>
         </Row>
-        <TabsContent value="history" className="pt-4">
+        <TabsContent value="history">
           <DistributionHistory
             scope={scope}
             distributionId={distribution.id}
@@ -272,7 +273,7 @@ export function DistributionDetail({
             onOpenRelease={(id) => onNavigate({ view: "history", releaseId: id })}
           />
         </TabsContent>
-        <TabsContent value="delivery" className="pt-4">
+        <TabsContent value="delivery">
           {view === "mapping" ? (
             <LanguageMapping
               scope={scope}
@@ -293,10 +294,10 @@ export function DistributionDetail({
             />
           )}
         </TabsContent>
-        <TabsContent value="integration" className="pt-4">
+        <TabsContent value="integration">
           <DistributionIntegration scope={scope} distribution={distribution} onReview={onReview} />
         </TabsContent>
-        <TabsContent value="overview" className="flex flex-col gap-6 pt-4">
+        <TabsContent value="overview" spacing="3u">
           {isRevoked ? (
             <Alert announce="static" intent="neutral">
               <AlertTitle>
@@ -507,9 +508,9 @@ function TranslationReadiness({
   let body;
   if (reviewQuery.isPending) {
     body = (
-      <div aria-busy="true">
+      <Box aria-busy="true">
         <Skeleton height={24} width="full" />
-      </div>
+      </Box>
     );
   } else if (reviewQuery.isError) {
     body = (
@@ -525,7 +526,10 @@ function TranslationReadiness({
       <List variant="divided" density="compact" frame="outline" size="small">
         {reviewQuery.data.locales.map((locale) => {
           const missing = locale.excluded.untranslated;
-          const needReview = locale.excluded.not_approved + locale.excluded.source_outdated;
+          const needReview =
+            locale.excluded.not_approved +
+            locale.excluded.waiting_for_reviews +
+            locale.excluded.source_outdated;
           return (
             <ListItem key={locale.locale}>
               <Row spacing="1u" wrap="wrap" alignX="spaceBetween" alignY="center">
@@ -674,7 +678,15 @@ function PreviousAddresses({
               <Text tagName="span" font="mono" size="xsmall" breakBehavior="all">
                 {location.manifestUrl}
               </Text>
-              <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <Row
+                tagName="span"
+                spacing="1u"
+                alignY="center"
+                wrap="wrap"
+                constrainChildren={false}
+                textSize="xsmall"
+                textTone="subtle"
+              >
                 <FormattedMessage
                   {...LOCATION_REASON_MESSAGES[location.reason]}
                   values={{ date: intl.formatDate(location.retiredAt, { dateStyle: "medium" }) }}
@@ -716,7 +728,7 @@ function PreviousAddresses({
                     <FormattedMessage {...messages.deleteFiles} />
                   </Button>
                 ) : null}
-              </span>
+              </Row>
             </Rows>
           </ListItem>
         ))}

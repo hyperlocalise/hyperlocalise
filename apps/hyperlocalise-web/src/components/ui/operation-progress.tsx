@@ -23,7 +23,6 @@ import { operationProgressMessages as messages } from "@/components/ui/operation
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
-import { cn } from "@/lib/primitives/cn";
 
 /** A run this short needs no count: showing one would only flash. */
 export const OPERATION_PROGRESS_DELAY_MS = 400;
@@ -60,6 +59,15 @@ function useElapsed(milliseconds: number) {
 }
 
 /**
+ * The line that appears after ten seconds. `OperationProgress` has it built in; use this alone only
+ * where another component, such as a busy `FileDropArea`, already names the work.
+ */
+export function OperationSlowHint({ children }: { children?: ReactNode }) {
+  const isSlow = useElapsed(OPERATION_PROGRESS_SLOW_MS);
+  return isSlow ? (children ?? <FormattedMessage {...messages.slow} />) : null;
+}
+
+/**
  * Shows a bulk action or a slow operation while it runs. Mount it when the work starts and unmount
  * it when it ends: it holds the count back for a moment so quick work does not flash, and adds a
  * line after ten seconds so slow work does not look stuck.
@@ -90,7 +98,7 @@ export function OperationProgress({
         minWidth="0"
       >
         <Row spacing="1u" alignY="center" width="auto" minWidth="0">
-          <Spinner role="presentation" aria-label={undefined} aria-hidden className="shrink-0" />
+          <Spinner role="presentation" aria-label={undefined} aria-hidden />
           <Text id={labelId} role="status" tagName="span" size="small" breakBehavior="anywhere">
             {label}
           </Text>
@@ -111,7 +119,8 @@ export function OperationProgress({
         <Progress
           value={Math.min(100, (completed / total) * 100)}
           aria-labelledby={labelId}
-          className={cn("**:data-[slot=progress-track]:h-1.5", inline ? "w-24" : "w-full")}
+          size="medium"
+          width={inline ? "small" : "fill"}
         />
       ) : null}
       {failed > 0 ? (

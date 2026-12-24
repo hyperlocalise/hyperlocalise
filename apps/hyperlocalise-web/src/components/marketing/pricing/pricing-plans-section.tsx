@@ -41,6 +41,7 @@ import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Text, TypographyH3, TypographyP } from "@/components/ui/typography";
@@ -188,9 +189,16 @@ export function PricingPlansSection({ plans, popularBadge }: PricingPlansSection
                 const FeatureIcon = iconKey ? featureIcons[iconKey] : UnicornIcon;
 
                 return (
-                  <li
+                  <Box
+                    tagName="li"
                     key={feature}
-                    className="flex items-center gap-3 border-t border-border py-3 text-sm text-foreground"
+                    display="flex"
+                    alignY="center"
+                    spacing="1.5u"
+                    border="top"
+                    paddingY="1.5u"
+                    textSize="small"
+                    textTone="content"
                   >
                     <FeatureIcon
                       aria-hidden
@@ -198,7 +206,7 @@ export function PricingPlansSection({ plans, popularBadge }: PricingPlansSection
                       weight="duotone"
                     />
                     <span>{feature}</span>
-                  </li>
+                  </Box>
                 );
               })}
             </ul>

@@ -10,51 +10,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { IMAGE_EDIT_MARK_COLOR, type ImageEditRequest } from "@/lib/projects/files/image-edit";
+import { IMAGE_EDIT_MARK_COLOR } from "@/lib/projects/files/image-edit";
 
-/** A point on the image, as shares of its width and height. */
-export type ImageEditPoint = { x: number; y: number };
-
-/** A brush stroke; `size` is its width as a share of the image's width. */
-export type ImageEditStroke = { points: ImageEditPoint[]; size: number };
-
-/** A note pinned to a point of the image, with images for the model to take from. */
-export type ImageEditPin = ImageEditPoint & { text: string; references?: Blob[] };
-
-/** What the editor drew, ready to send with the edit request. */
-export type ImageEditDrawing =
-  | { kind: "markup"; strokes: ImageEditStroke[]; instruction: string }
-  | { kind: "comment"; pins: ImageEditPin[] }
-  | { kind: "erase"; strokes: ImageEditStroke[]; instruction?: string }
-  | { kind: "removeBackground" };
+import type {
+  ImageEditDrawing,
+  ImageEditPin,
+  ImageEditStroke,
+} from "../store/content-editor-image-edit-drawing";
 
 /** The tallest or widest an image is sent at; the model draws at most 1536 px. */
 export const IMAGE_EDIT_MAX_SIDE = 2048;
 
 /** The tallest or widest a reference is sent at: enough for the model to see it. */
 const IMAGE_EDIT_REFERENCE_SIDE = 1536;
-
-export function imageEditRequest(drawing: ImageEditDrawing): ImageEditRequest {
-  switch (drawing.kind) {
-    case "markup":
-      return { kind: "markup", instruction: drawing.instruction.trim() };
-    case "comment": {
-      const noteReferences = drawing.pins.map((pin) => pin.references?.length ?? 0);
-      return {
-        kind: "comment",
-        notes: drawing.pins.map((pin) => pin.text.trim()),
-        ...(noteReferences.some(Boolean) ? { noteReferences } : {}),
-      };
-    }
-    case "erase":
-      return {
-        kind: "erase",
-        ...(drawing.instruction?.trim() ? { instruction: drawing.instruction.trim() } : {}),
-      };
-    case "removeBackground":
-      return { kind: "removeBackground" };
-  }
-}
 
 /** The size an image is sent at: no bigger than the model can use, aspect kept. */
 export function imageEditSendSize(width: number, height: number) {

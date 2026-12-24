@@ -71,7 +71,7 @@ func (api *memoryAPI) exportMemoryEntries(r *http.Request, m memoryRecord) (any,
 		return nil, 0, invalidMemory()
 	}
 	query, args := memoryinterchange.ExportQuery(m.ID, memoryinterchange.ExportFilter{
-		SourceLocale: sourceLocale, TargetLocale: targetLocale, ReviewStatus: reviewStatus,
+		SourceLocale: sourceLocale, TargetLocale: targetLocale, ReviewStatus: reviewStatus, TargetLocales: m.readLocales,
 	})
 	rows, err := api.pool.Query(r.Context(), query, args...)
 	if err != nil {
@@ -466,13 +466,17 @@ func scanMemoryImportAttempt(row pgx.Row) (map[string]any, error) {
 	}, nil
 }
 
-// publicAttemptOptions returns an attempt's options without the project list go-svc sets for the
-// worker, which can hold IDs of projects the reader cannot open.
+// publicAttemptOptions returns an attempt's options without what go-svc sets for the worker: the
+// project list, which can hold IDs of projects the reader cannot open, and the languages the
+// exporter may read.
 func publicAttemptOptions(raw []byte) any {
 	var options map[string]json.RawMessage
 	if json.Unmarshal(raw, &options) == nil {
-		if _, ok := options[memoryinterchange.ExportOptionVisibleProjects]; ok {
+		_, hasProjects := options[memoryinterchange.ExportOptionVisibleProjects]
+		_, hasLocales := options[memoryinterchange.ExportOptionReadLocales]
+		if hasProjects || hasLocales {
 			delete(options, memoryinterchange.ExportOptionVisibleProjects)
+			delete(options, memoryinterchange.ExportOptionReadLocales)
 			return options
 		}
 	}

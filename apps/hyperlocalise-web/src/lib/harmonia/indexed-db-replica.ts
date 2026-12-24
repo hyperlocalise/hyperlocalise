@@ -22,9 +22,9 @@ import {
   type Replica,
   editText,
   emptyCache,
-  ownText,
-  savesSameCell,
   scopeKey,
+  settleQueue,
+  supersedes,
 } from "./replica";
 import { type Chunk, type Chunks, emptyChunks, readChunks, updateChunks } from "./scope-chunks";
 
@@ -224,32 +224,14 @@ export class IndexedDbReplica implements Replica {
   enqueue(owner: Owner, edit: Pending) {
     return this.update(owner, (queue) => {
       queue.counter += BigInt(1);
-      // The person has seen that an earlier save was refused, and this one takes its place.
-      queue.rejected = queue.rejected?.filter((rejected) => !savesSameCell(rejected, edit));
+      // The person has seen that an earlier edit was refused, and this one takes its place.
+      queue.rejected = queue.rejected?.filter((rejected) => !supersedes(edit, rejected));
       queue.edits.push({ ...edit, mutation: { ...edit.mutation, counter: queue.counter } });
     });
   }
 
   settle(owner: Owner, mutationId: string, outcome: Outcome) {
-    return this.update(owner, (queue) => {
-      const head = queue.edits[0];
-      if (head?.mutation.mutationId !== mutationId) return;
-      queue.edits.shift();
-      if ("rejection" in outcome) {
-        if (ownText(head) === undefined) return;
-        queue.rejected = [
-          ...(queue.rejected ?? []).filter((rejected) => !savesSameCell(rejected, head)),
-          { ...head, rejection: outcome.rejection },
-        ];
-        return;
-      }
-      // Only advance edits based on our own successful save. A concurrent
-      // writer must still produce a conflict, including after a reconnect.
-      for (const edit of queue.edits) {
-        if (savesSameCell(edit, head) && edit.mutation.baseVersion === head.mutation.baseVersion)
-          edit.mutation.baseVersion = outcome.version;
-      }
-    });
+    return this.update(owner, (queue) => settleQueue(queue, mutationId, outcome));
   }
 
   /**
@@ -264,7 +246,7 @@ export class IndexedDbReplica implements Replica {
       for (const edit of queue.edits) {
         if (editText(edit) === undefined) continue;
         queue.rejected = [
-          ...(queue.rejected ?? []).filter((rejected) => !savesSameCell(rejected, edit)),
+          ...(queue.rejected ?? []).filter((rejected) => !supersedes(edit, rejected)),
           { ...edit, rejection: create(RejectedSchema), isUnsent: true },
         ];
       }

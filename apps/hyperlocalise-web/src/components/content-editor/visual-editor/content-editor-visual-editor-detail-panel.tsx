@@ -101,14 +101,24 @@ export function ContentEditorVisualEditorDetailPanel({
   if (!segment || !intelligence) {
     return (
       <aside
+        aria-label={intl.formatMessage(contentEditorVisualEditorMessages.selectedStringHeading)}
         className={cn(
           "flex h-full min-h-0 flex-col border-s border-border bg-background",
           className,
         )}
       >
-        <div className="flex flex-1 items-center justify-center px-6 text-center text-sm text-muted-foreground">
+        <Box
+          display="flex"
+          flexSize="grow"
+          alignY="center"
+          alignX="center"
+          paddingX="3u"
+          textAlign="center"
+          textSize="small"
+          textTone="subtle"
+        >
           <FormattedMessage {...contentEditorVisualEditorMessages.emptySelection} />
-        </div>
+        </Box>
       </aside>
     );
   }
@@ -123,6 +133,7 @@ export function ContentEditorVisualEditorDetailPanel({
 
   return (
     <aside
+      aria-label={intl.formatMessage(contentEditorVisualEditorMessages.selectedStringHeading)}
       className={cn("flex h-full min-h-0 flex-col border-s border-border bg-background", className)}
     >
       <Box
@@ -146,10 +157,7 @@ export function ContentEditorVisualEditorDetailPanel({
             {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
             {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
             {isTargetDirty ? (
-              <Badge
-                variant="outline"
-                className="border-category-3-border bg-category-3-muted text-category-3"
-              >
+              <Badge variant="unsaved">
                 <FormattedMessage {...contentEditorEditorPanelMessages.unsavedChanges} />
               </Badge>
             ) : null}
@@ -177,7 +185,7 @@ export function ContentEditorVisualEditorDetailPanel({
             disabled={!hasPreviousSegment}
             aria-label={intl.formatMessage(contentEditorEditorPanelMessages.previousSegmentAria)}
           >
-            <ArrowLeftIcon className="size-4" />
+            <ArrowLeftIcon className="size-4 rtl:rotate-180" />
           </Button>
           <Button
             variant="ghost"
@@ -186,13 +194,13 @@ export function ContentEditorVisualEditorDetailPanel({
             disabled={!hasNextSegment}
             aria-label={intl.formatMessage(contentEditorEditorPanelMessages.nextSegmentAria)}
           >
-            <ArrowRightIcon className="size-4" />
+            <ArrowRightIcon className="size-4 rtl:rotate-180" />
           </Button>
         </Box>
       </Box>
 
-      <ScrollArea className="min-h-0 flex-1">
-        <div className="space-y-5 px-4 py-4">
+      <ScrollArea height="fill">
+        <Box paddingX="2u" paddingY="2u" display="flex" flexDirection="column" spacing="2.5u">
           <ContentEditorEditorSourceSection
             sourceText={segment.sourceText}
             targetText={segment.targetText}
@@ -215,7 +223,7 @@ export function ContentEditorVisualEditorDetailPanel({
             isLoading={false}
             onUseAiSuggestion={onUseAiSuggestion}
           />
-        </div>
+        </Box>
 
         <Box border="top">
           <ContentEditorIntelligencePanel
@@ -278,11 +286,7 @@ export function ContentEditorVisualEditorDetailPanel({
           disabled={!canApprove}
         >
           <FormattedMessage {...contentEditorEditorPanelMessages.approve} />
-          <ContentEditorEditorShortcutKbd
-            shortcut="approve"
-            isMac={isMac}
-            className="bg-primary-foreground/15 text-primary-foreground"
-          />
+          <ContentEditorEditorShortcutKbd shortcut="approve" isMac={isMac} tone="onPrimary" />
         </Button>
         {onSaveDraft ? (
           <Button

@@ -50,6 +50,9 @@ export function vendorHomePath(organizationSlug: string) {
   return `/org/${organizationSlug}/my-jobs`;
 }
 
+/** Opens a vendor's Task updates menu, which also has the switch for emails about their tasks. */
+export const VENDOR_TASK_UPDATES_HASH = "#task-updates";
+
 /** Where a vendor team's manager runs their own people. */
 export function vendorTeamPath(organizationSlug: string) {
   return `/org/${organizationSlug}/my-team`;
@@ -68,7 +71,8 @@ export function workspaceHomePath(organizationSlug: string, inVendorTeam = false
 export const VENDOR_API_ROUTES: ReadonlySet<string> = new Set([
   // The editor's memory and glossary lookup, for the languages of an open task they own.
   "POST /api/orgs/:organizationSlug/projects/:projectId/files/detail/cat/concordance",
-  // The editor's AI suggestion, for a string of an open task they own, if their role runs AI.
+  // The editor's AI suggestion, for a string of an open task they own or a passage of its file,
+  // if their role runs AI.
   "POST /api/orgs/:organizationSlug/projects/:projectId/files/detail/cat/recommendation",
   // The file of an open task they own: as uploaded, and its translation in a task language.
   "GET /api/orgs/:organizationSlug/projects/:projectId/assets/:fileId",

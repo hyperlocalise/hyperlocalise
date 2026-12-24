@@ -25,6 +25,7 @@ import {
   CommandItems,
   CommandList,
 } from "@/components/ui/command";
+import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
 import { Field, FieldControl, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -45,8 +46,9 @@ import { Text } from "@/components/ui/typography";
 
 import { TmsLiveProjectPicker } from "../../_components/tms-live-project-picker";
 import { groupByTmsProvider } from "../../_components/tms-resource-groups";
-import { WorkspaceGroupedTable } from "../../_components/workspace-grouped-table";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { GroupedTable } from "@/components/ui/grouped-table";
+import { TmsProviderGroupIcon } from "@/lib/providers/shared/tms-provider-group-icon";
+import { PageShell } from "@/components/ui/page-shell";
 import type { GlossarySort } from "@/lib/go-svc/go-svc-client.types";
 
 import type {
@@ -193,6 +195,9 @@ export function GlossariesPageView({
     queriesHaveNoResults &&
     !hasActiveFilters &&
     !(useLiveProviderGlossaries && !useLiveCrowdinGlossaries);
+  const showNoFilterMatches = queriesHaveNoResults && hasActiveFilters;
+  // A live provider keeps its table: the picker for its TMS projects is in there.
+  const showTable = !showFirstRunExplainer && (!showNoFilterMatches || useLiveProviderGlossaries);
   const liveProviderControls = useLiveProviderGlossaries ? (
     <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-end">
       <TmsLiveProjectPicker
@@ -257,7 +262,7 @@ export function GlossariesPageView({
     onLoadMore: unified.nextList === 0 ? onNativeLoadMore : onExternalLoadMore,
   };
   return (
-    <WorkspacePageShell className="gap-6" data-testid="page-glossaries">
+    <PageShell spacing="3u" data-testid="page-glossaries">
       <WorkspaceListHeader
         title={intl.formatMessage(glossariesPageViewMessages.pageTitle)}
         actions={
@@ -293,23 +298,17 @@ export function GlossariesPageView({
         />
       )}
 
-      {queriesHaveNoResults && hasActiveFilters ? (
-        <Text tagName="div" size="small" tone="subtle">
-          <FormattedMessage
-            {...glossariesPageViewMessages.noFilterMatches}
-            values={{
-              clear: (chunks) => (
-                <button
-                  type="button"
-                  onClick={onClearFilters}
-                  className="text-subtle-foreground underline hover:text-foreground"
-                >
-                  {chunks}
-                </button>
-              ),
-            }}
-          />
-        </Text>
+      {showNoFilterMatches ? (
+        <Empty size="compact" frame="dashed">
+          <EmptyDescription>
+            <FormattedMessage {...glossariesPageViewMessages.noFilterMatches} />
+          </EmptyDescription>
+          <EmptyContent>
+            <Button type="button" size="sm" variant="outline" onClick={onClearFilters}>
+              <FormattedMessage {...glossariesPageViewMessages.clearFilters} />
+            </Button>
+          </EmptyContent>
+        </Empty>
       ) : null}
 
       {allowCreateGlossaries && hasAnyResults && liveProviderControls ? (
@@ -323,8 +322,10 @@ export function GlossariesPageView({
           onCreate={() => onCreateDialogOpenChange(true)}
           secondaryAction={providerConnectAction}
         />
-      ) : (
-        <WorkspaceGroupedTable
+      ) : null}
+
+      {showTable ? (
+        <GroupedTable
           ariaLabel={intl.formatMessage(glossariesPageViewMessages.pageTitle)}
           columns={columns}
           getRowId={(glossary) => glossary.id}
@@ -335,7 +336,7 @@ export function GlossariesPageView({
                   {
                     id: "hyperlocalise",
                     title: nativeSectionTitle,
-                    providerKind: "native",
+                    icon: <TmsProviderGroupIcon providerKind="native" />,
                     count: nativeTotal,
                     items: nativeGlossaries,
                     query: nativeQuery,
@@ -363,7 +364,7 @@ export function GlossariesPageView({
                     isFiltered: hasActiveFilters && !liveProjectSelectionRequired,
                     noResults: groupNoResults,
                     title: group.title,
-                    providerKind: group.id,
+                    icon: <TmsProviderGroupIcon providerKind={group.id} />,
                     count: liveProjectSelectionRequired ? 0 : group.items.length,
                     items: group.items,
                     query: liveProjectSelectionRequired
@@ -412,7 +413,7 @@ export function GlossariesPageView({
           }
           showGroupHeaders={!(allowCreateGlossaries && hasAnyResults)}
         />
-      )}
+      ) : null}
 
       <Dialog open={createDialogOpen} onOpenChange={onCreateDialogOpenChange}>
         <DialogContent size="lg" scroll="content">
@@ -425,7 +426,7 @@ export function GlossariesPageView({
             </DialogDescription>
           </DialogHeader>
           <Box display="grid" spacing="2u">
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel>
                 <FormattedMessage {...glossariesPageViewMessages.nameLabel} />
               </FieldLabel>
@@ -457,7 +458,7 @@ export function GlossariesPageView({
               }
               disabled={isCreating}
             />
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel>
                 <FormattedMessage {...glossariesPageViewMessages.projectLabel} />
               </FieldLabel>
@@ -477,11 +478,11 @@ export function GlossariesPageView({
                     />
                   }
                 >
-                  <span className="truncate text-start">
+                  <Text tagName="span" lineClamp={1} alignment="start" size="inherit">
                     {selectedProjectNames.length > 0
                       ? selectedProjectNames.join(", ")
                       : intl.formatMessage(glossariesPageViewMessages.projectPlaceholder)}
-                  </span>
+                  </Text>
                 </PopoverTrigger>
                 <PopoverContent align="start" width="xl" padding="0">
                   <Command>
@@ -539,7 +540,7 @@ export function GlossariesPageView({
                 <FormattedMessage {...glossariesPageViewMessages.projectOptional} />
               </Text>
             </Field>
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel>
                 <FormattedMessage {...glossariesPageViewMessages.descriptionLabel} />
               </FieldLabel>
@@ -568,6 +569,6 @@ export function GlossariesPageView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

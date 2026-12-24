@@ -77,9 +77,9 @@ type AvailabilityChange = { locale: string; enabled: boolean };
 export function DeliveryLoadState({ query }: { query: ReturnType<typeof useDeliveryQuery> }) {
   if (query.isPending) {
     return (
-      <div aria-busy="true">
+      <Box aria-busy="true">
         <Skeleton height={48} width="full" />
-      </div>
+      </Box>
     );
   }
   return (
@@ -308,13 +308,15 @@ export function DistributionDelivery({
                 </TableRowHeader>
                 <TableCell>
                   <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
-                    <span
-                      className={
-                        locale.displayName ? "min-w-0 break-words" : "text-muted-foreground"
-                      }
+                    <Text
+                      tagName="span"
+                      size="inherit"
+                      minWidth="0"
+                      breakBehavior="word"
+                      tone={locale.displayName ? "inherit" : "subtle"}
                     >
                       {locale.displayName ?? intl.formatMessage(messages.noDisplayName)}
-                    </span>
+                    </Text>
                     {canEdit && locale.isInNextRelease ? (
                       <Button
                         type="button"
@@ -353,11 +355,11 @@ export function DistributionDelivery({
                           : setTurningOff(locale.locale)
                       }
                     />
-                    <span aria-live="polite">
+                    <Text tagName="span" size="inherit" aria-live="polite">
                       <FormattedMessage
                         {...(isChanging ? messages.updating : isOn ? messages.on : messages.off)}
                       />
-                    </span>
+                    </Text>
                     {isLast ? (
                       <Badge intent="warning">
                         <FormattedMessage {...messages.required} />
@@ -474,11 +476,11 @@ function TurnOffDialog({
             )}
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4 text-sm">
+        <Box display="grid" spacing="2u" textSize="small">
           <Box tagName="section" display="grid" spacing="0.5u">
-            <h3 className="font-medium">
+            <Title tagName="h3" size="xxsmall" weight="medium">
               <FormattedMessage {...messages.affectedRequests} />
-            </h3>
+            </Title>
             <List spacing="0.5u">
               {requestsAffectedByTurningOff(delivery, locale).map((request) => (
                 <ListItem key={request.requested}>
@@ -491,7 +493,7 @@ function TurnOffDialog({
             </List>
           </Box>
           <AffectedExperiments scope={scope} query={impact} />
-        </div>
+        </Box>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
             <FormattedMessage {...messages.cancel} />
@@ -562,7 +564,7 @@ function DisplayNameDialog({
               />
             </DialogDescription>
           </DialogHeader>
-          <Field className="gap-1.5">
+          <Field density="compact">
             <FieldLabel htmlFor="locale-display-name">
               <FormattedMessage {...messages.nameLabel} />
             </FieldLabel>

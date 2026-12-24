@@ -49,6 +49,7 @@ import {
 } from "@/components/marketing/homepage/product-preview";
 import { BlogArticles } from "@/components/marketing/blog/blog-articles";
 import { marketingPageMessages } from "@/components/marketing/marketing-page-content.messages";
+import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
@@ -260,7 +261,7 @@ export function UseCaseShiftSection({ story }: { story: UseCaseStory }) {
                   {...(index === 0 ? shared.shiftBeforeLabel : shared.shiftAfterLabel)}
                 />
               </TypographyH3>
-              <ul className="space-y-3">
+              <List spacing="1.5u">
                 {items.map((item) => (
                   <Row tagName="li" key={item.id} spacing="1.5u" width="auto">
                     <Icon
@@ -275,7 +276,7 @@ export function UseCaseShiftSection({ story }: { story: UseCaseStory }) {
                     </TypographyP>
                   </Row>
                 ))}
-              </ul>
+              </List>
             </Rows>
           );
         })}
@@ -315,7 +316,7 @@ export function UseCaseGuideSection({ story }: { story: UseCaseStory }) {
 
   return (
     <section>
-      <div className="border-y bg-muted/60">
+      <div className="border-y bg-muted-faint">
         <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10 lg:pt-[84px] lg:pb-24">
           <SectionIntro
             eyebrow={<FormattedMessage {...shared.guideSectionLabel} />}
@@ -505,7 +506,7 @@ export function UseCaseVideoSection({ slug }: { slug: string }) {
 
 export function UseCaseIntegrationsRow({ story }: { story: UseCaseStory }) {
   return (
-    <div className="flex flex-col items-center gap-8 text-center">
+    <Rows spacing="4u" alignX="center" textAlign="center">
       <ul className="flex max-w-4xl flex-wrap justify-center gap-3">
         {story.integrations.ids.map((id) => {
           const integration = USE_CASE_INTEGRATIONS[id];
@@ -519,7 +520,7 @@ export function UseCaseIntegrationsRow({ story }: { story: UseCaseStory }) {
               paddingX="2u"
               paddingY="1u"
             >
-              <span className="flex size-7 items-center justify-center rounded-full bg-muted/70">
+              <span className="flex size-7 items-center justify-center rounded-full bg-muted-faint">
                 <Image
                   src={integration.logo}
                   alt=""
@@ -538,7 +539,7 @@ export function UseCaseIntegrationsRow({ story }: { story: UseCaseStory }) {
           );
         })}
       </ul>
-    </div>
+    </Rows>
   );
 }
 

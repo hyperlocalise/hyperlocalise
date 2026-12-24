@@ -284,6 +284,7 @@ async function expectRefused(response: APIResponse, status: number, error: strin
 describe("a translator in a task", () => {
   useE2eBrowser();
 
+  // @journey edit.work > edit.done
   it(
     "opens the task's three strings in French from My jobs, translates them, and Mark done opens the next step",
     async () => {
@@ -341,6 +342,7 @@ describe("a translator in a task", () => {
     TIMEOUT,
   );
 
+  // @journey edit.work.outside
   it(
     "refuses a string outside the task, by its share link and through the API, and the task's string in German",
     async () => {
@@ -394,6 +396,7 @@ describe("a translator in a task", () => {
     TIMEOUT,
   );
 
+  // @journey edit.blocked.untranslated
   it(
     "blocks the translator's Mark done while strings are untranslated, and lets a manager complete it with a record",
     async () => {
@@ -463,6 +466,7 @@ describe("a translator in a task", () => {
     TIMEOUT,
   );
 
+  // @journey edit.done.closed
   it(
     "refuses edits once the task is done",
     async () => {
@@ -497,6 +501,7 @@ describe("a translator in a task", () => {
     TIMEOUT,
   );
 
+  // @journey edit.work.taken
   it.each(["reassigned", "deleted"] as const)(
     "refuses the next save with a clear message, keeping the text, when the task is %s while open",
     async (change) => {
@@ -543,6 +548,7 @@ describe("a translator in a task", () => {
     TIMEOUT,
   );
 
+  // @journey edit.work.overdue > edit.done
   it(
     "still lets the translator save and Mark done after the due date, and shows the task as overdue",
     async () => {
@@ -561,7 +567,8 @@ describe("a translator in a task", () => {
       // My jobs marks an overdue task's due date in red.
       await page
         .locator(`[data-job-id="${world.taskId}"]`)
-        .locator("time.text-destructive")
+        .locator(".text-destructive")
+        .filter({ has: page.locator("time") })
         .first()
         .waitFor({ timeout: 30_000 });
 
@@ -573,6 +580,7 @@ describe("a translator in a task", () => {
     TIMEOUT,
   );
 
+  // @journey edit.done > manage.reopen > edit.work
   it(
     "lets the translator edit again once a manager reopens the task, and sends the opened next step back to waiting",
     async () => {

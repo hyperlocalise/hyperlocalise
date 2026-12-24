@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { useContext, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -23,6 +24,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { List } from "@/components/ui/list";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -32,10 +34,11 @@ import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
-import type { JobActivityRun } from "./build-job-activity";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { isRetryWaiting, remainingStrings, type JobActivityRun } from "./build-job-activity";
 import { jobActivityViewMessages as messages } from "./job-activity-view.messages";
 import { JobInspectorHost } from "./job-detail-view";
-import { jobFailureCodeMessage } from "./job-failure-code";
+import { jobFailureCodeMessage, jobRetryCauseMessage } from "@/lib/job-events/job-failure-code";
 
 function stepMessage(step: JobEventRecord): ReactNode | null {
   const locale = step.locale ?? "";
@@ -308,6 +311,41 @@ function FailedStringCount({ step }: { step: FailedStep }) {
   ) : null;
 }
 
+type RetryStep = Extract<JobEventRecord, { type: "locale_retrying" }>;
+
+/** When the retry began: a waiting locale starts at its due time, not when it was recorded. */
+function retryStartedAt(step: RetryStep) {
+  return step.payload.nextAttemptAt ?? step.createdAt;
+}
+
+function retryTitle(step: RetryStep, state: "waiting" | "running" | "finished" | "skipped") {
+  const planned = step.payload.nextAttemptAt != null;
+  switch (state) {
+    case "waiting":
+      return messages.stepLocaleWaiting;
+    case "running":
+      return planned ? messages.stepLocaleNextAttempt : messages.stepLocaleRetrying;
+    case "finished":
+      return planned ? messages.stepLocaleRetried : messages.retryFinished;
+    case "skipped":
+      return messages.stepLocaleRetrySkipped;
+    default:
+      return assertNever(state);
+  }
+}
+
+/** Whether the run was over before the retry was due, such as a job cancelled while it waited. */
+function isRetrySkipped(run: JobActivityRun, step: JobEventRecord) {
+  const active = run.stage === "preparing" || run.stage === "translating";
+  const over = run.endedAt ?? run.stoppedAt ?? run.steps.at(-1)?.createdAt;
+  return (
+    !active &&
+    step.type === "locale_retrying" &&
+    over != null &&
+    isRetryWaiting(step.payload, Date.parse(over))
+  );
+}
+
 function stepDetail(step: JobEventRecord, run?: JobActivityRun) {
   switch (step.type) {
     case "job_started":
@@ -316,12 +354,18 @@ function stepDetail(step: JobEventRecord, run?: JobActivityRun) {
       const locale = run?.locales.find((item) => item.locale === step.locale);
       return locale?.totalCount != null ? (
         <>
-          {step.locale} · {locale.totalCount} / {locale.totalCount}
+          {step.locale} · {locale.translatedCount} / {locale.totalCount}
           {locale.reusedCount != null && (
             <>
               {" "}
               ·{" "}
               <FormattedMessage {...messages.localeReused} values={{ count: locale.reusedCount }} />
+            </>
+          )}
+          {locale.heldCount > 0 && (
+            <>
+              {" "}
+              · <FormattedMessage {...messages.localeHeld} values={{ count: locale.heldCount }} />
             </>
           )}
         </>
@@ -345,7 +389,7 @@ function stepDetail(step: JobEventRecord, run?: JobActivityRun) {
       return (
         <FormattedMessage
           {...messages.remaining}
-          values={{ count: Math.max(0, step.payload.totalCount - step.payload.translatedCount) }}
+          values={{ count: remainingStrings({ heldCount: 0, ...step.payload }) }}
         />
       );
     case "translations_reused":
@@ -355,6 +399,16 @@ function stepDetail(step: JobEventRecord, run?: JobActivityRun) {
           values={{ translated: step.payload.reusedCount, total: step.payload.totalCount }}
         />
       );
+    case "locale_retrying": {
+      const { attempt, maxAttempts } = step.payload;
+      const cause = jobRetryCauseMessage(step.payload.cause);
+      return cause && attempt != null && maxAttempts != null ? (
+        <>
+          <FormattedMessage {...messages.retryAttempt} values={{ attempt, max: maxAttempts }} /> ·{" "}
+          <FormattedMessage {...cause} />
+        </>
+      ) : null;
+    }
     case "locale_failed": {
       const reason = jobFailureCodeMessage(step.payload.cause);
       return reason ? (
@@ -384,13 +438,18 @@ function diagnosticLocales(run: JobActivityRun, step: JobEventRecord) {
 function eventDiagnostics(run: JobActivityRun, step: JobEventRecord) {
   const failedLocales = diagnosticLocales(run, step);
   const lastProgress = new Map<string, JobEventRecord>();
-  const retries = new Map<string, JobEventRecord>();
+  const retries = new Map<string, RetryStep>();
 
   for (const event of run.steps) {
     if (event.locale && failedLocales.includes(event.locale)) {
       if (event.type === "locale_progress" || event.type === "translations_reused")
         lastProgress.set(event.locale, event);
-      if (event.type === "locale_retrying") retries.set(event.locale, event);
+      // A job can fail while a locale still waits for a retry, which then never began.
+      if (
+        event.type === "locale_retrying" &&
+        !isRetryWaiting(event.payload, Date.parse(step.createdAt))
+      )
+        retries.set(event.locale, event);
     }
     if (event.id === step.id) break;
   }
@@ -420,7 +479,7 @@ type SelectedEvent = {
   context: JobEventRecord[];
   reuse: JobEventRecord[];
   progress: JobEventRecord[];
-  retries: JobEventRecord[];
+  retries: RetryStep[];
 };
 
 function EventInspector({
@@ -443,14 +502,14 @@ function EventInspector({
   const utc = (date: string) =>
     intl.formatDate(date, { dateStyle: "medium", timeStyle: "medium", timeZone: "UTC" }) + " UTC";
   const info = (label: MessageDescriptor, value: string) => (
-    <div className="grid grid-cols-[35%_minmax(0,1fr)] gap-2">
+    <Grid columns={["35%", "fill"]} spacing="1u">
       <dt className="text-muted-foreground">
         <FormattedMessage {...label} />
       </dt>
       <dd className="min-w-0 font-mono text-xs leading-5 wrap-anywhere" dir="auto">
         {value}
       </dd>
-    </div>
+    </Grid>
   );
   const reasons =
     step.type === "job_failed" || step.type === "locale_failed" ? failureReasons(step.payload) : [];
@@ -491,9 +550,14 @@ function EventInspector({
         {info(messages.eventId, step.id)}
         {step.locale && info(messages.locale, step.locale)}
         {step.type === "job_failed" && info(messages.code, step.payload.code)}
-        {(step.type === "job_failed" || step.type === "locale_failed") &&
+        {(step.type === "job_failed" ||
+          step.type === "locale_failed" ||
+          step.type === "locale_retrying") &&
           step.payload.cause &&
           info(messages.failureCause, step.payload.cause)}
+        {step.type === "locale_retrying" &&
+          step.payload.nextAttemptAt &&
+          info(messages.nextAttemptDue, utc(step.payload.nextAttemptAt))}
         {step.type === "guideline_context" &&
           step.payload.step === "result" &&
           step.payload.code &&
@@ -511,43 +575,57 @@ function EventInspector({
       </dl>
       {reasons.length > 0 && (
         <Box border="top" paddingTop="1.5u" display="flex" flexDirection="column" spacing="1u">
-          <h4 className="font-medium">
+          <Title tagName="h4" size="xxsmall" weight="medium">
             <FormattedMessage {...messages.failureBreakdown} />
-          </h4>
-          <ul className="space-y-1 text-xs leading-5">
+          </Title>
+          <List spacing="1u" size="xsmall">
             {reasons.map(({ cause, count, message }) => (
-              <li key={cause}>
+              <Box tagName="li" key={cause}>
                 <Text tagName="span" weight="medium" numeric="tabular" size="inherit">
                   <FormattedMessage {...messages.failedStrings} values={{ count }} />
                 </Text>{" "}
                 · {message ? <FormattedMessage {...message} /> : <code>{cause}</code>}
-              </li>
+              </Box>
             ))}
-          </ul>
+          </List>
         </Box>
       )}
       {context.length > 0 && (
-        <div className="space-y-1 border-t pt-3 text-xs leading-5 text-muted-foreground">
+        <Box
+          display="flex"
+          flexDirection="column"
+          spacing="1u"
+          border="top"
+          paddingTop="1.5u"
+          textSize="xsmall"
+          textTone="subtle"
+        >
           {context.map((event) => {
             if (event.type !== "guideline_context")
-              return <p key={event.id}>{stepMessage(event)}</p>;
+              return (
+                <Text size="inherit" key={event.id}>
+                  {stepMessage(event)}
+                </Text>
+              );
             const payload = event.payload;
             if (payload.step === "result" && payload.status === "ok" && payload.titles?.length) {
               return (
-                <div key={event.id}>
+                <Box key={event.id}>
                   <Text tone="content" size="inherit">
                     <FormattedMessage {...messages.retrieval} /> ·{" "}
                     <FormattedMessage {...messages.retrieved} />
                   </Text>
-                  <h4 className="mt-2 font-medium text-foreground">
+                  <Title tagName="h4" size="xxsmall" weight="medium">
                     <FormattedMessage {...messages.included} />
-                  </h4>
-                  <ol className="list-inside list-decimal">
+                  </Title>
+                  <List ordered marker="decimal" spacing="0">
                     {payload.titles.map((title, i) => (
-                      <li key={i}>{title}</li>
+                      <Box tagName="li" key={i}>
+                        {title}
+                      </Box>
                     ))}
-                  </ol>
-                </div>
+                  </List>
+                </Box>
               );
             }
             const label =
@@ -557,48 +635,53 @@ function EventInspector({
                   ? messages.search
                   : null;
             return (
-              <div key={event.id}>
+              <Box key={event.id}>
                 {label && (
                   <Text tagName="span" weight="medium" tone="content" size="inherit">
                     <FormattedMessage {...label} /> ·{" "}
                   </Text>
                 )}
-                <span>{stepMessage(event)}</span>
-              </div>
+                <Text tagName="span" size="inherit">
+                  {stepMessage(event)}
+                </Text>
+              </Box>
             );
           })}
-        </div>
+        </Box>
       )}
       {reuse.length > 1 && (
-        <ul>
+        <List spacing="0">
           {reuse.map((event) => (
-            <li key={event.id}>{stepMessage(event)}</li>
+            <Box tagName="li" key={event.id}>
+              {stepMessage(event)}
+            </Box>
           ))}
-        </ul>
+        </List>
       )}
       {failed(step) && progress.length + retries.length > 0 && (
         <Box border="top" paddingTop="1.5u" display="flex" flexDirection="column" spacing="1u">
-          <h4 className="font-medium">
+          <Title tagName="h4" size="xxsmall" weight="medium">
             <FormattedMessage {...messages.lastProgress} />
-          </h4>
+          </Title>
           {progress.map((event) => (
-            <p key={event.id} className="text-xs leading-5">
+            <Text key={event.id} lineHeight="loose" size="xsmall">
               {stepMessage(event)}
               <br />
               {stepDetail(event)}
               <br />
               {utc(event.createdAt)}
-            </p>
+            </Text>
           ))}
           {retries.map((event) => (
             <Text key={event.id} size="xsmall">
-              <FormattedMessage {...messages.retryAt} /> · {event.locale} · {utc(event.createdAt)}
+              <FormattedMessage {...messages.retryAt} /> · {event.locale} ·{" "}
+              {utc(retryStartedAt(event))}
               {step.type === "job_failed" && (
                 <>
                   <br />
                   <FormattedMessage
                     {...messages.retryGap}
-                    values={{ duration: elapsed(event.createdAt, step.createdAt) }}
+                    values={{ duration: elapsed(retryStartedAt(event), step.createdAt) }}
                   />
                 </>
               )}
@@ -707,7 +790,7 @@ export function JobRunTimeline({
       id={inspectorId}
       ref={inspectorRef}
       tabIndex={-1}
-      className="my-2 rounded-lg focus-visible:ring-2 focus-visible:ring-ring xl:my-0"
+      className="my-2 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring xl:my-0"
     >
       <EventInspector
         selected={selected}
@@ -724,168 +807,200 @@ export function JobRunTimeline({
     host && inspector ? createPortal(inspector, host, selectedId ?? anchor) : inspector;
   if (!run.steps.length) return null;
   return (
-    <Collapsible
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (!next && selected) onSelect(null);
-      }}
-      className="border-t pt-3"
-    >
-      <CollapsibleTrigger className="flex w-full flex-wrap items-center gap-1 rounded-md text-start text-sm font-medium hover:text-primary focus-visible:ring-2 focus-visible:ring-ring">
-        <CaretRightIcon
-          className={cn("size-4 rtl:-scale-x-100", open && "rotate-90")}
-          aria-hidden
-        />
-        <FormattedMessage {...(open ? messages.timeline : messages.showTimeline)} />
-        {open && (
-          <span className="ms-auto text-xs font-normal text-muted-foreground tabular-nums">
-            {start && last ? (
-              <>
-                {intl.formatDate(start, { dateStyle: "medium", timeZone: "UTC" })} UTC ·{" "}
-                <FormattedMessage
-                  {...(run.endedAt ? messages.duration : messages.elapsedTime)}
-                  values={{ duration: elapsed(start, last) }}
-                />
-              </>
-            ) : (
-              <FormattedMessage {...messages.unavailable} />
-            )}
-          </span>
-        )}
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <ol className="mt-2">
-          {groups.map(({ step, context, reuse }) => {
-            const active =
-              !!selected &&
-              [step, ...context, ...reuse].some((event) => event.id === selected.step.id);
-            const error = failed(step);
-            const pending =
-              running &&
-              (step.type === "locale_progress" || step.type === "locale_retrying") &&
-              run.steps.findLast((event) => event.locale === step.locale) === step;
-            const reuseCount = reuse.reduce(
-              (sum, event) =>
-                event.type === "translations_reused" ? sum + event.payload.reusedCount : sum,
-              0,
-            );
-            const Status = error
-              ? WarningCircleIcon
-              : step.type === "locale_retrying"
-                ? ClockIcon
-                : pending
-                  ? CircleDashedIcon
-                  : CheckCircleIcon;
-            const detail =
-              context.length > 1
-                ? contextSummary(context)
-                : reuse.length > 1
-                  ? reuse
-                      .map((event) =>
-                        event.type === "translations_reused"
-                          ? event.locale + " · " + event.payload.reusedCount
-                          : "",
-                      )
-                      .join("   /   ")
-                  : stepDetail(step, run);
-            return (
-              <li key={context[0]?.id ?? step.id} className="group/step">
-                <button
-                  type="button"
-                  aria-expanded={active}
-                  aria-controls={active ? inspectorId : undefined}
-                  onClick={(e) => {
-                    setPayloadOpen(false);
-                    trigger.current = e.currentTarget;
-                    onSelect(active ? null : step.id);
-                    if (!active) {
-                      const keyboard = e.detail === 0;
-                      requestAnimationFrame(() => {
-                        const panel = inspectorRef.current;
-                        if (keyboard) panel?.focus({ preventScroll: true });
-                        panel?.scrollIntoView?.({ block: "nearest" });
-                      });
-                    }
-                  }}
-                  className="grid w-full grid-cols-[auto_1.75rem_minmax(0,1fr)] items-center rounded-lg text-start focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <time
-                    dateTime={step.createdAt}
-                    title={time(step.createdAt) + " UTC"}
-                    className="min-w-12 font-mono text-xs tabular-nums text-muted-foreground"
-                    dir="ltr"
-                  >
-                    {start ? elapsed(start, step.createdAt) : time(step.createdAt)}
-                  </time>
-                  <span className="relative flex h-full items-center justify-center before:absolute before:inset-y-0 before:w-px before:bg-border group-first/step:before:top-1/2 group-last/step:before:bottom-1/2">
-                    <Status
-                      aria-hidden
-                      className={cn(
-                        "relative size-5 bg-card p-0.5",
-                        error
-                          ? "text-destructive"
-                          : pending || active
-                            ? "text-primary"
-                            : "text-success",
-                      )}
+    <Box paddingTop="1u">
+      {" "}
+      <Collapsible
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next && selected) onSelect(null);
+        }}
+      >
+        <CollapsibleTrigger variant="text" width="full">
+          <CaretRightIcon
+            className={cn("size-4 rtl:-scale-x-100", open && "rotate-90")}
+            aria-hidden
+          />
+          <Text tagName="span" weight="medium" tone="content" size="inherit">
+            <FormattedMessage {...(open ? messages.timeline : messages.showTimeline)} />
+          </Text>
+          {open && (
+            <Box tagName="span" pushToEnd>
+              <Text tagName="span" size="xsmall" weight="regular" tone="subtle" numeric="tabular">
+                {start && last ? (
+                  <>
+                    {intl.formatDate(start, { dateStyle: "medium", timeZone: "UTC" })} UTC ·{" "}
+                    <FormattedMessage
+                      {...(run.endedAt ? messages.duration : messages.elapsedTime)}
+                      values={{ duration: elapsed(start, last) }}
                     />
-                  </span>
-                  <span
-                    className={cn(
-                      "my-0.5 flex min-w-0 items-center gap-2 rounded-lg px-2 py-2 sm:px-3",
-                      active
-                        ? error
-                          ? "bg-destructive-muted"
-                          : "bg-primary-muted"
-                        : "hover:bg-muted",
-                    )}
+                  </>
+                ) : (
+                  <FormattedMessage {...messages.unavailable} />
+                )}
+              </Text>
+            </Box>
+          )}
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <Box tagName="ol" paddingTop="1u">
+            {groups.map(({ step, context, reuse }) => {
+              const active =
+                !!selected &&
+                [step, ...context, ...reuse].some((event) => event.id === selected.step.id);
+              const error = failed(step);
+              const waiting =
+                running &&
+                step.type === "locale_retrying" &&
+                isRetryWaiting(step.payload, now) &&
+                run.locales.some(
+                  (item) => item.locale === step.locale && item.status === "retrying",
+                );
+              const pending =
+                waiting ||
+                (running &&
+                  (step.type === "locale_progress" || step.type === "locale_retrying") &&
+                  run.steps.findLast((event) => event.locale === step.locale) === step);
+              const skipped = isRetrySkipped(run, step);
+              const reuseCount = reuse.reduce(
+                (sum, event) =>
+                  event.type === "translations_reused" ? sum + event.payload.reusedCount : sum,
+                0,
+              );
+              const Status = error
+                ? WarningCircleIcon
+                : step.type === "locale_retrying"
+                  ? ClockIcon
+                  : pending
+                    ? CircleDashedIcon
+                    : CheckCircleIcon;
+              const detail =
+                context.length > 1
+                  ? contextSummary(context)
+                  : reuse.length > 1
+                    ? reuse
+                        .map((event) =>
+                          event.type === "translations_reused"
+                            ? event.locale + " · " + event.payload.reusedCount
+                            : "",
+                        )
+                        .join("   /   ")
+                    : stepDetail(step, run);
+              return (
+                <li key={context[0]?.id ?? step.id} className="group/step">
+                  <button
+                    type="button"
+                    aria-expanded={active}
+                    aria-controls={active ? inspectorId : undefined}
+                    onClick={(e) => {
+                      setPayloadOpen(false);
+                      trigger.current = e.currentTarget;
+                      onSelect(active ? null : step.id);
+                      if (!active) {
+                        const keyboard = e.detail === 0;
+                        requestAnimationFrame(() => {
+                          const panel = inspectorRef.current;
+                          if (keyboard) panel?.focus({ preventScroll: true });
+                          panel?.scrollIntoView?.({ block: "nearest" });
+                        });
+                      }
+                    }}
+                    className="grid w-full grid-cols-[auto_1.75rem_minmax(0,1fr)] items-center rounded-lg text-start focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   >
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm wrap-anywhere">
-                      <span
-                        className={cn(
-                          "font-medium",
-                          error ? "text-destructive" : (active || pending) && "text-primary",
-                        )}
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <time
+                            dateTime={step.createdAt}
+                            className="min-w-12 font-mono text-xs tabular-nums text-muted-foreground"
+                            dir="ltr"
+                          />
+                        }
                       >
-                        {reuse.length > 1 ? (
-                          <FormattedMessage
-                            {...messages.reuseTotal}
-                            values={{ count: reuseCount }}
-                          />
-                        ) : step.type === "locale_retrying" && !pending ? (
-                          <FormattedMessage
-                            {...messages.retryFinished}
-                            values={{ locale: step.locale }}
-                          />
-                        ) : context.length > 1 ? (
-                          <FormattedMessage {...messages.context} />
-                        ) : (
-                          stepMessage(step)
+                        {start ? elapsed(start, step.createdAt) : time(step.createdAt)}
+                      </TooltipTrigger>
+                      <TooltipContent>{time(step.createdAt) + " UTC"}</TooltipContent>
+                    </Tooltip>
+                    <span className="relative flex h-full items-center justify-center before:absolute before:inset-y-0 before:w-px before:bg-border group-first/step:before:top-1/2 group-last/step:before:bottom-1/2">
+                      <Status
+                        aria-hidden
+                        className={cn(
+                          "relative size-5 bg-background p-0.5",
+                          error
+                            ? "text-destructive"
+                            : pending || active
+                              ? "text-primary"
+                              : skipped
+                                ? "text-muted-foreground"
+                                : "text-success",
+                        )}
+                      />
+                    </span>
+                    <span
+                      className={cn(
+                        "my-0.5 flex min-w-0 items-center gap-2 rounded-lg px-2 py-2 sm:px-3",
+                        active
+                          ? error
+                            ? "bg-destructive-muted"
+                            : "bg-primary-muted"
+                          : "hover:bg-accent-muted",
+                      )}
+                    >
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm wrap-anywhere">
+                        <Text
+                          tagName="span"
+                          size="inherit"
+                          weight="medium"
+                          tone={error ? "critical" : active || pending ? "info" : "inherit"}
+                        >
+                          {reuse.length > 1 ? (
+                            <FormattedMessage
+                              {...messages.reuseTotal}
+                              values={{ count: reuseCount }}
+                            />
+                          ) : step.type === "locale_retrying" ? (
+                            <FormattedMessage
+                              {...retryTitle(
+                                step,
+                                waiting
+                                  ? "waiting"
+                                  : pending
+                                    ? "running"
+                                    : skipped
+                                      ? "skipped"
+                                      : "finished",
+                              )}
+                              values={{ locale: step.locale }}
+                            />
+                          ) : context.length > 1 ? (
+                            <FormattedMessage {...messages.context} />
+                          ) : (
+                            stepMessage(step)
+                          )}
+                        </Text>
+                        {detail && (
+                          <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
+                            {detail}
+                          </Text>
                         )}
                       </span>
-                      {detail && (
-                        <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
-                          {detail}
-                        </Text>
-                      )}
+                      <CaretRightIcon
+                        aria-hidden
+                        className={cn(
+                          "size-3.5 shrink-0 text-muted-foreground rtl:-scale-x-100",
+                          active && !host && "rotate-90",
+                        )}
+                      />
                     </span>
-                    <CaretRightIcon
-                      aria-hidden
-                      className={cn(
-                        "size-3.5 shrink-0 text-muted-foreground rtl:-scale-x-100",
-                        active && !host && "rotate-90",
-                      )}
-                    />
-                  </span>
-                </button>
-                {active && placed(step.id)}
-              </li>
-            );
-          })}
-        </ol>
-        {selected && !current && placed(selected.step.id)}
-      </CollapsibleContent>
-    </Collapsible>
+                  </button>
+                  {active && placed(step.id)}
+                </li>
+              );
+            })}
+          </Box>
+          {selected && !current && placed(selected.step.id)}
+        </CollapsibleContent>
+      </Collapsible>
+    </Box>
   );
 }

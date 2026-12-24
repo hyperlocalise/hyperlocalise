@@ -10,7 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowLeftIcon, type Icon } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
+// Server components render this file, and the package's main entry needs React context.
+import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
 import { createElement, type ReactElement, type ReactNode } from "react";
 
 import { cn } from "@/lib/primitives/cn";
@@ -18,6 +20,7 @@ import { cn } from "@/lib/primitives/cn";
 import { Badge } from "./badge";
 import { Button } from "./button";
 import { Box } from "./layout/box";
+import { Column } from "./layout/column";
 import { Row } from "./layout/row";
 import { Rows } from "./layout/rows";
 import { Text, Title, TypographyP } from "./typography";
@@ -104,37 +107,47 @@ export function PageHeader(props: PageHeaderProps) {
           {back.label}
         </Button>
       ) : null}
-      <Row spacing="1.5u" alignY="start" alignX="spaceBetween" collapseBelow="small">
-        <Box display="flex" minWidth="0" flexSize="grow" alignY="start" spacing="1u">
-          {icon
-            ? createElement(icon, {
-                "aria-hidden": true,
-                className: "mt-1 size-5 shrink-0 text-muted-foreground",
-              })
-            : null}
-          <Rows spacing="0.5u" minWidth="0">
-            {badge ? (
-              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+      <Row
+        spacing="1.5u"
+        alignY="start"
+        alignX="spaceBetween"
+        wrap="wrap"
+        constrainChildren={false}
+        collapseBelow="small"
+      >
+        {/* Actions too wide to sit beside this much title go below it. */}
+        <Column width="fluid" minWidth="16rem">
+          <Box display="flex" minWidth="0" alignY="start" spacing="1u">
+            {icon
+              ? createElement(icon, {
+                  "aria-hidden": true,
+                  className: "mt-1 size-5 shrink-0 text-muted-foreground",
+                })
+              : null}
+            <Rows spacing="0.5u" minWidth="0">
+              {badge ? (
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <PageHeaderTitle visibility="visible">{title}</PageHeaderTitle>
+                  {badge}
+                </div>
+              ) : (
                 <PageHeaderTitle visibility="visible">{title}</PageHeaderTitle>
-                {badge}
-              </div>
-            ) : (
-              <PageHeaderTitle visibility="visible">{title}</PageHeaderTitle>
-            )}
-            {description ? <PageHeaderDescription>{description}</PageHeaderDescription> : null}
-            {meta ? (
-              <Text
-                tagName="div"
-                data-slot="page-header-meta"
-                size="small"
-                tone="subtle"
-                className="flex flex-wrap items-center gap-x-2 gap-y-1"
-              >
-                {meta}
-              </Text>
-            ) : null}
-          </Rows>
-        </Box>
+              )}
+              {description ? <PageHeaderDescription>{description}</PageHeaderDescription> : null}
+              {meta ? (
+                <Text
+                  tagName="div"
+                  data-slot="page-header-meta"
+                  size="small"
+                  tone="subtle"
+                  className="flex flex-wrap items-center gap-x-2 gap-y-1"
+                >
+                  {meta}
+                </Text>
+              ) : null}
+            </Rows>
+          </Box>
+        </Column>
         <PageHeaderActions statusLabel={statusLabel}>{actions}</PageHeaderActions>
       </Row>
       {children ? <Box minWidth="0">{children}</Box> : null}
@@ -179,11 +192,7 @@ export function PageHeaderDescription({ children }: { children: ReactNode }) {
 
 export function PageHeaderStatus({ children }: { children: ReactNode }) {
   return (
-    <Badge
-      data-slot="page-header-status"
-      variant="outline"
-      className="h-8 rounded-lg border-border bg-muted text-subtle-foreground"
-    >
+    <Badge data-slot="page-header-status" intent="neutral" appearance="muted">
       {children}
     </Badge>
   );
@@ -204,7 +213,7 @@ export function PageHeaderActions({
   return (
     <div
       data-slot="page-header-actions"
-      className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end"
+      className="flex max-w-full flex-wrap items-center gap-2 sm:justify-end"
     >
       {statusLabel ? <PageHeaderStatus>{statusLabel}</PageHeaderStatus> : null}
       {children}

@@ -138,6 +138,45 @@ func TestBilingualImportLeavesUnchangedRowsAlone(t *testing.T) {
 	require.Equal(t, "approved", corrected.Status)
 }
 
+func TestBilingualImportKeepsWindowsLineBreaks(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	f.sourceFile(t, "en.json")
+	title := f.createString(t, "en.json", "home.title", "Home\r\npage", nil)
+	_, err := f.store.putTranslation(ctx, f.actor, f.project, title.ID, "fr", translationWrite{Text: "Page\r\nd'accueil", Status: "needs_review"})
+	require.NoError(t, err)
+
+	importText := func(text string, status bilingualImportStatus) bilingualImportCounts {
+		t.Helper()
+		counts, err := f.store.importBilingualRows(ctx, f.actor, f.project, bilingualImportInput{
+			Locale:   "fr",
+			FilePath: ptr("en.json"),
+			Status:   status,
+			Rows:     []editor_export.Row{{Key: "home.title", TargetText: text}},
+		})
+		require.NoError(t, err)
+		return counts
+	}
+	requireSaved := func(text, status string) {
+		t.Helper()
+		saved, err := f.store.getStringTranslation(ctx, f.actor, f.project, title.ID, "fr")
+		require.NoError(t, err)
+		require.Equal(t, text, saved.Text)
+		require.Equal(t, status, saved.Status)
+	}
+
+	// The file readers return LF, so an untouched row differs from the stored text only there.
+	require.Equal(t, bilingualImportCounts{Matched: 1, Unchanged: 1, Files: 1}, importText("Page\nd'accueil", bilingualImportStatusApproveChanged))
+	requireSaved("Page\r\nd'accueil", "needs_review")
+
+	// Approving every row approves the stored text.
+	require.Equal(t, bilingualImportCounts{Matched: 1, Imported: 1, Files: 1}, importText("Page\nd'accueil", bilingualImportStatusApproved))
+	requireSaved("Page\r\nd'accueil", "approved")
+
+	require.Equal(t, bilingualImportCounts{Matched: 1, Imported: 1, Files: 1}, importText("Accueil\ndu site", bilingualImportStatusApproveChanged))
+	requireSaved("Accueil\ndu site", "approved")
+}
+
 func TestBilingualImportStatusModesAndMaxLengthOverride(t *testing.T) {
 	f := newDBFixture(t)
 	ctx := t.Context()

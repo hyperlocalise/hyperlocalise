@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, desc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -39,6 +39,7 @@ import {
   pickUploadFileInBrowser,
   uploadButton,
   uploadPickedFile,
+  waitForImport,
 } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
@@ -148,38 +149,6 @@ async function countStored(string: Strings[string]) {
     strings: await db.$count(keys, eq(keys.id, string.id)),
     translations: await db.$count(translations, eq(translations.id, string.translationId!)),
   };
-}
-
-/** The versions of a file, newest first. */
-async function readVersions(projectId: string, path: string, branch = "main") {
-  const { repositorySourceFiles: files, repositorySourceFileVersions: versions } = schema;
-  return db
-    .select({ id: versions.id, ingestState: versions.ingestState })
-    .from(versions)
-    .innerJoin(files, eq(files.id, versions.repositorySourceFileId))
-    .where(
-      and(eq(files.projectId, projectId), eq(files.sourcePath, path), eq(files.branchName, branch)),
-    )
-    .orderBy(desc(versions.createdAt), desc(versions.id));
-}
-
-/**
- * Runs `upload` and waits until the version it adds is imported. The strings alone would not show
- * that an upload which changes nothing is done.
- */
-async function waitForImport(
-  projectId: string,
-  path: string,
-  branch: string | undefined,
-  upload: () => Promise<void>,
-) {
-  const before = await readVersions(projectId, path, branch);
-  await upload();
-  await vi.waitFor(async () => {
-    const versions = await readVersions(projectId, path, branch);
-    expect(versions).toHaveLength(before.length + 1);
-    expect(versions[0]!.ingestState).toBe("ingested");
-  }, BACKGROUND_WORK);
 }
 
 function uploadOption(page: Page, label: MessageDescriptor) {
@@ -305,6 +274,7 @@ describe("upload options for approvals and missing strings", () => {
     );
   }
 
+  // @journey files.version.keep
   it(
     "keeps the translations of changed strings approved when asked, for that upload only",
     async () => {
@@ -327,6 +297,7 @@ describe("upload options for approvals and missing strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.version.keep
   it(
     "follows the project setting for approved translations, and leaves the others' status alone",
     async () => {
@@ -375,6 +346,7 @@ describe("upload options for approvals and missing strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.version.delete
   it(
     "deletes a missing string for good when asked, only in that file and on that branch",
     async () => {
@@ -428,6 +400,7 @@ describe("upload options for approvals and missing strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.version.delete
   it(
     "deletes nothing when the file is the same, nor when its import filters change afterwards",
     async () => {
@@ -457,6 +430,7 @@ describe("upload options for approvals and missing strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.version.keep
   it(
     "starts each upload with both options unticked",
     async () => {

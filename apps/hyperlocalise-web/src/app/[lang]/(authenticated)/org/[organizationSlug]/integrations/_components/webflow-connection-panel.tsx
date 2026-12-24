@@ -41,8 +41,8 @@ import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace
 import { WEBFLOW_PIPES_SLUG } from "@/lib/webflow/constants";
 import type { WebflowDiscoveryResult } from "@/lib/webflow/types";
 
-import { IntegrationLogo } from "./integration-logo";
-import { SimpleBrandIcon } from "./simple-brand-icon";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { webflowConnectionPanelMessages } from "./webflow-connection-panel.messages";
 
@@ -136,12 +136,18 @@ export function WebflowConnectionPanel({
   });
 
   const saveError = (error: unknown): Error => {
-    if (error instanceof GoSvcClientError && error.code === "workspace_resource_limit_reached") {
-      return new Error(
-        cmsErrorMessage(error, intl.formatMessage(webflowConnectionPanelMessages.saveLimitReached)),
-      );
-    }
-    return new Error(intl.formatMessage(webflowConnectionPanelMessages.saveFailed));
+    const limitReached =
+      error instanceof GoSvcClientError && error.code === "workspace_resource_limit_reached";
+    return new Error(
+      cmsErrorMessage(
+        error,
+        intl.formatMessage(
+          limitReached
+            ? webflowConnectionPanelMessages.saveLimitReached
+            : webflowConnectionPanelMessages.saveFailed,
+        ),
+      ),
+    );
   };
 
   const saveMutation = useMutation({
@@ -312,6 +318,16 @@ export function WebflowConnectionPanel({
           </Button>
         </Row>
 
+        {discovery && sites.length === 0 ? (
+          <Text tone="critical" size="small" role="alert">
+            <FormattedMessage
+              {...(discovery.scopes.sitesRead
+                ? webflowConnectionPanelMessages.noSites
+                : webflowConnectionPanelMessages.tokenRejected)}
+            />
+          </Text>
+        ) : null}
+
         {sites.length > 0 ? (
           <Field>
             <FieldLabel>
@@ -353,11 +369,11 @@ export function WebflowConnectionPanel({
         ) : null}
 
         {collections.length > 0 ? (
-          <FieldSet className="gap-3">
-            <FieldLegend variant="label" className="mb-3">
+          <FieldSet density="compact">
+            <FieldLegend variant="label">
               <FormattedMessage {...webflowConnectionPanelMessages.collectionsLabel} />
             </FieldLegend>
-            <ScrollArea overscroll="contain" className="max-h-48 rounded-md border">
+            <ScrollArea overscroll="contain" maxHeight="small" frame="outline">
               <Box display="flex" flexDirection="column" spacing="1u" padding="1.5u">
                 {collections.map((collection) => {
                   const checked = collectionIds.includes(collection.id);
@@ -374,12 +390,12 @@ export function WebflowConnectionPanel({
                           );
                         }}
                       />
-                      <span>
+                      <Text tagName="span" size="inherit">
                         {collection.displayName}{" "}
                         <Text tagName="span" tone="subtle" size="inherit">
                           ({collection.slug})
                         </Text>
-                      </span>
+                      </Text>
                     </label>
                   );
                 })}

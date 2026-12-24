@@ -1,0 +1,238 @@
+{
+  "title": "For developers",
+  "order": 19,
+  "about": "The command line, the public API, webhooks and AI assistants (MCP).",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
+  "stages": [
+    {
+      "id": "key",
+      "title": "Keys",
+      "steps": [
+        {
+          "id": "dev.key",
+          "title": "Make a key, use it and revoke it",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "dev.key.scope",
+              "title": "A key does only what its scopes allow",
+              "who": "Developer"
+            },
+            {
+              "id": "dev.key.role",
+              "title": "A translator's key has a translator's rights",
+              "who": "Translator"
+            },
+            {
+              "id": "dev.key.others",
+              "title": "An admin edits or revokes someone's key",
+              "who": "Admin"
+            },
+            {
+              "id": "dev.key.workspace",
+              "title": "A key sees its own workspace only",
+              "who": "Developer"
+            },
+            {
+              "id": "dev.key.limit",
+              "title": "Too many requests, or a file that is too large",
+              "who": "Developer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cli",
+      "title": "Command line",
+      "steps": [
+        { "id": "dev.push", "title": "Push source files", "who": "Developer" },
+        {
+          "id": "dev.pull",
+          "title": "Pull approved translations, and check them",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "dev.pull.missing",
+              "title": "A file or language is missing",
+              "who": "Developer"
+            },
+            { "id": "dev.pull.build", "title": "Build languages into a zip", "who": "Developer" }
+          ]
+        },
+        { "id": "dev.branch", "title": "Work with a version branch", "who": "Developer" },
+        { "id": "dev.local", "title": "Send local translations for review", "who": "Developer" },
+        { "id": "dev.dry", "title": "See what would happen first", "who": "Developer" },
+        { "id": "dev.wrong", "title": "A wrong key", "who": "Developer" },
+        { "id": "dev.old", "title": "Older releases keep working", "who": "Developer" },
+        {
+          "id": "dev.settings",
+          "title": "Copy the project's CLI and CI settings",
+          "who": "Developer"
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "title": "Public API",
+      "steps": [
+        {
+          "id": "dev.project",
+          "title": "Make, change and archive projects",
+          "who": "Developer",
+          "steps": [
+            { "id": "dev.project.template", "title": "Work with templates", "who": "Developer" },
+            { "id": "dev.project.refused", "title": "A key that may not", "who": "Translator" }
+          ]
+        },
+        { "id": "dev.file", "title": "Upload, move and delete files", "who": "Developer" },
+        {
+          "id": "dev.translation",
+          "title": "Import, approve and send back translations",
+          "who": "Developer",
+          "steps": [
+            { "id": "dev.translation.build", "title": "Build a zip", "who": "Developer" },
+            {
+              "id": "dev.translation.strings",
+              "title": "Add and change strings in a batch",
+              "who": "Developer"
+            },
+            {
+              "id": "dev.translation.language",
+              "title": "A key limited to one language",
+              "who": "Developer"
+            }
+          ]
+        },
+        {
+          "id": "dev.job",
+          "title": "Ask for a job",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "dev.job.many",
+              "title": "In 25 languages, also when one fails",
+              "who": "Developer"
+            },
+            {
+              "id": "dev.job.people",
+              "title": "For people, on strings with a tag",
+              "who": "Developer"
+            },
+            {
+              "id": "dev.job.details",
+              "title": "With a title, a due date and an owner",
+              "who": "Developer"
+            },
+            {
+              "id": "dev.job.change",
+              "title": "Change jobs, also several at once",
+              "who": "Developer"
+            },
+            {
+              "id": "dev.job.clash",
+              "title": "Strings of another open task or branch stay out",
+              "who": "Developer"
+            },
+            {
+              "id": "dev.job.refused",
+              "title": "Too many languages, wrong fields or a key that may not",
+              "who": "Developer"
+            }
+          ]
+        },
+        { "id": "dev.terms", "title": "Work with glossary terms", "who": "Developer" },
+        { "id": "dev.query", "title": "Read a query", "who": "Developer" },
+        { "id": "dev.sync", "title": "Read a content sync and its releases", "who": "Developer" },
+        {
+          "id": "dev.search",
+          "title": "Read QA results, search strings and set custom fields",
+          "who": "Developer"
+        }
+      ]
+    },
+    {
+      "id": "hook",
+      "title": "Webhooks",
+      "steps": [
+        {
+          "id": "dev.hook",
+          "title": "Hear about a job change, signed",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "dev.hook.retry",
+              "title": "The receiver fails, and it is sent again",
+              "who": "Developer"
+            },
+            {
+              "id": "dev.hook.content",
+              "title": "Hear about new strings and approved translations",
+              "who": "Developer"
+            },
+            {
+              "id": "dev.hook.finished",
+              "title": "Hear that a file or the project is translated or approved",
+              "who": "Developer"
+            },
+            {
+              "id": "dev.hook.off",
+              "title": "Too many failures switch it off",
+              "who": "Developer"
+            },
+            { "id": "dev.hook.secret", "title": "Change the secret", "who": "Developer" },
+            { "id": "dev.hook.refused", "title": "A private address", "who": "Developer" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mcp",
+      "title": "AI assistants",
+      "steps": [
+        { "id": "dev.assistant", "title": "Sign an assistant in", "who": "Developer" },
+        { "id": "dev.assistant-project", "title": "Set up and change a project", "who": "Admin" },
+        {
+          "id": "dev.assistant-file",
+          "title": "Translate a file from upload to download",
+          "who": "Developer"
+        },
+        { "id": "dev.assistant-branch", "title": "Merge or delete a branch", "who": "Developer" },
+        {
+          "id": "dev.assistant-strings",
+          "title": "Translate strings within your role and task",
+          "who": "Translator"
+        },
+        {
+          "id": "dev.assistant-review",
+          "title": "Approve many strings, or bring back an earlier translation",
+          "who": "Reviewer"
+        },
+        {
+          "id": "dev.assistant-qa",
+          "title": "Scan a project and decide on findings",
+          "who": "Admin"
+        },
+        {
+          "id": "dev.assistant-library",
+          "title": "Look up and change terms, memory entries, words and guidelines",
+          "who": "Manager"
+        },
+        { "id": "dev.assistant-query", "title": "Raise and answer a query", "who": "Translator" },
+        { "id": "dev.assistant-task", "title": "Claim and release a task", "who": "Translator" },
+        { "id": "dev.assistant-workflow", "title": "Run a workflow once", "who": "Developer" },
+        {
+          "id": "dev.assistant-automation",
+          "title": "Make and change an automation",
+          "who": "Admin"
+        },
+        {
+          "id": "dev.assistant-access",
+          "title": "An assistant can do only what its person can",
+          "who": "Developer"
+        }
+      ]
+    }
+  ]
+}

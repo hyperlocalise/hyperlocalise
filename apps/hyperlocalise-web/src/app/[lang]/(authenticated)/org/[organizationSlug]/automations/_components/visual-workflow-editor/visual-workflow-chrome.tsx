@@ -59,7 +59,6 @@ export function VisualWorkflowChrome({
   statusDisabled = false,
   onDelete,
   isDeleting = false,
-  onOpenShortcuts,
 }: {
   name: string;
   onNameChange: (name: string) => void;
@@ -80,7 +79,6 @@ export function VisualWorkflowChrome({
   statusDisabled?: boolean;
   onDelete?: () => void;
   isDeleting?: boolean;
-  onOpenShortcuts?: () => void;
 }) {
   const intl = useIntl();
   const previewOnly = intl.formatMessage(messages.previewOnly);
@@ -99,7 +97,8 @@ export function VisualWorkflowChrome({
       paddingX="2u"
       paddingY="1.25u"
     >
-      <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u">
+      {/* On a narrow screen the tabs and buttons go below, so the name has room to be read. */}
+      <Box display="flex" flexSize="grow-or-full-row" alignY="center" spacing="1u">
         {previewMode || !onStatusChange ? (
           // On a phone the badge beside the name says as much, and the row has no room.
           <span className={cn(STATUS_TOGGLE_CLASS, "hidden text-muted-foreground sm:flex")}>
@@ -151,7 +150,7 @@ export function VisualWorkflowChrome({
           onChange={(event) => onNameChange(event.target.value)}
           aria-label={intl.formatMessage(messages.workflowNameLabel)}
           variant="inline"
-          className="max-w-xs px-2 font-medium"
+          width="xl"
         />
         {playgroundMode ? (
           <Badge variant="outline">
@@ -171,7 +170,6 @@ export function VisualWorkflowChrome({
             onTabChange?.(value);
           }
         }}
-        className="items-center"
       >
         <TabsList>
           <TabsTrigger value="editor">
@@ -184,7 +182,7 @@ export function VisualWorkflowChrome({
       </Tabs>
 
       <Box display="flex" flexSize="grow" alignY="center" alignX="end" spacing="1u">
-        {onOpenShortcuts ? <AutomationShortcutAffordance onOpen={onOpenShortcuts} /> : null}
+        <AutomationShortcutAffordance />
         {/* Renders nothing where the assistant is not offered. */}
         <AutomationAssistantOpenButton />
         {undoRedo}

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
 import {
   CalendarBlankIcon,
   FileTextIcon,
@@ -51,8 +52,6 @@ import { overviewStateMessages as messages } from "./overview-state.messages";
 import { formatOverviewJobKind, formatOverviewTitle } from "./overview-titles";
 
 const FILE_FORMATS_URL = `${HYPERLOCALISE_DOCS_ORIGIN}/platform/file-formats`;
-const ROW_LIST_CLASSES = "flex flex-col gap-2.5";
-
 // --- Needs your attention ---
 
 function riskTitle(risk: OverviewRisk, intl: IntlShape) {
@@ -121,7 +120,7 @@ export function OverviewAttentionRows({
 }) {
   const intl = useIntl();
   return (
-    <ul className={ROW_LIST_CLASSES}>
+    <Rows tagName="ul" spacing="1.25u">
       {risks.map((risk) => {
         // A provider's own jobs are assigned in the provider.
         const canAssign = canManageJobs && !risk.projectId?.startsWith("ext:");
@@ -146,7 +145,7 @@ export function OverviewAttentionRows({
           />
         );
       })}
-    </ul>
+    </Rows>
   );
 }
 
@@ -218,7 +217,7 @@ export function OverviewAssignmentRows({
 }) {
   const intl = useIntl();
   return (
-    <ul className={ROW_LIST_CLASSES}>
+    <Rows tagName="ul" spacing="1.25u">
       {assignments.map((job, index) => {
         const workload = workloadByJobId.get(job.id);
         const { kind, href } = overviewAssignmentAction(organizationSlug, job, workload);
@@ -262,7 +261,7 @@ export function OverviewAssignmentRows({
           />
         );
       })}
-    </ul>
+    </Rows>
   );
 }
 
@@ -333,7 +332,7 @@ export function OverviewSetupRows({
 }) {
   const intl = useIntl();
   return (
-    <ul className={ROW_LIST_CLASSES}>
+    <Rows tagName="ul" spacing="1.25u">
       {steps.map((step, index) => {
         const content = setupStepContent(step.id, organizationSlug, firstProjectId);
         return (
@@ -363,6 +362,6 @@ export function OverviewSetupRows({
           />
         );
       })}
-    </ul>
+    </Rows>
   );
 }

@@ -108,8 +108,15 @@ export function TourfinderTestimonialSection() {
             rel="noopener noreferrer"
             className="group relative mt-12 block overflow-hidden rounded-2xl border border-border bg-muted shadow-[0_36px_110px_color-mix(in_srgb,var(--foreground)_16%,transparent)] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:mt-16 lg:mt-20"
           >
-            <div
-              className="flex items-center gap-2 border-b border-border/80 bg-muted/80 px-4 py-3"
+            <Box
+              display="flex"
+              alignY="center"
+              spacing="1u"
+              border="bottom"
+              borderTone="faint"
+              background="faint"
+              paddingX="2u"
+              paddingY="1.5u"
               aria-hidden
             >
               <span className="size-2.5 rounded-full bg-foreground/15" />
@@ -118,7 +125,7 @@ export function TourfinderTestimonialSection() {
               <span className="ms-3 truncate text-[0.7rem] tracking-wide text-muted-foreground">
                 tourfinder.vn
               </span>
-            </div>
+            </Box>
             <Image
               src="/images/customers/tourfinder-vn.png"
               alt={intl.formatMessage(tourfinderTestimonialSectionMessages.imageAlt)}

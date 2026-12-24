@@ -18,12 +18,14 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
+import { Grid } from "@/components/ui/layout/grid";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Text, TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import {
   workspaceAutomationTemplateMatchesCategory,
   type WorkspaceAutomationTemplate,
@@ -33,7 +35,7 @@ import { cn } from "@/lib/primitives/cn";
 import type { VisualWorkflowTemplateId } from "@/lib/visual-workflows/templates/visual-workflow-templates";
 
 import { PageHeader } from "@/components/ui/page-header";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import { AutomationAssistantPrompt } from "./automation-assistant-prompt";
 import { AutomationIconTile } from "./automation-icon-tile";
 import {
@@ -76,7 +78,7 @@ export type AutomationWorkflowAccess = "available" | "upgrade" | "restricted" | 
 const BUILD_CARD_CLASS =
   "flex h-full flex-col gap-3 rounded-xl border border-border bg-card px-5 py-5 text-start";
 const BUILD_CARD_INTERACTIVE_CLASS =
-  "transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring";
+  "transition-colors outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
 function BuildCardBody({
   type,
@@ -101,7 +103,9 @@ function BuildCardBody({
         <AutomationIconTile tone="builtIn" className="size-9 rounded-lg">
           <TypeIcon className="size-5" />
         </AutomationIconTile>
-        <span className="font-sans text-base font-medium text-foreground">{title}</span>
+        <Title tagName="span" size="xsmall" weight="medium" tone="content">
+          {title}
+        </Title>
         {badge}
       </Row>
       <Text size="small" wrapStyle="pretty" tone="content">
@@ -160,7 +164,7 @@ function WorkflowCard({
   }
 
   return (
-    <div className={cn(BUILD_CARD_CLASS, "bg-muted/40")}>
+    <div className={cn(BUILD_CARD_CLASS, "bg-muted-faint")}>
       <BuildCardBody
         {...body}
         badge={
@@ -247,19 +251,30 @@ export function AutomationsCreatePageView({
     : categoryTemplates.slice(0, COLLAPSED_TEMPLATE_COUNT);
 
   return (
-    <WorkspacePageShell data-testid="page-automations-create">
+    <PageShell data-testid="page-automations-create">
       <PageHeader title={intl.formatMessage(messages.pageTitle)} />
 
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-10">
+      <Box
+        display="flex"
+        centered
+        width="full"
+        maxWidth="detail"
+        flexDirection="column"
+        spacing="5u"
+      >
         {assistant ? (
           <Rows tagName="section" aria-labelledby="describe-automation-title" spacing="2u">
             <Rows spacing="0.5u">
-              <h3
+              <Title
+                tagName="h2"
                 id="describe-automation-title"
-                className="font-sans text-base font-medium text-balance text-foreground"
+                typographyRole="card-title"
+                weight="medium"
+                wrapStyle="balance"
+                tone="content"
               >
                 <FormattedMessage {...messages.describeTitle} />
-              </h3>
+              </Title>
               {assistant.aiFeaturesStatus === "denied" ? null : (
                 <TypographyP tone="subtle">
                   <FormattedMessage {...messages.describeDescription} />
@@ -276,13 +291,17 @@ export function AutomationsCreatePageView({
         ) : null}
 
         <Rows tagName="section" aria-labelledby="build-automation-title" spacing="2u">
-          <h3
+          <Title
+            tagName="h2"
             id="build-automation-title"
-            className="font-sans text-base font-medium text-balance text-foreground"
+            typographyRole="card-title"
+            weight="medium"
+            wrapStyle="balance"
+            tone="content"
           >
             <FormattedMessage {...(assistant ? messages.buildTitle : messages.buildTitleAlone)} />
-          </h3>
-          <div className="grid gap-4 sm:grid-cols-2">
+          </Title>
+          <Grid columns={{ base: 1, small: 2 }} spacing="2u">
             {renderAutomationLink({
               href: `${automationsBasePath}/new`,
               className: cn(BUILD_CARD_CLASS, BUILD_CARD_INTERACTIVE_CLASS),
@@ -309,18 +328,22 @@ export function AutomationsCreatePageView({
                 onCreate={onCreateWorkflow}
               />
             )}
-          </div>
+          </Grid>
         </Rows>
 
         {showWorkflowTemplates || usableTemplates.length > 0 ? (
           <Rows tagName="section" aria-labelledby="automation-templates-title" spacing="2u">
             <Rows spacing="0.5u">
-              <h3
+              <Title
+                tagName="h2"
                 id="automation-templates-title"
-                className="font-sans text-base font-medium text-balance text-foreground"
+                typographyRole="card-title"
+                weight="medium"
+                wrapStyle="balance"
+                tone="content"
               >
                 <FormattedMessage {...messages.templatesTitle} />
-              </h3>
+              </Title>
               <TypographyP tone="subtle">
                 <FormattedMessage
                   {...(showWorkflowTemplates
@@ -335,7 +358,7 @@ export function AutomationsCreatePageView({
                 setTemplateTab(value as TemplateTab);
                 setShowAllTemplates(false);
               }}
-              className="gap-5"
+              spacing="2.5u"
             >
               {tabCount > 1 ? (
                 <TabsList>
@@ -360,7 +383,7 @@ export function AutomationsCreatePageView({
                   onCreate={onCreateWorkflow}
                 />
               ) : (
-                <div className="grid gap-4 md:grid-cols-2">
+                <Grid columns={{ base: 1, medium: 2 }} spacing="2u">
                   {shownTemplates.map((template) => (
                     <AutomationTemplateCard
                       key={template.id}
@@ -369,11 +392,11 @@ export function AutomationsCreatePageView({
                       template={template}
                     />
                   ))}
-                </div>
+                </Grid>
               )}
             </Tabs>
             {categoryTemplates.length > COLLAPSED_TEMPLATE_COUNT ? (
-              <div>
+              <Box>
                 <Button variant="outline" onClick={() => setShowAllTemplates((shown) => !shown)}>
                   {showAllTemplates ? (
                     <FormattedMessage {...messages.showFewerTemplates} />
@@ -384,11 +407,11 @@ export function AutomationsCreatePageView({
                     />
                   )}
                 </Button>
-              </div>
+              </Box>
             ) : null}
           </Rows>
         ) : null}
-      </div>
-    </WorkspacePageShell>
+      </Box>
+    </PageShell>
   );
 }

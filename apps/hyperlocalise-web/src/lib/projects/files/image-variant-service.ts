@@ -15,7 +15,7 @@ import path from "node:path";
 import { imageEditPrompt, imageEditUsesMask, type ImageEditRequest } from "./image-edit";
 import { imageTextLayerPrompt, readImageTextLayers } from "./image-text-layers";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import { createStoredFile, getStoredFileContent } from "@/lib/file-storage/records";
@@ -34,6 +34,12 @@ import {
   readBoundedResponseBody,
   withPublicHttpFetch,
 } from "@/lib/security/public-http-fetch";
+import {
+  fileVariantStillAt,
+  isFileVariantStale,
+  type FileVariantBase,
+  type StaleFileVariantError,
+} from "./file-variant-base";
 
 export type ProjectImageVariantStatus =
   (typeof schema.projectTranslationStatusEnum.enumValues)[number];
@@ -46,6 +52,7 @@ export type ImageVariantError =
   | { code: "source_bytes_missing" }
   | { code: "approved_locked" }
   | { code: "variant_branch_conflict" }
+  | StaleFileVariantError
   | { code: "fetch_failed"; message: string }
   | { code: "unsupported_image_response" }
   | {
@@ -559,6 +566,7 @@ export async function replaceImageVariantBytes(input: {
   externalTmsFileId?: string | null;
   createdByUserId?: string | null;
   force?: boolean;
+  baseStoredFileId?: FileVariantBase;
   provenance?: (typeof schema.projectImageVariants.$inferSelect)["provenance"];
   sourceJobId?: string | null;
   status?: ProjectImageVariantStatus;
@@ -571,6 +579,16 @@ export async function replaceImageVariantBytes(input: {
   }
   if (existing?.status === "approved" && !input.force) {
     return err({ code: "approved_locked" });
+  }
+  const currentStoredFileId = existing?.storedFileId ?? null;
+  const isStale = await isFileVariantStale({
+    organizationId: input.organizationId,
+    base: input.baseStoredFileId,
+    currentStoredFileId,
+    content: input.content,
+  });
+  if (isStale) {
+    return err({ code: "stale_base", currentStoredFileId });
   }
 
   const stored = await createStoredFile({
@@ -618,11 +636,20 @@ export async function replaceImageVariantBytes(input: {
         eq(schema.projectImageVariants.projectId, input.projectId),
         eq(schema.projectImageVariants.sourcePath, input.sourcePath),
         eq(schema.projectImageVariants.targetLocale, input.targetLocale),
+        fileVariantStillAt(
+          schema.projectImageVariants.storedFileId,
+          input.baseStoredFileId === undefined ? undefined : currentStoredFileId,
+        ),
       ),
     )
     .returning();
 
   if (!updated) {
+    const latest = input.baseStoredFileId === undefined ? null : await getImageVariant(input);
+    if (latest && latest.storedFileId !== currentStoredFileId) {
+      // Someone else's save landed after this one was checked.
+      return err({ code: "stale_base", currentStoredFileId: latest.storedFileId });
+    }
     return err({ code: "variant_not_found" });
   }
 
@@ -648,16 +675,23 @@ export async function editAndStoreImageVariant(input: {
   repositorySourceFileId?: string | null;
   createdByUserId?: string | null;
   force?: boolean;
+  /** The image the person drew on. Left out by older clients. */
+  baseStoredFileId?: FileVariantBase;
   signal?: AbortSignal;
 }): Promise<Result<typeof schema.projectImageVariants.$inferSelect, ImageVariantError>> {
   const existing = await getImageVariant(input);
   if (!existing?.storedFileId) {
     return err({ code: "variant_not_found" });
   }
+  const currentStoredFileId = existing.storedFileId;
   if (
     variantBoundToOtherSourceFile(existing.repositorySourceFileId, input.repositorySourceFileId)
   ) {
     return err({ code: "variant_branch_conflict" });
+  }
+  // Checked before the approval: that is about an image the person has not seen.
+  if (input.baseStoredFileId !== undefined && input.baseStoredFileId !== currentStoredFileId) {
+    return err({ code: "stale_base", currentStoredFileId });
   }
   if (existing.status === "approved" && !input.force) {
     return err({ code: "approved_locked" });
@@ -731,11 +765,24 @@ export async function editAndStoreImageVariant(input: {
       reviewedAt: null,
       updatedAt: new Date(),
     })
-    .where(eq(schema.projectImageVariants.id, existing.id))
+    .where(
+      and(
+        eq(schema.projectImageVariants.id, existing.id),
+        // The edit took a while: someone may have saved or approved an image meanwhile.
+        fileVariantStillAt(schema.projectImageVariants.storedFileId, currentStoredFileId),
+        input.force ? undefined : ne(schema.projectImageVariants.status, "approved"),
+      ),
+    )
     .returning();
 
   if (!updated) {
-    return err({ code: "variant_not_found" });
+    const latest = await getImageVariant(input);
+    if (!latest) {
+      return err({ code: "variant_not_found" });
+    }
+    return latest.storedFileId === currentStoredFileId
+      ? err({ code: "approved_locked" })
+      : err({ code: "stale_base", currentStoredFileId: latest.storedFileId });
   }
 
   return ok(updated);

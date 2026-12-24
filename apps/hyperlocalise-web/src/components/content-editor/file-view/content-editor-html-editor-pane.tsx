@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Text } from "@/components/ui/typography";
 import { CodeSimpleIcon, TextTIcon } from "@phosphor-icons/react";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -19,24 +20,38 @@ import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { FileViewPaneState } from "@/components/content-editor/file-view/content-editor-file-view-layout";
+import { ContentEditorStaleFileNotice } from "@/components/content-editor/conflicts/content-editor-stale-file-notice";
+import type {
+  ContentEditorSaveFile,
+  ContentEditorStaleFile,
+} from "@/components/content-editor/shared/content-editor-file-save";
+import { useContentEditorDocumentSave } from "@/components/content-editor/file-view/use-content-editor-document-save";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import {
   readPreviewBlockClick,
   type PreviewBlockClick,
 } from "@/components/content-editor/file-view/content-editor-preview-segment-link";
+import {
+  ContentEditorPresenceBlocks,
+  type PresenceBlocksDocument,
+} from "@/components/content-editor/presence/content-editor-presence-blocks";
+import { useReportPresenceEdited } from "@/components/content-editor/presence/content-editor-presence-edited";
 import { hubspotEmailPreviewSrcDoc } from "@/components/content-editor/file-view/content-editor-hubspot-email-preview";
 import {
   isFullHtmlDocument,
   serializeDesignModeDocument,
 } from "@/components/content-editor/file-view/content-editor-html-design-mode";
 import {
+  forgetDocumentAutosaveDraft,
   peekDocumentAutosaveDraft,
+  settleDocumentAutosave,
   useDocumentAutosave,
-} from "@/components/document-editor/document-editor-autosave";
-import { DocumentSaveStatus } from "@/components/document-editor/document-editor-save-status";
-import { documentEditorMessages as messages } from "@/components/document-editor/document-editor.messages";
+} from "@/packages/editing-documents/document-autosave";
+import { DocumentSaveStatus } from "@/packages/editing-documents/document-save-status";
+import { contentEditorDocumentPaneMessages as paneMessages } from "@/components/content-editor/file-view/content-editor-document-pane.messages";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -81,9 +96,12 @@ export function ContentEditorHtmlEditorPane({
   canEdit = true,
   splitView = false,
   onSave,
+  staleFile = null,
+  onStaleFileResolved,
   saveActionsContainer,
   onReviewBlockedChange,
   onBlockClick,
+  presence,
 }: {
   documentKey: string;
   sourceSrc: string | null;
@@ -94,11 +112,17 @@ export function ContentEditorHtmlEditorPane({
   isLoading?: boolean;
   canEdit?: boolean;
   splitView?: boolean;
-  onSave?: (file: File) => void | Promise<void>;
+  onSave?: ContentEditorSaveFile;
+  /** Someone else saved the file first, so the last save was refused. */
+  staleFile?: ContentEditorStaleFile | null;
+  /** The person took the other version, so there is nothing left to choose. */
+  onStaleFileResolved?: () => void;
   saveActionsContainer?: HTMLElement | null;
   onReviewBlockedChange?: (blocked: boolean) => void;
   /** Called with the block of the translated document the reader clicked. */
   onBlockClick?: (click: PreviewBlockClick) => void;
+  /** Marks where other people are. Only for a document written from its strings. */
+  presence?: PresenceBlocksDocument;
 }) {
   const intl = useIntl();
   const isMac = useIsMac();
@@ -111,11 +135,17 @@ export function ContentEditorHtmlEditorPane({
   const rootRef = useRef<HTMLDivElement>(null);
   const targetPreviewRef = useRef<HtmlPreviewFrameHandle>(null);
   const targetSrcRef = useRef(targetSrc);
+  /** Bumped to load the document again, from `theirsSrcRef`. */
+  const [reloads, setReloads] = useState(0);
+  const theirsSrcRef = useRef<string | null>(null);
+  const documentSave = useContentEditorDocumentSave({ onSave, staleFile });
+  const { save: saveDocument, setOpened } = documentSave;
   const saveNowRef = useRef(async () => {});
   const openedKeyRef = useRef<string | null>(null);
   const readyRef = useRef(false);
   const bodyRef = useRef(body);
   const baselineRef = useRef(baseline);
+  const hasUnsavedChangesRef = useRef(false);
   const sentSnapshotsRef = useRef(new Set<string>());
   targetSrcRef.current = targetSrc;
   bodyRef.current = body;
@@ -135,9 +165,13 @@ export function ContentEditorHtmlEditorPane({
       setLoad({ status: "loading" });
       setBaseline(null);
       setRestoreSaveError(false);
+      await settleDocumentAutosave(documentKey);
+      if (cancelled) return;
+      const shownSrc = theirsSrcRef.current ?? targetSrcRef.current;
+      theirsSrcRef.current = null;
       const [source, target] = await Promise.all([
         loadDocumentText(sourceSrc),
-        loadDocumentText(targetSrcRef.current),
+        loadDocumentText(shownSrc),
       ]);
       if (cancelled) return;
       if (source.status !== "ok" || !source.text) {
@@ -156,6 +190,10 @@ export function ContentEditorHtmlEditorPane({
       }
       const serverText = target.status === "ok" ? target.text : source.text;
       const draft = peekDocumentAutosaveDraft(documentKey);
+      setOpened(
+        { text: target.status === "ok" ? target.text : source.text, src: shownSrc },
+        draft?.base,
+      );
       if (draft) {
         setBody(draft.value);
         setBaseline(serverText);
@@ -172,7 +210,7 @@ export function ContentEditorHtmlEditorPane({
     };
     // Own-save URL bumps are handled below so generate/upload still reloads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [documentKey, isLoading, sourceSrc]);
+  }, [documentKey, isLoading, reloads, sourceSrc]);
 
   useEffect(() => {
     if (isLoading || !readyRef.current) {
@@ -190,28 +228,34 @@ export function ContentEditorHtmlEditorPane({
         sentSnapshotsRef.current.has(target.text)
       ) {
         sentSnapshotsRef.current.delete(target.text);
+        setOpened({ text: target.text, src: targetSrc });
         setBaseline(target.text);
         return;
       }
+      if (hasUnsavedChangesRef.current) {
+        // Someone else's version. Unsaved edits stay, and saving them asks which one to keep.
+        return;
+      }
+      setOpened({ text: target.text, src: targetSrc });
       setBody(target.text);
       setBaseline(target.text);
     })();
     return () => {
       cancelled = true;
     };
-  }, [targetSrc, isLoading]);
+  }, [targetSrc, isLoading, setOpened]);
 
   const save = useCallback(
-    async (text: string) => {
+    async (text: string, saved: string) => {
       sentSnapshotsRef.current.add(text);
       try {
-        await onSave?.(new File([text], filename, { type: "text/html" }));
+        await saveDocument(new File([text], filename, { type: "text/html" }), saved);
       } catch (error) {
         sentSnapshotsRef.current.delete(text);
         throw error;
       }
     },
-    [filename, onSave],
+    [filename, saveDocument],
   );
   const autosave = useDocumentAutosave({
     id: documentKey,
@@ -220,11 +264,22 @@ export function ContentEditorHtmlEditorPane({
     save,
     enabled: editable,
     restoreError: restoreSaveError,
+    draftBase: documentSave.draftBase,
     onAbandonedSaveError: () => {
-      toast.error(intl.formatMessage(messages.saveAbandoned));
+      toast.error(intl.formatMessage(paneMessages.saveAbandoned));
     },
   });
   saveNowRef.current = autosave.saveNow;
+  hasUnsavedChangesRef.current = autosave.hasUnsavedChanges;
+  // With no unsaved edits left there is nothing to choose between.
+  const asksWhichVersion = staleFile !== null && autosave.hasUnsavedChanges;
+  const takeTheirs = () => {
+    forgetDocumentAutosaveDraft(documentKey);
+    theirsSrcRef.current = staleFile?.theirsSrc ?? null;
+    setReloads((count) => count + 1);
+    onStaleFileResolved?.();
+  };
+  useReportPresenceEdited(editable && baseline !== null && body !== baseline);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -261,15 +316,22 @@ export function ContentEditorHtmlEditorPane({
   }, [onReviewBlockedChange, reviewBlocked]);
 
   const saveStatus =
-    editable && load.status === "ready" && baseline !== null ? (
+    !asksWhichVersion && editable && load.status === "ready" && baseline !== null ? (
       <DocumentSaveStatus status={autosave.status} onRetry={() => void autosave.retry()} />
     ) : null;
 
   if (isLoading || load.status === "loading") {
     return (
-      <div className="flex flex-1 items-center justify-center py-24 text-muted-foreground">
-        <Spinner className="size-5" />
-      </div>
+      <Box
+        display="flex"
+        flexSize="grow"
+        alignY="center"
+        alignX="center"
+        paddingY="12u"
+        textTone="subtle"
+      >
+        <Spinner size="lg" />
+      </Box>
     );
   }
   if (load.status === "error") {
@@ -280,9 +342,16 @@ export function ContentEditorHtmlEditorPane({
     <Box ref={rootRef} display="flex" minHeight="0" flexSize="grow">
       {saveActionsContainer && saveStatus ? createPortal(saveStatus, saveActionsContainer) : null}
       <div className="@container relative min-h-0 min-w-0 flex-1 overflow-y-auto bg-background scrollbar-gutter-stable">
-        <div className="sticky top-0 z-20 flex items-center gap-1 border-b border-border/50 bg-background/90 px-4 py-1.5 backdrop-blur">
+        {asksWhichVersion ? (
+          <ContentEditorStaleFileNotice
+            staleFile={staleFile}
+            onKeepMine={() => documentSave.keepMine(autosave.saveNow)}
+            onTakeTheirs={takeTheirs}
+          />
+        ) : null}
+        <div className="sticky top-0 z-20 flex items-center gap-1 border-b border-border-faint bg-background/90 px-4 py-1.5 backdrop-blur">
           {!saveActionsContainer ? saveStatus : null}
-          <div className="ms-auto flex items-center gap-1">
+          <Row spacing="0.5u" pushToEnd alignY="center" width="auto">
             {editable ? (
               <Button size="xs" variant="ghost" aria-pressed={codeMode} onClick={toggleCodeMode}>
                 {codeMode ? (
@@ -290,10 +359,10 @@ export function ContentEditorHtmlEditorPane({
                 ) : (
                   <CodeSimpleIcon data-icon="inline-start" />
                 )}
-                {intl.formatMessage(codeMode ? messages.viewDocument : messages.viewCode)}
+                {intl.formatMessage(codeMode ? paneMessages.viewDocument : paneMessages.viewCode)}
               </Button>
             ) : null}
-          </div>
+          </Row>
         </div>
 
         <div
@@ -319,7 +388,7 @@ export function ContentEditorHtmlEditorPane({
               disabled={!editable}
               spellCheck={false}
               font="mono"
-              className="min-h-[32rem]"
+              minHeight="page"
               aria-label={intl.formatMessage(contentEditorFileViewMessages.targetHeading, {
                 locale: targetLocale,
               })}
@@ -335,6 +404,7 @@ export function ContentEditorHtmlEditorPane({
               onHtmlChange={setBody}
               onSaveShortcut={() => void autosave.saveNow()}
               onBlockClick={onBlockClick}
+              presence={presence}
               label={intl.formatMessage(contentEditorFileViewMessages.targetHeading, {
                 locale: targetLocale,
               })}
@@ -356,6 +426,7 @@ const HtmlPreviewFrame = forwardRef<
     onHtmlChange?: (html: string) => void;
     onSaveShortcut?: () => void;
     onBlockClick?: (click: PreviewBlockClick) => void;
+    presence?: PresenceBlocksDocument;
     /** Maps stored file bytes to display bytes (e.g. a preview-only canvas).
      * The stored value stays the source of truth; the frame compares display
      * strings so its own serialized output never triggers a reload. */
@@ -370,12 +441,15 @@ const HtmlPreviewFrame = forwardRef<
     onHtmlChange,
     onSaveShortcut,
     onBlockClick,
+    presence,
     toPreviewSrcDoc,
   },
   ref,
 ) {
   const displaySrcDoc = toPreviewSrcDoc?.(srcDoc) ?? srcDoc;
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  /** Another one after each load. */
+  const [frameBody, setFrameBody] = useState<HTMLElement | null>(null);
   const lastEmittedRef = useRef(displaySrcDoc);
   const paintSrcDocRef = useRef(displaySrcDoc);
   const loadedAsFullDocumentRef = useRef(loadedAsFullDocument);
@@ -441,6 +515,7 @@ const HtmlPreviewFrame = forwardRef<
     if (!doc) {
       return;
     }
+    setFrameBody(doc.body);
 
     const onClick = (event: MouseEvent) => {
       if (!editable && (event.target as Element | null)?.closest?.("a[href]")) {
@@ -496,23 +571,29 @@ const HtmlPreviewFrame = forwardRef<
 
   return (
     <section className="flex min-h-[32rem] min-w-0 flex-col" aria-label={label}>
-      <p className="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-        {label}
-      </p>
-      <iframe
-        ref={iframeRef}
-        title={label}
-        // Never `allow-scripts`: a translation's markup must not run. Same origin only lets
-        // this page read the document, to edit it and to find the row a click points to.
-        sandbox="allow-same-origin"
-        // Keep srcDoc stable while typing. Updating it remounts the document and drops the caret.
-        srcDoc={editable ? paintSrcDocRef.current : displaySrcDoc}
-        onLoad={handleLoad}
-        className={cn(
-          "min-h-[32rem] w-full flex-1 rounded-xl border border-border bg-white",
-          editable && "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-        )}
-      />
+      <Box paddingBottom="1.5u">
+        <Text size="xsmall" weight="medium" capitalization="label" tone="subtle">
+          {label}
+        </Text>
+      </Box>
+      <Box position="relative" display="flex" flexDirection="column" flexSize="fill" minHeight="0">
+        <iframe
+          ref={iframeRef}
+          title={label}
+          // Never `allow-scripts`: a translation's markup must not run. Same origin only lets
+          // this page read the document, to edit it and to find the row a click points to.
+          sandbox="allow-same-origin"
+          // Keep srcDoc stable while typing. Updating it remounts the document and drops the caret.
+          srcDoc={editable ? paintSrcDocRef.current : displaySrcDoc}
+          onLoad={handleLoad}
+          className={cn(
+            "min-h-[32rem] w-full flex-1 rounded-xl border border-border bg-white",
+            editable &&
+              "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+          )}
+        />
+        {presence ? <ContentEditorPresenceBlocks document={presence} root={frameBody} /> : null}
+      </Box>
     </section>
   );
 });

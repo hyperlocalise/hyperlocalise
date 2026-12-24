@@ -489,11 +489,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "BERSauR8KR",
     description: "Label for the concept translatable toggle",
   },
-  conceptDetails: {
-    defaultMessage: "Concept details",
-    id: "s7FQK+830n",
-    description: "Expandable section for additional concept metadata",
-  },
   noteLabel: {
     defaultMessage: "Note",
     id: "PO+O1tp1vE",
@@ -554,10 +549,20 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "YhT90BZluB",
     description: "Destructive action to delete a glossary concept",
   },
-  confirmDeleteConcept: {
-    defaultMessage: "Delete this concept and all of its terms?",
-    id: "c+Mjo4w0Tb",
-    description: "Confirmation prompt before deleting a concept",
+  confirmDeleteConceptTitle: {
+    defaultMessage: "Delete this concept?",
+    id: "iohWUTcDMv",
+    description: "Title of the dialog shown before a glossary concept is deleted",
+  },
+  confirmDeleteConceptDescription: {
+    defaultMessage: "The concept and all of its terms will be deleted.",
+    id: "QyelxfF17P",
+    description: "Text of the dialog shown before a glossary concept is deleted",
+  },
+  cancelDeleteConcept: {
+    defaultMessage: "Cancel",
+    id: "u139JcB1di",
+    description: "Button that closes the dialog and keeps the glossary concept",
   },
   confirmDeleteTerm: {
     defaultMessage: "Delete this term?",

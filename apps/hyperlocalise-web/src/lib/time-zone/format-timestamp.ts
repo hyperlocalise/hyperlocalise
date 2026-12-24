@@ -51,7 +51,7 @@ export function formatRelativeTimestamp(
   if (distance < HOUR_SECONDS) return format(MINUTE_SECONDS, "minute");
   if (distance < DAY_SECONDS) return format(HOUR_SECONDS, "hour");
   if (distance < MONTH_SECONDS) return format(DAY_SECONDS, "day");
-  if (distant === "date") return intl.formatDate(date);
+  if (distant === "date") return intl.formatDate(date, { dateStyle: "medium" });
   return distance < YEAR_SECONDS ? format(MONTH_SECONDS, "month") : format(YEAR_SECONDS, "year");
 }
 
@@ -77,5 +77,5 @@ export function formatCompactRelativeTimestamp(
   if (hours < 24) return compact(hours, "hour");
   if (days < 7) return compact(days, "day");
   if (weeks < 8) return compact(weeks, "week");
-  return intl.formatDate(date);
+  return intl.formatDate(date, { dateStyle: "medium" });
 }

@@ -59,6 +59,47 @@ describe("job template form", () => {
     ]);
   });
 
+  it("starts a two-step review with AI translation and two proofreads by different people", () => {
+    const titles = { first: "First review", second: "Second review" };
+    const values = createJobTemplatePreset("two_step_review", "Two-step review", titles);
+    expect(toJobTemplateBody(values)).toEqual({
+      ok: true,
+      body: {
+        name: "Two-step review",
+        description: "",
+        head: "ai_translate",
+        steps: [
+          {
+            id: "pr",
+            step: "proofread",
+            title: "First review",
+            assignment: { mode: "at_apply" },
+            differentReviewer: "none",
+          },
+          {
+            id: "pr_2",
+            step: "proofread",
+            title: "Second review",
+            assignment: { mode: "at_apply" },
+            differentReviewer: "all_earlier",
+          },
+        ],
+      },
+    });
+    // For a translation by a person, the same two reviews come after a translate step.
+    const byPerson = {
+      ...values,
+      startWithAi: false,
+      steps: [newStepDraft("translate", []), ...values.steps],
+    };
+    const saved = toJobTemplateBody(byPerson);
+    expect(saved.ok && saved.body.steps.map((step) => step.differentReviewer)).toEqual([
+      "none",
+      "all_earlier",
+      "all_earlier",
+    ]);
+  });
+
   it("gives each new step its own id", () => {
     expect(nextStepId("post_edit", [])).toBe("pe");
     expect(nextStepId("post_edit", [{ id: "pe" }, { id: "pe_2" }])).toBe("pe_3");

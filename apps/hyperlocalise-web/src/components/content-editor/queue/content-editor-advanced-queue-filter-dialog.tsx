@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Skeleton } from "@/components/ui/skeleton";
+import { Grid } from "@/components/ui/layout/grid";
 import { DateRangeInput } from "@/components/ui/date-input";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -42,6 +44,7 @@ import {
 } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   EMPTY_ADVANCED_QUEUE_FILTER,
   advancedQueueFilterSupportsLabels,
@@ -121,37 +124,43 @@ function LabelMultiSelect({
 
   return (
     <Popover>
-      <PopoverTrigger
-        render={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            width="full"
-            align="start"
-            className="min-w-0 font-normal tabular-nums"
-            aria-label={intl.formatMessage(messages.selectLabels)}
-            title={summary}
-          />
-        }
-      >
-        <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
-          {summary}
-        </Text>
-      </PopoverTrigger>
+      <Tooltip whenTruncated>
+        <TooltipTrigger
+          render={
+            <PopoverTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  width="full"
+                  align="start"
+                  className="min-w-0 font-normal tabular-nums"
+                  aria-label={intl.formatMessage(messages.selectLabels)}
+                />
+              }
+            />
+          }
+        >
+          <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+            {summary}
+          </Text>
+        </TooltipTrigger>
+        <TooltipContent>{summary}</TooltipContent>
+      </Tooltip>
       <PopoverContent align="start" width="sm" padding="1u">
-        <ScrollArea overscroll="contain" className="max-h-56">
+        <ScrollArea overscroll="contain" maxHeight="medium">
           <Rows spacing="0.5u">
             {isLoading ? (
               <Rows spacing="0.5u" aria-busy="true">
-                <div className="h-8 w-full rounded-md bg-muted/60" />
-                <div className="h-8 w-5/6 rounded-md bg-muted/60" />
-                <div className="h-8 w-2/3 rounded-md bg-muted/60" />
+                <Skeleton shape="tile" height={8} width="full" />
+                <Skeleton shape="tile" height={8} width="5/6" />
+                <Skeleton shape="tile" height={8} width="2/3" />
               </Rows>
             ) : labels.length === 0 ? (
-              <p className="px-2 py-1.5 text-sm text-muted-foreground">
+              <Box tagName="p" paddingX="1u" paddingY="0.75u" textSize="small" textTone="subtle">
                 <FormattedMessage {...messages.noLabels} />
-              </p>
+              </Box>
             ) : (
               labels.map((label) => {
                 const checked = selected.has(label.id);
@@ -161,7 +170,6 @@ function LabelMultiSelect({
                     className="flex min-w-0 cursor-pointer touch-manipulation items-center gap-2 rounded-md px-2 py-2 text-sm select-none active:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent [@media(pointer:fine)]:py-1.5"
                   >
                     <Checkbox
-                      className="shrink-0"
                       checked={checked}
                       disabled={!checked && atLimit}
                       onCheckedChange={(next) => {
@@ -170,15 +178,14 @@ function LabelMultiSelect({
                         );
                       }}
                     />
-                    <Text
-                      tagName="span"
-                      minWidth="0"
-                      lineClamp={1}
-                      size="inherit"
-                      title={label.title}
-                    >
-                      {label.title}
-                    </Text>
+                    <Tooltip whenTruncated>
+                      <TooltipTrigger
+                        render={<Text tagName="span" minWidth="0" lineClamp={1} size="inherit" />}
+                      >
+                        {label.title}
+                      </TooltipTrigger>
+                      <TooltipContent>{label.title}</TooltipContent>
+                    </Tooltip>
                   </label>
                 );
               })
@@ -186,12 +193,19 @@ function LabelMultiSelect({
           </Rows>
         </ScrollArea>
         {atLimit ? (
-          <p className="px-2 pt-2 text-xs text-muted-foreground tabular-nums">
+          <Box
+            tagName="p"
+            paddingX="1u"
+            paddingTop="1u"
+            textSize="xsmall"
+            textTone="subtle"
+            textNumeric="tabular"
+          >
             <FormattedMessage
               {...messages.labelSelectionLimit}
               values={{ count: contentEditorAdvancedQueueFilterLabelLimit }}
             />
-          </p>
+          </Box>
         ) : null}
       </PopoverContent>
     </Popover>
@@ -208,12 +222,17 @@ function FilterRow({
   children: ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:items-center sm:gap-3">
-      <Label htmlFor={htmlFor} className="min-w-0 text-xs font-medium text-muted-foreground">
+    <Grid
+      columns={{ base: 1, small: [{ min: "0", max: "11rem" }, "fill"] }}
+      spacingX="1.5u"
+      spacingY="0.75u"
+      alignY="center"
+    >
+      <Label htmlFor={htmlFor} size="xsmall" tone="subtle">
         {label}
       </Label>
       <Box minWidth="0">{children}</Box>
-    </div>
+    </Grid>
   );
 }
 
@@ -334,9 +353,9 @@ export function ContentEditorAdvancedQueueFilterDialog({
           }}
         >
           <Rows spacing="2u">
-            <p className="text-2xs font-semibold tracking-wider text-muted-foreground uppercase">
+            <Text size="xxsmall" weight="semibold" capitalization="label" tone="subtle">
               <FormattedMessage {...messages.stringsSection} />
-            </p>
+            </Text>
 
             <FilterRow
               label={<FormattedMessage {...messages.stringsAdded} />}
@@ -385,21 +404,26 @@ export function ContentEditorAdvancedQueueFilterDialog({
             <Rows spacing="0.75u">
               <div className="min-h-4">
                 {invalidDateRange ? (
-                  <p role="alert" className="text-xs leading-4 text-destructive">
+                  <Text role="alert" size="xsmall" tone="critical">
                     <FormattedMessage {...messages.dateRangeInvalid} />
-                  </p>
+                  </Text>
                 ) : null}
               </div>
               {timeZone && providerKind !== "crowdin" ? (
-                <p className="text-xs leading-4 break-words text-muted-foreground">
+                <Text size="xsmall" breakBehavior="word" tone="subtle">
                   <FormattedMessage {...messages.timeZoneHint} values={{ timeZone }} />
-                </p>
+                </Text>
               ) : null}
             </Rows>
 
             {showLabels ? (
               <>
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:items-center sm:gap-3">
+                <Grid
+                  columns={{ base: 1, small: [{ min: "0", max: "11rem" }, "fill"] }}
+                  spacingX="1.5u"
+                  spacingY="0.75u"
+                  alignY="center"
+                >
                   <Select
                     value={draft.includeLabelMode ?? "include_all"}
                     items={[
@@ -413,7 +437,11 @@ export function ContentEditorAdvancedQueueFilterDialog({
                       }))
                     }
                   >
-                    <SelectTrigger size="sm" width="full">
+                    <SelectTrigger
+                      aria-label={intl.formatMessage(messages.includeModeLabel)}
+                      size="sm"
+                      width="full"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -434,8 +462,13 @@ export function ContentEditorAdvancedQueueFilterDialog({
                     }
                     placeholder={selectPlaceholder}
                   />
-                </div>
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:items-center sm:gap-3">
+                </Grid>
+                <Grid
+                  columns={{ base: 1, small: [{ min: "0", max: "11rem" }, "fill"] }}
+                  spacingX="1.5u"
+                  spacingY="0.75u"
+                  alignY="center"
+                >
                   <Select
                     value={draft.excludeLabelMode ?? "exclude_all"}
                     items={[
@@ -449,7 +482,11 @@ export function ContentEditorAdvancedQueueFilterDialog({
                       }))
                     }
                   >
-                    <SelectTrigger size="sm" width="full">
+                    <SelectTrigger
+                      aria-label={intl.formatMessage(messages.excludeModeLabel)}
+                      size="sm"
+                      width="full"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -470,7 +507,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
                     }
                     placeholder={selectPlaceholder}
                   />
-                </div>
+                </Grid>
                 <Row spacing="1u" alignY="center">
                   <Checkbox
                     id="cat-without-labels"
@@ -482,7 +519,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
                       }))
                     }
                   />
-                  <Label htmlFor="cat-without-labels" className="text-xs font-medium">
+                  <Label htmlFor="cat-without-labels" size="xsmall">
                     <FormattedMessage {...messages.withoutLabels} />
                   </Label>
                 </Row>

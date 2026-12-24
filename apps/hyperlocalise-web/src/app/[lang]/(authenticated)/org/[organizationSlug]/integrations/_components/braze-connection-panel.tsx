@@ -13,11 +13,12 @@
  * Version 2.0 or later.
  */
 import { useEffect, useId, useMemo, useState } from "react";
-import { CaretUpDownIcon, EyeIcon, EyeSlashIcon, FloppyDiskIcon } from "@phosphor-icons/react";
+import { CaretUpDownIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { PasswordInput } from "@/components/ui/password-input";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -28,7 +29,6 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Field, FieldControl, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -45,7 +45,7 @@ import {
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 
 import { brazeConnectionPanelMessages } from "./braze-connection-panel.messages";
-import { IntegrationLogo } from "./integration-logo";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { pipesConnectionPanelMessages } from "./pipes-connection-panel.messages";
 import { usePipesStatus } from "./pipes-connection-panel";
@@ -65,7 +65,6 @@ export function BrazeConnectionPanel({
   const apiKeyFieldId = useId();
   const [expanded, setExpanded] = useState(false);
   const [apiKey, setApiKey] = useState("");
-  const [showApiKey, setShowApiKey] = useState(false);
   const [selectedEndpoint, setSelectedEndpoint] = useState<BrazeRestEndpoint | null>(null);
   const statusQuery = usePipesStatus(organizationSlug, BRAZE_PIPES_SLUG, expanded);
   const summary = useMemo(() => resolveWorkspaceIntegrationSummary(intl, BRAZE_PIPES_SLUG), [intl]);
@@ -116,7 +115,6 @@ export function BrazeConnectionPanel({
         }),
       ]);
       setApiKey("");
-      setShowApiKey(false);
       setSelectedEndpoint(null);
       setExpanded(false);
       toast.success(intl.formatMessage(brazeConnectionPanelMessages.disconnectedToast));
@@ -142,7 +140,6 @@ export function BrazeConnectionPanel({
     },
     onSuccess: async () => {
       setApiKey("");
-      setShowApiKey(false);
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: ["pipes", organizationSlug, BRAZE_PIPES_SLUG],
@@ -205,40 +202,23 @@ export function BrazeConnectionPanel({
             })}
           </Text>
         ) : (
-          <p className="text-sm leading-6 text-muted-foreground">
+          <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage {...brazeConnectionPanelMessages.connectIntro} />
-          </p>
+          </Text>
         )}
         <Field>
           <FieldLabel htmlFor={apiKeyFieldId}>
             <FormattedMessage {...brazeConnectionPanelMessages.apiKeyLabel} />
           </FieldLabel>
-          <div className="relative">
-            <Input
-              id={apiKeyFieldId}
-              type={showApiKey ? "text" : "password"}
-              autoComplete="off"
-              value={apiKey}
-              disabled={!userCanManage || saveConnection.isPending}
-              onChange={(event) => setApiKey(event.target.value)}
-              className="pe-9"
-            />
-            <Button
-              type="button"
-              variant="quiet"
-              size="icon-xs"
-              onClick={() => setShowApiKey((current) => !current)}
-              disabled={!userCanManage || saveConnection.isPending}
-              className="absolute inset-y-0 end-2 my-auto"
-              aria-label={intl.formatMessage(
-                showApiKey
-                  ? brazeConnectionPanelMessages.hideApiKeyAriaLabel
-                  : brazeConnectionPanelMessages.showApiKeyAriaLabel,
-              )}
-            >
-              {showApiKey ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
-            </Button>
-          </div>
+          <PasswordInput
+            id={apiKeyFieldId}
+            autoComplete="off"
+            value={apiKey}
+            disabled={!userCanManage || saveConnection.isPending}
+            onChange={(event) => setApiKey(event.target.value)}
+            showLabel={intl.formatMessage(brazeConnectionPanelMessages.showApiKeyAriaLabel)}
+            hideLabel={intl.formatMessage(brazeConnectionPanelMessages.hideApiKeyAriaLabel)}
+          />
           <Text size="xsmall" tone="subtle">
             <FormattedMessage
               {...(isConnected

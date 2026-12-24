@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { useContentEditorLiveLocales } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import { CheckIcon, ImageIcon } from "@phosphor-icons/react";
@@ -38,26 +38,26 @@ import { Text, Title } from "@/components/ui/typography";
 import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
 import { Skeleton } from "@/components/ui/skeleton";
+import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
 import { useContentEditorSegmentTarget } from "@/components/content-editor/project-file/use-content-editor-segment-target";
 import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
+import { ContentEditorSourceChangedBadge } from "@/components/content-editor/segment/content-editor-source-changed-badge";
 import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
 import { isCatImageFileSegment } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
-import type { ContentEditorImageGenerationStore } from "./content-editor-image-generation-store";
 import type { ContentEditorMultilingualConfig } from "./content-editor-multilingual-table";
 import { ContentEditorImageEditActions } from "./image-edit/content-editor-image-edit-actions";
-import {
-  imageEditRequest,
-  prepareImageEdit,
-  type ImageEditDrawing,
-} from "./image-edit/content-editor-image-edit-canvas";
+import { prepareImageEdit } from "./image-edit/content-editor-image-edit-canvas";
 import { ContentEditorImageEditOverlay } from "./image-edit/content-editor-image-edit-overlay";
 import { ContentEditorImageEditStore } from "./image-edit/content-editor-image-edit-store";
 import { imageEditMessages } from "./image-edit/content-editor-image-edit.messages";
 import { multilingualImageGalleryMessages as messages } from "./content-editor-multilingual-image-gallery.messages";
+import type { ImageEditDrawing } from "./store/content-editor-image-edit-drawing";
+import type { ContentEditorImageGenerationController } from "./store/content-editor-image-generation-controller";
+import type { ContentEditorImageGenerationStore } from "./store/content-editor-image-generation-store";
 import { multilingualMessages } from "./content-editor-multilingual.messages";
 
 const DEFAULT_ASPECT_RATIO = 4 / 3;
@@ -73,7 +73,7 @@ function sourceImageSrc(segment: ContentEditorSegment) {
 function ImageFrame({ aspectRatio, children }: { aspectRatio: number; children: ReactNode }) {
   return (
     <div
-      className="relative flex w-full items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-muted/30"
+      className="relative flex w-full items-center justify-center overflow-hidden rounded-lg border border-border-faint bg-muted-faint"
       style={{ aspectRatio }}
     >
       {children}
@@ -118,8 +118,27 @@ function GalleryCard({
 }) {
   const intl = useIntl();
   return (
-    <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/60 bg-card p-3 shadow-resting">
-      <header className="flex min-h-8 items-center justify-between gap-2">
+    <Box
+      tagName="article"
+      display="flex"
+      minWidth="0"
+      flexDirection="column"
+      spacing="1.5u"
+      borderRadius="panel"
+      border="standard"
+      borderTone="faint"
+      background="surface"
+      padding="1.5u"
+      shadow="resting"
+    >
+      <Box
+        tagName="header"
+        display="flex"
+        minHeight="control"
+        alignX="spaceBetween"
+        alignY="center"
+        spacing="1u"
+      >
         <Box minWidth="0">
           <Title tagName="h3" lineClamp={1} size="xxsmall" weight="medium" tone="content">
             {formatLocaleDisplayName(intl, locale)}
@@ -129,15 +148,21 @@ function GalleryCard({
           </Text>
         </Box>
         {badge}
-      </header>
+      </Box>
       {children}
       {footer ? (
         <Row tagName="footer" spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {footer}
         </Row>
       ) : null}
-    </article>
+    </Box>
   );
+}
+
+async function loadImage(src: string, signal: AbortSignal) {
+  const response = await fetch(src, { signal });
+  if (!response.ok) throw new Error("Could not load the image to edit");
+  return response.blob();
 }
 
 const LocaleImageCard = observer(function LocaleImageCard({
@@ -230,12 +255,23 @@ const LocaleImageCard = observer(function LocaleImageCard({
   } else if (query.isError && target === undefined) {
     body = (
       <ImageFrame aspectRatio={aspectRatio}>
-        <div className="flex flex-col items-center gap-2 px-4 text-center text-sm text-muted-foreground">
-          <span>{intl.formatMessage(multilingualMessages.failed)}</span>
+        <Box
+          display="flex"
+          flexDirection="column"
+          alignY="center"
+          spacing="1u"
+          paddingX="2u"
+          textAlign="center"
+          textSize="small"
+          textTone="subtle"
+        >
+          <Text tagName="span" size="inherit">
+            {intl.formatMessage(multilingualMessages.failed)}
+          </Text>
           <Button size="xs" variant="outline" onClick={() => void query.refetch()}>
             {intl.formatMessage(multilingualMessages.retry)}
           </Button>
-        </div>
+        </Box>
       </ImageFrame>
     );
   } else if (targetSrc) {
@@ -252,10 +288,21 @@ const LocaleImageCard = observer(function LocaleImageCard({
   } else {
     body = (
       <ImageFrame aspectRatio={aspectRatio}>
-        <div className="flex flex-col items-center gap-2 px-4 text-center text-sm text-muted-foreground">
+        <Box
+          display="flex"
+          flexDirection="column"
+          alignY="center"
+          spacing="1u"
+          paddingX="2u"
+          textAlign="center"
+          textSize="small"
+          textTone="subtle"
+        >
           <ImageIcon className="size-6 opacity-60" aria-hidden />
-          <span>{intl.formatMessage(messages.missing)}</span>
-        </div>
+          <Text tagName="span" size="inherit">
+            {intl.formatMessage(messages.missing)}
+          </Text>
+        </Box>
       </ImageFrame>
     );
   }
@@ -266,11 +313,16 @@ const LocaleImageCard = observer(function LocaleImageCard({
         <GalleryCard
           locale={locale}
           badge={
-            isApproved && !isGenerating ? (
-              <Badge variant="outline" className="font-normal">
-                <CheckIcon className="size-3 text-primary" aria-hidden />
-                {intl.formatMessage(multilingualMessages.approved)}
-              </Badge>
+            !isGenerating && (isApproved || target?.sourceOutdated) ? (
+              <Row spacing="0.5u" alignY="center" width="auto">
+                {target?.sourceOutdated ? <ContentEditorSourceChangedBadge file /> : null}
+                {isApproved ? (
+                  <Badge variant="outline" weight="regular">
+                    <CheckIcon className="size-3 text-primary" aria-hidden />
+                    {intl.formatMessage(multilingualMessages.approved)}
+                  </Badge>
+                ) : null}
+              </Row>
             ) : null
           }
           footer={
@@ -310,9 +362,11 @@ const LocaleImageCard = observer(function LocaleImageCard({
               {intl.formatMessage(
                 generation.aiCreditExhausted
                   ? aiCreditExhaustedMessages.exhausted
-                  : lastAction === "edit"
-                    ? imageEditMessages.editError
-                    : messages.generationError,
+                  : generation.imageChanged
+                    ? contentEditorStaleFileNoticeMessages.imageEditRefused
+                    : lastAction === "edit"
+                      ? imageEditMessages.editError
+                      : messages.generationError,
               )}
             </Text>
           ) : null}
@@ -403,7 +457,7 @@ const SegmentImageGallery = observer(function SegmentImageGallery({
           <GalleryCard
             locale={config.sourceLocale}
             badge={
-              <Badge variant="secondary" className="font-normal">
+              <Badge variant="secondary" weight="regular">
                 {intl.formatMessage(messages.original)}
               </Badge>
             }
@@ -465,6 +519,7 @@ export const ContentEditorMultilingualImageGallery = observer(
     onLoadMore,
     onOpenTranslation,
     generations,
+    generationController,
   }: {
     config: ContentEditorMultilingualConfig;
     segments: ContentEditorSegment[];
@@ -474,6 +529,7 @@ export const ContentEditorMultilingualImageGallery = observer(
     onLoadMore?: () => void;
     onOpenTranslation?: (segment: ContentEditorSegment, locale: string) => void;
     generations: ContentEditorImageGenerationStore;
+    generationController: ContentEditorImageGenerationController;
   }) {
     const intl = useIntl();
     const [hiddenLocales, setHiddenLocales] = useState<ReadonlySet<string>>(() => new Set());
@@ -494,43 +550,6 @@ export const ContentEditorMultilingualImageGallery = observer(
           }),
         ),
       [segments],
-    );
-    const generate = useCallback(
-      async (segment: ContentEditorSegment, locale: string, options?: { force?: boolean }) => {
-        if (!onRegenerateImage) return;
-        await generations.run(segment.id, locale, (signal) =>
-          onRegenerateImage(segment, locale, { ...options, signal }),
-        );
-      },
-      [generations, onRegenerateImage],
-    );
-    const edit = useCallback(
-      async (
-        segment: ContentEditorSegment,
-        locale: string,
-        imageSrc: string,
-        drawing: ImageEditDrawing,
-        options?: { force?: boolean },
-      ) => {
-        if (!onEditImage) return;
-        await generations.run(segment.id, locale, async (signal) => {
-          const response = await fetch(imageSrc, { signal });
-          if (!response.ok) throw new Error("Could not load the image to edit");
-          const { image, mask, references } = await prepareImageEdit(
-            await response.blob(),
-            drawing,
-          );
-          await onEditImage(segment, locale, {
-            request: imageEditRequest(drawing),
-            image,
-            mask,
-            references,
-            force: options?.force,
-            signal,
-          });
-        });
-      },
-      [generations, onEditImage],
     );
     const runningCount = generations.runningCount;
 
@@ -592,19 +611,26 @@ export const ContentEditorMultilingualImageGallery = observer(
           </Box>
         </Box>
         <div
-          className="min-h-0 flex-1 overflow-y-auto bg-muted/30 scrollbar-gutter-both"
+          className="min-h-0 flex-1 overflow-y-auto bg-muted-faint scrollbar-gutter-both"
           role="region"
           aria-label={intl.formatMessage(messages.title)}
           aria-busy={isLoading}
         >
           {imageSegments.length === 0 ? (
-            <p role="status" className="p-6 text-sm text-muted-foreground">
+            <Box tagName="p" role="status" padding="3u" textSize="small" textTone="subtle">
               {intl.formatMessage(
                 isLoading ? multilingualMessages.loading : multilingualMessages.empty,
               )}
-            </p>
+            </Box>
           ) : (
-            <div className="mx-auto flex max-w-[96rem] flex-col gap-8 p-4 sm:p-6">
+            <Box
+              display="flex"
+              centered
+              maxWidth="workspace"
+              flexDirection="column"
+              spacing="4u"
+              padding={{ base: "2u", small: "3u" }}
+            >
               {imageSegments.map((segment) => (
                 <SegmentImageGallery
                   key={segment.id}
@@ -617,28 +643,50 @@ export const ContentEditorMultilingualImageGallery = observer(
                   onEdit={
                     onEditImage
                       ? (nextSegment, locale, imageSrc, drawing, options) =>
-                          void edit(nextSegment, locale, imageSrc, drawing, options)
+                          void generationController.edit(
+                            nextSegment,
+                            locale,
+                            { imageSrc, drawing, force: options?.force },
+                            { loadImage, prepareEdit: prepareImageEdit, editImage: onEditImage },
+                          )
                       : undefined
                   }
                   onGenerate={
                     onRegenerateImage
                       ? (nextSegment, locale, options) =>
-                          void generate(nextSegment, locale, options)
+                          void generationController.generate(
+                            nextSegment,
+                            locale,
+                            onRegenerateImage,
+                            options,
+                          )
                       : undefined
                   }
                   onOpenTranslation={onOpenTranslation}
                 />
               ))}
-            </div>
+            </Box>
           )}
         </div>
         {runningCount > 0 || hasMore ? (
-          <div className="flex min-h-10 shrink-0 items-center justify-between gap-3 border-t px-3 py-1 text-xs text-muted-foreground">
-            <span role="status">
+          <Box
+            display="flex"
+            flexSize="fixed"
+            minHeight="bar"
+            alignX="spaceBetween"
+            alignY="center"
+            spacing="1.5u"
+            border="top"
+            paddingX="1.5u"
+            paddingY="0.5u"
+            textSize="xsmall"
+            textTone="subtle"
+          >
+            <Text tagName="span" size="inherit" role="status">
               {runningCount > 0
                 ? intl.formatMessage(messages.generatingCount, { count: runningCount })
                 : null}
-            </span>
+            </Text>
             {hasMore ? (
               <Button
                 size="sm"
@@ -651,7 +699,7 @@ export const ContentEditorMultilingualImageGallery = observer(
                 {intl.formatMessage(multilingualMessages.more)}
               </Button>
             ) : null}
-          </div>
+          </Box>
         ) : null}
       </Box>
     );

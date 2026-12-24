@@ -24,6 +24,7 @@ import {
   FieldDescription,
   FieldContent,
 } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
@@ -82,21 +83,24 @@ export function ContentEditorVideoInspector({
     <Tabs
       value={tab}
       onValueChange={(value) => onTabChange(String(value))}
-      className="min-h-0 flex-1 gap-0"
+      spacing="0"
+      height="fill"
     >
-      <TabsList variant="line" className="mx-4 my-3 w-auto">
-        <TabsTrigger value="sound">{intl.formatMessage(messages.sound)}</TabsTrigger>
-        <TabsTrigger value="text">
-          {intl.formatMessage(messages.text)}
-          {draft.elements.length ? ` · ${draft.elements.length}` : ""}
-        </TabsTrigger>
-      </TabsList>
+      <Box paddingX="2u" paddingY="1.5u">
+        <TabsList variant="line">
+          <TabsTrigger value="sound">{intl.formatMessage(messages.sound)}</TabsTrigger>
+          <TabsTrigger value="text">
+            {intl.formatMessage(messages.text)}
+            {draft.elements.length ? ` · ${draft.elements.length}` : ""}
+          </TabsTrigger>
+        </TabsList>
+      </Box>
       <Separator />
-      <TabsContent value="sound" className="overflow-y-auto p-5">
+      <TabsContent value="sound" padding="2.5u" overflow="auto">
         <FieldGroup>
-          <p className="text-pretty text-sm leading-relaxed text-muted-foreground">
+          <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="subtle">
             {intl.formatMessage(messages.soundHint)}
-          </p>
+          </Text>
           <Field orientation="horizontal">
             <FieldContent>
               <FieldLabel htmlFor={`${id}-speech`}>
@@ -139,10 +143,10 @@ export function ContentEditorVideoInspector({
           </Field>
         </FieldGroup>
       </TabsContent>
-      <TabsContent value="text" className="flex flex-col gap-4 overflow-y-auto p-5">
-        <p className="text-pretty text-sm leading-relaxed text-muted-foreground">
+      <TabsContent value="text" spacing="2u" padding="2.5u" overflow="auto">
+        <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="subtle">
           {intl.formatMessage(messages.textHint)}
-        </p>
+        </Text>
         <Button
           variant="outline"
           pending={extracting}
@@ -152,11 +156,12 @@ export function ContentEditorVideoInspector({
         >
           {intl.formatMessage(messages.extract)}
         </Button>
-        <p className="text-pretty text-xs leading-relaxed text-muted-foreground">
+        <Text wrapStyle="pretty" size="xsmall" lineHeight="relaxed" tone="subtle">
           {intl.formatMessage(canExtract ? messages.frameHint : messages.external)}
-        </p>
+        </Text>
         {draft.elements.length ? (
           <div
+            role="group"
             className="flex max-h-44 flex-col gap-1 overflow-y-auto"
             aria-label={intl.formatMessage(messages.text)}
           >
@@ -178,7 +183,7 @@ export function ContentEditorVideoInspector({
             ))}
           </div>
         ) : (
-          <Empty className="px-2 py-5">
+          <Empty size="compact">
             <EmptyHeader>
               <EmptyTitle>{intl.formatMessage(messages.emptyText)}</EmptyTitle>
             </EmptyHeader>

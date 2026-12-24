@@ -35,21 +35,23 @@ import {
   PromptInputTools,
   usePromptInputAttachments,
   usePromptInputController,
-} from "@/components/ai-elements/prompt-input";
+} from "@/packages/chatting-with-ai/prompt-input";
 import {
   Attachment,
   AttachmentInfo,
   AttachmentPreview,
   AttachmentRemove,
   Attachments,
-} from "@/components/ai-elements/attachments";
+} from "@/packages/chatting-with-ai/attachments";
 import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { Button } from "@/components/ui/button";
+import { List } from "@/components/ui/list";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import {
   chatRepositorySelectionKey,
@@ -249,7 +251,7 @@ export function ReplyComposerView({
 
   return (
     <section className="z-20 shrink-0 border-t border-border bg-background p-3">
-      <div className="mx-auto w-full max-w-4xl">
+      <Box centered width="full" maxWidth="detail">
         {turnControls && turnControls.queuedMessages.length > 0 ? (
           <QueuedMessageList
             messages={turnControls.queuedMessages}
@@ -257,10 +259,7 @@ export function ReplyComposerView({
             onRemove={turnControls.onRemoveQueuedMessage}
           />
         ) : null}
-        <PromptInput
-          onSubmit={({ text, files }) => sendReply(text, files)}
-          className="overflow-hidden rounded-xl border border-border bg-muted/30 text-foreground shadow-resting [&_[data-slot=input-group]]:h-auto [&_[data-slot=input-group]]:rounded-xl [&_[data-slot=input-group]]:border-0 [&_[data-slot=input-group]]:bg-transparent"
-        >
+        <PromptInput onSubmit={({ text, files }) => sendReply(text, files)}>
           <PromptInputBody>
             {attachments.files.length > 0 && (
               <Box paddingX="1.5u" paddingTop="1.5u">
@@ -286,7 +285,8 @@ export function ReplyComposerView({
                 setReplyText(next);
                 onDraftChange?.(next);
               }}
-              className="min-h-12 max-h-28 px-3 py-3 text-sm leading-5"
+              minHeight="line"
+              maxHeight="small"
               placeholder={
                 canQueue
                   ? intl.formatMessage(replyComposerMessages.queuePlaceholder)
@@ -297,11 +297,9 @@ export function ReplyComposerView({
               rows={1}
             />
           </PromptInputBody>
-          <PromptInputFooter className="min-h-10 flex-wrap gap-2 border-0 bg-transparent px-2 pb-2">
+          <PromptInputFooter>
             <PromptInputTools className="gap-2 text-sm text-muted-foreground">
               <PromptInputButton
-                className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent/20 hover:text-foreground"
-                size="icon-sm"
                 aria-label={addAttachmentsLabel}
                 tooltip={addAttachmentsLabel}
                 onClick={() => attachments.openFileDialog()}
@@ -322,7 +320,6 @@ export function ReplyComposerView({
                   setSelectedProjectId(projectId);
                   onDraftProjectChange?.(projectId);
                 }}
-                triggerStyle="prompt-input"
               />
               <RepositorySelector
                 repositories={repositories}
@@ -336,7 +333,6 @@ export function ReplyComposerView({
                   setSelectedRepositoryKeys(keys);
                   onDraftRepositoryChange?.(encodeChatRepositorySelection(keys));
                 }}
-                triggerStyle="prompt-input"
               />
               {isStreaming && turnControls ? (
                 <Button
@@ -355,7 +351,6 @@ export function ReplyComposerView({
               <PromptInputSubmit
                 size="sm"
                 disabled={(!replyText.trim() && attachments.files.length === 0) || disabled}
-                className="shrink-0 rounded-full bg-primary-solid text-primary-foreground hover:bg-primary-solid/90"
                 aria-label={sendReplyLabel}
                 tooltip={{
                   content: sendReplyLabel,
@@ -368,7 +363,7 @@ export function ReplyComposerView({
             </PromptInputTools>
           </PromptInputFooter>
         </PromptInput>
-      </div>
+      </Box>
     </section>
   );
 }
@@ -387,18 +382,32 @@ function QueuedMessageList({
   const removeLabel = intl.formatMessage(replyComposerMessages.removeQueued);
 
   return (
-    <section
-      className="mb-2 flex flex-col gap-1.5"
+    <Box
+      tagName="section"
+      display="flex"
+      flexDirection="column"
+      spacing="0.75u"
+      paddingBottom="1u"
       aria-label={intl.formatMessage(replyComposerMessages.queuedHeading)}
     >
-      <p className="px-1 text-xs font-medium text-muted-foreground">
+      <Box tagName="p" paddingX="0.5u" textSize="xsmall" textWeight="medium" textTone="subtle">
         <FormattedMessage {...replyComposerMessages.queuedHeading} />
-      </p>
-      <ol className="flex flex-col gap-1.5">
+      </Box>
+      <List ordered spacing="0.75u">
         {messages.map((message) => (
-          <li
+          <Box
+            tagName="li"
             key={message.id}
-            className="flex items-center gap-2 rounded-lg border border-dashed border-border px-3 py-1.5 text-sm text-muted-foreground"
+            display="flex"
+            alignY="center"
+            spacing="1u"
+            borderRadius="medium"
+            border="standard"
+            borderStyle="dashed"
+            paddingX="1.5u"
+            paddingY="0.75u"
+            textSize="small"
+            textTone="subtle"
           >
             <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
               {message.text}
@@ -411,30 +420,42 @@ function QueuedMessageList({
                 />
               </Text>
             ) : null}
-            <Button
-              type="button"
-              size="icon-xs"
-              variant="ghost"
-              aria-label={editLabel}
-              title={editLabel}
-              onClick={() => onEdit(message.id)}
-            >
-              <PencilSimpleIcon />
-            </Button>
-            <Button
-              type="button"
-              size="icon-xs"
-              variant="ghost"
-              aria-label={removeLabel}
-              title={removeLabel}
-              onClick={() => onRemove(message.id)}
-            >
-              <XIcon />
-            </Button>
-          </li>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="icon-xs"
+                    variant="ghost"
+                    aria-label={editLabel}
+                    onClick={() => onEdit(message.id)}
+                  />
+                }
+              >
+                <PencilSimpleIcon />
+              </TooltipTrigger>
+              <TooltipContent>{editLabel}</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="icon-xs"
+                    variant="ghost"
+                    aria-label={removeLabel}
+                    onClick={() => onRemove(message.id)}
+                  />
+                }
+              >
+                <XIcon />
+              </TooltipTrigger>
+              <TooltipContent>{removeLabel}</TooltipContent>
+            </Tooltip>
+          </Box>
         ))}
-      </ol>
-    </section>
+      </List>
+    </Box>
   );
 }
 

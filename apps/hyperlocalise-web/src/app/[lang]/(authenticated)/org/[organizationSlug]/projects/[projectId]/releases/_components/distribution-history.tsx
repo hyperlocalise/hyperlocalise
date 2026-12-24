@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CaretRightIcon, ClockCounterClockwiseIcon } from "@phosphor-icons/react";
+import { CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -30,7 +30,6 @@ import {
   type ViewToolbarActiveFilter,
 } from "@/components/ui/view-toolbar";
 import type { OtaReleaseHistoryItem } from "@/lib/ota/release-history";
-import { cn } from "@/lib/primitives/cn";
 
 import {
   HyperlabTable,
@@ -50,7 +49,7 @@ import { personName, ReleasePerson } from "./release-person";
 import { RELEASES_PAGE_SIZE } from "./releases-overview-model";
 import {
   ReleasesAccessDenied,
-  ReleasesEmpty,
+  ReleasesFirstUse,
   ReleasesLoadError,
   ReleasesLoadingRows,
   ReleasesNoMatches,
@@ -148,8 +147,7 @@ export function DistributionHistory({
 
   if (total === 0 && activeFilters.length === 0) {
     return (
-      <ReleasesEmpty
-        icon={ClockCounterClockwiseIcon}
+      <ReleasesFirstUse
         title={<FormattedMessage {...messages.historyEmptyTitle} />}
         description={<FormattedMessage {...messages.historyEmptyDescription} />}
       />
@@ -165,8 +163,8 @@ export function DistributionHistory({
       aria-label={intl.formatMessage(messages.historyTitle)}
       aria-busy={query.isPlaceholderData}
     >
-      <div>
-        <ViewToolbar className="bg-transparent px-0">
+      <Box>
+        <ViewToolbar variant="page">
           <Row spacing="1u" alignY="baseline" wrap="wrap" constrainChildren={false} width="auto">
             <Title tagName="h3" size="xxsmall" weight="medium">
               <FormattedMessage {...messages.historyTitle} />
@@ -198,17 +196,17 @@ export function DistributionHistory({
           </ViewToolbarControls>
         </ViewToolbar>
         <ViewToolbarActiveFilters
-          className="px-0"
+          variant="page"
           filters={activeFilters}
           onRemove={(field) => updateFilters({ [field]: EMPTY_HISTORY_FILTERS[field] })}
           onClearAll={() => updateFilters(EMPTY_HISTORY_FILTERS)}
         />
-      </div>
+      </Box>
 
       {total === 0 ? (
         <ReleasesNoMatches onClear={() => updateFilters(EMPTY_HISTORY_FILTERS)} />
       ) : (
-        <div className={cn("flex flex-col gap-3", query.isPlaceholderData && "opacity-60")}>
+        <Box display="flex" flexDirection="column" spacing="1.5u" pending={query.isPlaceholderData}>
           <HyperlabTable
             headers={[
               <FormattedMessage key="release" {...messages.columnRelease} />,
@@ -243,7 +241,7 @@ export function DistributionHistory({
               }
             }}
           />
-        </div>
+        </Box>
       )}
     </Rows>
   );

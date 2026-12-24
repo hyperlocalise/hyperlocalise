@@ -46,6 +46,20 @@ import {
 import type { SandboxTranslationContext } from "@/lib/translation/domain";
 import { addCliTokenUsage, type CliBilledTokenUsage } from "@/lib/translation/cli-token-usage";
 import type { ExternalTmsProviderKind } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
+import { mergeLaraCharacters, type LaraCharacters } from "@/lib/billing/lara-characters";
+import type { LaraEngineId } from "@/lib/providers/lara/lara-engines";
+import {
+  failureCauseMessage,
+  sumFailureCounts,
+  type FailureCause,
+} from "@/lib/job-events/failure-cause";
+import {
+  hlRunWrittenEntriesOfSource,
+  readSandboxHlRunWrittenEntries,
+  type HlRunEntries,
+} from "@/lib/translation/hl-run-entries";
+import { laraRunCharacters } from "@/lib/translation/lara-file-translation";
+import { isSandboxMachineTranslation } from "@/lib/translation/sandbox-llm";
 import { createLogger } from "@/lib/log";
 import { loadTranslationContextProject } from "@/lib/translation/context";
 
@@ -107,6 +121,8 @@ export type ProviderAgentFileTranslationResult = {
   skippedExistingLocales: number;
   filesProcessed: number;
   tokenUsage: CliBilledTokenUsage | null;
+  /** Source characters Lara translated, by language. Empty when an LLM translated. */
+  laraCharacters: LaraCharacters;
 };
 
 function shellSingleQuote(value: string) {
@@ -275,7 +291,13 @@ async function runMultiFileTranslationInSandbox(input: {
   context: SandboxTranslationContext;
   prefilledByLocale: Record<string, Record<string, string>>;
   organizationId: string;
-}): Promise<CliBilledTokenUsage | null> {
+}): Promise<{
+  tokenUsage: CliBilledTokenUsage | null;
+  /** What happened to every string, when Lara translated them. */
+  laraEntries: HlRunEntries | null;
+  /** The Lara engine that translated them. */
+  laraEngineId: LaraEngineId | null;
+}> {
   const {
     buildMultiFileMultiLocaleTempConfig,
     getSandboxTranslationEnv,
@@ -289,6 +311,7 @@ async function runMultiFileTranslationInSandbox(input: {
     await import("@/lib/translation/cli-token-usage");
   const { loadSandboxByokCredential } = await import("@/lib/translation/sandbox-byok");
   const byok = await loadSandboxByokCredential(input.organizationId);
+  const machineTranslation = isSandboxMachineTranslation(byok);
 
   const config = buildMultiFileMultiLocaleTempConfig(
     input.files,
@@ -323,24 +346,57 @@ async function runMultiFileTranslationInSandbox(input: {
     .join(" ");
 
   const reportPath = `/tmp/hl-run-report-${crypto.randomUUID()}.json`;
+  const entriesPath = `/tmp/hl-run-entries-${crypto.randomUUID()}.json`;
+  const entriesFlag = machineTranslation
+    ? ` --output-entries '${shellSingleQuote(entriesPath)}'`
+    : "";
   const translation = await runSandboxCommand(
     input.sandboxId,
     "bash",
     [
       "-lc",
       appendHlRunReportOutput(
-        `hl run --config '${shellSingleQuote(sandboxI18nConfigPath)}' ${localeFlags} --force --progress off${prefilledFlags}`,
+        `hl run --config '${shellSingleQuote(sandboxI18nConfigPath)}' ${localeFlags} --force --progress off${prefilledFlags}${entriesFlag}`,
         reportPath,
       ),
     ],
     { env: getSandboxTranslationEnv(byok) },
   );
 
+  if (isSandboxMachineTranslation(byok)) {
+    const { readTranslatedFile } = await import("@/lib/translation/sandbox");
+    const result = await readSandboxHlRunWrittenEntries(
+      input.sandboxId,
+      entriesPath,
+      readTranslatedFile,
+    );
+    // The strings that worked are kept and billed, also when others failed.
+    if (result.ok) {
+      const causes = Object.values(result.written.failureCausesByLocale).flatMap((locale) =>
+        Object.values(locale),
+      );
+      if (causes.includes("model_auth_failed")) {
+        logger.error(
+          { organizationId: input.organizationId },
+          "Lara refused the managed access key",
+        );
+      }
+      return { tokenUsage: null, laraEntries: result.document, laraEngineId: byok.engineId };
+    }
+  }
+
   if (translation.exitCode !== 0) {
     throw new Error(`translation failed: ${translation.output}`);
   }
 
-  return withCliBillingMetadata(await readSandboxCliTokenUsage(input.sandboxId, reportPath), byok);
+  return {
+    tokenUsage: withCliBillingMetadata(
+      await readSandboxCliTokenUsage(input.sandboxId, reportPath),
+      byok,
+    ),
+    laraEntries: null,
+    laraEngineId: null,
+  };
 }
 
 export function shouldUseProviderFileTranslation(input: { sourceFiles: ProviderSourceFileRef[] }) {
@@ -381,6 +437,7 @@ export async function translateProviderJobFiles(input: {
       skippedExistingLocales: 0,
       filesProcessed: 0,
       tokenUsage: null,
+      laraCharacters: {},
     };
   }
 
@@ -400,6 +457,7 @@ export async function translateProviderJobFiles(input: {
   let skippedFullyTranslatedCount = 0;
   let skippedDownloadFailureCount = 0;
   let tokenUsage: CliBilledTokenUsage | null = null;
+  let laraCharacters: LaraCharacters = {};
 
   logger.info(
     {
@@ -816,8 +874,10 @@ export async function translateProviderJobFiles(input: {
           })),
         );
 
+        let laraEntries: HlRunEntries | null = null;
+        let laraEngineId: LaraEngineId | null = null;
         try {
-          const batchTokenUsage = await runMultiFileTranslationInSandbox({
+          const batch = await runMultiFileTranslationInSandbox({
             sandboxId,
             files: preparedFiles.map((file) => ({
               from: file.workFilename,
@@ -829,7 +889,8 @@ export async function translateProviderJobFiles(input: {
             prefilledByLocale,
             organizationId: input.organizationId,
           });
-          const combined = addCliTokenUsage(tokenUsage, batchTokenUsage);
+          ({ laraEntries, laraEngineId } = batch);
+          const combined = addCliTokenUsage(tokenUsage, batch.tokenUsage);
           tokenUsage =
             combined?.modelId && combined.credentialSource
               ? {
@@ -861,11 +922,30 @@ export async function translateProviderJobFiles(input: {
 
           for (let preparedIndex = 0; preparedIndex < preparedFiles.length; preparedIndex += 1) {
             const prepared = preparedFiles[preparedIndex]!;
+            const laraRun = laraEntries
+              ? hlRunWrittenEntriesOfSource(laraEntries, prepared.workFilename)
+              : null;
+            if (laraRun && laraEngineId) {
+              laraCharacters = mergeLaraCharacters(
+                laraCharacters,
+                laraRunCharacters(laraEngineId, laraRun, prepared.sourceEntries ?? {}),
+              );
+            }
             for (const [
               targetLocale,
               localesNeedingTranslation,
             ] of prepared.localesNeedingByLocale) {
               const tmReuse = tmReuseByFileIndex[preparedIndex]?.[targetLocale];
+              // The file has the source text of these strings, which is no translation.
+              const failedByLara = laraRun?.failureCausesByLocale[targetLocale] ?? {};
+              const failureCounts = sumFailureCounts(
+                Object.values(failedByLara).map((cause) => ({ [cause]: 1 })),
+              );
+              for (const [cause, count] of Object.entries(failureCounts)) {
+                warnings.push(
+                  `${count} ${count === 1 ? "string" : "strings"} in ${prepared.sourceFile.displayName ?? prepared.sourceFile.id} (${targetLocale}) not translated: ${failureCauseMessage(cause as FailureCause) ?? "translation failed"}`,
+                );
+              }
               const outputFilename = getOutputFilename(prepared.workFilename, targetLocale);
               try {
                 const translatedContent = await readTranslatedFile(sandboxId, outputFilename);
@@ -896,6 +976,7 @@ export async function translateProviderJobFiles(input: {
                 }
 
                 for (const unit of localesNeedingTranslation) {
+                  if (unit.key in failedByLara) continue;
                   const existing = existingTranslationForLocale(unit, targetLocale);
                   const from = existing?.text ?? "";
                   const to = translatedEntries[unit.key] ?? from;
@@ -974,6 +1055,7 @@ export async function translateProviderJobFiles(input: {
     skippedExistingLocales,
     filesProcessed,
     tokenUsage,
+    laraCharacters,
   };
 
   // Every source file being already fully translated is a healthy no-op, not a failed run.

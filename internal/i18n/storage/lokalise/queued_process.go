@@ -3,10 +3,10 @@ package lokalise
 import (
 	"context"
 	"fmt"
-	"net/http"
-	"net/url"
 	"strings"
 	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 var lokaliseQueuedProcessPollInterval = time.Second
@@ -71,9 +71,8 @@ func (c *HTTPClient) GetQueuedProcess(ctx context.Context, in QueuedProcessWaitI
 		return SourceUploadResult{}, fmt.Errorf("lokalise upload poll: api token is required")
 	}
 
-	endpoint := c.baseURL + "/projects/" + lokaliseProjectPathSegment(projectID, in.Branch) + "/processes/" + url.PathEscape(processID)
 	var resp queuedProcessResponse
-	if _, err := c.doLokaliseJSON(ctx, http.MethodGet, endpoint, &resp); err != nil {
+	if err := c.tms.Get(ctx, tmsapi.LokaliseProject(projectID, in.Branch, "processes", processID), nil, &resp); err != nil {
 		return SourceUploadResult{ProcessID: processID}, fmt.Errorf("lokalise upload poll: %w", err)
 	}
 	id := strings.TrimSpace(resp.Process.ID)

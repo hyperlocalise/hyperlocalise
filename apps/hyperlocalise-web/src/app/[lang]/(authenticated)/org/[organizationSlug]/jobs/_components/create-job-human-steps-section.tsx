@@ -21,6 +21,7 @@ import {
   type JobTemplateAssigneeOptions,
 } from "@/components/job-templates/job-template-assignment-fields";
 import { Label } from "@/components/ui/label";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import {
@@ -181,7 +182,7 @@ export function CreateJobHumanStepsSection({
       padding="1.5u"
     >
       <Box display="grid" spacing="0.75u">
-        <Label htmlFor={selectId} className="text-sm font-medium">
+        <Label htmlFor={selectId}>
           <FormattedMessage {...messages.heading} />
         </Label>
         <Select
@@ -240,10 +241,16 @@ export function CreateJobHumanStepsSection({
             />
           ))}
 
-          <div
+          <Box
             role="status"
             aria-label={intl.formatMessage(messages.previewLabel)}
-            className="grid gap-1 rounded-md bg-muted/50 px-2.5 py-2 text-xs"
+            display="grid"
+            spacing="0.5u"
+            borderRadius="standard"
+            background="faint"
+            paddingX="1.25u"
+            paddingY="1u"
+            textSize="xsmall"
           >
             {!overrides?.ok ? (
               <Text tagName="span" tone="subtle" size="inherit">
@@ -254,10 +261,10 @@ export function CreateJobHumanStepsSection({
                 <FormattedMessage {...messages.previewPending} />
               </Text>
             ) : previewQuery.isPending ? (
-              <span className="flex items-center gap-1.5 text-muted-foreground">
-                <Spinner className="size-3" />
+              <Row tagName="span" spacing="0.75u" alignY="center" textTone="subtle" width="auto">
+                <Spinner size="xs" />
                 <FormattedMessage {...messages.previewLoading} />
-              </span>
+              </Row>
             ) : previewQuery.isError ? (
               <Text tagName="span" tone="critical" size="inherit">
                 {previewQuery.error.message}
@@ -285,7 +292,7 @@ export function CreateJobHumanStepsSection({
                 </Text>
               </>
             )}
-          </div>
+          </Box>
         </>
       ) : null}
     </Box>

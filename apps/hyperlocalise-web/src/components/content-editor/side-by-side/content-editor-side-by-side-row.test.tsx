@@ -14,6 +14,7 @@
 
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
@@ -53,7 +54,57 @@ function renderRow(overrides: Partial<Parameters<typeof ContentEditorSideBySideR
   };
 }
 
+/** A row that opens when it asks to, as the list does. */
+function OpeningRow(props: Parameters<typeof ContentEditorSideBySideRow>[0]) {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setIsOpen(true)}>
+        Next string
+      </button>
+      <ContentEditorSideBySideRow {...props} isFocused={isOpen} onFocus={() => setIsOpen(true)} />
+    </>
+  );
+}
+
+function renderOpeningRow(density: "compact" | "comfortable") {
+  const { props, workspace, unmount } = renderRow({ isDirty: false, density });
+  unmount();
+  renderWithContentEditorProviders(
+    <ContentEditorWorkspaceContext.Provider value={workspace}>
+      <OpeningRow {...props} />
+    </ContentEditorWorkspaceContext.Provider>,
+  );
+  return props;
+}
+
 describe("ContentEditorSideBySideRow", () => {
+  it.each(["compact", "comfortable"] as const)(
+    "puts the caret in the input when the translation is clicked (%s)",
+    async (density) => {
+      const user = userEvent.setup();
+      const { segment } = renderOpeningRow(density);
+
+      await user.click(screen.getByRole("button", { name: segment.targetText }));
+
+      await waitFor(() =>
+        expect(screen.getByRole("textbox", { name: "Target translation" })).toHaveFocus(),
+      );
+    },
+  );
+
+  it("leaves the focus where it is when the row is opened another way", async () => {
+    const user = userEvent.setup();
+    renderOpeningRow("compact");
+
+    await user.click(screen.getByRole("button", { name: "Next string" }));
+    await screen.findByRole("textbox", { name: "Target translation" });
+    // The editor takes the focus on the next frame, if at all.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(screen.getByRole("button", { name: "Next string" })).toHaveFocus();
+  });
+
   it("shows no tick box outside Select mode", () => {
     renderRow({ isFocused: false });
 
@@ -846,8 +897,8 @@ describe("ContentEditorSideBySideRow", () => {
     expect(screen.queryByRole("button", { name: /^Fix$/i })).not.toBeInTheDocument();
   });
 
-  it("shows the first issue and a count for additional QA issues", async () => {
-    const { workspace } = renderRow({
+  it("shows every QA issue, errors before warnings", () => {
+    renderRow({
       formatChecks: [
         {
           id: "spelling",
@@ -874,13 +925,12 @@ describe("ContentEditorSideBySideRow", () => {
       ],
     });
 
-    expect(screen.getByText("Spelling")).toBeInTheDocument();
-    expect(screen.queryByText("Terminology consistency")).not.toBeInTheDocument();
-    await userEvent.setup().click(screen.getByRole("button", { name: /\+2 more/i }));
-    expect(workspace.ui.qaDetailsRevealNonce).toBe(1);
+    expect(screen.getByTestId("content-editor-inline-qa").textContent).toMatch(
+      /Too long.*Spelling.*Ambiguous noun: review/,
+    );
   });
 
-  it("shows a QA count on collapsed rows without the issue text", () => {
+  it("shows the issue text on collapsed rows", () => {
     renderRow({
       isFocused: false,
       isHovered: false,
@@ -896,9 +946,7 @@ describe("ContentEditorSideBySideRow", () => {
     });
 
     const status = screen.getByRole("button", { name: /Format & QA failed/i });
-    expect(status).toHaveAttribute("data-status", "fail");
-    expect(status).toHaveTextContent("1");
-    expect(screen.queryByText("Terminology consistency")).not.toBeInTheDocument();
+    expect(status).toHaveTextContent("Ambiguous noun: review");
   });
 
   it("shows a clear QA mark on collapsed rows when every check passed", () => {
@@ -918,7 +966,7 @@ describe("ContentEditorSideBySideRow", () => {
     expect(screen.getByRole("button", { name: /No QA issues/i })).toBeInTheDocument();
   });
 
-  it("keeps hovered rows compact and does not reveal QA details", () => {
+  it("does not open the QA box on hovered rows", () => {
     renderRow({
       isFocused: false,
       isHovered: true,
@@ -933,8 +981,8 @@ describe("ContentEditorSideBySideRow", () => {
       ],
     });
 
-    expect(screen.getByRole("button", { name: /Format & QA warning/i })).toHaveTextContent("1");
-    expect(screen.queryByText("Terminology consistency")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Format & QA warning/i })).toBeInTheDocument();
+    expect(screen.queryByTestId("content-editor-inline-qa")).not.toBeInTheDocument();
   });
 
   it("prefers the loading status over a stale format check result on collapsed rows", () => {

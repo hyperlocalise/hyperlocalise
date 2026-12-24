@@ -13,11 +13,14 @@
  * Version 2.0 or later.
  */
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { StatusPanel } from "@/components/ui/status-panel";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
-import { ProviderLogo } from "@/components/model-picker/provider-logo";
+import { modelPickerMessages } from "@/packages/choosing-models/model-picker.messages";
+import { ProviderLogo } from "@/packages/choosing-models/provider-logo";
 import { formatModelName } from "@/lib/models/format-model-name";
-import { modelChoiceSchema } from "@/lib/providers/shared/model-preferences";
-import { llmProviderContentEditoralog as catalog } from "@/lib/providers/shared/catalog";
+import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
+import { choiceProviderLabel } from "@/lib/providers/shared/model-preferences";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -34,6 +37,10 @@ import {
   ArrowCounterClockwiseIcon,
   ArrowUUpLeftIcon,
   StopCircleIcon,
+  CubeIcon,
+  LinkIcon,
+  PlugsIcon,
+  UsersIcon,
   XCircleIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -55,7 +62,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
+import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
 import { TaskReport } from "@/components/reports/task-report";
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import { apiClient } from "@/lib/api-client-instance";
@@ -66,19 +73,30 @@ import {
   canOpenJobContentEditor,
 } from "@/lib/projects/job-content-editor-routing";
 import {
+  isAgentAssignedJob,
   readJobFailureDetails,
   shouldShowJobFailureDetails,
 } from "@/lib/projects/jobs/job-failure-details";
 
+import { getJobDisplayStatusMessage } from "../../../../../jobs/_components/jobs-page-view.messages";
 import { getProviderPayloadString } from "../../../../../jobs/_components/provider-crowdin-job-display";
 import { buildJobDetailHref } from "../../../../../jobs/_components/jobs-view-helpers";
 
 import { isJobStatusActive } from "./build-job-activity";
+import { hasJobActivityFeed, JobActivitySection } from "./job-activity-section";
+import type { JobStatusAction } from "./job-status-control";
 import {
-  hasJobActivityFeed,
-  JOB_ACTIVITY_POLL_INTERVAL_MS,
-  JobActivitySection,
-} from "./job-activity-section";
+  AGENT_JOB_PANEL_PROPERTY_IDS,
+  JobAgentStatusPanel,
+  jobStatusIcon,
+} from "./job-agent-status-panel";
+import { jobActivityViewMessages } from "./job-activity-view.messages";
+import { jobAgentStatusPanelMessages } from "./job-agent-status-panel.messages";
+import {
+  JOB_PANEL_PROPERTY_IDS,
+  JobPropertiesGroup,
+  type JobPanelField,
+} from "./job-properties-group";
 import { NativeJobOwnerField, TeamTaskHandOutField } from "./job-detail-assignee-field";
 import { JobDetailEditableTitle } from "./job-detail-editable-title";
 import {
@@ -101,11 +119,14 @@ import {
 import { reportsQueryKey } from "@/components/reports/reports-queries";
 import { isWaitingTask, taskStepOfJob } from "@/lib/projects/jobs/person-task";
 import { readJobTargetLocales } from "@/lib/projects/jobs/job-target-locales";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { JOB_ACTIVITY_POLL_INTERVAL_MS, useJobActivity } from "./use-job-activity";
 import { JobOpenQueriesNotice } from "./job-open-queries-notice";
 import { TaskAudienceDialog } from "./task-audience-dialog";
 import { nativeJobDetailContentMessages as messages } from "./native-job-detail-content.messages";
+import { readJobModel } from "./job-model";
 import {
   canCancelJob,
   canMarkJobFailed,
@@ -175,6 +196,10 @@ class OpenQueriesBlockMarkDoneError extends Error {
   }
 }
 
+/** Whether the job's agent is at work, so that its page has something to wait for. */
+const isAtWork = (job: JobDetailRecord | undefined) =>
+  job !== undefined && hasJobActivityFeed(job) && isJobStatusActive(job.status);
+
 export function NativeJobDetailContent({
   jobId,
   organizationSlug,
@@ -227,6 +252,7 @@ export function NativeJobDetailContent({
   const myJobsHref = `/org/${organizationSlug}/my-jobs`;
   const jobQueryKey = ["job", organizationSlug, projectId, jobId] as const;
 
+  const [isJobLive, setIsJobLive] = useState(false);
   const jobQuery = useQuery({
     queryKey: jobQueryKey,
     queryFn: async () => {
@@ -261,12 +287,18 @@ export function NativeJobDetailContent({
       }
       return body.job;
     },
-    refetchInterval: (query) => {
-      const current = query.state.data;
-      return current && hasJobActivityFeed(current) && isJobStatusActive(current.status)
-        ? JOB_ACTIVITY_POLL_INTERVAL_MS
-        : false;
-    },
+    refetchInterval: (query) =>
+      isAtWork(query.state.data)
+        ? livePollInterval(isJobLive, query, JOB_ACTIVITY_POLL_INTERVAL_MS)
+        : false,
+  });
+  useProjectStatusChanges({
+    projectId,
+    kind: "jobs",
+    ids: [jobId],
+    enabled: isAtWork(jobQuery.data),
+    onChange: () => void queryClient.invalidateQueries({ queryKey: jobQueryKey }),
+    onLive: setIsJobLive,
   });
 
   const retryJob = useMutation({
@@ -469,6 +501,13 @@ export function NativeJobDetailContent({
 
   const job = jobQuery.data;
   const layout = job ? jobDetailTaskLayoutFromRecord(job, intl) : null;
+  const hasActivity = Boolean(job && !taskOwnerOnly && hasJobActivityFeed(job));
+  const activity = useJobActivity({
+    organizationSlug,
+    projectId,
+    job: job && hasActivity ? job : null,
+  });
+  const showAgentPanel = Boolean(job && hasActivity && isAgentAssignedJob(job));
   const claimTask = useMutation({
     mutationFn: async (action: "claim" | "release") => {
       try {
@@ -674,6 +713,7 @@ export function NativeJobDetailContent({
           ...editableProperties,
           {
             id: "audience",
+            icon: UsersIcon,
             label: intl.formatMessage(messages.taskAudienceLabel),
             value: (
               <Row
@@ -684,7 +724,9 @@ export function NativeJobDetailContent({
                 constrainChildren={false}
                 width="auto"
               >
-                <span>{audienceText ?? intl.formatMessage(messages.taskAudienceOnePerson)}</span>
+                <Text tagName="span" size="inherit">
+                  {audienceText ?? intl.formatMessage(messages.taskAudienceOnePerson)}
+                </Text>
                 {canEditAudience ? (
                   <Button
                     size="xs"
@@ -700,32 +742,29 @@ export function NativeJobDetailContent({
           },
         ]
       : editableProperties;
-  const metadata = (job?.inputPayload as { metadata?: Record<string, unknown> } | null)?.metadata;
-  const chosen = modelChoiceSchema.safeParse({
-    source: metadata?.modelSource,
-    provider: metadata?.modelProvider,
-    id: metadata?.modelId,
-  });
-  const modelProperties = chosen.success
+  const model = job ? readJobModel(job) : null;
+  const modelProperties = model
     ? [
         {
           id: "model",
+          icon: CubeIcon,
           label: intl.formatMessage(modelMessages.model),
           value: (
             <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
-              <ProviderLogo provider={chosen.data.provider} />
-              {formatModelName(chosen.data.id)}
+              <ProviderLogo provider={model.provider} />
+              {formatModelName(model.id)}
             </Box>
           ),
         },
         {
           id: "connection",
+          icon: PlugsIcon,
           label: intl.formatMessage(modelMessages.connection),
           value:
-            chosen.data.source === "managed"
-              ? intl.formatMessage(modelMessages.managed)
+            model.source === "managed"
+              ? intl.formatMessage(modelPickerMessages.managed)
               : intl.formatMessage(modelMessages.ownHeading, {
-                  provider: catalog[chosen.data.provider].label,
+                  provider: choiceProviderLabel(model.provider),
                 }),
         },
       ]
@@ -747,6 +786,7 @@ export function NativeJobDetailContent({
           ...withAudience,
           {
             id: "comes-after",
+            icon: LinkIcon,
             label: intl.formatMessage(jobComesAfterFieldMessages.label),
             value: (
               <JobComesAfterField
@@ -784,6 +824,94 @@ export function NativeJobDetailContent({
   const showCancel = Boolean(job && canManageThisJob && canCancelJob(job));
   const showMarkFailed = Boolean(job && canManageThisJob && canMarkJobFailed(job));
   const showReopen = Boolean(job && canManageThisJob && canReopenTask(job));
+  const showMarkDone = Boolean(
+    job &&
+    (canEditJobFields || (taskOwnerOnly && canMarkOwnTaskDone)) &&
+    canMarkTaskDone(job) &&
+    (canMarkAnyTaskDone || (currentUserId !== undefined && job.ownerUserId === currentUserId)),
+  );
+  // The same actions as the header's, where the status itself stands.
+  const statusActions: JobStatusAction[] = [
+    ...(showMarkDone
+      ? [
+          {
+            id: "mark-done",
+            icon: CheckCircleIcon,
+            label: <FormattedMessage {...messages.markTaskDone} />,
+            onSelect: () => setMarkDoneDialogOpen(true),
+          },
+        ]
+      : []),
+    ...(showReopen
+      ? [
+          {
+            id: "reopen",
+            icon: ArrowCounterClockwiseIcon,
+            label: <FormattedMessage {...messages.reopenTask} />,
+            onSelect: () => setReopenDialogOpen(true),
+          },
+        ]
+      : []),
+    ...(showRetry
+      ? [
+          {
+            id: "retry",
+            icon: ArrowClockwiseIcon,
+            label: <FormattedMessage {...messages.retryJob} />,
+            onSelect: () => retryJob.mutate(),
+          },
+        ]
+      : []),
+    ...(showCancel
+      ? [
+          {
+            id: "cancel",
+            icon: ProhibitIcon,
+            label: <FormattedMessage {...messages.cancelJob} />,
+            onSelect: () => setCancelDialogOpen(true),
+          },
+        ]
+      : []),
+    ...(showMarkFailed
+      ? [
+          {
+            id: "mark-failed",
+            icon: StopCircleIcon,
+            label: <FormattedMessage {...messages.markAsFailed} />,
+            destructive: true,
+            onSelect: () => setMarkFailedDialogOpen(true),
+          },
+        ]
+      : []),
+  ];
+  const panelPropertyIds = isProviderBacked
+    ? []
+    : showAgentPanel
+      ? AGENT_JOB_PANEL_PROPERTY_IDS
+      : JOB_PANEL_PROPERTY_IDS;
+  const panelField = (id: string, editable: boolean): JobPanelField | null => {
+    const value = properties.find((property) => property.id === id)?.value;
+    if (!value) return null;
+    return editable ? { control: value } : { text: value };
+  };
+  const mayAssign = canHandOutTask || (isNativeEditable && !taskOwnerOnly);
+  const panelProperties = {
+    statusLabel: job ? intl.formatMessage(getJobDisplayStatusMessage(job)) : "",
+    statusActions,
+    assignee:
+      job?.assigneeType === "agent" && !mayAssign
+        ? {
+            text: <FormattedMessage {...jobActivityViewMessages.agentName} />,
+            icon: <UnicornIcon className="size-4" />,
+          }
+        : panelField("assignees", mayAssign),
+    dueDate: isNativeEditable
+      ? panelField("due-date", true)
+      : job?.dueAt
+        ? panelField("due-date", false)
+        : null,
+    disabled: jobActionPending,
+  };
   // A failed job's notice carries Retry next to the reason; the header keeps it otherwise.
   const retryInNotice = isFailed && showRetry && showFailureNotice;
   const retryInHeader = showRetry && !retryInNotice;
@@ -855,9 +983,7 @@ export function NativeJobDetailContent({
           <FormattedMessage {...messages.releaseTask} />
         </Button>
       ) : null}
-      {(canEditJobFields || (taskOwnerOnly && canMarkOwnTaskDone)) &&
-      canMarkTaskDone(job) &&
-      (canMarkAnyTaskDone || (currentUserId !== undefined && job.ownerUserId === currentUserId)) ? (
+      {showMarkDone ? (
         <Button
           size="sm"
           variant="outline"
@@ -905,7 +1031,7 @@ export function NativeJobDetailContent({
           >
             <DotsThreeIcon />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-auto">
+          <DropdownMenuContent align="end">
             {showCancel ? (
               <DropdownMenuItem onClick={() => setCancelDialogOpen(true)}>
                 <ProhibitIcon />
@@ -941,7 +1067,24 @@ export function NativeJobDetailContent({
           />
         }
         metrics={layout?.metrics ?? []}
-        properties={[...properties, ...modelProperties]}
+        properties={[...properties, ...modelProperties].filter(
+          ({ id }) => !id || !panelPropertyIds.includes(id),
+        )}
+        statusPanel={
+          !job || isProviderBacked ? undefined : showAgentPanel ? (
+            <JobAgentStatusPanel
+              jobStatus={job.status}
+              targetLocales={readJobTargetLocales(job.inputPayload)}
+              laterOpenJobCount={laterOpenJobCount}
+              activity={activity}
+              properties={panelProperties}
+            />
+          ) : (
+            <StatusPanel aria-label={intl.formatMessage(jobAgentStatusPanelMessages.panel)}>
+              <JobPropertiesGroup {...panelProperties} statusIcon={jobStatusIcon(job.status)} />
+            </StatusPanel>
+          )
+        }
         secondaryProperties={layout?.secondaryProperties ?? []}
         headerActions={headerActions}
         isLoading={jobQuery.isLoading || taskNoLongerOpen}
@@ -963,7 +1106,7 @@ export function NativeJobDetailContent({
               )
             : description.trim().length > 0
               ? ({ description: fieldDescription }) => (
-                  <MarkdownPreview value={fieldDescription} chrome="minimal" />
+                  <MarkdownPreview value={fieldDescription} variant="minimal" />
                 )
               : undefined
         }
@@ -996,7 +1139,7 @@ export function NativeJobDetailContent({
         renderExtraMain={
           showFailureNotice ||
           openQueryLocales.length > 0 ||
-          (job && (isProviderBackedJob(job) || (!taskOwnerOnly && hasJobActivityFeed(job))))
+          (job && (isProviderBackedJob(job) || hasActivity))
             ? () => (
                 <>
                   {openQueryLocales.length > 0 ? (
@@ -1006,11 +1149,12 @@ export function NativeJobDetailContent({
                       targetLocales={openQueryLocales}
                     />
                   ) : null}
-                  {job && !taskOwnerOnly && hasJobActivityFeed(job) ? (
+                  {job && hasActivity ? (
                     <JobActivitySection
                       organizationSlug={organizationSlug}
                       projectId={projectId}
                       job={job}
+                      activity={activity}
                       failureNotice={failureNotice}
                     />
                   ) : failureNotice ? (

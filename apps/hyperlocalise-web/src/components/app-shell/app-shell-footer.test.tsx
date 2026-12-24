@@ -150,7 +150,7 @@ describe("AppShellFooter", () => {
     renderFooter({ showPlan: true });
 
     const trigger = screen.getByRole("button", {
-      name: "Open AI credit usage: $25.00 / $100.00",
+      name: /^AI credit.*\$25\.00 \/ \$100\.00/,
     });
     expect(trigger.textContent).toContain("AI credit");
     await user.click(trigger);
@@ -194,7 +194,7 @@ describe("AppShellFooter", () => {
 
     renderFooter({ showPlan: true });
 
-    await user.click(screen.getByRole("button", { name: /Open AI credit usage/ }));
+    await user.click(screen.getByRole("button", { name: /^AI credit/ }));
     const link = screen.getByRole("link", { name: linkName });
     link.addEventListener("click", (event) => event.preventDefault());
     await user.click(link);
@@ -236,9 +236,9 @@ describe("AppShellFooter", () => {
     ).toBeTruthy();
 
     await user.click(newChat);
-    const tablist = screen.getByRole("tablist", { name: "Chat conversations" });
+    const tablist = screen.getByRole("group", { name: "Chat conversations" });
     expect(tablist.closest("footer")).toBeTruthy();
-    expect(screen.getByRole("tab", { name: /New chat/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /New chat/i })).toBeTruthy();
   });
 
   it("opens contextual issues from the footer and shows the open count", async () => {

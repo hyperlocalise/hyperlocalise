@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useMemo, useState } from "react";
@@ -56,7 +57,6 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { AutomationTimeZoneSelect } from "@/components/automation/automation-time-zone-select";
 import type { GithubRepositoryAutomationSettings } from "@/lib/agents/github/github-repository-automation-settings";
-import { cn } from "@/lib/primitives/cn";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 
 const MULTIPLICATION_SIGN = "×";
@@ -91,7 +91,9 @@ function SectionHeading({ title, description }: { title: string; description: st
       <Title tagName="h3" size="xxsmall" weight="medium" tone="content">
         {title}
       </Title>
-      <p className="text-xs leading-5 text-muted-foreground">{description}</p>
+      <Text lineHeight="loose" size="xsmall" tone="subtle">
+        {description}
+      </Text>
     </Rows>
   );
 }
@@ -143,7 +145,7 @@ function ProjectSelectField({
           ))}
         </SelectContent>
       </Select>
-      <FieldError className="text-xs">{error}</FieldError>
+      <FieldError size="xsmall">{error}</FieldError>
     </Rows>
   );
 }
@@ -471,9 +473,7 @@ export function RepositoryAutomationSettingsPanel({
               <FormattedMessage {...repositoryAutomationSettingsPanelMessages.openFullPageEditor} />
             </Link>
           ) : null}
-          {fieldErrors.form ? (
-            <FieldError className="text-xs">{fieldErrors.form}</FieldError>
-          ) : null}
+          {fieldErrors.form ? <FieldError size="xsmall">{fieldErrors.form}</FieldError> : null}
         </Rows>
 
         <Box
@@ -661,7 +661,7 @@ export function RepositoryAutomationSettingsPanel({
               </Button>
             ))}
           </Row>
-          <FieldError className="text-xs">{fieldErrors.trigger}</FieldError>
+          <FieldError size="xsmall">{fieldErrors.trigger}</FieldError>
 
           {form.triggerMode === "push" ? (
             <Rows spacing="1.5u">
@@ -691,7 +691,7 @@ export function RepositoryAutomationSettingsPanel({
                   placeholder={intl.formatMessage(
                     repositoryAutomationSettingsPanelMessages.branchPatternPlaceholder,
                   )}
-                  className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary/40 focus:ring-[3px] focus:ring-primary/20"
+                  className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary/40 focus:ring-[3px] focus:ring-inset focus:ring-primary/20"
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
                       event.preventDefault();
@@ -711,13 +711,11 @@ export function RepositoryAutomationSettingsPanel({
                   />
                 </Button>
               </Row>
-              <FieldError className="text-xs">
-                {branchInputError ?? fieldErrors.pushBranches}
-              </FieldError>
+              <FieldError size="xsmall">{branchInputError ?? fieldErrors.pushBranches}</FieldError>
               {form.pushBranches.length > 0 ? (
                 <Row spacing="1u" wrap="wrap" constrainChildren={false}>
                   {form.pushBranches.map((branch) => (
-                    <Badge key={branch} variant="secondary" className="pe-1">
+                    <Badge key={branch} variant="secondary">
                       {branch}
                       <Button
                         type="button"
@@ -746,7 +744,7 @@ export function RepositoryAutomationSettingsPanel({
           ) : null}
 
           {form.triggerMode === "scheduled" ? (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <Grid columns={{ small: 2, base: 1 }} spacing="2u">
               <Rows spacing="1u">
                 <Label htmlFor="scheduled-cadence">
                   <FormattedMessage {...repositoryAutomationSettingsPanelMessages.cadenceLabel} />
@@ -836,7 +834,7 @@ export function RepositoryAutomationSettingsPanel({
                       ))}
                     </SelectContent>
                   </Select>
-                  <FieldError className="text-xs">{fieldErrors.scheduledDayOfWeek}</FieldError>
+                  <FieldError size="xsmall">{fieldErrors.scheduledDayOfWeek}</FieldError>
                 </div>
               ) : null}
 
@@ -853,9 +851,9 @@ export function RepositoryAutomationSettingsPanel({
                   disabled={formDisabled}
                   className="w-full"
                 />
-                <FieldError className="text-xs">{fieldErrors.scheduledTimezone}</FieldError>
+                <FieldError size="xsmall">{fieldErrors.scheduledTimezone}</FieldError>
               </div>
-            </div>
+            </Grid>
           ) : null}
         </Box>
 
@@ -951,9 +949,18 @@ export function RepositoryAutomationSettingsPanel({
         </Box>
 
         {(metadata.configVersion > 0 || formattedNextRun) && (
-          <div className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-xs text-muted-foreground">
+          <Box
+            border="standard"
+            borderStyle="dashed"
+            borderRadius="medium"
+            background="faint"
+            paddingX="2u"
+            paddingY="1.5u"
+            textSize="xsmall"
+            textTone="subtle"
+          >
             {metadata.configVersion > 0 ? (
-              <p>
+              <Text size="inherit">
                 <FormattedMessage
                   {...repositoryAutomationSettingsPanelMessages.configVersion}
                   values={{
@@ -965,10 +972,10 @@ export function RepositoryAutomationSettingsPanel({
                     ),
                   }}
                 />
-              </p>
+              </Text>
             ) : null}
             {formattedNextRun ? (
-              <p className={cn(metadata.configVersion > 0 && "mt-1")}>
+              <Box tagName="p" paddingTop={metadata.configVersion > 0 ? "0.5u" : undefined}>
                 <FormattedMessage
                   {...repositoryAutomationSettingsPanelMessages.nextScheduledRun}
                   values={{
@@ -980,9 +987,9 @@ export function RepositoryAutomationSettingsPanel({
                     ),
                   }}
                 />
-              </p>
+              </Box>
             ) : null}
-          </div>
+          </Box>
         )}
 
         <Box
@@ -1010,7 +1017,6 @@ export function RepositoryAutomationSettingsPanel({
             }
             disabled={formDisabled}
             onClick={handleSave}
-            className="bg-primary-solid text-primary-foreground hover:bg-primary-solid/80"
           >
             <FormattedMessage {...repositoryAutomationSettingsPanelMessages.saveSettings} />
           </Button>

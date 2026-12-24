@@ -54,7 +54,7 @@ export function summarizeMailchimpUnsupportedTemplates(
   }
   if (items.length === 1) {
     const name = items[0]?.name.trim() || "Template";
-    return `${name} is drag-and-drop — import the campaign instead.`;
+    return `${name} is drag-and-drop. Import the campaign instead.`;
   }
-  return `${items.length} drag-and-drop templates can't be imported — use campaigns or code-your-own HTML templates.`;
+  return `${items.length} drag-and-drop templates can't be imported. Use campaigns or code-your-own HTML templates.`;
 }

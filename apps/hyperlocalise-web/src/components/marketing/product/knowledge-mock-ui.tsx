@@ -105,7 +105,7 @@ function MemoryItemRow({ item }: { item: MemoryItem }) {
           <FormattedMessage {...knowledgeMockMessages[item.titleKey]} />
         </Text>
         <Row spacing="0.75u" alignY="center">
-          <span className="flex items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+          <span className="flex items-center gap-1 rounded-full border border-border-faint bg-muted-faint px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
             {item.tagIcon}
             <FormattedMessage {...knowledgeMockMessages[item.tagKey]} />
           </span>
@@ -182,7 +182,7 @@ function MemoryPanel({
                     "overflow-hidden rounded-xl border px-4 shadow-resting",
                     item.isNewest
                       ? "border-primary-border bg-primary-muted backdrop-blur-sm"
-                      : "border-border/60 bg-background/60 backdrop-blur-sm",
+                      : "border-border-faint bg-background/60 backdrop-blur-sm",
                   )}
                 >
                   <MemoryItemRow item={item} />
@@ -279,13 +279,15 @@ function StagePanel({ activeStageIndex }: { activeStageIndex: number }) {
       paddingX="3u"
       paddingY="2.5u"
     >
-      <div>
-        <p className="mb-2 text-xs font-semibold tracking-[0.18em] text-primary uppercase">
-          <FormattedMessage {...knowledgeMockMessages.eyebrow} />
-        </p>
-        <h3 className="mb-6 font-heading text-xl font-semibold leading-snug tracking-normal text-foreground sm:text-2xl">
-          <FormattedMessage {...knowledgeMockMessages.headline} />
-        </h3>
+      <Rows spacing="3u">
+        <Rows spacing="1u">
+          <p className="text-xs font-semibold tracking-[0.18em] text-primary uppercase">
+            <FormattedMessage {...knowledgeMockMessages.eyebrow} />
+          </p>
+          <h3 className="font-heading text-xl font-semibold leading-snug tracking-normal text-foreground sm:text-2xl">
+            <FormattedMessage {...knowledgeMockMessages.headline} />
+          </h3>
+        </Rows>
         <Rows spacing="0.5u">
           {STAGES.map((stage, i) => {
             const isActive = i === activeStageIndex;
@@ -297,12 +299,12 @@ function StagePanel({ activeStageIndex }: { activeStageIndex: number }) {
                       "flex size-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold transition-colors duration-300",
                       isActive
                         ? "border-primary-border bg-primary-muted text-primary"
-                        : "border-border/60 bg-muted/30 text-muted-foreground dark:border-foreground/30 dark:bg-background/40 dark:text-foreground/60",
+                        : "border-border-faint bg-muted-faint text-muted-foreground dark:border-foreground/30 dark:bg-background/40 dark:text-foreground/60",
                     )}
                   >
                     {stage.number}
                   </span>
-                  {i < STAGES.length - 1 && <span className="mt-0.5 h-4 w-px bg-border/40" />}
+                  {i < STAGES.length - 1 && <span className="mt-0.5 h-4 w-px bg-border-faint" />}
                 </Rows>
                 <Box paddingBottom="1.5u">
                   <p
@@ -330,7 +332,7 @@ function StagePanel({ activeStageIndex }: { activeStageIndex: number }) {
             );
           })}
         </Rows>
-      </div>
+      </Rows>
       <div className="mt-4 flex items-center">
         <Button
           size="lg"
@@ -435,7 +437,7 @@ export function KnowledgeMockUI() {
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card shadow-floating">
       <div className="grid min-h-[22rem] md:grid-cols-[1.4fr_1fr]">
-        <div className="relative overflow-hidden border-b border-border/60 md:border-b-0 md:border-e">
+        <div className="relative overflow-hidden border-b border-border-faint md:border-b-0 md:border-e">
           <Image
             src={LAVENDER_MESH_GRADIENT_SRC}
             alt=""
@@ -460,9 +462,9 @@ export function KnowledgeMockUI() {
             )}
           </div>
         </div>
-        <div className="relative overflow-hidden">
+        <Box position="relative" overflow="hidden">
           <StagePanel activeStageIndex={activeStageIndex} />
-        </div>
+        </Box>
       </div>
     </div>
   );

@@ -253,7 +253,7 @@ export function ProjectFileImportSettingsDialog({
             <FormattedMessage {...messages.unsupported} />
           </Text>
         ) : (
-          <ScrollArea overscroll="contain" className="max-h-[60vh]">
+          <ScrollArea overscroll="contain" maxHeight="screen">
             <Box display="flex" flexDirection="column" spacing="1.5u" paddingEnd="0.5u">
               {kind === "html" ? (
                 <>
@@ -270,7 +270,7 @@ export function ProjectFileImportSettingsDialog({
                     }
                     placeholder={intl.formatMessage(messages.htmlExcludedPlaceholder)}
                     font="mono"
-                    className="max-h-36"
+                    maxHeight="small"
                     spellCheck={false}
                     rows={3}
                   />
@@ -290,7 +290,7 @@ export function ProjectFileImportSettingsDialog({
                     }
                     placeholder={intl.formatMessage(messages.htmlExcludedAttributesPlaceholder)}
                     font="mono"
-                    className="max-h-36"
+                    maxHeight="small"
                     spellCheck={false}
                     rows={2}
                   />
@@ -308,7 +308,7 @@ export function ProjectFileImportSettingsDialog({
                     }
                     placeholder={intl.formatMessage(messages.htmlMetaNamesPlaceholder)}
                     font="mono"
-                    className="max-h-36"
+                    maxHeight="small"
                     spellCheck={false}
                     rows={2}
                   />
@@ -322,12 +322,12 @@ export function ProjectFileImportSettingsDialog({
                         update({ html: { ...settings.html, icuSubfilter: checked === true } })
                       }
                     />
-                    <span>
+                    <Text tagName="span" size="inherit">
                       <FormattedMessage {...messages.icuSubfilterLabel} />
-                      <span className="mt-1 block text-muted-foreground">
+                      <Box tagName="span" display="block" textTone="subtle" paddingTop="0.5u">
                         <FormattedMessage {...messages.icuSubfilterHint} />
-                      </span>
-                    </span>
+                      </Box>
+                    </Text>
                   </label>
                 </>
               ) : null}
@@ -345,7 +345,7 @@ export function ProjectFileImportSettingsDialog({
                     }
                     placeholder={intl.formatMessage(messages.keyPathsPlaceholder)}
                     font="mono"
-                    className="max-h-36"
+                    maxHeight="small"
                     spellCheck={false}
                     rows={3}
                   />
@@ -364,7 +364,7 @@ export function ProjectFileImportSettingsDialog({
                       })
                     }
                     font="mono"
-                    className="max-h-28"
+                    maxHeight="small"
                     spellCheck={false}
                     rows={2}
                   />
@@ -381,7 +381,7 @@ export function ProjectFileImportSettingsDialog({
                     }
                     placeholder={intl.formatMessage(messages.contextFieldsPlaceholder)}
                     font="mono"
-                    className="max-h-28"
+                    maxHeight="small"
                     spellCheck={false}
                     rows={2}
                   />
@@ -401,7 +401,7 @@ export function ProjectFileImportSettingsDialog({
                     }
                     placeholder={intl.formatMessage(messages.limitFieldsPlaceholder)}
                     font="mono"
-                    className="max-h-28"
+                    maxHeight="small"
                     spellCheck={false}
                     rows={2}
                   />
@@ -412,12 +412,12 @@ export function ProjectFileImportSettingsDialog({
                         update({ json: { ...settings.json, htmlSubfilter: checked === true } })
                       }
                     />
-                    <span>
+                    <Text tagName="span" size="inherit">
                       <FormattedMessage {...messages.htmlSubfilterLabel} />
-                      <span className="mt-1 block text-muted-foreground">
+                      <Box tagName="span" display="block" textTone="subtle" paddingTop="0.5u">
                         <FormattedMessage {...messages.htmlSubfilterHint} />
-                      </span>
-                    </span>
+                      </Box>
+                    </Text>
                   </label>
                   <label className="flex items-start gap-2 text-sm">
                     <Checkbox
@@ -426,12 +426,12 @@ export function ProjectFileImportSettingsDialog({
                         update({ json: { ...settings.json, icuSubfilter: checked === true } })
                       }
                     />
-                    <span>
+                    <Text tagName="span" size="inherit">
                       <FormattedMessage {...messages.icuSubfilterLabel} />
-                      <span className="mt-1 block text-muted-foreground">
+                      <Box tagName="span" display="block" textTone="subtle" paddingTop="0.5u">
                         <FormattedMessage {...messages.icuSubfilterHint} />
-                      </span>
-                    </span>
+                      </Box>
+                    </Text>
                   </label>
                 </>
               ) : null}
@@ -450,12 +450,12 @@ export function ProjectFileImportSettingsDialog({
                         })
                       }
                     />
-                    <span>
+                    <Text tagName="span" size="inherit">
                       <FormattedMessage {...messages.excelHeaderLabel} />
-                      <span className="mt-1 block text-muted-foreground">
+                      <Box tagName="span" display="block" textTone="subtle" paddingTop="0.5u">
                         <FormattedMessage {...messages.excelHeaderHint} />
-                      </span>
-                    </span>
+                      </Box>
+                    </Text>
                   </label>
                   {(
                     [
@@ -509,7 +509,7 @@ export function ProjectFileImportSettingsDialog({
                     }}
                     placeholder={intl.formatMessage(messages.excelTargetsPlaceholder)}
                     font="mono"
-                    className="max-h-28"
+                    maxHeight="small"
                     spellCheck={false}
                     rows={3}
                   />

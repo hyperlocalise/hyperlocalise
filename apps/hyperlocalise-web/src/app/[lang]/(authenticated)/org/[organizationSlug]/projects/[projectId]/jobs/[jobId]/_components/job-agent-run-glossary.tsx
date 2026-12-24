@@ -14,6 +14,7 @@
  */
 import { useIntl } from "react-intl";
 
+import { Rows } from "@/components/ui/layout/rows";
 import { Badge } from "@/components/ui/badge";
 import type { AgentRunGlossaryMatchUsage } from "@/lib/translation/glossary-match";
 import {
@@ -26,24 +27,24 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { List, ListItem } from "@/components/ui/list";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-import { toneClass } from "../../../../../_components/workspace-resource-shared";
 import { jobAgentRunGlossaryMessages as messages } from "./job-agent-run-glossary.messages";
 
 function matchSourceTone(matchSource: AgentRunGlossaryMatchUsage["matchSource"]) {
-  return matchSource === "synced_database" ? "safe" : "info";
+  return matchSource === "synced_database" ? "success" : "info";
 }
 
 function termStatusTone(match: AgentRunGlossaryMatchUsage) {
   if (match.forbidden) {
-    return "risk";
+    return "destructive";
   }
 
   if (match.preferred) {
-    return "safe";
+    return "success";
   }
 
-  return "watch";
+  return "warning";
 }
 
 export function GlossaryMatchBadges({
@@ -62,23 +63,25 @@ export function GlossaryMatchBadges({
   return (
     <div className={cn("flex flex-wrap gap-1.5", className)}>
       {matches.map((match, index) => (
-        <Badge
-          key={`${match.glossaryId}:${match.targetLocale}:${index}`}
-          variant="outline"
-          className={cn("rounded-full", toneClass(matchSourceTone(match.matchSource)))}
-          title={intl.formatMessage(messages.glossaryMatchTitle, {
-            glossaryName: match.glossaryName,
-            sourceTerm: match.sourceTerm,
-            targetTerm: match.targetTerm,
-            status: formatGlossaryTermStatusLabel(match),
-          })}
-        >
-          {intl.formatMessage(messages.glossaryBadgeLabel, {
-            source: formatGlossaryMatchSourceLabel(match),
-            glossaryName: match.glossaryName,
-            status: formatGlossaryTermStatusLabel(match),
-          })}
-        </Badge>
+        <Tooltip key={`${match.glossaryId}:${match.targetLocale}:${index}`}>
+          <TooltipTrigger
+            render={<Badge intent={matchSourceTone(match.matchSource)} appearance="muted" />}
+          >
+            {intl.formatMessage(messages.glossaryBadgeLabel, {
+              source: formatGlossaryMatchSourceLabel(match),
+              glossaryName: match.glossaryName,
+              status: formatGlossaryTermStatusLabel(match),
+            })}
+          </TooltipTrigger>
+          <TooltipContent>
+            {intl.formatMessage(messages.glossaryMatchTitle, {
+              glossaryName: match.glossaryName,
+              sourceTerm: match.sourceTerm,
+              targetTerm: match.targetTerm,
+              status: formatGlossaryTermStatusLabel(match),
+            })}
+          </TooltipContent>
+        </Tooltip>
       ))}
     </div>
   );
@@ -101,38 +104,32 @@ export function GlossaryMatchesDetail({ matches }: { matches: AgentRunGlossaryMa
       flexDirection="column"
       spacing="1u"
     >
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+      <Text size="xsmall" weight="medium" tone="subtle" capitalization="label">
         {intl.formatMessage(messages.glossaryTermsUsed)}
-      </p>
+      </Text>
       <List spacing="1u">
         {matches.map((match, index) => (
           <ListItem key={`${match.glossaryId}:${match.targetLocale}:${index}`}>
-            <div className="space-y-1 text-sm text-subtle-foreground">
+            <Rows spacing="0.5u" textSize="small" textTone="subtlest">
               <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                 <Text tagName="span" weight="medium" tone="content" size="inherit">
                   {match.glossaryName}
                 </Text>
-                <Badge
-                  variant="outline"
-                  className={cn("rounded-full", toneClass(matchSourceTone(match.matchSource)))}
-                >
+                <Badge intent={matchSourceTone(match.matchSource)} appearance="muted">
                   {formatGlossaryResourceLabel(match)}
                 </Badge>
-                <Badge
-                  variant="outline"
-                  className={cn("rounded-full", toneClass(termStatusTone(match)))}
-                >
+                <Badge intent={termStatusTone(match)} appearance="muted">
                   {formatGlossaryTermStatusLabel(match)}
                 </Badge>
               </Row>
-              <p className="text-xs whitespace-pre-wrap text-muted-foreground">
+              <Text size="xsmall" preserveWhitespace tone="subtle">
                 {intl.formatMessage(messages.glossaryTermPair, {
                   sourceTerm: match.sourceTerm,
                   targetTerm: match.targetTerm,
                   targetLocale: match.targetLocale,
                 })}
-              </p>
-            </div>
+              </Text>
+            </Rows>
           </ListItem>
         ))}
       </List>

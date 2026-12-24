@@ -28,6 +28,12 @@ type updateCommentBody struct {
 	MentionedIssueIDs []string `json:"mentionedIssueIds"`
 }
 
+// issueCommentResponse answers a saved comment under two names. The web app reads issueComment.
+// Installed copies of Iris read comment, and without it their agent reports a saved comment as failed.
+func issueCommentResponse(comment map[string]any) map[string]any {
+	return map[string]any{"issueComment": comment, "comment": comment}
+}
+
 func (api *issueSheetAPI) createComment(ctx context.Context, actor issueSheetActor, project issueSheetProject, issueRef string, r *http.Request) (any, int, error) {
 	var body createCommentBody
 	if err := readIssueSheetBody(r, &body); err != nil {
@@ -61,6 +67,8 @@ func (api *issueSheetAPI) createComment(ctx context.Context, actor issueSheetAct
 	mentionedUserIDs := uniqueStrings(body.MentionedUserIDs)
 	mentionedUsers, _ := json.Marshal(mentionedUserIDs)
 	mentionedIssues, _ := json.Marshal(uniqueStrings(body.MentionedIssueIDs))
+
+	agentReply := api.planAgentReply(ctx, actor, body.Body)
 
 	tx, err := api.pool.Begin(ctx)
 	if err != nil {
@@ -109,6 +117,11 @@ func (api *issueSheetAPI) createComment(ctx context.Context, actor issueSheetAct
 	if err := subscribeUsersToIssue(ctx, tx, actor.organizationID, project.ID, issueID, mentionedUserIDs, true); err != nil {
 		return nil, 0, err
 	}
+	if agentReply != nil {
+		if err := insertAgentReply(ctx, tx, actor, project.ID, issueID, commentID, agentReply); err != nil {
+			return nil, 0, err
+		}
+	}
 
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, err
@@ -117,12 +130,15 @@ func (api *issueSheetAPI) createComment(ctx context.Context, actor issueSheetAct
 	api.safeNotify(r, "comment_created", func() error {
 		return api.notifyCommentCreated(ctx, api.pool, actor.organizationID, project.ID, issueID, actor.userID, commentID, body.Body, mentionedUserIDs)
 	})
+	if agentReply != nil && agentReply.status == agentReplyQueued {
+		api.startAgentReply(ctx, actor, agentReply)
+	}
 
 	comment, err := api.loadCommentByID(ctx, actor, commentID)
 	if err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"issueComment": comment}, 201, nil
+	return issueCommentResponse(comment), 201, nil
 }
 
 func uniqueStrings(values []string) []string {
@@ -183,11 +199,12 @@ func (api *issueSheetAPI) updateComment(ctx context.Context, actor issueSheetAct
 		return nil, 0, err
 	}
 	var authorUserID *string
+	var authorKind string
 	var previousMentionedRaw []byte
 	err = api.pool.QueryRow(ctx, `
-        select author_user_id, mentioned_user_ids from issue_sheet_comments
+        select author_user_id, author_kind, mentioned_user_ids from issue_sheet_comments
         where id = $1 and issue_id = $2 and organization_id = $3 and project_id = $4`,
-		commentID, issueID, actor.organizationID, project.ID).Scan(&authorUserID, &previousMentionedRaw)
+		commentID, issueID, actor.organizationID, project.ID).Scan(&authorUserID, &authorKind, &previousMentionedRaw)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, issueSheetFailure(404, "comment_not_found", "Comment not found")
 	}
@@ -198,7 +215,8 @@ func (api *issueSheetAPI) updateComment(ctx context.Context, actor issueSheetAct
 	if authorUserID != nil {
 		author = *authorUserID
 	}
-	if !canMutateIssueComment(author, actor.userID, actor.role) {
+	// Nobody may put words in the agent's mouth. An admin can delete its replies.
+	if authorKind == commentAuthorAgent || !canMutateIssueComment(author, actor.userID, actor.role) {
 		return nil, 0, issueSheetFailure(403, "forbidden", "Not allowed to modify this comment")
 	}
 	mentionedUserIDs := uniqueStrings(body.MentionedUserIDs)
@@ -236,7 +254,7 @@ func (api *issueSheetAPI) updateComment(ctx context.Context, actor issueSheetAct
 	if err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"issueComment": comment}, 200, nil
+	return issueCommentResponse(comment), 200, nil
 }
 
 func (api *issueSheetAPI) deleteComment(ctx context.Context, actor issueSheetActor, project issueSheetProject, issueRef, commentID string) (any, int, error) {
@@ -278,6 +296,7 @@ func (api *issueSheetAPI) deleteComment(ctx context.Context, actor issueSheetAct
 func (api *issueSheetAPI) loadCommentByID(ctx context.Context, actor issueSheetActor, commentID string) (map[string]any, error) {
 	var (
 		id, organizationID, projectID, issueID, path, body string
+		authorKind                                         string
 		parentID, authorUserID                             *string
 		depth                                              int
 		mentionedUsersRaw, mentionedIssuesRaw              []byte
@@ -286,13 +305,13 @@ func (api *issueSheetAPI) loadCommentByID(ctx context.Context, actor issueSheetA
 	)
 	err := api.pool.QueryRow(ctx, `
         select c.id, c.organization_id, c.project_id, c.issue_id, c.parent_id, c.path, c.depth, c.body,
-               c.author_user_id, c.mentioned_user_ids, c.mentioned_issue_ids, c.created_at, c.updated_at,
+               c.author_user_id, c.author_kind, c.mentioned_user_ids, c.mentioned_issue_ids, c.created_at, c.updated_at,
                u.first_name, u.last_name, u.email, u.avatar_url
         from issue_sheet_comments c
         left join users u on u.id = c.author_user_id
         where c.id = $1`, commentID).Scan(
 		&id, &organizationID, &projectID, &issueID, &parentID, &path, &depth, &body,
-		&authorUserID, &mentionedUsersRaw, &mentionedIssuesRaw, &createdAt, &updatedAt,
+		&authorUserID, &authorKind, &mentionedUsersRaw, &mentionedIssuesRaw, &createdAt, &updatedAt,
 		&firstName, &lastName, &email, &avatarURL,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -301,7 +320,11 @@ func (api *issueSheetAPI) loadCommentByID(ctx context.Context, actor issueSheetA
 	if err != nil {
 		return nil, err
 	}
-	return mapCommentRow(actor, id, organizationID, projectID, issueID, parentID, path, depth, body, authorUserID, mentionedUsersRaw, mentionedIssuesRaw, createdAt, updatedAt, firstName, lastName, email, avatarURL), nil
+	comment := mapCommentRow(actor, id, organizationID, projectID, issueID, parentID, path, depth, body, authorUserID, authorKind, mentionedUsersRaw, mentionedIssuesRaw, createdAt, updatedAt, firstName, lastName, email, avatarURL)
+	if err := api.attachAgentReplies(ctx, []map[string]any{comment}); err != nil {
+		return nil, err
+	}
+	return comment, nil
 }
 
 func mapCommentRow(
@@ -312,6 +335,7 @@ func mapCommentRow(
 	depth int,
 	body string,
 	authorUserID *string,
+	authorKind string,
 	mentionedUsersRaw, mentionedIssuesRaw []byte,
 	createdAt, updatedAt time.Time,
 	firstName, lastName, email, avatarURL *string,
@@ -327,7 +351,15 @@ func mapCommentRow(
 	}
 	var author any
 	authorID := ""
-	if authorUserID != nil {
+	if authorKind == commentAuthorAgent {
+		author = map[string]any{
+			"kind":        commentAuthorAgent,
+			"userId":      nil,
+			"displayName": agentDisplayName,
+			"email":       nil,
+			"avatarUrl":   nil,
+		}
+	} else if authorUserID != nil {
 		authorID = *authorUserID
 		display := strings.TrimSpace(stringFromPtr(firstName) + " " + stringFromPtr(lastName))
 		if display == "" {
@@ -337,6 +369,7 @@ func mapCommentRow(
 			display = "Unknown"
 		}
 		author = map[string]any{
+			"kind":        commentAuthorUser,
 			"userId":      authorID,
 			"displayName": display,
 			"email":       email,
@@ -358,7 +391,7 @@ func mapCommentRow(
 		"mentionedIssueIds": mentionedIssues,
 		"createdAt":         formatIssueSheetTime(createdAt),
 		"updatedAt":         formatIssueSheetTime(updatedAt),
-		"canEdit":           canMutate,
+		"canEdit":           canMutate && authorKind != commentAuthorAgent,
 		"canDelete":         canMutate,
 	}
 }

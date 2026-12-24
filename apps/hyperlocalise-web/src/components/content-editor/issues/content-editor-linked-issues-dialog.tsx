@@ -21,6 +21,8 @@ import {
   IssueSheetCreateIssueDialog,
   type IssueSheetCreateStringLink,
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog";
+import { Row } from "@/components/ui/layout/row";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Text } from "@/components/ui/typography";
@@ -258,9 +260,9 @@ export function ContentEditorLinkedIssuesDialog({
                               <Text tagName="span" lineClamp={1} size="inherit">
                                 {issue.title}
                               </Text>
-                              <span className="ms-auto text-xs text-muted-foreground">
+                              <Box tagName="span" pushToEnd textSize="xsmall" textTone="subtle">
                                 {issue.status}
-                              </span>
+                              </Box>
                             </CommandItem>
                           ))}
                         </CommandGroup>
@@ -268,7 +270,9 @@ export function ContentEditorLinkedIssuesDialog({
                     </CommandList>
                     <CommandEmpty>
                       {searchIssuesQuery.isLoading ? (
-                        <Spinner className="mx-auto size-4" />
+                        <Row spacing="0" alignX="center" width="auto">
+                          <Spinner />
+                        </Row>
                       ) : (
                         <FormattedMessage {...messages.noMatches} />
                       )}
@@ -279,7 +283,7 @@ export function ContentEditorLinkedIssuesDialog({
             ) : null}
           </Box>
 
-          <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+          <ScrollArea overscroll="contain" height="fill">
             <Box paddingX="3u" paddingY="2u">
               {!canManageLinks ? (
                 <Text size="small" tone="subtle">
@@ -287,7 +291,7 @@ export function ContentEditorLinkedIssuesDialog({
                 </Text>
               ) : linkedIssuesQuery.isLoading ? (
                 <Box display="flex" alignX="center" paddingY="4u">
-                  <Spinner className="size-5" />
+                  <Spinner size="lg" />
                 </Box>
               ) : linkedIssuesQuery.isError ? (
                 <LoadError
@@ -300,7 +304,7 @@ export function ContentEditorLinkedIssuesDialog({
                   <FormattedMessage {...messages.emptyLinked} />
                 </Text>
               ) : (
-                <ul className="space-y-2">
+                <List spacing="1u">
                   {linkedIssuesQuery.data?.map((issue) => (
                     <Box
                       tagName="li"
@@ -340,7 +344,7 @@ export function ContentEditorLinkedIssuesDialog({
                       </Button>
                     </Box>
                   ))}
-                </ul>
+                </List>
               )}
             </Box>
           </ScrollArea>

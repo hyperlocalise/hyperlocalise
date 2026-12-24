@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -19,6 +20,7 @@ import { PlusIcon, WarningIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Grid } from "@/components/ui/layout/grid";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -236,12 +238,12 @@ export function CreateDistributionDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <ScrollArea overscroll="contain" className="-mx-6 min-h-0 flex-1">
-            <Box display="flex" flexDirection="column" spacing="2u" paddingX="3u">
+          <ScrollArea overscroll="contain" bleed="3u" height="fill">
+            <Box display="flex" flexDirection="column" spacing="2u">
               {step === "content" ? (
                 <>
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <Field className="gap-1.5" invalid={missing.includes("name")}>
+                  <Grid columns={{ base: 1, small: 3 }} spacing="2u">
+                    <Field density="compact" invalid={missing.includes("name")}>
                       <FieldLabel htmlFor="new-distribution-name">
                         <FormattedMessage {...tabMessages.nameLabel} />
                       </FieldLabel>
@@ -258,7 +260,7 @@ export function CreateDistributionDialog({
                         </FieldError>
                       ) : null}
                     </Field>
-                    <Field className="gap-1.5">
+                    <Field density="compact">
                       <FieldLabel>
                         <FormattedMessage {...tabMessages.branchLabel} />
                       </FieldLabel>
@@ -285,7 +287,7 @@ export function CreateDistributionDialog({
                         </SelectContent>
                       </Select>
                     </Field>
-                    <Field className="gap-1.5">
+                    <Field density="compact">
                       <FieldLabel>
                         <FormattedMessage {...tabMessages.formatLabel} />
                       </FieldLabel>
@@ -311,9 +313,9 @@ export function CreateDistributionDialog({
                         </SelectContent>
                       </Select>
                     </Field>
-                  </div>
+                  </Grid>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <Grid columns={{ base: 1, small: 2 }} spacing="2u">
                     <SelectionList
                       title={intl.formatMessage(tabMessages.filesLabel)}
                       searchLabel={intl.formatMessage(messages.searchFiles)}
@@ -344,7 +346,7 @@ export function CreateDistributionDialog({
                         ) : null
                       }
                     />
-                  </div>
+                  </Grid>
 
                   {duplicates.map((duplicate) => (
                     <Alert key={duplicate.exportName} announce="polite" intent="destructive">
@@ -362,9 +364,9 @@ export function CreateDistributionDialog({
                         <Text font="mono" size="xsmall" breakBehavior="all">
                           {intl.formatList(duplicate.sourcePaths, { type: "unit" })}
                         </Text>
-                        <p>
+                        <Text size="inherit">
                           <FormattedMessage {...messages.duplicateHelp} />
-                        </p>
+                        </Text>
                       </AlertDescription>
                     </Alert>
                   ))}
@@ -390,16 +392,16 @@ export function CreateDistributionDialog({
                           ))}
                         </List>
                         {collisions.length > MAX_LISTED_COLLISIONS ? (
-                          <p>
+                          <Text size="inherit">
                             <FormattedMessage
                               {...messages.moreCollisions}
                               values={{ count: collisions.length - MAX_LISTED_COLLISIONS }}
                             />
-                          </p>
+                          </Text>
                         ) : null}
-                        <p>
+                        <Text size="inherit">
                           <FormattedMessage {...messages.resourceNamesHelp} />
-                        </p>
+                        </Text>
                       </AlertDescription>
                     </Alert>
                   ) : null}
@@ -431,7 +433,18 @@ export function CreateDistributionDialog({
                 </>
               ) : (
                 <>
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/40 px-4 py-3">
+                  <Box
+                    display="flex"
+                    flexWrap="wrap"
+                    alignY="center"
+                    alignX="spaceBetween"
+                    spacing="1u"
+                    borderRadius="medium"
+                    border="standard"
+                    background="faint"
+                    paddingX="2u"
+                    paddingY="1.5u"
+                  >
                     <Box display="grid" minWidth="0" spacing="0.5u">
                       <Text tagName="span" lineClamp={1} size="small" weight="medium">
                         {draft.name.trim()}
@@ -449,7 +462,7 @@ export function CreateDistributionDialog({
                     >
                       <FormattedMessage {...messages.editContent} />
                     </Button>
-                  </div>
+                  </Box>
                   <RadioGroup
                     label={<FormattedMessage {...messages.deliverFrom} />}
                     variant="card"
@@ -705,8 +718,8 @@ function SelectionList({
           {empty}
         </TypographyP>
       ) : (
-        <ScrollArea maxHeight="medium" overscroll="contain" className="rounded-lg border">
-          <div className="divide-y">
+        <ScrollArea maxHeight="medium" overscroll="contain" frame="outline">
+          <Rows spacing="0" dividers>
             {visible.length > 0 ? (
               <label className="flex items-center gap-2 px-3 py-2 text-sm font-medium">
                 <Checkbox checked={isAllSelected} onCheckedChange={toggleAll} />
@@ -723,12 +736,17 @@ function SelectionList({
                   checked={selectedValues.has(option.value)}
                   onCheckedChange={() => toggle(option.value)}
                 />
-                <span className={option.isConflict ? "break-all text-destructive" : "break-all"}>
+                <Text
+                  tagName="span"
+                  size="inherit"
+                  breakBehavior="all"
+                  tone={option.isConflict ? "critical" : "inherit"}
+                >
                   {option.label}
-                </span>
+                </Text>
               </label>
             ))}
-          </div>
+          </Rows>
         </ScrollArea>
       )}
       {error ? <FieldError>{error}</FieldError> : null}

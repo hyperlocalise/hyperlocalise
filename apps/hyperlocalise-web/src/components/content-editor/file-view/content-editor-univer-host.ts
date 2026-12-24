@@ -30,6 +30,27 @@ export type ContentEditorUniverHostHandle = {
 
 type ContentEditorPptxSnapshot = Extract<ContentEditorOfficeSnapshot, { kind: "pptx" }>;
 
+/** What Univer runs when someone changes a text document, by typing or from the toolbar. */
+const DOCUMENT_EDIT_COMMANDS: ReadonlySet<string> = new Set(["doc.mutation.rich-text-editing"]);
+/** The same for a sheet. Its mutations also run when formulas are worked out, so these are commands. */
+const SHEET_EDIT_COMMANDS: ReadonlySet<string> = new Set([
+  "sheet.command.set-range-values",
+  "sheet.command.clear-selection-content",
+  "sheet.command.set-style",
+]);
+
+/** Calls `onEdit` for each change a person makes to the open file. */
+async function watchEdits(univer: Univer, commands: ReadonlySet<string>, onEdit?: () => void) {
+  if (!onEdit) return;
+  const { ICommandService } = await import("@univerjs/core");
+  univer
+    .__getInjector()
+    .get(ICommandService)
+    .onCommandExecuted(({ id }) => {
+      if (commands.has(id)) onEdit();
+    });
+}
+
 type UniverApi = {
   createDocument: (data?: Partial<IDocumentData>) => unknown;
   createWorkbook: (data?: Partial<IWorkbookData>) => unknown;
@@ -98,6 +119,7 @@ async function createDocsHost(
   data: IDocumentData,
   readOnly: boolean,
   signal?: AbortSignal,
+  onEdit?: () => void,
 ): Promise<ContentEditorUniverHostHandle> {
   const { UniverDocsCorePreset } = await import("@univerjs/preset-docs-core");
   const UniverPresetDocsCoreEnUS = (await import("@univerjs/preset-docs-core/locales/en-US"))
@@ -130,6 +152,7 @@ async function createDocsHost(
     await univerAPI.getActiveDocument?.()?.getPermission().setPoint(UNIT_ACTION_EDIT, false);
     await hideCursor(univer, data.id);
   }
+  await watchEdits(univer, DOCUMENT_EDIT_COMMANDS, onEdit);
 
   return {
     getSnapshot: () => {
@@ -148,6 +171,7 @@ async function createSheetsHost(
   data: IWorkbookData,
   readOnly: boolean,
   signal?: AbortSignal,
+  onEdit?: () => void,
 ): Promise<ContentEditorUniverHostHandle> {
   const { UniverSheetsCorePreset } = await import("@univerjs/preset-sheets-core");
   const UniverPresetSheetsCoreEnUS = (await import("@univerjs/preset-sheets-core/locales/en-US"))
@@ -156,7 +180,7 @@ async function createSheetsHost(
   await import("@univerjs/preset-sheets-core/lib/index.css");
   signal?.throwIfAborted();
 
-  const { univerAPI } = createUniver({
+  const { univer, univerAPI } = createUniver({
     locale: LocaleType.EN_US,
     locales: {
       [LocaleType.EN_US]: mergeLocales(UniverPresetSheetsCoreEnUS),
@@ -168,9 +192,10 @@ async function createSheetsHost(
         formulaBar: !readOnly,
       }),
     ],
-  }) as { univerAPI: UniverApi };
+  }) as { univer: Univer; univerAPI: UniverApi };
 
   univerAPI.createWorkbook(data);
+  await watchEdits(univer, SHEET_EDIT_COMMANDS, onEdit);
 
   return {
     getSnapshot: () => {
@@ -193,8 +218,9 @@ function createPptxEditorHost(
   container: HTMLElement,
   snapshot: ContentEditorPptxSnapshot,
   base: ContentEditorPptxBase,
+  onEdit?: () => void,
 ): ContentEditorUniverHostHandle {
-  const editor = mountPptxTranslationEditor(container, base);
+  const editor = mountPptxTranslationEditor(container, base, onEdit);
   return {
     getSnapshot: () => ({ ...snapshot, edits: editor.getEdits() }),
     dispose: editor.dispose,
@@ -302,19 +328,20 @@ function createHost(
   snapshot: ContentEditorOfficeSnapshot,
   readOnly: boolean,
   signal?: AbortSignal,
+  onEdit?: () => void,
 ): Promise<ContentEditorUniverHostHandle> {
   switch (snapshot.kind) {
     case "docx":
-      return createDocsHost(mountNode, snapshot.data, readOnly, signal);
+      return createDocsHost(mountNode, snapshot.data, readOnly, signal, onEdit);
     case "xlsx":
-      return createSheetsHost(mountNode, snapshot.data, readOnly, signal);
+      return createSheetsHost(mountNode, snapshot.data, readOnly, signal, onEdit);
     case "pptx":
       if (!snapshot.base) {
         return createSlidesHost(mountNode, snapshot.data, readOnly, signal);
       }
       return readOnly
         ? createPptxSlideHost(mountNode, snapshot, snapshot.base, signal)
-        : Promise.resolve(createPptxEditorHost(mountNode, snapshot, snapshot.base));
+        : Promise.resolve(createPptxEditorHost(mountNode, snapshot, snapshot.base, onEdit));
   }
 }
 
@@ -323,6 +350,8 @@ export async function mountCatUniverHost(input: {
   snapshot: ContentEditorOfficeSnapshot;
   readOnly: boolean;
   signal?: AbortSignal;
+  /** Called for each change the person makes to the file. */
+  onEdit?: () => void;
 }): Promise<ContentEditorUniverHostHandle> {
   // Univer renders its own React root into the element it is given and may finish unmounting
   // after dispose() returns. Each editor gets its own element, removed as a whole, so nothing
@@ -332,7 +361,13 @@ export async function mountCatUniverHost(input: {
   input.container.append(mountNode);
 
   try {
-    const host = await createHost(mountNode, input.snapshot, input.readOnly, input.signal);
+    const host = await createHost(
+      mountNode,
+      input.snapshot,
+      input.readOnly,
+      input.signal,
+      input.onEdit,
+    );
     return {
       getSnapshot: host.getSnapshot,
       dispose: () => {

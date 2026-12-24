@@ -26,6 +26,10 @@ type SlotProps<T extends React.ElementType> = Omit<
   className?: string;
 };
 
+/**
+ * The links at the top of a website, for the marketing pages. In the app, use `Sidebar`. For
+ * actions, use `DropdownMenu`.
+ */
 function NavigationMenu({
   align = "start",
   className,
@@ -109,7 +113,7 @@ function NavigationMenuViewport({
       side={side}
       sideOffset={sideOffset}
       className={cn(
-        "z-50 h-(--viewport-height) w-(--viewport-width) max-w-(--available-width) origin-(--transform-origin) overflow-hidden rounded-2xl bg-popover text-popover-foreground shadow-floating ring-1 ring-border outline-none [--panel-height:var(--available-height)]",
+        "z-popover h-(--viewport-height) w-(--viewport-width) max-w-(--available-width) origin-(--transform-origin) overflow-hidden rounded-2xl bg-popover text-popover-foreground shadow-floating ring-1 ring-border outline-none [--panel-height:var(--available-height)]",
         "transition-[opacity,scale,width,height,left,top] duration-move ease-out-quint data-ending-style:opacity-0 data-ending-style:duration-exit data-starting-style:opacity-0 motion-safe:data-ending-style:scale-96 motion-safe:data-starting-style:scale-96 motion-reduce:transition-opacity",
         className,
       )}

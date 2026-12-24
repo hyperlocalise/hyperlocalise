@@ -13,6 +13,7 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { ApiAuthContext } from "@/api/auth/workos";
+import { ok } from "@/lib/primitives/result/results";
 
 import { resolveJobContentEditorInitialQueueFilter } from "./resolve-job-content-editor-initial-queue-filter";
 
@@ -23,7 +24,7 @@ vi.mock("@/lib/projects/jobs/organization-job-query-service", () => ({
   getOrganizationJobById: (...args: unknown[]) => getOrganizationJobByIdMock(...args),
 }));
 
-vi.mock("@/lib/providers/jobs/tms-provider-live", () => ({
+vi.mock("@/lib/providers/jobs/tms-provider-live-job-files", () => ({
   getTmsProviderLiveJobDetail: (...args: unknown[]) => getTmsProviderLiveJobDetailMock(...args),
 }));
 
@@ -64,10 +65,12 @@ describe("resolveJobContentEditorInitialQueueFilter", () => {
   });
 
   it("resolves the default from provider live job data", async () => {
-    getTmsProviderLiveJobDetailMock.mockResolvedValue({
-      kind: "review",
-      status: "running",
-    });
+    getTmsProviderLiveJobDetailMock.mockResolvedValue(
+      ok({
+        kind: "review",
+        status: "running",
+      }),
+    );
 
     await expect(
       resolveJobContentEditorInitialQueueFilter({

@@ -94,10 +94,9 @@ async function openTaskFromInbox(page: Page, organizationSlug: string, jobId: st
     .getByRole("link")
     .filter({ hasText: uiText(inboxNotificationsMessages.jobOpened) })
     .click({ timeout: 30_000 });
-  // A link that looks like a button, and has that role.
   await page
     .getByRole("region", { name: uiText(inboxNotificationsMessages.jobPanelLabel) })
-    .getByRole("button", { name: uiText(inboxNotificationsMessages.startTask) })
+    .getByRole("link", { name: uiText(inboxNotificationsMessages.startTask) })
     .click();
   await page.waitForURL((url) => url.pathname.endsWith(`/jobs/${jobId}`), {
     timeout: PAGE_TIMEOUT_MS,
@@ -206,6 +205,7 @@ function templatesPageButton(scope: Locator, message: Parameters<typeof uiText>[
 describe("job templates", () => {
   useE2eBrowser();
 
+  // @journey start.template > ai.done > edit.done > review.done
   it(
     "open each step when the one before it is done, and tell its owner",
     async () => {
@@ -290,6 +290,7 @@ describe("job templates", () => {
     },
     TEST_TIMEOUT_MS,
   );
+  // @journey project.edit.templates
   it(
     "use an edited template's steps for the next job, and leave jobs already made alone",
     async () => {
@@ -406,6 +407,7 @@ describe("job templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.template.refused
   it(
     "refuse to apply a template whose assignee was removed, with a reason",
     async () => {
@@ -468,6 +470,7 @@ describe("job templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.edit.templates.roles
   it(
     "show templates to a translator read-only, and refuse their changes through the API",
     async () => {

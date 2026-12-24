@@ -187,6 +187,7 @@ async function provisionSharedProject(strings: SeededString[]) {
 describe("main flow", () => {
   useE2eBrowser();
 
+  // @journey files.upload > translate.file > review.approve > deliver.file.approved
   it(
     "goes from an uploaded file to a download of its approved translations",
     async () => {
@@ -238,6 +239,7 @@ describe("main flow", () => {
     MAIN_FLOW_TIMEOUT_MS,
   );
 
+  // @journey editor.type > review.approve
   it(
     "lets a translator save a draft that a reviewer then approves",
     async () => {
@@ -279,6 +281,7 @@ describe("main flow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.role > review.refused
   it(
     "keeps a translator from approving, and from changing approved or locked text",
     async () => {

@@ -59,14 +59,21 @@ You can upload a file when you create a workspace memory, or import into an exis
 
 ## Import from a connected TMS
 
-When **Integrations** lists Crowdin, Phrase Strings, or Smartling, you can copy a provider translation memory into a **native** workspace memory. Hyperlocalise exports TMX from the TMS, stores it like an uploaded file, and runs the same preview-and-apply import flow.
+When **Integrations** lists Crowdin, Phrase, or Smartling, you can copy a provider translation memory into a **native** workspace memory. Hyperlocalise exports TMX from the TMS and imports it at once. Unlike an uploaded file, a copy has no preview and does not wait for you to confirm.
 
 1. Connect the TMS under **Integrations**.
 2. Create or open a native memory you can edit.
-3. Start the import through the API (below) or the in-product flow when available. Track progress under **Import attempts** on the memory detail page.
-4. Review the preview report, then confirm **Import entries**.
+3. Start the copy through the API (below).
+4. Follow it under **Import/export history** in the memory's menu, and open its report for the counts and diagnostics. A failed copy changes nothing, and its report says why.
 
-The workspace uses the most recently updated TMS credential; the request must name that credential id and the provider memory's external id. Supported providers are Crowdin, Phrase Strings, and Smartling. The acting user's token must be able to export the memory. Smartling may require an account UID on the connection or a linked Smartling project in the workspace.
+What the copy does with entries:
+
+- Copied entries are **approved**, because they are translations your team already stored in the TMS.
+- Entries you already have stay as they are. A copied unit with a different translation of the same source is skipped, and listed as `source_exists_with_different_translation` in the report.
+- Copying the same memory again adds nothing twice. It updates the entries of the earlier copy with the TMS's current text, including those you edited in Hyperlocalise.
+- A TMS may name a language without a region, such as `fr`. The entry gets the region your projects use, such as `fr-CA`: the memory's own projects first, then the workspace's. Without one, it gets the usual region, such as `fr-FR`.
+
+The workspace uses the most recently updated TMS credential; the request must name that credential id and the provider memory's external id. Supported providers are Crowdin, Phrase, and Smartling. Phrase translation memories need a Phrase TMS connection: Phrase Strings has none to copy. The acting user's token must be able to export the memory. Smartling may require an account UID on the connection or a linked Smartling project in the workspace.
 
 ## Export in Platform
 
@@ -80,6 +87,7 @@ The workspace uses the most recently updated TMS credential; the request must na
 Limits to know about:
 
 - An export names only projects you can open. Other projects are left blank. A file with project names can be downloaded by the person who created it and by people who can manage translation memories.
+- If a project is [open to you in only some languages](/platform/projects/access#languages-in-memories-and-glossaries), your export holds only those languages, and you cannot download a file that holds others.
 - TMX has no match score.
 - An XLSX cell holds 32,767 characters. An export with a longer entry fails and asks you to choose another format.
 
@@ -109,7 +117,7 @@ Returns the active TMS connection and provider memories (`externalId`, locales, 
 }
 ```
 
-`202 Accepted` returns an import `attemptId`. Poll `GET .../translation-memories/{memoryId}/import-attempts/{attemptId}` and its report before applying entries.
+`202 Accepted` returns an import `attemptId`. Poll `GET .../translation-memories/{memoryId}/import-attempts/{attemptId}` until its `status` is `completed`, `partially_successful`, or `failed`. The entries are already in the memory then; there is nothing to confirm.
 
 ## External TMS memories
 

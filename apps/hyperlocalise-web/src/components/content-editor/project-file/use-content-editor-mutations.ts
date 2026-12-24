@@ -39,6 +39,8 @@ import {
   isSessionExpiredError,
   signInAgainUrl,
 } from "@/components/content-editor/shared/content-editor-session-expired-error";
+import { ContentEditorStaleFileError } from "@/components/content-editor/shared/content-editor-file-save";
+import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
 import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
 import type {
   ContentEditorIssueType,
@@ -49,14 +51,17 @@ import { requireProviderExternalResourceId } from "./project-file-content-editor
 import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";
 import { useInvalidateCatSegmentComments } from "./use-content-editor-segment-comments";
 import { projectFileCatSegmentCommentsQueryKey } from "./content-editor-segment-comments-key";
+import type { ContentEditorRefusedSaves } from "./content-editor-refused-saves";
 import { projectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
 import {
+  loadedSegmentTargetText,
   loadedSegmentTargetVersion,
   useInvalidateCatSegmentTarget,
   useSyncCatSegmentTargetAfterSave,
 } from "./use-content-editor-segment-target";
 import {
   ContentEditorRejectedSaveError,
+  ContentEditorUnansweredSaveError,
   type ContentEditorLiveSync,
   type ContentEditorSettledEdit,
 } from "./live-sync/content-editor-live-sync";
@@ -101,6 +106,17 @@ function isUnreachable(error: unknown) {
 }
 
 const TRANSLATION_CHANGED_TOAST_ID = "content-editor-translation-changed";
+
+/** The newer file a refused save names, or `undefined` when it was refused for another reason. */
+async function readStaleFileSrc(response: Response): Promise<string | null | undefined> {
+  const body = (await response
+    .clone()
+    .json()
+    .catch(() => null)) as { error?: unknown; details?: { targetAssetUrl?: unknown } } | null;
+  if (body?.error !== "stale_base") return undefined;
+  const src = body.details?.targetAssetUrl;
+  return typeof src === "string" ? src : null;
+}
 const SESSION_EXPIRED_TOAST_ID = "content-editor-session-expired";
 
 type RowMutationContext = { handle: ContentEditorPendingRowMutationHandle } | undefined;
@@ -348,6 +364,8 @@ export function useContentEditorMutations(input: {
   groupScope?: ContentEditorGroupSaveScope | null;
   /** Sends saves and comments through Harmonia for the strings it follows. */
   liveSync?: ContentEditorLiveSync | null;
+  /** Shows a refused save where there is no live sync to do it. */
+  refusedSaves?: ContentEditorRefusedSaves;
   /** The server has approved a translation, which can be some time after it was sent. */
   onApprovalSynced?: () => void;
 }) {
@@ -504,6 +522,10 @@ export function useContentEditorMutations(input: {
       variant?: { sourcePath: string; occurrenceIds: string[] };
       /** The save gate's outcome, recorded by go-svc on the new revision. */
       qa?: TranslationSaveQaReport;
+      /** The version the text was compared with, when that is not the one the editor loaded. */
+      baseVersion?: number;
+      /** Fails the save unless the server accepted it, also while live edits are on. */
+      requireAnswer?: boolean;
       /**
        * The string's file, for a string the queue does not hold, such as a plural form only
        * another language uses that All languages shows.
@@ -542,7 +564,7 @@ export function useContentEditorMutations(input: {
             externalStringId: mutationInput.externalStringId,
           };
       const baseVersion = targetInput
-        ? loadedSegmentTargetVersion(queryClient, targetInput)
+        ? (mutationInput.baseVersion ?? loadedSegmentTargetVersion(queryClient, targetInput))
         : undefined;
 
       const cell = {
@@ -554,6 +576,39 @@ export function useContentEditorMutations(input: {
         prefersGoSvcCat(input) && (group || baseVersion !== undefined)
           ? (liveSync?.editRoute(cell) ?? "rest")
           : "rest";
+      const refuseStaleSave = async () => {
+        const seen = targetInput ? loadedSegmentTargetText(queryClient, targetInput) : undefined;
+        // Show the newer text, so the person decides with it in front of them. A failed
+        // refresh still leaves the message saying why the save was refused.
+        if (targetInput) {
+          try {
+            await invalidateSegmentTarget(targetInput, { evenIfLive: true });
+          } catch {
+            // Keep the refusal below.
+          }
+        }
+        if (route !== "rest") {
+          liveSync?.showConflict(cell, mutationInput.approve ?? false);
+        }
+        if (!liveSync && targetInput) {
+          const theirs = loadedSegmentTargetText(queryClient, targetInput);
+          // The same text as before means the refresh failed: there is nothing newer to show.
+          if (theirs !== undefined && theirs !== seen) {
+            const { externalStringId: segmentId, targetLocale } = cell;
+            input.refusedSaves?.show(
+              { sourcePath, targetLocale, segmentId },
+              theirs,
+              mutationInput.approve ?? false,
+            );
+          }
+        }
+        const message = intl.formatMessage(
+          useContentEditorMutationsMessages.translationChangedSinceLoaded,
+        );
+        // One toast however many rows a bulk approve finds changed.
+        toast.warning(message, { id: TRANSLATION_CHANGED_TOAST_ID });
+        return new ContentEditorStaleTranslationError(message);
+      };
       const saveLive = async () => {
         const shown = queryClient.getQueryData<ProjectFileContentEditorTranslation | null>(
           projectFileCatSegmentTargetQueryKey({
@@ -576,9 +631,13 @@ export function useContentEditorMutations(input: {
             },
             // A group's other strings are only known once it is saved, and a bulk approval counts
             // what the server refused.
-            { waitForAnswer: Boolean(group || mutationInput.deferQueueRefresh) },
+            {
+              waitForAnswer: Boolean(group || mutationInput.deferQueueRefresh),
+              ...(mutationInput.requireAnswer ? { requireAnswer: true } : {}),
+            },
           );
         } catch (error) {
+          if (error instanceof ContentEditorUnansweredSaveError) throw new Error(fallback);
           if (!(error instanceof ContentEditorRejectedSaveError)) throw error;
           const message = rejectionMessage(intl, error.rejection);
           if (error.rejection.reason !== RejectReason.CONFLICT) throw new Error(message);
@@ -622,24 +681,7 @@ export function useContentEditorMutations(input: {
                 throw new ContentEditorSessionExpiredError(showSessionExpired());
               }
               if (!(error instanceof GoSvcClientError) || error.code !== "stale_base") throw error;
-              // Show the newer text, so the person decides with it in front of them. A failed
-              // refresh still leaves the message saying why the save was refused.
-              if (targetInput) {
-                try {
-                  await invalidateSegmentTarget(targetInput, { evenIfLive: true });
-                } catch {
-                  // Keep the refusal below.
-                }
-              }
-              if (route !== "rest") {
-                liveSync?.showConflict(cell, mutationInput.approve ?? false);
-              }
-              const message = intl.formatMessage(
-                useContentEditorMutationsMessages.translationChangedSinceLoaded,
-              );
-              // One toast however many rows a bulk approve finds changed.
-              toast.warning(message, { id: TRANSLATION_CHANGED_TOAST_ID });
-              throw new ContentEditorStaleTranslationError(message);
+              throw await refuseStaleSave();
             });
           if ("isLive" in saved) return saved;
           // Product analytics only; Reports learns of the save from the Go service's activity
@@ -656,6 +698,9 @@ export function useContentEditorMutations(input: {
           return { translation: saved.translation, isLive: false };
         },
         async () => {
+          const baseText = targetInput
+            ? loadedSegmentTargetText(queryClient, targetInput)
+            : undefined;
           const response = await apiClient.api.orgs[":organizationSlug"].projects[
             ":projectId"
           ].files.detail.cat.translations.$post({
@@ -670,11 +715,14 @@ export function useContentEditorMutations(input: {
               externalResourceId,
               text: mutationInput.text,
               approve: mutationInput.approve,
+              ...(baseText !== undefined ? { baseText } : {}),
             },
           });
 
           if (response.status !== 200) {
-            throw new Error(await readApiError(response, fallback));
+            const refusal = await readApiResponseError(response, fallback);
+            if (refusal.code === "stale_base") throw await refuseStaleSave();
+            throw new Error(refusal.message);
           }
 
           const body = await response.json();
@@ -1154,6 +1202,8 @@ export function useContentEditorMutations(input: {
       mask: Blob | null;
       references?: Blob[];
       force?: boolean;
+      /** The image the person drew on. See `storedFileIdFromAssetSrc`. */
+      baseFileId?: string;
       signal?: AbortSignal;
     }) => {
       const { sourcePath } = resolveCatMutationFileIdentity(
@@ -1196,11 +1246,31 @@ export function useContentEditorMutations(input: {
                 }
               : {}),
             ...(mutationInput.force ? { force: "true" } : {}),
+            ...(mutationInput.baseFileId !== undefined
+              ? { baseFileId: mutationInput.baseFileId }
+              : {}),
           },
         } as never,
         { init: { signal: mutationInput.signal } },
       );
 
+      if (response.status === 409) {
+        const theirsSrc = await readStaleFileSrc(response);
+        if (theirsSrc !== undefined) {
+          try {
+            await invalidateAfterImageChange(
+              mutationInput.externalStringId,
+              mutationInput.targetLocale,
+            );
+          } catch {
+            // The refusal below matters more than a failed refresh.
+          }
+          throw new ContentEditorStaleFileError(
+            intl.formatMessage(contentEditorStaleFileNoticeMessages.imageEditRefused),
+            { theirsSrc },
+          );
+        }
+      }
       if (response.status !== 200) {
         throw await readApiResponseError(
           response,
@@ -1220,6 +1290,8 @@ export function useContentEditorMutations(input: {
       externalStringId: string;
       file: File;
       force?: boolean;
+      /** The file the person started from. See `storedFileIdFromAssetSrc`. */
+      baseFileId?: string;
     }) => {
       const { sourcePath, externalResourceId } = resolveCatMutationFileIdentity(
         input,
@@ -1240,10 +1312,27 @@ export function useContentEditorMutations(input: {
           externalStringId: mutationInput.externalStringId,
           file: mutationInput.file,
           ...(mutationInput.force ? { force: "true" } : {}),
+          ...(mutationInput.baseFileId !== undefined
+            ? { baseFileId: mutationInput.baseFileId }
+            : {}),
           ...(externalResourceId ? { externalResourceId } : {}),
         },
       } as never);
 
+      if (response.status === 409) {
+        const theirsSrc = await readStaleFileSrc(response);
+        if (theirsSrc !== undefined) {
+          try {
+            await invalidateAfterImageChange(mutationInput.externalStringId);
+          } catch {
+            // The refusal below matters more than a failed refresh.
+          }
+          throw new ContentEditorStaleFileError(
+            intl.formatMessage(contentEditorStaleFileNoticeMessages.uploadRefused),
+            { theirsSrc },
+          );
+        }
+      }
       if (response.status !== 200) {
         throw new Error(
           await readApiError(
@@ -1253,7 +1342,9 @@ export function useContentEditorMutations(input: {
         );
       }
 
-      return response.json();
+      return (await response.json()) as {
+        imageVariant?: { targetAssetUrl?: string | null };
+      };
     },
     onSuccess: async (_data, variables) => {
       await invalidateAfterImageChange(variables.externalStringId);
@@ -1812,7 +1903,28 @@ export function useContentEditorMutations(input: {
           catOptions,
         );
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
+        if (!(error instanceof GoSvcClientError) || error.code !== "stale_base") {
+          throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
+        }
+        // Read the newer text, so the reviewer decides with it in front of them and the next try is
+        // about that text. A failed read still leaves the message saying why.
+        await Promise.allSettled([
+          queueSync.refreshRows([mutationInput.externalStringId]),
+          invalidateSegmentTarget(
+            {
+              organizationSlug: input.organizationSlug,
+              projectId: input.projectId,
+              ...identity,
+              targetLocale: input.targetLocale,
+              externalStringId: mutationInput.externalStringId,
+            },
+            { evenIfLive: true },
+          ),
+        ]);
+        throw new Error(
+          intl.formatMessage(contentEditorSegmentSendBackMessages.changedSinceLoaded),
+          { cause: error },
+        );
       }
     },
     // The row's status changed and a comment was added: read the row, its target and comments.

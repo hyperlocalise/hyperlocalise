@@ -12,6 +12,8 @@
  */
 import { delay, http, HttpResponse } from "msw";
 
+import type { AiUsageReport } from "@/lib/go-svc/go-svc-reports-api";
+
 import {
   createReportsSettings,
   createReportsTaskWordCounts,
@@ -29,6 +31,9 @@ type ReportsHandlerOptions = {
   wait?: "infinite";
   /** Endpoints that fail with a server error. */
   failing?: ReportsEndpoint[];
+  /** Task searches and lookups are refused as busy, which is not asked for again by itself. */
+  tasksBusy?: boolean;
+  aiUsage?: AiUsageReport;
 };
 
 const GET_ENDPOINTS: ReportsEndpoint[] = [
@@ -51,8 +56,13 @@ export function createReportsMswHandlers({
   settings = createReportsSettings(),
   wait,
   failing = [],
+  tasksBusy = false,
+  aiUsage,
 }: ReportsHandlerOptions = {}) {
-  const bodies = reportsResponseBodies(settings);
+  const bodies = {
+    ...reportsResponseBodies(settings),
+    ...(aiUsage ? { "ai-usage": { aiUsage } } : {}),
+  };
   return [
     ...GET_ENDPOINTS.map((endpoint) =>
       http.get(`*/v1/orgs/:organizationSlug/reports/${endpoint}`, async ({ request }) => {
@@ -61,6 +71,11 @@ export function createReportsMswHandlers({
           return HttpResponse.json(
             { error: "internal_error", message: "Internal server error" },
             { status: 500 },
+          );
+        if (tasksBusy && endpoint === "jobs")
+          return HttpResponse.json(
+            { error: "reports_busy", message: "Reports is busy" },
+            { status: 503 },
           );
         const query = new URL(request.url).searchParams;
         if (endpoint === "words" && query.get("groupBy") === "week")

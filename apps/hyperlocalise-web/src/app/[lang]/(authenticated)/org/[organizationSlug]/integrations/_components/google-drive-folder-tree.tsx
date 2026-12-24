@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { TypographyP, Text } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type { GoogleDriveBrowseItem, GoogleDriveRoot } from "@/lib/go-svc/go-svc-google-drive-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -34,7 +34,7 @@ import { GOOGLE_MIME } from "@/lib/google-drive/constants";
 import { cn } from "@/lib/primitives/cn";
 
 import { googleDriveFolderManagementMessages } from "./google-drive-folder-management.messages";
-import { SimpleBrandIcon } from "./simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 
 export type GoogleDriveTreeNode = {
   id: string;
@@ -329,9 +329,15 @@ function DriveFolderTreeRow({
         onCheckedChange={() => onToggle(node, pathLabel)}
       />
       <DriveItemIcon node={node} />
-      <span className={cn("min-w-0 truncate text-sm", !node.selectable && "text-muted-foreground")}>
+      <Text
+        tagName="span"
+        size="small"
+        lineClamp={1}
+        minWidth="0"
+        tone={node.selectable ? "inherit" : "subtle"}
+      >
         {node.name}
-      </span>
+      </Text>
     </Box>
   );
 }
@@ -598,7 +604,7 @@ export function GoogleDriveFolderTree({
   }
 
   return (
-    <ScrollArea className="max-h-72 rounded-lg border bg-canvas">
+    <ScrollArea maxHeight="medium" frame="outline">
       <Box paddingY="0.5u">{renderTree(roots, "", false)}</Box>
     </ScrollArea>
   );

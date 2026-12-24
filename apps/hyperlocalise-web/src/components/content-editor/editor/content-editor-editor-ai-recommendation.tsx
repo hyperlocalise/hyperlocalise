@@ -28,6 +28,8 @@ import { cn } from "@/lib/primitives/cn";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorSegmentIntelligence } from "@/components/content-editor/shared/types";
 import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
@@ -63,7 +65,7 @@ export function ContentEditorEditorAiRecommendation({
   return (
     <aside
       className={cn(
-        "overflow-hidden rounded-2xl bg-muted/50 px-3.5 py-3 ring-1 ring-inset ring-border/50",
+        "overflow-hidden rounded-2xl bg-muted-faint px-3.5 py-3 ring-1 ring-inset ring-border-faint",
         isLoading && "opacity-80",
         className,
       )}
@@ -76,18 +78,22 @@ export function ContentEditorEditorAiRecommendation({
         </Text>
       </Row>
 
-      <div className="mt-2.5">
+      <Box paddingTop="1.25u">
         {error ? (
-          <p className="text-sm leading-relaxed text-destructive">{error}</p>
+          <Text size="small" lineHeight="relaxed" tone="critical">
+            {error}
+          </Text>
         ) : hasSuggestion ? (
-          <div className="space-y-2">
-            <p className="text-sm leading-relaxed text-foreground">{intelligence.aiSuggestion}</p>
+          <Rows spacing="1u">
+            <Text size="small" lineHeight="relaxed" tone="content">
+              {intelligence.aiSuggestion}
+            </Text>
             <ContentEditorPluralSuggestionCoverage
               target={pluralTarget}
               suggestion={intelligence.aiSuggestion ?? ""}
             />
             {intelligence.aiReasoning ? (
-              <p className="text-xs leading-relaxed text-muted-foreground">
+              <Text size="xsmall" lineHeight="relaxed" tone="subtle">
                 <FormattedMessage
                   {...contentEditorEditorPanelMessages.aiReasoning}
                   values={{
@@ -99,48 +105,58 @@ export function ContentEditorEditorAiRecommendation({
                     ),
                   }}
                 />
-              </p>
+              </Text>
             ) : null}
-          </div>
+          </Rows>
         ) : (
-          <p className="text-sm leading-relaxed text-muted-foreground">
+          <Text size="small" lineHeight="relaxed" tone="subtle">
             <FormattedMessage {...contentEditorEditorPanelMessages.aiSuggestionEmpty} />
-          </p>
+          </Text>
         )}
-      </div>
+      </Box>
 
       {showActions ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/50 pt-3">
-          {!hasSuggestion ? null : useActions !== undefined ? (
-            useActions
-          ) : (
-            <Button variant="outline" size="xs" onClick={onUseAiSuggestion} disabled={isLoading}>
-              <CheckIcon className="size-3" aria-hidden />
-              <FormattedMessage {...contentEditorEditorPanelMessages.use} />
-            </Button>
-          )}
-          {upgradeHref ? (
-            <UpgradePlanButton
-              organizationSlug={upgradeHref.organizationSlug}
-              variant="outline"
-              size="xs"
-            />
-          ) : canGenerate ? (
-            <Button
-              variant={hasSuggestion ? "ghost" : "outline"}
-              size="xs"
-              onClick={onGenerateAiRecommendation}
-              pending={isLoading}
-            >
-              <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
-              {hasSuggestion ? (
-                <FormattedMessage {...contentEditorEditorPanelMessages.regenerate} />
-              ) : (
-                <FormattedMessage {...contentEditorEditorPanelMessages.getRecommendation} />
-              )}
-            </Button>
-          ) : null}
-        </div>
+        <Box paddingTop="1.5u">
+          <Box
+            display="flex"
+            flexWrap="wrap"
+            alignY="center"
+            spacing="1u"
+            border="top"
+            borderTone="faint"
+            paddingTop="1.5u"
+          >
+            {!hasSuggestion ? null : useActions !== undefined ? (
+              useActions
+            ) : (
+              <Button variant="outline" size="xs" onClick={onUseAiSuggestion} disabled={isLoading}>
+                <CheckIcon className="size-3" aria-hidden />
+                <FormattedMessage {...contentEditorEditorPanelMessages.use} />
+              </Button>
+            )}
+            {upgradeHref ? (
+              <UpgradePlanButton
+                organizationSlug={upgradeHref.organizationSlug}
+                variant="outline"
+                size="xs"
+              />
+            ) : canGenerate ? (
+              <Button
+                variant={hasSuggestion ? "ghost" : "outline"}
+                size="xs"
+                onClick={onGenerateAiRecommendation}
+                pending={isLoading}
+              >
+                <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
+                {hasSuggestion ? (
+                  <FormattedMessage {...contentEditorEditorPanelMessages.regenerate} />
+                ) : (
+                  <FormattedMessage {...contentEditorEditorPanelMessages.getRecommendation} />
+                )}
+              </Button>
+            ) : null}
+          </Box>
+        </Box>
       ) : null}
     </aside>
   );

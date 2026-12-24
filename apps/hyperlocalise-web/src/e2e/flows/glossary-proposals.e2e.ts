@@ -212,6 +212,7 @@ async function openString(page: Page, { project, file }: World) {
 describe("glossary proposals", () => {
   useE2eBrowser();
 
+  // @journey term.propose
   it(
     "HL-1659: uses a proposed term in the editor, QA and AI only after a manager approves it",
     async () => {
@@ -294,6 +295,7 @@ describe("glossary proposals", () => {
     AI_TEST_TIMEOUT_MS,
   );
 
+  // @journey term.propose.reject
   it(
     "HL-1659: keeps a rejected term out of the editor, and tells its proposer why in the inbox",
     async () => {
@@ -361,6 +363,7 @@ describe("glossary proposals", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.propose.many
   it(
     "HL-1659: approves several selected proposals at once, and leaves the others waiting",
     async () => {
@@ -403,6 +406,7 @@ describe("glossary proposals", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.propose.many
   it(
     "HL-1659: tells the second of two managers that a proposal was already reviewed",
     async () => {
@@ -467,6 +471,7 @@ describe("glossary proposals", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.propose.refused
   it(
     "HL-1659: refuses a proposal for a term the glossary already has in that language",
     async () => {
@@ -495,6 +500,7 @@ describe("glossary proposals", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.propose.refused
   it(
     "HL-1659: takes no proposals once Let contributors propose terms is off",
     async () => {
@@ -532,6 +538,7 @@ describe("glossary proposals", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.propose.roles
   it(
     "HL-1659: does not let a contributor review a proposal, in the app or through the API",
     async () => {

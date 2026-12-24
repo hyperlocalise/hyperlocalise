@@ -29,6 +29,7 @@ import {
 } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorTranslationMemoryMatch } from "@/components/content-editor/shared/types";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Text } from "@/components/ui/typography";
@@ -49,8 +50,11 @@ export function ContentEditorSideBySideTmSuggestion({
 }) {
   const intl = useIntl();
   return (
-    <div
-      className="rounded-lg bg-muted/50 px-2.5 py-2"
+    <Box
+      borderRadius="medium"
+      background="faint"
+      paddingX="1.25u"
+      paddingY="1u"
       role="group"
       aria-label={intl.formatMessage(contentEditorIntelligencePanelMessages.bestTmMatchLabel)}
       data-side-by-side-tm-suggestion=""
@@ -60,14 +64,11 @@ export function ContentEditorSideBySideTmSuggestion({
           <DatabaseIcon className="mt-0.5 size-3.5 text-success" aria-hidden />
         </Column>
         <Column width="content">
-          <ContentEditorTmMatchPercent
-            matchPercent={match.matchPercent}
-            className="px-1.5 text-2xs"
-          />
+          <ContentEditorTmMatchPercent matchPercent={match.matchPercent} size="xs" />
         </Column>
         {match.needsReview ? (
           <Column width="content">
-            <ContentEditorTmNeedsReviewBadge className="h-4 px-1.5 text-2xs" />
+            <ContentEditorTmNeedsReviewBadge size="sm" />
           </Column>
         ) : null}
         <Column width="fluid">
@@ -88,6 +89,6 @@ export function ContentEditorSideBySideTmSuggestion({
           </Button>
         </Column>
       </Columns>
-    </div>
+    </Box>
   );
 }

@@ -32,7 +32,11 @@ import {
   WORKSPACE_GLOSSARY_SEARCH_FLAG,
   WORKSPACE_HARMONIA_READS_FLAG,
   WORKSPACE_HYPERLAB_FLAG,
+  WORKSPACE_LARA_THINK_FLAG,
+  WORKSPACE_LARA_TRANSLATION_FLAG,
+  WORKSPACE_QA_VALIDATE_LAMBDA_FLAG,
   WORKSPACE_QE_VISUAL_CONTEXT_FLAG,
+  WORKSPACE_QUERY_AGENT_REPLIES_FLAG,
   WORKSPACE_TRANSLATE_VISUAL_CONTEXT_FLAG,
   WORKSPACE_VISUAL_MOCK_FLAG,
   type WorkosFlagEntities,
@@ -83,6 +87,13 @@ export const workspaceHarmoniaReadsFlag = flag<boolean, WorkosFlagEntities>({
   adapter: workosAdapter(),
 });
 
+export const workspaceQueryAgentRepliesFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_QUERY_AGENT_REPLIES_FLAG,
+  defaultValue: false,
+  description: "People can mention the agent in a query to get the string's context as a reply.",
+  adapter: workosAdapter(),
+});
+
 export const workspaceDecideMediaFlag = flag<boolean, WorkosFlagEntities>({
   key: WORKSPACE_DECIDE_MEDIA_FLAG,
   defaultValue: false,
@@ -97,6 +108,13 @@ export const workspaceFileTranslationPipelineFlag = flag<boolean, WorkosFlagEnti
   adapter: workosAdapter(),
 });
 
+export const workspaceQaValidateLambdaFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_QA_VALIDATE_LAMBDA_FLAG,
+  defaultValue: false,
+  description: "QA scans run their rule checks in the qa-validate Lambda instead of the sandbox.",
+  adapter: workosAdapter(),
+});
+
 export const workspaceQeVisualContextFlag = flag<boolean, WorkosFlagEntities>({
   key: WORKSPACE_QE_VISUAL_CONTEXT_FLAG,
   defaultValue: false,
@@ -108,6 +126,20 @@ export const workspaceTranslateVisualContextFlag = flag<boolean, WorkosFlagEntit
   key: WORKSPACE_TRANSLATE_VISUAL_CONTEXT_FLAG,
   defaultValue: false,
   description: "Send bound screenshots of short UI strings with their AI translation.",
+  adapter: workosAdapter(),
+});
+
+export const workspaceLaraTranslationFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_LARA_TRANSLATION_FLAG,
+  defaultValue: false,
+  description: "Lara machine translation can be chosen for translations.",
+  adapter: workosAdapter(),
+});
+
+export const workspaceLaraThinkFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_LARA_THINK_FLAG,
+  defaultValue: false,
+  description: "Lara Think can be chosen for translations, where Lara can.",
   adapter: workosAdapter(),
 });
 
@@ -299,6 +331,13 @@ export async function resolveWorkspaceDecideMediaFlag(input: {
   organizationId: string;
 }): Promise<boolean> {
   return resolveOrganizationWorkspaceFlag(workspaceDecideMediaFlag, input);
+}
+
+/** Whether a QA scan runs its rule checks in the qa-validate Lambda. */
+export async function resolveWorkspaceQaValidateLambdaFlag(input: {
+  organizationId: string;
+}): Promise<boolean> {
+  return resolveOrganizationWorkspaceFlag(workspaceQaValidateLambdaFlag, input);
 }
 
 /** Whether a QA scan may send bound screenshots with its quality estimate. */

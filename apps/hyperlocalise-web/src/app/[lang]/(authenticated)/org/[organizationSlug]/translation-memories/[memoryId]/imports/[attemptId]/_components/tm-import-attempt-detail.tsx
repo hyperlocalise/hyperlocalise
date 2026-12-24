@@ -12,6 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { List } from "@/components/ui/list";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
 import { PageHeader } from "@/components/ui/page-header";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -148,10 +151,10 @@ export function TmInterchangeFailureDetails({
 
 function MetadataItem({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <div className="min-w-0 space-y-1">
+    <Rows spacing="0.5u" minWidth="0">
       <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
       <dd className="wrap-break-word text-sm text-foreground">{children}</dd>
-    </div>
+    </Rows>
   );
 }
 
@@ -192,9 +195,16 @@ export function TmImportDiagnosticList({
   diagnostics: MemoryInterchangeDiagnostic[];
 }) {
   return (
-    <ul className="divide-y divide-border rounded-xl border border-border">
+    <List variant="divided" frame="outline">
       {diagnostics.map((diagnostic, index) => (
-        <li key={`${diagnostic.code}-${diagnostic.unitIndex ?? index}`} className="space-y-1 p-3">
+        <Box
+          tagName="li"
+          key={`${diagnostic.code}-${diagnostic.unitIndex ?? index}`}
+          padding="1.5u"
+          display="flex"
+          flexDirection="column"
+          spacing="0.5u"
+        >
           <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
             <Badge variant={diagnostic.severity === "error" ? "destructive" : "warning"}>
               {diagnostic.severity}
@@ -213,9 +223,9 @@ export function TmImportDiagnosticList({
             ) : null}
           </Row>
           <TypographyP size="small">{diagnostic.message}</TypographyP>
-        </li>
+        </Box>
       ))}
-    </ul>
+    </List>
   );
 }
 
@@ -297,14 +307,19 @@ export function TmImportAttemptDetail({
   });
   if (attemptQuery.isPending) {
     return (
-      <main
-        className="mx-auto grid w-full max-w-5xl gap-4"
+      <Box
+        tagName="main"
+        centered
+        width="full"
+        maxWidth="wide"
+        display="grid"
+        spacing="2u"
         aria-label={intl.formatMessage(messages.loading)}
       >
         <Skeleton height={8} width={48} />
         <Skeleton height={32} width="full" />
         <Skeleton height={56} width="full" />
-      </main>
+      </Box>
     );
   }
 
@@ -313,7 +328,16 @@ export function TmImportAttemptDetail({
       attemptQuery.error instanceof ImportReportRequestError &&
       [401, 403, 404].includes(attemptQuery.error.status);
     return (
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 py-12">
+      <Box
+        tagName="main"
+        centered
+        width="full"
+        maxWidth="article"
+        display="flex"
+        flexDirection="column"
+        spacing="2u"
+        paddingY="6u"
+      >
         <LoadError
           titleTagName="h1"
           title={
@@ -328,7 +352,7 @@ export function TmImportAttemptDetail({
           }
           onRetry={unavailable ? undefined : () => void attemptQuery.refetch()}
         />
-      </main>
+      </Box>
     );
   }
 
@@ -385,8 +409,14 @@ export function TmImportAttemptDetail({
     (attempt.operation === "export" ? attempt.resultFilename : attempt.sourceFilename) ||
     intl.formatMessage(messages.unknown);
   return (
-    <main
-      className="mx-auto flex w-full max-w-5xl flex-col gap-6"
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="wide"
+      display="flex"
+      flexDirection="column"
+      spacing="3u"
       data-testid="page-translation-memory-import"
     >
       <PageHeader
@@ -456,10 +486,10 @@ export function TmImportAttemptDetail({
           <AlertTitle>
             <FormattedMessage {...messages.previewCompleted} />
           </AlertTitle>
-          <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <span>
+          <AlertDescription layout="row">
+            <Text tagName="span" size="inherit">
               <FormattedMessage {...messages.previewReadyBanner} />
-            </span>
+            </Text>
             <Button
               type="button"
               disabled={confirmImport.isPending}
@@ -561,12 +591,12 @@ export function TmImportAttemptDetail({
               }
             >
               {countItems.map(({ label, value }) => (
-                <div key={label.id} className="rounded-xl bg-muted/50 p-3">
+                <Box key={label.id} borderRadius="panel" background="faint" padding="1.5u">
                   <dt className="text-xs text-muted-foreground">
                     <FormattedMessage {...label} />
                   </dt>
                   <dd className="mt-1 text-xl font-semibold">{intl.formatNumber(value)}</dd>
-                </div>
+                </Box>
               ))}
             </dl>
           ) : (
@@ -589,11 +619,15 @@ export function TmImportAttemptDetail({
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <ul className="divide-y divide-border rounded-xl border border-border">
+            <List variant="divided" frame="outline">
               {reportSamples.map((sample, index) => (
-                <li
+                <Box
+                  tagName="li"
                   key={`${sample.sourceLocale}-${sample.targetLocale}-${index}`}
-                  className="space-y-1 p-3"
+                  padding="1.5u"
+                  display="flex"
+                  flexDirection="column"
+                  spacing="0.5u"
                 >
                   <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                     {sample.sourceLocale ? (
@@ -611,9 +645,9 @@ export function TmImportAttemptDetail({
                       {sample.targetText}
                     </Text>
                   </Row>
-                </li>
+                </Box>
               ))}
-            </ul>
+            </List>
           </CardContent>
         </Card>
       ) : null}
@@ -625,7 +659,7 @@ export function TmImportAttemptDetail({
               <FormattedMessage {...messages.diagnostics} />
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent spacing="2u">
             {attempt.diagnosticsAvailability === "expired" ? (
               <Alert>
                 <AlertTitle>
@@ -659,6 +693,6 @@ export function TmImportAttemptDetail({
           </CardContent>
         </Card>
       ) : null}
-    </main>
+    </Box>
   );
 }

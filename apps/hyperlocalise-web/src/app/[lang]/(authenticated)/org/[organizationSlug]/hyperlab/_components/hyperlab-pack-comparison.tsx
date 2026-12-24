@@ -17,6 +17,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Field, FieldLabel } from "@/components/ui/field";
+import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import {
@@ -236,9 +237,9 @@ export function HyperlabPackComparison({
               <FormattedMessage {...messages.coverageAll} />
             </TypographyP>
           ) : (
-            <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
+            <List size="small" tone="subtle" spacing="0.5u">
               {coverage.map((entry) => (
-                <li key={entry.locale}>
+                <ListItem key={entry.locale}>
                   <FormattedMessage
                     {...messages.coverageMissing}
                     values={{
@@ -246,9 +247,9 @@ export function HyperlabPackComparison({
                       versions: intl.formatList(entry.missingFrom, { type: "conjunction" }),
                     }}
                   />
-                </li>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           )}
         </Rows>
       ) : null}
@@ -258,13 +259,20 @@ export function HyperlabPackComparison({
 
 function ComparedText({ text, locale }: { text: string | null; locale: string }) {
   return text === null ? (
-    <span className="text-muted-foreground italic">
+    <Text tagName="span" size="inherit" fontStyle="italic" tone="subtle">
       <FormattedMessage {...messages.comparisonMissing} />
-    </span>
+    </Text>
   ) : (
-    <span lang={locale} dir="auto" className="break-words whitespace-pre-wrap">
+    <Text
+      tagName="span"
+      lang={locale}
+      dir="auto"
+      breakBehavior="word"
+      preserveWhitespace
+      size="inherit"
+    >
       {text}
-    </span>
+    </Text>
   );
 }
 
@@ -282,7 +290,7 @@ function PickField({
   onChange: (value: string) => void;
 }) {
   return (
-    <Field className="w-56">
+    <Field width="md">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Select
         value={value}

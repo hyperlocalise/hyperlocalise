@@ -12,6 +12,7 @@
  */
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { ok } from "@/lib/primitives/result/results";
 import {
   extractProviderFileIds,
   mapLiveProviderFilesToProviderSourceFiles,
@@ -21,7 +22,7 @@ import {
   resolveProviderSourceFilesForJob,
 } from "@/lib/providers/jobs/job-provider-source-files";
 
-vi.mock("@/lib/providers/jobs/tms-provider-live", () => ({
+vi.mock("@/lib/providers/jobs/tms-provider-live-job-files", () => ({
   listTmsProviderLiveJobFiles: vi.fn(),
 }));
 
@@ -140,19 +141,22 @@ describe("resolveProviderSourceFilesForJob", () => {
   });
 
   it("prefers live provider files over synced resolution", async () => {
-    const { listTmsProviderLiveJobFiles } = await import("@/lib/providers/jobs/tms-provider-live");
+    const { listTmsProviderLiveJobFiles } =
+      await import("@/lib/providers/jobs/tms-provider-live-job-files");
 
-    vi.mocked(listTmsProviderLiveJobFiles).mockResolvedValue([
-      {
-        sourcePath: "marketing/home.json",
-        filename: "home.json",
-        provider: {
-          externalResourceId: "1001",
-          resourceType: "json",
-          externalUrl: null,
+    vi.mocked(listTmsProviderLiveJobFiles).mockResolvedValue(
+      ok([
+        {
+          sourcePath: "marketing/home.json",
+          filename: "home.json",
+          provider: {
+            externalResourceId: "1001",
+            resourceType: "json",
+            externalUrl: null,
+          },
         },
-      },
-    ] as never);
+      ]) as never,
+    );
 
     const sourceFiles = await resolveProviderSourceFilesForJob({
       organizationId: "org_1",

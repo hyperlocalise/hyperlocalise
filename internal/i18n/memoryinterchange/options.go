@@ -177,6 +177,8 @@ type ExportFilter struct {
 	// ProjectIDs are the projects the export may name when AllProjectNames is off. The caller
 	// lists only projects the person exporting can open.
 	ProjectIDs []string
+	// TargetLocales are the only target languages the person exporting may read, or nil for all.
+	TargetLocales []string
 }
 
 // ParseExportReviewStatus validates an export's reviewStatus option. Empty means approved only,
@@ -206,6 +208,10 @@ func ExportQuery(memoryID string, filter ExportFilter) (string, []any) {
 	if filter.TargetLocale != "" {
 		args = append(args, filter.TargetLocale)
 		where += ` and e.target_locale=$` + strconv.Itoa(len(args))
+	}
+	if filter.TargetLocales != nil {
+		args = append(args, filter.TargetLocales)
+		where += ` and e.target_locale=any($` + strconv.Itoa(len(args)) + `::text[])`
 	}
 	if filter.ReviewStatus != "" {
 		args = append(args, filter.ReviewStatus)

@@ -56,6 +56,11 @@ export const glossaryImportMessages = defineMessages({
     id: "n9JkWrIz80",
     description: "Explains the TMS import source",
   },
+  preparingPreview: {
+    defaultMessage: "Preparing the preview",
+    id: "k11zil4QS7",
+    description: "Label shown while the preview of a glossary import is started",
+  },
   readingFile: {
     defaultMessage: "Uploading and reading {filename}…",
     id: "NTzvJbvN2U",

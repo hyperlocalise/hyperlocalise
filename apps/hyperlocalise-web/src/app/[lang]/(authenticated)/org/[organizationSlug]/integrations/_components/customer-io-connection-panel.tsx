@@ -13,18 +13,18 @@
  * Version 2.0 or later.
  */
 import { useEffect, useId, useMemo, useState } from "react";
-import { EyeIcon, EyeSlashIcon, FloppyDiskIcon } from "@phosphor-icons/react";
+import { FloppyDiskIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { PasswordInput } from "@/components/ui/password-input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldTitle } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
@@ -37,7 +37,7 @@ import {
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 
 import { customerIoConnectionPanelMessages } from "./customer-io-connection-panel.messages";
-import { IntegrationLogo } from "./integration-logo";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { pipesConnectionPanelMessages } from "./pipes-connection-panel.messages";
 import { usePipesStatus } from "./pipes-connection-panel";
@@ -58,7 +58,6 @@ export function CustomerIoConnectionPanel({
   const regionFieldId = useId();
   const [expanded, setExpanded] = useState(false);
   const [apiKey, setApiKey] = useState("");
-  const [showApiKey, setShowApiKey] = useState(false);
   const [selectedRegion, setSelectedRegion] = useState<CustomerIoRegion | null>(null);
   const statusQuery = usePipesStatus(organizationSlug, CUSTOMER_IO_PIPES_SLUG, expanded);
   const summary = useMemo(
@@ -110,7 +109,6 @@ export function CustomerIoConnectionPanel({
         }),
       ]);
       setApiKey("");
-      setShowApiKey(false);
       setSelectedRegion(null);
       setExpanded(false);
       toast.success(intl.formatMessage(customerIoConnectionPanelMessages.disconnectedToast));
@@ -139,7 +137,6 @@ export function CustomerIoConnectionPanel({
     },
     onSuccess: async () => {
       setApiKey("");
-      setShowApiKey(false);
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: ["pipes", organizationSlug, CUSTOMER_IO_PIPES_SLUG],
@@ -202,39 +199,23 @@ export function CustomerIoConnectionPanel({
             })}
           </Text>
         ) : (
-          <p className="text-sm leading-6 text-muted-foreground">
+          <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage {...customerIoConnectionPanelMessages.connectIntro} />
-          </p>
+          </Text>
         )}
         <Field>
           <FieldLabel htmlFor={apiKeyFieldId}>
             <FormattedMessage {...customerIoConnectionPanelMessages.apiKeyLabel} />
           </FieldLabel>
-          <div className="relative">
-            <Input
-              id={apiKeyFieldId}
-              type={showApiKey ? "text" : "password"}
-              autoComplete="off"
-              value={apiKey}
-              disabled={!userCanManage || saveConnection.isPending}
-              onChange={(event) => setApiKey(event.target.value)}
-              className="pe-9"
-            />
-            <Button
-              variant="quiet"
-              size="icon-xs"
-              onClick={() => setShowApiKey((current) => !current)}
-              disabled={!userCanManage || saveConnection.isPending}
-              className="absolute top-1/2 end-2 -translate-y-1/2"
-              aria-label={intl.formatMessage(
-                showApiKey
-                  ? customerIoConnectionPanelMessages.hideApiKeyAriaLabel
-                  : customerIoConnectionPanelMessages.showApiKeyAriaLabel,
-              )}
-            >
-              {showApiKey ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
-            </Button>
-          </div>
+          <PasswordInput
+            id={apiKeyFieldId}
+            autoComplete="off"
+            value={apiKey}
+            disabled={!userCanManage || saveConnection.isPending}
+            onChange={(event) => setApiKey(event.target.value)}
+            showLabel={intl.formatMessage(customerIoConnectionPanelMessages.showApiKeyAriaLabel)}
+            hideLabel={intl.formatMessage(customerIoConnectionPanelMessages.hideApiKeyAriaLabel)}
+          />
           <Text size="xsmall" tone="subtle">
             <FormattedMessage
               {...(isConnected

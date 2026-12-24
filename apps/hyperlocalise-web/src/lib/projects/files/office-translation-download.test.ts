@@ -113,7 +113,7 @@ describe("projectOfficeTranslationDownloadPath", () => {
         targetLocale: "fr-FR",
       }),
     ).toBe(
-      "/api/orgs/acme%20team/projects/project%2F1/files/translations/download?sourcePath=copy%2FQ3+strings.xlsx&locale=fr-FR",
+      "/api/orgs/acme%20team/projects/project%2F1/files/translations/download?sourcePath=copy%2FQ3+strings.xlsx&locale=fr-FR&preview=true",
     );
   });
 });

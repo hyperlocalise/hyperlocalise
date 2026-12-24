@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Skeleton } from "@/components/ui/skeleton";
+import { Column } from "@/components/ui/layout/column";
 import { ArrowLeftIcon, ArrowRightIcon, FileIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useCallback, useMemo, type ComponentProps } from "react";
@@ -54,6 +56,7 @@ import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import {
   SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
@@ -72,8 +75,12 @@ function LocaleTag({ locale }: { locale?: string }) {
   }
   const flag = getLocaleFlagEmoji(locale);
   return (
-    <span className="inline-flex items-center gap-1 rounded bg-muted px-1 py-px font-mono text-2xs font-normal tracking-normal normal-case">
-      {flag ? <span aria-hidden="true">{flag}</span> : null}
+    <span className="inline-flex items-center gap-1 rounded-sm bg-muted px-1 py-px font-mono text-2xs font-normal tracking-normal normal-case">
+      {flag ? (
+        <Text tagName="span" size="inherit" aria-hidden="true">
+          {flag}
+        </Text>
+      ) : null}
       {locale}
     </span>
   );
@@ -103,13 +110,15 @@ function SideBySideColumnHeader({
           index: showSegmentNumbers,
           match: showTmMatch,
         }),
-        "shrink-0 border-b border-border bg-muted/30 px-(--editor-cell-px) py-(--editor-header-py) text-xs font-medium tracking-wide text-muted-foreground uppercase",
+        "shrink-0 border-b border-border bg-muted-faint px-(--editor-cell-px) py-(--editor-header-py) text-xs font-medium tracking-wide text-muted-foreground uppercase",
       )}
     >
       {showSelection ? <span className={SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME} /> : null}
       {showSegmentNumbers ? (
         <p className={cn(SIDE_BY_SIDE_INDEX_AREA_CLASS_NAME, "text-end")}>
-          <span aria-hidden="true">#</span>
+          <Text tagName="span" size="inherit" aria-hidden="true">
+            #
+          </Text>
           <VisuallyHidden>
             <FormattedMessage {...contentEditorSideBySidePanelMessages.segmentNumberColumn} />
           </VisuallyHidden>
@@ -130,15 +139,15 @@ function SideBySideColumnHeader({
         </p>
       ) : null}
       <p className={cn(SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME, "flex items-center gap-1.5")}>
-        <span>
+        <Text tagName="span" size="inherit">
           <FormattedMessage {...contentEditorSideBySidePanelMessages.sourceColumn} />
-        </span>
+        </Text>
         <LocaleTag locale={sourceLocale} />
       </p>
       <p className={cn(SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME, "flex items-center gap-1.5")}>
-        <span>
+        <Text tagName="span" size="inherit">
           <FormattedMessage {...contentEditorSideBySidePanelMessages.translationColumn} />
-        </span>
+        </Text>
         <LocaleTag locale={targetLocale} />
       </p>
     </div>
@@ -170,18 +179,21 @@ function SideBySideFileToolbar({
       paddingY="1u"
     >
       <FileIcon className="size-4 shrink-0 text-muted-foreground" />
-      <Text minWidth="0" lineClamp={1} size="small" weight="medium" title={filename}>
-        {filename}
-      </Text>
+      <Tooltip whenTruncated>
+        <TooltipTrigger render={<Text minWidth="0" lineClamp={1} size="small" weight="medium" />}>
+          {filename}
+        </TooltipTrigger>
+        <TooltipContent>{filename}</TooltipContent>
+      </Tooltip>
       {totalCount !== null ? (
-        <Badge variant="outline" font="mono" className="tabular-nums">
+        <Badge variant="outline" font="mono" numeric="tabular">
           <FormattedMessage
             {...contentEditorSideBySidePanelMessages.stringCount}
             values={{ count: totalCount }}
           />
         </Badge>
       ) : null}
-      <div className="ms-auto flex shrink-0 items-center gap-1">
+      <Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="0.5u">
         <ContentEditorRowSizeMenu className="me-1" />
         <Button
           type="button"
@@ -192,14 +204,16 @@ function SideBySideFileToolbar({
           onClick={onPrevious}
           aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.previousString)}
         >
-          <ArrowLeftIcon className="size-3.5" />
+          <ArrowLeftIcon className="size-3.5 rtl:rotate-180" />
         </Button>
-        <p className="min-w-14 text-center font-mono text-xs text-muted-foreground tabular-nums">
-          <FormattedMessage
-            {...contentEditorSideBySidePanelMessages.segmentPosition}
-            values={{ position, total: totalCount ?? "…" }}
-          />
-        </p>
+        <Column width="3.5rem" alignY="center">
+          <Text font="mono" size="xsmall" numeric="tabular" alignment="center" tone="subtle">
+            <FormattedMessage
+              {...contentEditorSideBySidePanelMessages.segmentPosition}
+              values={{ position, total: totalCount ?? "…" }}
+            />
+          </Text>
+        </Column>
         <Button
           type="button"
           variant="outline"
@@ -209,9 +223,9 @@ function SideBySideFileToolbar({
           onClick={onNext}
           aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.nextString)}
         >
-          <ArrowRightIcon className="size-3.5" />
+          <ArrowRightIcon className="size-3.5 rtl:rotate-180" />
         </Button>
-      </div>
+      </Box>
     </Box>
   );
 }
@@ -229,7 +243,7 @@ export const ContentEditorSideBySidePanelSkeleton = observer(
           paddingX="2u"
           paddingY="1u"
         >
-          <div className="h-7 w-32 rounded bg-skeleton" />
+          <Skeleton shape="tile" height={7} width={32} />
         </Box>
         <SideBySideColumnHeader
           sourceLocale={fileContext.sourceLocale}
@@ -510,8 +524,18 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
           </ContentEditorPanelErrorBoundary>
         )}
 
-        <div className="flex shrink-0 items-center justify-between border-t border-border px-4 py-2 text-xs text-muted-foreground">
-          <p>
+        <Box
+          display="flex"
+          flexSize="fixed"
+          alignY="center"
+          alignX="spaceBetween"
+          border="top"
+          paddingX="2u"
+          paddingY="1u"
+          textSize="xsmall"
+          textTone="subtle"
+        >
+          <Text size="inherit">
             <FormattedMessage
               {...contentEditorQueuePanelMessages.paginationSummary}
               values={{
@@ -519,7 +543,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
                 more: hasMoreQueue ? "+" : "",
               }}
             />
-          </p>
+          </Text>
           {hasMoreQueue && onLoadMoreQueue ? (
             <Button
               variant="ghost"
@@ -531,9 +555,9 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
               <FormattedMessage {...contentEditorQueuePanelMessages.loadMore} />
             </Button>
           ) : (
-            <span />
+            <Text tagName="span" size="inherit" />
           )}
-        </div>
+        </Box>
       </Box>
     </div>
   );

@@ -64,6 +64,7 @@ import {
   uploadSourceFile,
   waitForStrings,
 } from "../helpers/public-api";
+import { readRunFindings, runScan } from "../helpers/qa-findings-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -157,7 +158,7 @@ function qaBadge(row: Locator, message: MessageDescriptor) {
   const names = Array.from({ length: MAX_ROW_FINDINGS }, (_, index) =>
     escapeRegExp(uiText(message, { count: index + 1 })),
   );
-  return row.getByRole("button", { name: new RegExp(`^(?:${names.join("|")})$`) });
+  return row.getByRole("button", { name: new RegExp(`^(?:${names.join("|")})(?:\\s|$)`) });
 }
 
 function escapeRegExp(text: string) {
@@ -312,40 +313,15 @@ async function downloadFile(
   return text;
 }
 
-/** Runs the project's QA scan from its QA page and waits for a finding of this type on a string. */
+/** Runs the project's QA scan, and checks that it has a finding of this type on a string. */
 async function runQaScan(
   page: Page,
-  project: Parameters<typeof openFilesPage>[1],
-  translationKeyId: string,
+  project: Parameters<typeof runScan>[1],
+  key: string,
   checkType: string,
 ) {
-  await page.goto(
-    e2eUrl(organizationPath(project.organizationSlug, `/projects/${project.projectId}/qa`)),
-    { waitUntil: "domcontentloaded", timeout: 60_000 },
-  );
-  await page
-    .getByRole("button", { name: uiText(qaProjectMessages.run) })
-    .first()
-    .click({ timeout: EDITOR_TIMEOUT_MS });
-  await vi.waitFor(async () => {
-    const findings = await db
-      .select({
-        checkType: schema.translationQaFindings.checkType,
-        runStatus: schema.translationQaRuns.status,
-      })
-      .from(schema.translationQaFindings)
-      .innerJoin(
-        schema.translationQaRuns,
-        eq(schema.translationQaRuns.id, schema.translationQaFindings.runId),
-      )
-      .where(
-        and(
-          eq(schema.translationQaFindings.projectId, project.projectId),
-          eq(schema.translationQaFindings.translationKeyId, translationKeyId),
-        ),
-      );
-    expect(findings).toContainEqual({ checkType, runStatus: "succeeded" });
-  }, BACKGROUND_WORK);
+  const run = await runScan(page, project);
+  expect(await readRunFindings(run.id)).toContainEqual(expect.objectContaining({ key, checkType }));
 }
 
 /**
@@ -414,7 +390,7 @@ async function setCharacterLimit(page: Page, row: Locator, maxLength: number) {
       .click({ timeout: EDITOR_TIMEOUT_MS });
   }
   await edit.click({ timeout: EDITOR_TIMEOUT_MS });
-  const input = page.getByRole("spinbutton", {
+  const input = page.getByRole("textbox", {
     name: uiText(contentEditorIntelligencePanelMessages.maxLengthTitle),
   });
   await input.fill(String(maxLength));
@@ -440,6 +416,7 @@ function characterMeter(page: Page, count: number, maxLength: number) {
 describe("placeholders and tags in the editor", () => {
   useE2eBrowser();
 
+  // @journey editor.placeholder
   it(
     "saves a translation that keeps them, with no finding, and downloads the same tokens",
     async () => {
@@ -472,10 +449,11 @@ describe("placeholders and tags in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.placeholder.lost
   it(
     "asks before saving a dropped placeholder, and keeps the finding after Save anyway",
     async () => {
-      const { page, project, sourcePath, keyIds } = await provisionUploadedFile({
+      const { page, project, sourcePath } = await provisionUploadedFile({
         welcome: WELCOME_SOURCE,
       });
       const dropped = "Bonjour, <b>bienvenue</b>";
@@ -497,7 +475,7 @@ describe("placeholders and tags in the editor", () => {
         });
       }, SAVED);
 
-      await runQaScan(page, project, keyIds.welcome!, "placeholder_mismatch");
+      await runQaScan(page, project, "welcome", "placeholder_mismatch");
       await openContentEditor(page, project, sourcePath);
       await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail).waitFor({
         timeout: EDITOR_TIMEOUT_MS,
@@ -509,6 +487,7 @@ describe("placeholders and tags in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.placeholder.lost
   it(
     "flags a wrong placeholder and broken markup, and still writes a well-formed file",
     async () => {
@@ -561,6 +540,7 @@ describe("whitespace and ending punctuation", () => {
   const BACK_SOURCE = "Welcome back.";
   const BACK = { back: BACK_SOURCE };
 
+  // @journey qa.check.space
   it(
     "warns about a leading space and different ending punctuation without blocking the save",
     async () => {
@@ -607,6 +587,7 @@ describe("whitespace and ending punctuation", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.settings.block
   it(
     "still asks before saving broken markup in the same default project",
     async () => {
@@ -625,6 +606,7 @@ describe("whitespace and ending punctuation", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.settings.must
   it(
     "refuses a leading space in the editor and the public API when whitespace is Must fix",
     async () => {
@@ -657,6 +639,7 @@ describe("whitespace and ending punctuation", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.check.space
   it(
     "lists the leading space as a whitespace finding after a QA scan, under its own filter",
     async () => {
@@ -676,7 +659,7 @@ describe("whitespace and ending punctuation", () => {
         expect((await readTranslations(project.projectId)).welcome?.text).toBe(WELCOME_FR);
       }, SAVED);
 
-      await runQaScan(page, project, keyIds.back!, "whitespace_mismatch");
+      await runQaScan(page, project, "back", "whitespace_mismatch");
       const [finding] = await db
         .select({
           severity: schema.translationQaFindings.severity,
@@ -702,6 +685,7 @@ describe("whitespace and ending punctuation", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.settings.block
   it(
     "asks before saving a leading space once a manager makes whitespace blocking",
     async () => {
@@ -744,10 +728,11 @@ describe("placeholders used more or fewer times than in the source", () => {
     other: "{name} ma # elementu",
   };
 
+  // @journey editor.placeholder.lost
   it(
     "asks before saving a repeated placeholder, and the QA scan lists it after Save anyway",
     async () => {
-      const { page, project, sourcePath, keyIds } = await provisionUploadedFile({
+      const { page, project, sourcePath } = await provisionUploadedFile({
         welcome: WELCOME_SOURCE,
       });
       await openContentEditor(page, project, sourcePath);
@@ -768,7 +753,7 @@ describe("placeholders used more or fewer times than in the source", () => {
         });
       }, SAVED);
 
-      await runQaScan(page, project, keyIds.welcome!, "placeholder_mismatch");
+      await runQaScan(page, project, "welcome", "placeholder_mismatch");
       await openContentEditor(page, project, sourcePath);
       await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail).waitFor({
         timeout: EDITOR_TIMEOUT_MS,
@@ -780,6 +765,7 @@ describe("placeholders used more or fewer times than in the source", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.placeholder.lost
   it(
     "flags a translation that drops one of two uses of a placeholder",
     async () => {
@@ -798,6 +784,7 @@ describe("placeholders used more or fewer times than in the source", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.placeholder.lost
   it(
     "flags a placeholder repeated inside one plural form, and accepts it once in every form",
     async () => {
@@ -842,6 +829,7 @@ describe("placeholders used more or fewer times than in the source", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.settings.must
   it(
     "refuses a repeated placeholder in the editor and the public API when it is Must fix",
     async () => {
@@ -884,6 +872,7 @@ describe("ICU plurals in the editor", () => {
   const POLISH =
     "{count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}}";
 
+  // @journey editor.plural
   it(
     "needs every form the language uses, refuses broken ICU, and downloads valid ICU",
     async () => {
@@ -951,6 +940,7 @@ describe("plural forms, one field per form", () => {
 
   const SOURCE = "{count, plural, one {# item} other {# items}}";
 
+  // @journey editor.plural
   it(
     "translates into Polish form by form, switches to ICU and back, and downloads valid ICU",
     async () => {
@@ -999,6 +989,7 @@ describe("plural forms, one field per form", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.plural.arabic
   it(
     "translates into Arabic with all six forms in CLDR order",
     async () => {
@@ -1031,6 +1022,7 @@ describe("plural forms, one field per form", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.plural.exact
   it(
     "keeps an exact =0 form and text around a plural through save and download",
     async () => {
@@ -1080,6 +1072,7 @@ describe("plural forms, one field per form", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.plural.missing
   it(
     "flags a placeholder dropped from one form on that form",
     async () => {
@@ -1117,6 +1110,7 @@ describe("plural forms, one field per form", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.plural.missing
   it(
     "shows an Android <plurals> as one row, blocks Approve on an empty form, and exports every form",
     async () => {
@@ -1194,6 +1188,7 @@ describe("plural forms, one field per form", () => {
 describe("character limits in the editor", () => {
   useE2eBrowser();
 
+  // @journey editor.limit
   it(
     "counts against a limit a manager sets, flags a longer translation, and rechecks approved ones",
     async () => {

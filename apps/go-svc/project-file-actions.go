@@ -34,14 +34,24 @@ func (api *projectAPI) managedWorkflowProject(r *http.Request, actor projectActo
 	if err != nil {
 		return "", nil, err
 	}
-	grants, err := api.projectGrants(r.Context(), actor, projectID)
+	grants, err := api.requireProjectManagement(r.Context(), actor, projectID)
 	if err != nil {
 		return "", nil, err
 	}
-	if grants != nil && !grants.AllowsAllLocales(projectGrantManage) {
-		return "", nil, projectGrantForbidden()
-	}
 	return projectID, grants, nil
+}
+
+// requireProjectManagement refuses someone whose grants on a project they can read do not let
+// them manage it on every language.
+func (api *projectAPI) requireProjectManagement(ctx context.Context, actor projectActor, projectID string) (*projectGrantScope, error) {
+	grants, err := api.projectGrants(ctx, actor, projectID)
+	if err != nil {
+		return nil, err
+	}
+	if grants != nil && !grants.AllowsAllLocales(projectGrantManage) {
+		return nil, projectGrantForbidden()
+	}
+	return grants, nil
 }
 
 // projectGrants is what the actor's grants allow on a project, or nil when they have all of it.
@@ -87,6 +97,9 @@ func (api *projectAPI) translateFileHandler(r *http.Request, actor projectActor)
 	}
 	if len(body.Locales) == 0 {
 		return nil, 0, invalidJobBody("Choose at least one language")
+	}
+	if err := refuseArchivedProject(r.Context(), api.pool, projectID); err != nil {
+		return nil, 0, err
 	}
 	branch := nativeproject.NormalizeBranchName(body.Branch)
 	if err := api.assertProjectBranchWritable(r, actor, projectID, branch); err != nil {
@@ -311,6 +324,9 @@ func (api *projectAPI) uploadFileHandler(r *http.Request, actor projectActor) (a
 			map[string]any{"filename": sourcePath})
 	}
 	ctx := r.Context()
+	if err := refuseArchivedProject(ctx, api.pool, projectID); err != nil {
+		return nil, 0, err
+	}
 	if _, err := api.writableProjectBranch(ctx, actor, projectID, bodyString(body, "branch")); err != nil {
 		return nil, 0, err
 	}
@@ -369,7 +385,11 @@ func (api *projectAPI) recordSourceVersion(ctx context.Context, actor projectAct
 		return nil, false, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	// Checked again here: the branch may have been protected while the file was being stored.
+	// Checked again here: the project may have been archived, or the branch protected, while the
+	// file was being stored.
+	if err := refuseArchivedProject(ctx, tx, input.ProjectID); err != nil {
+		return nil, false, err
+	}
 	branch, err := nativeproject.AssertWritable(ctx, tx, input.ProjectID, input.Branch)
 	if err != nil {
 		return nil, false, branchFailure(err)

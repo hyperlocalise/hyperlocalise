@@ -28,6 +28,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { AppWindow, MockWindow } from "@/components/marketing/use-case/use-case-mock-kit";
 import { cn } from "@/lib/primitives/cn";
+import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
@@ -134,11 +135,11 @@ export function AlternativeSwitchVisual({
   const progress = Math.round((moved / assets.length) * 100);
 
   return (
-    <div
+    <Box
       ref={ref}
       role="img"
       aria-label={intl.formatMessage(shared.switchVisualLabel, { competitor: competitorName })}
-      className="relative"
+      position="relative"
     >
       <div
         aria-hidden
@@ -223,13 +224,13 @@ export function AlternativeSwitchVisual({
                 </div>
               </Box>
 
-              <ul className="flex flex-col gap-1">
+              <List spacing="0.5u">
                 {assets.map((asset, index) => {
                   const isIn = index < moved;
                   return (
                     <motion.li
                       key={index}
-                      className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 px-2.5 py-2 text-xs"
+                      className="flex items-center justify-between gap-3 rounded-lg bg-muted-faint px-2.5 py-2 text-xs"
                       initial={false}
                       animate={isIn ? { opacity: 1, x: 0 } : { opacity: 0, x: -14 }}
                       transition={{ duration: 0.5, ease: EASE_OUT }}
@@ -255,9 +256,17 @@ export function AlternativeSwitchVisual({
                     </motion.li>
                   );
                 })}
-              </ul>
+              </List>
 
-              <div className="flex flex-col gap-2 border-t border-border/70 px-1 pt-3">
+              <Box
+                display="flex"
+                flexDirection="column"
+                spacing="1u"
+                border="top"
+                borderTone="faint"
+                paddingX="0.5u"
+                paddingTop="1.5u"
+              >
                 <span className="text-[0.6875rem] font-semibold tracking-[0.12em] text-primary uppercase">
                   <FormattedMessage {...shared.switchUnlocked} />
                 </span>
@@ -289,11 +298,11 @@ export function AlternativeSwitchVisual({
                     );
                   })}
                 </Grid>
-              </div>
+              </Box>
             </Box>
           </AppWindow>
         </div>
       </div>
-    </div>
+    </Box>
   );
 }

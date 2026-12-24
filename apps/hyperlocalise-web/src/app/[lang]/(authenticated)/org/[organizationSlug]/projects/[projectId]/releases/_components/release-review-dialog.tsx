@@ -14,7 +14,17 @@
  */
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowSquareOutIcon, CheckCircleIcon, FlaskIcon, WarningIcon } from "@phosphor-icons/react";
+import {
+  ArrowsClockwiseIcon,
+  ArrowSquareOutIcon,
+  CheckCircleIcon,
+  CircleDashedIcon,
+  ClockIcon,
+  FlaskIcon,
+  type Icon,
+  UsersIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
@@ -48,7 +58,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Text, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP, Title } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
 import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -103,11 +113,24 @@ const REMOVAL_REASON_MESSAGES = {
   locale_removed: messages.reasonLocaleRemoved,
 } as const satisfies Record<NonNullable<ReleaseReviewChange["removalReason"]>, MessageDescriptor>;
 
-const EXCLUSION_REASON_MESSAGES = {
-  untranslated: messages.reasonUntranslated,
-  not_approved: messages.reasonNotApproved,
-  source_outdated: messages.reasonSourceOutdated,
-} as const satisfies Record<ReleaseReviewExclusion["reason"], MessageDescriptor>;
+/** Amber needs a translator or approver, blue waits for reviewers, as in `DeliveryNeeds`. */
+const EXCLUSION_REASONS = {
+  untranslated: { message: messages.reasonUntranslated, intent: "neutral", Icon: CircleDashedIcon },
+  not_approved: { message: messages.reasonNotApproved, intent: "warning", Icon: ClockIcon },
+  waiting_for_reviews: {
+    message: messages.reasonWaitingForReviews,
+    intent: "info",
+    Icon: UsersIcon,
+  },
+  source_outdated: {
+    message: messages.reasonSourceOutdated,
+    intent: "warning",
+    Icon: ArrowsClockwiseIcon,
+  },
+} as const satisfies Record<
+  ReleaseReviewExclusion["reason"],
+  { message: MessageDescriptor; intent: "neutral" | "info" | "warning"; Icon: Icon }
+>;
 
 const BLOCKER_MESSAGES = {
   no_selection: messages.blockedNoSelection,
@@ -363,8 +386,8 @@ export function ReleaseReviewDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea overscroll="contain" className="-mx-6 min-h-0 flex-1">
-          <Box display="flex" flexDirection="column" spacing="2u" paddingX="3u">
+        <ScrollArea overscroll="contain" bleed="3u" height="fill">
+          <Box display="flex" flexDirection="column" spacing="2u">
             {phase.kind === "published" ? (
               <ReleaseReceiptView
                 receipt={phase.receipt}
@@ -505,10 +528,10 @@ function PublishStatus({ phase, destination }: { phase: PublishPhase; destinatio
           <AlertTitle>
             <FormattedMessage {...messages.failedTitle} />
           </AlertTitle>
-          <AlertDescription className="flex flex-col gap-1">
-            <p>{phase.message}</p>
+          <AlertDescription spacing="0.5u">
+            <Text size="inherit">{phase.message}</Text>
             {phase.liveRelease ? (
-              <p>
+              <Text size="inherit">
                 <FormattedMessage
                   {...messages.stillLive}
                   values={{
@@ -519,11 +542,11 @@ function PublishStatus({ phase, destination }: { phase: PublishPhase; destinatio
                     }),
                   }}
                 />
-              </p>
+              </Text>
             ) : phase.liveRelease === null ? (
-              <p>
+              <Text size="inherit">
                 <FormattedMessage {...messages.stillUnpublished} />
-              </p>
+              </Text>
             ) : null}
           </AlertDescription>
         </Alert>
@@ -584,9 +607,16 @@ function ReceiptRow({
     <div className="grid gap-1 py-2 sm:grid-cols-[10rem_1fr] sm:items-center sm:gap-3">
       <dt className="text-xs text-muted-foreground">{labelText}</dt>
       <dd className="flex min-w-0 items-center gap-1">
-        <span className={copyable ? "min-w-0 flex-1 font-mono text-xs break-all" : "text-sm"}>
+        <Text
+          tagName="span"
+          size={copyable ? "xsmall" : "small"}
+          font={copyable ? "mono" : "sans"}
+          breakBehavior={copyable ? "all" : "normal"}
+          flexSize={copyable ? "grow" : undefined}
+          minWidth={copyable ? "0" : undefined}
+        >
           {value}
-        </span>
+        </Text>
         {copyable ? (
           <CopyButton
             value={value}
@@ -711,9 +741,16 @@ function ReviewBody({
   return (
     <>
       {/* Totals stay unfiltered: the release publishes everything, whatever the filters show. */}
-      <ul
+      <Row
+        tagName="ul"
+        role="list"
         aria-label={intl.formatMessage(messages.summaryLabel)}
-        className="flex flex-wrap items-center gap-2 text-sm"
+        spacing="1u"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+        textSize="small"
       >
         <Text tagName="li" weight="medium" size="inherit">
           <FormattedMessage
@@ -728,48 +765,48 @@ function ReviewBody({
             }}
           />
         </Text>
-        <li>
+        <Box tagName="li">
           <Badge intent="success" appearance="muted">
             <FormattedMessage {...messages.summaryAdded} values={{ count: review.totals.added }} />
           </Badge>
-        </li>
-        <li>
+        </Box>
+        <Box tagName="li">
           <Badge intent="info" appearance="muted">
             <FormattedMessage
               {...messages.summaryUpdated}
               values={{ count: review.totals.updated }}
             />
           </Badge>
-        </li>
-        <li>
+        </Box>
+        <Box tagName="li">
           <Badge intent="destructive" appearance="muted">
             <FormattedMessage
               {...messages.summaryRemoved}
               values={{ count: review.totals.removed }}
             />
           </Badge>
-        </li>
+        </Box>
         {review.totals.lostApproval > 0 ? (
-          <li>
+          <Box tagName="li">
             <Badge intent="warning" appearance="muted">
               <FormattedMessage
                 {...messages.summaryLostApproval}
                 values={{ count: review.totals.lostApproval }}
               />
             </Badge>
-          </li>
+          </Box>
         ) : null}
         {review.totals.excludedNeverPublished > 0 ? (
-          <li>
+          <Box tagName="li">
             <Badge variant="outline">
               <FormattedMessage
                 {...messages.summaryExcluded}
                 values={{ count: review.totals.excludedNeverPublished }}
               />
             </Badge>
-          </li>
+          </Box>
         ) : null}
-      </ul>
+      </Row>
 
       {review.blockers.length > 0 ? (
         <Alert announce="static" intent="neutral">
@@ -778,9 +815,9 @@ function ReviewBody({
           </AlertTitle>
           <AlertDescription>
             {review.blockers.map((blocker) => (
-              <p key={blocker}>
+              <Text size="inherit" key={blocker}>
                 <FormattedMessage {...BLOCKER_MESSAGES[blocker]} />
-              </p>
+              </Text>
             ))}
           </AlertDescription>
         </Alert>
@@ -795,7 +832,7 @@ function ReviewBody({
               values={{ locales: listFormat(emptied) }}
             />
           </AlertTitle>
-          <AlertDescription className="flex flex-col items-start gap-2">
+          <AlertDescription spacing="1u">
             <FormattedMessage {...messages.emptiedDescription} />
             <label className="flex items-center gap-2 text-sm">
               <Checkbox
@@ -823,7 +860,7 @@ function ReviewBody({
           <AlertTitle>
             <FormattedMessage {...messages.experimentsTitle} />
           </AlertTitle>
-          <AlertDescription className="flex flex-col gap-1">
+          <AlertDescription spacing="0.5u">
             <FormattedMessage
               {...messages.experimentsDescription}
               values={{
@@ -838,17 +875,17 @@ function ReviewBody({
               }}
             />
             {lostLocales.length > 0 ? (
-              <span>
+              <Text tagName="span" size="inherit">
                 <FormattedMessage
                   {...messages.experimentsLosingLocales}
                   values={{ locales: listFormat(lostLocales) }}
                 />
-              </span>
+              </Text>
             ) : null}
             {review.baseline && review.baseline.format !== review.format ? (
-              <span>
+              <Text tagName="span" size="inherit">
                 <FormattedMessage {...messages.experimentsFormatChange} />
-              </span>
+              </Text>
             ) : null}
           </AlertDescription>
         </Alert>
@@ -881,7 +918,6 @@ function ReviewBody({
           size="sm"
           value={[filters.change]}
           aria-label={intl.formatMessage(messages.changeFilterLabel)}
-          className="flex-wrap"
           onValueChange={(next) => {
             const [choice] = next;
             if (choice) {
@@ -946,9 +982,11 @@ function ReviewBody({
             aria-label={group.sourcePath ?? group.exportPath}
           >
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-              <h3 className="font-mono text-xs font-medium break-all">
-                {group.sourcePath ?? group.exportPath}
-              </h3>
+              <Title tagName="h3" size="xxsmall" weight="medium" breakBehavior="all">
+                <Text tagName="span" font="mono" size="xsmall">
+                  {group.sourcePath ?? group.exportPath}
+                </Text>
+              </Title>
               {group.sourcePath === null ? (
                 <Badge variant="outline">
                   <FormattedMessage {...messages.fileRemoved} />
@@ -1037,17 +1075,29 @@ function ValueCell({ label, value }: { label: MessageDescriptor; value: string |
         <FormattedMessage {...label} />
       </Text>
       {value === null ? (
-        <span className="text-xs text-muted-foreground italic">
+        <Text tagName="span" size="xsmall" fontStyle="italic" tone="subtle">
           <FormattedMessage {...messages.emptyValue} />
-        </span>
+        </Text>
       ) : (
         // dir="auto" keeps right-to-left copy readable; pre-wrap shows the copy's own spaces.
-        <span
-          dir="auto"
-          className="rounded-md bg-muted/50 px-2 py-1 text-sm break-words whitespace-pre-wrap"
+        <Box
+          tagName="span"
+          borderRadius="standard"
+          background="faint"
+          paddingX="1u"
+          paddingY="0.5u"
         >
-          {value}
-        </span>
+          <Text
+            tagName="span"
+            display="block"
+            dir="auto"
+            size="small"
+            breakBehavior="word"
+            preserveWhitespace
+          >
+            {value}
+          </Text>
+        </Box>
       )}
     </Rows>
   );
@@ -1077,7 +1127,7 @@ function ChangeRow({
               {change.exclusionReason ? (
                 <>
                   {" · "}
-                  <FormattedMessage {...EXCLUSION_REASON_MESSAGES[change.exclusionReason]} />
+                  <FormattedMessage {...EXCLUSION_REASONS[change.exclusionReason].message} />
                 </>
               ) : null}
             </Badge>
@@ -1104,15 +1154,14 @@ function ExclusionRow({
   exclusion: ReleaseReviewExclusion;
   editorHref: string | null;
 }) {
+  const { message, intent, Icon: ReasonIcon } = EXCLUSION_REASONS[exclusion.reason];
   return (
     <ListItem>
       <Rows spacing="1u">
         <RowHeader keyName={exclusion.key} locale={exclusion.locale} editorHref={editorHref}>
-          <Badge variant="outline">
-            <FormattedMessage {...messages.badgeExcluded} />
-          </Badge>
-          <Badge intent="neutral" appearance="muted">
-            <FormattedMessage {...EXCLUSION_REASON_MESSAGES[exclusion.reason]} />
+          <Badge intent={intent} appearance="muted" multiline>
+            <ReasonIcon aria-hidden />
+            <FormattedMessage {...message} />
           </Badge>
         </RowHeader>
       </Rows>

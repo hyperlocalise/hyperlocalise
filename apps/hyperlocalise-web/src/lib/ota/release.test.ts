@@ -438,6 +438,36 @@ describe("publishing a reviewed release", () => {
       expect(JSON.parse(content!.body.toString("utf8"))).toEqual({ greeting: "Salut" });
     });
 
+    it(`gives a second release within one second its own timestamp on ${where}`, async () => {
+      const store = createMemoryOtaObjectStore();
+      setHostedOtaObjectStoreForTests(store);
+      setOtaObjectStoreFactoryForTests(() => store);
+      const seeded = await seed({ custom });
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date() });
+      try {
+        const first = await publishOtaDistributionRelease({
+          distributionId: seeded.distribution.id,
+          actorUserId: seeded.user.id,
+        });
+        await seeded.editTranslation("Salut");
+        const second = await publishOtaDistributionRelease({
+          distributionId: seeded.distribution.id,
+          actorUserId: seeded.user.id,
+        });
+        if (!isOk(first) || !isOk(second)) {
+          throw new Error("expected two releases");
+        }
+        // Apps download new strings only when the timestamp changed.
+        expect(second.value.receipt.timestamp).toBe(first.value.receipt.timestamp + 1);
+        const manifest = await store.get(`${seeded.distribution.publicHash}/manifest.json`);
+        expect(JSON.parse(manifest!.body.toString("utf8")).timestamp).toBe(
+          second.value.receipt.timestamp,
+        );
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it(`keeps the last live release on ${where} when the upload fails`, async () => {
       const store = createMemoryOtaObjectStore();
       let target: OtaObjectStore = store;

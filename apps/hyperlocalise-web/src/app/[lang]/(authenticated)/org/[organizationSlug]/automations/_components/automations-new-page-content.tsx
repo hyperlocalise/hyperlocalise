@@ -37,16 +37,11 @@ import {
   type WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 import { useUnsavedChangesLeaveGuard } from "../../_components/unsaved-changes-leave-guard";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import { bindAssistantSession } from "./automation-assistant-api";
 import { AUTOMATION_ASSISTANT_PAGE_CLASS } from "./automation-assistant-panel";
 import { useAssistantUndoSteps } from "./automation-assistant-undo-steps";
-import {
-  AutomationShortcutAffordance,
-  AutomationShortcutRevealProvider,
-  ShortcutHintAnchor,
-} from "./automation-shortcut-hint";
-import { AutomationShortcutsDialog } from "./automation-shortcuts-dialog";
+import { AutomationShortcutAffordance, ShortcutHintAnchor } from "./automation-shortcut-hint";
 import { useAutomationPowerShortcuts } from "./use-automation-power-shortcuts";
 import { AutomationUndoRedoButtons, useAutomationUndoNotice } from "./automation-undo-controls";
 import { automationsNewPageContentMessages } from "./automations-new-page-content.messages";
@@ -200,7 +195,10 @@ export function AutomationsNewPageContent({
     }
     createMutation.mutate();
   };
-  const { shortcutsOpen, setShortcutsOpen } = useAutomationPowerShortcuts({
+  useAutomationPowerShortcuts({
+    surface: "automation",
+    mode: "create",
+    assistant: assistantEnabled,
     enabled: !createMutation.isPending,
     onSave: createAutomation,
     onPrimary: createAutomation,
@@ -208,7 +206,7 @@ export function AutomationsNewPageContent({
 
   const actions = (
     <>
-      <AutomationShortcutAffordance onOpen={() => setShortcutsOpen(true)} />
+      <AutomationShortcutAffordance />
       <AutomationUndoRedoButtons
         canUndo={history.canUndo}
         canRedo={history.canRedo}
@@ -234,39 +232,30 @@ export function AutomationsNewPageContent({
   );
 
   return (
-    <AutomationShortcutRevealProvider>
-      <WorkspacePageShell
-        ref={rootRef}
-        // With the assistant offered the page is two panes that fill the app's content area.
-        className={assistantEnabled ? AUTOMATION_ASSISTANT_PAGE_CLASS : "max-w-5xl"}
-        data-undo-root="automation"
-        data-testid="page-automation-new"
-      >
-        <WorkspaceAutomationEditor
-          mode="create"
-          organizationSlug={organizationSlug}
-          form={form}
-          errors={errors}
-          knowledgeAvailable={knowledgeAvailable}
-          assistantEnabled={assistantEnabled}
-          assistantHasUnsavedChanges={hasUnsavedChanges}
-          assistantInitialPrompt={assistantInitialPrompt}
-          onAssistantChange={applyAssistantChange}
-          onAssistantSessionChange={setAssistantSessionId}
-          onAssistantWorkingChange={setAssistantWorking}
-          onChange={history.change}
-          actions={actions}
-        />
-        {leaveGuardDialog}
-        {undoConfirmDialog}
-        <AutomationShortcutsDialog
-          open={shortcutsOpen}
-          onOpenChange={setShortcutsOpen}
-          surface="automation"
-          mode="create"
-          assistant={assistantEnabled}
-        />
-      </WorkspacePageShell>
-    </AutomationShortcutRevealProvider>
+    <PageShell
+      ref={rootRef}
+      // With the assistant offered the page is two panes that fill the app's content area.
+      className={assistantEnabled ? AUTOMATION_ASSISTANT_PAGE_CLASS : "max-w-5xl"}
+      data-undo-root="automation"
+      data-testid="page-automation-new"
+    >
+      <WorkspaceAutomationEditor
+        mode="create"
+        organizationSlug={organizationSlug}
+        form={form}
+        errors={errors}
+        knowledgeAvailable={knowledgeAvailable}
+        assistantEnabled={assistantEnabled}
+        assistantHasUnsavedChanges={hasUnsavedChanges}
+        assistantInitialPrompt={assistantInitialPrompt}
+        onAssistantChange={applyAssistantChange}
+        onAssistantSessionChange={setAssistantSessionId}
+        onAssistantWorkingChange={setAssistantWorking}
+        onChange={history.change}
+        actions={actions}
+      />
+      {leaveGuardDialog}
+      {undoConfirmDialog}
+    </PageShell>
   );
 }

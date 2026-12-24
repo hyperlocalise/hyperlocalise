@@ -17,6 +17,7 @@ import {
   describeWorkspaceAutomationFormChange,
   describeWorkspaceAutomationReload,
   diffWorkspaceAutomationFormFields,
+  rebaseWorkspaceAutomationForm,
   workspaceAutomationUndoStackOptions,
 } from "./workspace-automation-undo";
 import { createDefaultWorkspaceAutomationFormState } from "./workspace-automation-view-model";
@@ -37,6 +38,20 @@ describe("diffWorkspaceAutomationFormFields", () => {
 
   it("is empty for equal forms", () => {
     expect(diffWorkspaceAutomationFormFields(base, { ...base })).toEqual([]);
+  });
+});
+
+describe("rebaseWorkspaceAutomationForm", () => {
+  it("keeps the edited fields and takes the rest from what was saved meanwhile", () => {
+    const edited = { ...base, name: "Mine", emailRecipients: ["a@example.com"] };
+    const saved = { ...base, name: "Theirs", instructions: "Written by a teammate." };
+
+    expect(rebaseWorkspaceAutomationForm(base, edited, saved)).toEqual({
+      ...base,
+      name: "Mine",
+      emailRecipients: ["a@example.com"],
+      instructions: "Written by a teammate.",
+    });
   });
 });
 

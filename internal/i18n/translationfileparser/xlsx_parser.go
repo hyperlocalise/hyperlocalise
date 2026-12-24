@@ -246,7 +246,7 @@ func (s xlsxSheet) entriesForLocale(
 			continue
 		}
 		text := xlsxRowValue(s.rows[rowIndex], column)
-		translatable, err := xlsxIsTranslatableCell(workbook, s.name, cell, text)
+		translatable, err := s.isTranslatable(workbook, rowIndex, column)
 		if err != nil {
 			return nil, columns, err
 		}
@@ -433,11 +433,11 @@ func MarshalXLSXWithOptions(
 		}
 	}
 
-	buffer, err := workbook.WriteToBuffer()
+	content, err := writeXLSX(workbook, sheets)
 	if err != nil {
 		return nil, fmt.Errorf("xlsx: write workbook: %w", err)
 	}
-	return buffer.Bytes(), nil
+	return content, nil
 }
 
 type xlsxSheet struct {
@@ -446,7 +446,15 @@ type xlsxSheet struct {
 	columns xlsxHeaderColumns
 	rowKeys map[int]string
 	maxCols int
-	merged  map[xlsxCoord]xlsxCoord
+	merges  xlsxMergedRanges
+	// merged maps every used cell a merged range covers, other than its top-left cell, to that
+	// top-left cell.
+	merged map[xlsxCoord]xlsxCoord
+	// hiddenAfterUsed holds the rows merged ranges hide in columns after the used ones, for the
+	// columns isCovered was asked about.
+	hiddenAfterUsed map[int]map[int]struct{}
+	// blankCells counts the blank cells before used ones in all sheets of the workbook.
+	blankCells *int
 }
 
 func openXLSX(content []byte) (*excelize.File, error) {
@@ -476,18 +484,21 @@ func loadXLSXSheets(workbook *excelize.File) ([]xlsxSheet, error) {
 			}
 			return nil, fmt.Errorf("xlsx: read sheet %q: %w", name, err)
 		}
-		merged, err := loadXLSXMergedAnchors(workbook, name, rows)
+		merges, err := takeXLSXMergedRanges(workbook, name)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("xlsx: sheet %q merged cells: %w", name, err)
 		}
-		sheet := xlsxSheet{name: name, rows: rows, rowKeys: map[int]string{}, merged: merged}
+		sheet := xlsxSheet{name: name, rows: rows, rowKeys: map[int]string{}, merges: merges, hiddenAfterUsed: map[int]map[int]struct{}{}, blankCells: &blankCells}
 		if len(rows) > 0 {
 			sheet.columns = resolveXLSXHeaderColumns(rows[0])
 		} else {
 			sheet.columns = resolveXLSXHeaderColumns(nil)
 		}
-		for rowIndex, row := range rows {
+		for _, row := range rows {
 			sheet.maxCols = max(sheet.maxCols, len(row))
+		}
+		sheet.merged = merges.anchors(len(rows), sheet.maxCols)
+		for rowIndex := range rows {
 			if rowIndex == 0 {
 				continue
 			}
@@ -540,43 +551,6 @@ func readXLSXRows(workbook *excelize.File, sheet string, blankCells *int) ([][]s
 // xlsxCoord is a zero-based row and column.
 type xlsxCoord struct{ row, column int }
 
-// loadXLSXMergedAnchors maps every used cell a merged range covers, other than its top-left
-// cell, to that top-left cell. Ranges are clipped to the sheet's used rows and columns, so a
-// merge over a whole column costs no more than the rows the sheet has.
-func loadXLSXMergedAnchors(workbook *excelize.File, sheet string, rows [][]string) (map[xlsxCoord]xlsxCoord, error) {
-	merges, err := workbook.GetMergeCells(sheet)
-	if err != nil {
-		return nil, fmt.Errorf("xlsx: sheet %q merged cells: %w", sheet, err)
-	}
-	if len(merges) == 0 {
-		return nil, nil
-	}
-	usedColumns := 0
-	for _, row := range rows {
-		usedColumns = max(usedColumns, len(row))
-	}
-	anchors := map[xlsxCoord]xlsxCoord{}
-	for _, merge := range merges {
-		startColumn, startRow, err := excelize.CellNameToCoordinates(merge.GetStartAxis())
-		if err != nil {
-			continue
-		}
-		endColumn, endRow, err := excelize.CellNameToCoordinates(merge.GetEndAxis())
-		if err != nil {
-			continue
-		}
-		anchor := xlsxCoord{row: startRow - 1, column: startColumn - 1}
-		for row := startRow - 1; row < min(endRow, len(rows)); row++ {
-			for column := startColumn - 1; column < min(endColumn, usedColumns); column++ {
-				if cell := (xlsxCoord{row: row, column: column}); cell != anchor {
-					anchors[cell] = anchor
-				}
-			}
-		}
-	}
-	return anchors, nil
-}
-
 // metaValue is a row's key, comment, or length-limit cell. A cell inside a merged range
 // reads the range's value, so a description merged over several rows applies to each.
 // Text to translate is never read this way: only the merged range's top-left cell holds it.
@@ -593,10 +567,19 @@ func (s xlsxSheet) metaValue(rowIndex, columnIndex, firstRow int) string {
 	return xlsxRowValue(xlsxRowAt(s.rows, anchor.row), anchor.column)
 }
 
-// isCovered reports whether a merged range hides the cell. Excelize writes such a cell's value
-// to the range's top-left cell, over the text that is shown, so writers leave it alone.
+// isCovered reports whether a merged range hides the cell, so that a value written there would
+// not be shown.
 func (s xlsxSheet) isCovered(rowIndex, columnIndex int) bool {
-	_, covered := s.merged[xlsxCoord{row: rowIndex, column: columnIndex}]
+	if columnIndex < s.maxCols {
+		_, covered := s.merged[xlsxCoord{row: rowIndex, column: columnIndex}]
+		return covered
+	}
+	rows, ok := s.hiddenAfterUsed[columnIndex]
+	if !ok {
+		rows = s.merges.hiddenRows(len(s.rows), columnIndex)
+		s.hiddenAfterUsed[columnIndex] = rows
+	}
+	_, covered := rows[rowIndex]
 	return covered
 }
 
@@ -608,7 +591,7 @@ func (s xlsxSheet) cellEntries(workbook *excelize.File) ([]XLSXEntry, error) {
 			if !ok {
 				continue
 			}
-			translatable, err := xlsxIsTranslatableCell(workbook, s.name, cell, text)
+			translatable, err := s.isTranslatable(workbook, rowIndex, columnIndex)
 			if err != nil {
 				return nil, err
 			}
@@ -637,7 +620,7 @@ func (s xlsxSheet) marshalCells(workbook *excelize.File, values map[string]strin
 		if err != nil {
 			continue
 		}
-		translatable, err := xlsxIsTranslatableCell(workbook, s.name, cell, xlsxRowValue(xlsxRowAt(s.rows, row-1), column-1))
+		translatable, err := s.isTranslatable(workbook, row-1, column-1)
 		if err != nil {
 			return err
 		}
@@ -677,7 +660,7 @@ func (s xlsxSheet) marshalMappedRows(
 	}
 	appended := targetColumn < 0
 	if appended {
-		targetColumn = s.maxCols
+		targetColumn = s.newTargetColumn(columns.source)
 		if err := s.appendTargetColumn(workbook, columns.source, targetColumn, targetLocale); err != nil {
 			return err
 		}
@@ -699,6 +682,10 @@ func (s xlsxSheet) marshalMappedRows(
 	return nil
 }
 
+// ErrXLSXTargetColumnMissing is wrapped by the error for a locale the workbook has no column for.
+// The web app reads its text from older CLIs, so keep the wording.
+var ErrXLSXTargetColumnMissing = errors.New("has no column for")
+
 // mappedTargetColumn is the column targetLocale is written to on a sheet read through an
 // Excel column scheme: its mapped column, else the first-row header naming it. It is -1 when
 // a header sheet has neither, and a column is then appended. A sheet without a header row
@@ -715,7 +702,32 @@ func (s xlsxSheet) mappedTargetColumn(columns xlsxReadColumns, targetLocale stri
 	if opts.headerRow() {
 		return s.columns.localeColumn(targetLocale, excluded...), nil
 	}
-	return -1, fmt.Errorf("xlsx: sheet %q has no column for %q: map one in the import settings", s.name, targetLocale)
+	return -1, fmt.Errorf("xlsx: sheet %q %w %q: map one in the import settings", s.name, ErrXLSXTargetColumnMissing, targetLocale)
+}
+
+// newTargetColumn is where a column for another language is added: after the used columns and
+// after the merged ranges that would hide its header or a translation. It does not go so far to
+// the right that the blank cells before it make the workbook too sparse to read again.
+func (s xlsxSheet) newTargetColumn(sourceColumn int) int {
+	if len(s.merges.ranges) == 0 {
+		return s.maxCols
+	}
+	written := func(row int) bool {
+		return row == 0 || xlsxRowValue(s.rows[row], sourceColumn) != ""
+	}
+	writtenRows, usedCells := 0, 0
+	for rowIndex, row := range s.rows {
+		if written(rowIndex) {
+			writtenRows++
+			usedCells += len(row)
+		}
+	}
+	blankCells := func(column int) int { return *s.blankCells + writtenRows*column - usedCells }
+	column := s.merges.freeColumn(s.maxCols, len(s.rows), written, func(column int) bool {
+		return column < excelize.MaxColumns && blankCells(column) <= xlsxMaxBlankCells
+	})
+	*s.blankCells = blankCells(column)
+	return column
 }
 
 // appendTargetColumn adds a header for targetLocale in a new column styled like the source.
@@ -759,7 +771,7 @@ func (s xlsxSheet) marshalRows(workbook *excelize.File, values map[string]string
 	targetColumn := s.columns.localeColumn(targetLocale, sourceColumn)
 	appended := targetColumn < 0
 	if appended {
-		targetColumn = s.maxCols
+		targetColumn = s.newTargetColumn(sourceColumn)
 		if err := s.appendTargetColumn(workbook, sourceColumn, targetColumn, targetLocale); err != nil {
 			return err
 		}
@@ -815,13 +827,22 @@ func copyXLSXColumnWidth(workbook *excelize.File, sheet string, fromColumn, toCo
 	return nil
 }
 
-func xlsxIsTranslatableCell(workbook *excelize.File, sheet, cell, text string) (bool, error) {
-	if !xlsxHasLetter(text) {
+// isTranslatable reports whether a cell holds text to translate. Text a merged range hides
+// counts when the range shows text, not a number or a formula.
+func (s xlsxSheet) isTranslatable(workbook *excelize.File, rowIndex, columnIndex int) (bool, error) {
+	if !xlsxHasLetter(xlsxRowValue(xlsxRowAt(s.rows, rowIndex), columnIndex)) {
 		return false, nil
 	}
-	cellType, err := workbook.GetCellType(sheet, cell)
+	if anchor, covered := s.merged[xlsxCoord{row: rowIndex, column: columnIndex}]; covered {
+		rowIndex, columnIndex = anchor.row, anchor.column
+	}
+	cell, ok := xlsxCellName(columnIndex, rowIndex)
+	if !ok {
+		return false, nil
+	}
+	cellType, err := workbook.GetCellType(s.name, cell)
 	if err != nil {
-		return false, fmt.Errorf("xlsx: read %s!%s: %w", sheet, cell, err)
+		return false, fmt.Errorf("xlsx: read %s!%s: %w", s.name, cell, err)
 	}
 	// Excelize reports t="str" as a formula type, but writers such as SheetJS also use it
 	// for plain strings without an <f> element; the formula check below separates the two.
@@ -830,9 +851,9 @@ func xlsxIsTranslatableCell(workbook *excelize.File, sheet, cell, text string) (
 	default:
 		return false, nil
 	}
-	formula, err := workbook.GetCellFormula(sheet, cell)
+	formula, err := workbook.GetCellFormula(s.name, cell)
 	if err != nil {
-		return false, fmt.Errorf("xlsx: read %s!%s: %w", sheet, cell, err)
+		return false, fmt.Errorf("xlsx: read %s!%s: %w", s.name, cell, err)
 	}
 	return formula == "", nil
 }

@@ -43,7 +43,7 @@ export function VisualWorkflowEditorPanel({
       {open ? (
         <button
           type="button"
-          className="absolute inset-0 z-20 bg-black/40 md:hidden"
+          className="absolute inset-0 z-20 bg-overlay md:hidden"
           aria-label={closeLabel}
           onClick={onClose}
         />
@@ -56,6 +56,7 @@ export function VisualWorkflowEditorPanel({
         </ShortcutHintAnchor>
       )}
       <aside
+        aria-label={intl.formatMessage(messages.stepPanel)}
         className={cn(
           "flex min-h-0 flex-col border-border bg-background",
           "md:relative md:z-auto md:flex md:w-[360px] md:max-h-none md:shrink-0 md:rounded-none md:border-s md:shadow-none",
@@ -64,7 +65,15 @@ export function VisualWorkflowEditorPanel({
             : "hidden md:flex",
         )}
       >
-        <div className="flex items-center justify-end border-b border-border px-3 py-2 md:hidden">
+        <Box
+          display="flex"
+          hideAbove="medium"
+          alignX="end"
+          alignY="center"
+          border="bottom"
+          paddingX="1.5u"
+          paddingY="1u"
+        >
           <Button
             type="button"
             variant="ghost"
@@ -74,7 +83,7 @@ export function VisualWorkflowEditorPanel({
           >
             <XIcon className="size-4" />
           </Button>
-        </div>
+        </Box>
         <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" overflow="hidden">
           {children}
         </Box>

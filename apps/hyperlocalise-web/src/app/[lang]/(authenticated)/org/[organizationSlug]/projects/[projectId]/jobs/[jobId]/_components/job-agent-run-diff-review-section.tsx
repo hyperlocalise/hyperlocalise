@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { useEffect, useMemo, useState } from "react";
 import { XIcon, CheckCircleIcon, CheckIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -20,6 +21,7 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Grid } from "@/components/ui/layout/grid";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import {
@@ -37,12 +39,11 @@ import type {
   AgentRunProposalReviewState,
   AgentRunProposalWarningKind,
 } from "@/lib/providers/agent-runs/agent-run-proposals";
-import { cn } from "@/lib/primitives/cn";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { List, ListItem } from "@/components/ui/list";
 import { SearchField } from "@/components/ui/search-field";
 
-import { toneClass, type Tone } from "../../../../../_components/workspace-resource-shared";
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
 
 import { GlossaryMatchBadges, GlossaryMatchesDetail } from "./job-agent-run-glossary";
 import {
@@ -64,14 +65,14 @@ import {
 } from "./job-agent-run-diff-review-model";
 import { jobAgentRunDiffReviewSectionMessages as messages } from "./job-agent-run-diff-review-section.messages";
 
-function reviewStateTone(state: AgentRunProposalReviewState): Tone {
+function reviewStateTone(state: AgentRunProposalReviewState): SemanticIntent {
   switch (state) {
     case "accepted":
-      return "safe";
+      return "success";
     case "rejected":
-      return "risk";
+      return "destructive";
     default:
-      return "watch";
+      return "warning";
   }
 }
 
@@ -93,7 +94,7 @@ function WarningBadges({ item }: { item: AgentRunProposalItem }) {
   return (
     <Row spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
       {kinds.map((kind) => (
-        <Badge key={kind} variant="outline" className={cn("rounded-full", toneClass("watch"))}>
+        <Badge key={kind} intent="warning" appearance="muted">
           {getWarningLabel(kind, intl)}
         </Badge>
       ))}
@@ -125,26 +126,24 @@ function ProposalDiffRow({
           <label className="mt-0.5 flex cursor-pointer items-center gap-2">
             <input
               type="checkbox"
-              className="size-4 rounded border-input accent-foreground"
+              className="size-4 rounded-sm border-input accent-foreground"
               checked={selected}
               disabled={disabled}
               onChange={(event) => onToggle(item.itemId, event.currentTarget.checked)}
             />
           </label>
-          <div className="min-w-0 flex-1 space-y-3">
+          <Box display="flex" flexDirection="column" spacing="1.5u" flexSize="grow" minWidth="0">
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <Text font="mono" size="small" weight="medium" tone="content">
                 {item.key}
               </Text>
-              <Badge variant="outline" className="uppercase">
+              <Badge variant="outline" capitalization="uppercase">
                 {item.locale}
               </Badge>
               <Badge
-                variant="outline"
-                className={cn(
-                  "rounded-full capitalize",
-                  toneClass(reviewStateTone(item.reviewState)),
-                )}
+                intent={reviewStateTone(item.reviewState)}
+                appearance="muted"
+                capitalization="capitalize"
               >
                 {item.reviewState}
               </Badge>
@@ -160,7 +159,7 @@ function ProposalDiffRow({
             <WarningBadges item={item} />
             <GlossaryMatchBadges matches={item.glossaryMatchesUsed ?? []} />
             <TranslationMemoryMatchBadges matches={item.translationMemoryMatchesUsed ?? []} />
-            <div className="grid gap-3 lg:grid-cols-3">
+            <Grid columns={{ base: 1, large: 3 }} spacing="1.5u">
               <Box
                 borderRadius="standard"
                 border="standard"
@@ -170,12 +169,12 @@ function ProposalDiffRow({
                 flexDirection="column"
                 spacing="0.5u"
               >
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <Text size="xsmall" weight="medium" tone="subtle" capitalization="label">
                   <FormattedMessage {...messages.source} />
-                </p>
-                <p className="text-sm whitespace-pre-wrap text-subtle-foreground">
+                </Text>
+                <Text size="small" preserveWhitespace tone="subtlest">
                   {item.sourceText}
-                </p>
+                </Text>
               </Box>
               <Box
                 borderRadius="standard"
@@ -186,20 +185,22 @@ function ProposalDiffRow({
                 flexDirection="column"
                 spacing="0.5u"
               >
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <Text size="xsmall" weight="medium" tone="subtle" capitalization="label">
                   <FormattedMessage {...messages.currentProviderTarget} />
-                </p>
-                <p className="text-sm whitespace-pre-wrap text-subtle-foreground">
+                </Text>
+                <Text size="small" preserveWhitespace tone="subtlest">
                   {item.from || intl.formatMessage(messages.emptyValue)}
-                </p>
+                </Text>
               </Box>
               <div className="space-y-1 rounded-md border border-destructive-border bg-destructive-muted p-3">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <Text size="xsmall" weight="medium" tone="subtle" capitalization="label">
                   <FormattedMessage {...messages.agentProposal} />
-                </p>
-                <p className="text-sm whitespace-pre-wrap text-foreground">{item.to}</p>
+                </Text>
+                <Text size="small" preserveWhitespace tone="content">
+                  {item.to}
+                </Text>
               </div>
-            </div>
+            </Grid>
             <GlossaryMatchesDetail matches={item.glossaryMatchesUsed ?? []} />
             <TranslationMemoryMatchesDetail matches={item.translationMemoryMatchesUsed ?? []} />
             <Row spacing="1u" wrap="wrap" constrainChildren={false}>
@@ -222,7 +223,7 @@ function ProposalDiffRow({
                 <FormattedMessage {...messages.reject} />
               </Button>
             </Row>
-          </div>
+          </Box>
         </Row>
       </Box>
     </ListItem>
@@ -405,19 +406,19 @@ export function JobAgentRunDiffReviewSection({
           <FormattedMessage {...messages.agentProposalReviewHeading} />
         </TypographyH2>
         <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-          <Badge variant="outline" className={cn("rounded-full", toneClass("watch"))}>
+          <Badge intent="warning" appearance="muted">
             <FormattedMessage
               {...messages.pendingCount}
               values={{ count: reviewSummary.pending }}
             />
           </Badge>
-          <Badge variant="outline" className={cn("rounded-full", toneClass("safe"))}>
+          <Badge intent="success" appearance="muted">
             <FormattedMessage
               {...messages.acceptedCount}
               values={{ count: reviewSummary.accepted }}
             />
           </Badge>
-          <Badge variant="outline" className={cn("rounded-full", toneClass("risk"))}>
+          <Badge intent="destructive" appearance="muted">
             <FormattedMessage
               {...messages.rejectedCount}
               values={{ count: reviewSummary.rejected }}
@@ -426,9 +427,9 @@ export function JobAgentRunDiffReviewSection({
         </Row>
       </Row>
 
-      <p className="mt-2 text-sm text-muted-foreground">
+      <Box tagName="p" textSize="small" textTone="subtle" paddingTop="1u">
         <FormattedMessage {...messages.sectionDescription} />
-      </p>
+      </Box>
 
       {reviewableRuns.length > 1 ? (
         <div className="mt-4 max-w-sm">
@@ -436,7 +437,7 @@ export function JobAgentRunDiffReviewSection({
             value={selectedRun?.id || null}
             onValueChange={(value) => setSelectedRunId(value)}
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label={intl.formatMessage(messages.selectAgentRunPlaceholder)}>
               <SelectValue placeholder={intl.formatMessage(messages.selectAgentRunPlaceholder)} />
             </SelectTrigger>
             <SelectContent>
@@ -456,17 +457,17 @@ export function JobAgentRunDiffReviewSection({
         </div>
       ) : null}
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <div className="min-w-[12rem] flex-1">
+      <Box display="flex" flexWrap="wrap" spacing="1u" paddingTop="2u">
+        <Column minWidth="12rem" alignY="start">
           <SearchField
             value={search}
             onValueChange={setSearch}
             label={intl.formatMessage(messages.searchPlaceholder)}
             placeholder={intl.formatMessage(messages.searchPlaceholder)}
           />
-        </div>
+        </Column>
         <Select value={localeFilter} onValueChange={(value) => setLocaleFilter(value ?? "all")}>
-          <SelectTrigger className="w-[8rem]">
+          <SelectTrigger aria-label={intl.formatMessage(messages.localePlaceholder)} width="xs">
             <SelectValue placeholder={intl.formatMessage(messages.localePlaceholder)} />
           </SelectTrigger>
           <SelectContent>
@@ -484,7 +485,10 @@ export function JobAgentRunDiffReviewSection({
           value={reviewFilter}
           onValueChange={(value) => value && setReviewFilter(value as ProposalReviewFilter)}
         >
-          <SelectTrigger className="w-[10rem]">
+          <SelectTrigger
+            aria-label={intl.formatMessage(messages.reviewStatePlaceholder)}
+            width="xs"
+          >
             <SelectValue placeholder={intl.formatMessage(messages.reviewStatePlaceholder)} />
           </SelectTrigger>
           <SelectContent>
@@ -511,7 +515,10 @@ export function JobAgentRunDiffReviewSection({
             value && setWarningFilter(value as AgentRunProposalWarningKind | "all")
           }
         >
-          <SelectTrigger className="w-[11rem]">
+          <SelectTrigger
+            aria-label={intl.formatMessage(messages.warningTypePlaceholder)}
+            width="xs"
+          >
             <SelectValue placeholder={intl.formatMessage(messages.warningTypePlaceholder)} />
           </SelectTrigger>
           <SelectContent>
@@ -532,9 +539,9 @@ export function JobAgentRunDiffReviewSection({
             </SelectItem>
           </SelectContent>
         </Select>
-      </div>
+      </Box>
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      <Box display="flex" flexWrap="wrap" spacing="1u" paddingTop="2u">
         <Button
           size="sm"
           disabled={reviewMutation.isPending}
@@ -567,13 +574,22 @@ export function JobAgentRunDiffReviewSection({
         >
           <FormattedMessage {...messages.rejectSelected} />
         </Button>
-      </div>
+      </Box>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+      <Box
+        display="flex"
+        flexWrap="wrap"
+        alignY="center"
+        alignX="spaceBetween"
+        spacing="1u"
+        textSize="small"
+        textTone="subtle"
+        paddingTop="2u"
+      >
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
-            className="size-4 rounded border-input accent-foreground"
+            className="size-4 rounded-sm border-input accent-foreground"
             checked={
               pagination.pageItems.length > 0 &&
               pagination.pageItems.every((item) => selectedItemIds.has(item.itemId))
@@ -582,7 +598,7 @@ export function JobAgentRunDiffReviewSection({
           />
           <FormattedMessage {...messages.selectPage} />
         </label>
-        <p>
+        <Text size="inherit">
           <FormattedMessage
             {...messages.showingFiltered}
             values={{
@@ -591,11 +607,11 @@ export function JobAgentRunDiffReviewSection({
               totalCount: allItems.length,
             }}
           />
-        </p>
-      </div>
+        </Text>
+      </Box>
 
       {pagination.pageItems.length > 0 ? (
-        <div className="mt-3">
+        <Box paddingTop="1.5u">
           <List spacing="1u">
             {pagination.pageItems.map((item) => (
               <ProposalDiffRow
@@ -609,15 +625,22 @@ export function JobAgentRunDiffReviewSection({
               />
             ))}
           </List>
-        </div>
+        </Box>
       ) : (
-        <p className="mt-4 text-sm text-muted-foreground">
+        <Box tagName="p" textSize="small" textTone="subtle" paddingTop="2u">
           <FormattedMessage {...messages.noProposalsMatchFilters} />
-        </p>
+        </Box>
       )}
 
       {pagination.totalPages > 1 ? (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <Box
+          display="flex"
+          flexWrap="wrap"
+          alignY="center"
+          alignX="spaceBetween"
+          spacing="1u"
+          paddingTop="2u"
+        >
           <Button
             size="sm"
             variant="outline"
@@ -643,7 +666,7 @@ export function JobAgentRunDiffReviewSection({
           >
             <FormattedMessage {...messages.next} />
           </Button>
-        </div>
+        </Box>
       ) : null}
     </Box>
   );

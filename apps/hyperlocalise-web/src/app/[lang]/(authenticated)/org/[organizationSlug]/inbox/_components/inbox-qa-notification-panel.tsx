@@ -10,13 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import Link from "next/link";
 import { WarningIcon } from "@phosphor-icons/react/ssr";
 import { useIntl } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -52,14 +52,9 @@ export function InboxQaNotificationPanel({
     >
       <Box display="flex" maxWidth="form" flexDirection="column" spacing="2u">
         <Row spacing="1.5u" alignY="start">
-          <span
-            className={cn(
-              "flex size-9 shrink-0 items-center justify-center rounded-lg",
-              failed ? "bg-warning-muted text-warning" : "bg-destructive-muted text-destructive",
-            )}
-          >
+          <IconTile tone={failed ? "warning" : "destructive"} size="lg">
             <WarningIcon className="size-4" />
-          </span>
+          </IconTile>
           <Rows spacing="0.25u" minWidth="0">
             <Title
               tagName="h2"
@@ -81,14 +76,14 @@ export function InboxQaNotificationPanel({
         </Row>
         <div className="flex flex-col gap-1 text-sm leading-6 text-pretty text-foreground">
           {failed ? (
-            <p>{intl.formatMessage(messages.qaPanelScanFailed)}</p>
+            <Text size="inherit">{intl.formatMessage(messages.qaPanelScanFailed)}</Text>
           ) : (
             <>
-              <p>
+              <Text size="inherit">
                 {intl.formatMessage(messages.qaPanelErrorsIncreased, {
                   count: notification.payload.errorsChange ?? 0,
                 })}
-              </p>
+              </Text>
               {errorCount > 0 ? (
                 <Text tone="subtle" size="inherit">
                   {intl.formatMessage(messages.qaPanelErrorTotal, { count: errorCount })}

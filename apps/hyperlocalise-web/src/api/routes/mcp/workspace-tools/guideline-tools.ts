@@ -46,6 +46,8 @@ function documentOf(document: GuidelineDocument) {
     isGlobal: document.isGlobal ?? false,
     mandatory: document.mandatory ?? false,
     status: document.status,
+    // Why the file could not be read, such as `malformed` or `encrypted`, when status is failed.
+    errorCode: document.errorCode ?? null,
     indexed: document.indexed ?? false,
     characterCount: document.characterCount ?? 0,
     updatedAt: document.updatedAt,
@@ -59,7 +61,7 @@ export function registerGuidelineMcpTools(registry: WorkspaceToolRegistry) {
     {
       title: "List or read guidelines",
       description:
-        "List the workspace's guideline documents (brand, style and localisation guides), or pass `id` to read one document's text. Only admins and localization managers can use it; to check copy against the guidelines, use check_guidelines.",
+        "List the workspace's guideline documents (brand, style and localisation guides), or pass `id` to read one document's text. When `status` is failed, `errorCode` says why the file could not be read. Only admins and localization managers can use it; to check copy against the guidelines, use check_guidelines.",
       annotations: READ_TOOL,
       input: z.object({
         id: guidelineField.optional().describe("Read this document, by ID or exact title."),

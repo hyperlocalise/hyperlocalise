@@ -12,11 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Alert } from "@/components/ui/alert";
 import { useState, type ReactNode } from "react";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
-import { MarkdownContent } from "@/components/markdown-editor/markdown-editor";
+import { MarkdownContent } from "@/packages/editing-markdown/markdown-content";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -25,12 +26,22 @@ import type {
   WorkspaceAutomationRunStatus,
 } from "@/lib/agents/workspace-automation-types";
 import { cn } from "@/lib/primitives/cn";
+import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableDetailRow,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
-
-import { toneClass } from "../../_components/workspace-resource-shared";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";
 import {
@@ -51,8 +62,7 @@ const RUN_REPORT_CONTENT_CLASS = cn(
   "[&_h2]:mt-4 [&_h2]:mb-1.5 [&_h2]:text-sm [&_h2:first-child]:mt-0",
   "[&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-sm [&_h3]:text-muted-foreground [&_h3:first-child]:mt-0",
 );
-const ROW_GRID =
-  "grid grid-cols-[1.25rem_minmax(0,0.7fr)_minmax(0,0.8fr)_minmax(0,2fr)_minmax(0,1fr)] items-center gap-4";
+const COLUMN_COUNT = 5;
 
 const RUN_STATUS_BADGE_VARIANTS: Record<
   WorkspaceAutomationRunStatus,
@@ -87,6 +97,7 @@ function formatTriggerSource(intl: IntlShape, triggerSource: string) {
     scheduled: workspaceAutomationFormMessages.triggerSourceScheduled,
     github: workspaceAutomationFormMessages.triggerSourceGithub,
     contentful: workspaceAutomationFormMessages.triggerSourceContentful,
+    google_drive: workspaceAutomationFormMessages.triggerSourceGoogleDrive,
     source_upload: workspaceAutomationFormMessages.triggerSourceSourceUpload,
     web_chat: workspaceAutomationFormMessages.triggerSourceWebChat,
   } as const;
@@ -146,7 +157,7 @@ function RunSummaryValue({
       return (
         <Row tagName="span" spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
           {value.map((entry, index) => (
-            <Badge key={index} variant="outline" className="font-normal">
+            <Badge key={index} variant="outline" weight="regular">
               <RunSummaryScalar value={entry} />
             </Badge>
           ))}
@@ -154,13 +165,20 @@ function RunSummaryValue({
       );
     }
     return (
-      <ol className="flex flex-col gap-2">
+      <List ordered spacing="1u">
         {value.map((entry, index) => (
-          <li key={index} className="rounded-lg border border-border px-3 py-2">
+          <Box
+            tagName="li"
+            key={index}
+            borderRadius="medium"
+            border="standard"
+            paddingX="1.5u"
+            paddingY="1u"
+          >
             <RunSummaryValue value={entry} plainText={plainText} />
-          </li>
+          </Box>
         ))}
-      </ol>
+      </List>
     );
   }
 
@@ -227,8 +245,13 @@ function RawJsonBlock({ value }: { value: unknown }) {
   const json = JSON.stringify(value, null, 2);
 
   return (
-    <div className="relative">
-      <pre className="max-h-96 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5 text-foreground">
+    <Box position="relative">
+      <pre
+        tabIndex={0}
+        role="region"
+        aria-label={intl.formatMessage(workspaceAutomationFormMessages.runSummaryJson)}
+        className="max-h-96 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5 text-foreground"
+      >
         {json}
       </pre>
       <div className="absolute end-2 top-2">
@@ -239,7 +262,7 @@ function RawJsonBlock({ value }: { value: unknown }) {
           size="icon-xs"
         />
       </div>
-    </div>
+    </Box>
   );
 }
 
@@ -255,7 +278,7 @@ export function RunDetails({ run }: { run: WorkspaceAutomationRunRecord }) {
   const hasRemainingSummary = Object.keys(remainingSummary).length > 0;
 
   return (
-    <div className="flex flex-col gap-4 border-t border-border bg-background/40 px-4 py-4 ps-13">
+    <Box display="flex" flexDirection="column" spacing="2u" minWidth="0">
       {showRaw ? (
         <RawJsonBlock
           value={
@@ -265,10 +288,10 @@ export function RunDetails({ run }: { run: WorkspaceAutomationRunRecord }) {
       ) : (
         <>
           {hasError ? (
-            <div className="rounded-lg border border-destructive-border bg-destructive-muted px-3 py-2">
+            <Alert announce="static" intent="destructive" size="compact">
               {/* Error text can hold literal * and _, so it is never read as markdown. */}
               <RunSummaryValue value={run.error} plainText />
-            </div>
+            </Alert>
           ) : null}
           {report ? (
             <MarkdownContent
@@ -294,7 +317,7 @@ export function RunDetails({ run }: { run: WorkspaceAutomationRunRecord }) {
             : workspaceAutomationFormMessages.runSummaryShowJson)}
         />
       </Button>
-    </div>
+    </Box>
   );
 }
 
@@ -303,98 +326,126 @@ function RunRow({ run }: { run: WorkspaceAutomationRunRecord }) {
   const [open, setOpen] = useState(false);
   const expandable = runHasDetails(run);
   const headline = resolveRunHeadline(run);
-
-  const cells = (
-    <>
-      <CaretRightIcon
-        className={cn(
-          "size-3.5 text-muted-foreground transition-transform",
-          open && "rotate-90",
-          !expandable && "invisible",
-        )}
-      />
-      <Badge
-        variant={RUN_STATUS_BADGE_VARIANTS[run.status] ?? "outline"}
-        className={cn("w-fit", run.status === "running" && toneClass("info"))}
-      >
-        {formatRunStatus(intl, run.status)}
-      </Badge>
-      <span>{formatTriggerSource(intl, run.triggerSource)}</span>
-      <Text tagName="span" lineClamp={1} tone="subtle" size="inherit" title={headline ?? undefined}>
-        {headline ??
-          (expandable
-            ? intl.formatMessage(workspaceAutomationFormMessages.runSummaryNoHeadline)
-            : EMPTY_CELL)}
-      </Text>
-      <Text tagName="span" tone="subtle" size="inherit">
-        {run.completedAt
-          ? intl.formatDate(run.completedAt, { dateStyle: "medium", timeStyle: "short" })
-          : EMPTY_CELL}
-      </Text>
-    </>
-  );
+  const toggle = () => setOpen((current) => !current);
 
   return (
-    <div className="border-b border-border last:border-b-0">
+    <>
+      {/* A bigger target for the pointer. The keyboard opens the details with the button inside. */}
+      <TableRow onClick={expandable ? toggle : undefined}>
+        <TableCell>
+          {expandable ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              tone="muted"
+              aria-expanded={open}
+              aria-label={
+                // Says which run it opens, because every row has this button.
+                headline
+                  ? intl.formatMessage(workspaceAutomationFormMessages.historyDetailsOfRun, {
+                      summary: headline,
+                    })
+                  : intl.formatMessage(workspaceAutomationFormMessages.historyDetails)
+              }
+              onClick={(event) => {
+                event.stopPropagation();
+                toggle();
+              }}
+            >
+              <CaretRightIcon
+                className={cn("size-3.5 transition-transform", open && "rotate-90")}
+              />
+            </Button>
+          ) : null}
+        </TableCell>
+        <TableRowHeader>
+          <Badge
+            variant={RUN_STATUS_BADGE_VARIANTS[run.status] ?? "outline"}
+            intent={run.status === "running" ? "info" : undefined}
+            appearance={run.status === "running" ? "muted" : undefined}
+          >
+            {formatRunStatus(intl, run.status)}
+          </Badge>
+        </TableRowHeader>
+        <TableCell>{formatTriggerSource(intl, run.triggerSource)}</TableCell>
+        <TableCell tone="subtle">
+          <Tooltip whenTruncated disabled={!headline}>
+            <TooltipTrigger
+              render={
+                <Text tagName="span" display="block" lineClamp={1} tone="subtle" size="inherit" />
+              }
+            >
+              {headline ??
+                (expandable
+                  ? intl.formatMessage(workspaceAutomationFormMessages.runSummaryNoHeadline)
+                  : EMPTY_CELL)}
+            </TooltipTrigger>
+            <TooltipContent>{headline}</TooltipContent>
+          </Tooltip>
+        </TableCell>
+        <TableCell tone="subtle">
+          {run.completedAt
+            ? intl.formatDate(run.completedAt, { dateStyle: "medium", timeStyle: "short" })
+            : EMPTY_CELL}
+        </TableCell>
+      </TableRow>
       {expandable ? (
-        <button
-          type="button"
-          aria-expanded={open}
-          className={cn(
-            ROW_GRID,
-            "w-full px-4 py-4 text-start text-sm outline-none hover:bg-gray-alpha-100 focus-visible:bg-gray-alpha-100",
-          )}
-          onClick={() => setOpen((current) => !current)}
-        >
-          {cells}
-        </button>
-      ) : (
-        <div className={cn(ROW_GRID, "px-4 py-4 text-sm")}>{cells}</div>
-      )}
-      {open ? <RunDetails run={run} /> : null}
-    </div>
+        <TableDetailRow colSpan={COLUMN_COUNT} open={open}>
+          <RunDetails run={run} />
+        </TableDetailRow>
+      ) : null}
+    </>
   );
 }
 
 export function RunHistoryTable({ runs }: { runs: WorkspaceAutomationRunRecord[] }) {
+  const intl = useIntl();
+
   if (runs.length === 0) {
     return (
-      <div className="overflow-hidden rounded-xl border border-border bg-muted px-4 py-10">
+      <Box borderRadius="panel" border="standard" background="muted" paddingX="2u" paddingY="5u">
         <Text size="small" tone="subtle">
           <FormattedMessage {...workspaceAutomationFormMessages.noRunsYet} />
         </Text>
-      </div>
+      </Box>
     );
   }
 
   return (
     // Narrow screens scroll sideways: the columns need room to stay apart.
-    <Box overflow="scrollX" borderRadius="panel" border="standard" background="muted">
-      <div className="min-w-140">
-        <div
-          className={cn(
-            ROW_GRID,
-            "border-b border-border px-4 py-3 text-xs font-medium text-muted-foreground",
-          )}
-        >
-          <span />
-          <span>
+    <Table
+      frame="card"
+      density="comfortable"
+      layout="fixed"
+      minWidth="large"
+      rowHover
+      aria-label={intl.formatMessage(workspaceAutomationFormMessages.historyTable)}
+    >
+      <TableHeader background="muted">
+        <TableRow>
+          <TableHead width="icon" hideLabel>
+            <FormattedMessage {...workspaceAutomationFormMessages.historyDetails} />
+          </TableHead>
+          <TableHead width="narrow">
             <FormattedMessage {...workspaceAutomationFormMessages.historyStatus} />
-          </span>
-          <span>
+          </TableHead>
+          <TableHead width="compact">
             <FormattedMessage {...workspaceAutomationFormMessages.historyTrigger} />
-          </span>
-          <span>
+          </TableHead>
+          <TableHead>
             <FormattedMessage {...workspaceAutomationFormMessages.historySummary} />
-          </span>
-          <span>
+          </TableHead>
+          <TableHead width="medium">
             <FormattedMessage {...workspaceAutomationFormMessages.historyCompleted} />
-          </span>
-        </div>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {runs.map((run) => (
           <RunRow key={run.id} run={run} />
         ))}
-      </div>
-    </Box>
+      </TableBody>
+    </Table>
   );
 }

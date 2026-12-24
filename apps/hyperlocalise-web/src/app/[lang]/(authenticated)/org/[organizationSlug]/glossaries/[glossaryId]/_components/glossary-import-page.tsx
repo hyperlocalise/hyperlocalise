@@ -30,6 +30,7 @@ import { Label } from "@/components/ui/label";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
+import { OperationProgress, OperationSlowHint } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
 import { Text, TypographyH2 } from "@/components/ui/typography";
 import type { GlossaryImportMode, TmsGlossariesResponse } from "@/lib/go-svc/go-svc-client.types";
@@ -187,22 +188,31 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
 
   if (glossaryQuery.isPending) {
     return (
-      <main className="mx-auto grid w-full max-w-3xl gap-4 py-8" aria-busy="true">
+      <Box
+        tagName="main"
+        centered
+        width="full"
+        maxWidth="article"
+        display="grid"
+        spacing="2u"
+        paddingY="4u"
+        aria-busy="true"
+      >
         <Skeleton height={10} width={64} />
         <Skeleton height={64} width="full" />
-      </main>
+      </Box>
     );
   }
   if (!glossary) {
     return (
-      <main className="mx-auto w-full max-w-3xl py-8">
+      <Box tagName="main" centered width="full" maxWidth="article" paddingY="4u">
         <LoadError
           title={<FormattedMessage {...detailMessages.loadGlossaryFailed} />}
           description={glossaryQuery.error?.message}
           onRetry={() => void glossaryQuery.refetch()}
           retrying={glossaryQuery.isFetching}
         />
-      </main>
+      </Box>
     );
   }
 
@@ -210,8 +220,14 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
   const busy = startPreview.isPending || startPreview.isSuccess;
 
   return (
-    <main
-      className="mx-auto grid w-full max-w-3xl gap-6 py-8"
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="article"
+      display="grid"
+      spacing="3u"
+      paddingY="4u"
       data-testid="page-glossary-import-new"
     >
       <PageHeader
@@ -309,7 +325,7 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
               onCheckedChange={(checked) => store.setDeduplicate(checked === true)}
             />
             <Box display="grid" spacing="0.25u">
-              <Label htmlFor="glossary-import-deduplicate" className="text-sm font-normal">
+              <Label htmlFor="glossary-import-deduplicate" weight="regular">
                 <FormattedMessage {...detailMessages.importDeduplicate} />
               </Label>
               <Text size="xsmall" tone="subtle">
@@ -332,9 +348,16 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
             border="top"
             paddingTop="2u"
           >
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...messages.previewHint} />
-            </Text>
+            {busy ? (
+              <OperationProgress
+                layout="inline"
+                label={<FormattedMessage {...messages.preparingPreview} />}
+              />
+            ) : (
+              <Text size="small" tone="subtle">
+                <FormattedMessage {...messages.previewHint} />
+              </Text>
+            )}
             <Button
               type="button"
               pending={busy}
@@ -346,7 +369,7 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
           </Box>
         </>
       )}
-    </main>
+    </Box>
   );
 });
 
@@ -426,7 +449,9 @@ const FileStep = observer(function FileStep({
           )
         }
         hint={
-          upload ? (
+          uploading !== null ? (
+            <OperationSlowHint />
+          ) : upload ? (
             <FormattedMessage {...messages.chooseAnotherFile} />
           ) : (
             <FormattedMessage {...detailMessages.importFormats} />
@@ -460,14 +485,14 @@ const FileStep = observer(function FileStep({
       ) : null}
       {upload && store.needsMapping ? (
         <Box display="grid" spacing="1.5u">
-          <div>
+          <Box>
             <TypographyH2 size="small">
               <FormattedMessage {...messages.mappingTitle} />
             </TypographyH2>
             <Text size="small" tone="subtle">
               <FormattedMessage {...messages.mappingDescription} />
             </Text>
-          </div>
+          </Box>
           <GlossaryImportColumnMapping
             inspection={upload.inspection}
             // A copy, so that a change to one column renders the table again.
@@ -517,10 +542,18 @@ const TmsStep = observer(function TmsStep({
   }
   if (loading || !data) {
     return (
-      <p className="flex items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
+      <Row
+        tagName="p"
+        spacing="1u"
+        alignY="center"
+        textSize="small"
+        textTone="subtle"
+        width="auto"
+        aria-live="polite"
+      >
         <Spinner />
         <FormattedMessage {...messages.tmsLoading} />
-      </p>
+      </Row>
     );
   }
   if (!data.connection || data.glossaries.length === 0) {

@@ -92,6 +92,13 @@ vi.mock("@/lib/projects/files/source-file-ingest", () => ({
   enqueueSourceFileIngestAfterUpload: enqueueSourceFileIngestAfterUploadMock,
 }));
 
+vi.mock("@/lib/projects/archived-project", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/projects/archived-project")>()),
+  projectIsArchived: vi.fn(async () => false),
+}));
+
+import { projectIsArchived } from "@/lib/projects/archived-project";
+
 import { collectCanvaDesign } from "./localize-design";
 import { sourceTextKey } from "./segment-file";
 
@@ -113,6 +120,23 @@ describe("collectCanvaDesign", () => {
     });
     createRepositorySourceFileVersionMock.mockResolvedValue({ id: "version_1" });
     enqueueSourceFileIngestAfterUploadMock.mockResolvedValue(undefined);
+  });
+
+  it("stores nothing for an archived project", async () => {
+    vi.mocked(projectIsArchived).mockResolvedValueOnce(true);
+
+    const collected = collectCanvaDesign({
+      organizationId: "org_1",
+      apiKeyId: "key_1",
+      canvaConnectionId: "conn_1",
+      projectId: "project_1",
+      designId: "DAFtest",
+      designTitle: "Mic",
+      segments: [{ pageIndex: 0, text: "Hello" }],
+    });
+
+    await expect(collected).rejects.toThrow("project_archived");
+    expect(createStoredFileMock).not.toHaveBeenCalled();
   });
 
   it("creates a repository source file version for the Files list", async () => {

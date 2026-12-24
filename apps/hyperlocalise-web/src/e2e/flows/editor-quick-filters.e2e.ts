@@ -55,6 +55,7 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
+import { captureClipboard, readCapturedClipboard } from "../helpers/clipboard";
 import { plainStrings, seedManyPlainStrings } from "../helpers/advanced-filter-fixture";
 import {
   chooseStringAction,
@@ -408,29 +409,6 @@ function focusedRow(page: Page) {
   return page.locator("[data-segment-row][data-focused]");
 }
 
-/** Replaces the clipboard with a box the test can read, so no permission is needed. */
-async function captureClipboard(page: Page) {
-  await page.evaluate(() => {
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: {
-        writeText: async (text: string) => {
-          (window as unknown as { copiedText?: string }).copiedText = text;
-        },
-      },
-    });
-  });
-}
-
-async function readCapturedClipboard(page: Page) {
-  let text: string | undefined;
-  await vi.waitFor(async () => {
-    text = await page.evaluate(() => (window as unknown as { copiedText?: string }).copiedText);
-    expect(text).toBeTruthy();
-  }, SAVED);
-  return text!;
-}
-
 /** Records every queue read the page makes, to check what it never asked for. */
 function recordQueueReads(page: Page) {
   const asked: URL[] = [];
@@ -568,6 +546,7 @@ const SORTS: readonly QuickSort[] = [
 describe("quick filters, search, sort and links in the editor", () => {
   useE2eBrowser();
 
+  // @journey editor.find
   it(
     "shows exactly the expected strings for each quick filter",
     async () => {
@@ -623,6 +602,7 @@ describe("quick filters, search, sort and links in the editor", () => {
     TABLE_TIMEOUT,
   );
 
+  // @journey editor.type.leave
   it(
     "keeps unsaved and skipped rows in the browser only",
     async () => {
@@ -697,6 +677,7 @@ describe("quick filters, search, sort and links in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.sort
   it(
     "orders the list by each sort",
     async () => {
@@ -736,6 +717,7 @@ describe("quick filters, search, sort and links in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.search
   it(
     "searches source text, translation and key from /, and clearing restores the list",
     async () => {
@@ -790,6 +772,7 @@ describe("quick filters, search, sort and links in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.search
   it(
     "HL-1447: searches special and long input literally, without an error",
     async () => {
@@ -826,6 +809,7 @@ describe("quick filters, search, sort and links in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.tags
   it(
     "filters by tag chips, searches a tag that no string has yet, and refuses bad tag syntax",
     async () => {
@@ -912,6 +896,7 @@ describe("quick filters, search, sort and links in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.sort
   it(
     "intersects a quick filter, a tag, a search and a sort, and the URL carries all of them",
     async () => {
@@ -978,6 +963,7 @@ describe("quick filters, search, sort and links in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.stay
   it(
     "keeps a saved row in place under Untranslated until the list is read again",
     async () => {
@@ -1019,6 +1005,7 @@ describe("quick filters, search, sort and links in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.keep
   it(
     "keeps the filter when switching language and file, and falls back from bad URL values",
     async () => {
@@ -1074,6 +1061,7 @@ describe("quick filters, search, sort and links in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.open.link
   it(
     "copies a link to a string that opens on its file showing only that string",
     async () => {
@@ -1161,6 +1149,7 @@ describe("quick filters, search, sort and links in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.open.link
   it(
     "HL-1448: opens a link on a string far down the file, or hidden by the link's filter",
     async () => {
@@ -1213,6 +1202,7 @@ describe("quick filters, search, sort and links in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.export
   it(
     "downloads exactly the filtered strings, names the filter, and Select all loaded takes only them",
     async () => {
@@ -1280,6 +1270,7 @@ describe("quick filters, search, sort and links in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.none
   it(
     "shows an empty list for a filter with no strings, and picking the filter again brings them back",
     async () => {
@@ -1304,6 +1295,7 @@ describe("quick filters, search, sort and links in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.none
   it(
     "HL-1449: names the filter in the empty state, and its Reset brings the rows back",
     async () => {

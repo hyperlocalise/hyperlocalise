@@ -432,6 +432,9 @@ func TestGuidelineDocumentAccessControl(t *testing.T) {
 	other := newGuidelineTestEnv(t, "admin")
 	crossOrg := other.json(http.MethodGet, other.scope.OrgPath("/guidelines/documents/"+doc.ID), "")
 	require.Equal(t, http.StatusNotFound, crossOrg.Code)
+	outsider := other.json(http.MethodGet, env.scope.OrgPath("/guidelines/documents/"+doc.ID), "")
+	require.Equal(t, http.StatusForbidden, outsider.Code, outsider.Body.String())
+	require.Contains(t, outsider.Body.String(), `"organization_access_denied"`)
 	foreignProject := other.json(http.MethodGet, other.scope.OrgPath("/projects/"+projectID+"/guidelines/documents"), "")
 	require.Equal(t, http.StatusNotFound, foreignProject.Code)
 

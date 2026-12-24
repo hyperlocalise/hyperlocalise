@@ -25,11 +25,14 @@ const (
 type EntityKind int32
 
 const (
-	EntityKind_ENTITY_KIND_UNSPECIFIED  EntityKind = 0
-	EntityKind_ENTITY_KIND_TRANSLATION  EntityKind = 1
-	EntityKind_ENTITY_KIND_KEY          EntityKind = 2
-	EntityKind_ENTITY_KIND_COMMENT      EntityKind = 3
-	EntityKind_ENTITY_KIND_SEGMENT_LOCK EntityKind = 4
+	EntityKind_ENTITY_KIND_UNSPECIFIED          EntityKind = 0
+	EntityKind_ENTITY_KIND_TRANSLATION          EntityKind = 1
+	EntityKind_ENTITY_KIND_KEY                  EntityKind = 2
+	EntityKind_ENTITY_KIND_COMMENT              EntityKind = 3
+	EntityKind_ENTITY_KIND_SEGMENT_LOCK         EntityKind = 4
+	EntityKind_ENTITY_KIND_JOB_STATUS           EntityKind = 5
+	EntityKind_ENTITY_KIND_QA_SCAN_STATUS       EntityKind = 6
+	EntityKind_ENTITY_KIND_SOURCE_IMPORT_STATUS EntityKind = 7
 )
 
 // Enum value maps for EntityKind.
@@ -40,13 +43,19 @@ var (
 		2: "ENTITY_KIND_KEY",
 		3: "ENTITY_KIND_COMMENT",
 		4: "ENTITY_KIND_SEGMENT_LOCK",
+		5: "ENTITY_KIND_JOB_STATUS",
+		6: "ENTITY_KIND_QA_SCAN_STATUS",
+		7: "ENTITY_KIND_SOURCE_IMPORT_STATUS",
 	}
 	EntityKind_value = map[string]int32{
-		"ENTITY_KIND_UNSPECIFIED":  0,
-		"ENTITY_KIND_TRANSLATION":  1,
-		"ENTITY_KIND_KEY":          2,
-		"ENTITY_KIND_COMMENT":      3,
-		"ENTITY_KIND_SEGMENT_LOCK": 4,
+		"ENTITY_KIND_UNSPECIFIED":          0,
+		"ENTITY_KIND_TRANSLATION":          1,
+		"ENTITY_KIND_KEY":                  2,
+		"ENTITY_KIND_COMMENT":              3,
+		"ENTITY_KIND_SEGMENT_LOCK":         4,
+		"ENTITY_KIND_JOB_STATUS":           5,
+		"ENTITY_KIND_QA_SCAN_STATUS":       6,
+		"ENTITY_KIND_SOURCE_IMPORT_STATUS": 7,
 	}
 )
 
@@ -252,6 +261,9 @@ type Record struct {
 	//	*Record_Key
 	//	*Record_Comment
 	//	*Record_SegmentLock
+	//	*Record_JobStatus
+	//	*Record_QaScanStatus
+	//	*Record_SourceImportStatus
 	Entity        isRecord_Entity `protobuf_oneof:"entity"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -330,6 +342,33 @@ func (x *Record) GetSegmentLock() *SegmentLock {
 	return nil
 }
 
+func (x *Record) GetJobStatus() *JobStatus {
+	if x != nil {
+		if x, ok := x.Entity.(*Record_JobStatus); ok {
+			return x.JobStatus
+		}
+	}
+	return nil
+}
+
+func (x *Record) GetQaScanStatus() *QaScanStatus {
+	if x != nil {
+		if x, ok := x.Entity.(*Record_QaScanStatus); ok {
+			return x.QaScanStatus
+		}
+	}
+	return nil
+}
+
+func (x *Record) GetSourceImportStatus() *SourceImportStatus {
+	if x != nil {
+		if x, ok := x.Entity.(*Record_SourceImportStatus); ok {
+			return x.SourceImportStatus
+		}
+	}
+	return nil
+}
+
 type isRecord_Entity interface {
 	isRecord_Entity()
 }
@@ -350,6 +389,18 @@ type Record_SegmentLock struct {
 	SegmentLock *SegmentLock `protobuf:"bytes,4,opt,name=segment_lock,json=segmentLock,proto3,oneof"`
 }
 
+type Record_JobStatus struct {
+	JobStatus *JobStatus `protobuf:"bytes,5,opt,name=job_status,json=jobStatus,proto3,oneof"`
+}
+
+type Record_QaScanStatus struct {
+	QaScanStatus *QaScanStatus `protobuf:"bytes,6,opt,name=qa_scan_status,json=qaScanStatus,proto3,oneof"`
+}
+
+type Record_SourceImportStatus struct {
+	SourceImportStatus *SourceImportStatus `protobuf:"bytes,7,opt,name=source_import_status,json=sourceImportStatus,proto3,oneof"`
+}
+
 func (*Record_Translation) isRecord_Entity() {}
 
 func (*Record_Key) isRecord_Entity() {}
@@ -357,6 +408,12 @@ func (*Record_Key) isRecord_Entity() {}
 func (*Record_Comment) isRecord_Entity() {}
 
 func (*Record_SegmentLock) isRecord_Entity() {}
+
+func (*Record_JobStatus) isRecord_Entity() {}
+
+func (*Record_QaScanStatus) isRecord_Entity() {}
+
+func (*Record_SourceImportStatus) isRecord_Entity() {}
 
 // Translation is a key's text in one target locale.
 type Translation struct {
@@ -503,7 +560,25 @@ type Key struct {
 	Version   int64                  `protobuf:"varint,11,opt,name=version,proto3" json:"version,omitempty"`
 	UpdatedAt *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	// Link to the key's design. Empty when it has none.
-	DesignUrl     string `protobuf:"bytes,13,opt,name=design_url,json=designUrl,proto3" json:"design_url,omitempty"`
+	DesignUrl string `protobuf:"bytes,13,opt,name=design_url,json=designUrl,proto3" json:"design_url,omitempty"`
+	// The key's place in its file, from 1. Zero when the file reports no order: those keys come
+	// after the others, by name and then id.
+	Position int32 `protobuf:"varint,14,opt,name=position,proto3" json:"position,omitempty"`
+	// The format's own type for the key. Empty when it has none.
+	Type string `protobuf:"bytes,15,opt,name=type,proto3" json:"type,omitempty"`
+	// "image_url" or "video_url" when the source text is a link to one. Empty for text.
+	ContentKind string `protobuf:"bytes,16,opt,name=content_kind,json=contentKind,proto3" json:"content_kind,omitempty"`
+	// The markup behind each inline-tag placeholder in source_text, by placeholder name.
+	InlineTags map[string]string `protobuf:"bytes,17,rep,name=inline_tags,json=inlineTags,proto3" json:"inline_tags,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// The CLDR category when the key is one form of a plural message, for example "few".
+	PluralCategory string `protobuf:"bytes,18,opt,name=plural_category,json=pluralCategory,proto3" json:"plural_category,omitempty"`
+	// The scope's locale does not use this plural form. It is here for other locales, so lists
+	// and counts leave it out.
+	UnusedPluralForm bool `protobuf:"varint,19,opt,name=unused_plural_form,json=unusedPluralForm,proto3" json:"unused_plural_form,omitempty"`
+	// Not a string to translate: the file no longer has it, or it only marks a callout block. It is
+	// here because it can come back with its translation, so lists and counts leave it out. A string
+	// someone hid by hand is hidden, not unlisted.
+	Unlisted      bool `protobuf:"varint,20,opt,name=unlisted,proto3" json:"unlisted,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -627,6 +702,55 @@ func (x *Key) GetDesignUrl() string {
 		return x.DesignUrl
 	}
 	return ""
+}
+
+func (x *Key) GetPosition() int32 {
+	if x != nil {
+		return x.Position
+	}
+	return 0
+}
+
+func (x *Key) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *Key) GetContentKind() string {
+	if x != nil {
+		return x.ContentKind
+	}
+	return ""
+}
+
+func (x *Key) GetInlineTags() map[string]string {
+	if x != nil {
+		return x.InlineTags
+	}
+	return nil
+}
+
+func (x *Key) GetPluralCategory() string {
+	if x != nil {
+		return x.PluralCategory
+	}
+	return ""
+}
+
+func (x *Key) GetUnusedPluralForm() bool {
+	if x != nil {
+		return x.UnusedPluralForm
+	}
+	return false
+}
+
+func (x *Key) GetUnlisted() bool {
+	if x != nil {
+		return x.Unlisted
+	}
+	return false
 }
 
 // Comment is a comment or review issue on a key in one locale. Threads are
@@ -903,16 +1027,227 @@ func (x *SegmentLock) GetCreatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+// JobStatus is where a job stands.
+type JobStatus struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// As the REST API names it, for example "running".
+	Status string `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
+	// The run that works on the job. Empty before the first.
+	WorkflowRunId string `protobuf:"bytes,3,opt,name=workflow_run_id,json=workflowRunId,proto3" json:"workflow_run_id,omitempty"`
+	// The newest entry of the job's activity. It changes with each step the job
+	// reports. Empty when there is none.
+	LastEventId   string                 `protobuf:"bytes,4,opt,name=last_event_id,json=lastEventId,proto3" json:"last_event_id,omitempty"`
+	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JobStatus) Reset() {
+	*x = JobStatus{}
+	mi := &file_harmonia_v1_entities_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JobStatus) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JobStatus) ProtoMessage() {}
+
+func (x *JobStatus) ProtoReflect() protoreflect.Message {
+	mi := &file_harmonia_v1_entities_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JobStatus.ProtoReflect.Descriptor instead.
+func (*JobStatus) Descriptor() ([]byte, []int) {
+	return file_harmonia_v1_entities_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *JobStatus) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *JobStatus) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *JobStatus) GetWorkflowRunId() string {
+	if x != nil {
+		return x.WorkflowRunId
+	}
+	return ""
+}
+
+func (x *JobStatus) GetLastEventId() string {
+	if x != nil {
+		return x.LastEventId
+	}
+	return ""
+}
+
+func (x *JobStatus) GetUpdatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return nil
+}
+
+// QaScanStatus is where a QA scan stands.
+type QaScanStatus struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// As the REST API names it, for example "running".
+	Status        string                 `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
+	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *QaScanStatus) Reset() {
+	*x = QaScanStatus{}
+	mi := &file_harmonia_v1_entities_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *QaScanStatus) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*QaScanStatus) ProtoMessage() {}
+
+func (x *QaScanStatus) ProtoReflect() protoreflect.Message {
+	mi := &file_harmonia_v1_entities_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use QaScanStatus.ProtoReflect.Descriptor instead.
+func (*QaScanStatus) Descriptor() ([]byte, []int) {
+	return file_harmonia_v1_entities_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *QaScanStatus) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *QaScanStatus) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *QaScanStatus) GetUpdatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return nil
+}
+
+// SourceImportStatus is where the import of one version of a source file
+// stands.
+type SourceImportStatus struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The file version.
+	Id     string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	FileId string `protobuf:"bytes,2,opt,name=file_id,json=fileId,proto3" json:"file_id,omitempty"`
+	// As the REST API names it, for example "ingesting".
+	State         string `protobuf:"bytes,3,opt,name=state,proto3" json:"state,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SourceImportStatus) Reset() {
+	*x = SourceImportStatus{}
+	mi := &file_harmonia_v1_entities_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SourceImportStatus) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SourceImportStatus) ProtoMessage() {}
+
+func (x *SourceImportStatus) ProtoReflect() protoreflect.Message {
+	mi := &file_harmonia_v1_entities_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SourceImportStatus.ProtoReflect.Descriptor instead.
+func (*SourceImportStatus) Descriptor() ([]byte, []int) {
+	return file_harmonia_v1_entities_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *SourceImportStatus) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *SourceImportStatus) GetFileId() string {
+	if x != nil {
+		return x.FileId
+	}
+	return ""
+}
+
+func (x *SourceImportStatus) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
 var File_harmonia_v1_entities_proto protoreflect.FileDescriptor
 
 const file_harmonia_v1_entities_proto_rawDesc = "" +
 	"\n" +
-	"\x1aharmonia/v1/entities.proto\x12\vharmonia.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe7\x01\n" +
+	"\x1aharmonia/v1/entities.proto\x12\vharmonia.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb8\x03\n" +
 	"\x06Record\x12<\n" +
 	"\vtranslation\x18\x01 \x01(\v2\x18.harmonia.v1.TranslationH\x00R\vtranslation\x12$\n" +
 	"\x03key\x18\x02 \x01(\v2\x10.harmonia.v1.KeyH\x00R\x03key\x120\n" +
 	"\acomment\x18\x03 \x01(\v2\x14.harmonia.v1.CommentH\x00R\acomment\x12=\n" +
-	"\fsegment_lock\x18\x04 \x01(\v2\x18.harmonia.v1.SegmentLockH\x00R\vsegmentLockB\b\n" +
+	"\fsegment_lock\x18\x04 \x01(\v2\x18.harmonia.v1.SegmentLockH\x00R\vsegmentLock\x127\n" +
+	"\n" +
+	"job_status\x18\x05 \x01(\v2\x16.harmonia.v1.JobStatusH\x00R\tjobStatus\x12A\n" +
+	"\x0eqa_scan_status\x18\x06 \x01(\v2\x19.harmonia.v1.QaScanStatusH\x00R\fqaScanStatus\x12S\n" +
+	"\x14source_import_status\x18\a \x01(\v2\x1f.harmonia.v1.SourceImportStatusH\x00R\x12sourceImportStatusB\b\n" +
 	"\x06entity\"\xba\x03\n" +
 	"\vTranslation\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x15\n" +
@@ -928,7 +1263,7 @@ const file_harmonia_v1_entities_proto_rawDesc = "" +
 	"\n" +
 	"updated_at\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12'\n" +
-	"\x0fsource_outdated\x18\v \x01(\bR\x0esourceOutdated\"\xf3\x02\n" +
+	"\x0fsource_outdated\x18\v \x01(\bR\x0esourceOutdated\"\xbb\x05\n" +
 	"\x03Key\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -948,7 +1283,18 @@ const file_harmonia_v1_entities_proto_rawDesc = "" +
 	"\n" +
 	"updated_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x1d\n" +
 	"\n" +
-	"design_url\x18\r \x01(\tR\tdesignUrl\"\xa1\x05\n" +
+	"design_url\x18\r \x01(\tR\tdesignUrl\x12\x1a\n" +
+	"\bposition\x18\x0e \x01(\x05R\bposition\x12\x12\n" +
+	"\x04type\x18\x0f \x01(\tR\x04type\x12!\n" +
+	"\fcontent_kind\x18\x10 \x01(\tR\vcontentKind\x12A\n" +
+	"\vinline_tags\x18\x11 \x03(\v2 .harmonia.v1.Key.InlineTagsEntryR\n" +
+	"inlineTags\x12'\n" +
+	"\x0fplural_category\x18\x12 \x01(\tR\x0epluralCategory\x12,\n" +
+	"\x12unused_plural_form\x18\x13 \x01(\bR\x10unusedPluralForm\x12\x1a\n" +
+	"\bunlisted\x18\x14 \x01(\bR\bunlisted\x1a=\n" +
+	"\x0fInlineTagsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xa1\x05\n" +
 	"\aComment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x15\n" +
 	"\x06key_id\x18\x02 \x01(\tR\x05keyId\x12\x16\n" +
@@ -981,14 +1327,33 @@ const file_harmonia_v1_entities_proto_rawDesc = "" +
 	"\x11locked_by_user_id\x18\x04 \x01(\tR\x0elockedByUserId\x12\x18\n" +
 	"\aversion\x18\x05 \x01(\x03R\aversion\x129\n" +
 	"\n" +
-	"created_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt*\x92\x01\n" +
+	"created_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xba\x01\n" +
+	"\tJobStatus\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
+	"\x06status\x18\x02 \x01(\tR\x06status\x12&\n" +
+	"\x0fworkflow_run_id\x18\x03 \x01(\tR\rworkflowRunId\x12\"\n" +
+	"\rlast_event_id\x18\x04 \x01(\tR\vlastEventId\x129\n" +
+	"\n" +
+	"updated_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"q\n" +
+	"\fQaScanStatus\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
+	"\x06status\x18\x02 \x01(\tR\x06status\x129\n" +
+	"\n" +
+	"updated_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"S\n" +
+	"\x12SourceImportStatus\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
+	"\afile_id\x18\x02 \x01(\tR\x06fileId\x12\x14\n" +
+	"\x05state\x18\x03 \x01(\tR\x05state*\xf4\x01\n" +
 	"\n" +
 	"EntityKind\x12\x1b\n" +
 	"\x17ENTITY_KIND_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17ENTITY_KIND_TRANSLATION\x10\x01\x12\x13\n" +
 	"\x0fENTITY_KIND_KEY\x10\x02\x12\x17\n" +
 	"\x13ENTITY_KIND_COMMENT\x10\x03\x12\x1c\n" +
-	"\x18ENTITY_KIND_SEGMENT_LOCK\x10\x04*\xbc\x01\n" +
+	"\x18ENTITY_KIND_SEGMENT_LOCK\x10\x04\x12\x1a\n" +
+	"\x16ENTITY_KIND_JOB_STATUS\x10\x05\x12\x1e\n" +
+	"\x1aENTITY_KIND_QA_SCAN_STATUS\x10\x06\x12$\n" +
+	" ENTITY_KIND_SOURCE_IMPORT_STATUS\x10\a*\xbc\x01\n" +
 	"\x11TranslationStatus\x12\"\n" +
 	"\x1eTRANSLATION_STATUS_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18TRANSLATION_STATUS_DRAFT\x10\x01\x12#\n" +
@@ -1020,7 +1385,7 @@ func file_harmonia_v1_entities_proto_rawDescGZIP() []byte {
 }
 
 var file_harmonia_v1_entities_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_harmonia_v1_entities_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_harmonia_v1_entities_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_harmonia_v1_entities_proto_goTypes = []any{
 	(EntityKind)(0),               // 0: harmonia.v1.EntityKind
 	(TranslationStatus)(0),        // 1: harmonia.v1.TranslationStatus
@@ -1031,28 +1396,38 @@ var file_harmonia_v1_entities_proto_goTypes = []any{
 	(*Key)(nil),                   // 6: harmonia.v1.Key
 	(*Comment)(nil),               // 7: harmonia.v1.Comment
 	(*SegmentLock)(nil),           // 8: harmonia.v1.SegmentLock
-	(*timestamppb.Timestamp)(nil), // 9: google.protobuf.Timestamp
+	(*JobStatus)(nil),             // 9: harmonia.v1.JobStatus
+	(*QaScanStatus)(nil),          // 10: harmonia.v1.QaScanStatus
+	(*SourceImportStatus)(nil),    // 11: harmonia.v1.SourceImportStatus
+	nil,                           // 12: harmonia.v1.Key.InlineTagsEntry
+	(*timestamppb.Timestamp)(nil), // 13: google.protobuf.Timestamp
 }
 var file_harmonia_v1_entities_proto_depIdxs = []int32{
 	5,  // 0: harmonia.v1.Record.translation:type_name -> harmonia.v1.Translation
 	6,  // 1: harmonia.v1.Record.key:type_name -> harmonia.v1.Key
 	7,  // 2: harmonia.v1.Record.comment:type_name -> harmonia.v1.Comment
 	8,  // 3: harmonia.v1.Record.segment_lock:type_name -> harmonia.v1.SegmentLock
-	1,  // 4: harmonia.v1.Translation.status:type_name -> harmonia.v1.TranslationStatus
-	2,  // 5: harmonia.v1.Translation.origin:type_name -> harmonia.v1.TranslationOrigin
-	9,  // 6: harmonia.v1.Translation.reviewed_at:type_name -> google.protobuf.Timestamp
-	9,  // 7: harmonia.v1.Translation.updated_at:type_name -> google.protobuf.Timestamp
-	9,  // 8: harmonia.v1.Key.updated_at:type_name -> google.protobuf.Timestamp
-	3,  // 9: harmonia.v1.Comment.type:type_name -> harmonia.v1.CommentType
-	9,  // 10: harmonia.v1.Comment.resolved_at:type_name -> google.protobuf.Timestamp
-	9,  // 11: harmonia.v1.Comment.created_at:type_name -> google.protobuf.Timestamp
-	9,  // 12: harmonia.v1.Comment.updated_at:type_name -> google.protobuf.Timestamp
-	9,  // 13: harmonia.v1.SegmentLock.created_at:type_name -> google.protobuf.Timestamp
-	14, // [14:14] is the sub-list for method output_type
-	14, // [14:14] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	9,  // 4: harmonia.v1.Record.job_status:type_name -> harmonia.v1.JobStatus
+	10, // 5: harmonia.v1.Record.qa_scan_status:type_name -> harmonia.v1.QaScanStatus
+	11, // 6: harmonia.v1.Record.source_import_status:type_name -> harmonia.v1.SourceImportStatus
+	1,  // 7: harmonia.v1.Translation.status:type_name -> harmonia.v1.TranslationStatus
+	2,  // 8: harmonia.v1.Translation.origin:type_name -> harmonia.v1.TranslationOrigin
+	13, // 9: harmonia.v1.Translation.reviewed_at:type_name -> google.protobuf.Timestamp
+	13, // 10: harmonia.v1.Translation.updated_at:type_name -> google.protobuf.Timestamp
+	13, // 11: harmonia.v1.Key.updated_at:type_name -> google.protobuf.Timestamp
+	12, // 12: harmonia.v1.Key.inline_tags:type_name -> harmonia.v1.Key.InlineTagsEntry
+	3,  // 13: harmonia.v1.Comment.type:type_name -> harmonia.v1.CommentType
+	13, // 14: harmonia.v1.Comment.resolved_at:type_name -> google.protobuf.Timestamp
+	13, // 15: harmonia.v1.Comment.created_at:type_name -> google.protobuf.Timestamp
+	13, // 16: harmonia.v1.Comment.updated_at:type_name -> google.protobuf.Timestamp
+	13, // 17: harmonia.v1.SegmentLock.created_at:type_name -> google.protobuf.Timestamp
+	13, // 18: harmonia.v1.JobStatus.updated_at:type_name -> google.protobuf.Timestamp
+	13, // 19: harmonia.v1.QaScanStatus.updated_at:type_name -> google.protobuf.Timestamp
+	20, // [20:20] is the sub-list for method output_type
+	20, // [20:20] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_harmonia_v1_entities_proto_init() }
@@ -1065,6 +1440,9 @@ func file_harmonia_v1_entities_proto_init() {
 		(*Record_Key)(nil),
 		(*Record_Comment)(nil),
 		(*Record_SegmentLock)(nil),
+		(*Record_JobStatus)(nil),
+		(*Record_QaScanStatus)(nil),
+		(*Record_SourceImportStatus)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -1072,7 +1450,7 @@ func file_harmonia_v1_entities_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_harmonia_v1_entities_proto_rawDesc), len(file_harmonia_v1_entities_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   5,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

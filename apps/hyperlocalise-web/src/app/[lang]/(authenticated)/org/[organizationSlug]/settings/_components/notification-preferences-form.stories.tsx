@@ -46,8 +46,8 @@ export const EmailOff: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByLabelText("Email notifications")).toBeInTheDocument();
-    await expect(canvas.queryByText("Email format")).not.toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Email notifications")).toBeInTheDocument();
+    await expect(canvas.getByRole("combobox", { name: "Email format" })).toBeDisabled();
   },
 };
 

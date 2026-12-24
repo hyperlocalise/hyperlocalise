@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { useIntl } from "react-intl";
 
 import { ContentEditorVideoPreview } from "@/components/content-editor/editor/content-editor-video-preview";
@@ -38,19 +39,26 @@ export function ContentEditorVideoFileViewerPane({
 
   if (isLoading) {
     return (
-      <div className="flex h-full min-h-full flex-1 items-center justify-center p-6">
-        <Spinner className="size-5 text-muted-foreground" />
-      </div>
+      <Box
+        display="flex"
+        height="full"
+        flexSize="grow"
+        alignX="center"
+        alignY="center"
+        padding="3u"
+      >
+        <Spinner size="lg" tone="subtle" />
+      </Box>
     );
   }
 
   return (
-    <div className="flex h-full min-h-full flex-1 flex-col p-6">
+    <Box display="flex" flexDirection="column" height="full" flexSize="grow" padding="3u">
       <ContentEditorVideoPreview
         src={src}
         emptyLabel={emptyLabel}
         className="h-full min-h-full flex-1"
       />
-    </div>
+    </Box>
   );
 }

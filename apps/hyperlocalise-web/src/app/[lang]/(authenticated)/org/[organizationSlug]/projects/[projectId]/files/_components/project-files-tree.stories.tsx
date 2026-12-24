@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, userEvent, waitFor, fireEvent } from "storybook/test";
 
 import { ProjectFilesTree } from "./project-files-tree";
 import { projectFilesFixture } from "./project-files.fixture";
@@ -72,7 +72,8 @@ export const SearchFiles: Story = {
     }
     await expect(searchInput.getAttribute("aria-label")).toBe("Search files");
 
-    await userEvent.type(searchInput, "pricing");
+    // Simulated keys lose their place in this field, which the tree draws in its own shadow root.
+    await fireEvent.input(searchInput, { target: { value: "pricing" } });
 
     await waitFor(() => {
       const pricingRow = treeContainer?.shadowRoot?.querySelector(
@@ -100,9 +101,11 @@ export const SearchWithNoMatch: Story = {
     }
     await userEvent.type(searchInput, "nothing-like-this");
 
-    await expect(await canvas.findByText("No files match this search.")).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByText("No files match this search.")).toBeVisible(),
+    );
     // The tree library keeps the folders in the DOM when nothing matches.
     await expect(root?.querySelector('[data-item-path="marketing/"]')).not.toBeVisible();
-    await expect(searchInput).toBeVisible();
+    await waitFor(() => expect(searchInput).toBeVisible());
   },
 };

@@ -13,7 +13,6 @@
  * Version 2.0 or later.
  */
 import {
-  ChatCircleIcon,
   FileMagnifyingGlassIcon,
   ImageIcon,
   FileVideoIcon,
@@ -22,12 +21,14 @@ import {
 import { FormattedMessage, type MessageDescriptor, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { EmptyScene } from "@/components/ui/empty-scene";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { chatDockMessages } from "./chat-dock.messages";
-import type { ChatDockPageContext } from "./chat-dock-store";
+import type { ChatDockPageContext } from "./store/chat-dock-store";
 import { createElement } from "react";
 
 type Suggestion = {
@@ -110,16 +111,7 @@ export function ChatDockEmptyState({
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <div className="flex min-h-full flex-col items-center justify-center gap-6 px-6 py-8 text-center wrap-anywhere">
-        <Box
-          display="flex"
-          alignItems="center"
-          justifyContent="center"
-          background="muted"
-          borderRadius="standard"
-          padding="1u"
-        >
-          <ChatCircleIcon className="size-5 text-muted-foreground" />
-        </Box>
+        <EmptyScene scene="hello" size="small" />
 
         <Rows spacing="0.5u" align="center">
           <h2 className="max-w-sm text-balance text-sm font-semibold text-foreground">
@@ -139,21 +131,26 @@ export function ChatDockEmptyState({
           width="full"
         >
           {suggestions.map((suggestion) => (
-            <Button
-              key={suggestion.id}
-              type="button"
-              variant="outline"
-              size="sm"
-              title={suggestion.prompt}
-              shape="pill"
-              className="h-auto min-h-8 max-w-full gap-1.5 bg-background py-1 text-xs font-medium whitespace-normal"
-              onClick={() => onSelectSuggestion(suggestion.prompt)}
-            >
-              {createElement(suggestion.icon, { className: "size-3.5" })}
-              <Text tagName="span" minWidth="0" breakBehavior="anywhere" size="inherit">
-                {suggestion.label}
-              </Text>
-            </Button>
+            <Tooltip key={suggestion.id}>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    shape="pill"
+                    className="h-auto min-h-8 max-w-full gap-1.5 bg-background py-1 text-xs font-medium whitespace-normal"
+                    onClick={() => onSelectSuggestion(suggestion.prompt)}
+                  />
+                }
+              >
+                {createElement(suggestion.icon, { className: "size-3.5" })}
+                <Text tagName="span" minWidth="0" breakBehavior="anywhere" size="inherit">
+                  {suggestion.label}
+                </Text>
+              </TooltipTrigger>
+              <TooltipContent>{suggestion.prompt}</TooltipContent>
+            </Tooltip>
           ))}
         </Box>
       </div>

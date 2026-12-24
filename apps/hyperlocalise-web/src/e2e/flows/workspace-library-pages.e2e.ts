@@ -59,7 +59,7 @@ const SETTINGS_PAGES: WorkspacePage[] = [
   {
     path: "/settings/webhooks",
     testId: "page-webhooks",
-    action: webhooksPageContentMessages.addButton,
+    action: webhooksPageContentMessages.emptyAddEndpoint,
   },
   { path: "/settings/activity-logs", testId: "page-activity-logs" },
   {
@@ -73,6 +73,7 @@ const SETTINGS_PAGES: WorkspacePage[] = [
 describe("workspace library pages", () => {
   useE2eBrowser();
 
+  // @journey people.pages
   it("opens library, inbox, and remaining settings pages for an admin", async () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);

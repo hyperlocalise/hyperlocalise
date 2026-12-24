@@ -282,7 +282,7 @@ export function TaskAudienceDialog({
                         }}
                       >
                         <SelectTrigger
-                          className="w-28 shrink-0"
+                          width="2xs"
                           aria-label={intl.formatMessage(messages.kindLabel, { index: index + 1 })}
                         >
                           <SelectValue />
@@ -357,7 +357,7 @@ export function TaskAudienceDialog({
                                 })
                               }
                             />
-                            <Label htmlFor={id} className="text-xs font-normal">
+                            <Label htmlFor={id} size="xsmall" weight="regular">
                               {intl.formatMessage(role.label)}
                             </Label>
                           </Row>

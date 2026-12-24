@@ -105,7 +105,10 @@ export function IssueCustomColumnField({
         disabled={disabled}
       >
         <SelectTrigger
-          className={variant === "sidebar" ? issuePropertyControlClassName : "w-full max-w-xs"}
+          aria-label={column.label}
+          {...(variant === "sidebar"
+            ? ({ variant: "ghost", size: "sm", width: "full" } as const)
+            : ({ width: "xl" } as const))}
         >
           <SelectValue placeholder={emptyValue} />
         </SelectTrigger>
@@ -130,7 +133,9 @@ export function IssueCustomColumnField({
         isLoading={membersLoading}
         disabled={disabled}
         size={variant === "sidebar" ? "ghost" : "default"}
-        triggerClassName={variant === "sidebar" ? issuePropertyControlClassName : undefined}
+        triggerClassName={
+          variant === "sidebar" ? cn(issuePropertyControlClassName, "ms-0 my-0") : undefined
+        }
         onChange={(assigneeUserId) => {
           onChange(assigneeUserId ?? "");
         }}
@@ -162,29 +167,28 @@ export function IssueCustomColumnField({
 
     return (
       <Textarea
+        aria-label={column.label}
         value={draft}
         onChange={(event) => onDraftChange(event.currentTarget.value)}
         onBlur={onCommit}
         disabled={disabled}
         placeholder={placeholder}
         rows={3}
-        className="min-h-20 border-transparent bg-transparent px-2 shadow-none hover:bg-accent focus-visible:border-ring focus-visible:bg-accent"
+        variant="inline"
+        minHeight="medium"
       />
     );
   }
 
   return (
     <Input
+      aria-label={column.label}
       value={draft}
       onChange={(event) => onDraftChange(event.currentTarget.value)}
       onBlur={onCommit}
       disabled={disabled}
       placeholder={emptyValue}
       variant={variant === "sidebar" ? "inline" : "default"}
-      className={cn(
-        variant === "sidebar" && "w-full px-2 text-start hover:bg-accent",
-        variant === "main" ? "w-full" : "max-w-full",
-      )}
     />
   );
 }

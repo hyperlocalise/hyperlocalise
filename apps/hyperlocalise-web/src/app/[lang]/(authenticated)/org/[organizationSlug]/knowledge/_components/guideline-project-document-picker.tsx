@@ -137,19 +137,19 @@ export function GuidelineProjectDocumentPicker({
   const showSectionHeader = placement === "footer";
 
   return (
-    <div
-      className={
-        placement === "footer"
-          ? "flex flex-col gap-3 border-t border-border pt-4"
-          : "flex flex-col gap-3"
-      }
+    <Box
+      display="flex"
+      flexDirection="column"
+      spacing="1.5u"
+      border={placement === "footer" ? "top" : undefined}
+      paddingTop={placement === "footer" ? "2u" : undefined}
     >
       {showSectionHeader ? (
         <Rows spacing="0.5u">
           <Text size="small" weight="medium" tone="content">
             <FormattedMessage {...messages.sectionTitle} />
           </Text>
-          <TypographyP size="small" tone="subtle" className="max-w-2xl leading-6">
+          <TypographyP size="small" tone="subtle" lineHeight="loose" className="max-w-2xl">
             <FormattedMessage {...messages.sectionDescription} />
           </TypographyP>
         </Rows>
@@ -165,7 +165,7 @@ export function GuidelineProjectDocumentPicker({
         paddingY="1.5u"
       >
         <Select value={selected} onValueChange={(value) => setSelected(value ?? "")}>
-          <SelectTrigger width="full" className="min-w-56 sm:w-72">
+          <SelectTrigger aria-label={intl.formatMessage(messages.selectGuideline)} width="lg">
             {selectedTitle ? (
               <Text tagName="span" lineClamp={1} size="inherit">
                 {selectedTitle}
@@ -191,6 +191,6 @@ export function GuidelineProjectDocumentPicker({
           <FormattedMessage {...messages.assign} />
         </Button>
       </Box>
-    </div>
+    </Box>
   );
 }

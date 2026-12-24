@@ -18,7 +18,7 @@ import { expect, vi } from "vite-plus/test";
 import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
 import { issueRelationshipKindMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-kind.messages";
 import { issueRelationshipPickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-picker.messages";
-import { issueRelationshipSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-section.messages";
+import { issueRelationshipRowsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-rows.messages";
 import { issueListFiltersBarMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-list-filters-bar.messages";
 import { db, schema } from "@/lib/database/client";
 import { IssueSheetService } from "@/lib/projects/issue-sheet/issue-sheet-service";
@@ -119,19 +119,21 @@ export async function setQueryField(page: Page, field: MessageDescriptor, option
 }
 
 export function queryField(page: Page, field: MessageDescriptor) {
-  return page.getByRole("combobox", { name: uiText(field), exact: true });
+  return page
+    .getByTestId("page-issue-detail")
+    .getByRole("button", { name: new RegExp(`^${uiText(field)}: `) });
 }
 
 /** The assignee button of the open query's page. */
 export function assigneeButton(page: Page) {
   return page
     .getByTestId("page-issue-detail")
-    .getByRole("button", { name: uiText(issueAssigneePickerMessages.triggerAria), exact: true });
+    .getByRole("button", { name: uiText(issueAssigneePickerMessages.triggerAria) });
 }
 
-/** A person in an open assignee picker. "Assign to me" does not show an email address. */
+/** A person in an open assignee picker. */
 export function assigneeOption(page: Page, person: Teammate) {
-  return page.getByRole("option").filter({ hasText: person.identity.email });
+  return page.getByRole("option").filter({ hasText: person.displayName });
 }
 
 /** Gives the open query to a person. */
@@ -185,7 +187,7 @@ export async function linkQuery(page: Page, kind: MessageDescriptor, other: Quer
 /** The open query's links of one kind, which show only when there are some. */
 export function linkGroup(page: Page, kind: MessageDescriptor) {
   return page
-    .getByTestId("issue-relationship-group")
+    .locator("[data-slot=status-panel-row]")
     .filter({ has: page.getByText(uiText(kind), { exact: true }) });
 }
 
@@ -203,19 +205,23 @@ export async function unlinkQuery(page: Page, kind: MessageDescriptor) {
   const group = linkGroup(page, kind);
   const response = await saveQuery(page, () =>
     group
-      .getByRole("button", { name: uiText(issueRelationshipSectionMessages.remove), exact: true })
+      .getByRole("button", { name: uiText(issueRelationshipRowsMessages.remove), exact: true })
       .click(),
   );
   expect(response.ok()).toBe(true);
   await group.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
 }
 
-/** Waits until the open query says it has no links. */
+/** Waits until the open query offers to add a link and shows none. */
 export async function expectNoLinks(page: Page) {
   await page
-    .getByText(uiText(issueRelationshipSectionMessages.empty), { exact: true })
+    .getByRole("button", { name: uiText(issueRelationshipPickerMessages.addButton), exact: true })
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-  expect(await page.getByTestId("issue-relationship-group").count()).toBe(0);
+  expect(
+    await page
+      .getByRole("button", { name: uiText(issueRelationshipRowsMessages.remove), exact: true })
+      .count(),
+  ).toBe(0);
 }
 
 /** Waits until the activity under the open query says this. */
@@ -233,7 +239,7 @@ export async function searchQueries(page: Page, text: string) {
   const name = uiText(issueListFiltersBarMessages.searchLabel);
   const list = page.getByTestId("page-issues");
   await list.getByRole("button", { name, exact: true }).click();
-  await list.getByRole("textbox", { name, exact: true }).fill(text);
+  await list.getByRole("searchbox", { name, exact: true }).fill(text);
 }
 
 /** Picks one filter of the Queries page, such as Status, then a value. */

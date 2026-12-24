@@ -227,6 +227,28 @@ describe("ContentEditorEditorIssuesSection", () => {
     expect(onOpenChange).toHaveBeenCalledWith(true);
   });
 
+  it("opens the New query dialog while the panel is closed, for people who may create", async () => {
+    const stringLink = {
+      segmentId: TRANSLATION_KEY_ID,
+      translationKeyId: TRANSLATION_KEY_ID,
+      sourcePath: "en.json",
+      targetLocale: "fr-FR",
+      defaultTitle: "Social:",
+    };
+    const { unmount } = renderSection({
+      open: false,
+      createOpen: true,
+      canCreate: true,
+      stringLink,
+    });
+    expect(await screen.findByRole("dialog", { name: "New query" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Queries" })).toBeNull();
+    unmount();
+
+    renderSection({ open: false, createOpen: true, canCreate: false, stringLink });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("stops after one request when the segment fits on a single page", async () => {
     renderSection();
 
@@ -249,7 +271,7 @@ describe("ContentEditorEditorIssuesSection", () => {
     expect(listRequestQueries()).toHaveLength(2);
     expect(listRequestQueries()[1]!.offset).toBe(100);
 
-    const openHeader = await screen.findByRole("button", { name: /collapse.*open/i });
+    const openHeader = await screen.findByRole("button", { name: /^Open/, expanded: true });
     expect(openHeader).toHaveTextContent("120");
   });
 
@@ -269,7 +291,7 @@ describe("ContentEditorEditorIssuesSection", () => {
   it("shows status counts from the segment rows rather than a project-wide summary", async () => {
     renderSection();
 
-    const openHeader = await screen.findByRole("button", { name: /collapse.*open/i });
+    const openHeader = await screen.findByRole("button", { name: /^Open/, expanded: true });
     expect(openHeader).toHaveTextContent("1");
     expect(screen.queryByRole("button", { name: /resolved/i })).toBeNull();
   });

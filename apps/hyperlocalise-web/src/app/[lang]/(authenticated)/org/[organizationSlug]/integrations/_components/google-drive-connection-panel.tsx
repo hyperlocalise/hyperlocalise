@@ -27,7 +27,7 @@ import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace
 import { GOOGLE_DRIVE_PIPES_SLUG } from "@/lib/google-drive/constants";
 
 import { IntegrationRow } from "./integration-row";
-import { SimpleBrandIcon } from "./simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { googleDriveConnectionPanelMessages } from "./google-drive-connection-panel.messages";
 import { GoogleDriveFolderManagement } from "./google-drive-folder-management";
 import { pipesConnectionPanelMessages } from "./pipes-connection-panel.messages";

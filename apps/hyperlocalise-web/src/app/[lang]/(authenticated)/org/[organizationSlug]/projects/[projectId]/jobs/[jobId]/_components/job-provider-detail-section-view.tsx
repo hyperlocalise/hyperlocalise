@@ -12,13 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { List } from "@/components/ui/list";
 import Link from "next/link";
 import { createElement, useState, type ReactNode } from "react";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
+import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Badge } from "@/components/ui/badge";
@@ -28,9 +29,6 @@ import { Text, TypographyH2 } from "@/components/ui/typography";
 import { agentRunHasReviewableProposals } from "@/lib/providers/agent-runs/agent-run-proposals";
 import type { JobProviderActionId } from "@/lib/providers/jobs/job-provider-actions";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
-import { cn } from "@/lib/primitives/cn";
-
-import { toneClass } from "../../../../../_components/workspace-resource-shared";
 
 import {
   countGlossaryMatchesInUsage,
@@ -101,11 +99,11 @@ function actionIcon(actionId: JobProviderActionId) {
 function agentRunTone(status: AgentRunRecord["status"]) {
   switch (status) {
     case "succeeded":
-      return "safe";
+      return "success";
     case "failed":
-      return "risk";
+      return "destructive";
     case "queued":
-      return "watch";
+      return "warning";
     default:
       return "info";
   }
@@ -189,7 +187,7 @@ export function JobProviderDetailSectionView({
             <TypographyH2 className="font-heading md:text-lg" weight="medium" tone="content">
               <FormattedMessage {...messages.providerDetailsHeading} />
             </TypographyH2>
-            <Badge variant="outline" className="capitalize">
+            <Badge variant="outline" capitalization="capitalize">
               {job.externalProviderKind}
             </Badge>
           </Row>
@@ -303,9 +301,9 @@ export function JobProviderDetailSectionView({
           {sourceFilesExpanded ? (
             renderSourceFiles({ job, organizationSlug, projectId })
           ) : (
-            <p className="mt-3 text-sm text-muted-foreground">
+            <Box tagName="p" textSize="small" textTone="subtle" paddingTop="1.5u">
               <FormattedMessage {...messages.sourceFilesCollapsedHint} />
-            </p>
+            </Box>
           )}
         </Box>
       ) : null}
@@ -371,96 +369,109 @@ export function JobProviderDetailSectionView({
           </Box>
         ) : null}
         {agentRunsError ? (
-          <p className="mt-4 text-sm text-destructive">
+          <Box tagName="p" textSize="small" textTone="critical" paddingTop="2u">
             {agentRunsError instanceof Error ? (
               agentRunsError.message
             ) : (
               <FormattedMessage {...messages.unableToLoadAgentRuns} />
             )}
-          </p>
+          </Box>
         ) : null}
         {agentRuns && agentRuns.length > 0 ? (
-          <ul className="mt-4 space-y-2">
-            {agentRuns.map((run) => {
-              const hasProposals = agentRunHasReviewableProposals({
-                kind: run.kind,
-                status: run.status,
-                changedItems: run.changedItems,
-              });
-              const proposedCount =
-                typeof run.outputSummary.proposedCount === "number"
-                  ? run.outputSummary.proposedCount
-                  : run.changedItems.length;
-              const translationMemoryUsage = parseTranslationMemoryUsageFromOutputSummary(
-                run.outputSummary,
-              );
-              const translationMemoryMatchCount =
-                countTranslationMemoryMatchesInUsage(translationMemoryUsage);
-              const glossaryUsage = parseGlossaryUsageFromOutputSummary(run.outputSummary);
-              const glossaryMatchCount = countGlossaryMatchesInUsage(glossaryUsage);
+          <Box paddingTop="2u">
+            <List spacing="1u">
+              {agentRuns.map((run) => {
+                const hasProposals = agentRunHasReviewableProposals({
+                  kind: run.kind,
+                  status: run.status,
+                  changedItems: run.changedItems,
+                });
+                const proposedCount =
+                  typeof run.outputSummary.proposedCount === "number"
+                    ? run.outputSummary.proposedCount
+                    : run.changedItems.length;
+                const translationMemoryUsage = parseTranslationMemoryUsageFromOutputSummary(
+                  run.outputSummary,
+                );
+                const translationMemoryMatchCount =
+                  countTranslationMemoryMatchesInUsage(translationMemoryUsage);
+                const glossaryUsage = parseGlossaryUsageFromOutputSummary(run.outputSummary);
+                const glossaryMatchCount = countGlossaryMatchesInUsage(glossaryUsage);
 
-              return (
-                <li
-                  key={run.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted.5 px-3 py-2"
-                >
-                  <Box minWidth="0">
-                    <p className="text-sm font-medium capitalize text-foreground">
-                      {run.kind.replaceAll("_", " ")}
-                    </p>
-                    <Text size="xsmall" tone="subtle">
-                      {[
-                        intl.formatMessage(messages.startedAt, {
-                          date: formatJobDetailDate(run.createdAt, intl),
-                        }),
-                        hasProposals
-                          ? intl.formatMessage(messages.proposalsCount, {
-                              count: proposedCount,
-                            })
-                          : null,
-                        translationMemoryMatchCount > 0
-                          ? intl.formatMessage(messages.tmMatchesCount, {
-                              count: translationMemoryMatchCount,
-                            })
-                          : null,
-                        glossaryMatchCount > 0
-                          ? intl.formatMessage(messages.glossaryMatchesCount, {
-                              count: glossaryMatchCount,
-                            })
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </Text>
-                  </Box>
-                  <Row
-                    spacing="1u"
+                return (
+                  <Box
+                    tagName="li"
+                    key={run.id}
+                    display="flex"
+                    flexWrap="wrap"
                     alignY="center"
-                    wrap="wrap"
-                    constrainChildren={false}
-                    width="auto"
+                    alignX="spaceBetween"
+                    spacing="1u"
+                    borderRadius="standard"
+                    border="standard"
+                    background="muted"
+                    paddingX="1.5u"
+                    paddingY="1u"
                   >
-                    {hasProposals ? (
-                      <Badge variant="outline">
-                        <FormattedMessage {...messages.reviewProposals} />
-                      </Badge>
-                    ) : null}
-                    <Badge
-                      variant="outline"
-                      className={cn("rounded-full capitalize", toneClass(agentRunTone(run.status)))}
+                    <Box minWidth="0">
+                      <p className="text-sm font-medium capitalize text-foreground">
+                        {run.kind.replaceAll("_", " ")}
+                      </p>
+                      <Text size="xsmall" tone="subtle">
+                        {[
+                          intl.formatMessage(messages.startedAt, {
+                            date: formatJobDetailDate(run.createdAt, intl),
+                          }),
+                          hasProposals
+                            ? intl.formatMessage(messages.proposalsCount, {
+                                count: proposedCount,
+                              })
+                            : null,
+                          translationMemoryMatchCount > 0
+                            ? intl.formatMessage(messages.tmMatchesCount, {
+                                count: translationMemoryMatchCount,
+                              })
+                            : null,
+                          glossaryMatchCount > 0
+                            ? intl.formatMessage(messages.glossaryMatchesCount, {
+                                count: glossaryMatchCount,
+                              })
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </Text>
+                    </Box>
+                    <Row
+                      spacing="1u"
+                      alignY="center"
+                      wrap="wrap"
+                      constrainChildren={false}
+                      width="auto"
                     >
-                      {run.status}
-                    </Badge>
-                  </Row>
-                </li>
-              );
-            })}
-          </ul>
+                      {hasProposals ? (
+                        <Badge variant="outline">
+                          <FormattedMessage {...messages.reviewProposals} />
+                        </Badge>
+                      ) : null}
+                      <Badge
+                        intent={agentRunTone(run.status)}
+                        appearance="muted"
+                        capitalization="capitalize"
+                      >
+                        {run.status}
+                      </Badge>
+                    </Row>
+                  </Box>
+                );
+              })}
+            </List>
+          </Box>
         ) : null}
         {agentRuns && agentRuns.length === 0 ? (
-          <p className="mt-4 text-sm text-muted-foreground">
+          <Box tagName="p" textSize="small" textTone="subtle" paddingTop="2u">
             <FormattedMessage {...messages.noAgentRunsYet} />
-          </p>
+          </Box>
         ) : null}
       </Box>
     </>

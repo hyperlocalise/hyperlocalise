@@ -10,29 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ProviderReviewContext } from "@/lib/providers/provider-job-review/types";
-import type { ProviderQaFinding } from "@/lib/providers/provider-job-qa/types";
-import type {
-  ExternalTmsCredential,
-  ExternalTmsProviderKind,
-} from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
-
-export type ProviderQaFeedbackUpload = {
-  findingId: string;
-  finding: ProviderQaFinding;
-  providerReviewContext?: ProviderReviewContext | null;
-};
-
 export type ProviderCommentChangedItem = {
   type: "provider_comment";
   findingId: string;
   status: "posted" | "skipped" | "failed";
   externalIssueUid?: string | null;
-  externalCommentUid?: string | null;
   hashcode?: string | null;
   locale?: string | null;
   message?: string | null;
-  providerReviewContext?: ProviderReviewContext | null;
 };
 
 export type ProviderTranslationWritebackChangedItem = {
@@ -45,21 +30,3 @@ export type ProviderTranslationWritebackChangedItem = {
   sourceAgentRunId?: string | null;
   message?: string | null;
 };
-
-export type ExternalTmsCommentPusher = (input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalProjectId: string;
-  externalJobId: string;
-  credential: Pick<ExternalTmsCredential, "baseUrl">;
-  secretMaterial: string;
-  feedback: ProviderQaFeedbackUpload[];
-  knownExternalIds: Map<string, { issueUid: string; commentUid?: string | null }>;
-}) => Promise<{
-  posted: number;
-  skipped: number;
-  failed: number;
-  changedItems: ProviderCommentChangedItem[];
-  failures: Array<{ findingId: string; message: string }>;
-}>;

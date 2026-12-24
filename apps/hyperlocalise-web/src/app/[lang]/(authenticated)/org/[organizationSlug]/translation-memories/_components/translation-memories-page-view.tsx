@@ -24,19 +24,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader } from "@/components/workspace-list-header";
 import { Textarea } from "@/components/ui/textarea";
-import { TypographyP } from "@/components/ui/typography";
 
 import {
   MEMORY_IMPORT_ACCEPT,
@@ -45,18 +41,17 @@ import {
 
 import { TmsLiveProjectPicker } from "../../_components/tms-live-project-picker";
 import { groupByTmsProvider } from "../../_components/tms-resource-groups";
-import { WorkspaceGroupedTable } from "../../_components/workspace-grouped-table";
-import {
-  WorkspaceFilterField,
-  workspaceFilterTriggerClassName,
-  WorkspacePageShell,
-} from "../../_components/workspace-resource-shared";
+import { GroupedTable } from "@/components/ui/grouped-table";
+import { TmsProviderGroupIcon } from "@/lib/providers/shared/tms-provider-group-icon";
+import { FilterField, FilterSelectTrigger } from "@/components/ui/filter-field";
+import { PageShell } from "@/components/ui/page-shell";
 import {
   withMemoryImportFile,
   type MemoryCreateForm,
 } from "../store/translation-memories-page-store";
 import type { MemoryListRow } from "./memory-list";
 import { providerLabel } from "./memory-list";
+import { TranslationMemoriesEmptyState } from "./translation-memories-empty-state";
 import {
   TranslationMemoriesEmptyAction,
   useTranslationMemoriesTableColumns,
@@ -205,8 +200,16 @@ export function TranslationMemoriesPageView({
   const providerConnectAction = !hasConnectedProvider ? (
     <TranslationMemoriesEmptyAction organizationSlug={organizationSlug} />
   ) : undefined;
+  // A live provider lists its memories per TMS project, and the picker for it is in the table.
+  const showFirstRunExplainer =
+    allowCreateMemories &&
+    filtersReady &&
+    !hasMemories &&
+    !hasActiveFilters &&
+    !useLiveProviderMemories;
+  const showTable = !showFirstRunExplainer && (!showNoFilterMatches || useLiveProviderMemories);
   return (
-    <WorkspacePageShell className="gap-6" data-testid="page-translation-memories">
+    <PageShell spacing="3u" data-testid="page-translation-memories">
       <WorkspaceListHeader
         title={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
         searchAlwaysOpen
@@ -260,19 +263,19 @@ export function TranslationMemoriesPageView({
         }
         filters={
           hasActiveFilters || (filtersReady && (hasMemories || projects.length > 0)) ? (
-            <div className="grid gap-3">
+            <Box display="grid" spacing="1.5u">
               {!useLiveProviderMemories && projects.length > 0 ? (
-                <WorkspaceFilterField
+                <FilterField
                   label={intl.formatMessage(translationMemoriesPageViewMessages.projectLabel)}
-                  className="w-full sm:w-52"
+                  width="sm"
                 >
                   <Select
                     value={projectFilter}
                     onValueChange={(value) => onProjectFilterChange(value ?? "all")}
                   >
-                    <SelectTrigger className={workspaceFilterTriggerClassName}>
+                    <FilterSelectTrigger>
                       <SelectValue>{selectedProjectName}</SelectValue>
-                    </SelectTrigger>
+                    </FilterSelectTrigger>
                     <SelectContent>
                       <SelectItem value="all" label={allProjectsLabel}>
                         {allProjectsLabel}
@@ -284,24 +287,24 @@ export function TranslationMemoriesPageView({
                       ))}
                     </SelectContent>
                   </Select>
-                </WorkspaceFilterField>
+                </FilterField>
               ) : null}
               {hasExternalMemories && sourceFilter !== "native" ? (
-                <WorkspaceFilterField
+                <FilterField
                   label={intl.formatMessage(translationMemoriesPageViewMessages.providerLabel)}
-                  className="w-full sm:w-40"
+                  width="sm"
                 >
                   <Select
                     value={providerFilter}
                     onValueChange={(value) => onProviderFilterChange(value ?? "all")}
                   >
-                    <SelectTrigger className={workspaceFilterTriggerClassName}>
+                    <FilterSelectTrigger>
                       <SelectValue>
                         {providerFilter === "all"
                           ? allProvidersLabel
                           : providerLabel(providerFilter)}
                       </SelectValue>
-                    </SelectTrigger>
+                    </FilterSelectTrigger>
                     <SelectContent>
                       <SelectItem value="all" label={allProvidersLabel}>
                         {allProvidersLabel}
@@ -313,23 +316,23 @@ export function TranslationMemoriesPageView({
                       ))}
                     </SelectContent>
                   </Select>
-                </WorkspaceFilterField>
+                </FilterField>
               ) : null}
               {hasExternalMemories && sourceFilter !== "native" && !useLiveProviderMemories ? (
-                <WorkspaceFilterField
+                <FilterField
                   label={intl.formatMessage(translationMemoriesPageViewMessages.syncLabel)}
-                  className="w-full sm:w-40"
+                  width="sm"
                 >
                   <Select
                     value={syncFilter}
                     onValueChange={(value) => onSyncFilterChange(value ?? "all")}
                   >
-                    <SelectTrigger className={workspaceFilterTriggerClassName}>
+                    <FilterSelectTrigger>
                       <SelectValue>
                         {syncFilterLabels[syncFilter as keyof typeof syncFilterLabels] ??
                           syncFilter}
                       </SelectValue>
-                    </SelectTrigger>
+                    </FilterSelectTrigger>
                     <SelectContent>
                       <SelectItem value="all" label={syncFilterLabels.all}>
                         {syncFilterLabels.all}
@@ -348,109 +351,51 @@ export function TranslationMemoriesPageView({
                       </SelectItem>
                     </SelectContent>
                   </Select>
-                </WorkspaceFilterField>
+                </FilterField>
               ) : null}
               {hasActiveFilters ? (
                 <Button type="button" variant="ghost" size="sm" onClick={onClearFilters}>
                   <FormattedMessage {...translationMemoriesPageViewMessages.clearFilters} />
                 </Button>
               ) : null}
-            </div>
+            </Box>
           ) : undefined
         }
       />
 
       {showNoFilterMatches ? (
-        <div className="text-sm text-muted-foreground">
-          <FormattedMessage
-            {...translationMemoriesPageViewMessages.noFilterMatches}
-            values={{
-              clear: (chunks) => (
-                <Button
-                  type="button"
-                  variant="link"
-                  onClick={onClearFilters}
-                  underline="always"
-                  className="text-subtle-foreground hover:text-foreground"
-                >
-                  {chunks}
-                </Button>
-              ),
-            }}
-          />
-        </div>
+        <Empty size="compact" frame="dashed">
+          <EmptyDescription>
+            <FormattedMessage {...translationMemoriesPageViewMessages.noFilterMatches} />
+          </EmptyDescription>
+          <EmptyContent>
+            <Button type="button" size="sm" variant="outline" onClick={onClearFilters}>
+              <FormattedMessage {...translationMemoriesPageViewMessages.clearFilters} />
+            </Button>
+          </EmptyContent>
+        </Empty>
       ) : null}
 
-      {filtersReady && !hasMemories && !hasActiveFilters ? (
-        <section className="rounded-xl border border-border bg-card px-6 py-8 sm:px-8">
-          <div className="max-w-2xl space-y-3">
-            <h2 className="text-lg font-semibold">
-              <FormattedMessage {...translationMemoriesPageViewMessages.emptyTitle} />
-            </h2>
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage {...translationMemoriesPageViewMessages.emptyDescriptionCreate} />
-            </TypographyP>
-            <ol className="grid gap-3 pt-2 text-sm sm:grid-cols-3">
-              <li className="rounded-lg bg-muted/40 p-3">
-                <strong>
-                  1. <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepCreate} />
-                </strong>
-                <p className="mt-1 text-muted-foreground">
-                  <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepCreateHint} />
-                </p>
-              </li>
-              <li className="rounded-lg bg-muted/40 p-3">
-                <strong>
-                  2. <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepAssign} />
-                </strong>
-                <p className="mt-1 text-muted-foreground">
-                  <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepAssignHint} />
-                </p>
-              </li>
-              <li className="rounded-lg bg-muted/40 p-3">
-                <strong>
-                  3. <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepMaintain} />
-                </strong>
-                <p className="mt-1 text-muted-foreground">
-                  <FormattedMessage
-                    {...translationMemoriesPageViewMessages.emptyStepMaintainHint}
-                  />
-                </p>
-              </li>
-            </ol>
-            <div className="flex flex-wrap gap-2 pt-2">
-              {allowCreateMemories ? (
-                <>
-                  <Button type="button" onClick={() => onCreateDialogOpenChange(true)}>
-                    <PlusIcon />
-                    <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
-                  </Button>
-                  <Button type="button" variant="outline" onClick={onImportMemory}>
-                    <UploadSimpleIcon />
-                    <FormattedMessage {...translationMemoriesPageViewMessages.importMemory} />
-                  </Button>
-                </>
-              ) : null}
-              {!hasConnectedProvider && !showExternalSection ? (
-                <TranslationMemoriesEmptyAction organizationSlug={organizationSlug} />
-              ) : null}
-            </div>
-          </div>
-        </section>
+      {showFirstRunExplainer ? (
+        <TranslationMemoriesEmptyState
+          onCreate={() => onCreateDialogOpenChange(true)}
+          onImport={onImportMemory}
+          connectAction={providerConnectAction}
+        />
       ) : null}
 
-      {!(filtersReady && !hasMemories && !hasActiveFilters) || showExternalSection ? (
-        <WorkspaceGroupedTable
+      {showTable ? (
+        <GroupedTable
           ariaLabel={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
           columns={columns}
           getRowId={(memory) => memory.id}
           groups={[
-            ...(showNativeSection && !(filtersReady && !hasMemories && !hasActiveFilters)
+            ...(showNativeSection
               ? [
                   {
                     id: "hyperlocalise",
                     title: nativeSectionTitle,
-                    providerKind: "native",
+                    icon: <TmsProviderGroupIcon providerKind="native" />,
                     count: nativeTotal,
                     items: nativeMemories,
                     query: nativeQuery,
@@ -459,7 +404,13 @@ export function TranslationMemoriesPageView({
                     noResults: groupNoResults,
                     emptyDescription: nativeEmptyDescription,
                     emptyAction: allowCreateMemories ? (
-                      <div className="flex flex-wrap items-center gap-2">
+                      <Row
+                        spacing="1u"
+                        alignY="center"
+                        wrap="wrap"
+                        constrainChildren={false}
+                        width="auto"
+                      >
                         <Button
                           type="button"
                           size="sm"
@@ -470,7 +421,7 @@ export function TranslationMemoriesPageView({
                         <Button type="button" size="sm" variant="outline" onClick={onImportMemory}>
                           <FormattedMessage {...translationMemoriesPageViewMessages.importMemory} />
                         </Button>
-                      </div>
+                      </Row>
                     ) : !hasConnectedProvider ? (
                       <TranslationMemoriesEmptyAction organizationSlug={organizationSlug} />
                     ) : undefined,
@@ -484,7 +435,7 @@ export function TranslationMemoriesPageView({
               ? providerGroups.map((group, index) => ({
                   id: group.id,
                   title: group.title,
-                  providerKind: group.id,
+                  icon: <TmsProviderGroupIcon providerKind={group.id} />,
                   isFiltered: hasActiveFilters && !liveProjectSelectionRequired,
                   noResults: groupNoResults,
                   count: liveProjectSelectionRequired ? 0 : group.items.length,
@@ -546,8 +497,8 @@ export function TranslationMemoriesPageView({
               <FormattedMessage {...translationMemoriesPageViewMessages.createDialogDescription} />
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4">
-            <Field className="gap-1.5">
+          <Box display="grid" spacing="2u">
+            <Field density="compact">
               <FieldLabel>
                 <FormattedMessage {...translationMemoriesPageViewMessages.nameLabel} />
               </FieldLabel>
@@ -565,7 +516,7 @@ export function TranslationMemoriesPageView({
                 errors={createErrors.name ? [{ message: createErrors.name }] : undefined}
               />
             </Field>
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel>
                 <FormattedMessage {...translationMemoriesPageViewMessages.descriptionLabel} />
               </FieldLabel>
@@ -580,7 +531,7 @@ export function TranslationMemoriesPageView({
                 )}
               />
             </Field>
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor="create-translation-memory-file">
                 <FormattedMessage {...translationMemoriesPageViewMessages.importFileLabel} />
               </FieldLabel>
@@ -594,6 +545,8 @@ export function TranslationMemoriesPageView({
                 <FileDropArea
                   id="create-translation-memory-file"
                   accept={MEMORY_IMPORT_ACCEPT}
+                  // Otherwise Create would make an empty memory, without the file that was refused.
+                  includeRefused
                   size="compact"
                   disabled={isCreating}
                   hint={
@@ -613,7 +566,7 @@ export function TranslationMemoriesPageView({
                 }
               />
             </Field>
-          </div>
+          </Box>
           <DialogFooter>
             <Button
               variant="outline"
@@ -629,6 +582,6 @@ export function TranslationMemoriesPageView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

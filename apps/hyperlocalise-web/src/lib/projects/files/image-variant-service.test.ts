@@ -54,7 +54,7 @@ vi.mock("@/lib/agents/image-text-extraction", () => ({
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { ManagedAiCreditAccessError } from "@/lib/billing/managed-ai-credit";
 import { db, schema } from "@/lib/database/client";
-import { isErr, isOk } from "@/lib/primitives/result/results";
+import { err, isErr, isOk } from "@/lib/primitives/result/results";
 import { MAX_PUBLIC_HTTP_RESPONSE_BYTES } from "@/lib/security/public-http-fetch";
 
 import { createStoredFile, sha256Hex } from "@/lib/file-storage/records";
@@ -414,6 +414,48 @@ describe("image variant approved locks", () => {
   });
 });
 
+describe("saving a file someone else also changed", () => {
+  it("refuses a save made from an older file, and keeps the one that is stored", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    const save = (content: string, baseStoredFileId?: string | null) =>
+      replaceImageVariantBytes({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath: "docs/guide.adoc",
+        targetLocale: "fr-FR",
+        content: Buffer.from(content),
+        contentType: "text/asciidoc",
+        filename: "guide.adoc",
+        baseStoredFileId,
+      });
+    const saved = async (...input: Parameters<typeof save>) => {
+      const result = await save(...input);
+      if (isErr(result)) throw new Error(`expected the save to work: ${result.error.code}`);
+      return result.value.storedFileId;
+    };
+
+    const first = await saved("= Un", null);
+    const refused = await save("= Deux", null);
+    expect(isErr(refused) && refused.error).toEqual({
+      code: "stale_base",
+      currentStoredFileId: first,
+    });
+
+    // The same text is not a conflict.
+    const same = await saved("= Un", null);
+    const second = await saved("= Deux", same);
+    expect(isErr(await save("= Trois", same))).toBe(true);
+
+    // An older client, or a job, does not say what it started from.
+    const [variant] = await db
+      .select()
+      .from(schema.projectImageVariants)
+      .where(eq(schema.projectImageVariants.projectId, project.id));
+    expect(variant?.storedFileId).toBe(second);
+    expect(await saved("= Trois")).not.toBe(second);
+  });
+});
+
 describe("image variant generation billing", () => {
   async function localizeFromFetchedUrl(input: { force?: boolean } = {}) {
     const { organization, project } = await createStoredProjectFixture();
@@ -644,6 +686,77 @@ describe("image variant edits", () => {
     if (!isOk(forced)) throw new Error("expected forced edit to succeed");
     expect(forced.value.storedFileId).not.toBe(previous.id);
   });
+
+  it("refuses an edit of an image someone has replaced, before asking for one", async () => {
+    const { organization, project, previous } = await createVariant("needs_review");
+
+    const result = await editAndStoreImageVariant({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: "assets/hero.png",
+      targetLocale: "fr-FR",
+      request: { kind: "removeBackground" },
+      image: Buffer.from("older-image"),
+      baseStoredFileId: "file_older",
+      force: true,
+    });
+
+    expect(result).toEqual(err({ code: "stale_base", currentStoredFileId: previous.id }));
+    expect(regenerateImageFromAttachment).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { change: "replaced", force: true },
+    { change: "approved", force: false },
+  ] as const)(
+    "keeps the image a colleague $change while the edit was running",
+    async ({ change, force }) => {
+      const { organization, project, previous, variant } = await createVariant("needs_review");
+      const theirs = await createStoredFile({
+        organizationId: organization.id,
+        projectId: project.id,
+        role: "output",
+        sourceKind: "job_output",
+        filename: "hero.fr-FR.png",
+        contentType: "image/png",
+        content: Buffer.from("their-image"),
+        metadata: {},
+      });
+      const saved =
+        change === "replaced"
+          ? { storedFileId: theirs.id, status: "needs_review" as const }
+          : { storedFileId: previous.id, status: "approved" as const };
+      regenerateImageFromAttachment.mockImplementationOnce(async () => {
+        await db
+          .update(schema.projectImageVariants)
+          .set(saved)
+          .where(eq(schema.projectImageVariants.id, variant.id));
+        return { image: Buffer.from("edited-image"), mimeType: "image/png" };
+      });
+
+      const result = await editAndStoreImageVariant({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath: "assets/hero.png",
+        targetLocale: "fr-FR",
+        request: { kind: "removeBackground" },
+        image: Buffer.from("previous-image"),
+        baseStoredFileId: previous.id,
+        force,
+      });
+
+      expect(result).toEqual(
+        change === "replaced"
+          ? err({ code: "stale_base", currentStoredFileId: theirs.id })
+          : err({ code: "approved_locked" }),
+      );
+      const [kept] = await db
+        .select()
+        .from(schema.projectImageVariants)
+        .where(eq(schema.projectImageVariants.id, variant.id));
+      expect(kept).toMatchObject(saved);
+    },
+  );
 
   it("sends numbered comment notes and maps credit failures on the edit path", async () => {
     const { organization, project } = await createVariant("needs_review");

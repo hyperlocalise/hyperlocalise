@@ -20,6 +20,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
+import { Row } from "@/components/ui/layout/row";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -247,10 +248,19 @@ export function DeleteSharedItem({
             </AlertDialogDescription>
           </AlertDialogHeader>
           {inUse ? (
-            <ScrollArea maxHeight="medium" className="rounded-lg border border-border">
+            <ScrollArea maxHeight="medium" frame="outline">
               <ul className="flex flex-col gap-2 p-3 text-sm">
                 {usage.experiments.map((experiment) => (
-                  <li key={experiment.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <Row
+                    tagName="li"
+                    key={experiment.id}
+                    spacing="1u"
+                    spacingY="0.5u"
+                    alignY="center"
+                    wrap="wrap"
+                    constrainChildren={false}
+                    width="auto"
+                  >
                     <ExperimentLink organizationSlug={organizationSlug} experiment={experiment} />
                     <HyperlabStatusBadge experiment={experiment} />
                     {experiment.wholeExperiment || experiment.variants.length === 0 ? null : (
@@ -261,7 +271,7 @@ export function DeleteSharedItem({
                         )}
                       </span>
                     )}
-                  </li>
+                  </Row>
                 ))}
               </ul>
             </ScrollArea>

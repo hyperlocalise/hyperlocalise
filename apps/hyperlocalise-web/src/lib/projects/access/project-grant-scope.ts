@@ -12,7 +12,7 @@
  */
 import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 
-import { db, schema } from "@/lib/database/client";
+import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import {
   buildProjectGrantScope,
@@ -26,16 +26,20 @@ import {
 // `lib/workos/vendor-membership.ts`, which reads the schema when it loads: `api/auth/team-access.ts`
 // imports this module, and many tests load it with a partial schema mock.
 
-/** Whether the person is in a vendor team of the workspace. Both are values, not columns. */
-function vendorMemberSql(userId: string, organizationId: string): SQL {
+/** Whether the person is in a vendor team of the workspace. */
+function vendorMemberSql(userId: string | typeof schema.users.id, organizationId: string): SQL {
   return sql`exists (
     select 1 from team_memberships vtm join teams vt on vt.id = vtm.team_id
     where vtm.user_id = ${userId} and vt.organization_id = ${organizationId} and vt.is_vendor
   )`;
 }
 
-async function isInVendorTeam(organizationId: string, userId: string): Promise<boolean> {
-  const [row] = await db
+async function isInVendorTeam(
+  organizationId: string,
+  userId: string,
+  database: DatabaseClient,
+): Promise<boolean> {
+  const [row] = await database
     .select({ teamId: schema.teamMemberships.teamId })
     .from(schema.teamMemberships)
     .innerJoin(schema.teams, eq(schema.teams.id, schema.teamMemberships.teamId))
@@ -58,14 +62,22 @@ async function isInVendorTeam(organizationId: string, userId: string): Promise<b
  */
 export function projectGrantVisibilitySql(input: {
   organizationId: string;
-  userId: string;
+  /** A person's id, or the users column of a query over several tables. */
+  userId: string | typeof schema.users.id;
   projectIdColumn?: SQL | typeof schema.projects.id;
+  /** Counts only grants that cover this language, a value or a column. */
+  locale?: string | typeof schema.glossaryTerms.locale;
 }): SQL {
   const projectId = input.projectIdColumn ?? schema.projects.id;
+  // Every grant role reads the grant's languages, and no languages means all of them.
+  const coversLocale =
+    input.locale === undefined
+      ? sql``
+      : sql` and (cardinality(g.locales) = 0 or ${input.locale} = any(g.locales))`;
   return sql`exists (
     select 1 from ${schema.projectAccessGrants} g
     where g.project_id = ${projectId}
-      and g.organization_id = ${input.organizationId}
+      and g.organization_id = ${input.organizationId}${coversLocale}
       and (
         g.user_id = ${input.userId}
         or g.team_id in (
@@ -85,13 +97,16 @@ export async function loadProjectGrantEntries(input: {
   organizationId: string;
   userId: string;
   projectId: string;
+  /** The open transaction, when there is one. */
+  database?: DatabaseClient;
 }): Promise<ProjectGrantEntry[]> {
+  const database = input.database ?? db;
   // A vendor never reaches a project through a grant (`api/auth/vendor-access.ts`).
-  if (await isInVendorTeam(input.organizationId, input.userId)) {
+  if (await isInVendorTeam(input.organizationId, input.userId, database)) {
     return [];
   }
 
-  const userTeamIds = db
+  const userTeamIds = database
     .select({ teamId: schema.teamMemberships.teamId })
     .from(schema.teamMemberships)
     .innerJoin(schema.teams, eq(schema.teams.id, schema.teamMemberships.teamId))
@@ -103,7 +118,7 @@ export async function loadProjectGrantEntries(input: {
       ),
     );
 
-  const rows = await db
+  const rows = await database
     .select({ role: schema.projectAccessGrants.role, locales: schema.projectAccessGrants.locales })
     .from(schema.projectAccessGrants)
     .where(

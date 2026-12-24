@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
@@ -360,4 +361,74 @@ func TestSessionOnboardingUpdateProfile(t *testing.T) {
 	rec = onboardingRequest(api, http.MethodPatch, "/v1/me", `{"firstName":"Ada","lastName":"Lee"}`, AuthClaims{UserID: scope.WorkOSUserID})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), `"firstName":"Ada"`)
+}
+
+func TestSyncSessionUserWritesOnlyChanges(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	ctx := t.Context()
+	first := "Ada"
+	workos := &fakeOnboardingWorkos{user: workosSessionUser{Email: scope.WorkOSUserID + "@example.com", FirstName: &first}}
+	api := &sessionOnboardingAPI{pool: scope.Pool, workos: workos}
+	userID, _, err := api.syncSessionUser(ctx, scope.Pool, scope.WorkOSUserID)
+	require.NoError(t, err)
+
+	// The lock another request holds while its transaction saves the same user.
+	tx, err := scope.Pool.Begin(ctx)
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback(context.Background()) }()
+	_, err = tx.Exec(ctx, `select 1 from users where id=$1 for no key update`, userID)
+	require.NoError(t, err)
+
+	unchangedCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	sameID, _, err := api.syncSessionUser(unchangedCtx, scope.Pool, scope.WorkOSUserID)
+	require.NoError(t, err, "an unchanged user must not wait for the lock")
+	require.Equal(t, userID, sameID)
+	require.NoError(t, tx.Rollback(ctx))
+
+	workos.user.FirstName = nil
+	changedID, _, err := api.syncSessionUser(ctx, scope.Pool, scope.WorkOSUserID)
+	require.NoError(t, err)
+	require.Equal(t, userID, changedID)
+	var saved *string
+	require.NoError(t, scope.Pool.QueryRow(ctx, `select first_name from users where id=$1`, userID).Scan(&saved))
+	require.Nil(t, saved)
+}
+
+func TestSyncSessionUserSavesEachChangedField(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	ctx := t.Context()
+	text := func(value string) *string { return &value }
+	original := workosSessionUser{
+		Email:             scope.WorkOSUserID + "@example.com",
+		FirstName:         text("Ada"),
+		LastName:          text("Lovelace"),
+		ProfilePictureURL: text("https://example.com/a.png"),
+	}
+
+	for name, change := range map[string]func(*workosSessionUser){
+		"email":          func(u *workosSessionUser) { u.Email = "changed-" + u.Email },
+		"first name":     func(u *workosSessionUser) { u.FirstName = text("Grace") },
+		"last name":      func(u *workosSessionUser) { u.LastName = text("Hopper") },
+		"no last name":   func(u *workosSessionUser) { u.LastName = nil },
+		"picture":        func(u *workosSessionUser) { u.ProfilePictureURL = text("https://example.com/b.png") },
+		"nothing at all": func(*workosSessionUser) {},
+	} {
+		t.Run(name, func(t *testing.T) {
+			workos := &fakeOnboardingWorkos{user: original}
+			api := &sessionOnboardingAPI{pool: scope.Pool, workos: workos}
+			_, _, err := api.syncSessionUser(ctx, scope.Pool, scope.WorkOSUserID)
+			require.NoError(t, err)
+
+			change(&workos.user)
+			userID, _, err := api.syncSessionUser(ctx, scope.Pool, scope.WorkOSUserID)
+			require.NoError(t, err)
+
+			var saved workosSessionUser
+			require.NoError(t, scope.Pool.QueryRow(ctx, `
+				select email, first_name, last_name, avatar_url from users where id=$1`, userID).
+				Scan(&saved.Email, &saved.FirstName, &saved.LastName, &saved.ProfilePictureURL))
+			require.Equal(t, workos.user, saved)
+		})
+	}
 }

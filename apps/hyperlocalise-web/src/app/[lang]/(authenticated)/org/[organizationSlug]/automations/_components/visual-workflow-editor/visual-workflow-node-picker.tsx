@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import { createElement, useMemo, useState } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -82,7 +83,7 @@ export function VisualWorkflowNodePicker({
         <Title tagName="h2" size="xxsmall" weight="medium" tone="content">
           <FormattedMessage {...(heading ?? messages.pickerTitle)} />
         </Title>
-        <div>
+        <Box>
           <SearchField
             value={query}
             onValueChange={setQuery}
@@ -90,20 +91,27 @@ export function VisualWorkflowNodePicker({
             autoFocus={autoFocusSearch}
             label={intl.formatMessage(messages.pickerSearch)}
           />
-        </div>
+        </Box>
       </Box>
-      <ScrollArea className="min-h-0 flex-1">
+      <ScrollArea height="fill">
         <Box display="flex" flexDirection="column" spacing="2u" padding="1.5u">
           {grouped.length === 0 ? (
-            <p className="px-1 text-sm text-muted-foreground">
+            <Box tagName="p" paddingX="0.5u" textSize="small" textTone="subtle">
               <FormattedMessage {...messages.pickerEmpty} />
-            </p>
+            </Box>
           ) : (
             grouped.map((group) => (
               <Box tagName="section" key={group.category} display="grid" spacing="0.75u">
-                <h3 className="px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                  {intl.formatMessage(categoryMessage(group.category))}
-                </h3>
+                <Box paddingX="0.5u">
+                  <Title
+                    tagName="h3"
+                    typographyRole="label-title"
+                    tone="subtle"
+                    capitalization="label"
+                  >
+                    {intl.formatMessage(categoryMessage(group.category))}
+                  </Title>
+                </Box>
                 {group.items.map((item) => (
                   <PickerRow
                     key={item.type}
@@ -143,15 +151,15 @@ function PickerRow({
         event.dataTransfer.effectAllowed = "copy";
       }}
       className={cn(
-        "flex w-full items-start gap-3 rounded-lg border border-transparent px-2 py-2 text-start hover:border-border hover:bg-muted/60",
+        "flex w-full items-start gap-3 rounded-lg border border-transparent px-2 py-2 text-start hover:border-border hover:bg-accent-muted",
         disabled
           ? "cursor-not-allowed opacity-50 hover:border-transparent hover:bg-transparent"
           : null,
       )}
     >
-      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
+      <IconTile tone="content" align="text">
         {createElement(item.icon, { className: "size-4" })}
-      </span>
+      </IconTile>
       <Box tagName="span" minWidth="0">
         <Text tagName="span" display="block" size="small" weight="medium" tone="content">
           {intl.formatMessage(titleFor(item.type))}

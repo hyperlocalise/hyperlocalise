@@ -21,7 +21,7 @@ import { projectsTableMessages } from "@/app/[lang]/(authenticated)/org/[organiz
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { db, schema } from "@/lib/database/client";
 
-import { organizationPath } from "../constants";
+import { e2eUrl, organizationPath } from "../constants";
 import {
   getE2ePage,
   loginWithRole,
@@ -35,7 +35,13 @@ import {
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
 import { openMembersPage, orgRequest } from "../helpers/members";
-import { chooseFileAction, openFilesPage, readSourceFiles } from "../helpers/project-files";
+import {
+  chooseFileAction,
+  fileMenuItem,
+  openFileMenu,
+  openFilesPage,
+  readSourceFiles,
+} from "../helpers/project-files";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 180_000;
@@ -102,6 +108,7 @@ async function existingProjectIds(...projectIds: string[]) {
 describe("deleting a project", () => {
   useE2eBrowser();
 
+  // @journey project.delete
   it(
     "deletes only the project whose exact name was typed",
     async () => {
@@ -161,23 +168,29 @@ describe("deleting a project", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // The file menu offers Delete to everyone, and anyone can call the API, so the server's refusal is
-  // what protects the data.
+  // The file menu leaves Delete out for a translator, but anyone can call the API, so the server's
+  // refusal is what protects the data.
+  // @journey project.delete.refused
   it(
-    "refuses a translator who deletes a file, or the project through the API",
+    "refuses a translator who deletes a file or the project through the API",
     async () => {
       const { page, identity, project, file } = await provisionProjectAs("translator");
       const filesBefore = await readSourceFiles(project.projectId);
       expect(filesBefore).toHaveLength(1);
 
       await openFilesPage(page, project, file.sourcePath);
-      await chooseFileAction(page, file.sourcePath, projectFileTreeContextMenuMessages.deleteFile);
-      const deleteFile = page
-        .getByRole("alertdialog")
-        .getByRole("button", { name: uiText(projectFileDeleteDialogMessages.confirm) });
-      expect(await nextDeleteStatus(page, project.projectId, () => deleteFile.click())).toBe(403);
-      // The server writes this text.
-      await page.getByText("Insufficient permissions").waitFor({ state: "visible" });
+      await openFileMenu(page, file.sourcePath);
+      await fileMenuItem(page, projectFileTreeContextMenuMessages.download).waitFor({
+        state: "visible",
+      });
+      expect(await fileMenuItem(page, projectFileTreeContextMenuMessages.deleteFile).count()).toBe(
+        0,
+      );
+      const refused = await page.request.delete(
+        e2eUrl(`/api/orgs/${project.organizationSlug}/projects/${project.projectId}/files`),
+        { params: { sourcePath: file.sourcePath } },
+      );
+      expect(refused.status()).toBe(403);
 
       const authorization = await openMembersPage(page, identity);
       expect(

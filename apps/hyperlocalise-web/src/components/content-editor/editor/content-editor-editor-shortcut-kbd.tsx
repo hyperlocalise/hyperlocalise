@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { Kbd, KbdGroup, type KbdTone } from "@/components/ui/kbd";
 
 import {
   getCatShortcutKeys,
@@ -22,18 +22,18 @@ import {
 export function ContentEditorEditorShortcutKbd({
   shortcut,
   isMac,
-  className,
+  tone,
 }: {
   shortcut: ContentEditorShortcutId;
   isMac: boolean;
-  className?: string;
+  tone?: KbdTone;
 }) {
   const keys = getCatShortcutKeys(isMac, shortcut);
 
   return (
-    <KbdGroup aria-hidden="true" className="ms-2 hidden items-center gap-1 lg:inline-flex">
+    <KbdGroup aria-hidden="true" hideBelow="large">
       {keys.map((key) => (
-        <Kbd key={key} className={className}>
+        <Kbd key={key} tone={tone}>
           {key}
         </Kbd>
       ))}

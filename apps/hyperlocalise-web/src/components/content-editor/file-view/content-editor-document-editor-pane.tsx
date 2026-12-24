@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Alert } from "@/components/ui/alert";
 import {
   CaretDownIcon,
   CodeSimpleIcon,
@@ -21,7 +22,15 @@ import {
 } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { Editor } from "@tiptap/core";
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -32,9 +41,20 @@ import {
   type ContentEditorDocumentFrontmatterField,
 } from "@/components/content-editor/file-view/content-editor-document-frontmatter";
 import { FileViewPaneState } from "@/components/content-editor/file-view/content-editor-file-view-layout";
+import { ContentEditorStaleFileNotice } from "@/components/content-editor/conflicts/content-editor-stale-file-notice";
+import type {
+  ContentEditorSaveFile,
+  ContentEditorStaleFile,
+} from "@/components/content-editor/shared/content-editor-file-save";
+import { useContentEditorDocumentSave } from "@/components/content-editor/file-view/use-content-editor-document-save";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
+import {
+  ContentEditorPresenceBlocks,
+  type PresenceBlocksDocument,
+} from "@/components/content-editor/presence/content-editor-presence-blocks";
+import { useReportPresenceEdited } from "@/components/content-editor/presence/content-editor-presence-edited";
 import { ContentEditorAddToGlossary } from "@/components/content-editor/intelligence/content-editor-add-to-glossary";
-import { DocumentEditor } from "@/components/document-editor/document-editor";
+import { DocumentEditor } from "@/packages/editing-documents/document-editor";
 import {
   readPreviewBlockClick,
   type PreviewBlockClick,
@@ -42,17 +62,19 @@ import {
 import {
   DocumentEditorAssistantPanel,
   type DocumentAssistantFocus,
-} from "@/components/document-editor/document-editor-assistant-panel";
-import type { DocumentAssistantServices } from "@/components/document-editor/document-editor-assistant.types";
-import { glossaryEntryFromTargetSelection } from "@/components/document-editor/document-editor-glossary";
+} from "@/packages/editing-documents/document-assistant-panel";
+import type { DocumentAssistantServices } from "@/packages/editing-documents/document-assistant.types";
+import { glossaryEntryFromTargetSelection } from "@/packages/editing-documents/document-glossary";
 import {
+  forgetDocumentAutosaveDraft,
   peekDocumentAutosaveDraft,
+  settleDocumentAutosave,
   useDocumentAutosave,
-} from "@/components/document-editor/document-editor-autosave";
+} from "@/packages/editing-documents/document-autosave";
 import {
   alignDocumentBlocks,
   documentBlocksFromJson,
-} from "@/components/document-editor/document-editor-blocks";
+} from "@/packages/editing-documents/document-blocks";
 import {
   createDocumentMarkdownManager,
   isLossyDocumentRoundTrip,
@@ -60,30 +82,32 @@ import {
   isMdxFilename,
   isPlainTextFilename,
   serializeDocumentBlock,
-} from "@/components/document-editor/document-editor-extensions";
-import { getDocumentSuggestions } from "@/components/document-editor/document-editor-suggestions";
-import { DocumentSaveStatus } from "@/components/document-editor/document-editor-save-status";
+} from "@/packages/editing-documents/document-syntax";
+import { getDocumentSuggestions } from "@/packages/editing-documents/document-suggestions";
+import { DocumentSaveStatus } from "@/packages/editing-documents/document-save-status";
 import {
   documentBlockRange,
   documentBlocksFromNode,
   planDocumentTranslation,
   untranslatedDocumentBlocks,
   type DocumentTranslateScope,
-} from "@/components/document-editor/document-editor-translate";
-import {
-  DocumentSuggestionBar,
-  DocumentTranslateDialog,
-  useDocumentTranslation,
-} from "@/components/document-editor/document-editor-translation";
-import { documentEditorMessages as messages } from "@/components/document-editor/document-editor.messages";
-import type { MarkdownSelectionAiConfig } from "@/components/markdown-editor/markdown-selection-ai.types";
+} from "@/packages/editing-documents/document-translation-plan";
+import { DocumentSuggestionBar } from "@/packages/editing-documents/document-suggestion-bar";
+import { DocumentTranslateDialog } from "@/packages/editing-documents/document-translate-dialog";
+import { useDocumentTranslation } from "@/packages/editing-documents/use-document-translation";
+import { contentEditorDocumentPaneMessages as paneMessages } from "@/components/content-editor/file-view/content-editor-document-pane.messages";
+import { documentEditorMessages as messages } from "@/packages/editing-documents/document-editor.messages";
+import type { MarkdownSelectionAiConfig } from "@/packages/rewriting-with-ai/rewriting-with-ai.types";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { cn } from "@/lib/primitives/cn";
 
@@ -132,11 +156,14 @@ export function ContentEditorDocumentEditorPane({
   canEdit = true,
   splitView = false,
   onSave,
+  staleFile = null,
+  onStaleFileResolved,
   saveActionsContainer,
   onReviewBlockedChange,
   selectionAi,
   assistant,
   onBlockClick,
+  presence,
 }: {
   /** Changes when a different document opens; the pane loads once per key. */
   documentKey: string;
@@ -148,13 +175,19 @@ export function ContentEditorDocumentEditorPane({
   isLoading?: boolean;
   canEdit?: boolean;
   splitView?: boolean;
-  onSave?: (file: File) => void | Promise<void>;
+  onSave?: ContentEditorSaveFile;
+  /** Someone else saved the file first, so the last save was refused. */
+  staleFile?: ContentEditorStaleFile | null;
+  /** The person took the other version, so there is nothing left to choose. */
+  onStaleFileResolved?: () => void;
   saveActionsContainer?: HTMLElement | null;
   onReviewBlockedChange?: (blocked: boolean) => void;
   selectionAi?: MarkdownSelectionAiConfig;
   assistant?: DocumentAssistantServices;
   /** Called with the block of the translated document the reader clicked. */
   onBlockClick?: (click: PreviewBlockClick) => void;
+  /** Marks where other people are. Only for a document written from its strings. */
+  presence?: PresenceBlocksDocument;
 }) {
   const intl = useIntl();
   const isMac = useIsMac();
@@ -190,6 +223,11 @@ export function ContentEditorDocumentEditorPane({
   const onBlockClickRef = useRef(onBlockClick);
   onBlockClickRef.current = onBlockClick;
   const targetSrcRef = useRef(targetSrc);
+  /** Bumped to load the document again, from `theirsSrcRef`. */
+  const [reloads, setReloads] = useState(0);
+  const theirsSrcRef = useRef<string | null>(null);
+  const documentSave = useContentEditorDocumentSave({ onSave, staleFile });
+  const { save: saveDocument, setOpened } = documentSave;
   const saveNowRef = useRef(async () => {});
   const openedKeyRef = useRef<string | null>(null);
   targetSrcRef.current = targetSrc;
@@ -211,9 +249,13 @@ export function ContentEditorDocumentEditorPane({
       setCodeMode(rawDocument);
       setParseLossy(false);
       setPendingSuggestionCount(0);
+      await settleDocumentAutosave(documentKey);
+      if (cancelled) return;
+      const shownSrc = theirsSrcRef.current ?? targetSrcRef.current;
+      theirsSrcRef.current = null;
       const [source, target] = await Promise.all([
         loadDocumentText(sourceSrc),
-        loadDocumentText(targetSrcRef.current),
+        loadDocumentText(shownSrc),
       ]);
       if (cancelled) return;
       if (source.status !== "ok" || !source.text) {
@@ -243,6 +285,10 @@ export function ContentEditorDocumentEditorPane({
         : splitContentEditorDocument(target.status === "ok" ? target.text : source.text);
       const serverText = joinContentEditorDocument(targetSplit);
       const draft = peekDocumentAutosaveDraft(documentKey);
+      setOpened(
+        { text: target.status === "ok" ? target.text : source.text, src: shownSrc },
+        draft?.base,
+      );
       if (draft) {
         const split = rawDocument
           ? { fields: [], body: draft.value, hasFrontmatter: false, rawFrontmatter: "" }
@@ -270,7 +316,7 @@ export function ContentEditorDocumentEditorPane({
     };
     // Reload only when another document opens, not when our own save bumps the URL.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [documentKey, isLoading, sourceSrc]);
+  }, [documentKey, isLoading, reloads, sourceSrc]);
 
   const target = load.status === "ready" ? load.target : null;
   const fullText = target
@@ -283,14 +329,15 @@ export function ContentEditorDocumentEditorPane({
     : "";
 
   const save = useCallback(
-    async (text: string) => {
-      await onSave?.(
+    async (text: string, saved: string) => {
+      await saveDocument(
         new File([text], filename, {
           type: isPlainText ? "text/plain" : isAsciidoc ? "text/asciidoc" : "text/markdown",
         }),
+        saved,
       );
     },
-    [filename, isAsciidoc, isPlainText, onSave],
+    [filename, isAsciidoc, isPlainText, saveDocument],
   );
   const autosave = useDocumentAutosave({
     id: documentKey,
@@ -299,11 +346,21 @@ export function ContentEditorDocumentEditorPane({
     save,
     enabled: editable,
     restoreError: restoreSaveError,
+    draftBase: documentSave.draftBase,
     onAbandonedSaveError: () => {
-      toast.error(intl.formatMessage(messages.saveAbandoned));
+      toast.error(intl.formatMessage(paneMessages.saveAbandoned));
     },
   });
   saveNowRef.current = autosave.saveNow;
+  // With no unsaved edits left there is nothing to choose between.
+  const asksWhichVersion = staleFile !== null && autosave.hasUnsavedChanges;
+  const takeTheirs = () => {
+    forgetDocumentAutosaveDraft(documentKey);
+    theirsSrcRef.current = staleFile?.theirsSrc ?? null;
+    setReloads((count) => count + 1);
+    onStaleFileResolved?.();
+  };
+  useReportPresenceEdited(editable && baseline !== null && fullText !== baseline);
 
   const handleInitialValue = useCallback(
     (normalized: string) => {
@@ -405,7 +462,7 @@ export function ContentEditorDocumentEditorPane({
         (task) => task.targetIndex === blockIndex,
       );
       if (tasks.length === 0) {
-        toast.info(intl.formatMessage(messages.translateNothing));
+        toast.info(intl.formatMessage(paneMessages.translateNothing));
         return;
       }
       void translation.start(tasks);
@@ -508,15 +565,22 @@ export function ContentEditorDocumentEditorPane({
   }, [autosave.status]);
 
   const saveStatus =
-    editable && load.status === "ready" && baseline !== null ? (
+    !asksWhichVersion && editable && load.status === "ready" && baseline !== null ? (
       <DocumentSaveStatus status={autosave.status} onRetry={() => void autosave.retry()} />
     ) : null;
 
   if (isLoading || load.status === "loading") {
     return (
-      <div className="flex flex-1 items-center justify-center py-24 text-muted-foreground">
-        <Spinner className="size-5" />
-      </div>
+      <Box
+        display="flex"
+        flexSize="grow"
+        alignY="center"
+        alignX="center"
+        paddingY="12u"
+        textTone="subtle"
+      >
+        <Spinner size="lg" />
+      </Box>
     );
   }
   if (load.status === "error") {
@@ -530,9 +594,16 @@ export function ContentEditorDocumentEditorPane({
     <Box ref={rootRef} display="flex" minHeight="0" flexSize="grow">
       {saveActionsContainer && saveStatus ? createPortal(saveStatus, saveActionsContainer) : null}
       <div className="@container relative min-h-0 min-w-0 flex-1 overflow-y-auto bg-background scrollbar-gutter-stable">
-        <div className="sticky top-0 z-20 flex items-center gap-1 border-b border-border/50 bg-background/90 px-4 py-1.5 backdrop-blur">
+        {asksWhichVersion ? (
+          <ContentEditorStaleFileNotice
+            staleFile={staleFile}
+            onKeepMine={() => documentSave.keepMine(autosave.saveNow)}
+            onTakeTheirs={takeTheirs}
+          />
+        ) : null}
+        <div className="sticky top-0 z-20 flex items-center gap-1 border-b border-border-faint bg-background/90 px-4 py-1.5 backdrop-blur">
           {!saveActionsContainer ? saveStatus : null}
-          <div className="ms-auto flex items-center gap-1">
+          <Row spacing="0.5u" pushToEnd alignY="center" width="auto">
             {canTranslate ? (
               <Button
                 size="xs"
@@ -545,17 +616,25 @@ export function ContentEditorDocumentEditorPane({
               </Button>
             ) : null}
             {assistant ? (
-              <Button
-                size="xs"
-                variant="ghost"
-                aria-pressed={assistantOpen}
-                className={cn(assistantOpen && "bg-muted")}
-                title={intl.formatMessage(messages.shortcutHint, { shortcut: `${modShortcut}J` })}
-                onClick={() => setAssistantOpen((open) => !open)}
-              >
-                <UnicornIcon data-icon="inline-start" className="text-category-2" />
-                {intl.formatMessage(messages.assistant)}
-              </Button>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      aria-pressed={assistantOpen}
+                      className={cn(assistantOpen && "bg-muted")}
+                      onClick={() => setAssistantOpen((open) => !open)}
+                    />
+                  }
+                >
+                  <UnicornIcon data-icon="inline-start" className="text-category-2" />
+                  {intl.formatMessage(messages.assistant)}
+                </TooltipTrigger>
+                <TooltipContent>
+                  {intl.formatMessage(paneMessages.shortcutHint, { shortcut: `${modShortcut}J` })}
+                </TooltipContent>
+              </Tooltip>
             ) : null}
             {editable && !isRawDocument ? (
               <Button
@@ -569,27 +648,35 @@ export function ContentEditorDocumentEditorPane({
                 ) : (
                   <CodeSimpleIcon data-icon="inline-start" />
                 )}
-                {intl.formatMessage(codeMode ? messages.viewDocument : messages.viewCode)}
+                {intl.formatMessage(codeMode ? paneMessages.viewDocument : paneMessages.viewCode)}
               </Button>
             ) : null}
-          </div>
+          </Row>
         </div>
 
         {parseLossy ? (
-          <div className="mx-auto mt-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-warning-border bg-warning-muted px-3 py-2 text-sm">
-            <WarningIcon className="mt-0.5 size-4 shrink-0 text-warning" />
-            <p className="flex-1">{intl.formatMessage(messages.parseFallback)}</p>
-            {!codeMode ? (
-              <Button size="xs" variant="outline" onClick={() => setCodeMode(true)}>
-                {intl.formatMessage(messages.viewCode)}
-              </Button>
-            ) : null}
-          </div>
+          <Box maxWidth="document" centered paddingTop="2u">
+            <Alert announce="static" intent="warning" size="compact">
+              <WarningIcon />
+              <Row spacing="1u" alignY="start">
+                <Text flexSize="grow" tone="content" size="inherit">
+                  {intl.formatMessage(paneMessages.parseFallback)}
+                </Text>
+                {!codeMode ? (
+                  <Button size="xs" variant="outline" onClick={() => setCodeMode(true)}>
+                    {intl.formatMessage(paneMessages.viewCode)}
+                  </Button>
+                ) : null}
+              </Row>
+            </Alert>
+          </Box>
         ) : null}
         {pendingSuggestionCount > 0 ? (
           <div className="mx-auto mt-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-category-2-border bg-category-2-muted px-3 py-2 text-sm">
             <WarningIcon className="mt-0.5 size-4 shrink-0 text-category-2" />
-            <p className="flex-1">{intl.formatMessage(messages.reviewPendingSuggestions)}</p>
+            <Text flexSize="grow" size="inherit">
+              {intl.formatMessage(paneMessages.reviewPendingSuggestions)}
+            </Text>
           </div>
         ) : null}
 
@@ -604,64 +691,65 @@ export function ContentEditorDocumentEditorPane({
           {showUntranslatedBanner || (target?.hasFrontmatter && fields.length > 0) ? (
             <div className={cn(splitView && "@4xl:col-start-2")}>
               {showUntranslatedBanner ? (
-                <div className="mx-auto mb-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-info-border bg-info-muted px-3 py-2 text-sm">
-                  <WarningIcon className="mt-0.5 size-4 shrink-0 text-info" />
-                  <p className="flex-1">
-                    {intl.formatMessage(contentEditorFileViewMessages.targetUntranslatedHint)}
-                  </p>
-                </div>
+                <Box maxWidth="document" centered paddingBottom="2u">
+                  <Alert announce="static" intent="info" size="compact">
+                    <WarningIcon />
+                    <Text tone="content" size="inherit">
+                      {intl.formatMessage(contentEditorFileViewMessages.targetUntranslatedHint)}
+                    </Text>
+                  </Alert>
+                </Box>
               ) : null}
               {target?.hasFrontmatter && fields.length > 0 ? (
-                <Collapsible
-                  open={propertiesOpen}
-                  onOpenChange={setPropertiesOpen}
-                  className="mx-auto mb-6 max-w-[46rem] ps-14 pe-6"
-                >
-                  <CollapsibleTrigger
-                    render={<Button variant="quiet" size="xs" className="-ms-2" />}
-                  >
-                    <CaretDownIcon
-                      data-icon="inline-start"
-                      className={cn("transition-transform", !propertiesOpen && "-rotate-90")}
-                    />
-                    {intl.formatMessage(contentEditorFileViewMessages.documentDetails)}
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <dl className="mt-2 grid grid-cols-[minmax(6rem,10rem)_1fr] gap-x-4 gap-y-1 text-sm">
-                      {fields.map((field, index) => (
-                        <div key={`${field.key}-${index}`} className="contents">
-                          <dt className="truncate py-1.5 font-mono text-xs text-muted-foreground">
-                            <label htmlFor={`document-property-${index}`}>{field.key}</label>
-                          </dt>
-                          <dd>
-                            <Input
-                              id={`document-property-${index}`}
-                              value={field.value}
-                              disabled={!editable}
-                              size="sm"
-                              className="border-transparent bg-transparent shadow-none hover:border-border focus-visible:border-border"
-                              onChange={(event) => {
-                                const value = event.currentTarget.value;
-                                setFields((current) =>
-                                  current.map((entry, entryIndex) =>
-                                    entryIndex === index ? { ...entry, value } : entry,
-                                  ),
-                                );
-                              }}
-                            />
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </CollapsibleContent>
-                </Collapsible>
+                <div className="mx-auto mb-6 max-w-[46rem] ps-14 pe-6">
+                  {" "}
+                  <Collapsible open={propertiesOpen} onOpenChange={setPropertiesOpen}>
+                    <CollapsibleTrigger
+                      render={<Button variant="quiet" size="xs" className="-ms-2" />}
+                    >
+                      <CaretDownIcon
+                        data-icon="inline-start"
+                        className={cn("transition-transform", !propertiesOpen && "-rotate-90")}
+                      />
+                      {intl.formatMessage(contentEditorFileViewMessages.documentDetails)}
+                    </CollapsibleTrigger>
+                    <CollapsibleContent paddingTop="1u">
+                      <dl className="grid grid-cols-[minmax(6rem,10rem)_1fr] gap-x-4 gap-y-1 text-sm">
+                        {fields.map((field, index) => (
+                          <Fragment key={`${field.key}-${index}`}>
+                            <dt className="truncate py-1.5 font-mono text-xs text-muted-foreground">
+                              <label htmlFor={`document-property-${index}`}>{field.key}</label>
+                            </dt>
+                            <dd>
+                              <Input
+                                id={`document-property-${index}`}
+                                value={field.value}
+                                disabled={!editable}
+                                size="sm"
+                                variant="inline"
+                                onChange={(event) => {
+                                  const value = event.currentTarget.value;
+                                  setFields((current) =>
+                                    current.map((entry, entryIndex) =>
+                                      entryIndex === index ? { ...entry, value } : entry,
+                                    ),
+                                  );
+                                }}
+                              />
+                            </dd>
+                          </Fragment>
+                        ))}
+                      </dl>
+                    </CollapsibleContent>
+                  </Collapsible>
+                </div>
               ) : null}
             </div>
           ) : null}
           {splitView ? (
             <section
               className={cn(
-                "mb-8 min-w-0 rounded-xl bg-muted/30 @4xl:mb-0",
+                "mb-8 min-w-0 rounded-xl bg-muted-faint @4xl:mb-0",
                 codeMode ? "py-4" : "py-6",
               )}
               aria-label={intl.formatMessage(contentEditorFileViewMessages.sourceHeading, {
@@ -689,7 +777,8 @@ export function ContentEditorDocumentEditorPane({
                     })}
                     spellCheck={false}
                     font="mono"
-                    className="min-h-[40rem] resize-y bg-muted/20 leading-relaxed"
+                    minHeight="page"
+                    resize="vertical"
                   />
                 </Box>
               ) : (
@@ -716,8 +805,16 @@ export function ContentEditorDocumentEditorPane({
           >
             {codeMode ? (
               splitView ? (
-                <div className="rounded-xl bg-muted/30 px-6 py-4">
-                  <p className="mb-2 text-xs font-medium tracking-wide text-muted-foreground">
+                <Box
+                  display="flex"
+                  flexDirection="column"
+                  spacing="1u"
+                  borderRadius="panel"
+                  background="faint"
+                  paddingX="3u"
+                  paddingY="2u"
+                >
+                  <p className="text-xs font-medium tracking-wide text-muted-foreground">
                     {intl.formatMessage(contentEditorFileViewMessages.targetHeading, {
                       locale: targetLocale,
                     })}
@@ -725,30 +822,32 @@ export function ContentEditorDocumentEditorPane({
                   <Textarea
                     value={body}
                     onChange={(event) => setBody(event.currentTarget.value)}
-                    aria-label={intl.formatMessage(messages.codeAria)}
+                    aria-label={intl.formatMessage(paneMessages.codeAria)}
                     spellCheck={false}
                     font="mono"
-                    className="min-h-[40rem] resize-y leading-relaxed"
+                    minHeight="page"
+                    resize="vertical"
                   />
-                </div>
+                </Box>
               ) : (
-                <div className="mx-auto w-full max-w-[46rem] px-6 pb-16">
+                <Box centered width="full" maxWidth="document" paddingX="3u" paddingBottom="8u">
                   <Textarea
                     value={body}
                     onChange={(event) => setBody(event.currentTarget.value)}
-                    aria-label={intl.formatMessage(messages.codeAria)}
+                    aria-label={intl.formatMessage(paneMessages.codeAria)}
                     spellCheck={false}
                     font="mono"
-                    className="min-h-[40rem] resize-y leading-relaxed"
+                    minHeight="page"
+                    resize="vertical"
                   />
-                </div>
+                </Box>
               )
             ) : null}
             <div
               ref={targetDocumentRef}
               hidden={codeMode}
               inert={codeMode || undefined}
-              className={splitView ? "py-6" : undefined}
+              className={cn("relative", splitView && "py-6")}
             >
               {splitView ? (
                 <p className="mb-4 ps-14 text-xs font-medium tracking-wide text-muted-foreground">
@@ -779,6 +878,9 @@ export function ContentEditorDocumentEditorPane({
                 selectionAi={selectionAi}
                 flaggedBlocks={flaggedBlocks}
               />
+              {presence && editor && !editor.isDestroyed && !codeMode ? (
+                <ContentEditorPresenceBlocks document={presence} root={editor.view.dom} />
+              ) : null}
             </div>
           </Box>
         </div>
@@ -794,11 +896,11 @@ export function ContentEditorDocumentEditorPane({
         <>
           <button
             type="button"
-            className="fixed inset-0 z-40 bg-black/50 md:hidden"
+            className="fixed inset-0 z-panel bg-overlay md:hidden"
             aria-label={intl.formatMessage(messages.assistantClose)}
             onClick={() => setAssistantOpen(false)}
           />
-          <aside className="fixed inset-y-0 end-0 z-50 flex w-[min(22rem,100%)] flex-col border-s border-border bg-background md:static md:z-auto md:w-[22rem] md:shrink-0">
+          <aside className="fixed inset-y-0 end-0 z-panel flex w-[min(22rem,100%)] flex-col border-s border-border bg-background md:static md:z-auto md:w-[22rem] md:shrink-0">
             <DocumentEditorAssistantPanel
               services={assistant}
               focus={assistantFocus}
@@ -847,7 +949,7 @@ export function ContentEditorDocumentEditorPane({
           if (!editor || !sourceDoc) return;
           const tasks = planDocumentTranslation(sourceDoc, editor.state.doc, scope);
           if (tasks.length === 0) {
-            toast.info(intl.formatMessage(messages.translateNothing));
+            toast.info(intl.formatMessage(paneMessages.translateNothing));
             return;
           }
           void translation.start(tasks, instructions || undefined);

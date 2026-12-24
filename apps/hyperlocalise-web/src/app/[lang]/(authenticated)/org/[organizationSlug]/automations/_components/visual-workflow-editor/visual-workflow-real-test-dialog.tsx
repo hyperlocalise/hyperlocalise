@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { List } from "@/components/ui/list";
 import { BroadcastIcon, PlayIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -22,6 +23,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Box } from "@/components/ui/layout/box";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -55,19 +57,19 @@ export function VisualWorkflowRealTestDialog({
             <FormattedMessage {...messages.confirmRealTestDescription} />
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <ul className="grid gap-2 text-sm" data-slot="real-test-steps">
+        <List size="small">
           {steps.map((step) => (
             <Row tagName="li" key={step.nodeId} spacing="1u" alignY="start" width="auto">
               <BroadcastIcon weight="bold" className="mt-0.5 size-3.5 shrink-0 text-warning" />
-              <span className="grid gap-0.5">
-                <span>
+              <Box tagName="span" display="grid" spacing="0.25u">
+                <Text tagName="span" size="inherit">
                   <Text tagName="span" weight="medium" size="inherit">
                     {step.title}
                   </Text>{" "}
                   <Text tagName="span" font="mono" size="xsmall" tone="subtle">
                     {step.nodeId}
                   </Text>
-                </span>
+                </Text>
                 {step.fedBy.length > 0 ? (
                   <Text tagName="span" tone="warn" size="inherit">
                     {intl.formatMessage(messages.confirmRealTestFedBy, {
@@ -75,10 +77,10 @@ export function VisualWorkflowRealTestDialog({
                     })}
                   </Text>
                 ) : null}
-              </span>
+              </Box>
             </Row>
           ))}
-        </ul>
+        </List>
         <AlertDialogFooter>
           <AlertDialogCancel>
             <FormattedMessage {...messages.confirmRealTestCancel} />

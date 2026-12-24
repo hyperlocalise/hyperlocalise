@@ -12,16 +12,19 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { isErr, isOk } from "@/lib/primitives/result/results";
 
 import { crowdinTmsProvider } from "./crowdin-provider";
 
-const { loadProjectCredentialMock, fetchMock } = vi.hoisted(() => ({
+const { loadProjectCredentialMock, fetchMock, searchMatchesMock } = vi.hoisted(() => ({
+  searchMatchesMock: vi.fn(),
   loadProjectCredentialMock: vi.fn(),
   fetchMock: vi.fn(),
 }));
 
 const baseCredential = {
+  id: "cred-1",
   encryptionAlgorithm: "aes-256-gcm",
   keyVersion: 1,
   ciphertext: "cipher",
@@ -43,74 +46,75 @@ vi.mock("@/lib/providers/shared/tms-provider-content", () => ({
   resolveExternalTmsSecretMaterialForActor: vi.fn(async () => "token"),
 }));
 
+vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
+  createGoSvcServerClient: () => ({ tms: { searchMatches: searchMatchesMock } }),
+}));
+
+function terms(language: string, ...texts: string[]) {
+  return texts.map((text, index) => ({
+    id: String(index + 1),
+    language,
+    text,
+    description: null as string | null,
+    status: "preferred",
+    type: null,
+    partOfSpeech: null,
+    gender: null,
+  }));
+}
+
+function glossaryMatch(
+  sourceTerms: ReturnType<typeof terms>,
+  targetTerms: ReturnType<typeof terms>,
+) {
+  return { externalGlossaryId: "9", glossaryName: "Product glossary", sourceTerms, targetTerms };
+}
+
 describe("crowdinTmsProvider.searchConcordanceForAgent", () => {
+  const input = {
+    organizationId: "org-1",
+    actorUserId: "user-1",
+    projectId: "ext:crowdin:42",
+    sourceLocale: "en-US",
+    targetLocale: "de",
+    expressions: ["Save"],
+  };
+
+  function answer(glossary: unknown[], memory: unknown[] = []) {
+    searchMatchesMock.mockImplementation(async (search: string) => ({
+      matches: search === "glossary" ? glossary : memory,
+    }));
+  }
+
   beforeEach(() => {
     loadProjectCredentialMock.mockReset();
-    fetchMock.mockReset();
-    vi.stubGlobal("fetch", fetchMock);
-  });
-
-  it("returns glossary and translation-memory matches for a project", async () => {
     loadProjectCredentialMock.mockResolvedValue({
       externalProjectId: "42",
       credential: baseCredential,
     });
-    fetchMock.mockImplementation(async (url) => {
-      const href = String(url);
-      if (href.includes("/glossaries/concordance")) {
-        return new Response(
-          JSON.stringify({
-            data: [
-              {
-                data: {
-                  glossary: { id: 9, name: "Product glossary" },
-                  sourceTerms: [{ id: 1, languageId: "en", text: "Save", status: "preferred" }],
-                  targetTerms: [
-                    { id: 2, languageId: "de", text: "Speichern", status: "preferred" },
-                  ],
-                },
-              },
-            ],
-          }),
-          { status: 200 },
-        );
-      }
+    searchMatchesMock.mockReset();
+    answer([]);
+  });
 
-      return new Response(
-        JSON.stringify({
-          data: [
-            {
-              data: {
-                tm: { id: 3, name: "Product TM" },
-                recordId: 88,
-                source: "Save changes",
-                target: "Änderungen speichern",
-                relevant: 92,
-                substituted: "Save changes",
-                updatedAt: "2026-08-01T00:00:00.000Z",
-              },
-            },
-          ],
-        }),
-        { status: 200 },
-      );
-    });
+  it("returns glossary and translation-memory matches for a project", async () => {
+    answer(
+      [glossaryMatch(terms("en", "Save"), terms("de", "Speichern"))],
+      [
+        {
+          externalMemoryId: "3",
+          memoryName: "Product TM",
+          externalSegmentId: "88",
+          sourceText: "Save changes",
+          targetText: "Änderungen speichern",
+          matchScore: 92,
+        },
+      ],
+    );
+    const { signal } = new AbortController();
 
-    const result = await crowdinTmsProvider.searchConcordanceForAgent({
-      organizationId: "org-1",
-      actorUserId: "user-1",
-      projectId: "ext:crowdin:42",
-      sourceLocale: "en",
-      targetLocale: "de",
-      expressions: ["Save"],
-    });
+    const result = await crowdinTmsProvider.searchConcordanceForAgent({ ...input, signal });
 
-    expect(isOk(result)).toBe(true);
-    if (!isOk(result)) {
-      return;
-    }
-
-    expect(result.value).toEqual({
+    expect(isOk(result) && result.value).toEqual({
       crowdinProjectId: 42,
       glossaryMatches: [
         {
@@ -133,288 +137,105 @@ describe("crowdinTmsProvider.searchConcordanceForAgent", () => {
         },
       ],
     });
+    for (const search of ["glossary", "memory"]) {
+      expect(searchMatchesMock).toHaveBeenCalledWith(
+        search,
+        expect.objectContaining({
+          credentialId: "cred-1",
+          actorUserId: "user-1",
+          externalProjectId: "42",
+          sourceLanguage: "en",
+          targetLanguage: "de",
+        }),
+        { signal },
+      );
+    }
   });
 
   it("returns not configured when the project is not linked to Crowdin", async () => {
     loadProjectCredentialMock.mockResolvedValue(null);
 
-    const result = await crowdinTmsProvider.searchConcordanceForAgent({
-      organizationId: "org-1",
-      projectId: "project-1",
-      sourceLocale: "en",
-      targetLocale: "de",
-      expressions: ["Save"],
-    });
+    const result = await crowdinTmsProvider.searchConcordanceForAgent(input);
 
-    expect(isErr(result)).toBe(true);
-    if (!isErr(result)) {
-      return;
-    }
-    expect(result.error.code).toBe("crowdin_not_configured");
-  });
-
-  it("passes the abort signal to Crowdin fetches", async () => {
-    const abortSignal = new AbortController().signal;
-    loadProjectCredentialMock.mockResolvedValue({
-      externalProjectId: "42",
-      credential: baseCredential,
-    });
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({ data: [] }), { status: 200 }));
-
-    await crowdinTmsProvider.searchConcordanceForAgent({
-      organizationId: "org-1",
-      projectId: "ext:crowdin:42",
-      sourceLocale: "en",
-      targetLocale: "de",
-      expressions: ["Save"],
-      signal: abortSignal,
-    });
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("/glossaries/concordance"),
-      expect.objectContaining({ signal: abortSignal }),
-    );
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("/tms/concordance"),
-      expect.objectContaining({ signal: abortSignal }),
-    );
+    expect(isErr(result) && result.error.code).toBe("crowdin_not_configured");
   });
 
   it("rethrows abort errors instead of mapping them to API failures", async () => {
-    loadProjectCredentialMock.mockResolvedValue({
-      externalProjectId: "42",
-      credential: baseCredential,
-    });
-    const abortError = Object.assign(new Error("aborted"), { name: "AbortError" });
-    fetchMock.mockRejectedValue(abortError);
+    searchMatchesMock.mockRejectedValue(
+      Object.assign(new Error("aborted"), { name: "AbortError" }),
+    );
 
-    await expect(
-      crowdinTmsProvider.searchConcordanceForAgent({
-        organizationId: "org-1",
-        projectId: "ext:crowdin:42",
-        sourceLocale: "en",
-        targetLocale: "de",
-        expressions: ["Save"],
-        signal: new AbortController().signal,
-      }),
-    ).rejects.toMatchObject({ name: "AbortError" });
+    await expect(crowdinTmsProvider.searchConcordanceForAgent(input)).rejects.toMatchObject({
+      name: "AbortError",
+    });
   });
 
-  it("returns empty matches for blank expressions without calling Crowdin search APIs", async () => {
-    loadProjectCredentialMock.mockResolvedValue({
-      externalProjectId: "42",
-      credential: baseCredential,
-    });
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({ data: [] }), { status: 200 }));
-
+  it("returns empty matches for blank expressions without searching", async () => {
     const result = await crowdinTmsProvider.searchConcordanceForAgent({
-      organizationId: "org-1",
-      actorUserId: "user-1",
-      projectId: "ext:crowdin:42",
-      sourceLocale: "en",
-      targetLocale: "de",
+      ...input,
       expressions: ["  ", "", "\t"],
     });
 
-    expect(isOk(result)).toBe(true);
-    if (!isOk(result)) {
-      return;
-    }
-    expect(result.value).toEqual({
+    expect(isOk(result) && result.value).toEqual({
       crowdinProjectId: 42,
       glossaryMatches: [],
       translationMemoryMatches: [],
     });
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(searchMatchesMock).not.toHaveBeenCalled();
   });
 
   it("trims, dedupes, and caps expressions before searching", async () => {
-    loadProjectCredentialMock.mockResolvedValue({
-      externalProjectId: "42",
-      credential: baseCredential,
-    });
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({ data: [] }), { status: 200 }));
-
     const expressions = Array.from({ length: 25 }, (_, index) => ` term-${index} `);
-    expressions.push("term-0", "  ", "term-1");
 
     await crowdinTmsProvider.searchConcordanceForAgent({
-      organizationId: "org-1",
-      actorUserId: "user-1",
-      projectId: "ext:crowdin:42",
-      sourceLocale: "en",
-      targetLocale: "de",
-      expressions,
+      ...input,
+      expressions: ["term-0", "  ", ...expressions],
     });
 
-    const glossaryCall = fetchMock.mock.calls.find(([url]) =>
-      String(url).includes("/glossaries/concordance"),
+    expect(searchMatchesMock.mock.calls[0]?.[1].expressions).toEqual(
+      Array.from({ length: 20 }, (_, index) => `term-${index}`),
     );
-    expect(glossaryCall).toBeDefined();
-    const body = JSON.parse(String(glossaryCall?.[1]?.body ?? "{}")) as {
-      expressions?: string[];
-    };
-    expect(body.expressions).toHaveLength(20);
-    expect(body.expressions?.[0]).toBe("term-0");
-    expect(body.expressions?.[19]).toBe("term-19");
-    expect(new Set(body.expressions).size).toBe(20);
   });
 
-  it("clamps glossary and translation-memory limits and stops glossary cartesian growth", async () => {
-    loadProjectCredentialMock.mockResolvedValue({
-      externalProjectId: "42",
-      credential: baseCredential,
-    });
-    fetchMock.mockImplementation(async (url) => {
-      const href = String(url);
-      if (href.includes("/glossaries/concordance")) {
-        return new Response(
-          JSON.stringify({
-            data: [
-              {
-                data: {
-                  glossary: { id: 9, name: "Product glossary" },
-                  sourceTerms: [
-                    { id: 1, languageId: "en", text: "Save", status: "preferred" },
-                    { id: 3, languageId: "en", text: "Store", status: "preferred" },
-                  ],
-                  targetTerms: [
-                    { id: 2, languageId: "de", text: "Speichern", status: "preferred" },
-                    { id: 4, languageId: "de", text: "Lagern", status: "preferred" },
-                  ],
-                },
-              },
-            ],
-          }),
-          { status: 200 },
-        );
-      }
-
-      return new Response(
-        JSON.stringify({
-          data: Array.from({ length: 5 }, (_, index) => ({
-            data: {
-              tm: { id: 3, name: "Product TM" },
-              recordId: index + 1,
-              source: `Save ${index}`,
-              target: `Speichern ${index}`,
-              relevant: 90 - index,
-              substituted: `Save ${index}`,
-              updatedAt: "2026-08-01T00:00:00.000Z",
-            },
-          })),
-        }),
-        { status: 200 },
-      );
-    });
+  it("clamps glossary and translation-memory limits", async () => {
+    answer([glossaryMatch(terms("en", "Save", "Store"), terms("de", "Speichern", "Lagern"))]);
 
     const result = await crowdinTmsProvider.searchConcordanceForAgent({
-      organizationId: "org-1",
-      actorUserId: "user-1",
-      projectId: "ext:crowdin:42",
-      sourceLocale: "en",
-      targetLocale: "de",
-      expressions: ["Save"],
+      ...input,
       glossaryLimit: 0,
       translationMemoryLimit: 100,
     });
 
-    expect(isOk(result)).toBe(true);
-    if (!isOk(result)) {
-      return;
-    }
-    // glossaryLimit 0 clamps to 1; TM limit 100 clamps to 50 but only 5 rows exist.
-    expect(result.value.glossaryMatches).toHaveLength(1);
-    expect(result.value.translationMemoryMatches).toHaveLength(5);
+    expect(isOk(result) && result.value.glossaryMatches).toHaveLength(1);
+    expect(searchMatchesMock).toHaveBeenCalledWith(
+      "memory",
+      expect.objectContaining({ limit: 50 }),
+      expect.anything(),
+    );
   });
 
   it("skips glossary rows with wrong locales or empty terms", async () => {
-    loadProjectCredentialMock.mockResolvedValue({
-      externalProjectId: "42",
-      credential: baseCredential,
-    });
-    fetchMock.mockImplementation(async (url) => {
-      const href = String(url);
-      if (href.includes("/glossaries/concordance")) {
-        return new Response(
-          JSON.stringify({
-            data: [
-              {
-                data: {
-                  glossary: { id: 1, name: "Wrong locale" },
-                  sourceTerms: [{ id: 1, languageId: "fr", text: "Save" }],
-                  targetTerms: [{ id: 2, languageId: "de", text: "Speichern" }],
-                },
-              },
-              {
-                data: {
-                  glossary: { id: 2, name: "Blank term" },
-                  sourceTerms: [{ id: 3, languageId: "en", text: "  " }],
-                  targetTerms: [{ id: 4, languageId: "de", text: "Speichern" }],
-                },
-              },
-              {
-                data: {
-                  glossary: { id: 3, name: "Valid" },
-                  sourceTerms: [{ id: 5, languageId: "en", text: " Save " }],
-                  targetTerms: [{ id: 6, languageId: "de", text: " Speichern " }],
-                },
-              },
-            ],
-          }),
-          { status: 200 },
-        );
-      }
+    answer([
+      glossaryMatch(terms("fr", "Save"), terms("de", "Speichern")),
+      glossaryMatch(terms("en", "  "), terms("de", "Speichern")),
+      glossaryMatch(terms("en", " Save "), terms("de", " Speichern ")),
+    ]);
 
-      return new Response(JSON.stringify({ data: [] }), { status: 200 });
-    });
+    const result = await crowdinTmsProvider.searchConcordanceForAgent(input);
 
-    const result = await crowdinTmsProvider.searchConcordanceForAgent({
-      organizationId: "org-1",
-      actorUserId: "user-1",
-      projectId: "ext:crowdin:42",
-      sourceLocale: "en",
-      targetLocale: "de",
-      expressions: ["Save"],
-    });
-
-    expect(isOk(result)).toBe(true);
-    if (!isOk(result)) {
-      return;
-    }
-    expect(result.value.glossaryMatches).toEqual([
-      {
-        glossaryId: 3,
-        glossaryName: "Valid",
-        sourceTerm: "Save",
-        targetTerm: "Speichern",
-        status: null,
-        description: null,
-      },
+    expect(isOk(result) && result.value.glossaryMatches).toEqual([
+      expect.objectContaining({ sourceTerm: "Save", targetTerm: "Speichern" }),
     ]);
   });
 
-  it("maps Crowdin 401 responses to a reconnectable API error", async () => {
-    loadProjectCredentialMock.mockResolvedValue({
-      externalProjectId: "42",
-      credential: baseCredential,
-    });
-    fetchMock.mockResolvedValue(new Response("unauthorized", { status: 401 }));
+  it("asks to reconnect when Crowdin refuses the credentials", async () => {
+    searchMatchesMock.mockRejectedValue(
+      new GoSvcClientError({ code: "crowdin_auth_invalid", message: "Invalid.", status: 401 }),
+    );
 
-    const result = await crowdinTmsProvider.searchConcordanceForAgent({
-      organizationId: "org-1",
-      actorUserId: "user-1",
-      projectId: "ext:crowdin:42",
-      sourceLocale: "en",
-      targetLocale: "de",
-      expressions: ["Save"],
-    });
+    const result = await crowdinTmsProvider.searchConcordanceForAgent(input);
 
-    expect(isErr(result)).toBe(true);
-    if (!isErr(result)) {
-      return;
-    }
-    expect(result.error).toEqual({
+    expect(isErr(result) && result.error).toEqual({
       code: "crowdin_api_error",
       message: "Crowdin authentication failed. Reconnect Crowdin and try again.",
     });

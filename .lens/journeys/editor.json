@@ -1,0 +1,369 @@
+{
+  "title": "The editor",
+  "order": 7,
+  "about": "A translator's or reviewer's day in the editor, for strings. Documents and images have a map of their own.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
+  "stages": [
+    {
+      "id": "open",
+      "title": "Open the work",
+      "steps": [
+        {
+          "id": "editor.open",
+          "title": "Open a file and move between files and languages",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "editor.open.empty",
+              "title": "A file or a project with nothing to translate",
+              "who": "Translator"
+            },
+            { "id": "editor.open.link", "title": "Open a link to one string", "who": "Anyone" },
+            {
+              "id": "editor.open.all",
+              "title": "Work on all files of a project in one list",
+              "who": "Translator",
+              "steps": [
+                {
+                  "id": "editor.open.all.together",
+                  "title": "Approve, filter and hide across the files",
+                  "who": "Reviewer"
+                },
+                {
+                  "id": "editor.open.all.branch",
+                  "title": "On a branch, only its strings",
+                  "who": "Translator"
+                }
+              ]
+            },
+            {
+              "id": "editor.open.large",
+              "title": "A file with thousands of strings",
+              "who": "Translator"
+            }
+          ]
+        },
+        {
+          "id": "editor.find",
+          "title": "Find strings",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "editor.find.search",
+              "title": "Search the source, the translation or the key",
+              "who": "Translator"
+            },
+            { "id": "editor.find.tags", "title": "Filter by tag", "who": "Translator" },
+            {
+              "id": "editor.find.sort",
+              "title": "Sort, and combine with filters",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.find.advanced",
+              "title": "Combine fields in the advanced filter",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "editor.find.advanced.link",
+                  "title": "Share the filter as a link",
+                  "who": "Manager"
+                },
+                {
+                  "id": "editor.find.advanced.many",
+                  "title": "A long result, page by page",
+                  "who": "Manager"
+                }
+              ]
+            },
+            {
+              "id": "editor.find.stay",
+              "title": "A saved row stays in place until the list is read again",
+              "who": "Translator"
+            },
+            { "id": "editor.find.none", "title": "No string matches", "who": "Translator" },
+            {
+              "id": "editor.find.keep",
+              "title": "The filter survives a reload and another file",
+              "who": "Translator"
+            },
+            { "id": "editor.find.hidden", "title": "Hidden strings stay out", "who": "Manager" },
+            {
+              "id": "editor.find.export",
+              "title": "Download exactly the filtered strings",
+              "who": "Manager"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "write",
+      "title": "Translate",
+      "steps": [
+        {
+          "id": "editor.type",
+          "title": "Type a translation and save it",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "editor.type.keyboard",
+              "title": "Work through the list with the keyboard",
+              "who": "Translator"
+            },
+            { "id": "editor.type.leave", "title": "Leave with unsaved text", "who": "Translator" },
+            {
+              "id": "editor.type.failed",
+              "title": "A save fails, or the session ends, and the text stays",
+              "who": "Translator"
+            },
+            { "id": "editor.type.blank", "title": "Only spaces are refused", "who": "Translator" },
+            {
+              "id": "editor.type.table",
+              "title": "Type every language in one table",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "editor.suggest",
+          "title": "Use a suggestion",
+          "who": "Translator",
+          "steps": [
+            { "id": "editor.suggest.memory", "title": "From the memory", "who": "Translator" },
+            {
+              "id": "editor.suggest.ai",
+              "title": "From AI, or ask the AI chat about the string",
+              "who": "Translator"
+            },
+            { "id": "editor.suggest.term", "title": "From the glossary", "who": "Translator" },
+            {
+              "id": "editor.suggest.down",
+              "title": "The memory search fails, and work goes on",
+              "who": "Translator"
+            }
+          ]
+        },
+        {
+          "id": "editor.placeholder",
+          "title": "Keep placeholders and tags",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "editor.placeholder.lost",
+              "title": "One is lost, renamed or repeated",
+              "who": "Translator"
+            }
+          ]
+        },
+        {
+          "id": "editor.plural",
+          "title": "Fill in every plural form",
+          "who": "Translator",
+          "steps": [
+            { "id": "editor.plural.arabic", "title": "Six forms in Arabic", "who": "Translator" },
+            {
+              "id": "editor.plural.exact",
+              "title": "An exact form, and text around the plural",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.plural.missing",
+              "title": "A form is empty, or lost its placeholder",
+              "who": "Translator"
+            }
+          ]
+        },
+        { "id": "editor.limit", "title": "Stay within the character limit", "who": "Translator" },
+        {
+          "id": "editor.split",
+          "title": "Split a segment or join two",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "editor.split.file",
+              "title": "The parts go back into their place in the file",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.split.upload",
+              "title": "They stay when the file is uploaded again",
+              "who": "Manager"
+            },
+            {
+              "id": "editor.split.refused",
+              "title": "Not in resource files",
+              "who": "Translator"
+            }
+          ]
+        },
+        {
+          "id": "editor.merged",
+          "title": "Translate repeated strings once",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "editor.merged.setting",
+              "title": "The project merges them for everyone",
+              "who": "Manager"
+            },
+            {
+              "id": "editor.merged.differ",
+              "title": "The copies differ, and one wording is applied to all",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.merged.limit",
+              "title": "The tightest limit of the copies counts",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.merged.locked",
+              "title": "Locked and approved copies stay",
+              "who": "Translator"
+            }
+          ]
+        },
+        { "id": "editor.context", "title": "See what the string is for", "who": "Translator" }
+      ]
+    },
+    {
+      "id": "many",
+      "title": "Change many at once",
+      "steps": [
+        {
+          "id": "editor.tick",
+          "title": "Tick strings and change them together",
+          "who": "Manager",
+          "steps": [
+            { "id": "editor.tick.hide", "title": "Hide or unhide", "who": "Manager" },
+            { "id": "editor.tick.lock", "title": "Lock or unlock", "who": "Manager" },
+            { "id": "editor.tick.tag", "title": "Add or remove tags", "who": "Manager" },
+            {
+              "id": "editor.tick.filter",
+              "title": "A filter takes ticked strings off the list",
+              "who": "Manager"
+            },
+            {
+              "id": "editor.tick.failed",
+              "title": "It fails halfway, and says how far it got",
+              "who": "Manager"
+            },
+            {
+              "id": "editor.tick.roles",
+              "title": "Each role gets only its own actions",
+              "who": "Translator"
+            }
+          ]
+        },
+        {
+          "id": "editor.replace",
+          "title": "Find and replace",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "editor.replace.scope",
+              "title": "In this file, all files or the filtered view",
+              "who": "Manager"
+            },
+            {
+              "id": "editor.replace.safe",
+              "title": "A replace that would drop a placeholder is refused",
+              "who": "Manager"
+            },
+            {
+              "id": "editor.replace.source",
+              "title": "Find in the source text",
+              "who": "Manager"
+            },
+            {
+              "id": "editor.replace.many",
+              "title": "More than a thousand matches",
+              "who": "Manager"
+            },
+            {
+              "id": "editor.replace.wrong",
+              "title": "An invalid or empty search",
+              "who": "Manager"
+            },
+            {
+              "id": "editor.replace.roles",
+              "title": "Translators can't use it",
+              "who": "Translator"
+            }
+          ]
+        },
+        { "id": "editor.undo", "title": "Undo, or go back to an older version", "who": "Manager" },
+        { "id": "editor.history", "title": "See who changed what in the file", "who": "Reviewer" }
+      ]
+    },
+    {
+      "id": "together",
+      "title": "Work at the same time",
+      "steps": [
+        {
+          "id": "editor.live",
+          "title": "See each other's work as it happens",
+          "who": "Translator"
+        },
+        {
+          "id": "editor.clash",
+          "title": "Two people save the same string",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "editor.clash.different",
+              "title": "Different strings, and both are kept",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.clash.approved",
+              "title": "A manager approved it meanwhile",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.clash.source",
+              "title": "The source changed meanwhile",
+              "who": "Translator"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "layout",
+      "title": "Arrange the editor",
+      "steps": [
+        {
+          "id": "editor.layout",
+          "title": "Pick a starting layout and take the tour",
+          "who": "Anyone",
+          "steps": [
+            {
+              "id": "editor.layout.panels",
+              "title": "Show, hide, move, resize and stack panels",
+              "who": "Anyone"
+            },
+            {
+              "id": "editor.layout.lock",
+              "title": "Lock, undo or reset the layout",
+              "who": "Anyone"
+            },
+            { "id": "editor.layout.own", "title": "Everyone keeps their own", "who": "Anyone" },
+            {
+              "id": "editor.layout.rows",
+              "title": "Compact or comfortable rows",
+              "who": "Anyone"
+            },
+            {
+              "id": "editor.layout.safe",
+              "title": "The translation box is always there",
+              "who": "Anyone"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

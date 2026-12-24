@@ -9,14 +9,38 @@ export const ROUTES = {
   "api.crowdin.com": "http://crowdin-mock:4051",
   // What tests save as a connection's base URL, so they never name the real service.
   "api.crowdin-mock.test": "http://crowdin-mock:4051",
+  // What go-svc calls as its AI gateway.
+  "ai-gateway-mock.test": "http://ai-mock:4010",
   "api.hubapi.com": "http://hubspot-mock:4061",
+  "www.googleapis.com": "http://google-drive-mock:4241",
   // TURBOPUFFER_REGION is e2e.
   "e2e.turbopuffer.com": "http://turbopuffer-mock:4040",
   "api.linear.app": "http://linear-mock:4081",
+  "api.laratranslate.com": "http://lara-mock:4161",
+  // Lokalise's API, and its OAuth server.
+  "api.lokalise.com": "http://lokalise-mock:4211",
+  "app.lokalise.com": "http://lokalise-mock:4211",
+  "api.smartling.com": "http://smartling-mock:4181",
+  // Phrase TMS, with its OAuth server.
+  "cloud.memsource.com": "http://phrase-mock:4201",
   "slack.com": "http://slack-mock:4120",
+  "api.github.com": "http://github-mock:4140",
+  // Where the `git` in a sandbox clones and pushes.
+  "github.com": "http://github-mock:4140",
+  // GitLab's REST API, and Git over HTTPS for the repositories go-svc clones.
+  "gitlab.com": "http://gitlab-mock:4151",
+  "api.bitbucket.org": "http://bitbucket-mock:4251",
   // A customer's own S3-compatible storage: Floci, which checks the keys. Buckets go in the path.
   "storage.customer-bucket.test": "http://floci:4566",
-  "api.contentful.com": null,
-  "upload.contentful.com": null,
-  "gitlab.com": null,
+  // A customer's own server that receives webhooks.
+  "hooks.webhook-receiver.test": "http://webhook-receiver:4131",
+  "api.contentful.com": "http://contentful-mock:4171",
+  "upload.contentful.com": "http://contentful-mock:4171",
+  // Where the files of Contentful's assets are.
+  "images.ctfassets.net": "http://contentful-mock:4171",
+  "api.webflow.com": "http://webflow-mock:4221",
+  // Storyblok has a host for each region. The other regions have no route.
+  "mapi.storyblok.com": "http://storyblok-mock:4231",
+  "api-us.storyblok.com": "http://storyblok-mock:4231",
+  "zernio.com": null,
 };

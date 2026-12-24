@@ -12,11 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PageHeader } from "@/components/ui/page-header";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
-import { observer } from "mobx-react-lite";
+import { useEffect, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
@@ -25,25 +23,29 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Text, TypographyP } from "@/components/ui/typography";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
+import { Text } from "@/components/ui/typography";
+import { linkedDomainToResearchDomain } from "@/lib/domains/research-prototype";
+import type { LinkedDomainPublic } from "@/lib/linked-domains/types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
-import { cn } from "@/lib/primitives/cn";
 
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
-import { DomainsPageStoreProvider, useDomainsPageStore } from "../store/domains-store-context";
-import { DomainsPageQueryBridge, linkedDomainsQueryKey } from "../store/domains-page-query-bridge";
-
+import { PageShell } from "@/components/ui/page-shell";
 import { AddDomainDialog } from "./add-domain-dialog";
+import { DomainPageHeader } from "./domain-page-header";
 import { DomainResearchEmpty } from "./domain-research-empty";
 import { DomainStatusBadge } from "./domain-status-badge";
 import { domainsPageContentMessages as messages } from "./domains-page-content.messages";
-
-import styles from "./domain-header.module.css";
-
-const LIST_GRID_CLASS =
-  "grid grid-cols-1 items-center gap-3 px-4 py-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_4rem_auto_auto]";
+import { linkedDomainsQueryKey, useLinkedDomains } from "./use-linked-domains";
 
 export function DomainsPageContent({
   organizationSlug,
@@ -54,40 +56,31 @@ export function DomainsPageContent({
   allowLinkDomains: boolean;
   initialDomainSlug?: string;
 }) {
-  return (
-    <DomainsPageStoreProvider organizationSlug={organizationSlug}>
-      <DomainsPageQueryBridge />
-      <DomainsPageView allowLinkDomains={allowLinkDomains} initialDomainSlug={initialDomainSlug} />
-    </DomainsPageStoreProvider>
-  );
-}
-
-const DomainsPageView = observer(function DomainsPageView({
-  allowLinkDomains,
-  initialDomainSlug,
-}: {
-  allowLinkDomains: boolean;
-  initialDomainSlug?: string;
-}) {
   const intl = useIntl();
   const router = useOrgRouter();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
-  const store = useDomainsPageStore();
+  const linkedDomainsQuery = useLinkedDomains(organizationSlug);
+  const linkedDomains = linkedDomainsQuery.data;
+  const domains = (linkedDomains ?? []).map((domain) => linkedDomainToResearchDomain(domain));
+  const hasDomains = domains.length > 0;
+  const [dialogOpen, setDialogOpen] = useState(false);
+  /** The domain whose locales are edited; null adds a new domain. Kept while the dialog closes. */
+  const [editing, setEditing] = useState<LinkedDomainPublic | null>(null);
   const openedClaimRef = useRef(false);
 
   useEffect(() => {
     if (!allowLinkDomains || !initialDomainSlug || openedClaimRef.current) return;
     openedClaimRef.current = true;
-    store.openAddDomainDialog();
-    router.replace(`/org/${store.organizationSlug}/domains`, { scroll: false });
-  }, [allowLinkDomains, initialDomainSlug, router, store]);
+    setDialogOpen(true);
+    router.replace(`/org/${organizationSlug}/domains`, { scroll: false });
+  }, [allowLinkDomains, initialDomainSlug, organizationSlug, router]);
   const projectsQuery = useQuery({
-    queryKey: ["translation-projects", store.organizationSlug, "domain-link"],
-    enabled: allowLinkDomains && store.addDomainDialogOpen,
+    queryKey: ["translation-projects", organizationSlug, "domain-link"],
+    enabled: allowLinkDomains && dialogOpen,
     queryFn: async () => {
       try {
-        const body = await goSvcClient.project.list(store.organizationSlug);
+        const body = await goSvcClient.project.list(organizationSlug);
         return body.projects.map((project) => ({ id: project.id, name: project.name }));
       } catch (error) {
         throw new Error(goSvcErrorMessage(error, "Failed to load projects"), { cause: error });
@@ -95,73 +88,69 @@ const DomainsPageView = observer(function DomainsPageView({
     },
   });
 
+  function openDialog(domain: LinkedDomainPublic | null) {
+    setEditing(domain);
+    setDialogOpen(true);
+  }
+
+  function reloadDomains() {
+    void queryClient.invalidateQueries({ queryKey: linkedDomainsQueryKey(organizationSlug) });
+  }
+
   const addDomainAction = allowLinkDomains ? (
-    <Button type="button" size="sm" onClick={() => store.openAddDomainDialog()}>
+    <Button type="button" size="sm" onClick={() => openDialog(null)}>
       <PlusIcon />
       <FormattedMessage {...messages.addDomain} />
     </Button>
   ) : undefined;
 
   return (
-    <WorkspacePageShell>
-      <div className={styles.header}>
-        <PageHeader
-          titleVisibility="visible"
-          title={<FormattedMessage {...messages.pageTitle} />}
-          actions={store.hasDomains ? addDomainAction : null}
-        />
-      </div>
+    <PageShell>
+      <DomainPageHeader
+        titleVisibility="visible"
+        title={<FormattedMessage {...messages.pageTitle} />}
+        actions={hasDomains ? addDomainAction : null}
+      />
 
-      <Box overflow="hidden" borderRadius="medium" border="standard" background="surface">
-        {store.hasDomains ? (
-          <div
-            className={cn(
-              LIST_GRID_CLASS,
-              "hidden border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground md:grid",
-            )}
-          >
-            <span>
-              <FormattedMessage {...messages.columnDomain} />
-            </span>
-            <span>
-              <FormattedMessage {...messages.columnLocales} />
-            </span>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.columnScore} />
-            </Text>
-            <span />
-            <span />
-          </div>
-        ) : null}
-        {store.isLoading ? (
-          <TypographyP className="px-4 py-6" size="small" tone="subtle">
-            <FormattedMessage {...messages.loading} />
-          </TypographyP>
-        ) : store.isError ? (
-          <TypographyP className="px-4 py-6" size="small" tone="subtle">
-            <FormattedMessage {...messages.loadError} />
-          </TypographyP>
-        ) : store.isEmpty ? (
-          <Box padding="2u">
-            <DomainResearchEmpty
-              title={<FormattedMessage {...messages.emptyTitle} />}
-              description={<FormattedMessage {...messages.emptyDescription} />}
-              action={addDomainAction}
-            />
-          </Box>
-        ) : (
-          <ul className="divide-y divide-border">
-            {store.domains.map((domain) => (
-              <li key={domain.id}>
-                <div className={cn(LIST_GRID_CLASS, "hover:bg-accent focus-within:bg-accent")}>
-                  <Box minWidth="0">
-                    <OrgNavLink
-                      href={buildDomainPath(store.organizationSlug, domain.id, "overview")}
-                      className="font-medium text-foreground underline-offset-4 hover:underline"
-                    >
-                      {domain.domainKey}
-                    </OrgNavLink>
-                  </Box>
+      {hasDomains ? (
+        <Table
+          frame="card"
+          density="comfortable"
+          stackBelow="medium"
+          rowHover
+          aria-label={intl.formatMessage(messages.pageTitle)}
+        >
+          <TableHeader background="muted">
+            <TableRow>
+              <TableHead>
+                <FormattedMessage {...messages.columnDomain} />
+              </TableHead>
+              <TableHead>
+                <FormattedMessage {...messages.columnLocales} />
+              </TableHead>
+              <TableHead numeric>
+                <FormattedMessage {...messages.columnScore} />
+              </TableHead>
+              <TableHead>
+                <FormattedMessage {...messages.columnStatus} />
+              </TableHead>
+              <TableHead hideLabel>
+                <FormattedMessage {...messages.columnActions} />
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {domains.map((domain) => (
+              <TableRow key={domain.id}>
+                <TableRowHeader overflow="anywhere">
+                  <OrgNavLink
+                    href={buildDomainPath(organizationSlug, domain.id, "overview")}
+                    className="font-medium text-foreground underline-offset-4 hover:underline"
+                  >
+                    {domain.domainKey}
+                  </OrgNavLink>
+                </TableRowHeader>
+                <TableCell label={<FormattedMessage {...messages.columnLocales} />}>
                   <Row spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
                     {domain.locales.map((locale) => (
                       <Badge key={locale.id} variant="secondary">
@@ -169,10 +158,18 @@ const DomainsPageView = observer(function DomainsPageView({
                       </Badge>
                     ))}
                   </Row>
-                  <span className="hidden text-end tabular-nums text-sm text-muted-foreground md:block">
-                    {domain.score ?? intl.formatMessage(messages.scoreUnavailable)}
-                  </span>
+                </TableCell>
+                <TableCell
+                  numeric
+                  tone="subtle"
+                  label={<FormattedMessage {...messages.columnScore} />}
+                >
+                  {domain.score ?? intl.formatMessage(messages.scoreUnavailable)}
+                </TableCell>
+                <TableCell label={<FormattedMessage {...messages.columnStatus} />}>
                   <DomainStatusBadge status={domain.status} />
+                </TableCell>
+                <TableCell>
                   <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false} width="auto">
                     {allowLinkDomains && domain.status === "verified" ? (
                       <Button
@@ -180,8 +177,8 @@ const DomainsPageView = observer(function DomainsPageView({
                         variant="outline"
                         type="button"
                         onClick={() => {
-                          const linkedDomain = store.linkedDomainById(domain.id);
-                          if (linkedDomain) store.openEditLocales(linkedDomain);
+                          const linkedDomain = linkedDomains?.find((item) => item.id === domain.id);
+                          if (linkedDomain) openDialog(linkedDomain);
                         }}
                       >
                         <FormattedMessage {...messages.editLocales} />
@@ -192,49 +189,70 @@ const DomainsPageView = observer(function DomainsPageView({
                       variant="outline"
                       render={
                         <OrgNavLink
-                          href={buildDomainPath(store.organizationSlug, domain.id, "overview")}
+                          href={buildDomainPath(organizationSlug, domain.id, "overview")}
                         />
                       }
                     >
                       <FormattedMessage {...messages.openDomain} />
                     </Button>
                   </Row>
-                </div>
-              </li>
+                </TableCell>
+              </TableRow>
             ))}
-          </ul>
-        )}
-      </Box>
+          </TableBody>
+        </Table>
+      ) : (
+        <Box overflow="hidden" borderRadius="medium" border="standard" background="surface">
+          {linkedDomainsQuery.isPending ? (
+            <Box paddingX="2u" paddingY="3u">
+              <Text size="small" tone="subtle">
+                <FormattedMessage {...messages.loading} />
+              </Text>
+            </Box>
+          ) : !linkedDomains ? (
+            <Box paddingX="2u" paddingY="3u">
+              <Text size="small" tone="subtle">
+                <FormattedMessage {...messages.loadError} />
+              </Text>
+            </Box>
+          ) : (
+            <Box padding="2u">
+              <DomainResearchEmpty
+                firstUse
+                title={<FormattedMessage {...messages.emptyTitle} />}
+                description={<FormattedMessage {...messages.emptyDescription} />}
+                action={addDomainAction}
+              />
+            </Box>
+          )}
+        </Box>
+      )}
 
       {allowLinkDomains ? (
         <AddDomainDialog
-          open={store.addDomainDialogOpen}
-          onOpenChange={(open) => store.setAddDomainDialogOpen(open)}
-          organizationSlug={store.organizationSlug}
-          mode={store.editLinkedDomain ? "edit" : "create"}
-          initialStep={store.editLinkedDomain ? "markets" : "details"}
-          initialLinkedDomain={store.editLinkedDomain ?? undefined}
-          initialSelectedMarketIds={store.editLinkedDomain?.marketIds ?? []}
-          initialDomainSlug={store.editLinkedDomain ? undefined : initialDomainSlug}
-          existingDomains={store.domains}
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          organizationSlug={organizationSlug}
+          mode={editing ? "edit" : "create"}
+          initialStep={editing ? "markets" : "details"}
+          initialLinkedDomain={editing ?? undefined}
+          initialSelectedMarketIds={editing?.marketIds ?? []}
+          initialDomainSlug={editing ? undefined : initialDomainSlug}
+          existingDomains={domains}
           projects={projectsQuery.data ?? []}
           projectsLoading={projectsQuery.isPending}
           onComplete={() => {
-            void queryClient.invalidateQueries({
-              queryKey: linkedDomainsQueryKey(store.organizationSlug),
-            });
-            if (!store.editLinkedDomain) {
-              router.push(`/org/${store.organizationSlug}/domains`);
+            reloadDomains();
+            if (!editing) {
+              router.push(`/org/${organizationSlug}/domains`);
             }
           }}
           onVerified={(domain) => {
-            void queryClient.invalidateQueries({
-              queryKey: linkedDomainsQueryKey(store.organizationSlug),
-            });
-            router.push(buildDomainPath(store.organizationSlug, domain.id, "overview"));
+            reloadDomains();
+            router.push(buildDomainPath(organizationSlug, domain.id, "overview"));
           }}
         />
       ) : null}
-    </WorkspacePageShell>
+    </PageShell>
   );
-});
+}

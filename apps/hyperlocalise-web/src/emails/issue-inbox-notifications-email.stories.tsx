@@ -125,10 +125,12 @@ export const SingleComment: Story = {
   play: async ({ canvasElement }) => {
     const canvas = await emailCanvas(canvasElement);
     await expect(
-      canvas.getByText("You have 1 unread notification on Hyperlocalise."),
+      await canvas.findByText("You have 1 unread notification on Hyperlocalise.", {
+        selector: "p, h1, h2",
+      }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Open your Inbox" })).toBeInTheDocument();
-    await expect(canvas.getByText("Jules PR")).toBeInTheDocument();
+    await expect(await canvas.findByRole("link", { name: "Open your Inbox" })).toBeInTheDocument();
+    await expect(await canvas.findByText("Jules PR")).toBeInTheDocument();
   },
 };
 
@@ -151,9 +153,11 @@ export const DigestSameIssue: Story = {
   play: async ({ canvasElement }) => {
     const canvas = await emailCanvas(canvasElement);
     await expect(
-      canvas.getByText("You have 2 unread notifications on Hyperlocalise."),
+      await canvas.findByText("You have 2 unread notifications on Hyperlocalise.", {
+        selector: "p, h1, h2",
+      }),
     ).toBeInTheDocument();
-    await expect(canvas.getByText(/TRIP-1421/)).toBeInTheDocument();
+    await expect((await canvas.findAllByText(/TRIP-1421/)).length).toBeGreaterThan(0);
   },
 };
 

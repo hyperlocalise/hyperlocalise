@@ -14,7 +14,11 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { hyperlocaliseAgentModelId } from "@/lib/agent-runtime/loops/model-id";
 
-import { resolveSandboxLlmProfile, resolveSandboxTranslationEnv } from "./sandbox-llm";
+import {
+  resolveSandboxLlmProfile,
+  resolveSandboxTranslationEnv,
+  sandboxTranslationConfigLines,
+} from "./sandbox-llm";
 
 describe("resolveSandboxTranslationEnv", () => {
   it("routes managed Claude through the gateway and never substitutes OpenAI", () => {
@@ -127,5 +131,46 @@ describe("resolveSandboxLlmProfile", () => {
       provider: "gemini",
       model: "gemini-3.5-flash",
     });
+  });
+});
+
+describe("a sandbox that translates with Lara", () => {
+  const lara = { managed: true, provider: "lara", engineId: "lara" } as const;
+  const env = {
+    AI_GATEWAY_API_KEY: "vck_platform",
+    LARA_ACCESS_KEY_ID: "lara-id",
+    LARA_ACCESS_KEY_SECRET: "lara-secret",
+  };
+
+  it("gets our Lara key and no LLM key", () => {
+    expect(resolveSandboxTranslationEnv(env, lara)).toEqual({
+      LARA_ACCESS_KEY_ID: "lara-id",
+      LARA_ACCESS_KEY_SECRET: "lara-secret",
+    });
+    expect(() =>
+      resolveSandboxTranslationEnv({ ...env, LARA_ACCESS_KEY_SECRET: " " }, lara),
+    ).toThrow("LARA_ACCESS_KEY_ID and LARA_ACCESS_KEY_SECRET are not configured");
+  });
+
+  it("sends every string to Lara, untraced, with neither the key nor a prompt in the config", () => {
+    const config = sandboxTranslationConfigLines(env, lara, {
+      system: "the system prompt",
+      user: "the user prompt",
+    }).join("\n");
+    expect(config).toContain("translation:\n  default:\n    type: mt\n    profile: lara");
+    expect(config).toContain("provider: lara");
+    expect(config).toContain("access_key_id_env: LARA_ACCESS_KEY_ID");
+    expect(config).toContain("no_trace: true");
+    expect(config).not.toContain("reasoning_effort");
+    expect(config).not.toMatch(
+      /lara-id|lara-secret|vck_platform|the system prompt|the user prompt/,
+    );
+  });
+
+  it("asks for Lara Think's effort when the job runs on it", () => {
+    const think = { ...lara, engineId: "lara-think-low" } as const;
+    const config = sandboxTranslationConfigLines(env, think, { system: "", user: "" });
+    expect(config).toContain("      no_trace: true");
+    expect(config).toContain("      reasoning_effort: low");
   });
 });

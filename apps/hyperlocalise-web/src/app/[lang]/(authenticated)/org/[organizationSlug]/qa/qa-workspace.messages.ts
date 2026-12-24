@@ -44,9 +44,14 @@ export const qaWorkspaceMessages = defineMessages({
     description: "Workspace QA selected project failure freshness",
   },
   empty: {
-    defaultMessage: "No native projects yet.",
-    id: "h6siz+8bqw",
-    description: "Workspace QA empty state",
+    defaultMessage: "No projects to check yet",
+    id: "W2dpIpeXVe",
+    description: "Workspace QA empty state title",
+  },
+  emptyDescription: {
+    defaultMessage: "Create a project in Hyperlocalise, and its QA results show up here.",
+    id: "wfmMpMLV03",
+    description: "Workspace QA empty state description",
   },
   openProject: {
     defaultMessage: "Open QA",
@@ -87,41 +92,6 @@ export const qaWorkspaceMessages = defineMessages({
     defaultMessage: "From each project’s latest completed scan",
     id: "9y+XnFTl5s",
     description: "Workspace QA metric detail explaining where translation counts come from",
-  },
-  allProjectsScanned: {
-    defaultMessage: "Every project has a completed scan",
-    id: "r8Vl8uDYdv",
-    description: "Workspace QA metric detail when all projects are scanned",
-  },
-  stateFailed: {
-    defaultMessage: "{count} failed",
-    id: "hKPqpZwImM",
-    description: "Workspace QA count of projects whose latest scan failed",
-  },
-  stateRunning: {
-    defaultMessage: "{count} in progress",
-    id: "7pIitLnb8n",
-    description: "Workspace QA count of projects with a scan in progress",
-  },
-  stateNotScanned: {
-    defaultMessage: "{count} not scanned",
-    id: "B0ISyUzO3h",
-    description: "Workspace QA count of projects that were never scanned",
-  },
-  byProjectTitle: {
-    defaultMessage: "Errors and warnings by project",
-    id: "TOiXUpVFsO",
-    description: "Workspace QA chart title for errors and warnings per project",
-  },
-  chartHint: {
-    defaultMessage: "Select a bar to filter the findings below.",
-    id: "rgfO40Efmv",
-    description: "Workspace QA hint that chart bars filter the findings list",
-  },
-  chartEmpty: {
-    defaultMessage: "No findings in the latest completed scans.",
-    id: "Fnuknw5/27",
-    description: "Workspace QA chart empty state",
   },
   lastScanColumn: {
     defaultMessage: "Last completed scan",
@@ -179,13 +149,38 @@ export const qaWorkspaceMessages = defineMessages({
     description: "Workspace QA overview: downloads workspace QA findings as CSV or XLSX",
   },
   exportingFindings: {
-    defaultMessage: "Exporting…",
-    id: "nx6xM9pmjI",
+    defaultMessage: "Exporting findings",
+    id: "D1RUCOJqj/",
     description: "Workspace QA overview: the findings export file is being prepared",
   },
   findingsExportFailed: {
     defaultMessage: "Couldn't export the findings. Try again.",
     id: "2gXms8/KyM",
     description: "Toast when the workspace QA findings export could not be prepared",
+  },
+  scanFailed: {
+    defaultMessage: "Failed",
+    id: "HVJc35pF4L",
+    description: "Workspace QA: projects whose latest scan failed, in the scanned projects graph",
+  },
+  findingsMetric: {
+    defaultMessage: "Findings",
+    id: "NnJA7wDkl8",
+    description: "Workspace QA overview card title for errors and warnings together",
+  },
+  findingsByProject: {
+    defaultMessage: "Findings by project",
+    id: "dGtFKgxghK",
+    description: "Workspace QA overview card title for findings per project",
+  },
+  projectSettings: {
+    defaultMessage: "Settings",
+    id: "6oSsdpcnnj",
+    description: "Workspace QA projects table: opens the project's QA settings",
+  },
+  pageDescription: {
+    defaultMessage: "Errors and warnings from the latest completed scan of every project.",
+    id: "X0T/6J6KZV",
+    description: "Workspace QA page description under its title",
   },
 });

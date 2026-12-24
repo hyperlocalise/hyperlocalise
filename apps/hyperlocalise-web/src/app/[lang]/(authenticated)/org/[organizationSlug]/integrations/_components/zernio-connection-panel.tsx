@@ -24,13 +24,14 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { createApiClient } from "@/lib/api-client";
 import type { ZernioConnectionSummary } from "@/lib/zernio/types";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 
 import { CollapsibleIntegrationRow } from "./integration-row";
-import { IntegrationLogo } from "./integration-logo";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { zernioConnectionPanelMessages } from "./zernio-connection-panel.messages";
 
 const api = createApiClient();
@@ -184,7 +185,7 @@ export function ZernioConnectionPanel({
     >
       <Rows spacing="2.5u">
         {connections.length > 0 ? (
-          <ul className="flex flex-col gap-2">
+          <List spacing="1u">
             {connections.map((connection) => (
               <Box
                 tagName="li"
@@ -228,7 +229,7 @@ export function ZernioConnectionPanel({
                 </Row>
               </Box>
             ))}
-          </ul>
+          </List>
         ) : null}
 
         {isConnected && !adding ? (

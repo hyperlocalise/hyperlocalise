@@ -199,11 +199,7 @@ export function ContentEditorVisualContextAddRow({
         onDragLeave={() => setIsOver(false)}
         onDrop={handleDrop}
       >
-        {isUploading ? (
-          <Spinner className="size-3" />
-        ) : (
-          <PlusIcon className="size-3 shrink-0" aria-hidden />
-        )}
+        {isUploading ? <Spinner size="xs" /> : <PlusIcon className="size-3 shrink-0" aria-hidden />}
         <Text tagName="span" lineClamp={1} size="inherit">
           {isUploading ? (
             <FormattedMessage {...contentEditorVisualContextPanelMessages.uploading} />
@@ -225,9 +221,9 @@ export function ContentEditorVisualContextAddRow({
         }}
       />
       {error ? (
-        <p className="mt-1 text-xs text-destructive" role="alert">
+        <Box tagName="p" textSize="xsmall" textTone="critical" paddingTop="0.5u" role="alert">
           {error}
-        </p>
+        </Box>
       ) : null}
     </Box>
   );
@@ -271,16 +267,16 @@ export function ContentEditorVisualContextPanel({
     showDropzone && onUpload ? (
       <ContentEditorVisualContextAddRow isUploading={isUploading} onUpload={onUpload} />
     ) : (
-      <p className="text-sm leading-relaxed text-muted-foreground">
+      <Text size="small" lineHeight="relaxed" tone="subtle">
         <FormattedMessage {...contentEditorVisualContextPanelMessages.empty} />
-      </p>
+      </Text>
     )
   ) : (
-    <div className="space-y-3">
+    <Rows spacing="1.5u">
       {isLoading ? (
         <VisualContextSkeleton />
       ) : (
-        <div className="space-y-3">
+        <Rows spacing="1.5u">
           {screenshots.map((screenshot) => (
             <VisualContextScreenshotCard
               key={screenshot.id}
@@ -288,7 +284,7 @@ export function ContentEditorVisualContextPanel({
               editTagsHref={editTagsHref?.(screenshot.id)}
             />
           ))}
-        </div>
+        </Rows>
       )}
 
       {showDropzone && onUpload ? (
@@ -307,7 +303,7 @@ export function ContentEditorVisualContextPanel({
           onUpload={onUpload}
         />
       ) : null}
-    </div>
+    </Rows>
   );
 
   if (bare) {

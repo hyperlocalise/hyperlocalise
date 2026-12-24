@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import Link from "next/link";
 import { ArrowRightIcon, ClockIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -61,7 +62,7 @@ function WordProgressRing({ totals }: { totals: WordProgressTotals }) {
             strokeWidth={RING_STROKE}
             strokeDasharray={`${awaitingLength} ${circumference}`}
             strokeDashoffset={-approvedLength}
-            className="stroke-primary-solid transition-[stroke-dasharray,stroke-dashoffset] duration-500 ease-out-quint"
+            className="stroke-primary-solid transition-[stroke-dasharray,stroke-dashoffset] duration-progress ease-out-quint motion-reduce:transition-none"
           />
         ) : null}
         {approvedLength > 0 ? (
@@ -72,7 +73,7 @@ function WordProgressRing({ totals }: { totals: WordProgressTotals }) {
             fill="none"
             strokeWidth={RING_STROKE}
             strokeDasharray={`${approvedLength} ${circumference}`}
-            className="stroke-success-solid transition-[stroke-dasharray] duration-500 ease-out-quint"
+            className="stroke-success-solid transition-[stroke-dasharray] duration-progress ease-out-quint motion-reduce:transition-none"
           />
         ) : null}
       </svg>
@@ -154,7 +155,7 @@ export function ProjectOverviewWordProgress({
       {state === "ready" ? (
         <Row spacing="3u" alignY="center" wrap="wrap" constrainChildren={false}>
           <WordProgressRing totals={totals} />
-          <div className="min-w-44 flex-1">
+          <Column minWidth="11rem" alignY="center">
             <Rows spacing="1.5u">
               <LegendRow
                 tone="positive"
@@ -172,7 +173,7 @@ export function ProjectOverviewWordProgress({
                 value={totals.untranslated}
               />
             </Rows>
-          </div>
+          </Column>
         </Row>
       ) : (
         <Row spacing="1u" alignY="center" role="status">

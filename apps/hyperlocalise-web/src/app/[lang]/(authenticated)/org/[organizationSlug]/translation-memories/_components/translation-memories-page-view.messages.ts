@@ -143,9 +143,9 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description: "Button to reset translation memory list filters",
   },
   noFilterMatches: {
-    defaultMessage: "No translation memories match your filters. <clear>Clear filters</clear>",
-    id: "NanjjZ6X+o",
-    description: "Empty filter state for translation memories, with a clear-filters action",
+    defaultMessage: "No translation memories match your filters.",
+    id: "OG18YpAMTM",
+    description: "Shown above a clear-filters button when filters hide every translation memory",
   },
   groupNoFilterMatches: {
     defaultMessage: "No translation memories in this group match your filters.",
@@ -168,6 +168,11 @@ export const translationMemoriesPageViewMessages = defineMessages({
     defaultMessage: "No translation memories yet",
     id: "zQR9HH34IW",
     description: "Empty state title when the workspace has no translation memories",
+  },
+  firstRunTitle: {
+    defaultMessage: "Translate each sentence once",
+    id: "I+KCU85tdG",
+    description: "Title of the explainer shown when the workspace has no translation memories",
   },
   emptyTitleConnectProvider: {
     defaultMessage: "Connect a TMS provider",
@@ -262,11 +267,6 @@ export const translationMemoriesPageViewMessages = defineMessages({
     defaultMessage: "Optional. TMX, XLIFF, XLSX, or CSV · up to {maxMegabytes, number} MB",
     id: "DL536OmYIt",
     description: "Hint under the optional translation memory upload field",
-  },
-  clearImportFile: {
-    defaultMessage: "Remove file",
-    id: "caNZDGtpcW",
-    description: "Button to clear the selected translation memory import file",
   },
   importFileInvalid: {
     defaultMessage: "Choose a TMX, XLIFF, XLSX, or CSV file.",

@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 
+import { Column } from "@/components/ui/layout/column";
 import { useState } from "react";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -89,7 +90,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
             disabled={disabled}
             onValueChange={(value) => loadTemplate(value as SrxBuiltinTemplate)}
           >
-            <SelectTrigger className="w-56">
+            <SelectTrigger aria-label={intl.formatMessage(messages.loadTemplateLabel)} width="md">
               <SelectValue placeholder={intl.formatMessage(messages.templateDefault)} />
             </SelectTrigger>
             <SelectContent>
@@ -124,7 +125,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
           }
         />
         <Rows spacing="0.25u">
-          <Label htmlFor="srx-cascade" className="font-normal">
+          <Label htmlFor="srx-cascade" weight="regular">
             <FormattedMessage {...messages.cascadeLabel} />
           </Label>
           <Text size="xsmall" tone="subtle">
@@ -166,7 +167,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
             padding="1.5u"
           >
             <Row spacing="1u" alignY="end" wrap="wrap" constrainChildren={false}>
-              <div className="min-w-48 flex-1">
+              <Column minWidth="12rem" alignY="end">
                 <Label htmlFor={`srx-lang-name-${languageRule.id}`}>
                   <FormattedMessage {...messages.languageNameLabel} />
                 </Label>
@@ -184,7 +185,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                     updateModel({ ...model, languageRules });
                   }}
                 />
-              </div>
+              </Column>
               {model.languageRules.length > 1 ? (
                 <Button
                   type="button"
@@ -213,10 +214,10 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
               {languageRule.rules.map((rule, ruleIndex) => (
                 <div
                   key={rule.id}
-                  className="grid gap-2 rounded-md bg-muted/40 p-2 sm:grid-cols-[minmax(0,8rem)_1fr_1fr_auto]"
+                  className="grid gap-2 rounded-md bg-muted-faint p-2 sm:grid-cols-[minmax(0,8rem)_1fr_1fr_auto]"
                 >
-                  <div>
-                    <Label htmlFor={`srx-rule-break-${rule.id}`} className="text-xs">
+                  <Box>
+                    <Label htmlFor={`srx-rule-break-${rule.id}`} size="xsmall">
                       <FormattedMessage {...messages.breakLabel} />
                     </Label>
                     <Select
@@ -236,7 +237,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                         updateModel({ ...model, languageRules });
                       }}
                     >
-                      <SelectTrigger id={`srx-rule-break-${rule.id}`} size="sm" className="text-xs">
+                      <SelectTrigger id={`srx-rule-break-${rule.id}`} size="sm" textSize="xsmall">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -248,9 +249,9 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                         </SelectItem>
                       </SelectContent>
                     </Select>
-                  </div>
-                  <div>
-                    <Label htmlFor={`srx-rule-before-${rule.id}`} className="text-xs">
+                  </Box>
+                  <Box>
+                    <Label htmlFor={`srx-rule-before-${rule.id}`} size="xsmall">
                       <FormattedMessage {...messages.beforeBreakLabel} />
                     </Label>
                     <Input
@@ -273,9 +274,9 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                         updateModel({ ...model, languageRules });
                       }}
                     />
-                  </div>
-                  <div>
-                    <Label htmlFor={`srx-rule-after-${rule.id}`} className="text-xs">
+                  </Box>
+                  <Box>
+                    <Label htmlFor={`srx-rule-after-${rule.id}`} size="xsmall">
                       <FormattedMessage {...messages.afterBreakLabel} />
                     </Label>
                     <Input
@@ -298,7 +299,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                         updateModel({ ...model, languageRules });
                       }}
                     />
-                  </div>
+                  </Box>
                   <Row spacing="0" alignY="end" width="auto">
                     <Button
                       type="button"
@@ -347,21 +348,21 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
       </Rows>
 
       <Rows spacing="1.5u">
-        <div>
+        <Box>
           <Title tagName="h4" size="xxsmall" weight="medium">
             <FormattedMessage {...messages.mapsHeading} />
           </Title>
           <Text size="xsmall" tone="subtle">
             <FormattedMessage {...messages.mapsHint} />
           </Text>
-        </div>
+        </Box>
         {model.languageMaps.map((map, mapIndex) => (
           <div
             key={map.id}
             className="grid gap-2 rounded-md border p-2 sm:grid-cols-[1fr_1fr_auto]"
           >
-            <div>
-              <Label htmlFor={`srx-map-pattern-${map.id}`} className="text-xs">
+            <Box>
+              <Label htmlFor={`srx-map-pattern-${map.id}`} size="xsmall">
                 <FormattedMessage {...messages.patternLabel} />
               </Label>
               <Input
@@ -377,9 +378,9 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                   updateModel({ ...model, languageMaps });
                 }}
               />
-            </div>
-            <div>
-              <Label htmlFor={`srx-map-target-${map.id}`} className="text-xs">
+            </Box>
+            <Box>
+              <Label htmlFor={`srx-map-target-${map.id}`} size="xsmall">
                 <FormattedMessage {...messages.targetRuleLabel} />
               </Label>
               <Select
@@ -392,7 +393,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                   updateModel({ ...model, languageMaps });
                 }}
               >
-                <SelectTrigger id={`srx-map-target-${map.id}`} size="sm" className="text-xs">
+                <SelectTrigger id={`srx-map-target-${map.id}`} size="sm" textSize="xsmall">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -403,7 +404,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
             <Row spacing="0" alignY="end" width="auto">
               <Button
                 type="button"
@@ -453,13 +454,16 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
           }
         />
         <CollapsibleContent>
-          <Textarea
-            readOnly
-            font="mono"
-            className="mt-2 min-h-40"
-            value={serializeSrxXml(model)}
-            spellCheck={false}
-          />
+          <Box paddingTop="1u">
+            <Textarea
+              readOnly
+              aria-label={intl.formatMessage(messages.generatedXml)}
+              font="mono"
+              minHeight="large"
+              value={serializeSrxXml(model)}
+              spellCheck={false}
+            />
+          </Box>
         </CollapsibleContent>
       </Collapsible>
     </Rows>

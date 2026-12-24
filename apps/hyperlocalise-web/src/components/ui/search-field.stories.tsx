@@ -12,6 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState, type ComponentProps } from "react";
+import { expect, waitFor } from "storybook/test";
 
 import { InputGroupButton } from "./input-group";
 import { ExpandingSearchField, SearchField } from "./search-field";
@@ -47,11 +48,37 @@ function ExpandingDemo({ value: initial = "" }: { value?: string }) {
 const meta = {
   title: "UI/SearchField",
   component: SearchField,
-  args: { value: "", onValueChange: () => {} },
+  tags: ["autodocs"],
+  args: {
+    label: "Search files",
+    placeholder: "Search files",
+    value: "",
+    onValueChange: () => {},
+    variant: "outline",
+    pending: false,
+    disabled: false,
+  },
+  argTypes: {
+    size: { control: "inline-radio", options: ["compact", "sm", "default"] },
+    value: { control: false },
+    action: { control: false },
+  },
 } satisfies Meta<typeof SearchField>;
 export default meta;
 
 type Story = StoryObj<typeof meta>;
+
+/** Finds things in a list on the page. Escape or the button at the end empties it. */
+export const Default: Story = {
+  render: (args) => <Demo {...args} />,
+  play: async ({ canvas, userEvent }) => {
+    const search = canvas.getByRole("searchbox", { name: "Search files" });
+    await userEvent.type(search, "homepage");
+    await expect(search).toHaveValue("homepage");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(search).toHaveValue(""));
+  },
+};
 
 /** Empty, filled, waiting for results, with a shortcut hint, and turned off. */
 export const States: Story = {
@@ -60,7 +87,7 @@ export const States: Story = {
       <Demo />
       <Demo value="homepage" />
       <Demo value="homepage" pending />
-      <Demo shortcut={["/"]} />
+      <Demo pageSearch />
       <Demo value="homepage" disabled />
     </Rows>
   ),

@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import { InfoIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { Grid } from "@/components/ui/layout/grid";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,6 +45,7 @@ import type {
 import { formatVideoTime, parseVideoTime } from "@/lib/visual-context/video-captions";
 import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { ProjectCaptureStringSearch } from "./project-capture-bindings-dialog";
 import { projectCaptureVideoDialogMessages as messages } from "./project-capture-video-dialog.messages";
@@ -86,24 +88,34 @@ export function ProjectCaptureVideoDialog(props: ProjectCaptureVideoDialogProps)
             <FormattedMessage {...messages.description} />
           </DialogDescription>
         </DialogHeader>
-        <ScrollArea overscroll="contain" className="-mx-1 max-h-[70vh]">
-          <Box display="flex" flexDirection="column" spacing="2.5u" paddingX="0.5u">
+        <ScrollArea overscroll="contain" bleed="0.5u" maxHeight="screen">
+          <Box display="flex" flexDirection="column" spacing="2.5u">
             {isError ? (
-              <div className="flex items-center gap-3 text-sm text-destructive">
+              <Row spacing="1.5u" alignY="center" textSize="small" textTone="critical">
                 <FormattedMessage {...messages.loadFailed} />
                 <Button size="sm" variant="outline" onClick={props.onReload}>
                   <FormattedMessage {...messages.retry} />
                 </Button>
-              </div>
+              </Row>
             ) : isLoading || !video ? (
               <Skeleton shape="control" width="full" aspectRatio="16/9" />
             ) : (
               <>
                 {!canChange ? (
-                  <div className="flex items-start gap-2 rounded-lg bg-info-muted px-3 py-2 text-sm text-info">
+                  <Box
+                    display="flex"
+                    alignY="start"
+                    spacing="1u"
+                    borderRadius="medium"
+                    background="info"
+                    paddingX="1.5u"
+                    paddingY="1u"
+                    textSize="small"
+                    textTone="info"
+                  >
                     <InfoIcon className="mt-0.5 size-4 shrink-0" />
                     <FormattedMessage {...(inherited ? messages.inherited : messages.readOnly)} />
-                  </div>
+                  </Box>
                 ) : null}
                 <VideoStrings {...props} key={video.revisionId} video={video} />
                 <VideoCaptions {...props} video={video} />
@@ -164,12 +176,19 @@ function VideoStrings(props: LoadedProps) {
         />
       </div>
       {unplayable ? (
-        <div className="flex items-center gap-3 text-sm text-destructive" role="status">
+        <Row
+          spacing="1.5u"
+          alignY="center"
+          textSize="small"
+          textTone="critical"
+          width="auto"
+          role="status"
+        >
           <FormattedMessage {...messages.videoUnavailable} />
           <Button size="sm" variant="outline" onClick={onReload}>
             <FormattedMessage {...messages.retry} />
           </Button>
-        </div>
+        </Row>
       ) : null}
 
       <Rows tagName="section" spacing="1u">
@@ -197,7 +216,7 @@ function VideoStrings(props: LoadedProps) {
             <Title tagName="h4" size="xxsmall" weight="medium">
               <FormattedMessage {...messages.addTitle} />
             </Title>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <Grid columns={{ base: 1, small: 2 }} spacing="1.5u">
               <TimeField
                 label={messages.start}
                 useCurrentLabel={messages.useCurrentStart}
@@ -212,7 +231,7 @@ function VideoStrings(props: LoadedProps) {
                 onChange={setEnd}
                 onUseCurrent={() => setEnd(currentTime())}
               />
-            </div>
+            </Grid>
             {!range && end !== "" ? (
               <Text size="xsmall" tone="critical" role="status">
                 <FormattedMessage
@@ -242,14 +261,14 @@ function roundUpToTenth(ms: number) {
 
 function SectionHeading({ title, help }: { title: MessageDescriptor; help: MessageDescriptor }) {
   return (
-    <div>
+    <Box>
       <Title tagName="h3" size="xxsmall" weight="medium">
         <FormattedMessage {...title} />
       </Title>
       <Text size="xsmall" tone="subtle">
         <FormattedMessage {...help} />
       </Text>
-    </div>
+    </Box>
   );
 }
 
@@ -275,9 +294,12 @@ function RangeRow({
           <FormattedMessage {...messages.timeRange} values={times} />
         </Button>
         <Column alignY="center">
-          <Text lineClamp={1} size="small" title={range.sourceText}>
-            {range.sourceText}
-          </Text>
+          <Tooltip whenTruncated>
+            <TooltipTrigger render={<Text lineClamp={1} size="small" />}>
+              {range.sourceText}
+            </TooltipTrigger>
+            <TooltipContent>{range.sourceText}</TooltipContent>
+          </Tooltip>
           <Text lineClamp={1} font="mono" size="xsmall" tone="subtle">
             {range.sourcePath ? `${range.sourcePath} · ` : ""}
             {range.key}

@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -28,6 +29,8 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
+import { List, ListItem } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -295,7 +298,14 @@ export function WorkspaceAutomationIntercomSettings({
   }
 
   return (
-    <div className="space-y-4 rounded-lg border border-border p-4">
+    <Box
+      display="flex"
+      flexDirection="column"
+      spacing="2u"
+      borderRadius="medium"
+      border="standard"
+      padding="2u"
+    >
       {connectedRestEndpoint ? (
         <Text size="xsmall" tone="subtle">
           <FormattedMessage
@@ -310,10 +320,10 @@ export function WorkspaceAutomationIntercomSettings({
           <FormattedMessage {...connectorSettingsMessages.helpCenter} />
         </Label>
         {canLoad && helpCentersQuery.isPending ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
             <Spinner />
             <FormattedMessage {...connectorSettingsMessages.loadingHelpCenters} />
-          </div>
+          </Row>
         ) : helpCentersQuery.isError ? (
           <Text size="small" tone="critical">
             <FormattedMessage {...connectorSettingsMessages.helpCentersLoadError} />
@@ -358,9 +368,9 @@ export function WorkspaceAutomationIntercomSettings({
           </Select>
         )}
         {errors.intercomHelpCenterId ? (
-          <p data-slot="field-error" className="text-sm text-destructive">
+          <Text data-slot="field-error" size="small" tone="critical">
             {errors.intercomHelpCenterId}
-          </p>
+          </Text>
         ) : null}
       </Rows>
 
@@ -400,18 +410,18 @@ export function WorkspaceAutomationIntercomSettings({
           </SelectContent>
         </Select>
         {errors.intercomSourceLocale ? (
-          <p data-slot="field-error" className="text-sm text-destructive">
+          <Text data-slot="field-error" size="small" tone="critical">
             {errors.intercomSourceLocale}
-          </p>
+          </Text>
         ) : (
           <Text size="xsmall" tone="subtle">
             <FormattedMessage {...connectorSettingsMessages.intercomSourceLocaleHint} />
           </Text>
         )}
         {localeMappingRows.length > 0 ? (
-          <ul className="space-y-1 text-xs text-muted-foreground">
+          <List size="xsmall" tone="subtle" spacing="0.5u">
             {localeMappingRows.map((row) => (
-              <li key={`${row.role}-${row.projectLocale}`}>
+              <ListItem key={`${row.role}-${row.projectLocale}`}>
                 {row.role === "source"
                   ? intl.formatMessage(connectorSettingsMessages.sourceLanguage, {
                       language: formatLocaleOptionLabel(intl, row.projectLocale),
@@ -421,13 +431,13 @@ export function WorkspaceAutomationIntercomSettings({
                 {row.intercomLocale
                   ? formatLocaleOptionLabel(intl, row.intercomLocale)
                   : intl.formatMessage(connectorSettingsMessages.unmappedSkipped)}
-              </li>
+              </ListItem>
             ))}
-          </ul>
+          </List>
         ) : null}
       </Rows>
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="intercom-collections">
           <FormattedMessage {...connectorSettingsMessages.intercomCollections} />
         </Label>
@@ -436,10 +446,10 @@ export function WorkspaceAutomationIntercomSettings({
             <FormattedMessage {...connectorSettingsMessages.selectHelpCenterFirst} />
           </Text>
         ) : canLoadCollections && collectionsQuery.isPending ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
             <Spinner />
             <FormattedMessage {...connectorSettingsMessages.loadingCollections} />
-          </div>
+          </Row>
         ) : collectionsQuery.isError ? (
           <Text size="small" tone="critical">
             <FormattedMessage {...connectorSettingsMessages.intercomCollectionsLoadError} />
@@ -510,7 +520,7 @@ export function WorkspaceAutomationIntercomSettings({
         <Text size="xsmall" tone="subtle">
           <FormattedMessage {...connectorSettingsMessages.intercomCollectionsHint} />
         </Text>
-      </div>
+      </Rows>
 
       <label className="flex items-center gap-2 text-sm">
         <Checkbox
@@ -572,6 +582,6 @@ export function WorkspaceAutomationIntercomSettings({
         />
         <FormattedMessage {...connectorSettingsMessages.overwriteIntercomDrafts} />
       </label>
-    </div>
+    </Box>
   );
 }

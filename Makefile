@@ -67,6 +67,15 @@ build-memory-match-lambda: ## build the memory-match Lambda bootstrap binary
 	@mkdir -p dist/memory-match-lambda
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/memory-match-lambda/bootstrap ./apps/memory-match-lambda
 
+.PHONY: build-qa-validate-lambda
+build-qa-validate-lambda: ## build the qa-validate Lambda and stage its dictionaries (requires libhunspell-dev + pkg-config)
+	bash apps/qa-validate-lambda/build/package.sh
+
+.PHONY: check-qa-validate-lambda
+check-qa-validate-lambda: ## test the qa-validate Lambda with real Hunspell (requires hunspell, libhunspell-dev + pkg-config)
+	CGO_ENABLED=1 go vet -tags cgo_hunspell ./apps/qa-validate-lambda ./internal/hunspell
+	CGO_ENABLED=1 go test -tags cgo_hunspell -race ./apps/qa-validate-lambda ./internal/hunspell ./internal/i18n/qavalidate
+
 .PHONY: build-visual-context-match-lambda
 build-visual-context-match-lambda: ## build the visual-context-match Lambda bootstrap binary
 	@mkdir -p dist/visual-context-match-lambda
@@ -90,6 +99,18 @@ check-build-go-svc-cgo: ## check go-svc build+tests with the real cgo_hunspell p
 	CGO_ENABLED=1 go build -tags cgo_hunspell -o /dev/null ./apps/go-svc
 	CGO_ENABLED=1 go vet -tags cgo_hunspell ./apps/go-svc/...
 	CGO_ENABLED=1 go test -tags cgo_hunspell -race ./apps/go-svc/...
+
+.PHONY: spellcheck-quality
+spellcheck-quality: ## measure spell check on published translations, by hand (requires libhunspell-dev + pkg-config; UPDATE=1 saves the results)
+	@UPDATE=$(UPDATE) bash apps/go-svc/build/spellcheck-quality.sh
+
+.PHONY: bench-spellcheck
+bench-spellcheck: ## time spell check in a page of a QA scan, for every language (requires hunspell, libhunspell-dev + pkg-config)
+	@BENCH=1 bash apps/go-svc/build/spellcheck-quality.sh
+
+.PHONY: check-qa-validate-findings
+check-qa-validate-findings: ## compare the qa-validate Lambda's findings with hl validate, for every language (requires hunspell, libhunspell-dev + pkg-config)
+	@COMPARE=1 bash apps/go-svc/build/spellcheck-quality.sh
 
 .PHONY: docker-build-go-svc
 docker-build-go-svc: ## build go-svc container image locally
@@ -189,8 +210,25 @@ bench-public-api: ## run focused public-api request-path benchmarks
 
 
 .PHONY: bench-go-svc
-bench-go-svc: ## run go-svc benchmarks (none need Postgres or Valkey)
-	go test -run '^$$' -bench . -benchmem -benchtime=20x ./apps/go-svc/...
+bench-go-svc: ## run the go-svc benchmarks that need no Postgres or Valkey
+	go test -run '^$$' -bench . -skip '^BenchmarkDatabase' -benchmem -benchtime=20x ./apps/go-svc/...
+
+
+# Merges, imports and first loads take seconds and prepare new data for each run, so they run fewer times.
+.PHONY: bench-database
+bench-database: ## run the editor, file list, QA, merge, import, progress and memory list benchmarks against Postgres and Valkey (DATABASE_URL + VALKEY_URL)
+	@test -n "$(DATABASE_URL)" || (echo "DATABASE_URL is required for database benchmarks" >&2 && exit 1)
+	@test -n "$(VALKEY_URL)" || (echo "VALKEY_URL is required for database benchmarks" >&2 && exit 1)
+	go test -run '^$$' -bench '^BenchmarkDatabase(Editor|FileLists|Progress|Qa)' -benchtime=3x -count=5 -timeout=30m ./apps/go-svc
+	go test -run '^$$' -bench '^BenchmarkDatabase(BranchMerge|FirstProgress)' -benchtime=1x -count=3 -timeout=30m ./apps/go-svc
+	go test -run '^$$' -bench '^BenchmarkDatabaseMemoryEntryStats' -benchtime=20x -timeout=30m ./apps/go-svc
+	go test -p 1 -run '^$$' -bench '^BenchmarkDatabase' -benchtime=1x -count=3 -timeout=30m ./apps/memory-interchange-lambda ./apps/glossary-interchange-lambda
+
+
+.PHONY: bench-large
+bench-large: bench-database ## run bench-database and the benchmarks of large files and glossaries
+	go test -run '^$$' -bench '^BenchmarkFormats' -benchtime=5x -count=5 ./internal/i18n/translationfileparser
+	go test -run '^$$' -bench '^BenchmarkGlossaryFindingsByGlossarySize' -count=5 -benchtime=50ms ./internal/i18n/qavalidate
 
 
 .PHONY: clean

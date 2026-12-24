@@ -20,6 +20,7 @@ import {
   alignItemsClassNames,
   COLUMNS_GAP_CUSTOM_PROPERTY,
   justifyContentClassNames,
+  layoutTextClassNames,
   withoutLayoutOverrides,
 } from "@/components/ui/layout/tokens";
 
@@ -53,6 +54,10 @@ const collapseBelowClassNames = {
     "max-lg:flex-col max-lg:[&>[data-slot=column]]:w-full max-lg:[&>[data-slot=column]]:flex-none max-lg:[&>[data-slot=column]]:basis-auto",
 } as const;
 
+/**
+ * Parts of a page or panel side by side, each in a `Column` with its width. For a few controls on one
+ * line, use `Row`.
+ */
 function Columns({
   spacing,
   align = "start",
@@ -75,6 +80,7 @@ function Columns({
       alignItemsClassNames[alignY],
       heightClassNames[height],
       collapseBelow ? collapseBelowClassNames[collapseBelow] : undefined,
+      layoutTextClassNames(props),
     ),
     style: {
       [COLUMNS_GAP_CUSTOM_PROPERTY]: `calc(var(--spacing) * ${Number.parseFloat(spacing) * 2})`,

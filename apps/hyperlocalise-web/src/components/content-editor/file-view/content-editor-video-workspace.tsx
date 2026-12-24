@@ -277,7 +277,7 @@ export function ContentEditorVideoWorkspace(props: {
     return (
       <section
         className={cn(
-          "min-w-0 overflow-hidden border border-border/60 bg-card",
+          "min-w-0 overflow-hidden border border-border-faint bg-card",
           !comparison && !active && "hidden",
         )}
         aria-label={intl.formatMessage(source ? messages.original : messages.translated)}
@@ -311,6 +311,7 @@ export function ContentEditorVideoWorkspace(props: {
         </Box>
         {!source && props.isLoading ? (
           <Skeleton
+            role="status"
             width="full"
             aspectRatio="16/9"
             aria-label={intl.formatMessage(messages.loading)}
@@ -325,7 +326,7 @@ export function ContentEditorVideoWorkspace(props: {
               preload="metadata"
               muted={!active}
               aria-label={intl.formatMessage(source ? messages.original : messages.translated)}
-              className="aspect-video max-h-[32rem] w-full bg-muted/50 object-contain"
+              className="aspect-video max-h-[32rem] w-full bg-muted-faint object-contain"
               onLoadedMetadata={(event) => {
                 const video = event.currentTarget;
                 if (source && Number.isFinite(video.duration)) setDuration(video.duration);
@@ -364,7 +365,7 @@ export function ContentEditorVideoWorkspace(props: {
             ) : null}
           </>
         ) : (
-          <Empty className="aspect-video">
+          <Empty>
             <EmptyHeader>
               <EmptyTitle>{intl.formatMessage(messages.emptyTarget)}</EmptyTitle>
               <EmptyDescription>{intl.formatMessage(messages.emptyTargetHint)}</EmptyDescription>
@@ -375,7 +376,14 @@ export function ContentEditorVideoWorkspace(props: {
     );
   }
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto bg-muted/30 scrollbar-gutter-both p-3 sm:p-6">
+    <Box
+      minHeight="0"
+      flexSize="grow"
+      overflow="scrollY"
+      scrollbarGutter="both"
+      background="faint"
+      padding={{ base: "1.5u", small: "3u" }}
+    >
       <div className="@container mx-auto flex max-w-[96rem] flex-col gap-5">
         <div className="grid items-start gap-5 @6xl:grid-cols-[minmax(0,1fr)_22rem]">
           <Rows spacing="2u" minWidth="0">
@@ -431,8 +439,15 @@ export function ContentEditorVideoWorkspace(props: {
               {renderVideo("source")}
               {renderVideo("target")}
             </div>
-            <section
-              className="flex flex-col gap-4 border border-border/60 bg-card p-4"
+            <Box
+              tagName="section"
+              display="flex"
+              flexDirection="column"
+              spacing="2u"
+              border="standard"
+              borderTone="faint"
+              background="surface"
+              padding="2u"
               aria-label={intl.formatMessage(messages.timeline)}
             >
               <Row spacing="2u" alignX="spaceBetween" alignY="center">
@@ -461,9 +476,9 @@ export function ContentEditorVideoWorkspace(props: {
               />
               <Separator />
               <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-                <span className="me-2 text-xs text-muted-foreground">
+                <Box tagName="span" paddingEnd="1u" textSize="xsmall" textTone="subtle">
                   {intl.formatMessage(messages.text)}
-                </span>
+                </Box>
                 {draft.elements.length ? (
                   draft.elements.map((element, index) => (
                     <Button
@@ -476,9 +491,9 @@ export function ContentEditorVideoWorkspace(props: {
                       <Text tagName="span" numeric="tabular" size="inherit">
                         {videoTimecode(element.timestamp)}
                       </Text>
-                      <span className="max-w-32 truncate">
+                      <Text tagName="span" maxWidth="8rem" lineClamp={1} size="inherit">
                         {element.text || intl.formatMessage(messages.element, { index: index + 1 })}
-                      </span>
+                      </Text>
                     </Button>
                   ))
                 ) : (
@@ -490,12 +505,12 @@ export function ContentEditorVideoWorkspace(props: {
               <Text wrapStyle="pretty" size="xsmall" tone="subtle">
                 {intl.formatMessage(messages.timelineHint)}
               </Text>
-            </section>
+            </Box>
             <Text wrapStyle="pretty" size="xsmall" tone="subtle">
               {intl.formatMessage(messages.listenHint)}
             </Text>
           </Rows>
-          <aside className="flex min-w-0 flex-col border border-border/60 bg-card @6xl:sticky @6xl:top-0 @6xl:max-h-[calc(100dvh-14rem)]">
+          <aside className="flex min-w-0 flex-col border border-border-faint bg-card @6xl:sticky @6xl:top-0 @6xl:max-h-[calc(100dvh-14rem)]">
             <ContentEditorVideoInspector
               draft={draft}
               onChange={setDraft}
@@ -539,7 +554,7 @@ export function ContentEditorVideoWorkspace(props: {
                   {intl.formatMessage(props.targetSrc ? messages.regenerate : messages.generate)}
                 </Button>
               ) : null}
-              <p className="text-pretty text-xs leading-relaxed text-muted-foreground">
+              <Text wrapStyle="pretty" size="xsmall" lineHeight="relaxed" tone="subtle">
                 {intl.formatMessage(
                   !props.canEdit
                     ? messages.readOnly
@@ -549,11 +564,11 @@ export function ContentEditorVideoWorkspace(props: {
                         ? messages.draftHint
                         : messages.generateHint,
                 )}
-              </p>
+              </Text>
             </Box>
           </aside>
         </div>
       </div>
-    </div>
+    </Box>
   );
 }

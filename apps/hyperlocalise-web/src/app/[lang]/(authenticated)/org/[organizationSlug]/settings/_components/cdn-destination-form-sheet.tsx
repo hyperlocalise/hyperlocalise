@@ -172,14 +172,14 @@ export function CdnDestinationFormSheet(props: FormProps) {
         onChange={(endpoint) => update({ endpoint })}
       />
       <label className="flex items-start justify-between gap-4 text-sm">
-        <span className="grid gap-0.5">
+        <Box tagName="span" display="grid" spacing="0.25u">
           <Text tagName="span" weight="medium" size="inherit">
             <FormattedMessage {...messages.pathStyleLabel} />
           </Text>
           <Text tagName="span" tone="subtle" size="inherit">
             <FormattedMessage {...messages.pathStyleHelp} />
           </Text>
-        </span>
+        </Box>
         <Switch
           checked={draft.usePathStyle}
           disabled={isSubmitting}
@@ -199,12 +199,12 @@ export function CdnDestinationFormSheet(props: FormProps) {
         }
       }}
     >
-      <SheetContent className="w-full gap-0 sm:max-w-[520px]">
-        <SheetHeader className="border-b pe-14">
+      <SheetContent size="lg">
+        <SheetHeader divider>
           <SheetTitle>
             <FormattedMessage {...title} />
           </SheetTitle>
-          <SheetDescription className="break-words">
+          <SheetDescription>
             {destination ? (
               <FormattedMessage {...messages.editDescription} />
             ) : isInline ? (
@@ -217,7 +217,7 @@ export function CdnDestinationFormSheet(props: FormProps) {
             )}
           </SheetDescription>
         </SheetHeader>
-        <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+        <ScrollArea overscroll="contain" height="fill">
           <form
             id={formId}
             noValidate
@@ -225,7 +225,7 @@ export function CdnDestinationFormSheet(props: FormProps) {
             onSubmit={(event) => void handleSubmit(event)}
           >
             {destination ? null : (
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel>
                   <FormattedMessage {...messages.providerLabel} />
                 </FieldLabel>
@@ -315,13 +315,21 @@ export function CdnDestinationFormSheet(props: FormProps) {
                 ) : null}
               </Box>
               {destination ? (
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <span>
+                <Row
+                  spacing="1u"
+                  alignX="spaceBetween"
+                  alignY="center"
+                  wrap="wrap"
+                  constrainChildren={false}
+                  textSize="small"
+                  width="auto"
+                >
+                  <Text tagName="span" size="inherit">
                     <FormattedMessage
                       {...messages.savedCredentials}
                       values={{ suffix: destination.maskedSecretSuffix }}
                     />
-                  </span>
+                  </Text>
                   <Button
                     type="button"
                     size="sm"
@@ -338,7 +346,7 @@ export function CdnDestinationFormSheet(props: FormProps) {
                         : messages.replaceCredentials)}
                     />
                   </Button>
-                </div>
+                </Row>
               ) : null}
               {needsKeys ? (
                 <CredentialFields
@@ -370,7 +378,7 @@ export function CdnDestinationFormSheet(props: FormProps) {
             </Alert>
           </form>
         </ScrollArea>
-        <SheetFooter className="border-t">
+        <SheetFooter divider>
           {failure ? <DestinationFailure error={failure} /> : null}
           <Text size="small" tone="subtle" role="status">
             <FormattedMessage

@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const issueDetailPanelMessages = defineMessages({
+  customFields: {
+    defaultMessage: "Fields",
+    id: "cDkzx9mRfm",
+    description: "Heading over the fields a project added to its queries, in the query side panel",
+  },
   sheetTitle: {
     defaultMessage: "Issue details",
     id: "l2pq2plLde",
@@ -55,6 +60,11 @@ export const issueDetailPanelMessages = defineMessages({
     id: "Mubi5jvzbc",
     description: "Label for issue description field",
   },
+  properties: {
+    defaultMessage: "Properties",
+    id: "qEePlc/k96",
+    description: "Heading above the fields of a query, under its status panel",
+  },
   fieldStatus: {
     defaultMessage: "Status",
     id: "UirP0XHash",
@@ -90,11 +100,6 @@ export const issueDetailPanelMessages = defineMessages({
     id: "nLGLyaeThi",
     description: "Label for issue target locale field",
   },
-  fieldSourcePath: {
-    defaultMessage: "Source path",
-    id: "lEtyUUSw7r",
-    description: "Label for issue source path field",
-  },
   linkedContext: {
     defaultMessage: "Linked string",
     id: "CPX3MSYhG+",
@@ -125,11 +130,6 @@ export const issueDetailPanelMessages = defineMessages({
     id: "2J9DBNioHN",
     description: "Button to unlink the translation string from an issue",
   },
-  stringUnlinked: {
-    defaultMessage: "String unlinked",
-    id: "lKE9esALm9",
-    description: "Toast when a translation string is unlinked from an issue",
-  },
   fieldOwnerNote: {
     defaultMessage: "Owner note",
     id: "Nw/qZUdZvV",
@@ -139,21 +139,6 @@ export const issueDetailPanelMessages = defineMessages({
     defaultMessage: "Add a note for the issue owner…",
     id: "ImR4b9kD2P",
     description: "Placeholder for the owner note textarea",
-  },
-  openInContentEditor: {
-    defaultMessage: "Open in Content Editor",
-    id: "r2yxIB3t+w",
-    description: "Button to open the linked Content Editor segment",
-  },
-  openInContentEditorUnavailable: {
-    defaultMessage: "Add a source path and locale to open this issue in the Content Editor.",
-    id: "fyihAjDSvB",
-    description: "Helper when Open in Content Editor is unavailable",
-  },
-  openLink: {
-    defaultMessage: "Open link",
-    id: "0AIuIWXaN7",
-    description: "Button to open a custom issue link",
   },
   updateFailed: {
     defaultMessage: "Could not save changes.",

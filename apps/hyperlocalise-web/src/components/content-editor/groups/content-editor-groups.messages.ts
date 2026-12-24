@@ -91,6 +91,11 @@ export const groupMessages = defineMessages({
     defaultMessage: "Approve",
     description: "Save and approve a translation variant",
   },
+  applyingToAll: {
+    defaultMessage: "{count, plural, one {Applying to # string} other {Applying to # strings}}",
+    id: "3t3q0GfzuT",
+    description: "Label shown while one translation is saved to every identical source string",
+  },
   applyToAll: {
     id: "CQ6ZozSvfA",
     defaultMessage: "Apply to all",
@@ -122,8 +127,8 @@ export const groupMessages = defineMessages({
     description: "Error when translation variants cannot be loaded",
   },
   retry: {
-    id: "VQnDEkq3vd",
-    defaultMessage: "Retry",
+    id: "lViqKYn6sZ",
+    defaultMessage: "Try again",
     description: "Retry loading translation variants",
   },
   differentTranslations: {

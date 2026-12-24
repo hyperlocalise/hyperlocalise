@@ -13,25 +13,19 @@
  * Version 2.0 or later.
  */
 import * as React from "react";
+import { matchesShortcut } from "@ui-sdk/core/shortcuts";
 import { renderElement, type RenderProp } from "@ui-sdk/react/primitive";
+import * as SeparatorSDK from "@ui-sdk/react/separator";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useIsMac } from "@/hooks/use-is-mac";
 import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton, type SkeletonLength } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Kbd } from "@/components/ui/kbd";
+import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { SidebarSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { sidebarMessages } from "@/components/ui/sidebar.messages";
@@ -39,9 +33,8 @@ import { sidebarMessages } from "@/components/ui/sidebar.messages";
 const SIDEBAR_COOKIE_NAME = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
 const SIDEBAR_WIDTH = "16rem";
-const SIDEBAR_WIDTH_MOBILE = "18rem";
 const SIDEBAR_WIDTH_ICON = "3rem";
-const SIDEBAR_KEYBOARD_SHORTCUT = "b";
+export const SIDEBAR_KEYBOARD_SHORTCUT = "mod+b";
 
 type SidebarContextProps = {
   state: "expanded" | "collapsed";
@@ -129,7 +122,11 @@ function SidebarProvider({
   // Adds a keyboard shortcut to toggle the sidebar.
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === SIDEBAR_KEYBOARD_SHORTCUT && (event.metaKey || event.ctrlKey)) {
+      // The content editor's files panel and bold text use the same keys, and come first.
+      const isTakenByPage =
+        event.defaultPrevented ||
+        (event.target instanceof HTMLElement && event.target.isContentEditable);
+      if (!isTakenByPage && matchesShortcut(event, SIDEBAR_KEYBOARD_SHORTCUT)) {
         event.preventDefault();
         toggleSidebar({ instant: true });
       }
@@ -180,6 +177,10 @@ function SidebarProvider({
   );
 }
 
+/**
+ * The navigation at the side of the app. On a phone it is a sheet. It goes in a `SidebarProvider`,
+ * which remembers whether it is open. For a panel that belongs to one page, use `Columns`.
+ */
 function Sidebar({
   side = "start",
   variant = "sidebar",
@@ -218,21 +219,16 @@ function Sidebar({
           dir={dir}
           data-sidebar="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
-          style={
-            {
-              "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
-            } as React.CSSProperties
-          }
+          size="xs"
+          tone="sidebar"
+          showCloseButton={false}
         >
-          <SheetHeader className="sr-only">
-            <SheetTitle>
-              <FormattedMessage {...sidebarMessages.mobileTitle} />
-            </SheetTitle>
-            <SheetDescription>
-              <FormattedMessage {...sidebarMessages.mobileDescription} />
-            </SheetDescription>
-          </SheetHeader>
+          <SheetTitle visuallyHidden>
+            <FormattedMessage {...sidebarMessages.mobileTitle} />
+          </SheetTitle>
+          <SheetDescription visuallyHidden>
+            <FormattedMessage {...sidebarMessages.mobileDescription} />
+          </SheetDescription>
           <div data-slot="sidebar" className="flex h-full w-full flex-col">
             {children}
           </div>
@@ -289,13 +285,11 @@ function Sidebar({
 
 function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<typeof Button>) {
   const { state, toggleSidebar } = useSidebar();
-  const isMac = useIsMac();
   const intl = useIntl();
 
   const label = intl.formatMessage(
     state === "expanded" ? sidebarMessages.collapse : sidebarMessages.expand,
   );
-  const shortcutLabel = isMac ? "⌘B" : "Ctrl+B";
 
   return (
     <Tooltip>
@@ -321,7 +315,7 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       />
       <TooltipContent side="bottom" align="start">
         {label}
-        <Kbd className="ms-2">{shortcutLabel}</Kbd>
+        <Shortcut keys={SIDEBAR_KEYBOARD_SHORTCUT} />
       </TooltipContent>
     </Tooltip>
   );
@@ -336,46 +330,49 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
   );
 
   return (
-    <button
-      data-sidebar="rail"
-      data-slot="sidebar-rail"
-      aria-label={label}
-      tabIndex={-1}
-      onClick={() => toggleSidebar()}
-      title={label}
-      className={cn(
-        "absolute inset-y-0 z-20 hidden w-4 transition-colors duration-feedback ease-out-quint group-data-[side=start]:-end-4 group-data-[side=end]:start-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex -translate-x-1/2 rtl:translate-x-1/2",
-        "in-data-[side=start]:cursor-w-resize rtl:in-data-[side=start]:cursor-e-resize in-data-[side=end]:cursor-e-resize rtl:in-data-[side=end]:cursor-w-resize",
-        "[[data-side=start][data-state=collapsed]_&]:cursor-e-resize rtl:[[data-side=start][data-state=collapsed]_&]:cursor-w-resize [[data-side=end][data-state=collapsed]_&]:cursor-w-resize rtl:[[data-side=end][data-state=collapsed]_&]:cursor-e-resize",
-        "group-data-[collapsible=offcanvas]:translate-x-0 rtl:group-data-[collapsible=offcanvas]:-translate-x-0 group-data-[collapsible=offcanvas]:after:start-full hover:group-data-[collapsible=offcanvas]:bg-sidebar",
-        "[[data-side=start][data-collapsible=offcanvas]_&]:-end-2",
-        "[[data-side=end][data-collapsible=offcanvas]_&]:-start-2",
-        className,
-      )}
-      {...props}
-    />
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            data-sidebar="rail"
+            data-slot="sidebar-rail"
+            aria-label={label}
+            tabIndex={-1}
+            onClick={() => toggleSidebar()}
+            className={cn(
+              "absolute inset-y-0 z-20 hidden w-4 transition-colors duration-feedback ease-out-quint group-data-[side=start]:-end-4 group-data-[side=end]:start-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex -translate-x-1/2 rtl:translate-x-1/2",
+              "in-data-[side=start]:cursor-w-resize rtl:in-data-[side=start]:cursor-e-resize in-data-[side=end]:cursor-e-resize rtl:in-data-[side=end]:cursor-w-resize",
+              "[[data-side=start][data-state=collapsed]_&]:cursor-e-resize rtl:[[data-side=start][data-state=collapsed]_&]:cursor-w-resize [[data-side=end][data-state=collapsed]_&]:cursor-w-resize rtl:[[data-side=end][data-state=collapsed]_&]:cursor-e-resize",
+              "group-data-[collapsible=offcanvas]:translate-x-0 rtl:group-data-[collapsible=offcanvas]:-translate-x-0 group-data-[collapsible=offcanvas]:after:start-full hover:group-data-[collapsible=offcanvas]:bg-sidebar",
+              "[[data-side=start][data-collapsible=offcanvas]_&]:-end-2",
+              "[[data-side=end][data-collapsible=offcanvas]_&]:-start-2",
+              className,
+            )}
+            {...props}
+          />
+        }
+      />
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }
 
-function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
+/**
+ * The area beside the sidebar. It is the page's `main` element. Pass `tagName="div"` when the pages
+ * inside bring their own, as with `PageShell`: a document has one.
+ */
+function SidebarInset({
+  tagName: Element = "main",
+  className,
+  ...props
+}: Omit<React.ComponentProps<"main">, "ref"> & { tagName?: "main" | "div" }) {
   return (
-    <main
+    <Element
       data-slot="sidebar-inset"
       className={cn(
         "relative flex w-full flex-1 flex-col bg-background md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ms-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-resting md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ms-2",
         className,
       )}
-      {...props}
-    />
-  );
-}
-
-function SidebarInput({ className, ...props }: React.ComponentProps<typeof Input>) {
-  return (
-    <Input
-      data-slot="sidebar-input"
-      data-sidebar="input"
-      className={cn("h-8 w-full bg-background shadow-none", className)}
       {...props}
     />
   );
@@ -403,13 +400,15 @@ function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function SidebarSeparator({ className, ...props }: React.ComponentProps<typeof Separator>) {
+function SidebarSeparator(
+  props: WithoutStyling<Omit<React.ComponentProps<typeof SeparatorSDK.Separator>, "children">>,
+) {
   return (
-    <Separator
+    <SeparatorSDK.Separator
+      {...withoutLayoutOverrides(props)}
       data-slot="sidebar-separator"
       data-sidebar="separator"
-      className={cn("mx-2 w-auto bg-sidebar-border", className)}
-      {...props}
+      className="mx-2 shrink-0 bg-sidebar-border data-horizontal:h-px data-vertical:w-px data-vertical:self-stretch"
     />
   );
 }
@@ -548,7 +547,7 @@ function SidebarMenuButton({
   tooltip?: string | React.ComponentProps<typeof TooltipContent>;
 } & VariantProps<typeof sidebarMenuButtonVariants>) {
   const { isMobile, state } = useSidebar();
-  const comp = renderElement(
+  const button = renderElement(
     "button",
     {
       type: render ? undefined : "button",
@@ -556,14 +555,15 @@ function SidebarMenuButton({
       "data-sidebar": "menu-button",
       "data-size": size,
       "data-active": isActive ? "" : undefined,
+      "aria-current": isActive ? "page" : undefined,
       className: cn(sidebarMenuButtonVariants({ variant, size }), className),
       ...props,
     },
-    !tooltip ? render : <TooltipTrigger render={render} />,
+    render,
   );
 
   if (!tooltip) {
-    return comp;
+    return button;
   }
 
   if (typeof tooltip === "string") {
@@ -574,7 +574,8 @@ function SidebarMenuButton({
 
   return (
     <Tooltip disabled={state !== "collapsed" || isMobile}>
-      {comp}
+      {/* Around the finished button: the trigger drops any className it is given. */}
+      <TooltipTrigger render={button} />
       <TooltipContent side="end" align="center" {...tooltip} />
     </Tooltip>
   );
@@ -687,6 +688,7 @@ function SidebarMenuSubButton({
       "data-sidebar": "menu-sub-button",
       "data-size": size,
       "data-active": isActive ? "" : undefined,
+      "aria-current": isActive ? "page" : undefined,
       className: cn(
         "flex h-7 min-w-0 -translate-x-px rtl:translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-sidebar-foreground ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-sm data-[size=sm]:text-xs data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground",
         className,
@@ -706,7 +708,6 @@ export {
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
-  SidebarInput,
   SidebarInset,
   SidebarMenu,
   SidebarMenuAction,

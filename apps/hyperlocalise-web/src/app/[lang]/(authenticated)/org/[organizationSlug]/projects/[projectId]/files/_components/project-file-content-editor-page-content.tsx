@@ -495,12 +495,22 @@ function ProjectFileContentEditorPageContentInner({
   if (!sourceLocale) {
     return (
       <ProjectPageShell>
-        <div className="flex min-h-48 items-center justify-center gap-2 rounded-lg border border-border bg-card p-5">
+        <Box
+          display="flex"
+          minHeight="section"
+          alignY="center"
+          alignX="center"
+          spacing="1u"
+          borderRadius="medium"
+          border="standard"
+          background="surface"
+          padding="2.5u"
+        >
           <Spinner />
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.loadingFile} />
           </TypographyP>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -642,11 +652,16 @@ function ProjectFileContentEditorPageContentInner({
     onSetFileHidden: canHideNativeFiles ? handleSetFileHidden : undefined,
   };
   const repositoryBanner = repositoryScope.isError ? (
-    <div className="shrink-0 border-b border-border px-3 py-1.5 sm:px-4 lg:px-6">
+    <Box
+      flexSize="fixed"
+      border="bottom"
+      paddingX={{ base: "1.5u", small: "2u", large: "3u" }}
+      paddingY="0.75u"
+    >
       <TypographyP size="xsmall" tone="subtle">
         <FormattedMessage {...messages.repositoriesLoadFailed} />
       </TypographyP>
-    </div>
+    </Box>
   ) : null;
 
   return (
@@ -839,11 +854,16 @@ function ProjectFileContentEditorPageContentInner({
         <>
           {repositoryBanner}
           {localeFallbackMessage ? (
-            <div className="shrink-0 border-b border-border px-3 py-1.5 sm:px-4 lg:px-6">
+            <Box
+              flexSize="fixed"
+              border="bottom"
+              paddingX={{ base: "1.5u", small: "2u", large: "3u" }}
+              paddingY="0.75u"
+            >
               <TypographyP size="xsmall" tone="subtle">
                 {localeFallbackMessage}
               </TypographyP>
-            </div>
+            </Box>
           ) : null}
         </>
       }
@@ -867,6 +887,7 @@ function ProjectFileContentEditorPageContentInner({
         highlightLocale={highlightLocale}
         repositoryScope={repositoryScope.lookupScope}
         canLookupFreshContext={repositoryScope.canLookupFreshContext}
+        isRepositoryMissing={repositoryScope.isRepositoryMissing}
         initialSegmentKey={initialSegmentKey}
         initialQueueFilter={initialQueueFilter}
         initialQueueSort={initialQueueSort}

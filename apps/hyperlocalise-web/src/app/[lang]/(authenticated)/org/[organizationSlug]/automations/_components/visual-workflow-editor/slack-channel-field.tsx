@@ -135,7 +135,7 @@ export function SlackChannelField({
   );
 
   return (
-    <div className="grid gap-1.5" data-slot="slack-channel-field">
+    <Box display="grid" spacing="0.75u" data-slot="slack-channel-field">
       <Row spacing="0.75u" alignY="center" width="auto">
         <PortMark type={port.type} filled={false} />
         <Label id={labelId} htmlFor={id}>
@@ -204,9 +204,16 @@ export function SlackChannelField({
               <FormattedMessage {...messages.noChannels} />
             </CommandEmpty>
           </Command>
-          <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">
+          <Box
+            tagName="p"
+            border="top"
+            paddingX="1.5u"
+            paddingY="1u"
+            textSize="xsmall"
+            textTone="subtle"
+          >
             <FormattedMessage {...messages.listHelp} />
-          </p>
+          </Box>
         </PopoverContent>
       </Popover>
       <Button
@@ -218,6 +225,6 @@ export function SlackChannelField({
       >
         <FormattedMessage {...messages.typeInstead} />
       </Button>
-    </div>
+    </Box>
   );
 }

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import {
   ArrowRightIcon,
   ArrowsClockwiseIcon,
@@ -38,9 +39,10 @@ import {
   type VisualWorkflowTemplateId,
 } from "@/lib/visual-workflows/templates/visual-workflow-templates";
 import { Box } from "@/components/ui/layout/box";
+import { Badge } from "@/components/ui/badge";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 
 import type { AutomationWorkflowAccess } from "./automations-create-page-view";
 import { automationsCreatePageViewMessages as messages } from "./automations-create-page-view.messages";
@@ -54,6 +56,8 @@ const STEP = {
   postEdit: { icon: PencilSimpleLineIcon, label: messages.stepPostEdit },
   edit: { icon: PencilSimpleLineIcon, label: messages.stepEdit },
   proofread: { icon: UserCheckIcon, label: messages.stepProofread },
+  firstReview: { icon: UserCheckIcon, label: messages.stepFirstReview },
+  secondReview: { icon: UserCheckIcon, label: messages.stepSecondReview },
   taskDone: { icon: CheckCircleIcon, label: messages.stepTaskDone },
   qa: { icon: SealCheckIcon, label: messages.stepQa },
   fixOrShip: { icon: ArrowsClockwiseIcon, label: messages.stepFixOrShip },
@@ -81,6 +85,11 @@ const WORKFLOW_TEMPLATES: Record<
     title: messages.workflowTemplateTepTitle,
     description: messages.workflowTemplateTepDescription,
     steps: [STEP.upload, STEP.translate, STEP.edit, STEP.proofread],
+  },
+  "two-step-review-on-upload": {
+    title: messages.workflowTemplateTwoStepReviewTitle,
+    description: messages.workflowTemplateTwoStepReviewDescription,
+    steps: [STEP.upload, STEP.aiTranslate, STEP.firstReview, STEP.secondReview],
   },
   "review-done-qa": {
     title: messages.workflowTemplateReviewDoneTitle,
@@ -112,10 +121,22 @@ function FlowStrip({ steps }: { steps: readonly FlowStep[] }) {
         return (
           <Box tagName="span" key={index} display="inline-flex" alignY="center" spacing="0.5u">
             {index > 0 ? <CaretRightIcon className="size-3 text-subtle-foreground" /> : null}
-            <span className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-1.5 py-0.5 text-xs text-foreground">
+            <Box
+              tagName="span"
+              display="inline-flex"
+              alignY="center"
+              spacing="0.5u"
+              borderRadius="standard"
+              border="standard"
+              background="canvas"
+              paddingX="0.75u"
+              paddingY="0.25u"
+              textSize="xsmall"
+              textTone="content"
+            >
               <StepIcon className="size-3.5 text-primary" />
               <FormattedMessage {...step.label} />
-            </span>
+            </Box>
           </Box>
         );
       })}
@@ -142,16 +163,20 @@ function WorkflowTemplateCardBody({
         constrainChildren={false}
         width="auto"
       >
-        <span
+        <Title
+          tagName="span"
           id={`workflow-template-${templateId}-title`}
-          className="font-sans text-base font-medium text-balance text-foreground"
+          size="xsmall"
+          weight="medium"
+          tone="content"
+          wrapStyle="balance"
         >
           <FormattedMessage {...workflow.title} />
-        </span>
+        </Title>
         {recommended ? (
-          <span className="rounded-full bg-primary-muted px-2 py-0.5 text-xs font-medium text-primary">
+          <Badge intent="info" appearance="muted">
             <FormattedMessage {...messages.workflowTemplateRecommended} />
-          </span>
+          </Badge>
         ) : null}
       </Row>
       <Text
@@ -195,40 +220,58 @@ export function WorkflowTemplateCards({
   return (
     <Rows spacing="2u">
       {access === "upgrade" ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-4 py-3">
+        <Box
+          display="flex"
+          flexWrap="wrap"
+          alignY="center"
+          alignX="spaceBetween"
+          spacing="1u"
+          borderRadius="medium"
+          border="standard"
+          background="faint"
+          paddingX="2u"
+          paddingY="1.5u"
+        >
           <Text tagName="span" size="small" tone="subtle">
             <FormattedMessage {...messages.workflowUpgradeNote} />
           </Text>
           <UpgradePlanButton organizationSlug={organizationSlug} />
-        </div>
+        </Box>
       ) : access === "restricted" ? (
         <Text tagName="span" size="small" tone="subtle">
           <FormattedMessage {...messages.workflowRestrictedNote} />
         </Text>
       ) : null}
 
-      <ul className="grid gap-4 md:grid-cols-2">
+      <Grid tagName="ul" role="list" columns={{ base: 1, medium: 2 }} spacing="2u">
         {VISUAL_WORKFLOW_TEMPLATE_IDS.map((templateId) => {
           const creating = creatingTemplateId === templateId;
           return (
-            <li key={templateId}>
+            <Box tagName="li" key={templateId}>
               {available ? (
                 <button
                   type="button"
                   className={cn(
                     CARD_CLASS,
-                    "group w-full transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
+                    "group w-full transition-colors outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-60",
                   )}
                   disabled={disabled}
                   aria-busy={creating}
-                  aria-labelledby={`workflow-template-${templateId}-title`}
-                  aria-describedby={`workflow-template-${templateId}-description`}
                   onClick={() => onCreate(templateId)}
                 >
                   <WorkflowTemplateCardBody
                     templateId={templateId}
                     footer={
-                      <span className="inline-flex items-center gap-1 pt-1 text-xs font-medium text-primary">
+                      <Box
+                        tagName="span"
+                        display="inline-flex"
+                        alignY="center"
+                        spacing="0.5u"
+                        paddingTop="0.5u"
+                        textSize="xsmall"
+                        textWeight="medium"
+                        textTone="info"
+                      >
                         <FormattedMessage
                           {...(creating ? messages.workflowCreating : messages.useTemplate)}
                         />
@@ -238,19 +281,19 @@ export function WorkflowTemplateCards({
                             className="size-3 transition-transform group-hover:translate-x-0.5"
                           />
                         )}
-                      </span>
+                      </Box>
                     }
                   />
                 </button>
               ) : (
-                <div className={cn(CARD_CLASS, "opacity-70")}>
+                <div className={cn(CARD_CLASS, "bg-muted-faint")}>
                   <WorkflowTemplateCardBody templateId={templateId} />
                 </div>
               )}
-            </li>
+            </Box>
           );
         })}
-      </ul>
+      </Grid>
     </Rows>
   );
 }

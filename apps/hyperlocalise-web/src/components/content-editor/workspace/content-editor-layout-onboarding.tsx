@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
 import { useEffect, useLayoutEffect } from "react";
@@ -22,8 +23,9 @@ import {
   defineOnboardingFlow,
   onboardingAnchorSelector,
   type OnboardingStepContentProps,
-} from "@/components/onboarding/onboarding-flow";
-import { OnboardingFlowHost } from "@/components/onboarding/onboarding-flow-host";
+} from "@/packages/onboarding/onboarding-flow";
+import { OnboardingFlowHost } from "@/packages/onboarding/onboarding-flow-host";
+import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 
 import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "./content-editor-layout-labels";
@@ -64,17 +66,16 @@ const ContentEditorLayoutPicker = observer(function ContentEditorLayoutPicker({
     return null;
   }
   return (
-    <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+    <Grid tagName="ul" columns={{ base: 2, small: 3, large: 4 }} spacing="1u">
       {presets.map((preset) => {
         const labels = CONTENT_EDITOR_LAYOUT_PRESET_LABELS[preset];
         const name = intl.formatMessage(labels.name);
         const hint = intl.formatMessage(labels.hint);
         return (
-          <li key={preset}>
+          <Box tagName="li" key={preset}>
             <button
               type="button"
-              aria-label={intl.formatMessage(messages.pickerChoice, { name, hint })}
-              className="flex size-full flex-col gap-1.5 rounded-lg border border-border p-2 text-start outline-none hover:border-primary/60 hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex size-full flex-col gap-1.5 rounded-lg border border-border p-2 text-start outline-none hover:border-primary/60 hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               onClick={() => {
                 applyPreset(preset);
                 controls.complete();
@@ -88,10 +89,10 @@ const ContentEditorLayoutPicker = observer(function ContentEditorLayoutPicker({
                 {hint}
               </Text>
             </button>
-          </li>
+          </Box>
         );
       })}
-    </ul>
+    </Grid>
   );
 });
 

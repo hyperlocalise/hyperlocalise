@@ -22,6 +22,7 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
+import { contentEditorRowSizeMessages } from "@/components/content-editor/workspace/content-editor-row-size.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -169,6 +170,7 @@ async function waitForCopies(
 describe("a Word document that repeats a paragraph", () => {
   useE2eBrowser();
 
+  // @journey files.format.word
   it(
     "keeps its lists, bold labels, styles and picture through a job",
     async () => {
@@ -211,6 +213,7 @@ describe("a Word document that repeats a paragraph", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.merged
   it(
     "approves one translation for every copy, and leaves other punctuation on its own row",
     async () => {
@@ -229,6 +232,7 @@ describe("a Word document that repeats a paragraph", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.merged.differ
   it(
     "shows copies with different translations, and applies one of them to all",
     async () => {
@@ -246,6 +250,8 @@ describe("a Word document that repeats a paragraph", () => {
       expect(await downloadGuide(document)).toEqual(await guideWithCopies(source, before));
       await openContentEditor(page, project, sourcePath);
 
+      // Compact, the default row size, shows this label only when the status dot is hovered.
+      await chooseDisplayOption(page, contentEditorRowSizeMessages.rowSizeGroup, "comfortable");
       const row = await mergeCopies(page);
       const different = row.getByText(uiText(groupMessages.differentTranslations), { exact: true });
       await different.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
@@ -277,6 +283,7 @@ describe("a Word document that repeats a paragraph", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.merged.locked
   it(
     "keeps a locked and an approved copy when a translator saves the merged row",
     async () => {

@@ -11,10 +11,11 @@
  * Version 2.0 or later.
  */
 import { renderElement, type RenderProp } from "@ui-sdk/react/primitive";
+import * as SDK from "@ui-sdk/react/separator";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/primitives/cn";
-import { Separator } from "@/components/ui/separator";
+import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 
 const buttonGroupVariants = cva(
   "flex w-fit items-stretch *:focus-visible:relative *:focus-visible:z-10 *:active:scale-none! has-[>[data-slot=button-group]]:gap-2 has-[select[aria-hidden=true]:last-child]:[&>[data-slot=select-trigger]:last-of-type]:rounded-e-lg [&>[data-slot=select-trigger]:not([class*='w-'])]:w-fit [&>input]:flex-1",
@@ -33,6 +34,10 @@ const buttonGroupVariants = cva(
   },
 );
 
+/**
+ * Buttons that belong together, joined into one shape. To choose one of a few values, use
+ * `SegmentedControl`. For buttons that only stand next to each other, use `Row`.
+ */
 function ButtonGroup({
   className,
   orientation,
@@ -69,19 +74,15 @@ function ButtonGroupText({
 }
 
 function ButtonGroupSeparator({
-  className,
   orientation = "vertical",
   ...props
-}: React.ComponentProps<typeof Separator>) {
+}: WithoutStyling<Omit<React.ComponentProps<typeof SDK.Separator>, "children">>) {
   return (
-    <Separator
+    <SDK.Separator
+      {...withoutLayoutOverrides(props)}
       data-slot="button-group-separator"
       orientation={orientation}
-      className={cn(
-        "relative self-stretch bg-input data-horizontal:mx-px data-horizontal:w-auto data-vertical:my-px data-vertical:h-auto",
-        className,
-      )}
-      {...props}
+      className="relative shrink-0 self-stretch bg-input data-horizontal:mx-px data-horizontal:h-px data-vertical:my-px data-vertical:w-px"
     />
   );
 }

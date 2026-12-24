@@ -60,7 +60,13 @@ The **Protobuf** workflow runs the same checks on every pull request that touche
 
 ### A new synced entity
 
-Add its message to `entities.proto`, a value to `EntityKind`, and a field to the `Record` oneof. Give a mutation its own intent message and a field in the `Mutation.intent` oneof. Each entity also needs a trigger, a scope rule and mutators on the server.
+Add its message to `entities.proto`, a value to `EntityKind`, and a field to the `Record` oneof. Give a mutation its own intent message and a field in the `Mutation.intent` oneof. Each entity also needs a source of changes, a scope rule and mutators on the server.
+
+An entity that does not belong to one file goes in another kind of scope:
+
+1. Add a value to `ScopeKind`, and the fields it uses to `scopeFields` in `internal/harmoniagateway/scope.go`. Leave out `branch` and `file_id`, so that an older server refuses the scope instead of reading it as a file.
+2. Give the gateway a `ScopeSource` for it in `Config.Scopes`: who may read it, its store, its entity kinds, and its family of reset markers. A kind without a source is refused, and clients read over REST.
+3. Say where its changes come from. The gateway follows `sync_changes`, unless the `ScopeSource` has a `Watch`. Project status has one: it compares the few rows that are active in the projects people have open, once a second (`internal/harmoniaservice/status-watch.go`).
 
 ## What counts as a breaking change
 
@@ -99,7 +105,18 @@ When a change cannot be made with new fields, bump `ProtocolVersion` in `connect
 
 The client sends its `ProtocolVersion` and app version in `Hello`. The server checks them against a `VersionPolicy` (`internal/harmonia/version.go`). Below the minimum, it answers `ERROR_CODE_UPDATE_REQUIRED` with the versions it needs. The client keeps its queued edits and replays them after it updates.
 
-Raise a minimum only when old builds would corrupt data. Users of Iris must restart to update, so a raised minimum takes them offline until they do.
+Raise a minimum only when old builds would corrupt data. Users of Iris must restart to update, so a raised minimum takes them offline until they do. Set it with `HARMONIA_MIN_IRIS_VERSION` or `HARMONIA_MIN_WEB_VERSION` on the service. Neither is set by default, so every version may connect.
+
+### How long a version is supported
+
+- The server replays queues from every protocol version whose recorded queue is in `apps/go-svc/testdata/harmonia-queues`. An offline queue has no age limit, so a version is not dropped for being old.
+- Dropping a version takes a raised minimum first. Delete its recorded queue only in a later change, when no client below the minimum still connects (`harmonia_connection_rejected`, `code` `UPDATE_REQUIRED`).
+
+### Recorded queues
+
+Each `.binpb` file is a `PushRequest` as a client of that version sent it. CI decodes every file and applies it against the current server (`harmonia-compatibility_test.go`), so a change that breaks an old queue fails.
+
+Never edit or regenerate a recorded file: its bytes stand for builds that are already installed. Add a new file when a released client starts to send a new intent, field or protocol version. Use the fixed ids from the test, which it replaces with real ones.
 
 ## Cursors
 

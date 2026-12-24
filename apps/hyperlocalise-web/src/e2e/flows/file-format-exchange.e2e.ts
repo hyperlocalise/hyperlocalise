@@ -16,6 +16,7 @@ import * as XLSX from "xlsx";
 import { useE2eBrowser } from "../fixtures/browser";
 import {
   checkRoundTrip,
+  delimitedText,
   FRENCH,
   POLISH,
   rewrite,
@@ -114,17 +115,6 @@ function readRows(content: Buffer | string, type: "buffer" | "string" = "buffer"
     header: 1,
     defval: "",
   });
-}
-
-function delimitedText(rows: readonly (readonly string[])[], separator: string) {
-  return rows
-    .map((row) =>
-      row
-        .map((cell) => (/[",\t\n]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell))
-        .join(separator),
-    )
-    .join("\n")
-    .concat("\n");
 }
 
 const LANGUAGE_ROWS = [
@@ -298,5 +288,6 @@ const CASES: RoundTripCase[] = [
 describe("round trips of exchange catalogs and tables", () => {
   useE2eBrowser();
 
+  // @journey files.format
   it.each(CASES)("$name", checkRoundTrip, ROUND_TRIP_TIMEOUT_MS);
 });

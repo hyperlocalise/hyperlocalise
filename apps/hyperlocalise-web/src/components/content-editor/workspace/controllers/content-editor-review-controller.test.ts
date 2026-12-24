@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { QueryClient } from "@tanstack/react-query";
 import type { IntlShape } from "react-intl";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -606,6 +607,10 @@ describe("ContentEditorReviewController", () => {
 
       await controller.runReview("seg-02", { includeAi: true });
 
+      // A string only needs translating, so a workspace on Lara gets Lara's suggestion.
+      expect(generateAiRecommendation.mock.calls[0]?.[3]).toEqual({
+        acceptsMachineTranslation: true,
+      });
       expect(workspace.intelligenceState.segmentFormatChecks["seg-02"]?.[0]).toMatchObject({
         id: "ai-recommendation-failed-seg-02",
         status: "fail",
@@ -1298,6 +1303,83 @@ describe("ContentEditorReviewController", () => {
         locked: 1,
         failed: 0,
       });
+    });
+
+    /** seg-02 and seg-03 are ticked, and the list has read neither translation yet. */
+    function createWithUnreadTargets(read: (segmentId: string) => Promise<{ text: string }>) {
+      const queryClient = new QueryClient();
+      const key = (segmentId: string) => ["target", segmentId];
+      const workspace = createTestWorkspace({
+        queueSegments: [
+          { id: "seg-02", index: 1, key: "second", sourceText: "Second" },
+          { id: "seg-03", index: 2, key: "third", sourceText: "Third" },
+        ],
+        segments: undefined,
+      });
+      workspace.attachServerTargetSource({
+        get: (segmentId) => queryClient.getQueryData(key(segmentId)),
+        subscribe: () => () => undefined,
+      });
+      workspace.segmentQueries.configure({
+        queryClient,
+        enabled: true,
+        adjacentSegmentIds: () => [],
+        targetQuery: (segmentId) => ({
+          queryKey: key(segmentId),
+          retry: false,
+          queryFn: async () => createCatTranslation(await read(segmentId)),
+        }),
+        commentsQuery: (segmentId) => ({
+          queryKey: ["comments", segmentId],
+          queryFn: async () => [],
+        }),
+      });
+      for (const id of ["seg-02", "seg-03"]) workspace.toggleSegmentChecked(id, true);
+      return workspace;
+    }
+
+    it("reads the translations of ticked rows the list has not drawn yet", async () => {
+      const onApprove = vi.fn(async () => "reviewed" as const);
+      const onBulkApproveComplete = vi.fn();
+      const workspace = createWithUnreadTargets(async (segmentId) => ({
+        text: segmentId === "seg-03" ? "Troisième" : "",
+      }));
+      const { controller } = createController(workspace, {
+        review: { onApprove, onBulkApproveComplete },
+      });
+
+      await controller.bulkApprove();
+
+      expect(onApprove).toHaveBeenCalledTimes(1);
+      expect(onApprove).toHaveBeenCalledWith("seg-03", "Troisième", expect.anything());
+      expect(onBulkApproveComplete).toHaveBeenCalledWith({
+        approved: 1,
+        untranslated: 1,
+        locked: 0,
+        failed: 0,
+      });
+    });
+
+    it("counts a row whose translation cannot be read as failed, not untranslated", async () => {
+      const onApprove = vi.fn(async () => "reviewed" as const);
+      const onBulkApproveComplete = vi.fn();
+      const workspace = createWithUnreadTargets(async (segmentId) => {
+        if (segmentId === "seg-02") throw new Error("Offline");
+        return { text: "Troisième" };
+      });
+      const { controller } = createController(workspace, {
+        review: { onApprove, onBulkApproveComplete },
+      });
+
+      await controller.bulkApprove();
+
+      expect(onBulkApproveComplete).toHaveBeenCalledWith({
+        approved: 1,
+        untranslated: 0,
+        locked: 0,
+        failed: 1,
+      });
+      expect([...workspace.queue.checkedSegmentIds]).toEqual(["seg-02"]);
     });
 
     it("starts no more rows after a stop, and leaves those ticked", async () => {

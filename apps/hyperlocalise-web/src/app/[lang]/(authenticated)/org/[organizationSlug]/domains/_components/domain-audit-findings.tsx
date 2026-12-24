@@ -11,6 +11,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { useState } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -30,6 +31,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { List, ListItem } from "@/components/ui/list";
 import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
 import {
   buildLocalisationAuditCriteria,
@@ -107,35 +109,46 @@ function CheckRow({
   onViewFindings: (creditId: string) => void;
 }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-2.5 last:border-b-0">
-      <Box minWidth="0" flexSize="grow">
-        <TypographyP size="small" weight="medium">
-          {criterion.title}
-        </TypographyP>
-        {stats ? (
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.affectedPages} values={{ count: stats.affectedPages }} />
-            {" · "}
-            <FormattedMessage
-              {...messages.affectedTemplates}
-              values={{ count: stats.affectedTemplates }}
-            />
+    <ListItem>
+      <Row
+        spacing="1.5u"
+        alignX="spaceBetween"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+      >
+        <Box minWidth="0" flexSize="grow">
+          <TypographyP size="small" weight="medium">
+            {criterion.title}
           </TypographyP>
-        ) : null}
-      </Box>
-      <Row spacing="1u" alignY="center" width="auto">
-        {criterion.score != null ? (
-          <Text tagName="span" size="small" numeric="tabular" tone="subtle">
-            {criterion.score}
-          </Text>
-        ) : null}
-        {stats ? (
-          <Button size="sm" variant="ghost" onClick={() => onViewFindings(criterion.id)}>
-            <FormattedMessage {...messages.viewFindings} />
-          </Button>
-        ) : null}
+          {stats ? (
+            <TypographyP size="small" tone="subtle">
+              <FormattedMessage
+                {...messages.affectedPages}
+                values={{ count: stats.affectedPages }}
+              />
+              {" · "}
+              <FormattedMessage
+                {...messages.affectedTemplates}
+                values={{ count: stats.affectedTemplates }}
+              />
+            </TypographyP>
+          ) : null}
+        </Box>
+        <Row spacing="1u" alignY="center" width="auto">
+          {criterion.score != null ? (
+            <Text tagName="span" size="small" numeric="tabular" tone="subtle">
+              {criterion.score}
+            </Text>
+          ) : null}
+          {stats ? (
+            <Button size="sm" variant="ghost" onClick={() => onViewFindings(criterion.id)}>
+              <FormattedMessage {...messages.viewFindings} />
+            </Button>
+          ) : null}
+        </Row>
       </Row>
-    </li>
+    </ListItem>
   );
 }
 
@@ -156,7 +169,7 @@ function CheckGroup({
       <TypographyP size="small" tone="subtle" weight="medium">
         <FormattedMessage {...title} /> ({criteria.length})
       </TypographyP>
-      <ul>
+      <List variant="divided" density="compact">
         {criteria.map((criterion) => (
           <CheckRow
             key={criterion.id}
@@ -165,69 +178,82 @@ function CheckGroup({
             onViewFindings={onViewFindings}
           />
         ))}
-      </ul>
+      </List>
     </Box>
   );
 }
 
 function FindingItem({ finding }: { finding: LocalisationDeepAuditFindingRow }) {
   return (
-    <li className="grid gap-1.5 border-b border-border py-3 last:border-b-0">
-      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-        <Badge variant={severityVariant(finding.severity)}>
-          <FormattedMessage {...severityMessage(finding.severity)} />
-        </Badge>
-        {finding.diffState === "new" ? (
-          <Badge variant="secondary">
-            <FormattedMessage {...messages.diffNew} />
+    <ListItem>
+      <Box display="grid" spacing="0.75u">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+          <Badge variant={severityVariant(finding.severity)}>
+            <FormattedMessage {...severityMessage(finding.severity)} />
           </Badge>
-        ) : null}
-        {finding.diffState === "fixed" ? (
-          <Badge variant="success">
-            <FormattedMessage {...messages.diffFixed} />
-          </Badge>
-        ) : null}
-        <TypographyP size="small" weight="medium">
-          {finding.title}
-        </TypographyP>
-      </Row>
-      <TypographyP size="small" tone="subtle">
-        {finding.summary}
-      </TypographyP>
-      {finding.url ? (
-        <a
-          href={finding.url}
-          target="_blank"
-          rel="noreferrer"
-          className="truncate text-sm text-primary underline-offset-4 hover:underline"
-        >
-          {finding.url}
-        </a>
-      ) : null}
-      <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-        {finding.templateKey ? (
-          <Text tagName="span" font="mono" size="inherit">
-            {finding.templateKey}
-          </Text>
-        ) : null}
-        {finding.locale ? (
-          <Text tagName="span" font="mono" size="inherit">
-            {finding.locale}
-          </Text>
-        ) : null}
-        {finding.location ? <span>{finding.location}</span> : null}
-      </div>
-      {finding.evidence ? (
+          {finding.diffState === "new" ? (
+            <Badge variant="secondary">
+              <FormattedMessage {...messages.diffNew} />
+            </Badge>
+          ) : null}
+          {finding.diffState === "fixed" ? (
+            <Badge variant="success">
+              <FormattedMessage {...messages.diffFixed} />
+            </Badge>
+          ) : null}
+          <TypographyP size="small" weight="medium">
+            {finding.title}
+          </TypographyP>
+        </Row>
         <TypographyP size="small" tone="subtle">
-          <FormattedMessage {...messages.evidenceLabel} />: {finding.evidence}
+          {finding.summary}
         </TypographyP>
-      ) : null}
-      {finding.advice ? (
-        <TypographyP size="small">
-          <FormattedMessage {...messages.adviceLabel} />: {finding.advice}
-        </TypographyP>
-      ) : null}
-    </li>
+        {finding.url ? (
+          <a
+            href={finding.url}
+            target="_blank"
+            rel="noreferrer"
+            className="truncate text-sm text-primary underline-offset-4 hover:underline"
+          >
+            {finding.url}
+          </a>
+        ) : null}
+        <Row
+          spacing="1u"
+          wrap="wrap"
+          constrainChildren={false}
+          textSize="xsmall"
+          textTone="subtle"
+          width="auto"
+        >
+          {finding.templateKey ? (
+            <Text tagName="span" font="mono" size="inherit">
+              {finding.templateKey}
+            </Text>
+          ) : null}
+          {finding.locale ? (
+            <Text tagName="span" font="mono" size="inherit">
+              {finding.locale}
+            </Text>
+          ) : null}
+          {finding.location ? (
+            <Text tagName="span" size="inherit">
+              {finding.location}
+            </Text>
+          ) : null}
+        </Row>
+        {finding.evidence ? (
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.evidenceLabel} />: {finding.evidence}
+          </TypographyP>
+        ) : null}
+        {finding.advice ? (
+          <TypographyP size="small">
+            <FormattedMessage {...messages.adviceLabel} />: {finding.advice}
+          </TypographyP>
+        ) : null}
+      </Box>
+    </ListItem>
   );
 }
 
@@ -245,7 +271,7 @@ function FilterSelect({
   const intl = useIntl();
   const items = [{ value: ALL, label: intl.formatMessage(messages.filterAll) }, ...options];
   return (
-    <Field className="w-full sm:w-44">
+    <Field width="sm">
       <FieldLabel>
         <FormattedMessage {...label} />
       </FieldLabel>
@@ -343,9 +369,9 @@ export function DomainAuditFindings({
   };
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(18rem,2fr)_3fr]">
-      <Card size="sm" className="rounded-lg border border-border bg-card py-0 ring-0">
-        <CardContent className="grid gap-4 p-4">
+    <Grid columns={{ base: 1, large: [{ min: "18rem", max: "2fr" }, "3fr"] }} spacing="2.5u">
+      <Card size="sm">
+        <CardContent spacing="2u">
           <TypographyH2 className="text-base">
             <FormattedMessage {...messages.checksTitle} />
           </TypographyH2>
@@ -382,8 +408,8 @@ export function DomainAuditFindings({
         </CardContent>
       </Card>
 
-      <Card size="sm" className="rounded-lg border border-border bg-card py-0 ring-0">
-        <CardContent className="grid gap-4 p-4">
+      <Card size="sm">
+        <CardContent spacing="2u">
           <Row
             spacing="1u"
             alignX="spaceBetween"
@@ -468,11 +494,13 @@ export function DomainAuditFindings({
               <FormattedMessage {...messages.noFindings} />
             </TypographyP>
           ) : (
-            <ul className={detail.isPlaceholderData ? "opacity-60" : undefined}>
-              {findings.map((finding) => (
-                <FindingItem key={finding.id} finding={finding} />
-              ))}
-            </ul>
+            <Box pending={detail.isPlaceholderData}>
+              <List variant="divided">
+                {findings.map((finding) => (
+                  <FindingItem key={finding.id} finding={finding} />
+                ))}
+              </List>
+            </Box>
           )}
 
           {total > FINDINGS_PAGE_SIZE ? (
@@ -509,6 +537,6 @@ export function DomainAuditFindings({
           ) : null}
         </CardContent>
       </Card>
-    </div>
+    </Grid>
   );
 }

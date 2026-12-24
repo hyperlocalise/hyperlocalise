@@ -12,12 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { RemovableChip } from "@/components/ui/removable-chip";
 import { createElement, useMemo, useState } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import {
   BookOpenTextIcon,
   BuildingOfficeIcon,
-  XIcon,
   DatabaseIcon,
   FileIcon,
   FunnelIcon,
@@ -47,16 +47,10 @@ import {
   CommandItems,
   CommandList,
 } from "@/components/ui/command";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
-import {
-  Popover,
-  PopoverContent,
-  PopoverHeader,
-  PopoverTitle,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { cn } from "@/lib/primitives/cn";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 
 import { activityLogsPageContentMessages as messages } from "./activity-logs-page-content.messages";
 
@@ -464,22 +458,10 @@ export function ActivityLogEventTypeFilter({
   const remainingCount = value.length - 2;
 
   return (
-    <div>
+    <Box>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
-          render={
-            <Button
-              type="button"
-              variant="pill"
-              size="sm"
-              className="h-9 gap-2 text-xs"
-              aria-label={`${intl.formatMessage(messages.eventTypeLabel)}: ${
-                value.length === 0
-                  ? intl.formatMessage(messages.allEventTypes)
-                  : intl.formatMessage(messages.selectedEventTypes, { count: value.length })
-              }`}
-            />
-          }
+          render={<Button type="button" variant="pill" size="sm" className="h-9 gap-2 text-xs" />}
         >
           <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
             <Text tagName="span" tone="subtle" size="inherit">
@@ -505,32 +487,36 @@ export function ActivityLogEventTypeFilter({
           ) : null}
         </PopoverTrigger>
         <PopoverContent align="start" width="xl" padding="1u" spacing="1.5u">
-          <PopoverHeader className="flex-row items-center justify-between px-2 pt-1">
-            <PopoverTitle className="flex items-center gap-2 text-sm font-medium">
-              <FunnelIcon className="size-3.5 text-primary" />
-              <FormattedMessage {...messages.eventTypePickerTitle} />
-            </PopoverTitle>
-            <Row spacing="0.5u" alignY="center" width="auto">
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={() => onChange([...IMPLEMENTED_ACTIVITY_EVENT_TYPES])}
-                disabled={value.length === IMPLEMENTED_ACTIVITY_EVENT_TYPES.length}
-              >
-                <FormattedMessage {...messages.selectAllEventTypes} />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={() => onChange([])}
-                disabled={value.length === 0}
-              >
-                <FormattedMessage {...messages.clearEventTypes} />
-              </Button>
+          <Box paddingX="1u" paddingTop="0.5u">
+            <Row spacing="1u" alignX="spaceBetween" alignY="center">
+              <PopoverTitle>
+                <Row tagName="span" spacing="1u" alignY="center" width="auto">
+                  <FunnelIcon className="size-3.5 text-primary" />
+                  <FormattedMessage {...messages.eventTypePickerTitle} />
+                </Row>
+              </PopoverTitle>
+              <Row spacing="0.5u" alignY="center" width="auto">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => onChange([...IMPLEMENTED_ACTIVITY_EVENT_TYPES])}
+                  disabled={value.length === IMPLEMENTED_ACTIVITY_EVENT_TYPES.length}
+                >
+                  <FormattedMessage {...messages.selectAllEventTypes} />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => onChange([])}
+                  disabled={value.length === 0}
+                >
+                  <FormattedMessage {...messages.clearEventTypes} />
+                </Button>
+              </Row>
             </Row>
-          </PopoverHeader>
+          </Box>
           <Command>
             <CommandInput placeholder={intl.formatMessage(messages.searchEventTypes)} />
             <CommandList>
@@ -546,7 +532,9 @@ export function ActivityLogEventTypeFilter({
                     heading={
                       <Row tagName="span" spacing="1u" alignY="center" width="auto">
                         {createElement(group.icon, { className: "size-3.5 text-muted-foreground" })}
-                        <span>{intl.formatMessage(group.label)}</span>
+                        <Text tagName="span" size="inherit">
+                          {intl.formatMessage(group.label)}
+                        </Text>
                       </Row>
                     }
                   >
@@ -563,15 +551,9 @@ export function ActivityLogEventTypeFilter({
                             value={eventType}
                             checked={isSelected}
                             onSelect={() => toggleEventType(eventType)}
-                            className={cn("gap-3", isSelected && "bg-muted/60")}
                           >
                             {/* The row owns the press and says whether it is checked. */}
-                            <Checkbox
-                              checked={isSelected}
-                              tabIndex={-1}
-                              aria-hidden
-                              className="pointer-events-none"
-                            />
+                            <Checkbox checked={isSelected} decorative />
                             <Text tagName="span" lineClamp={1} size="inherit">
                               {label}
                             </Text>
@@ -594,22 +576,13 @@ export function ActivityLogEventTypeFilter({
           {value.slice(0, 3).map((eventType) => {
             const label = formatEventType(eventType);
             return (
-              <Badge key={eventType} variant="secondary" className="max-w-full ps-2">
-                <Text tagName="span" lineClamp={1} size="inherit">
-                  {label}
-                </Text>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  shape="pill"
-                  className="-me-1"
-                  aria-label={intl.formatMessage(messages.removeEventType, { eventType: label })}
-                  onClick={() => toggleEventType(eventType)}
-                >
-                  <XIcon />
-                </Button>
-              </Badge>
+              <RemovableChip
+                key={eventType}
+                removeLabel={intl.formatMessage(messages.removeEventType, { eventType: label })}
+                onRemove={() => toggleEventType(eventType)}
+              >
+                {label}
+              </RemovableChip>
             );
           })}
           {value.length > 3 ? (
@@ -619,6 +592,6 @@ export function ActivityLogEventTypeFilter({
           ) : null}
         </Row>
       ) : null}
-    </div>
+    </Box>
   );
 }

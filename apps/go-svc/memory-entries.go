@@ -231,7 +231,7 @@ func (api *memoryAPI) patchMemoryEntry(r *http.Request, actor memoryActor, m mem
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	var currentNormalized string
-	current, err := scanMemoryEntry(tx.QueryRow(ctx, `select `+memoryEntryColumns+`, e.normalized_source_text from memory_entries e where e.id=$1 and e.memory_id=$2 for update`, entryID, m.ID), &currentNormalized)
+	current, err := scanMemoryEntry(tx.QueryRow(ctx, `select `+memoryEntryColumns+`, e.normalized_source_text from memory_entries e where e.id=$1 and e.memory_id=$2 and ($3::text[] is null or e.target_locale=any($3)) for update`, entryID, m.ID, m.readLocales), &currentNormalized)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, missingMemory()
 	}

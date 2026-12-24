@@ -23,6 +23,8 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
 	"github.com/hyperlocalise/hyperlocalise/internal/storedfile"
+	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
@@ -256,6 +258,26 @@ from file_translation_runs where job_id = $1 and workflow_run_id = $2`, jobID, r
 	require.Equal(t, 0, count(t, pool, `select count(*) from file_translation_chunks where job_id = $1 and sent_at is null`, jobID))
 }
 
+func TestPrepareRunsOnlyTheLanguagesOfARetry(t *testing.T) {
+	pool := integrationPool(t)
+	ctx := context.Background()
+	f := seed(t, pool, sourceFile())
+	jobID := f.job(t, nil)
+	runID := "ftp_" + uuid.NewString()
+
+	outcome, err := f.preparer.Prepare(ctx, pipeline.PrepareMessage{Version: 1, JobID: jobID, RunID: runID, TargetLocales: []string{"de-DE"}}, false)
+	require.NoError(t, err)
+	require.Equal(t, outcomePrepared, outcome.Status, outcome.Reason)
+	var planRaw []byte
+	require.NoError(t, pool.QueryRow(ctx, `select plan from file_translation_runs where job_id = $1`, jobID).Scan(&planRaw))
+	var plan pipeline.RunPlan
+	require.NoError(t, json.Unmarshal(planRaw, &plan))
+	require.Equal(t, []string{"de-DE"}, plan.TargetLocales)
+	require.Equal(t, 0, count(t, pool, `select count(*) from file_translation_segments where job_id = $1 and locale = 'fr-FR'`, jobID))
+	require.Equal(t, 1, count(t, pool, `select count(*) from job_events where job_id = $1 and type = 'job_started'
+        and payload->'targetLocales' = '["de-DE"]'::jsonb`, jobID))
+}
+
 func TestPrepareRedeliveryChangesNothingTwice(t *testing.T) {
 	pool := integrationPool(t)
 	ctx := context.Background()
@@ -331,6 +353,49 @@ func TestPrepareWithNothingForTheModelRequestsFinish(t *testing.T) {
 	require.Equal(t, pipeline.RunFinishing, status)
 	require.True(t, finishRequested)
 	require.Equal(t, 90, count(t, pool, `select count(*) from file_translation_segments where job_id = $1 and status = 'held'`, jobID))
+	require.Equal(t, 2, count(t, pool, `select count(*) from job_events where job_id = $1 and type = 'locale_progress'
+        and payload = '{"translatedCount": 0, "heldCount": 45, "totalCount": 45}'`, jobID))
+	require.Equal(t, 90, count(t, pool, `select count(*) from reporting_analyses where job_id = $1 and is_current`, jobID), "people still have them to do")
+}
+
+// Strings the project already has translated are not work for the job, so Reports does not record
+// them, whether the memory holds the same text or not. Reused text that fails its check is work.
+func TestPrepareRecordsOnlyTheWorkLeftInReports(t *testing.T) {
+	pool := integrationPool(t)
+	ctx := context.Background()
+	f := seed(t, pool, `{"broken": "Pay now", "drafted": "Save the file", "hidden": "Secret", "memory": "Hello", "new": "Goodbye", "same": "Thanks", "saved": "Welcome", "term": "Open the basket"}`)
+	f.addMemory(t, "Hello", "Bonjour")
+	f.addMemory(t, "Thanks", "Merci")
+	var fileID string
+	require.NoError(t, pool.QueryRow(ctx, `
+insert into repository_source_files (organization_id, project_id, source_path, branch_name, placeholder_patterns)
+values ($1, $2, 'messages.json', 'main', '["now"]'::jsonb) returning id::text`, f.orgID, f.projectID).Scan(&fileID))
+	mustExec(t, pool, `
+insert into repository_source_file_versions (organization_id, project_id, repository_source_file_id, stored_file_id, source_path)
+values ($1, $2, $3, $4, 'messages.json')`, f.orgID, f.projectID, fileID, f.fileID)
+	mustExec(t, pool, `
+insert into project_translation_keys (organization_id, project_id, repository_source_file_id, key, source_text, normalized_source_text, is_hidden)
+select $1, $2, $3, k.key, k.source, k.source, k.key = 'hidden'
+from (values ('broken', 'Pay now'), ('drafted', 'Save the file'), ('hidden', 'Secret'), ('memory', 'Hello'), ('new', 'Goodbye'),
+    ('same', 'Thanks'), ('saved', 'Welcome'), ('term', 'Open the basket')) as k(key, source)`, f.orgID, f.projectID, fileID)
+	require.NoError(t, synctag.InTx(ctx, pool, synctag.Tags{ActorKind: synctag.System}, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `
+insert into project_translations (organization_id, project_id, translation_key_id, target_locale, text, status, provenance)
+select $1, $2, k.id, 'fr-FR', v.text, 'needs_review', 'manual'
+from (values ('broken', 'Payer'), ('drafted', 'Save the file'), ('same', 'Merci'), ('saved', 'Bienvenue')) as v(key, text)
+join project_translation_keys k on k.project_id = $2 and k.key = v.key`, f.orgID, f.projectID)
+		return err
+	}))
+	jobID := f.job(t, map[string]any{"targetLocales": []string{"fr-FR"}})
+	outcome, err := f.preparer.Prepare(ctx, pipeline.PrepareMessage{Version: 1, JobID: jobID, RunID: "ftp_" + uuid.NewString()}, false)
+	require.NoError(t, err)
+	require.Equal(t, outcomePrepared, outcome.Status, outcome.Reason)
+
+	var recorded string
+	require.NoError(t, pool.QueryRow(ctx, `select string_agg(segment_id, ' ' order by segment_id) from reporting_analyses where job_id = $1 and is_current`, jobID).Scan(&recorded))
+	require.Equal(t, "broken drafted memory new term", recorded)
+	require.Equal(t, 1, count(t, pool, `select count(*) from job_events where job_id = $1 and type = 'translations_reused'
+        and payload = '{"reusedCount": 4, "totalCount": 8}'`, jobID))
 }
 
 func TestPrepareFailsAJobWhoseSourceFileIsMissing(t *testing.T) {

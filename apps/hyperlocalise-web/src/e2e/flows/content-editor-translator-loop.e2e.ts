@@ -173,10 +173,7 @@ async function openEditorWithSegmentEditor(
   const visual = CONTENT_EDITOR_LAYOUT_PRESET_LABELS.visual;
   await page
     .getByRole("button", {
-      name: uiText(contentEditorLayoutOnboardingMessages.pickerChoice, {
-        name: uiText(visual.name),
-        hint: uiText(visual.hint),
-      }),
+      name: `${uiText(visual.name)} ${uiText(visual.hint)}`,
     })
     .click({ timeout: UI_TIMEOUT_MS });
   await page
@@ -338,6 +335,7 @@ describe("a translator's everyday loop in the content editor", () => {
   useE2eBrowser();
 
   describe("simple cases", () => {
+    // @journey editor.open
     it(
       "opens a file from the Files page, by its menu and by double-click, on its first string",
       async () => {
@@ -377,6 +375,7 @@ describe("a translator's everyday loop in the content editor", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.open
     it(
       "follows a switch of language and of file: the rows, the counter and the address",
       async () => {
@@ -426,6 +425,7 @@ describe("a translator's everyday loop in the content editor", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.open.empty
     it(
       "shows a file with one string, and a file with none as an empty queue, not a spinner",
       async () => {
@@ -460,6 +460,7 @@ describe("a translator's everyday loop in the content editor", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.open.empty
     it(
       "explains a project with no target languages instead of opening a broken editor",
       async () => {
@@ -494,6 +495,7 @@ describe("a translator's everyday loop in the content editor", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.type.keyboard
     it(
       "reveals shortcut hints while the hint key is held, and lists the shortcuts the editor defines",
       async () => {
@@ -537,20 +539,22 @@ describe("a translator's everyday loop in the content editor", () => {
           name: uiText(contentEditorShortcutsDialogMessages.title),
         });
         await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-        const listed = await dialog.locator("dl > div").evaluateAll((rows) =>
-          rows.map((row) => {
-            const groups = Array.from(row.querySelectorAll('dd [data-slot="kbd-group"]'));
-            const keysOf = (group: Element | undefined) =>
-              Array.from(group?.querySelectorAll('[data-slot="kbd"]') ?? []).map(
-                (key) => key.textContent ?? "",
-              );
-            return {
-              label: row.querySelector("dt")?.textContent ?? "",
-              keys: keysOf(groups[0]),
-              alternateKeys: keysOf(groups[1]),
-            };
-          }),
-        );
+        const listed = await dialog
+          .locator('[data-shortcut-group^="content-editor-"] dl > div')
+          .evaluateAll((rows) =>
+            rows.map((row) => {
+              const groups = Array.from(row.querySelectorAll('dd [data-slot="kbd-group"]'));
+              const keysOf = (group: Element | undefined) =>
+                Array.from(group?.querySelectorAll('[data-slot="kbd"]') ?? []).map(
+                  (key) => key.textContent ?? "",
+                );
+              return {
+                label: row.querySelector("dt")?.textContent ?? "",
+                keys: keysOf(groups[0]),
+                alternateKeys: keysOf(groups[1]),
+              };
+            }),
+          );
         // The editor on a wide screen docks its panels, so the docking shortcuts are listed too.
         const expected = CONTENT_EDITOR_SHORTCUT_GROUPS.flatMap((group) =>
           getCatShortcutDialogRows(isMac, group, { isDocked: true }).map((row) => ({
@@ -564,6 +568,7 @@ describe("a translator's everyday loop in the content editor", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.type.keyboard
     it(
       "skips a string: focus moves on and nothing is saved",
       async () => {
@@ -596,6 +601,7 @@ describe("a translator's everyday loop in the content editor", () => {
   });
 
   describe("everyday loop", () => {
+    // @journey editor.type.keyboard
     it(
       "works the queue with the keyboard: next untranslated, Untranslated filter, Mod+S",
       async () => {
@@ -653,6 +659,7 @@ describe("a translator's everyday loop in the content editor", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.suggest.memory
     it(
       "uses a translation memory suggestion with Alt+1, then saves it",
       async () => {
@@ -703,6 +710,7 @@ describe("a translator's everyday loop in the content editor", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.type.keyboard
     it(
       "copies the source with Mod+Shift+V and clears with Mod+Shift+Backspace, saving neither",
       async () => {
@@ -727,6 +735,7 @@ describe("a translator's everyday loop in the content editor", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.type.leave
     it(
       "keeps saved drafts and the filter in the address across a reload",
       async () => {
@@ -771,6 +780,7 @@ describe("a translator's everyday loop in the content editor", () => {
   });
 
   describe("bad paths", () => {
+    // @journey editor.type.leave
     it(
       "asks before leaving typed text for another file: Stay keeps it, Leave drops it",
       async () => {
@@ -814,6 +824,7 @@ describe("a translator's everyday loop in the content editor", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.type.failed
     it(
       "keeps the text after a failed save, and a retry saves it once",
       async () => {
@@ -877,6 +888,7 @@ describe("a translator's everyday loop in the content editor", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey review.refused
     it(
       "does nothing on Mod+Enter for a translator, and the API refuses their approval",
       async () => {
@@ -931,6 +943,7 @@ describe("a translator's everyday loop in the content editor", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.type.blank
     it(
       "refuses to save a translation of spaces only",
       async () => {

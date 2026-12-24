@@ -83,11 +83,12 @@ type fakeResults struct {
 	capture []reportcapture.FileCompletionsInput
 	matched int
 	found   bool
+	unsaved []string
 }
 
 func (r *fakeResults) PersistProject(_ context.Context, in projecttm.PersistInput) (projecttm.PersistResult, error) {
 	r.project = append(r.project, in)
-	return projecttm.PersistResult{FileFound: r.found, MatchedKeyCount: r.matched}, nil
+	return projecttm.PersistResult{FileFound: r.found, MatchedKeyCount: r.matched, UnsavedKeys: r.unsaved}, nil
 }
 
 func (r *fakeResults) PersistMemory(_ context.Context, in projecttm.MemoryPersistInput) (int, error) {
@@ -358,7 +359,7 @@ func TestFinishSendsFailedLocalesToAFollowUp(t *testing.T) {
 	// The failed locale's last count comes before its failure.
 	last, failed := h.jobs.events[1], h.jobs.events[2]
 	if last.Type != joblifecycle.EventLocaleProgress || last.Locale != "de-DE" ||
-		last.Payload.(map[string]int)["translatedCount"] != 1 || last.Payload.(map[string]int)["totalCount"] != 2 {
+		last.Payload != (joblifecycle.LocaleProgress{TranslatedCount: 1, TotalCount: 2}) {
 		t.Fatalf("progress: %+v", h.jobs.events)
 	}
 	if failed.Type != joblifecycle.EventLocaleFailed || failed.Locale != "de-DE" || failed.Payload.(map[string]any)["cause"] != "model_timeout" {
@@ -597,7 +598,10 @@ func TestFinishLogsOneLineWithCustomerIDs(t *testing.T) {
 func TestOutputFilename(t *testing.T) {
 	cases := map[string]string{
 		"messages.json":       "messages-fr-FR.json",
-		"my file (1).en.json": "my_file__1_.en-fr-FR.json",
+		"my file (1).en.json": "my file (1).en-fr-FR.json",
+		"Crème brûlée.json":   "Crème brûlée-fr-FR.json",
+		"日本語.json":            "日本語-fr-FR.json",
+		"a/b:c.json":          "a_b_c-fr-FR.json",
 		"Localizable":         "Localizable-fr-FR",
 	}
 	for source, want := range cases {

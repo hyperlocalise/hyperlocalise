@@ -132,8 +132,8 @@ export const heroFrameMessages = defineMessages({
     description: "Repository agent context for the hero title segment in the CAT mock",
   },
   reviewReasonHeroTitle: {
-    defaultMessage: "High-visibility marketing claim — confirm tone and glossary before approve.",
-    id: "lZ8dN9JqyV",
+    defaultMessage: "High-visibility marketing claim. Confirm tone and glossary before approve.",
+    id: "pyr3eeShky",
     description: "Review reason for the hero title segment in the CAT mock",
   },
   visualContextScreenshotName: {

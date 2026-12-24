@@ -31,38 +31,18 @@ import { executeProviderAgentTranslation } from "./provider-agent-translate";
 const projectFixture = createProjectTestFixture();
 const pullExternalTmsTaskContentMock = vi.fn();
 const loadOrganizationTranslationGeneratorMock = vi.fn();
-const { ensureAiFeaturesAllowedMock } = vi.hoisted(() => ({
-  ensureAiFeaturesAllowedMock: vi.fn(),
+const { ensureAiFeaturesAllowedMock, holdLaraCreditMock, releaseLaraCreditMock } = vi.hoisted(
+  () => ({
+    ensureAiFeaturesAllowedMock: vi.fn(),
+    holdLaraCreditMock: vi.fn(),
+    releaseLaraCreditMock: vi.fn(),
+  }),
+);
+
+vi.mock("@/lib/billing/lara-credit-hold", () => ({
+  holdLaraCredit: holdLaraCreditMock,
+  releaseLaraCredit: releaseLaraCreditMock,
 }));
-
-const providerContentPullerMocks = vi.hoisted(() => {
-  type GetProviderContentPuller = (
-    providerKind: import("@/lib/providers/credentials/organization-external-tms-provider-credentials").ExternalTmsProviderKind,
-  ) => import("@/lib/providers/jobs/tms-provider-types").ExternalTmsContentPuller | null;
-
-  const state: { actual: GetProviderContentPuller } = {
-    actual: () => null,
-  };
-  const getProviderContentPullerMock = vi.fn((...args: Parameters<GetProviderContentPuller>) =>
-    state.actual(...args),
-  );
-
-  return { state, getProviderContentPullerMock };
-});
-
-vi.mock("@/lib/providers/adapters/tms-provider-registry", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("@/lib/providers/adapters/tms-provider-registry")>();
-  providerContentPullerMocks.state.actual = actual.getProviderContentPuller;
-  providerContentPullerMocks.getProviderContentPullerMock.mockImplementation(
-    actual.getProviderContentPuller,
-  );
-  return {
-    ...actual,
-    getProviderContentPuller: (...args: Parameters<typeof actual.getProviderContentPuller>) =>
-      providerContentPullerMocks.getProviderContentPullerMock(...args),
-  };
-});
 
 vi.mock("@/lib/providers/shared/tms-provider-content", async (importOriginal) => {
   const actual =
@@ -96,6 +76,7 @@ beforeEach(() => {
     vi.fn(async () => new Response("{}", { status: 200 })) as unknown as typeof fetch,
   );
   ensureAiFeaturesAllowedMock.mockResolvedValue({ ok: true, value: undefined });
+  holdLaraCreditMock.mockResolvedValue({ ok: true, value: null });
 });
 
 afterEach(async () => {
@@ -104,9 +85,8 @@ afterEach(async () => {
   pullExternalTmsTaskContentMock.mockReset();
   loadOrganizationTranslationGeneratorMock.mockReset();
   ensureAiFeaturesAllowedMock.mockReset();
-  providerContentPullerMocks.getProviderContentPullerMock.mockImplementation(
-    providerContentPullerMocks.state.actual,
-  );
+  holdLaraCreditMock.mockReset();
+  releaseLaraCreditMock.mockReset();
 });
 
 async function createExternalTmsProject() {
@@ -207,6 +187,57 @@ describe("executeProviderAgentTranslation", () => {
       proposedCount: 1,
       unitsProcessed: 2,
       skippedExistingLocales: 1,
+    });
+  });
+
+  it.each([
+    ["finishes", true],
+    ["is refused", false],
+  ])("holds credit for the strings still missing when the run %s", async (_name, allowed) => {
+    const project = await createExternalTmsProject();
+    pullExternalTmsTaskContentMock.mockResolvedValue({
+      runId: "pull-run-1",
+      counts: { unitsDiscovered: 2, translationsDiscovered: 1, approvedTranslations: 1 },
+      content: pulledContent,
+    });
+    const translateStringJob = vi.fn(async () => ({
+      translations: [{ locale: "fr", text: "Bonjour" }],
+    }));
+    loadOrganizationTranslationGeneratorMock.mockResolvedValue({
+      ok: true,
+      project: { name: project.name, translationContext: project.translationContext },
+      translateStringJob,
+    });
+    holdLaraCreditMock.mockResolvedValue(
+      allowed
+        ? { ok: true, value: "hold_1" }
+        : { ok: false, error: { code: "ai_credit_too_low", message: "Not enough credit" } },
+    );
+    const run = await createAgentRun({
+      organizationId: project.organizationId,
+      providerKind: "crowdin",
+      externalJobId: "task-1",
+      kind: "translate",
+      inputSnapshot: { projectId: project.id, action: "translate_with_agent" },
+    });
+
+    const result = await executeProviderAgentTranslation({
+      agentRunId: run.id,
+      organizationId: project.organizationId,
+    });
+
+    const [[held]] = holdLaraCreditMock.mock.calls;
+    expect(held).toMatchObject({
+      organizationId: project.organizationId,
+      workKey: `agent-run:${run.id}`,
+    });
+    // "Hello" only: "World" already has its French.
+    expect(held.characters()).toBe(5);
+    expect(result).toMatchObject(allowed ? { ok: true } : { ok: false, code: "ai_credit_too_low" });
+    expect(translateStringJob).toHaveBeenCalledTimes(allowed ? 1 : 0);
+    expect(releaseLaraCreditMock).toHaveBeenCalledExactlyOnceWith({
+      organizationId: project.organizationId,
+      holdId: allowed ? "hold_1" : null,
     });
   });
 

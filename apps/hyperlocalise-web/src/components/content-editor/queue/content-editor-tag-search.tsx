@@ -22,6 +22,7 @@ import { fetchProjectFileContentEditorLabels } from "@/components/content-editor
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import {
   isValidLabelId,
@@ -214,8 +215,8 @@ export function useContentEditorTagSearch({
         }
       : {},
     suggestions: open ? (
-      <div className="absolute top-full start-0 z-50 mt-1 w-full min-w-48 overflow-hidden rounded-md border border-border bg-popover text-xs text-popover-foreground shadow-floating">
-        <ScrollArea overscroll="contain" tabStop={false} className="max-h-60">
+      <div className="absolute top-full start-0 z-popover mt-1 w-full min-w-48 overflow-hidden rounded-md border border-border bg-popover text-xs text-popover-foreground shadow-floating">
+        <ScrollArea overscroll="contain" tabStop={false} maxHeight="medium">
           <Box padding="0.5u">
             {suggestions.length > 0 ? (
               <ul
@@ -230,7 +231,7 @@ export function useContentEditorTagSearch({
                     role="option"
                     aria-selected={index === highlight}
                     className={cn(
-                      "flex min-w-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-sm px-2 py-2 font-mono transition-colors duration-75 select-none active:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent/60 [@media(pointer:fine)]:py-1.5",
+                      "flex min-w-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-sm px-2 py-2 font-mono select-none active:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent-muted [@media(pointer:fine)]:py-1.5",
                       index === highlight && "bg-accent text-accent-foreground",
                     )}
                     onMouseDown={(event) => {
@@ -241,18 +242,25 @@ export function useContentEditorTagSearch({
                     onMouseEnter={() => setHighlight(index)}
                   >
                     <TagIcon className="size-3.5 shrink-0 text-muted-foreground" />
-                    <Text tagName="span" minWidth="0" lineClamp={1} size="inherit" title={tag}>
-                      {tag}
-                    </Text>
+                    <Tooltip whenTruncated>
+                      <TooltipTrigger
+                        render={<Text tagName="span" minWidth="0" lineClamp={1} size="inherit" />}
+                      >
+                        {tag}
+                      </TooltipTrigger>
+                      <TooltipContent>{tag}</TooltipContent>
+                    </Tooltip>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="px-2 py-1.5 break-words text-muted-foreground">
-                {pending && isValidLabelId(pending)
-                  ? intl.formatMessage(messages.noMatch, { tag: pending })
-                  : intl.formatMessage(messages.typeTag)}
-              </p>
+              <Box paddingX="1u" paddingY="0.75u">
+                <Text size="inherit" breakBehavior="word" tone="subtle">
+                  {pending && isValidLabelId(pending)
+                    ? intl.formatMessage(messages.noMatch, { tag: pending })
+                    : intl.formatMessage(messages.typeTag)}
+                </Text>
+              </Box>
             )}
           </Box>
         </ScrollArea>
@@ -277,12 +285,17 @@ export function useContentEditorTagSearch({
               className="inline-flex h-5 max-w-40 shrink-0 touch-manipulation items-center gap-1 rounded-md border border-primary-border bg-primary-muted px-1.5 font-mono text-xs leading-none font-medium text-primary select-none"
             >
               <TagIcon className="size-3 shrink-0 opacity-70" />
-              <Text tagName="span" minWidth="0" lineClamp={1} size="inherit" title={tag}>
-                {tag}
-              </Text>
+              <Tooltip whenTruncated>
+                <TooltipTrigger
+                  render={<Text tagName="span" minWidth="0" lineClamp={1} size="inherit" />}
+                >
+                  {tag}
+                </TooltipTrigger>
+                <TooltipContent>{tag}</TooltipContent>
+              </Tooltip>
               <button
                 type="button"
-                className="shrink-0 touch-manipulation rounded-sm opacity-70 transition-[opacity,transform] duration-100 ease-out focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-95 [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100"
+                className="-m-1 shrink-0 touch-manipulation rounded-sm p-1 opacity-70 transition-[opacity,transform] duration-feedback ease-out-quint focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-95 [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100"
                 aria-label={intl.formatMessage(messages.removeTag, { tag })}
                 onClick={() => onQueueAdvancedChange?.(withoutIncludedTag(queueAdvanced, tag))}
               >

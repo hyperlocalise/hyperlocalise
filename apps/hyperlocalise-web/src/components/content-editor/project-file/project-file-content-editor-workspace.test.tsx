@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 import "fake-indexeddb/auto";
 
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -29,6 +29,7 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import type { HarmoniaReads } from "@/lib/harmonia/harmonia-provider";
 
 import { createContentEditorLoadingWorkspaceState } from "./project-file-content-editor-mapper";
+import * as contentEditorExport from "./project-file-content-editor-export";
 import { ProjectFileContentEditorWorkspace } from "./project-file-content-editor-workspace";
 
 const SEGMENT_IDS: Record<string, string[]> = {
@@ -37,7 +38,16 @@ const SEGMENT_IDS: Record<string, string[]> = {
 };
 
 const { commentRequests, targetRequests, goSvcClient, server } = vi.hoisted(() => {
-  const server = { queueFailure: null as Error | null, harmonia: null as HarmoniaReads | null };
+  const server = {
+    queueFailure: null as Error | null,
+    harmonia: null as HarmoniaReads | null,
+    canManageStrings: undefined as boolean | undefined,
+    hiddenIds: [] as string[],
+    /** Strings of a.json after its usual two. */
+    extraIds: [] as string[],
+    /** How many more hide requests succeed. */
+    failHideAfter: Infinity,
+  };
   const commentRequests: string[] = [];
   const targetRequests: string[] = [];
   type Query = { sourcePath: string; targetLocale: string; limit: number };
@@ -53,7 +63,8 @@ const { commentRequests, targetRequests, goSvcClient, server } = vi.hoisted(() =
         await new Promise((resolve) => setTimeout(resolve, 200));
         throw server.queueFailure;
       }
-      const ids = query.sourcePath === "a.json" ? ["a-1", "a-2"] : ["b-1", "b-2"];
+      const ids =
+        query.sourcePath === "a.json" ? ["a-1", "a-2", ...server.extraIds] : ["b-1", "b-2"];
       return {
         contentEditorQueue: {
           sourcePath: query.sourcePath,
@@ -61,6 +72,7 @@ const { commentRequests, targetRequests, goSvcClient, server } = vi.hoisted(() =
           provider: null,
           targetLocale: query.targetLocale,
           canEditTranslations: true,
+          canManageStrings: server.canManageStrings,
           truncated: false,
           segments: ids.map((id) => ({
             externalStringId: id,
@@ -69,6 +81,7 @@ const { commentRequests, targetRequests, goSvcClient, server } = vi.hoisted(() =
             context: null,
             type: "text",
             sourcePath: query.sourcePath,
+            isHidden: server.hiddenIds.includes(id),
           })),
           ...(server.harmonia
             ? {
@@ -106,6 +119,21 @@ const { commentRequests, targetRequests, goSvcClient, server } = vi.hoisted(() =
     ) => {
       commentRequests.push(`${query.sourcePath}/${externalStringId}`);
       return { comments: [] };
+    },
+    "cat.setHidden": async (
+      _organizationSlug: string,
+      _projectId: string,
+      body: { externalStringIds: string[]; isHidden: boolean },
+    ) => {
+      if (server.failHideAfter <= 0) {
+        throw new GoSvcClientError({
+          code: "internal_error",
+          message: "Internal server error",
+          status: 500,
+        });
+      }
+      server.failHideAfter -= 1;
+      return { updatedCount: body.externalStringIds.length, isHidden: body.isHidden };
     },
     "project.contentEditorBehavior": async () => ({
       contentEditorBehavior: {
@@ -250,6 +278,104 @@ describe("ProjectFileContentEditorWorkspace file switching", () => {
   });
 });
 
+describe("ProjectFileContentEditorWorkspace bulk hide and lock", () => {
+  afterEach(() => {
+    server.canManageStrings = undefined;
+    server.hiddenIds = [];
+    server.extraIds = [];
+    server.failHideAfter = Infinity;
+    vi.restoreAllMocks();
+  });
+
+  async function openBulkActions(ids = SEGMENT_IDS["a.json"]) {
+    window.localStorage.clear();
+    window.localStorage.setItem("content-editor-queue:selection-mode:v1", "true");
+    const user = userEvent.setup();
+    renderWithContentEditorProviders(page("a.json"));
+    await waitFor(() => expect(store.queuePanelSegments.map((segment) => segment.id)).toEqual(ids));
+    await user.click(await screen.findByRole("button", { name: "Skip" }));
+    act(() => store.selectAllVisible(ids));
+    // The panel layout measures nothing here, so it hides the queue from the role queries.
+    const bar = await screen.findByLabelText("Bulk actions");
+    await user.click(within(bar).getByText("More"));
+    await screen.findByRole("menuitem", { name: "Clear selection" });
+    return user;
+  }
+
+  it("says how many of the ticked strings it changed", async () => {
+    const told = vi.spyOn(toast, "success");
+    server.hiddenIds = ["a-1"];
+    const user = await openBulkActions();
+    await user.click(screen.getByRole("menuitem", { name: "Hide selected" }));
+    await waitFor(() => expect(told).toHaveBeenCalledWith("1 string hidden."));
+  });
+
+  it("says how many were saved when a later batch fails", async () => {
+    const told = vi.spyOn(toast, "error");
+    server.extraIds = Array.from({ length: 200 }, (_, index) => `a-${index + 3}`);
+    server.failHideAfter = 1;
+    const user = await openBulkActions([...SEGMENT_IDS["a.json"], ...server.extraIds]);
+    await user.click(screen.getByRole("menuitem", { name: "Hide selected" }));
+    await waitFor(() =>
+      expect(told).toHaveBeenCalledWith(
+        "Stopped part way: 200 of 202 strings were saved. They are all still selected.",
+        { description: "Failed to update hidden strings" },
+      ),
+    );
+    expect(store.queue.checkedSegmentIds.size).toBe(202);
+  });
+
+  it("offers neither to someone who may not manage strings", async () => {
+    server.canManageStrings = false;
+    await openBulkActions();
+    for (const name of ["Hide selected", "Unhide selected", "Lock selected", "Unlock selected"]) {
+      expect(screen.queryByRole("menuitem", { name })).not.toBeInTheDocument();
+    }
+  });
+});
+
+describe("ProjectFileContentEditorWorkspace filtered download", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  async function download() {
+    window.localStorage.clear();
+    const user = userEvent.setup();
+    renderWithContentEditorProviders(page("a.json"));
+    await expectFileShown("a.json");
+    await user.click(await screen.findByRole("button", { name: "Skip" }));
+    await user.click(await screen.findByLabelText("More actions"));
+    await user.click(await screen.findByRole("menuitem", { name: "Download filtered view…" }));
+    await user.click(await screen.findByRole("button", { name: "Download" }));
+  }
+
+  it("says that the file is cut when more strings match than it holds", async () => {
+    const warned = vi.spyOn(toast, "warning");
+    vi.spyOn(contentEditorExport, "downloadProjectFileContentEditorExport").mockResolvedValue({
+      exported: 5_000,
+      truncated: true,
+    });
+    await download();
+    await waitFor(() =>
+      expect(warned).toHaveBeenCalledWith(
+        "Only the first 5,000 strings are in the file. Filter the list to download the rest.",
+      ),
+    );
+  });
+
+  it("says why no file came", async () => {
+    const told = vi.spyOn(toast, "error");
+    vi.spyOn(contentEditorExport, "downloadProjectFileContentEditorExport").mockRejectedValue(
+      new Error("No segments match the current filters."),
+    );
+    await download();
+    await waitFor(() =>
+      expect(told).toHaveBeenCalledWith("No segments match the current filters."),
+    );
+  });
+});
+
 describe("ProjectFileContentEditorWorkspace when the server's list cannot be read", () => {
   afterEach(() => {
     server.queueFailure = null;
@@ -263,6 +389,7 @@ describe("ProjectFileContentEditorWorkspace when the server's list cannot be rea
     server.harmonia = {
       owner: { userId: `user-${status}`, organizationId: "org" },
       subscribe: () => () => {},
+      subscribeToStatus: () => () => {},
       setFocus: () => {},
       userName: "Me",
       edit: () => Promise.reject(new Error("Not stored")),

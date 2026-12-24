@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { JobModelField } from "@/components/model-picker/model-picker";
+import { JobModelField } from "@/components/model-picker/job-model-field";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -53,6 +53,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import {
@@ -84,9 +85,9 @@ function LocaleFlag({ flag }: { flag: string | null }) {
   }
 
   return (
-    <span aria-hidden="true" className="text-sm leading-none">
+    <Text tagName="span" aria-hidden="true" size="small" lineHeight="none">
       {flag}
-    </span>
+    </Text>
   );
 }
 
@@ -138,7 +139,7 @@ function TargetLocalesField({
   const allSelected = locales.length > 0 && selectedLocales.length === locales.length;
 
   return (
-    <Field className="gap-1.5">
+    <Field density="compact">
       <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
         <FieldLabel htmlFor={fieldId}>
           <FormattedMessage {...messages.targetLocalesLabel} />
@@ -164,20 +165,26 @@ function TargetLocalesField({
         itemToKeywords={(option) => [option.searchValue]}
         disabled={disabled}
       >
-        <ComboboxChips className="max-h-28 w-full overflow-y-auto">
+        <ComboboxChips maxHeight="small">
           <ComboboxValue>
             {selectedOptions.map((option) => (
-              <ComboboxChip
-                key={option.id}
-                value={option}
-                title={option.searchValue}
-                removeLabel={intl.formatMessage(messages.removeLocale, { locale: option.id })}
-              >
-                <Box tagName="span" display="inline-flex" alignY="center" spacing="0.5u">
-                  <LocaleFlag flag={option.flag} />
-                  {option.id}
-                </Box>
-              </ComboboxChip>
+              <Tooltip key={option.id}>
+                <TooltipTrigger
+                  render={
+                    <ComboboxChip
+                      data-slot="combobox-chip"
+                      value={option}
+                      removeLabel={intl.formatMessage(messages.removeLocale, { locale: option.id })}
+                    />
+                  }
+                >
+                  <Box tagName="span" display="inline-flex" alignY="center" spacing="0.5u">
+                    <LocaleFlag flag={option.flag} />
+                    {option.id}
+                  </Box>
+                </TooltipTrigger>
+                <TooltipContent>{option.searchValue}</TooltipContent>
+              </Tooltip>
             ))}
           </ComboboxValue>
           <ComboboxChipsInput
@@ -263,18 +270,36 @@ export function CreateTranslationJobDialog({
     }
   }, [open, targetLocales]);
 
+  const storedFileId = file?.storedFileId;
+  const fileFormat = file ? inferSupportedTranslationFileFormat(file.sourcePath) : null;
+  const fileInput =
+    storedFileId && fileFormat && selectedLocales.length > 0
+      ? {
+          sourceFileId: storedFileId,
+          fileFormat,
+          sourceLocale,
+          targetLocales: selectedLocales,
+          ignoreTranslationMemory,
+          ...(!ignoreTranslationMemory &&
+          overridePretranslation &&
+          Object.keys(pretranslationOverride).length > 0
+            ? { pretranslation: pretranslationOverride }
+            : {}),
+          ...(branch?.trim() ? { branch: branch.trim() } : {}),
+        }
+      : null;
+
   const createJob = useMutation({
     mutationFn: async () => {
-      if (!file?.storedFileId) {
+      if (!storedFileId) {
         throw new Error(intl.formatMessage(messages.uploadSourceRequired));
       }
 
-      const fileFormat = inferSupportedTranslationFileFormat(file.sourcePath);
       if (!fileFormat) {
         throw new Error(intl.formatMessage(messages.unsupportedFormat));
       }
 
-      if (selectedLocales.length === 0) {
+      if (!fileInput) {
         throw new Error(intl.formatMessage(messages.localesRequired));
       }
 
@@ -286,19 +311,7 @@ export function CreateTranslationJobDialog({
           type: "file",
           assignToAgent: true,
           ...(model ? { model } : {}),
-          fileInput: {
-            sourceFileId: file.storedFileId,
-            fileFormat,
-            sourceLocale,
-            targetLocales: selectedLocales,
-            ignoreTranslationMemory,
-            ...(!ignoreTranslationMemory &&
-            overridePretranslation &&
-            Object.keys(pretranslationOverride).length > 0
-              ? { pretranslation: pretranslationOverride }
-              : {}),
-            ...(branch?.trim() ? { branch: branch.trim() } : {}),
-          },
+          fileInput,
         },
       });
 
@@ -356,15 +369,23 @@ export function CreateTranslationJobDialog({
             <FormattedMessage {...messages.noTargetLocales} />
           </Text>
         ) : (
-          <FieldGroup className="gap-4">
-            <Field className="gap-1">
+          <FieldGroup density="compact">
+            <Field density="compact">
               <FieldLabel>
                 <FormattedMessage {...messages.sourceLocaleLabel} />
               </FieldLabel>
-              <p className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
+              <Box
+                tagName="p"
+                display="inline-flex"
+                alignY="center"
+                spacing="0.75u"
+                textSize="small"
+                textWeight="medium"
+                textTone="content"
+              >
                 <LocaleFlag flag={getLocaleFlagEmoji(sourceLocale)} />
                 {sourceLocale}
-              </p>
+              </Box>
             </Field>
             <TargetLocalesField
               locales={targetLocales}
@@ -436,6 +457,8 @@ export function CreateTranslationJobDialog({
         {targetLocales.length > 0 && (
           <JobModelField
             organizationSlug={organizationSlug}
+            projectId={projectId}
+            estimateJobs={fileInput ? [{ type: "file", fileInput }] : []}
             value={model}
             onChange={setModel}
             disabled={createJob.isPending}

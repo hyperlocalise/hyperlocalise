@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { observer } from "mobx-react-lite";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -28,13 +29,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { apiClient } from "@/lib/api-client-instance";
 import type { GoSvcJobApi } from "@/lib/go-svc/go-svc-job-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 import { contentEditorNewTaskParam } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
-import { readTmsProviderListResponse } from "@/lib/providers/jobs/tms-provider-list-fetch";
+import type { GoSvcTmsApi } from "@/lib/go-svc/go-svc-tms-api";
+import { loadTmsLiveList } from "@/lib/providers/jobs/tms-provider-list-fetch";
 import { isTmsUserConnectionRequiredError } from "@/lib/providers/credentials/tms-user-connection-shared";
 
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
@@ -52,6 +53,7 @@ import { JobsPageErrorMessage, JobsPageView } from "./jobs-page-view";
 import { jobsPageContentMessages } from "./jobs-page-content.messages";
 import { useJobsListUrlState } from "./use-jobs-list-url-state";
 import {
+  fetchMyNativeJobs,
   fetchNativeWorkspaceJobs,
   fetchTmsWorkspaceJobs,
   nativeJobsQueryKey as buildNativeJobsQueryKey,
@@ -82,7 +84,7 @@ function renderProductionJobLink({
         render={<Link href={href} />}
         variant="ghost"
         align="start"
-        className="-mx-2 h-auto max-w-full min-w-0 px-2 py-1 hover:bg-muted"
+        className="-mx-2 h-auto max-w-full min-w-0 px-2 py-1 hover:bg-accent-muted"
       >
         {children}
       </Button>
@@ -161,19 +163,17 @@ async function fetchNativeProjectJobs(
 }
 
 async function fetchTmsProjectJobs(
+  tmsApi: GoSvcTmsApi,
   organizationSlug: string,
-  externalProjectId: string,
+  projectId: string,
   loadTmsJobsFailedMessage: string,
   mine = false,
 ) {
-  const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].projects[
-    ":externalProjectId"
-  ].jobs.$get({
-    param: { organizationSlug, externalProjectId },
-    query: { mine: mine ? "true" : "false", recent: "false" },
-  });
-
-  return readTmsProviderListResponse<JobListResponse>(response, "jobs", loadTmsJobsFailedMessage);
+  return loadTmsLiveList(
+    async () =>
+      (await tmsApi.listProjectJobs<JobListResponse>(organizationSlug, projectId, { mine })).jobs,
+    loadTmsJobsFailedMessage,
+  );
 }
 
 export const JobsPageContent = observer(function JobsPageContent({
@@ -238,7 +238,7 @@ export const JobsPageContent = observer(function JobsPageContent({
     queryKey: [...nativeJobsQueryKey, "assigned"],
     enabled: scope === "personal" && !projectId,
     queryFn: async () =>
-      fetchNativeWorkspaceJobs(goSvcClient.job, organizationSlug, statusFilter, "assigned"),
+      fetchMyNativeJobs(goSvcClient.job, organizationSlug, statusFilter, "assigned"),
   });
   // Unclaimed tasks the person may claim (`task-audience.ts`), a vendor included.
   const availableNativeJobsQuery = useQuery({
@@ -251,22 +251,24 @@ export const JobsPageContent = observer(function JobsPageContent({
     queryKey: [...nativeJobsQueryKey, "created"],
     enabled: !isVendor && scope === "personal" && !projectId,
     queryFn: async () =>
-      fetchNativeWorkspaceJobs(goSvcClient.job, organizationSlug, statusFilter, "created"),
+      fetchMyNativeJobs(goSvcClient.job, organizationSlug, statusFilter, "created"),
   });
   const tmsJobsQuery = useQuery({
     queryKey: tmsJobsQueryKey,
     enabled: !isVendor && (isProviderProjectScope || !projectId),
     queryFn: async () => {
-      if (parsedProviderProject) {
+      if (parsedProviderProject && projectId) {
         return fetchTmsProjectJobs(
+          goSvcClient.tms,
           organizationSlug,
-          parsedProviderProject.externalProjectId,
+          projectId,
           loadTmsJobsFailedMessage,
           scope === "personal",
         );
       }
 
       return fetchTmsWorkspaceJobs(
+        goSvcClient.tms,
         organizationSlug,
         loadTmsJobsFailedMessage,
         scope === "personal",
@@ -288,6 +290,7 @@ export const JobsPageContent = observer(function JobsPageContent({
       : nativeJobsQuery.isLoading;
 
   const canCreateJob = Boolean(projectId);
+  useOpenCreateFromUrl(() => pageStore.setCreateJobOpen(true), { ready: canCreateJob });
   const router = useRouter();
   const sourceLocale = projectQuery.data?.sourceLocale?.trim() || "en";
   const targetLocales = projectQuery.data?.targetLocales ?? [];
@@ -322,7 +325,7 @@ export const JobsPageContent = observer(function JobsPageContent({
                 <FormattedMessage {...jobsPageContentMessages.createJob} />
                 <CaretDownIcon className="size-3" aria-hidden />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuContent align="end" width="sm">
                 <DropdownMenuItem onClick={() => pageStore.setCreateJobOpen(true)}>
                   <FormattedMessage {...jobsPageContentMessages.createJobFromFiles} />
                 </DropdownMenuItem>

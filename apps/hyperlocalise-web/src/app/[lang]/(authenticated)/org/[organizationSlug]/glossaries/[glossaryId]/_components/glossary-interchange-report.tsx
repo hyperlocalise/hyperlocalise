@@ -117,14 +117,30 @@ export function GlossaryInterchangeReport({
 
   if (loading || reportQuery.isPending)
     return (
-      <main className="mx-auto grid w-full max-w-5xl gap-4 py-8">
+      <Box
+        tagName="main"
+        centered
+        width="full"
+        maxWidth="wide"
+        display="grid"
+        spacing="2u"
+        paddingY="4u"
+      >
         <Skeleton height={10} width={64} />
         <Skeleton height={64} width="full" />
-      </main>
+      </Box>
     );
   if (reportQuery.isError || !run)
     return (
-      <main className="mx-auto grid w-full max-w-3xl gap-4 py-12">
+      <Box
+        tagName="main"
+        centered
+        width="full"
+        maxWidth="article"
+        display="grid"
+        spacing="2u"
+        paddingY="6u"
+      >
         <Alert variant="destructive">
           <AlertTitle>
             <FormattedMessage {...messages.error} />
@@ -137,7 +153,7 @@ export function GlossaryInterchangeReport({
         >
           <FormattedMessage {...messages.backToHistory} />
         </Button>
-      </main>
+      </Box>
     );
 
   if (run.operation === "import" && run.mode === "preview")
@@ -155,7 +171,16 @@ export function GlossaryInterchangeReport({
   const canBackupDownload =
     run.operation === "import" && run.status === "completed" && run.backupReady;
   return (
-    <main className="mx-auto grid w-full max-w-5xl gap-6 py-8" data-testid="page-glossary-import">
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="wide"
+      display="grid"
+      spacing="3u"
+      paddingY="4u"
+      data-testid="page-glossary-import"
+    >
       <PageHeader
         titleVisibility="visible"
         back={{
@@ -237,6 +262,6 @@ export function GlossaryInterchangeReport({
           </List>
         )}
       </Box>
-    </main>
+    </Box>
   );
 }

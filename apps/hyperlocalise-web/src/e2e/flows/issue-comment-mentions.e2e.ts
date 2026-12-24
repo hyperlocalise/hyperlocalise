@@ -32,6 +32,7 @@ function issueDetailUrl(input: { organizationSlug: string; projectId: string; is
 describe("issue comment mentions", () => {
   useE2eBrowser();
 
+  // @journey query.work.reply
   it("shows member email in the mention picker", async () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);
@@ -61,6 +62,7 @@ describe("issue comment mentions", () => {
     await mentionMenu.getByText(fixture.member.email).waitFor({ state: "visible" });
   }, 120_000);
 
+  // @journey query.work.reply
   it("notifies a newly mentioned member when a comment is edited", async () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);

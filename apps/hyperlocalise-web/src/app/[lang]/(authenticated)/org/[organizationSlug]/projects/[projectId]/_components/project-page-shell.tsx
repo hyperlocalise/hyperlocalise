@@ -22,7 +22,7 @@ import { apiClient } from "@/lib/api-client-instance";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import { PageHeader } from "@/components/ui/page-header";
-import { WorkspacePageShell } from "../../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 
 import {
   mapProjectToListRow,
@@ -93,9 +93,9 @@ export function ProjectPageShell({
   "data-testid"?: string;
 }) {
   return (
-    <WorkspacePageShell className={className} data-testid={testId}>
+    <PageShell className={className} data-testid={testId}>
       {children}
-    </WorkspacePageShell>
+    </PageShell>
   );
 }
 
@@ -122,5 +122,5 @@ export function ProjectSectionTitle({
   children: ReactNode;
   className?: string;
 }) {
-  return <h3 className={cn("text-sm font-medium text-foreground", className)}>{children}</h3>;
+  return <h2 className={cn("text-sm font-medium text-foreground", className)}>{children}</h2>;
 }

@@ -15,6 +15,7 @@ import { expect, within, waitFor } from "storybook/test";
 import { http, HttpResponse, delay } from "msw";
 import {
   initialPreferences,
+  managedMachineTranslationEngines,
   type ModelCapability,
   type ModelChoice,
 } from "@/lib/providers/shared/model-preferences";
@@ -42,26 +43,34 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const route = "/api/orgs/:organizationSlug/provider-credential";
-function handlers(connected: string[]) {
+function handlers(connected: string[], translation?: ModelChoice) {
   const connections = connected.map((provider) => ({
     provider,
     maskedApiKeySuffix: "••••8F2A",
     lastValidatedAt: "2026-12-19T00:00:00Z",
   }));
   const preferences = initialPreferences();
+  if (translation) preferences.translation = translation;
   preferences.coding = { source: "managed", provider: "anthropic", id: "claude-sonnet-4-6" };
   if (connected.length)
     preferences.proofreading = { source: "byok", provider: "openai", id: "gpt-5.4-mini" };
   return [
     http.get(route + "/models", () =>
-      HttpResponse.json({ models: { preferences, connections, canManage: true } }),
+      HttpResponse.json({
+        models: {
+          preferences,
+          connections,
+          canManage: true,
+          machineTranslationEngines: managedMachineTranslationEngines,
+        },
+      }),
     ),
     http.put(route + "/models", async ({ request }) => {
       const { capability, choice } = (await request.json()) as {
         capability: ModelCapability;
         choice: ModelChoice;
       };
-      preferences[capability] = choice;
+      Object.assign(preferences, { [capability]: choice });
       return HttpResponse.json({ preferences });
     }),
     http.put(route, async ({ request }) => {
@@ -104,7 +113,7 @@ export const Default: Story = {
     await expect(page.queryByRole("button", { name: "Disconnect" })).not.toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     await userEvent.click(canvas.getByRole("button", { name: "View models" }));
-    await expect(canvas.getByText("Text to speech")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Text to speech")).toBeVisible());
   },
 };
 export const Disconnected: Story = {
@@ -115,22 +124,66 @@ export const Disconnected: Story = {
     const input = await page.findByLabelText("API key");
     await userEvent.type(input, "invalid");
     await userEvent.click(page.getByRole("button", { name: "Validate and connect" }));
-    await expect(await page.findByText(/Couldn’t validate/)).toBeVisible();
+    await waitFor(async () => expect(await page.findByText(/Couldn’t validate/)).toBeVisible());
     await userEvent.clear(input);
     await userEvent.type(input, "test-only-1234");
     await userEvent.click(page.getByRole("button", { name: "Validate and connect" }));
-    await expect(await page.findByText("OpenAI connected")).toBeVisible();
+    await waitFor(async () => expect(await page.findByText("OpenAI connected")).toBeVisible());
     await userEvent.click(page.getByRole("button", { name: "Choose model" }));
-    await expect(await page.findByPlaceholderText("Search models…")).toBeVisible();
+    await waitFor(async () =>
+      expect(await page.findByPlaceholderText("Search models…")).toBeVisible(),
+    );
     await expect(page.getAllByRole("option", { name: "GPT-6 Luna" })).toHaveLength(2);
     await userEvent.click(page.getAllByRole("option", { name: "GPT-6 Luna" })[1]!);
-    await expect(
-      await canvas.findByRole("combobox", { name: /Translation, GPT-6 Luna, Your key/ }),
-    ).toBeVisible();
+    await waitFor(async () =>
+      expect(
+        await canvas.findByRole("combobox", { name: /Translation, GPT-6 Luna, Your key/ }),
+      ).toBeVisible(),
+    );
   },
 };
 export const MultipleProvidersConnected: Story = {
   parameters: { msw: { handlers: handlers(["openai", "anthropic"]) } },
+};
+/** The machine translation group, which only the translation picker has. */
+export const MachineTranslationGroup: Story = {
+  parameters: { msw: { handlers: handlers(["openai"]) } },
+  play: async ({ canvas, userEvent, canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const ask = await canvas.findByRole("combobox", { name: /^Ask/ });
+    await userEvent.click(ask);
+    await expect((await page.findAllByRole("option")).length).toBeGreaterThan(0);
+    await expect(page.queryByRole("option", { name: "Lara" })).not.toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(ask).toHaveFocus());
+
+    // Opened and searched with the keyboard alone.
+    canvas.getByRole("combobox", { name: /^Translation/ }).focus();
+    await userEvent.keyboard("{Enter}");
+    await expect((await page.findAllByRole("option")).length).toBeGreaterThan(0);
+    await userEvent.keyboard("lara");
+    await waitFor(async () =>
+      expect(await page.findByRole("option", { name: "Lara" })).toBeVisible(),
+    );
+    await waitFor(() =>
+      expect(page.getByText("Machine translation · Workspace credits")).toBeVisible(),
+    );
+  },
+};
+export const LaraSelected: Story = {
+  parameters: {
+    msw: {
+      handlers: handlers(["openai"], { source: "managed", provider: "lara", id: "lara" }),
+    },
+  },
+  play: async ({ canvas }) => {
+    await waitFor(async () =>
+      expect(
+        await canvas.findByRole("combobox", { name: /Translation, Lara, Managed/ }),
+      ).toBeVisible(),
+    );
+    await waitFor(() => expect(canvas.getByText(/billed per source character/)).toBeVisible());
+  },
 };
 export const Loading: Story = {
   parameters: {

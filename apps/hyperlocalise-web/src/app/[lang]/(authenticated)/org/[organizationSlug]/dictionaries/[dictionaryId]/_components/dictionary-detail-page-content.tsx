@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { PageHeader } from "@/components/ui/page-header";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -61,13 +62,12 @@ import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
-import { cn } from "@/lib/primitives/cn";
 import {
   createDictionaryClient,
   type DictionaryRecord,
   type DictionaryWord,
 } from "@/lib/spellcheck-dictionary/client";
-import { SPELLCHECK_MAX_WORD_LENGTH } from "@/lib/spellcheck-dictionary/normalize-word";
+import { SPELLCHECK_MAX_WORD_LENGTH, chunkItems } from "@/lib/spellcheck-dictionary/normalize-word";
 
 import {
   DictionaryStatusBanner,
@@ -76,9 +76,9 @@ import {
   type DictionaryStatus,
 } from "../../_components/dictionary-status";
 import {
-  DictionariesPageStoreProvider,
-  useDictionariesPageStore,
-} from "../../store/dictionaries-store-context";
+  DictionaryDetailStoreProvider,
+  useDictionaryDetailStore,
+} from "../store/dictionary-detail-store-context";
 import { DictionaryActivitySheet } from "./dictionary-activity-sheet";
 import { DictionaryAddManyDialog } from "./dictionary-add-many-dialog";
 import { dictionaryDetailMessages as messages } from "./dictionary-detail-page-content.messages";
@@ -98,6 +98,8 @@ const DICTIONARY_WORDS_PAGE_SIZE = 50;
 const SEARCH_DELAY_MS = 250;
 const HEADER_LOCALE_CHIPS = 4;
 const FALLBACK_LOCALE = "en-US";
+/** go-svc refuses a bulk action on more words than this at once. */
+const BULK_WORDS_MAX = 500;
 
 export function DictionaryDetailPageContent({
   organizationSlug,
@@ -109,12 +111,13 @@ export function DictionaryDetailPageContent({
   canWriteDictionaries: boolean;
 }) {
   return (
-    <DictionariesPageStoreProvider organizationSlug={organizationSlug}>
+    <DictionaryDetailStoreProvider key={`${organizationSlug}/${dictionaryId}`}>
       <DictionaryDetailPageView
+        organizationSlug={organizationSlug}
         dictionaryId={dictionaryId}
         canWriteDictionaries={canWriteDictionaries}
       />
-    </DictionariesPageStoreProvider>
+    </DictionaryDetailStoreProvider>
   );
 }
 
@@ -137,9 +140,11 @@ function downloadBlob(body: Blob, fileName: string) {
 }
 
 const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
+  organizationSlug,
   dictionaryId,
   canWriteDictionaries,
 }: {
+  organizationSlug: string;
   dictionaryId: string;
   canWriteDictionaries: boolean;
 }) {
@@ -148,13 +153,12 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const dictionaryClient = useMemo(() => createDictionaryClient(goSvcClient), [goSvcClient]);
-  const store = useDictionariesPageStore();
-  const organizationSlug = store.organizationSlug;
+  const store = useDictionaryDetailStore();
   const param = { organizationSlug, dictionaryId };
   const wordInputId = useId();
   const wordHelpId = useId();
   const dictionariesHref = `/org/${organizationSlug}/dictionaries`;
-  const query = useDebounced(store.detailQuery.trim(), SEARCH_DELAY_MS);
+  const query = useDebounced(store.searchQuery.trim(), SEARCH_DELAY_MS);
 
   /** Runs a request and turns its failure into readable text. */
   async function call<T>(request: () => Promise<T>, fallback: MessageDescriptor): Promise<T> {
@@ -197,8 +201,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
     ...(project.targetLocales ?? []),
   ]);
 
-  const locale =
-    store.detailLocale || localeCounts[0]?.locale || projectLocales[0] || FALLBACK_LOCALE;
+  const locale = store.locale || localeCounts[0]?.locale || projectLocales[0] || FALLBACK_LOCALE;
   const localeTotal = localeCounts.find((entry) => entry.locale === locale)?.count ?? 0;
 
   const sharedLocales = dictionary?.sharedLocales ?? [];
@@ -212,7 +215,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
     variantGroups.find((group) => group.shared && group.base === locale)?.variants ?? null;
 
   const wordsQuery = useInfiniteQuery({
-    queryKey: ["dictionary-words", organizationSlug, dictionaryId, locale, query, store.detailSort],
+    queryKey: ["dictionary-words", organizationSlug, dictionaryId, locale, query, store.sort],
     enabled: dictionaryQuery.isSuccess,
     initialPageParam: 0,
     placeholderData: keepPreviousData,
@@ -224,7 +227,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
             query: {
               locale,
               q: query,
-              sort: store.detailSort,
+              sort: store.sort,
               limit: String(DICTIONARY_WORDS_PAGE_SIZE),
               offset: String(pageParam),
             },
@@ -262,7 +265,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
     ]);
   }
 
-  const wordCheck = store.detailWord.trim() ? checkDictionaryWord(store.detailWord) : null;
+  const wordCheck = store.newWord.trim() ? checkDictionaryWord(store.newWord) : null;
   const wordError =
     wordCheck && !wordCheck.ok
       ? wordCheck.reason === "too_long"
@@ -355,9 +358,28 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
   });
 
   const bulkWords = useMutation({
-    mutationFn: (input: { action: "delete" | "move"; wordIds: string[]; locale?: string }) =>
-      call(() => dictionaryClient.bulkWords({ param, json: input }), messages.bulkFailed),
-    onSuccess: invalidateDictionary,
+    mutationFn: async ({
+      wordIds,
+      ...input
+    }: {
+      action: "delete" | "move";
+      wordIds: string[];
+      locale?: string;
+    }) => {
+      const totals = { deleted: 0, moved: 0, skipped: 0 };
+      for (const chunk of chunkItems(wordIds, BULK_WORDS_MAX)) {
+        const result = await call(
+          () => dictionaryClient.bulkWords({ param, json: { ...input, wordIds: chunk } }),
+          messages.bulkFailed,
+        );
+        totals.deleted += result.deleted ?? 0;
+        totals.moved += result.moved ?? 0;
+        totals.skipped += result.skipped ?? 0;
+      }
+      return totals;
+    },
+    // Also after a failure: the requests before it have changed their words.
+    onSettled: invalidateDictionary,
     onError: showError,
   });
 
@@ -367,7 +389,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
     const result = await bulkWords.mutateAsync({ action: "delete", wordIds });
     toast(
       intl.formatMessage(messages.wordsRemoved, {
-        count: result.deleted ?? wordIds.length,
+        count: result.deleted,
         locale: wordLocale,
       }),
       {
@@ -381,11 +403,10 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
 
   async function bulkMove(wordIds: string[], target: string) {
     const result = await bulkWords.mutateAsync({ action: "move", wordIds, locale: target });
-    const skipped = result.skipped ?? 0;
     toast.success(
-      intl.formatMessage(messages.wordsMoved, { count: result.moved ?? 0, locale: target }),
-      skipped > 0
-        ? { description: intl.formatMessage(messages.wordsMovedSkipped, { count: skipped }) }
+      intl.formatMessage(messages.wordsMoved, { count: result.moved, locale: target }),
+      result.skipped > 0
+        ? { description: intl.formatMessage(messages.wordsMovedSkipped, { count: result.skipped }) }
         : undefined,
     );
   }
@@ -402,7 +423,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
           }),
         );
       }
-      store.closeDetailDialog();
+      store.closeDialog();
       await invalidateDictionary();
     },
     onError: (error, json) => {
@@ -458,7 +479,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
         queryKey: ["spellcheck-dictionaries", organizationSlug],
       });
       toast.success(intl.formatMessage(messages.dictionaryDeleted));
-      store.setDeleteDictionaryDialogOpen(false);
+      store.closeDialog();
       router.push(dictionariesHref);
     },
     onError: showError,
@@ -508,8 +529,14 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
   ].filter((candidate) => candidate !== locale);
 
   return (
-    <main
-      className="mx-auto flex w-full max-w-7xl flex-col gap-6"
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="page"
+      display="flex"
+      flexDirection="column"
+      spacing="3u"
       data-testid={dictionary ? "page-dictionary" : undefined}
     >
       <Rows tagName="section" spacing="1.5u">
@@ -556,10 +583,10 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                 >
                   <DotsThreeIcon weight="bold" />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-56">
+                <DropdownMenuContent align="end" minWidth="xs">
                   <DropdownMenuGroup>
                     {canEdit ? (
-                      <DropdownMenuItem onClick={() => store.openDetailDialog("edit")}>
+                      <DropdownMenuItem onClick={() => store.setDialogOpen("edit", true)}>
                         <PencilSimpleIcon />
                         <FormattedMessage {...messages.editDetails} />
                       </DropdownMenuItem>
@@ -578,7 +605,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                       <FormattedMessage {...messages.exportAll} />
                     </DropdownMenuItem>
                     {canWriteDictionaries ? (
-                      <DropdownMenuItem onClick={() => store.openDetailDialog("activity")}>
+                      <DropdownMenuItem onClick={() => store.setDialogOpen("activity", true)}>
                         <ClockCounterClockwiseIcon />
                         <FormattedMessage {...messages.activity} />
                       </DropdownMenuItem>
@@ -603,7 +630,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           variant="destructive"
-                          onClick={() => store.setDeleteDictionaryDialogOpen(true)}
+                          onClick={() => store.setDialogOpen("delete", true)}
                           disabled={deleteDictionary.isPending}
                         >
                           <TrashIcon />
@@ -635,15 +662,14 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                 render={
                   <button
                     type="button"
-                    onClick={() => store.setDetailLocale(entry.locale)}
+                    onClick={() => store.setLocale(entry.locale)}
                     aria-pressed={entry.locale === locale}
                   />
                 }
+                font="mono"
                 variant="outline"
-                className={cn(
-                  "cursor-pointer font-mono",
-                  entry.locale === locale && "border-primary text-primary",
-                )}
+                intent={entry.locale === locale ? "primary" : undefined}
+                appearance={entry.locale === locale ? "muted" : undefined}
               >
                 {entry.locale} {intl.formatNumber(entry.count)}
               </Badge>
@@ -668,7 +694,10 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
         />
       ) : null}
 
-      <div className="grid min-w-0 gap-7 xl:grid-cols-[minmax(0,1fr)_minmax(15rem,17.5rem)]">
+      <Grid
+        columns={{ base: 1, extraLarge: ["fill", { min: "15rem", max: "17.5rem" }] }}
+        spacing="3u"
+      >
         <section className="grid min-w-0 content-start gap-4">
           <Box display="grid" spacing="0.5u">
             <Title tagName="h2" typographyRole="section-title" tone="content">
@@ -697,8 +726,8 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
               localeCounts={localeCounts}
               projectLocales={projectLocales}
               onChange={(next) => {
-                store.setDetailLocale(next);
-                store.setDetailQuery("");
+                store.setLocale(next);
+                store.setSearchQuery("");
               }}
             />
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
@@ -707,7 +736,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => store.openDetailDialog("add-many")}
+                    onClick={() => store.setDialogOpen("add-many", true)}
                   >
                     <ListPlusIcon data-icon="inline-start" />
                     <FormattedMessage {...messages.addMany} />
@@ -715,7 +744,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => store.openDetailDialog("import")}
+                    onClick={() => store.setDialogOpen("import", true)}
                   >
                     <UploadSimpleIcon data-icon="inline-start" />
                     <FormattedMessage {...messages.importWords} />
@@ -737,7 +766,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                 if (!wordCheck?.ok) return;
                 addWord.mutate(
                   { word: wordCheck.word, wordLocale: locale },
-                  { onSuccess: () => store.clearDetailWord() },
+                  { onSuccess: () => store.setNewWord("") },
                 );
               }}
             >
@@ -747,45 +776,50 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
               <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
                 <Input
                   id={wordInputId}
-                  value={store.detailWord}
+                  value={store.newWord}
                   aria-invalid={wordError ? true : undefined}
                   aria-describedby={wordHelpId}
-                  onChange={(event) => store.setDetailWord(event.target.value)}
+                  onChange={(event) => store.setNewWord(event.target.value)}
                   placeholder={intl.formatMessage(messages.wordPlaceholder)}
-                  className="min-w-40 flex-1"
+                  width="fill"
                 />
                 <Button type="submit" pending={addWord.isPending} disabled={!wordCheck?.ok}>
                   <PlusIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.addWord} />
                 </Button>
               </Row>
-              <div
+              <Row
                 id={wordHelpId}
-                className="flex items-start justify-between gap-3 text-xs"
+                spacing="1.5u"
+                alignX="spaceBetween"
+                alignY="start"
+                textSize="xsmall"
+                width="auto"
                 aria-live="polite"
               >
                 <Text tagName="span" tone="critical" size="inherit">
                   {wordError}
                 </Text>
-                {store.detailWord ? (
-                  <span
-                    className={cn(
-                      "shrink-0 tabular-nums",
-                      wordLength(store.detailWord) > SPELLCHECK_MAX_WORD_LENGTH
-                        ? "text-destructive"
-                        : "text-muted-foreground",
-                    )}
+                {store.newWord ? (
+                  <Text
+                    tagName="span"
+                    size="inherit"
+                    flexSize="fixed"
+                    numeric="tabular"
+                    tone={
+                      wordLength(store.newWord) > SPELLCHECK_MAX_WORD_LENGTH ? "critical" : "subtle"
+                    }
                   >
                     <FormattedMessage
                       {...messages.wordLength}
                       values={{
-                        length: wordLength(store.detailWord),
+                        length: wordLength(store.newWord),
                         max: SPELLCHECK_MAX_WORD_LENGTH,
                       }}
                     />
-                  </span>
+                  </Text>
                 ) : null}
-              </div>
+              </Row>
             </form>
           ) : status === "archived" && canWriteDictionaries ? (
             <TypographyP size="small" tone="subtle">
@@ -800,10 +834,10 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
             localeTotal={localeTotal}
             loading={dictionaryQuery.isLoading || wordsQuery.isLoading}
             canEdit={canEdit}
-            query={store.detailQuery}
-            sort={store.detailSort}
-            onQueryChange={(value) => store.setDetailQuery(value)}
-            onSortChange={(value) => store.setDetailSort(value)}
+            query={store.searchQuery}
+            sort={store.sort}
+            onQueryChange={(value) => store.setSearchQuery(value)}
+            onSortChange={(value) => store.setSort(value)}
             onRemove={(entry) => removeWord.mutate(entry)}
             removing={removeWord.isPending}
             sharedVariants={sharedVariants}
@@ -812,7 +846,14 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
             moveLocales={moveLocales}
             onBulkDelete={bulkDelete}
             onBulkMove={bulkMove}
-            bulkPending={bulkWords.isPending}
+            bulkPending={
+              bulkWords.isPending
+                ? {
+                    action: bulkWords.variables.action,
+                    count: bulkWords.variables.wordIds.length,
+                  }
+                : null
+            }
             hasMore={wordsQuery.hasNextPage}
             loadingMore={wordsQuery.isFetchingNextPage}
             pageSize={DICTIONARY_WORDS_PAGE_SIZE}
@@ -863,15 +904,13 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
             }
           />
         </DictionaryProjectsPanel>
-      </div>
+      </Grid>
 
       {dictionary ? (
         <>
           <DictionaryEditDetailsDialog
-            open={store.detailDialog === "edit"}
-            onOpenChange={(open) =>
-              open ? store.openDetailDialog("edit") : store.closeDetailDialog()
-            }
+            open={store.dialog === "edit"}
+            onOpenChange={(open) => store.setDialogOpen("edit", open)}
             name={dictionary.name}
             description={dictionary.description}
             pending={updateDictionary.isPending}
@@ -883,15 +922,13 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
             onSave={(values) => updateDictionary.mutate(values)}
           />
           <DictionaryAddManyDialog
-            open={store.detailDialog === "add-many"}
-            onOpenChange={(open) =>
-              open ? store.openDetailDialog("add-many") : store.closeDetailDialog()
-            }
+            open={store.dialog === "add-many"}
+            onOpenChange={(open) => store.setDialogOpen("add-many", open)}
             dictionaryId={dictionaryId}
             locale={locale}
             run={importRunner("paste")}
             onDone={(summary) => {
-              store.closeDetailDialog();
+              store.closeDialog();
               toast.success(
                 intl.formatMessage(dictionaryImportMessages.addManyDone, {
                   count: summary.imported,
@@ -903,25 +940,20 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
             onPartlySaved={() => void invalidateDictionary()}
           />
           <DictionaryImportDialog
-            open={store.detailDialog === "import"}
-            onOpenChange={(open) =>
-              open ? store.openDetailDialog("import") : store.closeDetailDialog()
-            }
+            open={store.dialog === "import"}
+            onOpenChange={(open) => store.setDialogOpen("import", open)}
             locale={locale}
             existingLocales={localeCounts.map((entry) => entry.locale)}
             run={(fileName) => importRunner("file", fileName)}
             onDone={(summary, fileName) => {
-              store.closeDetailDialog();
-              store.setImportResult({ summary, fileName });
+              store.finishImport(summary, fileName);
               void invalidateDictionary();
             }}
             onPartlySaved={() => void invalidateDictionary()}
           />
           <DictionaryActivitySheet
-            open={store.detailDialog === "activity"}
-            onOpenChange={(open) =>
-              open ? store.openDetailDialog("activity") : store.closeDetailDialog()
-            }
+            open={store.dialog === "activity"}
+            onOpenChange={(open) => store.setDialogOpen("activity", open)}
             organizationSlug={organizationSlug}
             dictionaryId={dictionaryId}
             dictionaryName={dictionary.name}
@@ -930,14 +962,12 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
             <DictionaryImportResult
               summary={store.importResult.summary}
               fileName={store.importResult.fileName}
-              onDismiss={() => store.setImportResult(null)}
+              onDismiss={() => store.dismissImportResult()}
             />
           ) : null}
           <ConfirmDialog
-            open={store.deleteDictionaryDialogOpen}
-            onOpenChange={(open) => {
-              store.setDeleteDictionaryDialogOpen(open);
-            }}
+            open={store.dialog === "delete"}
+            onOpenChange={(open) => store.setDialogOpen("delete", open)}
             title={<FormattedMessage {...messages.confirmDeleteDictionaryTitle} />}
             description={intl.formatMessage(messages.confirmDeleteDictionaryDescription, {
               dictionaryName: dictionary.name,
@@ -951,6 +981,6 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
           />
         </>
       ) : null}
-    </main>
+    </Box>
   );
 });

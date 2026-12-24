@@ -91,6 +91,7 @@ function Roll({ value }: { value: number }) {
   const s = String(Math.round(value));
   return (
     <span
+      role="img"
       className="upl-roll"
       aria-label={intl.formatNumber(value / 100, { style: "percent", maximumFractionDigits: 0 })}
     >
@@ -131,6 +132,10 @@ export type UploadDropzoneProps = {
   className?: string;
 };
 
+/**
+ * Takes one screenshot in the content editor, and animates the upload. Everywhere else, use
+ * `FileDropArea`.
+ */
 export function UploadDropzone({
   speed = 50,
   bounce = 40,
@@ -347,7 +352,8 @@ export function UploadDropzone({
           data-refuse={refuse ? true : undefined}
           data-busy={up || undefined}
           data-gulp={gulp || undefined}
-          aria-label={idleLabel}
+          // Idle, the title and hint name the button. The rolling percentage would not read well.
+          aria-label={up ? idleLabel : undefined}
           aria-live="polite"
           role="button"
           tabIndex={disabled || up ? undefined : 0}
@@ -376,8 +382,7 @@ export function UploadDropzone({
                 <UploadSimpleIcon size={18} weight="regular" />
               </span>
               <span className="upl-say">
-                <b>{idleLabel}</b>
-                <span>{hintLabel}</span>
+                <b>{idleLabel}</b> <span>{hintLabel}</span>
               </span>
             </>
           ) : (
@@ -422,7 +427,8 @@ export function UploadDropzone({
         ref={input}
         type="file"
         accept={accept}
-        className="sr-only"
+        // The zone opens it. Off screen it would be a second, unnamed tab stop.
+        hidden
         disabled={disabled || up}
         onChange={(event) => {
           const file = event.target.files?.[0];

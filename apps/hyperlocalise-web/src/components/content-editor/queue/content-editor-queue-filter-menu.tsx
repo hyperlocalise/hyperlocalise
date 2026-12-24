@@ -76,6 +76,7 @@ const statusFilters: readonly ContentEditorQueueFilter[] = [
   "needs_review",
   "reviewed",
   "source_changed",
+  "changed_since_sync",
   "unsaved",
   "skipped",
 ];

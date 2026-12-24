@@ -33,6 +33,7 @@ import {
 import { openSecondBrowser } from "../helpers/access-fixture";
 import { SAVED } from "../helpers/content-editor-fixture";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
+import { displayNameOfEmail } from "../helpers/job-page-fixture";
 import {
   acceptInvitation,
   openWorkspacePicker,
@@ -88,7 +89,7 @@ async function handTaskTo(
     .getByRole("button", { name: uiText(issueAssigneePickerMessages.triggerAria) })
     .click({ timeout: 30_000 });
   const option = owner
-    ? page.getByRole("option").filter({ hasText: owner.email })
+    ? page.getByRole("option").filter({ hasText: await displayNameOfEmail(owner.email) })
     : page.getByRole("option", { name: uiText(jobDetailAssigneeFieldMessages.notHandedOut) });
   await option.click({ timeout: 30_000 });
 }
@@ -114,6 +115,8 @@ async function myJobsLists(page: Page, organizationSlug: string, task: TeamTaskF
 describe("a vendor team's manager", () => {
   useE2eBrowser();
 
+  // @journey assign.agency
+  // @journey people.agency.invite
   it(
     "invites a freelancer, hands them a task, and takes it back",
     async () => {

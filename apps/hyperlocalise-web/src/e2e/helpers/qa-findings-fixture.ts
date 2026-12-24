@@ -20,6 +20,7 @@ import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[orga
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
 import { qaFindingsTableMessages } from "@/components/qa/qa-findings-table.messages";
 import { qaMessages } from "@/components/qa/qa.messages";
+import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_QA_POLICY, type QaCheckPolicy } from "@/lib/qa/qa-policy";
 import { initialTranslationQaScanProgress } from "@/lib/qa/qa-scan-progress";
@@ -116,24 +117,50 @@ export async function readRuns(projectId: string) {
     .orderBy(desc(schema.translationQaRuns.createdAt));
 }
 
-/** Waits until the project has one more scan than `before`, and it succeeded. Returns that scan. */
-export async function waitForNextRun(projectId: string, before: number) {
-  await vi.waitFor(async () => {
+/**
+ * Which checker a scan must have used. `cli` is production's: `hl validate` in the sandbox, a page
+ * at a time. When that fails, a scan still succeeds through go-svc, one string at a time, so
+ * nothing but this check would show it.
+ */
+type ScanChecker = "cli" | "fallback";
+
+type ScannedProject = Pick<NativeProjectFixture, "projectId" | "organizationSlug">;
+
+/**
+ * Waits until the project has one more scan than `before`, and it succeeded. Returns that scan.
+ * Fails at once, with the scan's error, when the scan fails, and when it did not use `checker`.
+ */
+export async function waitForNextRun(
+  projectId: string,
+  before: number,
+  checker: ScanChecker = "cli",
+) {
+  const run = await vi.waitFor(async () => {
     const runs = await readRuns(projectId);
     expect(runs).toHaveLength(before + 1);
-    expect(runs[0]!.status).toBe("succeeded");
+    expect(["succeeded", "failed"]).toContain(runs[0]!.status);
+    return runs[0]!;
   }, BACKGROUND_WORK);
-  return (await readRuns(projectId))[0]!;
+  if (run.status === "failed") {
+    throw new Error(`Scan ${run.id} failed with ${run.errorCode}: ${run.errorMessage}`);
+  }
+  const usedFallback = run.summary.fallbackSegmentCount !== undefined;
+  expect(
+    usedFallback ? "fallback" : "cli",
+    `Scan ${run.id} checked ${run.summary.fallbackSegmentCount ?? 0} strings one at a time in go-svc. ` +
+      'Look for "page validate failed" in the web container\'s log.',
+  ).toBe(checker);
+  return run;
 }
 
 /** Runs a scan from the project's QA page, waits for it, and shows its results. */
-export async function runScan(page: Page, project: NativeProjectFixture) {
+export async function runScan(page: Page, project: ScannedProject, checker?: ScanChecker) {
   const { length: before } = await readRuns(project.projectId);
   await openProjectQa(page, project);
   await page
     .getByRole("button", { name: uiText(qaProjectMessages.run), exact: true })
     .click({ timeout: UI_TIMEOUT_MS });
-  const run = await waitForNextRun(project.projectId, before);
+  const run = await waitForNextRun(project.projectId, before, checker);
   await openProjectQa(page, project);
   return run;
 }
@@ -308,7 +335,7 @@ export async function seedScannedFindings(project: NativeProjectFixture, keys: r
 // The QA page
 // ---------------------------------------------------------------------------------------------
 
-export function openProjectQa(page: Page, project: NativeProjectFixture) {
+export function openProjectQa(page: Page, project: ScannedProject) {
   return openPage(
     page,
     organizationPath(project.organizationSlug, `/projects/${project.projectId}/qa`),
@@ -320,7 +347,7 @@ export function openProjectQa(page: Page, project: NativeProjectFixture) {
 export async function changeQaSettings(
   page: Page,
   project: NativeProjectFixture,
-  tab: "tabScore" | "tabSchedule",
+  tab: "tabChecks" | "tabScore" | "tabSchedule",
   change: (dialog: Awaited<ReturnType<typeof openDialog>>) => Promise<void>,
 ) {
   await openProjectQa(page, project);
@@ -335,44 +362,35 @@ export async function changeQaSettings(
   await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
 }
 
-/** A string's row in the findings list, on the project's or the workspace's QA page. */
+function findingsList(page: Page) {
+  return page.getByRole("group", { name: uiText(qaFindingsTableMessages.listLabel), exact: true });
+}
+
+/** The row of a string's finding, on the project's or the workspace's QA page. */
 export function findingRow(page: Page, key: string) {
-  return page
-    .getByRole("list", { name: uiText(qaFindingsTableMessages.listLabel), exact: true })
+  return findingsList(page)
     .getByRole("listitem")
-    .filter({ has: toggleButton(page, key) });
+    .filter({ has: page.getByText(key, { exact: true }) });
 }
 
-function toggleButton(page: Page, key: string) {
-  return page.getByRole("button", {
-    name: uiText(qaFindingsTableMessages.toggleRow, { key }),
-    exact: true,
-  });
+/** The checkbox that selects a string's finding. */
+export function findingCheckbox(page: Page, key: string) {
+  return findingRow(page, key).getByRole("checkbox");
 }
 
-/** The checkbox that selects a string's findings. It shows once the mouse is over the row. */
-export async function findingCheckbox(page: Page, key: string) {
-  const row = findingRow(page, key);
-  await row.hover({ timeout: UI_TIMEOUT_MS });
-  return row.getByRole("checkbox", {
-    name: uiText(qaFindingsTableMessages.selectRow, { key }),
-    exact: true,
-  });
-}
-
-/** Opens a string's row, which shows its findings and their actions, and returns the row. */
-export async function expandFindingRow(page: Page, key: string) {
-  const row = findingRow(page, key);
-  const toggle = toggleButton(page, key);
+/** Opens a string's finding and returns the panel with its details and actions. */
+export async function openFinding(page: Page, key: string) {
+  const toggle = findingRow(page, key).locator("button[aria-expanded]");
   await toggle.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   if ((await toggle.getAttribute("aria-expanded")) !== "true") {
     await toggle.click();
   }
-  // Every open row has this. Its link has the button role.
-  await row
-    .getByRole("button", { name: uiText(qaMessages.review), exact: true })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-  return row;
+  const panel = page.getByRole("complementary", {
+    name: uiText(qaFindingsTableMessages.detailsLabel),
+    exact: true,
+  });
+  await panel.getByText(key, { exact: true }).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  return panel;
 }
 
 /** Waits until the findings list shows these strings and no others, and the page counts them. */
@@ -386,10 +404,7 @@ export async function expectListedFindings(page: Page, keys: readonly string[]) 
   }
   await vi.waitFor(
     async () => {
-      const rows = page
-        .getByRole("list", { name: uiText(qaFindingsTableMessages.listLabel), exact: true })
-        .getByRole("listitem");
-      expect(await rows.count()).toBe(keys.length);
+      expect(await findingsList(page).getByRole("listitem").count()).toBe(keys.length);
     },
     { timeout: UI_TIMEOUT_MS, interval: 250 },
   );
@@ -398,39 +413,33 @@ export async function expectListedFindings(page: Page, keys: readonly string[]) 
 /** Shows the findings with this review status. The page starts with the open ones. */
 export async function showFindingStatus(page: Page, status: "open" | "ignored" | "all") {
   const option = page
-    .getByRole("radiogroup", { name: uiText(qaMessages.status), exact: true })
-    .getByRole("radio", { name: uiText(qaMessages[status]), exact: true });
+    .getByRole("group", { name: uiText(viewToolbarMessages.builtInViews), exact: true })
+    .getByRole("button", { name: uiText(qaMessages[status]), exact: true });
   await option.click({ timeout: UI_TIMEOUT_MS });
-  await vi.waitFor(async () => expect(await option.getAttribute("aria-checked")).toBe("true"));
+  await vi.waitFor(async () => expect(await option.getAttribute("aria-pressed")).toBe("true"));
 }
 
-/** Picks an option of the findings filter menu, then closes the menu. */
+/** Filters the findings with an option of the column beside them. */
 export async function filterFindings(page: Page, field: "severity" | "check", option: string) {
-  await page
-    .getByRole("button", { name: uiText(qaMessages.filterFindings), exact: true })
-    .click({ timeout: UI_TIMEOUT_MS });
-  // Clicked without moving the mouse: hovering another field on the way opens its options.
-  await page
-    .getByRole("menuitem", { name: uiText(qaMessages[field]), exact: true })
-    .dispatchEvent("click");
-  const item = page.getByRole("menuitemradio", { name: option, exact: true });
-  await item.click({ timeout: UI_TIMEOUT_MS });
-  await vi.waitFor(
-    async () => {
-      if ((await page.getByRole("menu").count()) > 0) await page.keyboard.press("Escape");
-      expect(await page.getByRole("menu").count()).toBe(0);
-    },
-    { timeout: UI_TIMEOUT_MS, interval: 250 },
-  );
+  const section = page.getByRole("region", { name: uiText(qaMessages[field]), exact: true });
+  const button = section
+    .getByRole("button")
+    .filter({ has: page.getByText(option, { exact: true }) });
+  // The column starts with the largest counts.
+  const showAll = section.locator("button[aria-expanded='false']");
+  await section.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  if ((await button.count()) === 0 && (await showAll.count()) > 0) await showAll.click();
+  await button.click({ timeout: UI_TIMEOUT_MS });
+  await vi.waitFor(async () => expect(await button.getAttribute("aria-pressed")).toBe("true"));
 }
 
-/** Ignores a string's only finding with a reason typed by hand. The row must be listed. */
+/** Ignores a string's only finding with a reason typed by hand. It must be listed. */
 export async function ignoreWithReason(page: Page, key: string, reason: string) {
-  const row = await expandFindingRow(page, key);
-  await row.getByRole("button", { name: uiText(qaMessages.ignore), exact: true }).click();
+  const panel = await openFinding(page, key);
+  await panel.getByRole("button", { name: uiText(qaMessages.ignore), exact: true }).click();
   await page
     .getByRole("menuitem", { name: uiText(qaMessages.ignoreOther), exact: true })
     .click({ timeout: UI_TIMEOUT_MS });
-  await row.getByRole("textbox", { name: uiText(qaMessages.reason) }).fill(reason);
-  await row.getByRole("button", { name: uiText(qaMessages.saveIgnore), exact: true }).click();
+  await panel.getByRole("textbox", { name: uiText(qaMessages.reason) }).fill(reason);
+  await panel.getByRole("button", { name: uiText(qaMessages.saveIgnore), exact: true }).click();
 }

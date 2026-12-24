@@ -105,7 +105,7 @@ export function buildFileTranslationInstructions() {
     'When a message includes stored source file IDs, create file translation jobs with type "file", the provided sourceFileId and fileFormat, targetLocales, and sourceLocale.',
     'Use sourceLocale "auto" if the user did not specify a source locale.',
     `Supported file job formats: ${availableFileTranslationFileFormats().join(", ")}.`,
-    "For png, jpeg, webp, and mp4 attachments, still create a file translation job — the workflow localizes the image or video asset for each target locale.",
+    "For png, jpeg, webp, and mp4 attachments, still create a file translation job. The workflow localizes the image or video asset for each target locale.",
     `mp4 clips should typically be ${VIDEO_LOCALIZATION_MIN_DURATION_SECONDS}–${VIDEO_LOCALIZATION_MAX_DURATION_SECONDS} seconds.`,
   ].join(" ");
 }

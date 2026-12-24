@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { Column } from "@/components/ui/layout/column";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 
@@ -29,6 +30,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Meter, type MeterTone } from "@/components/ui/meter";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { budgetsTabMessages as messages } from "./budgets-tab.messages";
 import { formatUsd } from "./report-format";
@@ -82,7 +84,7 @@ export function BudgetsTab({
             {intl.formatMessage(messages.setBudget)}
           </Button>
         ) : (
-          <span />
+          <Text tagName="span" size="inherit" />
         )}
         <DownloadCsvButton download={() => csv.section("budgets", budgetsQuery(projectId))} />
       </Row>
@@ -124,22 +126,33 @@ export function BudgetsTab({
                             ? intl.formatMessage(messages.notPriced)
                             : formatUsd(intl, row.stillToComeUsd)}
                           {row.incomplete ? (
-                            <span
-                              title={intl.formatMessage(messages.incomplete)}
-                              aria-label={intl.formatMessage(messages.incomplete)}
-                            >
-                              {" "}
-                              *
-                            </span>
+                            <Tooltip>
+                              <TooltipTrigger
+                                render={
+                                  <Text
+                                    tagName="span"
+                                    size="inherit"
+                                    role="img"
+                                    aria-label={intl.formatMessage(messages.incomplete)}
+                                  />
+                                }
+                              >
+                                {" "}
+                                *
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                {intl.formatMessage(messages.incomplete)}
+                              </TooltipContent>
+                            </Tooltip>
                           ) : null}
                         </TableCell>
                         <TableCell numeric>{formatUsd(intl, row.forecastUsd)}</TableCell>
                         <TableCell numeric>{formatUsd(intl, row.remainingUsd)}</TableCell>
                         <TableCell>
                           <Row spacing="1.5u" alignY="center" width="auto">
-                            <span className="w-28">
+                            <Column tagName="span" width="7rem" alignY="center">
                               <Meter size="large" value={share} max={1} tone={style.bar} />
-                            </span>
+                            </Column>
                             <Badge variant={style.badge}>
                               {intl.formatMessage(STATUS_MESSAGES[row.status])}
                             </Badge>

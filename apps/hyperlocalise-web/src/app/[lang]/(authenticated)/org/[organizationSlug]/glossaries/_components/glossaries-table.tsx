@@ -12,13 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Text } from "@/components/ui/typography";
+import { Badge } from "@/components/ui/badge";
+import { Box } from "@/components/ui/layout/box";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { RelativeTime } from "@/components/ui/relative-time";
-import type { WorkspaceGroupedTableColumn } from "../../_components/workspace-grouped-table";
-import { WorkspaceResourceIdentity } from "../../_components/workspace-resource-shared";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import type { GroupedTableColumn } from "@/components/ui/grouped-table";
+import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
 import { providerLabel, type GlossaryListRow } from "./glossary-list";
 import { glossariesTableMessages } from "./glossaries-table.messages";
 
@@ -32,7 +36,7 @@ export type GlossariesTableQuery = {
 
 export function useGlossariesTableColumns(
   organizationSlug: string,
-): WorkspaceGroupedTableColumn<GlossaryListRow>[] {
+): GroupedTableColumn<GlossaryListRow>[] {
   const intl = useIntl();
 
   return [
@@ -49,11 +53,13 @@ export function useGlossariesTableColumns(
       label: intl.formatMessage(glossariesTableMessages.sourceLabel),
       width: "compact",
       cell: (glossary) => (
-        <span className="inline-flex max-w-full items-center truncate rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground">
-          {glossary.source === "native"
-            ? intl.formatMessage(glossariesTableMessages.sourceWorkspace)
-            : `${providerLabel(glossary.externalProviderKind ?? "") || intl.formatMessage(glossariesTableMessages.sourceExternalTms)} · ${intl.formatMessage(glossariesTableMessages.sourceReadOnly)}`}
-        </span>
+        <Badge variant="secondary" maxWidth="full">
+          <Text tagName="span" size="inherit" lineClamp={1}>
+            {glossary.source === "native"
+              ? intl.formatMessage(glossariesTableMessages.sourceWorkspace)
+              : `${providerLabel(glossary.externalProviderKind ?? "") || intl.formatMessage(glossariesTableMessages.sourceExternalTms)} · ${intl.formatMessage(glossariesTableMessages.sourceReadOnly)}`}
+          </Text>
+        </Badge>
       ),
     },
     {
@@ -69,7 +75,12 @@ export function useGlossariesTableColumns(
       width: "wide",
       cell: (glossary) => {
         const languages = glossaryLanguagesLabel(glossary);
-        return languages ? <span title={languages}>{languages}</span> : null;
+        return languages ? (
+          <Tooltip whenTruncated>
+            <TooltipTrigger render={<Box tagName="span" />}>{languages}</TooltipTrigger>
+            <TooltipContent>{languages}</TooltipContent>
+          </Tooltip>
+        ) : null;
       },
     },
     {
@@ -130,7 +141,7 @@ function GlossaryNameCell({
   );
 
   return (
-    <WorkspaceResourceIdentity
+    <ResourceIdentity
       id={glossary.id}
       kind="glossary"
       name={name}
@@ -163,18 +174,29 @@ function GlossaryProjectsCell({
 }) {
   if (glossary.projectLinkId) {
     return (
-      <OrgNavLink
-        href={`/org/${organizationSlug}/projects/${glossary.projectLinkId}`}
-        prefetch
-        className="underline-offset-2 hover:text-foreground hover:underline"
-        title={projects}
-      >
-        {projects}
-      </OrgNavLink>
+      <Tooltip whenTruncated>
+        <TooltipTrigger
+          render={
+            <OrgNavLink
+              href={`/org/${organizationSlug}/projects/${glossary.projectLinkId}`}
+              prefetch
+              className="underline-offset-2 hover:text-foreground hover:underline"
+            />
+          }
+        >
+          {projects}
+        </TooltipTrigger>
+        <TooltipContent>{projects}</TooltipContent>
+      </Tooltip>
     );
   }
 
-  return <span title={projects}>{projects}</span>;
+  return (
+    <Tooltip whenTruncated>
+      <TooltipTrigger render={<Box tagName="span" />}>{projects}</TooltipTrigger>
+      <TooltipContent>{projects}</TooltipContent>
+    </Tooltip>
+  );
 }
 
 export function GlossariesEmptyAction({

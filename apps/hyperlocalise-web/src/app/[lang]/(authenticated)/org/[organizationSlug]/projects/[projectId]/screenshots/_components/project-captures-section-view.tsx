@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -41,7 +42,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -63,13 +64,13 @@ import type {
 import { formatVideoTime } from "@/lib/visual-context/video-captions";
 import { List, ListItem } from "@/components/ui/list";
 import { SearchField } from "@/components/ui/search-field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { projectCapturesSectionMessages as messages } from "./project-captures-section.messages";
 
 const ACCEPTED_CAPTURE_TYPES = ".zip,application/zip,.mp4,video/mp4";
 const VISIBLE_PROBLEMS = 3;
 const SKELETON_CARDS = 3;
-const CAPTURE_GRID = "grid gap-4 sm:grid-cols-2 xl:grid-cols-3";
 
 const SOURCE_LABELS: Record<ProjectCaptureSource, MessageDescriptor> = {
   storybook: messages.sourceStorybook,
@@ -163,16 +164,18 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
         constrainChildren={false}
       >
         <Rows spacing="0.5u" minWidth="0">
-          <h2 id="project-captures-heading" className="flex items-center gap-2 font-medium">
+          <Row spacing="1u" alignY="center">
             <BrowsersIcon className="size-4 text-muted-foreground" />
-            <FormattedMessage {...messages.sectionTitle} />
+            <Title tagName="h2" id="project-captures-heading" size="xsmall" weight="medium">
+              <FormattedMessage {...messages.sectionTitle} />
+            </Title>
             {captures.length > 0 ? (
               <Text tagName="span" size="small" weight="regular" tone="subtle">
                 <FormattedMessage {...messages.captureCount} values={{ count: captures.length }} />
               </Text>
             ) : null}
-          </h2>
-          <p className="max-w-2xl text-sm text-muted-foreground">
+          </Row>
+          <Box tagName="p" maxWidth="form" textSize="small" textTone="subtle">
             <FormattedMessage {...messages.sectionDescription} />
             {canManage ? (
               <>
@@ -180,7 +183,7 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
                 <FormattedMessage {...messages.uploadHint} />
               </>
             ) : null}
-          </p>
+          </Box>
         </Rows>
         <Row spacing="1u" alignY="center" width="auto">
           {captures.length > 0 || search ? (
@@ -226,11 +229,11 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
           onRetry={onRetry}
         />
       ) : isLoading ? (
-        <div className={CAPTURE_GRID}>
+        <Grid columns={{ base: 1, small: 2, extraLarge: 3 }} spacing="2u">
           {Array.from({ length: SKELETON_CARDS }, (_, index) => (
             <Skeleton key={index} height={72} />
           ))}
-        </div>
+        </Grid>
       ) : isEmpty ? (
         <Empty size="compact" frame="dashed">
           <EmptyHeader>
@@ -244,7 +247,7 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
         </Empty>
       ) : (
         <>
-          <div className={CAPTURE_GRID}>
+          <Grid columns={{ base: 1, small: 2, extraLarge: 3 }} spacing="2u">
             {groups.map((group) => (
               <CaptureGroupCard
                 key={group.key}
@@ -256,7 +259,7 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
                 onOpenVideo={onOpenVideo}
               />
             ))}
-          </div>
+          </Grid>
           {truncated ? (
             <Text size="small" tone="subtle">
               <FormattedMessage {...messages.truncated} values={{ count: captures.length }} />
@@ -345,17 +348,17 @@ function CaptureGroupCard({
             loading="lazy"
           />
         ) : (
-          <div className="flex flex-col items-center gap-1 text-xs text-muted-foreground">
+          <Rows spacing="0.5u" alignX="center" textSize="xsmall" textTone="subtle">
             <ImageBrokenIcon className="size-6" />
             <FormattedMessage {...messages.thumbnailMissing} />
-          </div>
+          </Rows>
         )}
         <div className="absolute start-2 top-2 flex gap-1">
-          <Badge variant="outline" className="bg-card/90 backdrop-blur">
+          <Badge variant="secondary">
             <FormattedMessage {...SOURCE_LABELS[group.source]} />
           </Badge>
           {capture.inherited ? (
-            <Badge variant="outline" className="bg-card/90 backdrop-blur">
+            <Badge variant="secondary">
               <FormattedMessage {...messages.fromMain} />
             </Badge>
           ) : null}
@@ -365,12 +368,22 @@ function CaptureGroupCard({
       <Box display="flex" flexSize="grow" flexDirection="column" spacing="1.5u" padding="1.5u">
         <Row spacing="1u" alignY="start">
           <Column alignY="start">
-            <h3 className="truncate font-medium" title={group.title}>
-              {group.title}
-            </h3>
-            <Text lineClamp={1} font="mono" size="xsmall" tone="subtle" title={group.screenId}>
-              {group.screenId}
-            </Text>
+            <Tooltip whenTruncated>
+              <TooltipTrigger
+                render={<Title tagName="h3" size="xsmall" weight="medium" lineClamp={1} />}
+              >
+                {group.title}
+              </TooltipTrigger>
+              <TooltipContent>{group.title}</TooltipContent>
+            </Tooltip>
+            <Tooltip whenTruncated>
+              <TooltipTrigger
+                render={<Text lineClamp={1} font="mono" size="xsmall" tone="subtle" />}
+              >
+                {group.screenId}
+              </TooltipTrigger>
+              <TooltipContent>{group.screenId}</TooltipContent>
+            </Tooltip>
           </Column>
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -433,8 +446,8 @@ function CaptureGroupCard({
         />
 
         {latest ? (
-          <dl className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            <div>
+          <Box display="flex" flexWrap="wrap" spacing="1.5u" textSize="xsmall" textTone="subtle">
+            <Box>
               {latest.capturedAt ? (
                 <FormattedMessage
                   {...messages.capturedAt}
@@ -446,19 +459,19 @@ function CaptureGroupCard({
                   values={{ date: <FormattedDate value={latest.uploadedAt} dateStyle="medium" /> }}
                 />
               )}
-            </div>
-            <div>{captureViewportLabel(capture)}</div>
-            {latest.durationMs ? <div>{formatVideoTime(latest.durationMs)}</div> : null}
-            <div>
+            </Box>
+            <Box>{captureViewportLabel(capture)}</Box>
+            {latest.durationMs ? <Box>{formatVideoTime(latest.durationMs)}</Box> : null}
+            <Box>
               <FormattedMessage
                 {...messages.mappedKeys}
                 values={{ count: latest.mappedKeyCount }}
               />
-            </div>
-            <div>
+            </Box>
+            <Box>
               <FormattedMessage {...messages.revision} values={{ revision: latest.revision }} />
-            </div>
-          </dl>
+            </Box>
+          </Box>
         ) : (
           <Text size="xsmall" tone="subtle">
             <FormattedMessage {...messages.noRevision} />
@@ -470,7 +483,7 @@ function CaptureGroupCard({
             size="sm"
             variant="outline"
             align="start"
-            className="border-warning-border bg-warning-muted text-warning hover:bg-warning/20"
+            className="border-warning-border bg-warning-muted text-warning hover:bg-warning-muted-hover"
             onClick={() => onOpenBindings(capture)}
           >
             <WarningCircleIcon />
@@ -501,18 +514,19 @@ function ChoiceRow({
   if (options.length < 2) return null;
   return (
     <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-      <span className="w-16 shrink-0 text-xs text-muted-foreground">
+      <Column tagName="span" width="4rem" alignY="center" textSize="xsmall" textTone="subtle">
         <FormattedMessage {...label} />
-      </span>
+      </Column>
       <ToggleGroup
-        size="sm"
+        size="compact"
+        font="mono"
+        variant="separate"
         aria-label={intl.formatMessage(label)}
         value={[value]}
         onValueChange={onChange}
-        className="flex-wrap"
       >
         {options.map((option) => (
-          <ToggleGroupItem key={option} value={option} className="font-mono text-xs">
+          <ToggleGroupItem key={option} value={option}>
             {option}
           </ToggleGroupItem>
         ))}
@@ -529,21 +543,28 @@ function FailureNotice({
   problems: ProjectCaptureProblem[];
 }) {
   return (
-    <div className="rounded-lg bg-destructive-muted px-3 py-2 text-xs text-destructive">
-      <p className="flex items-center gap-1.5 font-medium">
+    <Box
+      borderRadius="medium"
+      background="critical"
+      paddingX="1.5u"
+      paddingY="1u"
+      textSize="xsmall"
+      textTone="critical"
+    >
+      <Row tagName="p" spacing="0.75u" alignY="center" textWeight="medium">
         <WarningCircleIcon className="size-4 shrink-0" />
         <FormattedMessage {...messages.failureTitle} />
-      </p>
+      </Row>
       {capture.latest ? (
-        <p className="mt-0.5">
+        <Box tagName="p" paddingTop="0.25u">
           <FormattedMessage
             {...messages.failureKeepsPrevious}
             values={{ revision: capture.latest.revision }}
           />
-        </p>
+        </Box>
       ) : null}
       <ProblemList problems={problems} />
-    </div>
+    </Box>
   );
 }
 
@@ -551,7 +572,7 @@ function ProblemList({ problems }: { problems: ProjectCaptureProblem[] }) {
   if (problems.length === 0) return null;
   const hidden = problems.length - VISIBLE_PROBLEMS;
   return (
-    <div className="mt-1.5">
+    <Box paddingTop="0.75u">
       <List spacing="0.5u">
         {problems.slice(0, VISIBLE_PROBLEMS).map((problem, index) => (
           <ListItem key={index}>
@@ -571,7 +592,7 @@ function ProblemList({ problems }: { problems: ProjectCaptureProblem[] }) {
           </ListItem>
         ) : null}
       </List>
-    </div>
+    </Box>
   );
 }
 
@@ -592,15 +613,24 @@ function UploadQueue({
   const settled = uploads.every((row) => row.status === "done" || row.status === "failed");
   return (
     <Box borderRadius="panel" border="standard" background="surface">
-      <div className="flex items-center justify-between border-b px-3 py-2 text-sm font-medium">
+      <Box
+        display="flex"
+        alignY="center"
+        alignX="spaceBetween"
+        border="bottom"
+        paddingX="1.5u"
+        paddingY="1u"
+        textSize="small"
+        textWeight="medium"
+      >
         <FormattedMessage {...messages.uploadQueueTitle} />
         {settled ? (
           <Button size="sm" variant="ghost" onClick={onClear}>
             <FormattedMessage {...messages.uploadClear} />
           </Button>
         ) : null}
-      </div>
-      <List variant="divided" density="compact" size="small">
+      </Box>
+      <List variant="divided" density="compact" size="small" aria-live="polite">
         {uploads.map((row) => (
           <ListItem key={row.id}>
             <Box display="flex" flexDirection="column" spacing="0.5u" paddingX="1.5u">
@@ -624,12 +654,16 @@ function UploadQueue({
                 >
                   {row.name}
                 </Text>
-                <span
-                  className={cn(
-                    "text-xs text-muted-foreground",
-                    row.status === "failed" && "text-destructive",
-                    row.status === "done" && row.unresolvedCount && "text-warning",
-                  )}
+                <Text
+                  tagName="span"
+                  size="xsmall"
+                  tone={
+                    row.status === "failed"
+                      ? "critical"
+                      : row.status === "done" && row.unresolvedCount
+                        ? "warn"
+                        : "subtle"
+                  }
                 >
                   {row.status === "done" && row.unresolvedCount ? (
                     <FormattedMessage
@@ -639,7 +673,7 @@ function UploadQueue({
                   ) : (
                     <FormattedMessage {...UPLOAD_STATUS[row.status]} />
                   )}
-                </span>
+                </Text>
               </Row>
               {row.status === "failed" ? (
                 <Text tagName="div" size="xsmall" tone="critical">

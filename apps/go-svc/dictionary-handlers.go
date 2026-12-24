@@ -327,8 +327,9 @@ func (api *dictionaryAPI) listDictionaries(r *http.Request, actor dictionaryActo
 			return map[string]any{"dictionaries": []dictionaryRecord{}}, 200, nil
 		}
 	}
-	where := `d.organization_id=$1 and ($2='' or exists(select 1 from project_spellcheck_word_libraries a where a.library_id=d.id and a.organization_id=$1 and a.project_id=$2))`
-	rows, err := api.pool.Query(r.Context(), `select `+dictionaryColumns+` from spellcheck_word_libraries d where `+where+` order by d.created_at desc limit $3 offset $4`, actor.organizationID, projectID, limit, offset)
+	where := `d.organization_id=$1 and ($2='' or exists(select 1 from project_spellcheck_word_libraries a where a.library_id=d.id and a.organization_id=$1 and a.project_id=$2)) and d.name ilike all($3::text[])`
+	patterns := nameSearchPatterns(r.URL.Query().Get("search"))
+	rows, err := api.pool.Query(r.Context(), `select `+dictionaryColumns+` from spellcheck_word_libraries d where `+where+` order by d.created_at desc limit $4 offset $5`, actor.organizationID, projectID, patterns, limit, offset)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -372,10 +373,12 @@ func (api *dictionaryAPI) listDictionaries(r *http.Request, actor dictionaryActo
 		records[i].Projects = &attached
 	}
 	var total int
-	err = api.pool.QueryRow(r.Context(), `select count(*) from spellcheck_word_libraries d where `+where, actor.organizationID, projectID).Scan(&total)
+	err = api.pool.QueryRow(r.Context(), `select count(*) from spellcheck_word_libraries d where `+where, actor.organizationID, projectID, patterns).Scan(&total)
 	return map[string]any{"dictionaries": records, "total": total}, 200, err
 }
 
+// withDictionaryWords runs a change to a dictionary's words. An archived
+// dictionary is read-only.
 func (api *dictionaryAPI) withDictionaryWords(ctx context.Context, actor dictionaryActor, id string, fn func(pgx.Tx) error) error {
 	tx, err := api.pool.Begin(ctx)
 	if err != nil {
@@ -386,12 +389,15 @@ func (api *dictionaryAPI) withDictionaryWords(ctx context.Context, actor diction
 		return err
 	}
 	// Lock the owner row as well so deleting a library cannot race a word mutation.
-	var owned string
-	if err := tx.QueryRow(ctx, `select id from spellcheck_word_libraries where id=$1 and organization_id=$2 for update`, id, actor.organizationID).Scan(&owned); err != nil {
+	var status string
+	if err := tx.QueryRow(ctx, `select status from spellcheck_word_libraries where id=$1 and organization_id=$2 for update`, id, actor.organizationID).Scan(&status); err != nil {
 		if err == pgx.ErrNoRows {
 			return missingDictionary()
 		}
 		return err
+	}
+	if status == "archived" {
+		return dictionaryFailure(409, "dictionary_archived", "This dictionary is archived. Restore it to change its words.")
 	}
 	if err := fn(tx); err != nil {
 		return err

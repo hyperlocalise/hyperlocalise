@@ -31,6 +31,7 @@ import { createHash } from "node:crypto";
 import { Resend } from "resend";
 
 import { inferAttachmentContentType, toBase64AttachmentContent } from "@/lib/resend/attachments";
+import { replySubject } from "@/lib/resend/reply-subject";
 
 export type ResendThreadId = {
   senderEmail: string;
@@ -384,7 +385,7 @@ class ResendAdapter implements Adapter<ResendThreadId, ResendRawMessage> {
       }
     }
 
-    const subject = metadata ? `Re: ${metadata.subject}` : "Reply";
+    const subject = metadata ? replySubject(metadata.subject) : "Reply";
     const headers: Record<string, string> = {};
     if (metadata?.messageId) {
       headers["In-Reply-To"] = metadata.messageId;

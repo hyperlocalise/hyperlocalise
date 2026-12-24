@@ -12,15 +12,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { List } from "@/components/ui/list";
+import { Shimmer } from "@/packages/chatting-with-ai/shimmer";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { AgentPulse } from "@/components/ai-elements/agent-pulse";
+import { AgentPulse } from "@/packages/chatting-with-ai/agent-pulse";
 import type { WorkspaceAutomationSetupStep } from "@/lib/agents/workspace-automation-setup-steps";
 import type { WorkspaceAutomationSkillIntegration } from "@/lib/agents/workspace-automation-skills";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
 import { automationAssistantMessages as messages } from "./automation-assistant.messages";
@@ -120,47 +124,74 @@ export function AutomationAssistantSummary({ organizationSlug }: { organizationS
   };
 
   return (
-    <section
+    <Box
+      tagName="section"
       aria-live="polite"
-      className="flex flex-col gap-2 rounded-xl border border-border bg-muted px-4 py-3 text-sm"
+      display="flex"
+      flexDirection="column"
+      spacing="1u"
+      borderRadius="panel"
+      border="standard"
+      background="muted"
+      paddingX="2u"
+      paddingY="1.5u"
+      textSize="small"
     >
       {assistant.working && assistant.appliedCallCount === 0 ? (
-        <p role="status" className="flex items-center gap-2 text-muted-foreground">
+        <Row tagName="p" role="status" spacing="1u" alignY="center" textTone="subtle">
           <AgentPulse />
-          <span className="agent-shimmer">
-            <FormattedMessage
-              {...(assistant.mode === "detail" ? messages.workingSettings : messages.workingSetup)}
-            />
-          </span>
-        </p>
+          <Shimmer as="span">
+            {intl.formatMessage(
+              assistant.mode === "detail" ? messages.workingSettings : messages.workingSetup,
+            )}
+          </Shimmer>
+        </Row>
       ) : null}
       {assistant.appliedCallCount > 0 ? (
         <>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <p className="flex items-center gap-2 font-medium">
+          <Row
+            spacing="1.5u"
+            spacingY="1u"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            width="auto"
+          >
+            <Row tagName="p" spacing="1u" alignY="center" textWeight="medium" width="auto">
               <UnicornIcon className="size-4 shrink-0" />
               <FormattedMessage {...header} />
-            </p>
-            <span className="rounded-full border border-border bg-background px-2 py-0.5 text-xs text-muted-foreground">
+            </Row>
+            <Box
+              tagName="span"
+              borderRadius="full"
+              border="standard"
+              background="canvas"
+              paddingX="1u"
+              paddingY="0.25u"
+              textSize="xsmall"
+              textTone="subtle"
+            >
               <FormattedMessage {...messages.notSavedYet} />
-            </span>
+            </Box>
             <Text tagName="span" size="xsmall" tone="subtle">
               <FormattedMessage
                 {...messages.changeCount}
                 values={{ count: assistant.appliedChangeCount }}
               />
             </Text>
-          </div>
+          </Row>
           {assistant.steps.length > 0 ? (
             <>
               <Text size="xsmall" weight="medium" tone="subtle">
                 <FormattedMessage {...messages.stillNeeded} />
               </Text>
-              <ul className="list-disc space-y-1 ps-5">
+              <List marker="disc" spacing="0.5u">
                 {assistant.steps.map((step) => (
-                  <li key={setupStepKey(step)}>{describeStep(step)}</li>
+                  <Box tagName="li" key={setupStepKey(step)}>
+                    {describeStep(step)}
+                  </Box>
                 ))}
-              </ul>
+              </List>
             </>
           ) : (
             <Text tone="subtle" size="inherit">
@@ -173,6 +204,6 @@ export function AutomationAssistantSummary({ organizationSlug }: { organizationS
           )}
         </>
       ) : null}
-    </section>
+    </Box>
   );
 }

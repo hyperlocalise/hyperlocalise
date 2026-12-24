@@ -12,10 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatusDot } from "@/components/ui/status-dot";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { List } from "@/components/ui/list";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -32,6 +34,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { Text } from "@/components/ui/typography";
 
+import type { DictionaryImportSummary } from "../store/dictionary-detail-store";
 import { dictionaryImportMessages as messages } from "./dictionary-import.messages";
 import { SkippedLineRow } from "./dictionary-import-result";
 import {
@@ -45,7 +48,6 @@ import {
   mergeImportResults,
   splitPastedWords,
   type DictionaryImportChunk,
-  type DictionaryImportSummary,
 } from "./dictionary-word-input";
 
 const PREVIEW_DELAY_MS = 350;
@@ -228,41 +230,69 @@ function AddManyForm({
 
       {chunks.length > 0 ? (
         <Box overflow="hidden" borderRadius="medium" border="standard" aria-live="polite">
-          <div className="flex flex-wrap items-center gap-4 bg-muted px-4 py-2 text-xs font-semibold">
+          <Box
+            display="flex"
+            flexWrap="wrap"
+            alignY="center"
+            spacing="2u"
+            background="muted"
+            paddingX="2u"
+            paddingY="1u"
+            textSize="xsmall"
+            textWeight="semibold"
+          >
             {summary && !pending ? (
               <>
                 <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
-                  <span aria-hidden className="size-1.5 rounded-full bg-success" />
+                  <StatusDot tone="success" size="small" />
                   {intl.formatMessage(messages.newCount, { count: intl.formatNumber(addCount) })}
                 </Box>
-                <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                  <span aria-hidden className="size-1.5 rounded-full bg-muted-foreground/60" />
+                <Box
+                  tagName="span"
+                  display="inline-flex"
+                  alignY="center"
+                  spacing="0.75u"
+                  textTone="subtle"
+                >
+                  <StatusDot size="small" />
                   {intl.formatMessage(messages.alreadyCount, {
                     count: intl.formatNumber(alreadyCount),
                   })}
-                </span>
+                </Box>
                 {summary.invalid > 0 ? (
-                  <span className="inline-flex items-center gap-1.5 text-destructive">
-                    <span aria-hidden className="size-1.5 rounded-full bg-destructive" />
+                  <Box
+                    tagName="span"
+                    display="inline-flex"
+                    alignY="center"
+                    spacing="0.75u"
+                    textTone="critical"
+                  >
+                    <StatusDot tone="destructive" size="small" />
                     {intl.formatMessage(messages.invalidCount, {
                       count: intl.formatNumber(summary.invalid),
                     })}
-                  </span>
+                  </Box>
                 ) : null}
               </>
             ) : (
-              <span className="inline-flex items-center gap-2 text-muted-foreground">
-                <Spinner className="size-3" />
+              <Box
+                tagName="span"
+                display="inline-flex"
+                alignY="center"
+                spacing="1u"
+                textTone="subtle"
+              >
+                <Spinner size="xs" />
                 <FormattedMessage {...messages.checking} />
-              </span>
+              </Box>
             )}
-          </div>
+          </Box>
           {summary && !pending && invalidLines.length > 0 ? (
-            <ul className="divide-y divide-border">
+            <List variant="divided">
               {invalidLines.slice(0, SHOWN_INVALID_LINES).map((entry) => (
                 <SkippedLineRow key={entry.line} entry={entry} />
               ))}
-            </ul>
+            </List>
           ) : null}
         </Box>
       ) : null}

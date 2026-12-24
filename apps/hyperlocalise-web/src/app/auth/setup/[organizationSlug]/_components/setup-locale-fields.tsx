@@ -34,6 +34,7 @@ import { InputGroupAddon } from "@/components/ui/input-group";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import {
   canonicalizeLocale,
@@ -115,7 +116,7 @@ export function SetupSourceLocaleField({
   const selected = options.find((option) => option.code === value) ?? null;
 
   return (
-    <Field className="gap-2">
+    <Field density="compact">
       <FieldLabel htmlFor={fieldId}>
         <FormattedMessage {...messages.sourceLanguageLabel} />
       </FieldLabel>
@@ -133,7 +134,6 @@ export function SetupSourceLocaleField({
         <ComboboxInput
           id={fieldId}
           triggerLabel={intl.formatMessage(messages.sourceLanguageLabel)}
-          className="w-full"
           placeholder={intl.formatMessage(messages.sourceLanguageSearch)}
           disabled={disabled}
         >
@@ -203,7 +203,7 @@ export function SetupTargetLocalesField({
   }, [intl, query, sourceKey, value]);
 
   return (
-    <Field className="gap-2">
+    <Field density="compact">
       <FieldLabel htmlFor={fieldId}>
         <FormattedMessage {...messages.targetLanguagesLabel} />
       </FieldLabel>
@@ -222,21 +222,26 @@ export function SetupTargetLocalesField({
         filter={matchesQuery}
         disabled={disabled}
       >
-        <ComboboxChips className="min-h-10 w-full" aria-invalid={Boolean(error)}>
+        <ComboboxChips aria-invalid={Boolean(error)}>
           <ComboboxValue>
             {selectedOptions.map((option) => (
-              <ComboboxChip
-                key={option.code}
-                value={option}
-                className="h-6 gap-1.5 ps-2"
-                title={option.code}
-                removeLabel={intl.formatMessage(messages.removeLanguage, {
-                  language: option.label,
-                })}
-              >
-                <LocaleFlag flag={option.flag} />
-                {option.label}
-              </ComboboxChip>
+              <Tooltip key={option.code}>
+                <TooltipTrigger
+                  render={
+                    <ComboboxChip
+                      data-slot="combobox-chip"
+                      value={option}
+                      removeLabel={intl.formatMessage(messages.removeLanguage, {
+                        language: option.label,
+                      })}
+                    />
+                  }
+                >
+                  <LocaleFlag flag={option.flag} />
+                  {option.label}
+                </TooltipTrigger>
+                <TooltipContent>{option.code}</TooltipContent>
+              </Tooltip>
             ))}
           </ComboboxValue>
           <ComboboxChipsInput

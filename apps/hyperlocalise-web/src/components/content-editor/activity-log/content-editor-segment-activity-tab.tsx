@@ -112,7 +112,7 @@ export const ContentEditorSegmentActivityTab = observer(function ContentEditorSe
   if (activityQuery.isPending) {
     return (
       <Box display="flex" alignY="center" spacing="1u" paddingY="2u" role="status">
-        <Spinner className="size-4" />
+        <Spinner />
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.loading} />
         </TypographyP>

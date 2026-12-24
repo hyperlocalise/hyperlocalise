@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/csvsafe"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 // TranslationMemoryDownloadRequest identifies the Smartling translation memory to export.
@@ -40,42 +41,14 @@ type smartlingTMTranslation struct {
 	TranslationText string `json:"translationText"`
 }
 
-func (c *HTTPClient) listTranslationMemoryEntries(ctx context.Context, token string, req TranslationMemoryDownloadRequest) ([]smartlingTMEntry, error) {
-	var entries []smartlingTMEntry
-	offset := 0
-	limit := 500
-
-	for {
-		endpoint := fmt.Sprintf("%s/accounts/%s/translation-memories/%s/entries", c.tmBaseURL, url.PathEscape(req.AccountUID), url.PathEscape(req.TranslationMemoryUID))
-		params := url.Values{}
-		params.Set("sourceLocaleId", req.SourceLanguage)
-		if len(req.TargetLanguages) > 0 {
-			params.Set("targetLocaleIds", strings.Join(req.TargetLanguages, ","))
-		}
-		params.Set("limit", fmt.Sprintf("%d", limit))
-		params.Set("offset", fmt.Sprintf("%d", offset))
-		fullURL := endpoint + "?" + params.Encode()
-
-		var resp struct {
-			Response struct {
-				Code string `json:"code"`
-			} `json:"response"`
-			Data struct {
-				Items []smartlingTMEntry `json:"items"`
-			} `json:"data"`
-		}
-
-		if err := c.getJSON(ctx, fullURL, token, &resp); err != nil {
-			return nil, fmt.Errorf("list translation memory entries: %w", err)
-		}
-
-		entries = append(entries, resp.Data.Items...)
-		if len(resp.Data.Items) < limit {
-			break
-		}
-		offset += limit
+func (c *HTTPClient) listTranslationMemoryEntries(ctx context.Context, req TranslationMemoryDownloadRequest) ([]smartlingTMEntry, error) {
+	query := url.Values{"sourceLocaleId": {req.SourceLanguage}}
+	if len(req.TargetLanguages) > 0 {
+		query.Set("targetLocaleIds", strings.Join(req.TargetLanguages, ","))
 	}
-	return entries, nil
+	return listItems[smartlingTMEntry](ctx, c, "list translation memory entries",
+		tmsapi.SmartlingMemory.Account(req.AccountUID, "translation-memories", req.TranslationMemoryUID, "entries"),
+		tmsapi.List{Query: query, Limit: translationMemoryEntriesPageLimit})
 }
 
 var smartlingTMCSVHeader = []string{
@@ -102,12 +75,7 @@ func (c *HTTPClient) WriteTranslationMemoryCSV(ctx context.Context, req Translat
 		return TranslationMemoryDownloadResult{}, fmt.Errorf("smartling tm download: writer is nil")
 	}
 
-	token, err := c.accessToken(ctx)
-	if err != nil {
-		return TranslationMemoryDownloadResult{}, err
-	}
-
-	entries, err := c.listTranslationMemoryEntries(ctx, token, req)
+	entries, err := c.listTranslationMemoryEntries(ctx, req)
 	if err != nil {
 		return TranslationMemoryDownloadResult{}, err
 	}
@@ -173,12 +141,7 @@ func (c *HTTPClient) WriteTranslationMemoryTMX(ctx context.Context, req Translat
 		return TranslationMemoryDownloadResult{}, fmt.Errorf("smartling tm download: writer is nil")
 	}
 
-	token, err := c.accessToken(ctx)
-	if err != nil {
-		return TranslationMemoryDownloadResult{}, err
-	}
-
-	entries, err := c.listTranslationMemoryEntries(ctx, token, req)
+	entries, err := c.listTranslationMemoryEntries(ctx, req)
 	if err != nil {
 		return TranslationMemoryDownloadResult{}, err
 	}

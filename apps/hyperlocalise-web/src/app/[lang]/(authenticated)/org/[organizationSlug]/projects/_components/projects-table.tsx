@@ -40,8 +40,7 @@ import { Row } from "@/components/ui/layout/row";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { TypographyP } from "@/components/ui/typography";
-import { cn } from "@/lib/primitives/cn";
+import { TypographyP, Text } from "@/components/ui/typography";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 import { isTmsUserConnectionRequiredError } from "@/lib/providers/credentials/tms-user-connection-shared";
 import {
@@ -71,7 +70,7 @@ function NativeEmptyState({
 }) {
   if (compact) {
     return (
-      <TypographyP className="leading-6" size="small" tone="subtle">
+      <TypographyP lineHeight="loose" size="small" tone="subtle">
         <FormattedMessage
           {...projectsTableMessages.nativeEmptyCompact}
           values={{
@@ -96,14 +95,16 @@ function NativeEmptyState({
   }
 
   return (
-    <div className="max-w-xl space-y-3 py-6">
-      <TypographyP size="small" weight="medium" tone="content">
-        <FormattedMessage {...projectsTableMessages.nativeEmptyTitle} />
-      </TypographyP>
-      <TypographyP className="leading-6" size="small" tone="subtle">
-        <FormattedMessage {...projectsTableMessages.nativeEmptyDescription} />
-      </TypographyP>
-    </div>
+    <Box maxWidth="form" paddingY="3u">
+      <Rows spacing="1.5u">
+        <TypographyP size="small" weight="medium" tone="content">
+          <FormattedMessage {...projectsTableMessages.nativeEmptyTitle} />
+        </TypographyP>
+        <TypographyP lineHeight="loose" size="small" tone="subtle">
+          <FormattedMessage {...projectsTableMessages.nativeEmptyDescription} />
+        </TypographyP>
+      </Rows>
+    </Box>
   );
 }
 
@@ -164,10 +165,12 @@ function ProjectRow({
             >
               {project.name}
             </OrgNavLink>
-            <p className="mt-0.5 max-w-xl truncate text-xs text-muted-foreground">
-              {project.descriptionValue ||
-                intl.formatMessage(projectsTableMessages.noDescriptionYet)}
-            </p>
+            <Box maxWidth="form" paddingTop="0.25u">
+              <Text size="xsmall" tone="subtle" lineClamp={1}>
+                {project.descriptionValue ||
+                  intl.formatMessage(projectsTableMessages.noDescriptionYet)}
+              </Text>
+            </Box>
           </Box>
           {!project.isActive ? (
             <Badge variant="outline">
@@ -177,19 +180,17 @@ function ProjectRow({
         </Row>
       </TableRowHeader>
       <TableCell>
-        <span
-          className={cn(
-            "inline-flex rounded-full px-2 py-0.5 text-xs",
-            isNativeProject ? "bg-primary-muted text-primary" : "bg-muted text-muted-foreground",
-          )}
-        >
+        <Badge intent={isNativeProject ? "primary" : "neutral"} appearance="muted">
           {isNativeProject ? intl.formatMessage(projectsTableMessages.nativeSource) : providerName}
-        </span>
+        </Badge>
       </TableCell>
-      <TableCell numeric title={localeRoute}>
-        {intl.formatNumber(project.targetLocales.length)}
-        <VisuallyHidden>{localeRoute}</VisuallyHidden>
-      </TableCell>
+      <Tooltip>
+        <TooltipTrigger render={<TableCell numeric />}>
+          {intl.formatNumber(project.targetLocales.length)}
+          <VisuallyHidden>{localeRoute}</VisuallyHidden>
+        </TooltipTrigger>
+        <TooltipContent>{localeRoute}</TooltipContent>
+      </Tooltip>
       <TableCell numeric>
         {project.openJobCount > 0 ? (
           <OrgNavLink
@@ -259,7 +260,7 @@ function ProjectRow({
               >
                 <DotsThreeCircleIcon />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-48">
+              <DropdownMenuContent align="end">
                 <DropdownMenuGroup>
                   <DropdownMenuItem render={<OrgNavLink href={projectHref} prefetch />}>
                     <FormattedMessage {...projectsTableMessages.openProject} />

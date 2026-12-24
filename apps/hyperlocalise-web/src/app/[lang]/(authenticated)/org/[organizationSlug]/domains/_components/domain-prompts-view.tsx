@@ -12,8 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, useLayoutEffect } from "react";
-import { observer } from "mobx-react-lite";
+import { useId, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
@@ -21,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Grid } from "@/components/ui/layout/grid";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,24 +31,12 @@ import { DomainResearchEmpty } from "./domain-research-empty";
 import { formatBrandEngine } from "./domain-research-format";
 import { domainResearchSharedMessages as sharedMessages } from "./domain-research-shared.messages";
 import { domainPromptsViewMessages as messages } from "./domain-prompts-view.messages";
-import { useDomainResearchShellStore } from "../store/domains-store-context";
 
-export const DomainPromptsView = observer(function DomainPromptsView({
-  linkedDomainId,
-}: {
-  linkedDomainId: string;
-}) {
+export function DomainPromptsView({ linkedDomainId }: { linkedDomainId: string }) {
   const intl = useIntl();
   const promptId = useId();
   const catalog = useDomainResearchCatalog(linkedDomainId);
-  const { ui } = useDomainResearchShellStore();
-
-  useLayoutEffect(() => {
-    if (!catalog) {
-      return;
-    }
-    ui.syncPrompt(catalog.market.id, catalog.prompt);
-  }, [catalog, ui]);
+  const [prompt, setPrompt] = useState(catalog?.prompt ?? "");
 
   if (!catalog) {
     return null;
@@ -57,6 +45,7 @@ export const DomainPromptsView = observer(function DomainPromptsView({
   if (catalog.promptResults.length === 0) {
     return (
       <DomainResearchEmpty
+        firstUse
         title={<FormattedMessage {...messages.emptyTitle} />}
         description={<FormattedMessage {...messages.emptyDescription} />}
       />
@@ -78,9 +67,9 @@ export const DomainPromptsView = observer(function DomainPromptsView({
           </FieldLabel>
           <Textarea
             id={promptId}
-            value={ui.prompt}
-            onChange={(event) => ui.setPrompt(event.target.value)}
-            className="min-h-20"
+            value={prompt}
+            onChange={(event) => setPrompt(event.target.value)}
+            minHeight="medium"
           />
         </Field>
         <Row spacing="0" alignX="end" width="auto">
@@ -90,17 +79,12 @@ export const DomainPromptsView = observer(function DomainPromptsView({
         </Row>
       </form>
 
-      <section className="grid gap-3 md:grid-cols-2">
+      <Grid tagName="section" columns={{ medium: 2, base: 1 }} spacing="1.5u">
         {catalog.promptResults.map((result) => (
-          <Card
-            key={result.engine}
-            className="rounded-lg border border-border bg-muted py-0 ring-0"
-          >
-            <CardHeader className="px-5 py-4">
+          <Card key={result.engine} size="sm" background="muted">
+            <CardHeader>
               <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
-                <CardTitle className="text-base">
-                  {formatBrandEngine(intl, result.engine)}
-                </CardTitle>
+                <CardTitle>{formatBrandEngine(intl, result.engine)}</CardTitle>
                 <Badge variant={result.mentioned ? "success" : "outline"}>
                   <FormattedMessage
                     {...(result.mentioned ? sharedMessages.mentioned : sharedMessages.notMentioned)}
@@ -108,14 +92,14 @@ export const DomainPromptsView = observer(function DomainPromptsView({
                 </Badge>
               </Row>
             </CardHeader>
-            <CardContent className="px-5 pb-5">
+            <CardContent>
               <TypographyP size="small" tone="subtle">
                 {result.excerpt}
               </TypographyP>
             </CardContent>
           </Card>
         ))}
-      </section>
+      </Grid>
     </Box>
   );
-});
+}

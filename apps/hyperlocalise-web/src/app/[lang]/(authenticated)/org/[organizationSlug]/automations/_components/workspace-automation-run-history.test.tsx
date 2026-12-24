@@ -13,12 +13,13 @@
  * Version 2.0 or later.
  */
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { WorkspaceAutomationRunRecord } from "@/lib/agents/workspace-automation-types";
 
-vi.mock("@/components/markdown-editor/markdown-editor", () => ({
+vi.mock("@/packages/editing-markdown/markdown-content", () => ({
   MarkdownContent: ({ value, ariaLabel }: { value: string; ariaLabel?: string }) => (
     <div role="article" aria-label={ariaLabel}>
       {value}
@@ -26,7 +27,7 @@ vi.mock("@/components/markdown-editor/markdown-editor", () => ({
   ),
 }));
 
-const { RunDetails } = await import("./workspace-automation-run-history");
+const { RunDetails, RunHistoryTable } = await import("./workspace-automation-run-history");
 
 function run(overrides: Partial<WorkspaceAutomationRunRecord> = {}): WorkspaceAutomationRunRecord {
   return {
@@ -100,5 +101,46 @@ describe("RunDetails", () => {
 
     expect(screen.queryByRole("article")).toBeNull();
     expect(screen.getAllByText(message)).toHaveLength(2);
+  });
+});
+
+describe("RunHistoryTable", () => {
+  function renderTable() {
+    render(
+      <IntlProvider locale="en">
+        <RunHistoryTable
+          runs={[
+            run({ outputSummary: { summary: "Checked 12 files", validatedFiles: 12 } }),
+            run({ id: "run-2", outputSummary: { summary: "Checked 7 files", validatedFiles: 7 } }),
+          ]}
+        />
+      </IntlProvider>,
+    );
+    return screen.getByRole("button", { name: "Run details: Checked 12 files" });
+  }
+
+  it("opens and closes a run from the keyboard", async () => {
+    const user = userEvent.setup();
+    const button = renderTable();
+    expect(button).toHaveAttribute("aria-expanded", "false");
+
+    await user.tab();
+    expect(button).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Validated files")).toBeInTheDocument();
+
+    await user.keyboard(" ");
+    expect(button).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("opens a run with a click on its button or anywhere on its row", async () => {
+    const user = userEvent.setup();
+    const button = renderTable();
+
+    await user.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    await user.click(screen.getAllByText("Manual")[0]!);
+    expect(button).toHaveAttribute("aria-expanded", "false");
   });
 });

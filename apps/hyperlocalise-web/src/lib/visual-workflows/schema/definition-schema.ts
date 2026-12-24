@@ -37,6 +37,7 @@ import { WORKFLOW_LIMITS } from "../runtime/limits";
 import { contentSyncProviderSchema } from "@/lib/agents/content-sync/content-sync-types";
 import { EMAIL_PROVIDER_SLUGS } from "@/lib/email/constants";
 import { isSupportedModelForProvider, llmProviderSchema } from "@/lib/providers/shared/catalog";
+import { machineTranslationChoiceSchema } from "@/lib/providers/shared/model-preferences";
 import { translationQaCheckTypes } from "@/lib/qa/types";
 import {
   JOB_CHANGE_EVENT_TYPES,
@@ -57,13 +58,17 @@ const visualKeyValuePairSchema = z.object({
 
 const visualNodeErrorBehaviorSchema = z.enum(["stop", "continue", "branch"]);
 
-/** A model the translation runs with; only models the provider's catalogue lists are accepted. */
-const visualTranslationModelSchema = z
+/** A workspace-key model the translation runs with; only models the provider's catalogue lists are accepted. */
+const visualLlmTranslationModelSchema = z
   .object({ provider: llmProviderSchema, id: z.string().trim().min(1).max(128) })
   .refine((model) => isSupportedModelForProvider(model.provider, model.id), {
     message: "unsupported_model",
     path: ["id"],
   });
+const visualTranslationModelSchema = z.union([
+  machineTranslationChoiceSchema,
+  visualLlmTranslationModelSchema,
+]);
 
 const visualTargetLocalesSchema = z.string().trim().max(2000);
 const MAX_SCOPE_LOCALES = 200;
@@ -1121,7 +1126,8 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     prompt: z.string().max(4_000),
     artifactReference: z.string().trim().max(512).optional(),
     jobReference: z.string().trim().max(256).optional(),
-    deadline: z.string().datetime({ offset: true }),
+    deadline: z.string().datetime({ offset: true }).optional(),
+    dueInHours: visualDueInHoursSchema.optional(),
   }),
   z
     .object({

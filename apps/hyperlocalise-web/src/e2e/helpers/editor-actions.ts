@@ -53,6 +53,7 @@ import {
   typeTranslation,
 } from "./content-editor-fixture";
 import type { PersonName } from "./emulator-identity";
+import { displayNameOfEmail } from "./job-page-fixture";
 import { uiPattern, uiText } from "./ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
@@ -119,17 +120,28 @@ export async function chooseBulkAction(
   await page.getByRole("menuitem", { name: uiText(item, values), exact: true }).click();
 }
 
-/** Adds tags to the ticked strings through More → Edit tags…. */
-export async function addTagsToSelected(page: Page, tags: readonly string[]) {
+/** Adds and removes tags on the ticked strings through More → Edit tags…. */
+export async function editTagsOfSelected(
+  page: Page,
+  { add = [], remove = [] }: { add?: readonly string[]; remove?: readonly string[] },
+) {
   await chooseBulkAction(page, contentEditorQueuePanelMessages.bulkEditTags);
   const dialog = page.getByRole("dialog").filter({
     has: page.getByLabel(uiText(contentEditorKeyTagsDialogMessages.addLabel), { exact: true }),
   });
   await dialog
     .getByLabel(uiText(contentEditorKeyTagsDialogMessages.addLabel), { exact: true })
-    .fill(tags.join(", "));
+    .fill(add.join(", "));
+  await dialog
+    .getByLabel(uiText(contentEditorKeyTagsDialogMessages.removeLabel), { exact: true })
+    .fill(remove.join(", "));
   await button(dialog, contentEditorKeyTagsDialogMessages.save).click();
   await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+}
+
+/** Adds tags to the ticked strings through More → Edit tags…. */
+export async function addTagsToSelected(page: Page, tags: readonly string[]) {
+  await editTagsOfSelected(page, { add: tags });
 }
 
 /** Opens More → Add to a task… for the ticked strings, and returns its dialog. */
@@ -153,10 +165,10 @@ async function chooseLanguages(dialog: Locator, all: readonly string[], wanted: 
 }
 
 /**
- * Starts an AI translation of the ticked strings into these languages, and waits for the dialog
- * to close. The job runs in the background.
+ * Opens the task dialog on the ticked strings for an AI translation into these languages, and
+ * returns it for `submitAiTranslation`.
  */
-export async function startAiTranslation(
+export async function openAiTranslationDialog(
   page: Page,
   languages: { all: readonly string[]; wanted: readonly string[] },
 ) {
@@ -168,8 +180,24 @@ export async function startAiTranslation(
     .getByRole("option", { name: uiText(contentEditorKeyTaskDialogMessages.taskTypeAi) })
     .click();
   await chooseLanguages(dialog, languages.all, languages.wanted);
+  return dialog;
+}
+
+/** Starts an open AI translation and waits for its dialog to close. The job runs in the background. */
+export async function submitAiTranslation(dialog: Locator) {
   await button(dialog, contentEditorKeyTaskDialogMessages.translate).click();
   await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+}
+
+/**
+ * Starts an AI translation of the ticked strings into these languages, and waits for the dialog
+ * to close. The job runs in the background.
+ */
+export async function startAiTranslation(
+  page: Page,
+  languages: { all: readonly string[]; wanted: readonly string[] },
+) {
+  await submitAiTranslation(await openAiTranslationDialog(page, languages));
 }
 
 /**
@@ -287,7 +315,7 @@ export async function setCharacterLimit(page: Page, row: Locator, maxLength: num
   await page
     .getByRole("button", { name: uiText(contentEditorIntelligencePanelMessages.maxLengthEdit) })
     .click({ timeout: UI_TIMEOUT_MS });
-  const input = page.getByRole("spinbutton", {
+  const input = page.getByRole("textbox", {
     name: uiText(contentEditorIntelligencePanelMessages.maxLengthTitle),
   });
   await input.fill(String(maxLength));
@@ -366,7 +394,7 @@ function qaBadge(row: Locator, message: MessageDescriptor) {
   const names = Array.from({ length: 9 }, (_, index) =>
     escapeRegExp(uiText(message, { count: index + 1 })),
   );
-  return row.getByRole("button", { name: new RegExp(`^(?:${names.join("|")})$`) });
+  return row.getByRole("button", { name: new RegExp(`^(?:${names.join("|")})(?:\\s|$)`) });
 }
 
 /** The row's QA badge for blocking findings, whatever number it counts. */
@@ -470,6 +498,11 @@ const fullName = (name: PersonName) => `${name.firstName} ${name.lastName}`;
 /** Opens the string's Comments panel and posts a comment that mentions this person first. */
 export async function postComment(page: Page, row: Locator, text: string, mention?: PersonName) {
   await openRow(row);
+  await postCommentOnOpen(page, text, mention);
+}
+
+/** As `postComment`, on the string or the image that is open. */
+export async function postCommentOnOpen(page: Page, text: string, mention?: PersonName) {
   await openPanel(page, "comments");
   await commentComposer(page).click({ timeout: UI_TIMEOUT_MS });
   if (mention) {
@@ -543,7 +576,10 @@ export async function handTaskTo(
   await page
     .getByRole("button", { name: uiText(issueAssigneePickerMessages.triggerAria) })
     .click({ timeout: UI_TIMEOUT_MS });
-  await page.getByRole("option").filter({ hasText: email }).click({ timeout: UI_TIMEOUT_MS });
+  await page
+    .getByRole("option")
+    .filter({ hasText: await displayNameOfEmail(email) })
+    .click({ timeout: UI_TIMEOUT_MS });
 }
 
 /** Opens a task's page and sets the task it comes after, picked by its title. */

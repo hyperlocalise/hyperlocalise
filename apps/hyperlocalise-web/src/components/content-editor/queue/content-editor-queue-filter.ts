@@ -36,6 +36,7 @@ export const contentEditorQueueFilterValues: ContentEditorQueueFilter[] = [
   "needs_review",
   "reviewed",
   "source_changed",
+  "changed_since_sync",
   "unsaved",
   "qa_issues",
   "machine_translated",
@@ -90,8 +91,13 @@ export function isQueueFilterSupportedForProvider(
     );
   }
 
-  if (filter === "origin" || filter === "translated_by" || filter === "source_changed") {
-    // Origin and authorship are recorded on native translations only.
+  if (
+    filter === "origin" ||
+    filter === "translated_by" ||
+    filter === "source_changed" ||
+    filter === "changed_since_sync"
+  ) {
+    // Origin, authorship and source changes are recorded on native strings only.
     return providerKind === "native" || providerKind == null;
   }
 
@@ -248,6 +254,7 @@ export function segmentMatchesQueueFilterFromInput(
     case "translated_by":
     case "with_comments":
     case "source_changed":
+    case "changed_since_sync":
       // The server (Crowdin CroQL or the latest native QA scan) is the source of truth;
       // keep locally overridden rows visible.
       return true;

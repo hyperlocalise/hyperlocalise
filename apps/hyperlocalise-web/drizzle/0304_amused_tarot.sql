@@ -1,0 +1,7 @@
+ALTER TABLE "project_translation_comments" ALTER COLUMN "translation_key_id" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "project_translation_comments" ADD COLUMN "repository_source_file_id" uuid;--> statement-breakpoint
+ALTER TABLE "project_image_variants" ADD COLUMN "source_outdated" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "project_video_variants" ADD COLUMN "source_outdated" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "project_translation_comments" ADD CONSTRAINT "project_translation_comments_repository_source_file_id_repository_source_files_id_fk" FOREIGN KEY ("repository_source_file_id") REFERENCES "public"."repository_source_files"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "idx_project_translation_comments_file_locale" ON "project_translation_comments" USING btree ("repository_source_file_id","target_locale") WHERE "project_translation_comments"."repository_source_file_id" is not null;--> statement-breakpoint
+ALTER TABLE "project_translation_comments" ADD CONSTRAINT "project_translation_comments_string_or_file" CHECK (num_nonnulls("project_translation_comments"."translation_key_id", "project_translation_comments"."repository_source_file_id") = 1);

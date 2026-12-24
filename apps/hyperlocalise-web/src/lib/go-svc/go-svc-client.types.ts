@@ -13,7 +13,7 @@
 import type { MemoryInterchangeFormat } from "@/lib/memory/interchange-formats";
 import type { RepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
-import type { ProjectIcon } from "@/lib/projects/project-icon";
+import type { ProjectIcon } from "@/packages/choosing-project-icons/project-icon";
 import type { QaCheckPolicy } from "@/lib/qa/qa-policy";
 import type { QaScoringPolicy } from "@/lib/qa/qa-scoring";
 
@@ -1182,6 +1182,8 @@ export type ProjectTemplateRecord = {
   automaticallyGroupIdenticalStrings: boolean;
   sourceTextEditable: boolean;
   approvedTranslationsOnSourceChange: ApprovedTranslationsOnSourceChange;
+  /** Older go-svc builds leave it out; treat that as `any`. */
+  deliveryRequirement?: ProjectDeliveryRequirement;
   /** How new projects' translation jobs fill strings before the model runs. */
   pretranslation: PretranslationPolicy;
   /** Highest priority first. */
@@ -1246,10 +1248,18 @@ export type ProjectLocaleProgressRow = {
 
 export type ApprovedTranslationsOnSourceChange = "stay_approved" | "needs_review";
 
+/**
+ * What a translation needs before it leaves the project. `any` leaves it to each way out; the
+ * review values also ask for an approval, and for finished review tasks by different people.
+ */
+export type ProjectDeliveryRequirement = "any" | "approved" | "one_review" | "two_reviews";
+
 export type ProjectContentEditorBehavior = {
   automaticallyGroupIdenticalStrings: boolean;
   groupingRevision: number;
   approvedTranslationsOnSourceChange: ApprovedTranslationsOnSourceChange;
+  /** Older go-svc builds leave it out; treat that as `any`. */
+  deliveryRequirement?: ProjectDeliveryRequirement;
   /** Whether source text may be edited in the platform, not only in the files. */
   sourceTextEditable: boolean;
   canManage: boolean;

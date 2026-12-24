@@ -45,6 +45,7 @@ const TEST_TIMEOUT_MS = 180_000;
 describe("Slack", () => {
   useE2eBrowser();
 
+  // @journey connect.slack
   it(
     "answers a member who mentions the bot, in the message's thread",
     async () => {
@@ -128,6 +129,7 @@ describe("Slack", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey connect.slack.channel
   it(
     "makes a shared Slack channel for a new workspace and invites the person who asked",
     async () => {

@@ -163,10 +163,10 @@ export function ProjectDialog({
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
-          <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+          <ScrollArea overscroll="contain" height="fill">
             <Box display="grid" spacing="2u" paddingX="3u" paddingY="2u">
               {showTemplatePicker ? (
-                <Field className="gap-1.5">
+                <Field density="compact">
                   <FieldLabel htmlFor={templateId}>
                     <FormattedMessage {...projectDialogMessages.templateLabel} />
                   </FieldLabel>
@@ -198,7 +198,7 @@ export function ProjectDialog({
                   ) : null}
                 </Field>
               ) : null}
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor={nameId}>
                   <FormattedMessage {...projectDialogMessages.nameLabel} />
                 </FieldLabel>
@@ -212,19 +212,23 @@ export function ProjectDialog({
                   aria-describedby={nameCountId}
                   disabled={isSaving}
                   placeholder={intl.formatMessage(projectDialogMessages.namePlaceholder)}
-                  className="border-border bg-muted text-foreground placeholder:text-muted-foreground"
                 />
                 <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
                   <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />
-                  <span
+                  <Box
+                    tagName="span"
                     id={nameCountId}
-                    className="ms-auto tabular-nums text-2xs font-medium text-muted-foreground"
+                    pushToEnd
+                    textNumeric="tabular"
+                    textSize="xxsmall"
+                    textWeight="medium"
+                    textTone="subtle"
                   >
                     {intl.formatMessage(projectDialogMessages.characterCount, {
                       current: values.name.length,
                       max: 200,
                     })}
-                  </span>
+                  </Box>
                 </Row>
               </Field>
 
@@ -259,7 +263,7 @@ export function ProjectDialog({
                       size="sm"
                       width="full"
                       align="between"
-                      className="h-9 font-medium hover:bg-muted"
+                      className="h-9 font-medium hover:bg-accent-muted"
                     >
                       <FormattedMessage {...projectDialogMessages.settings} />
                       <CaretDownIcon
@@ -271,8 +275,8 @@ export function ProjectDialog({
                     </Button>
                   }
                 />
-                <CollapsibleContent className="pt-2">
-                  <Field className="gap-1.5">
+                <CollapsibleContent paddingTop="1u">
+                  <Field density="compact">
                     <FieldLabel htmlFor={descriptionId}>
                       <FormattedMessage {...projectDialogMessages.descriptionLabel} />
                     </FieldLabel>
@@ -286,21 +290,26 @@ export function ProjectDialog({
                       aria-describedby={descriptionCountId}
                       disabled={isSaving}
                       placeholder={intl.formatMessage(projectDialogMessages.descriptionPlaceholder)}
-                      className="min-h-20 border-border bg-muted text-foreground placeholder:text-muted-foreground"
+                      minHeight="medium"
                     />
                     <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
                       <FieldError
                         errors={errors.description ? [{ message: errors.description }] : undefined}
                       />
-                      <span
+                      <Box
+                        tagName="span"
                         id={descriptionCountId}
-                        className="ms-auto tabular-nums text-2xs font-medium text-muted-foreground"
+                        pushToEnd
+                        textNumeric="tabular"
+                        textSize="xxsmall"
+                        textWeight="medium"
+                        textTone="subtle"
                       >
                         {intl.formatMessage(projectDialogMessages.characterCount, {
                           current: values.description.length,
                           max: 10_000,
                         })}
-                      </span>
+                      </Box>
                     </Row>
                   </Field>
                 </CollapsibleContent>

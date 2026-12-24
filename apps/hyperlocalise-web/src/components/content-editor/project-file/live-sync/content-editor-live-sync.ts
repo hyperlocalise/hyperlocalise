@@ -35,7 +35,10 @@ import {
 } from "@/lib/harmonia/replica";
 import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 
-import { ContentEditorPresenceStore } from "../../presence/content-editor-presence-store";
+import {
+  ContentEditorPresenceStore,
+  presenceFileKey as liveFileKey,
+} from "../../presence/content-editor-presence-store";
 import type { ContentEditorQueueSync } from "../queue-sync/content-editor-queue-sync";
 import type { ContentEditorFormatCheck } from "../../shared/types";
 import type { ContentEditorQueueRow } from "../queue-sync/content-editor-row-mutation";
@@ -186,6 +189,11 @@ export class ContentEditorRejectedSaveError extends Error {
   }
 }
 
+/** The server did not answer in time. The save is kept, and may still be accepted or refused. */
+export class ContentEditorUnansweredSaveError extends Error {
+  override readonly name = "ContentEditorUnansweredSaveError";
+}
+
 type LiveScope = { organizationSlug: string; projectId: string };
 
 /** A newer translation, and what its query showed under the unsaved text. */
@@ -215,7 +223,8 @@ type StringFocus = { segmentIds: readonly string[]; targetLocale: string; editin
 export class ContentEditorLiveSync {
   /** Who else is in the files this follows. */
   readonly presence = new ContentEditorPresenceStore();
-  private focus: (StringFocus & { field: object }) | null = null;
+  /** The fields the person is in, the latest last. An open image stays while they type elsewhere. */
+  private readonly fields = new Map<object, StringFocus>();
   private isFocusSent = false;
   private input: ContentEditorLiveSyncInput | null = null;
   private scopeKey = "";
@@ -315,7 +324,7 @@ export class ContentEditorLiveSync {
     this.stopEdits?.();
     this.stopEdits = undefined;
     this.stopWaiting();
-    this.focus = null;
+    this.fields.clear();
     this.clearFiles();
     clearTimeout(this.progressTimer);
     this.progressTimer = undefined;
@@ -377,17 +386,23 @@ export class ContentEditorLiveSync {
     this.settleOpen();
   }
 
-  /** The person is in the input for this string: any one of them, when it saves to several. */
+  /**
+   * The person is in the input for this string: any one of them, when it saves to several. A whole
+   * document also gives its file's id, for when it has no strings.
+   */
   focusString(field: object, focus: StringFocus) {
-    this.focus = { ...focus, field };
+    this.fields.delete(field);
+    this.fields.set(field, focus);
     this.sendFocus();
   }
 
-  /** The person left that input. Does nothing once another input has the focus. */
+  /** The person left that input. They are then back on what is still open, if anything. */
   leaveString(field: object) {
-    if (this.focus?.field !== field) return;
-    this.focus = null;
-    this.sendFocus();
+    if (this.fields.delete(field)) this.sendFocus();
+  }
+
+  private get focus(): StringFocus | undefined {
+    return [...this.fields.values()].at(-1);
   }
 
   private sendFocus() {
@@ -395,7 +410,7 @@ export class ContentEditorLiveSync {
     if (focus && input) {
       for (const file of this.files.values()) {
         if (file.targetLocale !== focus.targetLocale) continue;
-        const keyId = focus.segmentIds.find((segmentId) => file.view?.keys.has(segmentId));
+        const keyId = focus.segmentIds.find((segmentId) => isInFile(file, segmentId));
         if (keyId === undefined) continue;
         this.isFocusSent = true;
         this.reads.setFocus({
@@ -448,7 +463,8 @@ export class ContentEditorLiveSync {
 
   /** Whether the feed keeps this file's strings current in this language. */
   isLive(sourcePath: string, targetLocale: string) {
-    return this.liveFile(sourcePath, targetLocale) !== undefined;
+    // The feed carries strings. A whole image, video or document has none, and is read over REST.
+    return Boolean(this.liveFile(sourcePath, targetLocale)?.view?.keys.size);
   }
 
   /**
@@ -518,11 +534,12 @@ export class ContentEditorLiveSync {
   /**
    * Saves a translation through Harmonia, which shows it at once. Resolves with what the editor
    * shows once the browser has stored the save, or, with `waitForAnswer`, once the server has
-   * answered or cannot be reached. Resolves with undefined when the save has to go over REST.
+   * answered or cannot be reached. With `requireAnswer`, no answer is an error. Resolves with
+   * undefined when the save has to go over REST.
    */
   async save(
     save: ContentEditorLiveSave,
-    options?: { waitForAnswer?: boolean },
+    options?: { waitForAnswer?: boolean; requireAnswer?: boolean },
   ): Promise<Target | undefined> {
     const { externalStringId: keyId, targetLocale, text, approve, group, qa } = save;
     const file = this.file(save.sourcePath, targetLocale);
@@ -540,9 +557,12 @@ export class ContentEditorLiveSync {
     const saved: Target = record
       ? withVersion(targetFromRecord(record), save.baseVersion)
       : { text, externalTranslationId: null, isApproved: approve, version: save.baseVersion };
-    if (!options?.waitForAnswer) return saved;
+    if (!options?.waitForAnswer && !options?.requireAnswer) return saved;
     const outcome = await this.answer(mutationId);
-    if (!outcome) return saved;
+    if (!outcome) {
+      if (options.requireAnswer) throw new ContentEditorUnansweredSaveError();
+      return saved;
+    }
     if ("rejection" in outcome) throw new ContentEditorRejectedSaveError(outcome.rejection);
     return withVersion(saved, Number(outcome.version));
   }
@@ -1032,7 +1052,7 @@ export class ContentEditorLiveSync {
       const isDirty = [...view.keys.keys()].some((id) => this.drafts?.isDirty(id, targetLocale));
       const isFocused =
         this.focus?.targetLocale === targetLocale &&
-        this.focus.segmentIds.some((id) => view.keys.has(id));
+        this.focus.segmentIds.some((id) => isInFile(file, id));
       if (isDirty || isFocused || view.pending.length > 0) used.add(fileId);
     }
     return used;
@@ -1534,7 +1554,9 @@ export class ContentEditorLiveSync {
   }
 }
 
-const liveFileKey = (fileId: string, targetLocale: string) => `${fileId}\0${targetLocale}`;
+/** A string of the file, or the file itself, which is the one row of a file without strings. */
+const isInFile = (file: LiveFile, segmentId: string) =>
+  file.view !== undefined && (segmentId === file.fileId || file.view.keys.has(segmentId));
 const fileKey = (file: LiveFile) => liveFileKey(file.fileId, file.targetLocale);
 
 const withVersion = (target: Target, version: number): Target => ({

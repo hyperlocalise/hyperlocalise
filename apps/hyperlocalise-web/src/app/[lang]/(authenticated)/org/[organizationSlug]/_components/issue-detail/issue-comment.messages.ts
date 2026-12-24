@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const issueCommentMessages = defineMessages({
+  agentDescription: {
+    defaultMessage: "Finds context in your code",
+    id: "ZjehoJyiuS",
+    description: "Under the AI agent's name in the @ mention list of a query comment",
+  },
   sectionTitle: {
     defaultMessage: "Comments",
     id: "kbpV8xkMoq",
@@ -214,6 +219,11 @@ export const issueCommentMessages = defineMessages({
     defaultMessage: "Comment updated",
     id: "TMJ+v5h6o1",
     description: "Toast after updating an issue comment",
+  },
+  agentName: {
+    defaultMessage: "Agent",
+    id: "+BIG9LZ8QO",
+    description: "Badge beside an AI agent in the @ mention popover",
   },
   unknownAuthor: {
     defaultMessage: "Unknown",

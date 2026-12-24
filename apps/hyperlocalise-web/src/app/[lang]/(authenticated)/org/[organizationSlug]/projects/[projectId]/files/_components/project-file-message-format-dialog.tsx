@@ -233,7 +233,7 @@ export function ProjectFileMessageFormatDialog({
               <FormattedMessage {...FORMAT_HINTS[messageFormat]} />
             </Text>
 
-            <div className="mt-4 flex items-center gap-2">
+            <Box display="flex" alignY="center" spacing="1u" paddingTop="2u">
               <Checkbox
                 id={useProjectFieldId}
                 checked={usesProjectPatterns}
@@ -246,10 +246,10 @@ export function ProjectFileMessageFormatDialog({
                   setUsesProjectDraft(next);
                 }}
               />
-              <Label htmlFor={useProjectFieldId} className="font-normal">
+              <Label htmlFor={useProjectFieldId} weight="regular">
                 <FormattedMessage {...messages.useProjectPatterns} />
               </Label>
-            </div>
+            </Box>
             <PlaceholderPatternsField
               className="mt-2 flex flex-col gap-2"
               label={<FormattedMessage {...messages.patternsLabel} />}

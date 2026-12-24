@@ -509,7 +509,7 @@ function MappingDialog({
               <FormattedMessage {...messages.editorDescription} />
             </DialogDescription>
           </DialogHeader>
-          <Field className="gap-1.5">
+          <Field density="compact">
             <FieldLabel htmlFor="mapping-alias">
               <FormattedMessage {...messages.aliasLabel} />
             </FieldLabel>
@@ -531,7 +531,7 @@ function MappingDialog({
               </FieldDescription>
             )}
           </Field>
-          <Field className="gap-1.5">
+          <Field density="compact">
             <FieldLabel id="mapping-target-label">
               <FormattedMessage {...messages.targetLabel} />
             </FieldLabel>
@@ -785,7 +785,7 @@ function LocaleTester({ delivery }: { delivery: OtaDelivery }) {
           setRequested(input.trim());
         }}
       >
-        <Field className="w-full max-w-60 gap-1.5">
+        <Field density="compact" width="md">
           <FieldLabel htmlFor="mapping-test">
             <FormattedMessage {...messages.testLabel} />
           </FieldLabel>
@@ -810,7 +810,7 @@ function LocaleTester({ delivery }: { delivery: OtaDelivery }) {
           <FormattedMessage {...messages.testEmpty} />
         </FieldError>
       ) : null}
-      <div aria-live="polite">
+      <Box aria-live="polite">
         {requested ? (
           <DescriptionList layout="stacked" columns={3} frame="muted">
             <DescriptionItem label={<FormattedMessage {...messages.resultRequested} />} mono>
@@ -847,7 +847,7 @@ function LocaleTester({ delivery }: { delivery: OtaDelivery }) {
             </DescriptionItem>
           </DescriptionList>
         ) : null}
-      </div>
+      </Box>
     </Box>
   );
 }

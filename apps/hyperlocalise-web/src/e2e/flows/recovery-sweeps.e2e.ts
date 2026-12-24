@@ -198,6 +198,7 @@ describe("source-ingest-sweep", () => {
     return rows.map(({ key, text }) => `${key}: ${text}`);
   }
 
+  // @journey files.upload.lost
   it(
     "imports a lost upload once, and it can be translated",
     async () => {
@@ -252,6 +253,7 @@ describe("source-ingest-sweep", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.upload.lost
   it(
     "does not start an upload again that is new or still being read",
     async () => {
@@ -277,6 +279,7 @@ describe("source-ingest-sweep", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.upload.lost
   it(
     "ends a file that cannot be read as failed, and does not try it again",
     async () => {
@@ -299,6 +302,7 @@ describe("source-ingest-sweep", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.upload.lost
   it(
     "keeps a newer version when the one before it was lost",
     async () => {
@@ -366,6 +370,7 @@ describe("guideline-ingest-sweep", () => {
     return documentId;
   }
 
+  // @journey guide.upload.lost
   it(
     "reads and indexes a lost guideline once, and translations use it",
     async () => {
@@ -411,6 +416,7 @@ describe("guideline-ingest-sweep", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.upload.lost
   it(
     "does not send a guideline again whose message still waits",
     async () => {
@@ -431,6 +437,7 @@ describe("guideline-ingest-sweep", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.upload.lost
   it(
     "ends a guideline that has no text as failed, and does not try it again",
     async () => {
@@ -463,6 +470,7 @@ describe("guideline-ingest-sweep", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.upload.lost
   it(
     "ends a guideline whose stored file is gone as failed, and a new file repairs it",
     async () => {
@@ -503,6 +511,7 @@ describe("guideline-ingest-sweep", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.upload.lost
   it(
     "gives up on a guideline that never finishes, and a new file starts over",
     async () => {
@@ -546,6 +555,7 @@ describe("guideline-ingest-sweep", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.upload.lost
   it(
     "keeps a newer file when the one before it was lost",
     async () => {
@@ -593,6 +603,7 @@ describe("translation-qa-scan", () => {
     }
   }
 
+  // @journey qa.scan.stop
   it(
     "finishes a stuck scan once, and a new scan can start",
     async () => {
@@ -617,11 +628,15 @@ describe("translation-qa-scan", () => {
       const next = await runScan(page, project);
       expect(next.id).not.toBe(stuckRunId);
       expect(next.findingCount).toBe(PROBLEMS.length);
-      await expectOpenOnce(project.projectId);
+      // Each scan keeps its own findings, and only problems that are gone get resolved.
+      expect((await readRunFindings(next.id)).map(({ key }) => key).toSorted()).toEqual(
+        PROBLEMS.toSorted(),
+      );
     },
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.scan.stop
   it(
     "keeps the findings of a scan that stopped just before its end",
     async () => {
@@ -658,6 +673,7 @@ describe("translation-qa-scan", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.scan.stop
   it(
     "leaves a working scan alone, and fails one it has restarted too often",
     async () => {

@@ -10,7 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { JobDetailField, JobEventRecord } from "@/lib/job-events/job-events-contract";
+import type {
+  JobDetailField,
+  JobEventRecord,
+  JobRetryPlan,
+} from "@/lib/job-events/job-events-contract";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
 export type JobActivityLocaleStatus =
@@ -26,7 +30,16 @@ export type JobActivityLocale = {
   translatedCount: number | null;
   totalCount: number | null;
   reusedCount: number | null;
+  /** Strings the job left for people. They are not part of `translatedCount`. */
+  heldCount: number;
+  /** The attempt the locale waits for, while its status is `retrying`. */
+  retry: JobRetryPlan | null;
 };
+
+/** Whether a retry's due time is still ahead. False for retries that start at once. */
+export function isRetryWaiting(retry: JobRetryPlan | null, now: number) {
+  return retry?.nextAttemptAt != null && Date.parse(retry.nextAttemptAt) > now;
+}
 
 export type JobActivityRunStage = "preparing" | "translating" | "succeeded" | "failed" | "stopped";
 
@@ -35,6 +48,8 @@ export type JobActivityRun = {
   id: string;
   startedAt: string;
   endedAt: string | null;
+  /** When a later run or action, such as a cancel, cut the run off before it ended by itself. */
+  stoppedAt: string | null;
   stage: JobActivityRunStage;
   stringCount: number | null;
   glossaryTermCount: number | null;
@@ -60,6 +75,8 @@ export type JobActivityAction = {
   createdAt: string;
   /** The field a `job_details_changed` row names. */
   field?: JobDetailField;
+  /** The languages a `job_retried` row covered, when it was not the whole job. */
+  locales?: string[];
 };
 
 export type JobActivityItem = JobActivityRun | JobActivityAction;
@@ -75,6 +92,8 @@ function ensureLocale(run: JobActivityRun, locale: string): JobActivityLocale {
       translatedCount: null,
       totalCount: null,
       reusedCount: null,
+      heldCount: 0,
+      retry: null,
     };
     run.locales.push(entry);
   }
@@ -83,6 +102,21 @@ function ensureLocale(run: JobActivityRun, locale: string): JobActivityLocale {
 
 function isLocaleSettled(locale: JobActivityLocale) {
   return locale.status === "completed" || locale.status === "failed";
+}
+
+/** The strings a locale still has to translate, without the ones left for people. */
+export function remainingStrings(
+  locale: Pick<JobActivityLocale, "translatedCount" | "totalCount" | "heldCount">,
+) {
+  return Math.max(0, (locale.totalCount ?? 0) - (locale.translatedCount ?? 0) - locale.heldCount);
+}
+
+/** Progress is only recorded every so many strings, so a finished locale's count can be behind. */
+function completeLocale(locale: JobActivityLocale) {
+  locale.status = "completed";
+  if (locale.totalCount != null) {
+    locale.translatedCount = Math.max(0, locale.totalCount - locale.heldCount);
+  }
 }
 
 function applyRunEvent(run: JobActivityRun, event: JobEventRecord) {
@@ -110,23 +144,33 @@ function applyRunEvent(run: JobActivityRun, event: JobEventRecord) {
       run.stage = "translating";
       if (!event.locale) break;
       const locale = ensureLocale(run, event.locale);
-      if (!isLocaleSettled(locale)) locale.status = "translating";
       locale.translatedCount = event.payload.translatedCount;
       locale.totalCount = event.payload.totalCount;
+      locale.heldCount = event.payload.heldCount ?? 0;
+      // Other strings of the locale can finish while some still wait for their next attempt.
+      const waiting =
+        remainingStrings(locale) > 0 && isRetryWaiting(locale.retry, Date.parse(event.createdAt));
+      if (!isLocaleSettled(locale) && !waiting) {
+        locale.status = "translating";
+        locale.retry = null;
+      }
       break;
     }
     case "locale_retrying": {
       run.stage = "translating";
       if (!event.locale) break;
       const locale = ensureLocale(run, event.locale);
-      if (!isLocaleSettled(locale)) locale.status = "retrying";
+      if (!isLocaleSettled(locale)) {
+        locale.status = "retrying";
+        locale.retry = event.payload;
+      }
       break;
     }
     case "locale_completed": {
       if (!event.locale) break;
       const locale = ensureLocale(run, event.locale);
-      locale.status = "completed";
-      if (locale.totalCount != null) locale.translatedCount = locale.totalCount;
+      locale.heldCount = event.payload.heldCount ?? locale.heldCount;
+      completeLocale(locale);
       break;
     }
     case "locale_failed": {
@@ -139,9 +183,7 @@ function applyRunEvent(run: JobActivityRun, event: JobEventRecord) {
       run.endedAt = event.createdAt;
       run.followUpJobId = event.payload.followUpJobId;
       for (const locale of event.payload.completedLocales) {
-        const entry = ensureLocale(run, locale);
-        entry.status = "completed";
-        if (entry.totalCount != null) entry.translatedCount = entry.totalCount;
+        completeLocale(ensureLocale(run, locale));
       }
       for (const locale of event.payload.failedLocales) {
         ensureLocale(run, locale).status = "failed";
@@ -265,6 +307,9 @@ export function buildJobActivity(
         type: event.type,
         actorUserId: event.actorUserId,
         createdAt: event.createdAt,
+        ...(event.type === "job_retried" && event.payload.targetLocales?.length
+          ? { locales: event.payload.targetLocales }
+          : {}),
       });
       continue;
     }
@@ -288,6 +333,7 @@ export function buildJobActivity(
         id: runId,
         startedAt: event.createdAt,
         endedAt: null,
+        stoppedAt: null,
         stage: "preparing",
         stringCount: null,
         glossaryTermCount: null,
@@ -309,8 +355,10 @@ export function buildJobActivity(
     item.kind === "run" || item.type !== "job_details_changed";
   items.forEach((item, index) => {
     if (item.kind !== "run" || item.endedAt) return;
-    if (items.slice(index + 1).some(endsRun)) {
+    const stop = items.slice(index + 1).find(endsRun);
+    if (stop) {
       item.stage = "stopped";
+      item.stoppedAt = stop.kind === "run" ? stop.startedAt : stop.createdAt;
     } else if (!isJobStatusActive(options.jobStatus)) {
       item.stage = settledStageForJobStatus(options.jobStatus);
     }

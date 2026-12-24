@@ -348,7 +348,7 @@ export function ContentEditorFindReplaceDialog({
                 ["regex", messages.regex],
               ] as const
             ).map(([option, label]) => (
-              <Label key={option} className="flex items-center gap-2 font-normal">
+              <Label key={option} weight="regular">
                 <Checkbox
                   checked={input[option]}
                   onCheckedChange={(checked) => update({ [option]: checked === true })}
@@ -358,7 +358,7 @@ export function ContentEditorFindReplaceDialog({
             ))}
           </Row>
 
-          <div>
+          <Box>
             <Button
               type="submit"
               variant="outline"
@@ -370,7 +370,7 @@ export function ContentEditorFindReplaceDialog({
               <MagnifyingGlassIcon data-icon="inline-start" />
               <FormattedMessage {...messages.find} />
             </Button>
-          </div>
+          </Box>
         </form>
 
         {error ? (
@@ -429,7 +429,14 @@ export function ContentEditorFindReplaceDialog({
                 padding="1.5u"
                 data-testid="find-replace-current"
               >
-                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                <Row
+                  spacing="1u"
+                  alignX="spaceBetween"
+                  alignY="center"
+                  textSize="xsmall"
+                  textTone="subtle"
+                  width="auto"
+                >
                   <Text tagName="span" minWidth="0" lineClamp={1} font="mono" size="inherit">
                     {current.sourcePath} · {current.key}
                   </Text>
@@ -439,7 +446,7 @@ export function ContentEditorFindReplaceDialog({
                       values={{ current: index + 1, total: matches.length }}
                     />
                   </Box>
-                </div>
+                </Row>
                 <Text size="small" tone="subtle">
                   {current.sourceText}
                 </Text>
@@ -458,11 +465,11 @@ export function ContentEditorFindReplaceDialog({
                   <Text size="small">{current.targetText}</Text>
                 ) : null}
                 {current.skip ? (
-                  <div>
+                  <Box>
                     <Badge variant="secondary">
                       <FormattedMessage {...SKIP_LABELS[current.skip]} />
                     </Badge>
-                  </div>
+                  </Box>
                 ) : null}
               </Box>
             ) : null}

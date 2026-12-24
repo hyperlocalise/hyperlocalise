@@ -50,6 +50,7 @@ import { cn } from "@/lib/primitives/cn";
 import { List, ListItem } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { SearchField } from "@/components/ui/search-field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import {
   GlossaryProjectsDialogStore,
@@ -126,10 +127,10 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
 
   return (
     <>
-      <ScrollArea overscroll="contain" className="-mx-1 min-h-0 flex-1">
-        <div className="grid content-start gap-5 px-1 py-0.5">
+      <ScrollArea overscroll="contain" bleed="0.5u" height="fill">
+        <Box display="flex" flexDirection="column" spacing="2.5u" paddingY="0.25u">
           <Box display="grid" spacing="1u">
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor={searchId}>
                 <FormattedMessage {...messages.search} />
               </FieldLabel>
@@ -204,7 +205,7 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
               </Text>
             )}
           </Box>
-        </div>
+        </Box>
       </ScrollArea>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
@@ -309,9 +310,15 @@ const ProjectRow = observer(function ProjectRow({
               />
             </Button>
           ) : (
-            <span className="shrink-0 py-0.5 text-xs text-muted-foreground">
+            <Box
+              tagName="span"
+              flexSize="fixed"
+              paddingY="0.25u"
+              textSize="xsmall"
+              textTone="subtle"
+            >
               <FormattedMessage {...messages.onlyGlossary} />
-            </span>
+            </Box>
           )}
           <Button
             type="button"
@@ -381,24 +388,38 @@ function GlossaryOrderItem({
         isCurrent && "border-primary-border bg-primary-muted",
       )}
     >
-      <span
-        aria-hidden
-        title={intl.formatMessage(messages.drag, { name })}
-        className="flex cursor-grab touch-none text-muted-foreground active:cursor-grabbing"
-        onPointerDown={(event) => controls.start(event)}
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <span
+              aria-hidden
+              className="flex cursor-grab touch-none text-muted-foreground active:cursor-grabbing"
+              onPointerDown={(event) => controls.start(event)}
+            />
+          }
+        >
+          <DotsSixVerticalIcon className="size-4" />
+        </TooltipTrigger>
+        <TooltipContent>{intl.formatMessage(messages.drag, { name })}</TooltipContent>
+      </Tooltip>
+      <Column
+        tagName="span"
+        width="1rem"
+        alignY="center"
+        textAlign="center"
+        textNumeric="tabular"
+        textSize="xsmall"
+        textTone="subtle"
       >
-        <DotsSixVerticalIcon className="size-4" />
-      </span>
-      <span className="w-4 text-center text-xs text-muted-foreground tabular-nums">
         {intl.formatNumber(rank)}
-      </span>
+      </Column>
       <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
         {name}
       </Text>
       {isCurrent ? (
-        <span className="shrink-0 text-xs text-primary">
+        <Text tagName="span" flexSize="fixed" size="xsmall" tone="info">
           <FormattedMessage {...messages.thisGlossary} />
-        </span>
+        </Text>
       ) : null}
       <Button
         type="button"

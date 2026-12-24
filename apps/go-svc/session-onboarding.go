@@ -139,6 +139,22 @@ func (api *sessionOnboardingAPI) syncSessionUser(ctx context.Context, db diction
 	if user.ID != workosUserID || strings.TrimSpace(user.Email) == "" {
 		return "", user, errors.New("workos get user: unexpected user")
 	}
+	// Most calls find nothing to change. The upsert below locks the row even then, and waits for any
+	// other open transaction that has written this user.
+	var localUserID string
+	err = db.QueryRow(ctx, `
+        select id from users
+        where workos_user_id=$1 and email=$2
+            and first_name is not distinct from $3
+            and last_name is not distinct from $4
+            and avatar_url is not distinct from $5`,
+		workosUserID, user.Email, user.FirstName, user.LastName, user.ProfilePictureURL).Scan(&localUserID)
+	if err == nil {
+		return localUserID, user, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return "", user, err
+	}
 	if _, err := db.Exec(ctx, `
         update users set workos_user_id=$1, updated_at=now()
         where lower(email)=$2 and workos_user_id like $3
@@ -146,7 +162,6 @@ func (api *sessionOnboardingAPI) syncSessionUser(ctx context.Context, db diction
 		workosUserID, strings.ToLower(strings.TrimSpace(user.Email)), invitedWorkosUserIDPrefix+"%"); err != nil {
 		return "", user, err
 	}
-	var localUserID string
 	err = db.QueryRow(ctx, `
         insert into users (workos_user_id, email, first_name, last_name, avatar_url)
         values ($1, $2, $3, $4, $5)

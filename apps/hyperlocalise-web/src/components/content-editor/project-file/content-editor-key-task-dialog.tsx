@@ -11,9 +11,11 @@
  * Version 2.0 or later.
  */
 import { DateInput } from "@/components/ui/date-input";
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
-import { JobModelField } from "@/components/model-picker/model-picker";
+import { JobModelField } from "@/components/model-picker/job-model-field";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -144,6 +146,13 @@ export function ContentEditorKeyTaskDialog({
 
   const isAi = mode === "new" && kind === "ai";
 
+  const aiKeysInput = {
+    sourceLocale,
+    targetLocales: locales,
+    stringIds,
+    ...(overwriteUnapproved ? { overwriteUnapproved: true } : {}),
+  };
+
   const openJobsQuery = useQuery({
     queryKey: ["content-editor-open-key-jobs", organizationSlug, projectId],
     queryFn: async () => {
@@ -247,12 +256,7 @@ export function ContentEditorKeyTaskDialog({
         assignToAgent: true,
         ...(model ? { model } : {}),
         title: intl.formatMessage(messages.aiTaskTitle, { count: stringIds.length }),
-        keysInput: {
-          sourceLocale,
-          targetLocales: locales,
-          stringIds,
-          ...(overwriteUnapproved ? { overwriteUnapproved: true } : {}),
-        },
+        keysInput: aiKeysInput,
       },
     });
     if (response.status !== 201) {
@@ -351,9 +355,9 @@ export function ContentEditorKeyTaskDialog({
               <legend className="mb-1.5 text-sm font-medium">
                 <FormattedMessage {...messages.languages} />
               </legend>
-              <div className="flex flex-wrap gap-x-4 gap-y-2">
+              <Row spacing="2u" spacingY="1u" wrap="wrap" constrainChildren={false} width="auto">
                 {targetLocales.map((locale) => (
-                  <Label key={locale} className="flex items-center gap-2 font-normal">
+                  <Label key={locale} weight="regular">
                     <Checkbox
                       checked={locales.includes(locale)}
                       onCheckedChange={(checked) =>
@@ -369,10 +373,10 @@ export function ContentEditorKeyTaskDialog({
                     {locale}
                   </Label>
                 ))}
-              </div>
+              </Row>
             </fieldset>
             {isAi ? (
-              <Label className="flex items-center gap-2 font-normal">
+              <Label weight="regular">
                 <Checkbox
                   checked={overwriteUnapproved}
                   onCheckedChange={(checked) => setOverwriteUnapproved(checked === true)}
@@ -408,14 +412,21 @@ export function ContentEditorKeyTaskDialog({
             onRetry={() => void openJobsQuery.refetch()}
           />
         ) : openJobsQuery.isLoading ? (
-          <div className="flex items-center justify-center gap-2 p-6 text-muted-foreground">
+          <Box
+            display="flex"
+            alignY="center"
+            alignX="center"
+            spacing="1u"
+            padding="3u"
+            textTone="subtle"
+          >
             <Spinner />
             <FormattedMessage {...messages.loadingTasks} />
-          </div>
+          </Box>
         ) : openJobs.length === 0 ? (
-          <p className="p-6 text-center text-sm text-muted-foreground">
+          <Box tagName="p" padding="3u" textAlign="center" textSize="small" textTone="subtle">
             <FormattedMessage {...messages.noOpenTasks} />
-          </p>
+          </Box>
         ) : (
           <Rows spacing="0.75u">
             <Label htmlFor="key-task-existing">
@@ -445,6 +456,12 @@ export function ContentEditorKeyTaskDialog({
         {isAi && (
           <JobModelField
             organizationSlug={organizationSlug}
+            projectId={projectId}
+            estimateJobs={
+              locales.length > 0 && stringIds.length > 0
+                ? [{ type: "keys", keysInput: aiKeysInput }]
+                : []
+            }
             value={model}
             onChange={setModel}
             disabled={pending}

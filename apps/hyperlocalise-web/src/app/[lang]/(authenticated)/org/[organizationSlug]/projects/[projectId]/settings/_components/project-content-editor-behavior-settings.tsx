@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 import { useState } from "react";
 
+import { LoadError } from "@/components/ui/load-error";
 import { Box } from "@/components/ui/layout/box";
 import {
   Select,
@@ -30,10 +31,14 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { TypographyP } from "@/components/ui/typography";
-import type { ApprovedTranslationsOnSourceChange } from "@/lib/go-svc/go-svc-client.types";
+import type {
+  ApprovedTranslationsOnSourceChange,
+  ProjectDeliveryRequirement,
+} from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
+import { DeliveryNeeds } from "../../_components/delivery-needs";
 import { projectContentEditorBehaviorMessages } from "./project-content-editor-behavior-settings.messages";
 import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
 
@@ -41,6 +46,7 @@ type ContentEditorBehavior = {
   automaticallyGroupIdenticalStrings: boolean;
   groupingRevision: number;
   approvedTranslationsOnSourceChange: ApprovedTranslationsOnSourceChange;
+  deliveryRequirement?: ProjectDeliveryRequirement;
   sourceTextEditable: boolean;
   canManage: boolean;
 };
@@ -48,6 +54,7 @@ type ContentEditorBehavior = {
 type BehaviorChange =
   | { automaticallyGroupIdenticalStrings: boolean }
   | { approvedTranslationsOnSourceChange: ApprovedTranslationsOnSourceChange }
+  | { deliveryRequirement: ProjectDeliveryRequirement }
   | { sourceTextEditable: boolean };
 
 type Preview = { affectedOccurrences: number; groups: number };
@@ -159,6 +166,26 @@ export function ProjectContentEditorBehaviorSettings({
   // No value until loaded, so a failed load does not show the default as the saved choice.
   const sourceChange = behavior?.approvedTranslationsOnSourceChange ?? null;
 
+  const deliveryOptions = [
+    {
+      value: "any",
+      label: intl.formatMessage(projectContentEditorBehaviorMessages.deliveryAny),
+    },
+    {
+      value: "approved",
+      label: intl.formatMessage(projectContentEditorBehaviorMessages.deliveryApproved),
+    },
+    {
+      value: "one_review",
+      label: intl.formatMessage(projectContentEditorBehaviorMessages.deliveryOneReview),
+    },
+    {
+      value: "two_reviews",
+      label: intl.formatMessage(projectContentEditorBehaviorMessages.deliveryTwoReviews),
+    },
+  ] satisfies { value: ProjectDeliveryRequirement; label: string }[];
+  const delivery = behavior ? (behavior.deliveryRequirement ?? "any") : null;
+
   function requestChange(nextValue: boolean) {
     if (nextValue) previewMutation.mutate();
     else setConfirmation({ setting: "grouping", nextValue: false });
@@ -201,7 +228,8 @@ export function ProjectContentEditorBehaviorSettings({
   return (
     <Box
       tagName="section"
-      display="grid"
+      display="flex"
+      flexDirection="column"
       spacing="2u"
       borderRadius="medium"
       border="standard"
@@ -214,6 +242,16 @@ export function ProjectContentEditorBehaviorSettings({
         title={<FormattedMessage {...projectContentEditorBehaviorMessages.title} />}
         description={<FormattedMessage {...projectContentEditorBehaviorMessages.description} />}
       />
+      {behaviorQuery.isError ? (
+        <Box borderRadius="standard" background="canvas">
+          <LoadError
+            size="compact"
+            title={<FormattedMessage {...projectContentEditorBehaviorMessages.loadError} />}
+            retrying={behaviorQuery.isFetching}
+            onRetry={() => void behaviorQuery.refetch()}
+          />
+        </Box>
+      ) : null}
       <Box
         display="flex"
         alignY="start"
@@ -243,7 +281,17 @@ export function ProjectContentEditorBehaviorSettings({
           />
         )}
       </Box>
-      <div className="flex flex-col gap-3 rounded-md border border-border bg-background p-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+      <Box
+        display="flex"
+        alignX="spaceBetween"
+        alignY="start"
+        spacing="2u"
+        collapseBelow="small"
+        borderRadius="standard"
+        border="standard"
+        background="canvas"
+        padding="2u"
+      >
         <Box minWidth="0">
           <label htmlFor="approved-translations-on-source-change" className="text-sm font-medium">
             <FormattedMessage {...projectContentEditorBehaviorMessages.sourceChangeLabel} />
@@ -265,11 +313,7 @@ export function ProjectContentEditorBehaviorSettings({
               }
             }}
           >
-            <SelectTrigger
-              id="approved-translations-on-source-change"
-              width="full"
-              className="shrink-0 sm:w-44"
-            >
+            <SelectTrigger id="approved-translations-on-source-change" width="sm">
               <SelectValue>
                 {sourceChangeOptions.find((option) => option.value === sourceChange)?.label}
               </SelectValue>
@@ -283,7 +327,64 @@ export function ProjectContentEditorBehaviorSettings({
             </SelectContent>
           </Select>
         )}
-      </div>
+      </Box>
+      <Box
+        display="flex"
+        alignX="spaceBetween"
+        alignY="start"
+        spacing="2u"
+        collapseBelow="small"
+        borderRadius="standard"
+        border="standard"
+        background="canvas"
+        padding="2u"
+      >
+        <Box minWidth="0">
+          <label htmlFor="delivery-requirement" className="text-sm font-medium">
+            <FormattedMessage {...projectContentEditorBehaviorMessages.deliveryLabel} />
+          </label>
+          <TypographyP className="mt-1 max-w-2xl" size="small" tone="subtle">
+            <FormattedMessage {...projectContentEditorBehaviorMessages.deliveryDescription} />
+          </TypographyP>
+          {delivery ? (
+            <Box paddingTop="1u">
+              <DeliveryNeeds requirement={delivery} />
+            </Box>
+          ) : null}
+        </Box>
+        {behaviorQuery.isLoading ? (
+          <Spinner />
+        ) : (
+          <Select
+            value={delivery}
+            items={deliveryOptions}
+            disabled={!canManage || pending || behaviorQuery.isError}
+            onValueChange={(next) => {
+              if (next && next !== delivery) {
+                updateMutation.mutate({ deliveryRequirement: next });
+              }
+            }}
+          >
+            <SelectTrigger id="delivery-requirement" width="md">
+              <SelectValue>
+                {deliveryOptions.find((option) => option.value === delivery)?.label}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {deliveryOptions.map((option) => (
+                <SelectItem
+                  key={option.value}
+                  value={option.value}
+                  label={option.label}
+                  description={<DeliveryNeeds requirement={option.value} />}
+                >
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </Box>
       <Box
         display="flex"
         alignY="start"

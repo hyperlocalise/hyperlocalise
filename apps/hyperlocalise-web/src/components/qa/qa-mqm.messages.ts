@@ -522,19 +522,9 @@ export const qaMqmMessages = defineMessages({
       "QA review: badge on a finding the quality score leaves out: a missing translation, or a low AI estimate waiting for review",
     id: "ll+BQlJjT+",
   },
-  byDimensionTitle: {
-    defaultMessage: "Penalty points by error type",
-    description: "QA overview: chart of MQM penalty points per dimension",
-    id: "e4bOYz8XsJ",
-  },
   bySeverityTitle: {
     defaultMessage: "Errors by severity",
     description: "QA overview: list of MQM error counts per severity",
     id: "0U4xdwghvc",
-  },
-  pointsSeries: {
-    defaultMessage: "Penalty points",
-    description: "QA overview: chart series of MQM penalty points",
-    id: "OEh1ZrUt5c",
   },
 });

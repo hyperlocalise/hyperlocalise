@@ -68,6 +68,7 @@ import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "@/lib/app-i18n/locales";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -321,12 +322,12 @@ export function AlternativeShiftSection({
       />
 
       <div className="relative grid gap-4 lg:grid-cols-2">
-        <div className="flex flex-col gap-5 rounded-[1.75rem] border border-border bg-muted/40 p-6 sm:p-8">
+        <div className="flex flex-col gap-5 rounded-[1.75rem] border border-border bg-muted-faint p-6 sm:p-8">
           <p className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
             <CompetitorLogo entry={entry} className="size-6 rounded-md" />
             <FormattedMessage {...shared.shiftBeforeLabel} values={values} />
           </p>
-          <ul className="flex flex-col gap-4">
+          <List spacing="2u">
             {story.shift.before.map((item, index) => (
               <li key={index} className="flex gap-3 text-[0.95rem] leading-7 text-muted-foreground">
                 <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-destructive-muted text-destructive">
@@ -335,7 +336,7 @@ export function AlternativeShiftSection({
                 <FormattedMessage {...item} />
               </li>
             ))}
-          </ul>
+          </List>
         </div>
 
         <span
@@ -368,7 +369,7 @@ export function AlternativeShiftSection({
             />
             <FormattedMessage {...shared.shiftAfterLabel} />
           </p>
-          <ul className="flex flex-col gap-4">
+          <List spacing="2u">
             {story.shift.after.map((item, index) => (
               <li key={index} className="flex gap-3 text-[0.95rem] leading-7 font-medium">
                 <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary-solid text-primary-foreground">
@@ -377,7 +378,7 @@ export function AlternativeShiftSection({
                 <FormattedMessage {...item} />
               </li>
             ))}
-          </ul>
+          </List>
         </div>
       </div>
     </Rows>
@@ -453,7 +454,7 @@ export function AlternativeComparisonSection({
       <div className="overflow-hidden rounded-[1.75rem] border border-border bg-background">
         <table className="w-full border-collapse text-start text-sm">
           <thead>
-            <tr className="border-b border-border bg-muted/40 text-xs font-semibold text-muted-foreground">
+            <tr className="border-b border-border bg-muted-faint text-xs font-semibold text-muted-foreground">
               <th scope="col" className="hidden w-[34%] px-6 py-4 text-start sm:table-cell">
                 <FormattedMessage {...shared.compareCapability} />
               </th>
@@ -473,7 +474,7 @@ export function AlternativeComparisonSection({
           </thead>
           <tbody>
             {story.comparison.rows.map((row, index) => (
-              <tr key={index} className="border-b border-border/70 last:border-b-0">
+              <tr key={index} className="border-b border-border-faint last:border-b-0">
                 <th
                   scope="row"
                   className="hidden px-6 py-4 text-start align-top font-semibold sm:table-cell"
@@ -705,7 +706,7 @@ export function AlternativeKeepGainSection({
           eyebrow={<FormattedMessage {...shared.keepEyebrow} />}
           title={<FormattedMessage {...story.keep.title} />}
         />
-        <ul className="flex flex-col gap-2">
+        <List spacing="1u">
           {story.keep.items.map((item, index) => (
             <li
               key={index}
@@ -725,7 +726,7 @@ export function AlternativeKeepGainSection({
               <FormattedMessage {...item} />
             </li>
           ))}
-        </ul>
+        </List>
       </div>
 
       <Rows spacing="4u">
@@ -764,9 +765,9 @@ export function AlternativeKeepGainSection({
                 <h3 className="text-lg font-semibold tracking-[-0.02em]">
                   <FormattedMessage {...item.title} />
                 </h3>
-                <p className="text-sm leading-6 text-muted-foreground">
+                <Text lineHeight="loose" size="small" tone="subtle">
                   <FormattedMessage {...item.body} />
-                </p>
+                </Text>
               </li>
             );
           })}
@@ -806,7 +807,7 @@ export function AlternativePricingSection({
         body={<FormattedMessage {...shared.pricingIntro} values={values} />}
       />
       <div className="mx-auto grid w-full max-w-5xl gap-4 md:grid-cols-2">
-        <div className="flex flex-col gap-6 rounded-[1.75rem] border border-border bg-muted/40 p-6 sm:p-8">
+        <div className="flex flex-col gap-6 rounded-[1.75rem] border border-border bg-muted-faint p-6 sm:p-8">
           <p className="flex items-center gap-2.5 text-base font-semibold">
             <CompetitorLogo entry={entry} className="size-8" />
             {entry.competitorName}
@@ -927,9 +928,9 @@ export function AlternativeTimelineSection({ story }: { story: AlternativeStory 
               <h3 className="text-lg font-semibold tracking-[-0.02em]">
                 <FormattedMessage {...event.title} />
               </h3>
-              <p className="text-sm leading-6 text-muted-foreground">
+              <Text lineHeight="loose" size="small" tone="subtle">
                 <FormattedMessage {...event.body} />
-              </p>
+              </Text>
             </div>
           </li>
         ))}
@@ -1369,7 +1370,7 @@ function MigrationOffer({ entry }: { entry: AlternativeEntry }) {
           </p>
         </Rows>
         <Rows spacing="3u">
-          <ul className="flex flex-col gap-3">
+          <List spacing="1.5u">
             {points.map((point, index) => (
               <li key={index} className="flex items-center gap-3 text-sm font-medium">
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-solid text-primary-foreground">
@@ -1378,7 +1379,7 @@ function MigrationOffer({ entry }: { entry: AlternativeEntry }) {
                 <FormattedMessage {...point} />
               </li>
             ))}
-          </ul>
+          </List>
           <MarketingConversionCtaButtons
             className="flex flex-col items-start gap-3 sm:flex-row sm:items-center"
             primaryButtonClassName="rounded-full px-5"
@@ -1435,7 +1436,7 @@ function PricingWorkedExample({
               return (
                 <li
                   key={index}
-                  className="flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-3 py-1 text-xs font-medium"
+                  className="flex items-center gap-1.5 rounded-full border border-border bg-muted-faint px-3 py-1 text-xs font-medium"
                 >
                   <ChipIcon aria-hidden weight="duotone" className="size-3.5 text-primary" />
                   <FormattedMessage {...chip.label} />
@@ -1455,22 +1456,22 @@ function PricingWorkedExample({
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="flex flex-col gap-3 rounded-2xl bg-muted/50 p-5 sm:p-6">
+        <div className="flex flex-col gap-3 rounded-2xl bg-muted-faint p-5 sm:p-6">
           <p className="flex items-center gap-2 text-sm font-semibold">
             <CompetitorLogo entry={entry} className="size-6 rounded-md" />
             {entry.competitorName}
           </p>
-          <p className="text-sm leading-6 text-muted-foreground">
+          <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage {...story.pricing.example} />
-          </p>
+          </Text>
         </div>
         <div className="flex flex-col gap-3 rounded-2xl bg-primary-solid/[0.06] p-5 ring-1 ring-primary/20 sm:p-6">
           <p className="text-sm font-semibold text-primary">
             <FormattedMessage {...shared.pricingHyperlocaliseLabel} />
           </p>
-          <p className="text-sm leading-6 font-medium">
+          <Text lineHeight="loose" size="small" weight="medium">
             <FormattedMessage {...shared.pricingExampleHyperlocalise} />
-          </p>
+          </Text>
         </div>
       </div>
 

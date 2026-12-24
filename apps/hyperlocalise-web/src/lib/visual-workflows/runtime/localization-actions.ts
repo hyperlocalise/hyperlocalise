@@ -787,8 +787,9 @@ export async function runUpdateJobAction(
 }
 
 /**
- * What a Run QA step checks: the file and languages it names, or else those of its job. Nothing
- * named checks the whole project.
+ * What a Run QA step checks: the file and languages it names, or else those of its job. A job on
+ * chosen strings, such as a task that covers several files, names no file: its own strings are
+ * checked. Nothing named checks the whole project.
  */
 async function resolveQaScope(
   input: ActionInput & {
@@ -805,6 +806,7 @@ async function resolveQaScope(
   let targetLocales = parseWorkflowList(input.targetLocales);
   let branchName: string | undefined;
   let boundRepositorySourceFileId: string | undefined;
+  let translationKeyIds: string[] | undefined;
   if (input.jobId) {
     const [job] = await db
       .select({
@@ -813,6 +815,7 @@ async function resolveQaScope(
         branch: sql<string | null>`${schema.jobs.inputPayload} ->> 'branch'`,
         targetLocales: sql<unknown>`${schema.jobs.inputPayload} -> 'targetLocales'`,
         repositorySourceFileId: schema.repositorySourceFileVersions.repositorySourceFileId,
+        detailType: schema.translationJobDetails.type,
       })
       .from(schema.jobs)
       .leftJoin(
@@ -848,6 +851,19 @@ async function resolveQaScope(
       boundRepositorySourceFileId = job.repositorySourceFileId ?? undefined;
     }
     if (targetLocales.length === 0) targetLocales = parseWorkflowList(job.targetLocales);
+    if (!sourceFileId && !boundRepositorySourceFileId && job.detailType === "keys") {
+      const rows = await db
+        .select({ id: schema.translationJobKeys.translationKeyId })
+        .from(schema.translationJobKeys)
+        .where(eq(schema.translationJobKeys.jobId, input.jobId));
+      if (rows.length === 0) {
+        return {
+          ok: false,
+          result: failure("qa_scope_empty", "The job to check has no strings left."),
+        };
+      }
+      translationKeyIds = rows.map((row) => row.id);
+    }
   }
 
   let repositorySourceFileId: string | undefined;
@@ -873,9 +889,10 @@ async function resolveQaScope(
   }
 
   const scope =
-    repositorySourceFileId || targetLocales.length > 0
+    repositorySourceFileId || translationKeyIds || targetLocales.length > 0
       ? {
           ...(repositorySourceFileId ? { repositorySourceFileId } : {}),
+          ...(translationKeyIds ? { translationKeyIds } : {}),
           ...(targetLocales.length > 0 ? { targetLocales } : {}),
         }
       : undefined;

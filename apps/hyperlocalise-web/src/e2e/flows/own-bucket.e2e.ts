@@ -125,6 +125,7 @@ function openReplaceDialog(page: Page, name: string) {
 describe("Your own S3 bucket", () => {
   useE2eBrowser();
 
+  // @journey deliver.bucket
   it(
     "connects a bucket, tests it and publishes to it, without showing the secret again",
     { timeout: TEST_TIMEOUT },
@@ -188,6 +189,7 @@ describe("Your own S3 bucket", () => {
     },
   );
 
+  // @journey deliver.bucket.keys
   it(
     "keeps the working keys when new ones fail, and releases with the new ones once replaced",
     { timeout: TEST_TIMEOUT },
@@ -234,6 +236,7 @@ describe("Your own S3 bucket", () => {
     },
   );
 
+  // @journey deliver.bucket.refused
   it(
     "says why a bucket cannot be used, and saves it once that is fixed",
     { timeout: TEST_TIMEOUT },
@@ -283,6 +286,7 @@ describe("Your own S3 bucket", () => {
     },
   );
 
+  // @journey deliver.bucket.refused
   it("refuses private and plain HTTP addresses", { timeout: TEST_TIMEOUT }, async () => {
     const { page, admin, organizationId, bucket, keys, request } = await startWithBucket();
     const valid = destinationInput("Own storage", bucket, keys);
@@ -329,6 +333,7 @@ describe("Your own S3 bucket", () => {
     expect(await readDestinations(organizationId)).toEqual([]);
   });
 
+  // @journey deliver.bucket.remove
   it(
     "keeps a bucket that a distribution uses, and removes it once the distribution is revoked",
     { timeout: TEST_TIMEOUT },
@@ -391,6 +396,7 @@ describe("Your own S3 bucket", () => {
     },
   );
 
+  // @journey deliver.bucket.roles
   it(
     "lets a translator see the bucket but not change it, and hides it from another workspace",
     { timeout: TEST_TIMEOUT },

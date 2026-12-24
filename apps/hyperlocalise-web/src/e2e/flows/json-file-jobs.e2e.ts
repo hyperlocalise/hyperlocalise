@@ -229,6 +229,7 @@ describe.each([
     }
   }, 180_000);
 
+  // @journey files.filters.json
   it(
     "translates only the text of records, once Import filters name their notes and limits",
     async () => {
@@ -303,6 +304,7 @@ describe.each([
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.format.json
   it.each([
     {
       shape: "nested",
@@ -347,6 +349,7 @@ describe.each([
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.format.json
   it(
     "keeps tags, inline styles and placeholders, also when a translation moves them",
     async () => {
@@ -377,6 +380,7 @@ describe.each([
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.format.json
   it(
     "translates a Chinese file with full-width punctuation next to its placeholders",
     async () => {

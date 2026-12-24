@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 )
 
@@ -264,7 +265,7 @@ func parseEditorCatTimeZone(value string) (string, *time.Location) {
 // project's target languages but not all. A plural form the source lacks only counts in the
 // languages that use it.
 func editorCatPartialStatusSQL(orgN, projectN int, approved bool) string {
-	state := `trim(t.text) != ''`
+	state := editorCatTranslatedSQL
 	if approved {
 		state = `t.status = 'approved'`
 	}
@@ -280,6 +281,11 @@ func editorCatPartialStatusSQL(orgN, projectN int, approved bool) string {
               and (not k.plural_target_only or plural_category_used(k.plural_category, l.locale))
         )`
 }
+
+// editorCatTranslatedSQL is whether the translation t counts as one for the Untranslated, Translated
+// and Partially translated filters. A rejected text does not, as in file progress and jobs on
+// untranslated strings, so a translator finds the strings a reviewer sent back.
+const editorCatTranslatedSQL = `trim(t.text) != '' and t.status != 'rejected'`
 
 func editorCatTranslationMatchSQL(orgN, projectN, localeN int) string {
 	return `t.translation_key_id = k.id and t.organization_id=$` + strconv.Itoa(orgN) +
@@ -391,7 +397,7 @@ func editorCatPresetFilterSQL(query editorCatQueueQuery, orgN, projectN, localeN
 	translationMatch := editorCatTranslationMatchSQL(orgN, projectN, localeN)
 	switch query.queueFilter {
 	case "untranslated":
-		sql := ` and not exists (select 1 from project_translations t where ` + translationMatch + ` and trim(t.text) != '')`
+		sql := ` and not exists (select 1 from project_translations t where ` + translationMatch + ` and ` + editorCatTranslatedSQL + `)`
 		if !editorCatQueueShowsHidden(query) {
 			sql += ` and k.is_hidden = false`
 		}
@@ -402,6 +408,14 @@ func editorCatPresetFilterSQL(query editorCatQueueQuery, orgN, projectN, localeN
 		return ` and exists (select 1 from project_translations t where ` + translationMatch + ` and trim(t.text) != '' and t.status != 'approved')`
 	case "source_changed":
 		return ` and exists (select 1 from project_translations t where ` + translationMatch + ` and t.source_outdated)`
+	case "changed_since_sync":
+		*args = append(*args, nativeproject.ResolveBranchName(query.branch))
+		sql := ` and k.source_changed_version_id in (select id from (` +
+			sourceChangeVersionsSQL(orgN, projectN, len(*args)) + `) changed_versions)`
+		if !editorCatQueueShowsHidden(query) {
+			sql += ` and k.is_hidden = false`
+		}
+		return sql
 	case "has_issues":
 		issueTypeN := 0
 		if query.queueFilterQualifier != "" {
@@ -518,9 +532,9 @@ func editorCatAdvancedFilterSQL(filter *editorCatAdvancedFilter, orgN, projectN,
 	translationMatch := editorCatTranslationMatchSQL(orgN, projectN, localeN)
 	switch filter.TranslationStatus {
 	case "untranslated":
-		sql += ` and not exists (select 1 from project_translations t where ` + translationMatch + ` and trim(t.text) != '')`
+		sql += ` and not exists (select 1 from project_translations t where ` + translationMatch + ` and ` + editorCatTranslatedSQL + `)`
 	case "translated":
-		sql += ` and exists (select 1 from project_translations t where ` + translationMatch + ` and trim(t.text) != '')`
+		sql += ` and exists (select 1 from project_translations t where ` + translationMatch + ` and ` + editorCatTranslatedSQL + `)`
 	case "partially_translated":
 		sql += ` and ` + editorCatPartialStatusSQL(orgN, projectN, false)
 	}
@@ -615,6 +629,7 @@ func editorCatQueueFilterBindsLocale(filter string) bool {
 type editorCatWholeFileSubject struct {
 	contentKind string
 	hasTarget   bool
+	hasComments bool
 	status      string
 	createdAt   time.Time
 	updatedAt   time.Time
@@ -633,7 +648,10 @@ func editorCatWholeFileMatchesAdvanced(subject editorCatWholeFileSubject, filter
 	if !editorCatWholeFileApprovalMatches(subject.hasTarget, subject.status, filter.ApprovalStatus) {
 		return false
 	}
-	if filter.QaIssues == "with" || filter.QaIssueType != "" || filter.Comments == "with" {
+	if filter.QaIssues == "with" || filter.QaIssueType != "" {
+		return false
+	}
+	if (filter.Comments == "with" && !subject.hasComments) || (filter.Comments == "without" && subject.hasComments) {
 		return false
 	}
 	// A whole file has no strings to bind to a screenshot.

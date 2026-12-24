@@ -223,12 +223,19 @@ export function ContentEditorGoogleDrivePushDialog({
             />
           </Row>
         </Rows>
-        <ScrollArea overscroll="contain" className="min-h-0 flex-1 rounded-lg border border-border">
+        <ScrollArea overscroll="contain" height="fill" frame="outline">
           {filesQuery.isLoading ? (
-            <div className="flex items-center justify-center gap-2 p-8 text-muted-foreground">
+            <Box
+              display="flex"
+              alignY="center"
+              alignX="center"
+              spacing="1u"
+              padding="4u"
+              textTone="subtle"
+            >
               <Spinner />
               <FormattedMessage {...messages.loadingFiles} />
-            </div>
+            </Box>
           ) : filesQuery.isError ? (
             <LoadError
               title={<FormattedMessage {...messages.loadFilesError} />}
@@ -236,13 +243,13 @@ export function ContentEditorGoogleDrivePushDialog({
               frame="none"
             />
           ) : visibleFiles.length === 0 ? (
-            <p className="p-6 text-center text-sm text-muted-foreground">
+            <Box tagName="p" padding="3u" textAlign="center" textSize="small" textTone="subtle">
               <FormattedMessage
                 {...(files.length === 0 ? messages.noFiles : messages.noMatchingFiles)}
               />
-            </p>
+            </Box>
           ) : (
-            <div className="divide-y divide-border">
+            <Rows spacing="0" dividers>
               {visibleFiles.map((file) => (
                 <GoogleDrivePushFileRow
                   key={file.driveFileId}
@@ -252,7 +259,7 @@ export function ContentEditorGoogleDrivePushDialog({
                   onCheckedChange={(checked) => toggleSourcePath(file.sourcePath, checked)}
                 />
               ))}
-            </div>
+            </Rows>
           )}
         </ScrollArea>
         <DialogFooter>
@@ -301,9 +308,9 @@ function GoogleDrivePushFileRow({
 }) {
   const title = googleDriveFileTitleFromSourcePath(file.sourcePath);
   return (
-    <label className="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-muted/50">
+    <label className="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-accent-muted">
       <Checkbox
-        className="mt-0.5"
+        align="text"
         checked={checked}
         disabled={disabled}
         onCheckedChange={(nextChecked) => onCheckedChange(nextChecked === true)}
@@ -312,15 +319,30 @@ function GoogleDrivePushFileRow({
         <Text tagName="span" display="block" lineClamp={1} weight="medium" size="inherit">
           {title}
         </Text>
-        <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">
-          {file.sourcePath}
-        </span>
+        <Box tagName="span" display="block" paddingTop="0.25u">
+          <Text
+            tagName="span"
+            display="block"
+            lineClamp={1}
+            font="mono"
+            size="xsmall"
+            tone="subtle"
+          >
+            {file.sourcePath}
+          </Text>
+        </Box>
         <ContentEditorPushLocaleProgressRows locales={file.locales ?? []} />
         {file.status === "push_failed" ? (
-          <span className="mt-1 block text-xs text-destructive">
+          <Box
+            tagName="span"
+            display="block"
+            textSize="xsmall"
+            textTone="critical"
+            paddingTop="0.5u"
+          >
             <FormattedMessage {...messages.lastPushFailed} />
             {file.lastError ? ` · ${file.lastError}` : null}
-          </span>
+          </Box>
         ) : null}
       </Box>
     </label>

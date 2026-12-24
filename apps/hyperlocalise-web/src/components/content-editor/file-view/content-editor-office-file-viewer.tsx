@@ -24,6 +24,12 @@ import {
   type ContentEditorOfficeKind,
   type ContentEditorOfficeSnapshot,
 } from "@/components/content-editor/file-view/content-editor-office-convert";
+import { ContentEditorStaleFileNotice } from "@/components/content-editor/conflicts/content-editor-stale-file-notice";
+import {
+  ContentEditorStaleFileError,
+  type ContentEditorSaveFile,
+  type ContentEditorStaleFile,
+} from "@/components/content-editor/shared/content-editor-file-save";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import { ContentEditorOfficeFilePreview } from "@/components/content-editor/file-view/content-editor-office-file-preview";
 import { isCatStoryOfficeAssetUrl } from "@/components/content-editor/file-view/content-editor-office-story-assets";
@@ -32,6 +38,7 @@ import {
   mountCatUniverHost,
   type ContentEditorUniverHostHandle,
 } from "@/components/content-editor/file-view/content-editor-univer-host";
+import { useReportPresenceEdited } from "@/components/content-editor/presence/content-editor-presence-edited";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
@@ -40,13 +47,15 @@ import { cn } from "@/lib/primitives/cn";
 export function ContentEditorOfficeFileViewerPane({
   kind,
   role,
-  src,
+  src: latestSrc = null,
   seedSrc,
   filename,
   isLoading,
   canEdit = true,
   isBusy = false,
   onSave,
+  staleFile = null,
+  onStaleFileResolved,
   saveActionsContainer,
 }: {
   kind: ContentEditorOfficeKind;
@@ -58,7 +67,11 @@ export function ContentEditorOfficeFileViewerPane({
   isLoading?: boolean;
   canEdit?: boolean;
   isBusy?: boolean;
-  onSave?: (file: File) => void | Promise<void>;
+  onSave?: ContentEditorSaveFile;
+  /** Someone else saved the file first, so the last save was refused. */
+  staleFile?: ContentEditorStaleFile | null;
+  /** The person took the other version, so there is nothing left to choose. */
+  onStaleFileResolved?: () => void;
   /** Element outside the pane that hosts the Save button, such as the File view header. */
   saveActionsContainer?: HTMLElement | null;
 }) {
@@ -68,7 +81,21 @@ export function ContentEditorOfficeFileViewerPane({
   const [error, setError] = useState<string | null>(null);
   const [isMounting, setIsMounting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isEdited, setIsEdited] = useState(false);
+  useReportPresenceEdited(isEdited);
   const [previewSnapshot, setPreviewSnapshot] = useState<ContentEditorOfficeSnapshot | null>(null);
+  // Someone else's newer file must not replace unsaved edits, so it waits until there are none.
+  const [shown, setShown] = useState({ latest: latestSrc, src: latestSrc });
+  if (latestSrc !== shown.latest) {
+    setShown({ latest: latestSrc, src: isEdited ? shown.src : latestSrc });
+  }
+  const { src } = shown;
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
+  const showFile = (nextSrc: string | null) => {
+    setShown((current) => ({ ...current, src: nextSrc }));
+    setIsEdited(false);
+  };
   const readOnly = role === "source" || !canEdit;
   const loadSrc = src ?? (readOnly ? null : seedSrc);
   const useStoryPreview = isCatStoryOfficeAssetUrl(loadSrc);
@@ -87,7 +114,13 @@ export function ContentEditorOfficeFileViewerPane({
       if (!container) {
         return;
       }
-      const host = await mountCatUniverHost({ container, snapshot, readOnly, signal });
+      const host = await mountCatUniverHost({
+        container,
+        snapshot,
+        readOnly,
+        signal,
+        onEdit: readOnly ? undefined : () => setIsEdited(true),
+      });
       if (signal.aborted) {
         host.dispose();
         return;
@@ -97,6 +130,7 @@ export function ContentEditorOfficeFileViewerPane({
 
     async function run() {
       setPreviewSnapshot(null);
+      setIsEdited(false);
 
       if (isLoading) {
         setIsMounting(false);
@@ -169,7 +203,7 @@ export function ContentEditorOfficeFileViewerPane({
     };
   }, [filename, isLoading, kind, loadSrc, readOnly, useStoryPreview]);
 
-  async function handleSave() {
+  async function handleSave(options?: { keepMine: boolean }) {
     if (!onSave) {
       return;
     }
@@ -182,8 +216,17 @@ export function ContentEditorOfficeFileViewerPane({
         return;
       }
       const file = await exportOfficeSnapshotToFile({ snapshot, filename });
-      await onSave(file);
+      const keepMine = options?.keepMine && staleFile;
+      const result = await onSave(file, {
+        shownSrc: keepMine ? staleFile.theirsSrc : src,
+        ...(keepMine ? { keepMine: true } : {}),
+      });
+      showFile(result?.targetAssetUrl ?? shownRef.current.latest);
     } catch (saveError) {
+      if (saveError instanceof ContentEditorStaleFileError) {
+        // The notice says why.
+        return;
+      }
       setError(saveError instanceof Error ? saveError.message : String(saveError));
     } finally {
       setIsSaving(false);
@@ -224,6 +267,16 @@ export function ContentEditorOfficeFileViewerPane({
           {saveButton}
         </Row>
       ) : null}
+      {staleFile && role === "target" ? (
+        <ContentEditorStaleFileNotice
+          staleFile={staleFile}
+          onKeepMine={() => handleSave({ keepMine: true })}
+          onTakeTheirs={() => {
+            showFile(staleFile.theirsSrc);
+            onStaleFileResolved?.();
+          }}
+        />
+      ) : null}
       <div
         className={cn(
           "relative min-h-72 flex-1 overflow-hidden border border-border bg-background",
@@ -232,7 +285,7 @@ export function ContentEditorOfficeFileViewerPane({
       >
         {(isLoading || isMounting) && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/70 text-sm text-muted-foreground">
-            <Spinner className="size-5" />
+            <Spinner size="lg" />
           </div>
         )}
         {!src && !isLoading && readOnly ? (

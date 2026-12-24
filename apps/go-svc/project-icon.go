@@ -6,7 +6,7 @@ import (
 )
 
 // Project icons: an icon or an emoji on a pastel color. Keep the color keys and limits in step
-// with apps/hyperlocalise-web/src/lib/projects/project-icon.ts.
+// with apps/hyperlocalise-web/src/packages/choosing-project-icons/project-icon.ts.
 
 const maxProjectIconValueLength = 32
 

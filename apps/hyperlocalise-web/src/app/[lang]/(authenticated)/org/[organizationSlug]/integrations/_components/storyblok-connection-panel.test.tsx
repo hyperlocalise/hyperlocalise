@@ -209,6 +209,21 @@ describe("StoryblokConnectionPanel", () => {
     );
   });
 
+  it("forgets the space when the region changes", async () => {
+    const user = await openConnected();
+    await user.click(screen.getAllByRole("combobox")[0]!);
+    await user.click(await screen.findByRole("option", { name: "Canada" }));
+    await user.click(screen.getByRole("button", { name: "Load spaces" }));
+    await waitFor(() =>
+      expect(mocks.discover).toHaveBeenLastCalledWith("acme", {
+        region: "ca",
+        accessToken: undefined,
+        connectionId: storyblokConnectionFixture.id,
+        spaceId: undefined,
+      }),
+    );
+  });
+
   it("cannot save a space whose plan has no translation export", async () => {
     mocks.discover.mockResolvedValue({
       storyblokDiscovery: {

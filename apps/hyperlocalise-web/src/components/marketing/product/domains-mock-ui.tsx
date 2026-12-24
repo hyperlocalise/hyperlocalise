@@ -19,6 +19,7 @@ import { SEAFOAM_MESH_GRADIENT_SRC } from "@/components/marketing/hero-frame-mes
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -81,8 +82,18 @@ export function DomainsAuditDashboard({ focus }: { focus: AuditFocus }) {
   );
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/50 px-4 py-3">
+    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border-faint bg-background/90 shadow-raised backdrop-blur-sm">
+      <Box
+        display="flex"
+        flexWrap="wrap"
+        alignY="start"
+        alignX="spaceBetween"
+        spacing="1.5u"
+        border="bottom"
+        borderTone="faint"
+        paddingX="2u"
+        paddingY="1.5u"
+      >
         <Rows spacing="0.5u">
           <Text tagName="div" size="small" weight="semibold" tone="content">
             <FormattedMessage {...domainsMockMessages.auditPanelTitle} />
@@ -91,7 +102,7 @@ export function DomainsAuditDashboard({ focus }: { focus: AuditFocus }) {
             <FormattedMessage {...domainsMockMessages.lastRunLabel} />
           </Text>
         </Rows>
-        <Text tagName="div" alignment="end" size="inherit">
+        <Box textAlign="end">
           <div className="text-[10px] font-medium tracking-wide uppercase text-muted-foreground">
             <FormattedMessage {...domainsMockMessages.overallScore} />
           </div>
@@ -99,8 +110,8 @@ export function DomainsAuditDashboard({ focus }: { focus: AuditFocus }) {
           <Text tagName="div" size="xsmall" tone="subtle">
             <FormattedMessage {...domainsMockMessages.scoreDelta} />
           </Text>
-        </Text>
-      </div>
+        </Box>
+      </Box>
 
       <Box paddingX="2u" paddingY="2u" display="flex" flexDirection="column" spacing="2u">
         <Rows spacing="1.5u">
@@ -114,7 +125,13 @@ export function DomainsAuditDashboard({ focus }: { focus: AuditFocus }) {
                   isFocused ? "border-primary-border bg-primary-muted" : "border-transparent",
                 )}
               >
-                <div className="flex items-center justify-between gap-3 text-xs">
+                <Row
+                  spacing="1.5u"
+                  alignX="spaceBetween"
+                  alignY="center"
+                  textSize="xsmall"
+                  width="auto"
+                >
                   <span
                     className={cn(
                       isFocused ? "font-medium text-foreground" : "text-muted-foreground",
@@ -125,7 +142,7 @@ export function DomainsAuditDashboard({ focus }: { focus: AuditFocus }) {
                   <Text tagName="span" weight="medium" tone="content" size="inherit">
                     {dimension.value}
                   </Text>
-                </div>
+                </Row>
                 <div className="h-1.5 overflow-hidden rounded-full bg-border/50">
                   <div
                     className={cn(
@@ -141,10 +158,17 @@ export function DomainsAuditDashboard({ focus }: { focus: AuditFocus }) {
           })}
         </Rows>
 
-        <div className="border-t border-border/50 pt-3">
-          <div className="mb-2 text-xs font-semibold text-foreground">
+        <Box
+          display="flex"
+          flexDirection="column"
+          spacing="1u"
+          border="top"
+          borderTone="faint"
+          paddingTop="1.5u"
+        >
+          <Text tagName="div" size="xsmall" weight="semibold" tone="content">
             <FormattedMessage {...domainsMockMessages.issuesTitle} />
-          </div>
+          </Text>
           <ul className="space-y-2 text-xs leading-relaxed">
             {issues.map((issue) => (
               <li
@@ -160,7 +184,7 @@ export function DomainsAuditDashboard({ focus }: { focus: AuditFocus }) {
               </li>
             ))}
           </ul>
-        </div>
+        </Box>
       </Box>
     </div>
   );

@@ -52,9 +52,9 @@ function Conversation({ channel }: { channel: ChannelId }) {
           <Text size="xsmall" weight="semibold">
             Jamie
           </Text>
-          <p className="text-sm leading-6 text-pretty">
+          <Text lineHeight="loose" size="small" wrapStyle="pretty">
             <FormattedMessage {...m.agentRequest} />
-          </p>
+          </Text>
         </Rows>
       </Row>
       <Row spacing="1.5u">
@@ -66,13 +66,13 @@ function Conversation({ channel }: { channel: ChannelId }) {
         </span>
         <Column>
           <p className="mb-1.5 text-xs font-semibold">Hyperlocalise</p>
-          <p className="text-sm leading-6 text-pretty">
+          <Text lineHeight="loose" size="small" wrapStyle="pretty">
             <FormattedMessage {...m.agentReply} />
-          </p>
+          </Text>
           <div
             className={cn(
               "my-4 rounded-lg border p-4",
-              isGitHub ? "border-[#30363d] bg-[#161b22]" : "border-border bg-muted/40",
+              isGitHub ? "border-[#30363d] bg-[#161b22]" : "border-border bg-muted-faint",
             )}
           >
             <p className="mb-2 text-xs font-semibold">
@@ -100,11 +100,11 @@ function SlackChrome() {
   return (
     <div className="light flex min-h-[28rem] overflow-hidden rounded-xl border border-[#3f0e40]/40 bg-white text-[#1d1c1d] shadow-raised">
       <aside className="hidden w-[11.5rem] shrink-0 flex-col bg-[#3f0e40] text-white sm:flex">
-        <div className="border-b border-white/10 px-4 py-4">
+        <div className="flex flex-col gap-1 border-b border-white/10 px-4 py-4">
           <Text size="small" weight="bold">
             Acme
           </Text>
-          <p className="mt-1 text-[0.65rem] text-white/55">Workspace</p>
+          <p className="text-[0.65rem] text-white/55">Workspace</p>
         </div>
         <div className="flex flex-col gap-1 px-2 py-3 text-[0.8rem]">
           <span className="rounded-md bg-white/15 px-2 py-1.5 font-medium"># content-ops</span>
@@ -139,11 +139,11 @@ function TeamsChrome() {
         <span aria-hidden className="size-8 rounded-md bg-white/10" />
       </aside>
       <aside className="hidden w-[11.5rem] shrink-0 flex-col bg-[#ebebeb] sm:flex">
-        <div className="border-b border-black/5 px-4 py-4">
+        <div className="flex flex-col gap-1 border-b border-black/5 px-4 py-4">
           <Text size="small" weight="bold">
             Content ops
           </Text>
-          <p className="mt-1 text-[0.65rem] text-[#616161]">Team</p>
+          <p className="text-[0.65rem] text-[#616161]">Team</p>
         </div>
         <div className="flex flex-col gap-1 px-2 py-3 text-[0.8rem]">
           <span className="rounded-md bg-white px-2 py-1.5 font-medium shadow-resting">
@@ -178,11 +178,11 @@ function GitHubChrome() {
         />
         <span className="truncate text-sm text-[#8b949e]">acme / launch-copy</span>
       </div>
-      <div className="border-b border-[#30363d] px-5 py-4">
+      <div className="flex flex-col gap-2 border-b border-[#30363d] px-5 py-4">
         <Text size="small" weight="semibold">
           <FormattedMessage {...m.githubPrTitle} />
         </Text>
-        <p className="mt-2 text-xs text-[#3fb950]">
+        <p className="text-xs text-[#3fb950]">
           <FormattedMessage {...m.githubPrMeta} />
         </p>
       </div>
@@ -194,13 +194,10 @@ function GitHubChrome() {
 export function AgentChannelPreview() {
   const intl = useIntl();
   return (
-    <Tabs defaultValue="slack" className="gap-5">
-      <TabsList
-        aria-label={intl.formatMessage(m.agentChannelSwitchAria)}
-        className="h-auto min-h-11"
-      >
+    <Tabs defaultValue="slack" spacing="2.5u">
+      <TabsList aria-label={intl.formatMessage(m.agentChannelSwitchAria)}>
         {CHANNELS.map((channel) => (
-          <TabsTrigger key={channel} value={channel} className="min-h-10 gap-2 px-4">
+          <TabsTrigger key={channel} value={channel}>
             <Image
               src={CHANNEL_META[channel].src}
               alt=""

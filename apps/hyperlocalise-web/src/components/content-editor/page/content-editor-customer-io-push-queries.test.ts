@@ -40,7 +40,7 @@ const items: ContentEditorCustomerIoPushItem[] = [
     sourceId: "2/a2",
     sourcePath: "customer-io/campaigns/2/actions/a2.json",
     resourceKind: "campaign",
-    name: "Onboarding — Day one email",
+    name: "Onboarding: Day one email",
     status: "active",
     eligibleLocaleCount: 0,
     targetLocaleCount: 2,

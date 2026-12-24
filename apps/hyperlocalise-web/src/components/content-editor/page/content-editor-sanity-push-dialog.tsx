@@ -236,12 +236,19 @@ export function ContentEditorSanityPushDialog({
             />
           </Row>
         </Rows>
-        <ScrollArea overscroll="contain" className="min-h-0 flex-1 rounded-lg border border-border">
+        <ScrollArea overscroll="contain" height="fill" frame="outline">
           {documentsQuery.isLoading ? (
-            <div className="flex items-center justify-center gap-2 p-8 text-muted-foreground">
+            <Box
+              display="flex"
+              alignY="center"
+              alignX="center"
+              spacing="1u"
+              padding="4u"
+              textTone="subtle"
+            >
               <Spinner />
               <FormattedMessage {...messages.loadingDocuments} />
-            </div>
+            </Box>
           ) : documentsQuery.isError ? (
             <LoadError
               title={<FormattedMessage {...messages.loadDocumentsError} />}
@@ -249,13 +256,13 @@ export function ContentEditorSanityPushDialog({
               frame="none"
             />
           ) : visibleDocuments.length === 0 ? (
-            <p className="p-6 text-center text-sm text-muted-foreground">
+            <Box tagName="p" padding="3u" textAlign="center" textSize="small" textTone="subtle">
               <FormattedMessage
                 {...(documents.length === 0 ? messages.noDocuments : messages.noMatchingDocuments)}
               />
-            </p>
+            </Box>
           ) : (
-            <div className="divide-y divide-border">
+            <Rows spacing="0" dividers>
               {visibleDocuments.map((document) => (
                 <SanityPushDocumentRow
                   key={document.documentId}
@@ -265,7 +272,7 @@ export function ContentEditorSanityPushDialog({
                   onCheckedChange={(checked) => toggleSourcePath(document.sourcePath, checked)}
                 />
               ))}
-            </div>
+            </Rows>
           )}
         </ScrollArea>
         <DialogFooter>
@@ -314,9 +321,9 @@ function SanityPushDocumentRow({
 }) {
   const title = sanityDocumentTitleFromSourcePath(document.sourcePath);
   return (
-    <label className="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-muted/50">
+    <label className="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-accent-muted">
       <Checkbox
-        className="mt-0.5"
+        align="text"
         checked={checked}
         disabled={disabled}
         onCheckedChange={(nextChecked) => onCheckedChange(nextChecked === true)}
@@ -325,15 +332,30 @@ function SanityPushDocumentRow({
         <Text tagName="span" display="block" lineClamp={1} weight="medium" size="inherit">
           {title}
         </Text>
-        <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">
-          {document.sourcePath}
-        </span>
+        <Box tagName="span" display="block" paddingTop="0.25u">
+          <Text
+            tagName="span"
+            display="block"
+            lineClamp={1}
+            font="mono"
+            size="xsmall"
+            tone="subtle"
+          >
+            {document.sourcePath}
+          </Text>
+        </Box>
         <ContentEditorPushLocaleProgressRows locales={document.locales ?? []} />
         {document.status === "push_failed" ? (
-          <span className="mt-1 block text-xs text-destructive">
+          <Box
+            tagName="span"
+            display="block"
+            textSize="xsmall"
+            textTone="critical"
+            paddingTop="0.5u"
+          >
             <FormattedMessage {...messages.lastPushFailed} />
             {document.lastError ? ` · ${document.lastError}` : null}
-          </span>
+          </Box>
         ) : null}
       </Box>
     </label>

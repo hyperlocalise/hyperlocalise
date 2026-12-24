@@ -25,11 +25,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { MarkdownEditor } from "@/components/markdown-editor/markdown-editor";
+import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Grid } from "@/components/ui/layout/grid";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -245,20 +246,22 @@ function ProjectSourceDetails({ project }: { project: ProjectListRow }) {
           ) : null
         }
       />
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <DetailRow
-          label={intl.formatMessage(projectSettingsPageContentMessages.externalProjectId)}
-          value={project.externalProjectId}
-        />
-        <DetailRow
-          label={intl.formatMessage(projectSettingsPageContentMessages.providerProjectStatus)}
-          value={intl.formatMessage(
-            project.isActive
-              ? projectSettingsPageContentMessages.providerProjectActive
-              : projectSettingsPageContentMessages.providerProjectInactive,
-          )}
-        />
-      </div>
+      <Box paddingTop="2u">
+        <Grid columns={{ base: 1, medium: 2 }} spacing="2u">
+          <DetailRow
+            label={intl.formatMessage(projectSettingsPageContentMessages.externalProjectId)}
+            value={project.externalProjectId}
+          />
+          <DetailRow
+            label={intl.formatMessage(projectSettingsPageContentMessages.providerProjectStatus)}
+            value={intl.formatMessage(
+              project.isActive
+                ? projectSettingsPageContentMessages.providerProjectActive
+                : projectSettingsPageContentMessages.providerProjectInactive,
+            )}
+          />
+        </Grid>
+      </Box>
       {providerUrl ? (
         <Button
           type="button"
@@ -580,7 +583,7 @@ export function ProjectSettingsPageContent({
     <ProjectPageShell data-testid="page-project-settings">
       <ProjectSectionHeader section="Settings" />
 
-      <div className="flex flex-col gap-6 md:flex-row md:items-start">
+      <Row spacing="3u" alignY="start" collapseBelow="medium" width="auto">
         <ProjectSettingsNav
           visibleItems={visibleNavItems}
           activeItem={activeNavItem}
@@ -620,7 +623,7 @@ export function ProjectSettingsPageContent({
                       ) : null
                     }
                   />
-                  <Field className="gap-1.5">
+                  <Field density="compact">
                     <FieldLabel htmlFor="project-name">
                       <FormattedMessage {...projectSettingsPageContentMessages.nameLabel} />
                     </FieldLabel>
@@ -640,7 +643,7 @@ export function ProjectSettingsPageContent({
                     </Row>
                     <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />
                   </Field>
-                  <Field className="gap-1.5">
+                  <Field density="compact">
                     <FieldLabel htmlFor="project-identifier">
                       <FormattedMessage {...projectSettingsPageContentMessages.identifierLabel} />
                     </FieldLabel>
@@ -649,7 +652,6 @@ export function ProjectSettingsPageContent({
                       value={values.identifier}
                       disabled={isSavingSection("general")}
                       font="mono"
-                      className="uppercase"
                       onChange={(event) =>
                         updateField("identifier", event.target.value.toUpperCase())
                       }
@@ -662,7 +664,7 @@ export function ProjectSettingsPageContent({
                       errors={errors.identifier ? [{ message: errors.identifier }] : undefined}
                     />
                   </Field>
-                  <Field className="gap-1.5">
+                  <Field density="compact">
                     <FieldLabel htmlFor="project-description">
                       <FormattedMessage {...projectSettingsPageContentMessages.descriptionLabel} />
                     </FieldLabel>
@@ -672,7 +674,7 @@ export function ProjectSettingsPageContent({
                       disabled={isSavingSection("general") || !metadataEditable}
                       onChange={(event) => updateField("description", event.target.value)}
                       aria-invalid={Boolean(errors.description)}
-                      className="min-h-24"
+                      minHeight="medium"
                     />
                     <FieldDescription>
                       <FormattedMessage {...projectSettingsPageContentMessages.descriptionHelp} />
@@ -724,7 +726,7 @@ export function ProjectSettingsPageContent({
                     />
                   }
                 />
-                <Field className="gap-1.5" invalid={Boolean(errors.translationContext)}>
+                <Field density="compact" invalid={Boolean(errors.translationContext)}>
                   <MarkdownEditor
                     id="translation-context"
                     value={values.translationContext}
@@ -829,7 +831,7 @@ export function ProjectSettingsPageContent({
                     />
                   </>
                 ) : (
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <Grid columns={{ base: 1, medium: 2 }} spacing="2u">
                     <DetailRow
                       label={intl.formatMessage(
                         projectSettingsPageContentMessages.sourceLocaleDetail,
@@ -844,20 +846,20 @@ export function ProjectSettingsPageContent({
                         project.targetLocales?.length > 0 ? project.targetLocales.join(", ") : null
                       }
                     />
-                  </div>
+                  </Grid>
                 )}
               </form>
             </Box>
           ) : null}
 
           {hasPersistedProjectRow ? (
-            <div hidden={activeNavItem !== "issue-templates"}>
+            <Box hidden={activeNavItem !== "issue-templates"}>
               <ProjectIssueTemplatesPanel
                 organizationSlug={organizationSlug}
                 projectId={projectId}
                 onDirtyChange={setIssueTemplatesDirty}
               />
-            </div>
+            </Box>
           ) : null}
 
           {activeNavItem === "issue-columns" ? (
@@ -890,18 +892,18 @@ export function ProjectSettingsPageContent({
           ) : null}
 
           {metadataEditable ? (
-            <div hidden={activeNavItem !== "repositories"}>
+            <Box hidden={activeNavItem !== "repositories"}>
               <ProjectRepositoriesPanel
                 organizationSlug={organizationSlug}
                 projectId={projectId}
                 canManage={canManageSync}
                 onDirtyChange={setRepositoriesDirty}
               />
-            </div>
+            </Box>
           ) : null}
 
           {metadataEditable ? (
-            <div hidden={activeNavItem !== "sync"}>
+            <Box hidden={activeNavItem !== "sync"}>
               <ProjectContentSyncPanel
                 organizationSlug={organizationSlug}
                 projectId={projectId}
@@ -909,13 +911,15 @@ export function ProjectSettingsPageContent({
                 active={activeNavItem === "sync"}
                 onDirtyChange={setSyncDirty}
               />
-            </div>
+            </Box>
           ) : null}
 
           {activeNavItem === "cli" ? (
             <ProjectNativeConnectCliPanel
               organizationSlug={organizationSlug}
               projectId={projectId}
+              sourceLocale={project.sourceLocale}
+              targetLocales={project.targetLocales ?? []}
             />
           ) : null}
 
@@ -931,7 +935,7 @@ export function ProjectSettingsPageContent({
             <ProjectPeoplePanel organizationSlug={organizationSlug} projectId={projectId} />
           ) : null}
         </Box>
-      </div>
+      </Row>
 
       {leaveGuardDialog}
     </ProjectPageShell>

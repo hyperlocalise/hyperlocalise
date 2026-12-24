@@ -12,19 +12,20 @@
  */
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { DownloadSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { FormattedMessage } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiResponseError } from "@/lib/api-error";
 import type { GoSvcDownload } from "@/lib/go-svc/go-svc-client.types";
-import { cn } from "@/lib/primitives/cn";
 
 import { reportsPageMessages as messages } from "./reports-page.messages";
 import { isRefusedRead } from "./reports-queries";
@@ -35,16 +36,14 @@ export function ReportSection({
   description,
   actions,
   children,
-  className,
 }: {
   title?: string;
   description?: string;
   actions?: React.ReactNode;
   children: React.ReactNode;
-  className?: string;
 }) {
   return (
-    <section aria-label={title} className={cn("flex min-w-0 flex-col gap-4", className)}>
+    <Rows tagName="section" aria-label={title} spacing="2u" minWidth="0">
       {title || actions ? (
         <Row
           spacing="1.5u"
@@ -74,7 +73,7 @@ export function ReportSection({
         </Row>
       ) : null}
       {children}
-    </section>
+    </Rows>
   );
 }
 
@@ -97,18 +96,17 @@ export function ReportLoadFailed({
   retry: () => unknown;
 }) {
   return (
-    <div
-      role="alert"
-      className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive-border bg-destructive-muted px-3 py-2 text-sm"
-    >
-      <WarningCircleIcon aria-hidden className="size-3.5 shrink-0 text-destructive" />
-      <Text minWidth="0" flexSize="grow" tone="content" size="inherit">
-        <FormattedMessage {...failureMessage(error, kept)} />
-      </Text>
-      <Button size="sm" variant="ghost" onClick={() => void retry()}>
-        <FormattedMessage {...messages.retry} />
-      </Button>
-    </div>
+    <Alert announce="urgent" intent="destructive" size="compact">
+      <WarningCircleIcon aria-hidden />
+      <Row spacing="1u" alignY="start">
+        <Text minWidth="0" flexSize="grow" tone="content" size="inherit">
+          <FormattedMessage {...failureMessage(error, kept)} />
+        </Text>
+        <Button size="xs" variant="ghost" onClick={() => void retry()}>
+          <FormattedMessage {...messages.retry} />
+        </Button>
+      </Row>
+    </Alert>
   );
 }
 
@@ -155,14 +153,22 @@ export function ReportSectionState<T>({
 
 export function ReportEmpty({ title, description }: { title?: string; description?: string }) {
   return (
-    <div className="flex flex-col items-center gap-0.5 px-6 py-8 text-center">
+    <Box
+      display="flex"
+      flexDirection="column"
+      alignY="center"
+      spacing="0.25u"
+      paddingX="3u"
+      paddingY="4u"
+      textAlign="center"
+    >
       <Text size="small" weight="medium" tone="content">
         {title ?? <FormattedMessage {...messages.noDataTitle} />}
       </Text>
       <Text size="small" tone="subtle">
         {description ?? <FormattedMessage {...messages.noData} />}
       </Text>
-    </div>
+    </Box>
   );
 }
 
@@ -182,10 +188,19 @@ export function ReportPager({
   const first = (page - 1) * pageSize + 1;
   const last = Math.min(page * pageSize, total);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
-      <span>
+    <Row
+      spacing="1.5u"
+      alignX="spaceBetween"
+      alignY="center"
+      wrap="wrap"
+      constrainChildren={false}
+      textSize="small"
+      textTone="subtle"
+      width="auto"
+    >
+      <Text tagName="span" size="inherit">
         <FormattedMessage {...messages.showingRows} values={{ from: first, to: last, total }} />
-      </span>
+      </Text>
       <Row spacing="1u" width="auto">
         <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
           <FormattedMessage {...messages.previousPage} />
@@ -194,7 +209,7 @@ export function ReportPager({
           <FormattedMessage {...messages.nextPage} />
         </Button>
       </Row>
-    </div>
+    </Row>
   );
 }
 

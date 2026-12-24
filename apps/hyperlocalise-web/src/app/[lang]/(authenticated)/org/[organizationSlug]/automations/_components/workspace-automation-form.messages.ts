@@ -1016,6 +1016,23 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "kSA5sHlbN9",
     description: "Empty state when an automation has no run history",
   },
+  historyTable: {
+    defaultMessage: "Run history",
+    id: "nd2QIx/VSj",
+    description: "Name of the table of an automation's runs, read out by screen readers",
+  },
+  historyDetails: {
+    defaultMessage: "Run details",
+    id: "WFlX1fiY4k",
+    description:
+      "Button in a run history row that opens more about that run, and its column's name",
+  },
+  historyDetailsOfRun: {
+    defaultMessage: "Run details: {summary}",
+    id: "B/jc1kYDgM",
+    description:
+      "Name of the button that opens more about a run, read out by screen readers. {summary} is the run's summary text.",
+  },
   historyStatus: {
     defaultMessage: "Status",
     id: "tK7acLhoUb",
@@ -1085,6 +1102,11 @@ export const workspaceAutomationFormMessages = defineMessages({
     defaultMessage: "Contentful",
     id: "RDYoEaU2oe",
     description: "Run history trigger source for Contentful runs",
+  },
+  triggerSourceGoogleDrive: {
+    defaultMessage: "Google Drive",
+    id: "tM1DkMXIgD",
+    description: "Run history trigger source for runs started by a change in Google Drive",
   },
   triggerSourceSourceUpload: {
     defaultMessage: "Source upload",
@@ -1467,6 +1489,11 @@ export const workspaceAutomationFormMessages = defineMessages({
     defaultMessage: "Copy JSON",
     id: "FqcQ3Q8Id9",
     description: "Accessible label for the button that copies a run's raw JSON result",
+  },
+  runSummaryJson: {
+    defaultMessage: "Run details as JSON",
+    id: "T2CHXHmeo+",
+    description: "Accessible name of the scrollable block that shows an automation run as JSON",
   },
   runSummaryNoHeadline: {
     defaultMessage: "View details",

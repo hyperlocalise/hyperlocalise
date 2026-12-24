@@ -53,8 +53,10 @@ function unitOfElement(
 function PptxTranslationEditor({
   base,
   values,
+  onEdit,
 }: {
   base: ContentEditorPptxBase;
+  onEdit?: () => void;
   /** Field values by unit id, written as the user types. */
   values: Map<string, string>;
 }) {
@@ -121,6 +123,7 @@ function PptxTranslationEditor({
 
   function handleChange(unitId: string, text: string) {
     values.set(unitId, text);
+    onEdit?.();
     if (redrawTimer.current) {
       clearTimeout(redrawTimer.current);
     }
@@ -183,10 +186,11 @@ function PptxTranslationEditor({
 export function mountPptxTranslationEditor(
   container: HTMLElement,
   base: ContentEditorPptxBase,
+  onEdit?: () => void,
 ): ContentEditorPptxTextFormHandle {
   const values = new Map<string, string>();
   const root = createRoot(container);
-  root.render(<PptxTranslationEditor base={base} values={values} />);
+  root.render(<PptxTranslationEditor base={base} values={values} onEdit={onEdit} />);
 
   return {
     getEdits: () => changedPptxUnits(base.slides, values),

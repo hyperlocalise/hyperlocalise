@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -73,6 +74,7 @@ import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
 import {
   describeWorkspaceAutomationDiscard,
   describeWorkspaceAutomationReload,
+  rebaseWorkspaceAutomationForm,
   workspaceAutomationUndoStackOptions,
   type WorkspaceAutomationFormChange,
 } from "@/lib/agents/workspace-automation-undo";
@@ -89,16 +91,12 @@ import {
 import { useUndoShortcuts } from "@/lib/undo-stack/use-undo-shortcuts";
 import { useUndoStack } from "@/lib/undo-stack/use-undo-stack";
 import { useUnsavedChangesLeaveGuard } from "../../_components/unsaved-changes-leave-guard";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { shortcutStore } from "@/components/ui/shortcuts/shortcut-store";
+import { PageShell } from "@/components/ui/page-shell";
 import { automationDetailPageContentMessages } from "./automation-detail-page-content.messages";
 import { AUTOMATION_ASSISTANT_PAGE_CLASS } from "./automation-assistant-panel";
 import { useAssistantUndoSteps } from "./automation-assistant-undo-steps";
-import {
-  AutomationShortcutAffordance,
-  AutomationShortcutRevealProvider,
-  ShortcutHintAnchor,
-} from "./automation-shortcut-hint";
-import { AutomationShortcutsDialog } from "./automation-shortcuts-dialog";
+import { AutomationShortcutAffordance, ShortcutHintAnchor } from "./automation-shortcut-hint";
 import { automationShortcutsMessages } from "./automation-shortcuts.messages";
 import { useAutomationPowerShortcuts } from "./use-automation-power-shortcuts";
 import { useAutomationUndoNotice, useShortcutLabels } from "./automation-undo-controls";
@@ -299,10 +297,13 @@ export function AutomationDetailPageContent({
       history.replace(saved);
       return;
     }
-    // Someone else saved over unsaved edits; the edits are one undo away.
+    // Someone else saved over unsaved edits; the edits are one undo away. They go on top of what the
+    // other person saved, so that undoing and saving again does not take that person's changes out.
+    const edits = rebaseWorkspaceAutomationForm(previous.saved, current, saved);
+    history.replace(edits);
     history.change(saved, {
       origin: "system",
-      description: describeWorkspaceAutomationReload(current, saved),
+      description: describeWorkspaceAutomationReload(edits, saved),
     });
   });
   useEffect(() => {
@@ -529,7 +530,9 @@ export function AutomationDetailPageContent({
   });
   const requestSaveRef = useRef<() => void>(() => undefined);
   const requestRunRef = useRef<(() => void) | null>(null);
-  const { shortcutsOpen, setShortcutsOpen } = useAutomationPowerShortcuts({
+  useAutomationPowerShortcuts({
+    surface: "automation",
+    assistant: assistantEnabled,
     enabled: Boolean(form) && !(saveMutation.isPending || deleteMutation.isPending),
     onSave: () => requestSaveRef.current(),
     onPrimary: () => requestRunRef.current?.(),
@@ -541,7 +544,7 @@ export function AutomationDetailPageContent({
       automationQuery.error instanceof ApiResponseError &&
       (automationQuery.error.status === 403 || automationQuery.error.status === 404);
     return (
-      <WorkspacePageShell>
+      <PageShell>
         <LoadError
           titleTagName="h1"
           title={
@@ -559,17 +562,17 @@ export function AutomationDetailPageContent({
             </Button>
           }
         />
-      </WorkspacePageShell>
+      </PageShell>
     );
   }
 
   if (automationQuery.isLoading || !form || !automation) {
     return (
-      <WorkspacePageShell>
+      <PageShell>
         <Text size="small" tone="subtle">
           <FormattedMessage {...automationDetailPageContentMessages.loading} />
         </Text>
-      </WorkspacePageShell>
+      </PageShell>
     );
   }
 
@@ -629,7 +632,7 @@ export function AutomationDetailPageContent({
   // Loose, not in a row of their own, so the editor's action row can wrap them on a narrow screen.
   const editorActions = (
     <>
-      <AutomationShortcutAffordance onOpen={() => setShortcutsOpen(true)} />
+      <AutomationShortcutAffordance />
       {form.triggerMode === "web_chat" ? (
         <>
           <div className="hidden min-w-0 max-w-xs md:block">
@@ -691,7 +694,7 @@ export function AutomationDetailPageContent({
         >
           <DotsThreeIcon />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-48">
+        <DropdownMenuContent align="end">
           <DropdownMenuItem
             disabled={writeInFlight || !hasChanges}
             onClick={() => setDiscardDialogOpen(true)}
@@ -710,7 +713,7 @@ export function AutomationDetailPageContent({
             <DropdownMenuShortcut>{redoText}</DropdownMenuShortcut>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => setShortcutsOpen(true)}>
+          <DropdownMenuItem onClick={() => shortcutStore.setHelpOpen(true)}>
             <FormattedMessage {...automationShortcutsMessages.openShortcuts} />
             <DropdownMenuShortcut>?</DropdownMenuShortcut>
           </DropdownMenuItem>
@@ -734,264 +737,258 @@ export function AutomationDetailPageContent({
   );
 
   return (
-    <AutomationShortcutRevealProvider>
-      <WorkspacePageShell
-        ref={rootRef}
-        // With the assistant offered the page is two panes that fill the app's content area.
-        className={assistantEnabled ? AUTOMATION_ASSISTANT_PAGE_CLASS : "max-w-5xl"}
-        data-undo-root="automation"
-        data-testid="page-automation"
+    <PageShell
+      ref={rootRef}
+      // With the assistant offered the page is two panes that fill the app's content area.
+      className={assistantEnabled ? AUTOMATION_ASSISTANT_PAGE_CLASS : "max-w-5xl"}
+      data-undo-root="automation"
+      data-testid="page-automation"
+    >
+      <WorkspaceAutomationEditor
+        mode="detail"
+        organizationSlug={organizationSlug}
+        automationId={automationId}
+        authorUserId={automation.authorUserId}
+        authorName={automation.authorName}
+        form={form}
+        errors={errors}
+        knowledgeAvailable={knowledgeAvailable}
+        assistantEnabled={assistantEnabled}
+        assistantHasUnsavedChanges={hasChanges}
+        footer={
+          <Box paddingTop="2u">
+            <Button variant="outline" render={<OrgNavLink href={automationsBasePath} />}>
+              <FormattedMessage {...automationDetailPageContentMessages.backToAutomations} />
+            </Button>
+          </Box>
+        }
+        onAssistantChange={applyAssistantChange}
+        onAssistantWorkingChange={setAssistantWorking}
+        onChange={history.change}
+        runHistory={recentRuns}
+        runHistoryRefreshing={automationQuery.isFetching && !automationQuery.isLoading}
+        onRefreshRunHistory={() => {
+          void automationQuery.refetch();
+        }}
+        initialEditorTab={initialEditorTab}
+        actions={editorActions}
+      />
+
+      <Dialog
+        open={sourceFileDialogOpen}
+        onOpenChange={(open) => {
+          if (sourceFileRunMutation.isPending) {
+            return;
+          }
+          setSourceFileDialogOpen(open);
+          if (!open) {
+            setSelectedSourcePaths([]);
+            setSourceFileSearch("");
+          }
+        }}
       >
-        <WorkspaceAutomationEditor
-          mode="detail"
-          organizationSlug={organizationSlug}
-          automationId={automationId}
-          authorUserId={automation.authorUserId}
-          authorName={automation.authorName}
-          form={form}
-          errors={errors}
-          knowledgeAvailable={knowledgeAvailable}
-          assistantEnabled={assistantEnabled}
-          assistantHasUnsavedChanges={hasChanges}
-          footer={
-            <Box paddingTop="2u">
-              <Button variant="outline" render={<OrgNavLink href={automationsBasePath} />}>
-                <FormattedMessage {...automationDetailPageContentMessages.backToAutomations} />
-              </Button>
-            </Box>
-          }
-          onAssistantChange={applyAssistantChange}
-          onAssistantWorkingChange={setAssistantWorking}
-          onChange={history.change}
-          runHistory={recentRuns}
-          runHistoryRefreshing={automationQuery.isFetching && !automationQuery.isLoading}
-          onRefreshRunHistory={() => {
-            void automationQuery.refetch();
-          }}
-          initialEditorTab={initialEditorTab}
-          actions={editorActions}
-        />
-
-        <Dialog
-          open={sourceFileDialogOpen}
-          onOpenChange={(open) => {
-            if (sourceFileRunMutation.isPending) {
-              return;
-            }
-            setSourceFileDialogOpen(open);
-            if (!open) {
-              setSelectedSourcePaths([]);
-              setSourceFileSearch("");
-            }
-          }}
-        >
-          <DialogContent size="xl" scroll="body">
-            <DialogHeader>
-              <DialogTitle>
-                <FormattedMessage {...automationDetailPageContentMessages.selectSourceFilesTitle} />
-              </DialogTitle>
-              <DialogDescription>
-                <FormattedMessage
-                  {...automationDetailPageContentMessages.selectSourceFilesDescription}
-                />
-              </DialogDescription>
-            </DialogHeader>
-            <Input
-              value={sourceFileSearch}
-              onChange={(event) => setSourceFileSearch(event.target.value)}
-              placeholder={intl.formatMessage(
-                automationDetailPageContentMessages.searchSourceFilesPlaceholder,
-              )}
-              aria-label={intl.formatMessage(
-                automationDetailPageContentMessages.searchSourceFilesLabel,
-              )}
-            />
-            <ScrollArea
-              overscroll="contain"
-              className="min-h-0 flex-1 rounded-lg border border-border"
-            >
-              {sourceFilesQuery.isLoading ? (
-                <div className="flex items-center justify-center gap-2 p-8 text-muted-foreground">
-                  <Spinner />
-                  <FormattedMessage {...automationDetailPageContentMessages.loadingSourceFiles} />
-                </div>
-              ) : sourceFilesQuery.isError ? (
-                <p className="p-6 text-center text-sm text-destructive">
-                  <FormattedMessage {...automationDetailPageContentMessages.loadSourceFilesError} />
-                </p>
-              ) : visibleSourceFiles.length === 0 ? (
-                <p className="p-6 text-center text-sm text-muted-foreground">
-                  <FormattedMessage {...automationDetailPageContentMessages.noSourceFiles} />
-                </p>
-              ) : (
-                <div className="divide-y divide-border">
-                  {visibleSourceFiles.map((file) => {
-                    const checked = selectedSourcePaths.includes(file.sourcePath);
-                    return (
-                      <label
-                        key={file.sourcePath}
-                        className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-muted/50"
-                      >
-                        <Checkbox
-                          checked={checked}
-                          onCheckedChange={(nextChecked) => {
-                            setSelectedSourcePaths((current) =>
-                              nextChecked
-                                ? [...current, file.sourcePath]
-                                : current.filter((sourcePath) => sourcePath !== file.sourcePath),
-                            );
-                          }}
-                        />
-                        <Text tagName="span" minWidth="0" lineClamp={1} font="mono" size="xsmall">
-                          {file.sourcePath}
-                        </Text>
-                      </label>
-                    );
-                  })}
-                  {sourceFilesQuery.hasNextPage ? (
-                    <Box padding="1u">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        width="full"
-                        pending={sourceFilesQuery.isFetchingNextPage}
-                        pendingLabel={
-                          <FormattedMessage
-                            {...automationDetailPageContentMessages.loadingMoreSourceFiles}
-                          />
-                        }
-                        onClick={() => {
-                          void sourceFilesQuery.fetchNextPage();
+        <DialogContent size="xl" scroll="body">
+          <DialogHeader>
+            <DialogTitle>
+              <FormattedMessage {...automationDetailPageContentMessages.selectSourceFilesTitle} />
+            </DialogTitle>
+            <DialogDescription>
+              <FormattedMessage
+                {...automationDetailPageContentMessages.selectSourceFilesDescription}
+              />
+            </DialogDescription>
+          </DialogHeader>
+          <Input
+            value={sourceFileSearch}
+            onChange={(event) => setSourceFileSearch(event.target.value)}
+            placeholder={intl.formatMessage(
+              automationDetailPageContentMessages.searchSourceFilesPlaceholder,
+            )}
+            aria-label={intl.formatMessage(
+              automationDetailPageContentMessages.searchSourceFilesLabel,
+            )}
+          />
+          <ScrollArea overscroll="contain" height="fill" frame="outline">
+            {sourceFilesQuery.isLoading ? (
+              <Box
+                display="flex"
+                alignY="center"
+                alignX="center"
+                spacing="1u"
+                padding="4u"
+                textTone="subtle"
+              >
+                <Spinner />
+                <FormattedMessage {...automationDetailPageContentMessages.loadingSourceFiles} />
+              </Box>
+            ) : sourceFilesQuery.isError ? (
+              <Box tagName="p" padding="3u" textAlign="center" textSize="small" textTone="critical">
+                <FormattedMessage {...automationDetailPageContentMessages.loadSourceFilesError} />
+              </Box>
+            ) : visibleSourceFiles.length === 0 ? (
+              <Box tagName="p" padding="3u" textAlign="center" textSize="small" textTone="subtle">
+                <FormattedMessage {...automationDetailPageContentMessages.noSourceFiles} />
+              </Box>
+            ) : (
+              <Rows spacing="0" dividers>
+                {visibleSourceFiles.map((file) => {
+                  const checked = selectedSourcePaths.includes(file.sourcePath);
+                  return (
+                    <label
+                      key={file.sourcePath}
+                      className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-accent-muted"
+                    >
+                      <Checkbox
+                        checked={checked}
+                        onCheckedChange={(nextChecked) => {
+                          setSelectedSourcePaths((current) =>
+                            nextChecked
+                              ? [...current, file.sourcePath]
+                              : current.filter((sourcePath) => sourcePath !== file.sourcePath),
+                          );
                         }}
-                      >
+                      />
+                      <Text tagName="span" minWidth="0" lineClamp={1} font="mono" size="xsmall">
+                        {file.sourcePath}
+                      </Text>
+                    </label>
+                  );
+                })}
+                {sourceFilesQuery.hasNextPage ? (
+                  <Box padding="1u">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      width="full"
+                      pending={sourceFilesQuery.isFetchingNextPage}
+                      pendingLabel={
                         <FormattedMessage
-                          {...automationDetailPageContentMessages.loadMoreSourceFiles}
+                          {...automationDetailPageContentMessages.loadingMoreSourceFiles}
                         />
-                      </Button>
-                    </Box>
-                  ) : null}
-                </div>
-              )}
-            </ScrollArea>
-            <DialogFooter>
-              <Button
-                variant="outline"
-                onClick={() => setSourceFileDialogOpen(false)}
-                disabled={sourceFileRunMutation.isPending}
-              >
-                <FormattedMessage
-                  {...automationDetailPageContentMessages.cancelSourceFileSelection}
-                />
-              </Button>
-              <Button
-                onClick={() => sourceFileRunMutation.mutate(selectedSourcePaths)}
-                pending={sourceFileRunMutation.isPending}
-                disabled={selectedSourcePaths.length === 0}
-              >
-                <PlayIcon data-icon="inline-start" />
-                <FormattedMessage
-                  {...automationDetailPageContentMessages.runSelectedSourceFiles}
-                  values={{ count: selectedSourcePaths.length }}
-                />
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+                      }
+                      onClick={() => {
+                        void sourceFilesQuery.fetchNextPage();
+                      }}
+                    >
+                      <FormattedMessage
+                        {...automationDetailPageContentMessages.loadMoreSourceFiles}
+                      />
+                    </Button>
+                  </Box>
+                ) : null}
+              </Rows>
+            )}
+          </ScrollArea>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setSourceFileDialogOpen(false)}
+              disabled={sourceFileRunMutation.isPending}
+            >
+              <FormattedMessage
+                {...automationDetailPageContentMessages.cancelSourceFileSelection}
+              />
+            </Button>
+            <Button
+              onClick={() => sourceFileRunMutation.mutate(selectedSourcePaths)}
+              pending={sourceFileRunMutation.isPending}
+              disabled={selectedSourcePaths.length === 0}
+            >
+              <PlayIcon data-icon="inline-start" />
+              <FormattedMessage
+                {...automationDetailPageContentMessages.runSelectedSourceFiles}
+                values={{ count: selectedSourcePaths.length }}
+              />
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-        <ConfirmDialog
-          open={deleteDialogOpen}
-          onOpenChange={(open) => {
-            if (open && saveInFlight) {
-              return;
-            }
-            setDeleteDialogOpen(open);
-          }}
-          title={<FormattedMessage {...automationDetailPageContentMessages.deleteTitle} />}
-          description={intl.formatMessage(automationDetailPageContentMessages.deleteDescription, {
-            automationName: automation.name,
-          })}
-          cancelLabel={<FormattedMessage {...automationDetailPageContentMessages.deleteCancel} />}
-          confirmLabel={<FormattedMessage {...automationDetailPageContentMessages.deleteConfirm} />}
-          icon={TrashIcon}
-          destructive
-          pending={deleteInFlight}
-          confirmDisabled={writeInFlight}
-          onConfirm={() => {
-            if (saveInFlight) {
-              return;
-            }
-            deleteMutation.mutate();
-          }}
-        />
-
-        <AlertDialog open={runPromptOpen} onOpenChange={setRunPromptOpen}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                <FormattedMessage {...automationDetailPageContentMessages.runUnsavedTitle} />
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                <FormattedMessage {...automationDetailPageContentMessages.runUnsavedDescription} />
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>
-                <FormattedMessage {...automationDetailPageContentMessages.runUnsavedCancel} />
-              </AlertDialogCancel>
-              <Button
-                variant="destructive"
-                onClick={() => {
-                  setRunPromptOpen(false);
-                  discardChanges();
-                  startRun();
-                }}
-              >
-                <PlayIcon data-icon="inline-start" />
-                <FormattedMessage {...automationDetailPageContentMessages.discardAndRun} />
-              </Button>
-              <Button
-                onClick={() => {
-                  setRunPromptOpen(false);
-                  // The run is queued only once the save has gone through.
-                  saveMutation.mutate(undefined, { onSuccess: startRun });
-                }}
-              >
-                <PlayIcon data-icon="inline-start" />
-                <FormattedMessage {...automationDetailPageContentMessages.saveAndRun} />
-              </Button>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-
-        <ConfirmDialog
-          open={discardDialogOpen}
-          onOpenChange={setDiscardDialogOpen}
-          title={<FormattedMessage {...automationDetailPageContentMessages.discardTitle} />}
-          description={
-            <FormattedMessage {...automationDetailPageContentMessages.discardDescription} />
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={(open) => {
+          if (open && saveInFlight) {
+            return;
           }
-          cancelLabel={<FormattedMessage {...automationDetailPageContentMessages.discardCancel} />}
-          confirmLabel={
-            <FormattedMessage {...automationDetailPageContentMessages.discardConfirm} />
+          setDeleteDialogOpen(open);
+        }}
+        title={<FormattedMessage {...automationDetailPageContentMessages.deleteTitle} />}
+        description={intl.formatMessage(automationDetailPageContentMessages.deleteDescription, {
+          automationName: automation.name,
+        })}
+        cancelLabel={<FormattedMessage {...automationDetailPageContentMessages.deleteCancel} />}
+        confirmLabel={<FormattedMessage {...automationDetailPageContentMessages.deleteConfirm} />}
+        icon={TrashIcon}
+        destructive
+        pending={deleteInFlight}
+        confirmDisabled={writeInFlight}
+        onConfirm={() => {
+          if (saveInFlight) {
+            return;
           }
-          icon={ArrowCounterClockwiseIcon}
-          destructive
-          onConfirm={() => {
-            discardChanges();
-            setDiscardDialogOpen(false);
-          }}
-        />
+          deleteMutation.mutate();
+        }}
+      />
 
-        {leaveGuardDialog}
-        {undoConfirmDialog}
-        <AutomationShortcutsDialog
-          open={shortcutsOpen}
-          onOpenChange={setShortcutsOpen}
-          surface="automation"
-          assistant={assistantEnabled}
-        />
-      </WorkspacePageShell>
-    </AutomationShortcutRevealProvider>
+      <AlertDialog open={runPromptOpen} onOpenChange={setRunPromptOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              <FormattedMessage {...automationDetailPageContentMessages.runUnsavedTitle} />
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              <FormattedMessage {...automationDetailPageContentMessages.runUnsavedDescription} />
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              <FormattedMessage {...automationDetailPageContentMessages.runUnsavedCancel} />
+            </AlertDialogCancel>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                setRunPromptOpen(false);
+                discardChanges();
+                startRun();
+              }}
+            >
+              <PlayIcon data-icon="inline-start" />
+              <FormattedMessage {...automationDetailPageContentMessages.discardAndRun} />
+            </Button>
+            <Button
+              onClick={() => {
+                setRunPromptOpen(false);
+                // The run is queued only once the save has gone through.
+                saveMutation.mutate(undefined, { onSuccess: startRun });
+              }}
+            >
+              <PlayIcon data-icon="inline-start" />
+              <FormattedMessage {...automationDetailPageContentMessages.saveAndRun} />
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <ConfirmDialog
+        open={discardDialogOpen}
+        onOpenChange={setDiscardDialogOpen}
+        title={<FormattedMessage {...automationDetailPageContentMessages.discardTitle} />}
+        description={
+          <FormattedMessage {...automationDetailPageContentMessages.discardDescription} />
+        }
+        cancelLabel={<FormattedMessage {...automationDetailPageContentMessages.discardCancel} />}
+        confirmLabel={<FormattedMessage {...automationDetailPageContentMessages.discardConfirm} />}
+        icon={ArrowCounterClockwiseIcon}
+        destructive
+        onConfirm={() => {
+          discardChanges();
+          setDiscardDialogOpen(false);
+        }}
+      />
+
+      {leaveGuardDialog}
+      {undoConfirmDialog}
+    </PageShell>
   );
 }

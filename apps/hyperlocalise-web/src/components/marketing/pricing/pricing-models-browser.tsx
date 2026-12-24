@@ -29,6 +29,8 @@ import { useId, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -223,7 +225,7 @@ export function PricingModelsBrowser({
               const isSelected = model.modelId === selected?.modelId;
               const JobIcon = jobIcons[model.job] ?? UnicornIcon;
               return (
-                <li key={model.modelId} className="flex flex-col gap-3">
+                <Rows tagName="li" key={model.modelId} spacing="1.5u">
                   <button
                     aria-controls={detailId}
                     aria-expanded={isSelected}
@@ -236,9 +238,9 @@ export function PricingModelsBrowser({
                     onClick={() => setPickedId(model.modelId)}
                     type="button"
                   >
-                    <span className="flex w-full items-start gap-3">
+                    <Box tagName="span" display="flex" width="full" alignY="start" spacing="1.5u">
                       <ProviderMark name={model.providerName} providerId={model.providerId} />
-                      <span className="min-w-0 flex-1">
+                      <Column tagName="span" alignY="start">
                         <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                           <Text tagName="span" size="small" weight="semibold" tone="content">
                             {model.name}
@@ -252,13 +254,13 @@ export function PricingModelsBrowser({
                         <Text tagName="span" display="block" size="xsmall" tone="subtle">
                           {model.providerName}
                         </Text>
-                      </span>
+                      </Column>
                       <JobIcon
                         aria-hidden
                         className="size-4.5 shrink-0 text-primary"
                         weight="duotone"
                       />
-                    </span>
+                    </Box>
                     <Text tagName="span" size="small" wrapStyle="pretty" tone="subtle">
                       {model.summary}
                     </Text>
@@ -272,7 +274,7 @@ export function PricingModelsBrowser({
                       useWhenLabel={useWhenLabel}
                     />
                   ) : null}
-                </li>
+                </Rows>
               );
             })}
           </ul>
@@ -386,11 +388,13 @@ function ModelDetail({
           {model.providerName}
         </Text>
         <p className="mt-4 text-pretty text-sm leading-relaxed text-foreground">{model.story}</p>
-        <div className="mt-5 rounded-lg bg-muted/50 p-3">
+        <div className="flex flex-col gap-1 mt-5 rounded-lg bg-muted-faint p-3">
           <Text size="xsmall" weight="medium" tone="subtle">
             {useWhenLabel}
           </Text>
-          <p className="mt-1 text-pretty text-sm text-foreground">{model.useWhen}</p>
+          <Text wrapStyle="pretty" size="small" tone="content">
+            {model.useWhen}
+          </Text>
         </div>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <BillingBadge model={model} />

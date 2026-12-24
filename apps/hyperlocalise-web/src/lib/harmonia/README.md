@@ -23,6 +23,10 @@ sign-in. Starting it replays the owner's pending edits even without open views.
 The client reconnects by itself, after a random part of a growing delay, so a
 deploy does not bring everyone back at once. After two failed WebSockets it polls
 over HTTP, and tries a WebSocket again within five minutes.
+The delay starts over once a connection has lasted 10 seconds.
+
+When the browser cannot store rows or a confirmed edit, as when the disk is full, the client reports
+it through `onError` and goes on from memory. It does not reconnect for that.
 
 ## One file and locale
 
@@ -74,8 +78,14 @@ keeps a receipt for each: sending one again never writes a second revision. A gr
 of its strings under one operation id, which the activity log undoes together.
 
 `onEdits` reports every edit that waits, whether the server can be reached, and the refused edits.
-A refused edit with text of its own stays in the browser until the person saves that string again or
-calls `dismiss`. In the editor:
+A refused edit with text of its own, or a refused `setTranslationStatus`, stays in the browser until
+the person changes that string again or calls `dismiss`. A new status never clears refused text.
+
+An edit is based on the version the person saw. When one of their own edits to a string is confirmed,
+the edits queued behind it for that string move to the new version, so text saved and then approved
+offline is approved. Someone else's change still refuses both.
+
+In the editor:
 
 - `ContentEditorLiveSync.editRoute` picks the way for each edit. While the feed is down, REST is tried
   first and the queue takes over when REST cannot be reached either.
@@ -102,6 +112,9 @@ Deploy Harmonia (`apps/harmonia`) before the web app when `mutation.proto` gains
 would save an approval as a draft.
 
 ## Lists, files and progress
+
+A client that builds its own list from `keys` leaves out those with `unlisted` or `unusedPluralForm`,
+and sorts by `position`, then name, then id, with position zero last.
 
 - A connection follows at most 16 files. A longer All Files list follows those with rows on screen,
   then the ones it followed last. Files with unsaved text, waiting edits or the caret stay followed.
@@ -139,10 +152,36 @@ In the editor, put `ContentEditorPresenceField` around every input that saves a 
 `isOpen` for an image or video, which counts as being worked on while it is open, and
 `ContentEditorPresenceMarker` on a cell that shows one without an input.
 
+A document that is edited as a whole (Markdown, HTML, AsciiDoc, plain text, or a Word, PowerPoint or
+Excel file without string rows) takes the field's `document` prop. Its people are everyone in the
+file, on whichever string. Its editor calls `useReportPresenceEdited` with whether it holds a change.
+A file without strings sends its own file ID as `keyId`. `ContentEditorPresenceBlocks` marks the
+paragraphs others are in. It draws over the document and never changes it, because the document's
+markup is what gets saved.
+
 `IndexedDbReplica` stores a scope's rows in chunks of 500, so that a change rewrites one chunk and
 not the whole file. Rewriting the file blocked the page, and Safari kept the space of every old copy
 (see [the measurements](../../../scripts/harmonia-replica-bench/README.md)). When two tabs have the
 same file open, the one that saved it last saves it alone until it has been quiet for five minutes.
+
+A scope without a `kind` is a file in one locale. Other kinds cover a project's rows and leave out
+the branch and file; the gateway refuses a kind it has no source for, and the page reads over REST.
+
+`PROJECT_STATUS` says when a project's jobs, QA scans and source file imports change. It is a signal,
+not a replica: it holds the ids and states of what is going on, and nothing of it is stored in the
+browser. Follow it with `useProjectStatusChanges`, which calls back when the page should read again
+over REST, and pass `livePollInterval` to the query, so that it polls only while the feed is not live:
+without the workspace's flag, offline, or for a person who may not read the whole project. A row that
+is missing is not deleted: it may have ended before the page connected. Never start work from it.
+
+These changes do not come from `sync_changes`. Harmonia reads the active jobs, scans and imports of the
+projects that someone follows once a second, in one query, and sends what differs
+(`internal/harmoniaservice/status-watch.go`). A writer has nothing to do. It works over a WebSocket
+only: over HTTP the page polls.
+
+To store another kind of row, add it to `CacheRows` and `ROW_ID` in
+`replica.ts`, and handle it in `applyRecord` and `applyTombstone`. Never change a file's `scopeKey`:
+browsers hold rows under it.
 
 A replacement `Replica` must persist rows and their opaque cursor together.
 Keep the queue, client ID and consecutive counter separate from evictable rows.

@@ -12,28 +12,28 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 
-import { TranslationMemoriesPageStore } from "./translation-memories-page-store";
+import {
+  TranslationMemoriesPageStore,
+  type MemoryAddressFilters,
+} from "./translation-memories-page-store";
 
 const TranslationMemoriesPageStoreContext = createContext<TranslationMemoriesPageStore | null>(
   null,
 );
 
 export function TranslationMemoriesPageStoreProvider({
-  organizationSlug,
-  searchParams,
+  filters,
+  store: givenStore,
   children,
 }: {
-  organizationSlug: string;
-  searchParams: URLSearchParams;
+  filters?: MemoryAddressFilters;
+  /** Stories and tests can pass a store that is already in the state they show. */
+  store?: TranslationMemoriesPageStore;
   children: ReactNode;
 }) {
-  const initialSearch = searchParams.toString();
-  const store = useMemo(
-    () => new TranslationMemoriesPageStore(organizationSlug, new URLSearchParams(initialSearch)),
-    [organizationSlug, initialSearch],
-  );
+  const [store] = useState(() => givenStore ?? new TranslationMemoriesPageStore({ filters }));
   return (
     <TranslationMemoriesPageStoreContext.Provider value={store}>
       {children}

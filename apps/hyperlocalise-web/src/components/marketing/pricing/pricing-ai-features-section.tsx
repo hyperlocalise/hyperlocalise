@@ -52,14 +52,14 @@ export function PricingAiFeaturesSection({
 }: PricingAiFeaturesSectionProps) {
   return (
     <section aria-labelledby="pricing-ai-features-heading" className="space-y-10">
-      <div className="max-w-2xl">
+      <div className="flex flex-col gap-3 max-w-2xl">
         <TypographyH2
           id="pricing-ai-features-heading"
           className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-4xl"
         >
           {heading}
         </TypographyH2>
-        <TypographyP className="mt-3 sm:text-lg" tone="subtle">
+        <TypographyP className="sm:text-lg" tone="subtle">
           {subcopy}
         </TypographyP>
       </div>

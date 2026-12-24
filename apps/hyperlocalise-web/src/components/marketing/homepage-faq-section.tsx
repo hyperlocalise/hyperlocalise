@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PlusIcon, ArrowUpRightIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowUpRightIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
@@ -108,39 +108,11 @@ export function HomepageFaqSection({
           </div>
         </div>
 
-        <Accordion
-          defaultValue={useCase && items.length ? ["faq-1"] : undefined}
-          className="rounded-none border-0 bg-transparent"
-        >
+        <Accordion variant="page" defaultValue={useCase && items.length ? ["faq-1"] : undefined}>
           {items.map((item, index) => (
-            <AccordionItem
-              key={item.question}
-              value={`faq-${index + 1}`}
-              className="border-border data-open:bg-transparent not-last:border-b last:border-b"
-            >
-              <AccordionTrigger
-                className={[
-                  "gap-8 px-0 py-7 text-[1.05rem] leading-snug font-medium tracking-tight hover:no-underline sm:py-8 sm:text-xl",
-                  "**:data-[slot=accordion-trigger-icon]:hidden",
-                ].join(" ")}
-              >
-                <TypographyP tagName="span" className="pe-2 leading-snug">
-                  {item.question}
-                </TypographyP>
-                <span
-                  className={`ms-auto inline-flex size-5 shrink-0 items-center justify-center ${useCase ? "text-primary" : "text-foreground"}`}
-                >
-                  <PlusIcon
-                    className="size-5 group-aria-expanded/accordion-trigger:hidden"
-                    aria-hidden
-                  />
-                  <XIcon
-                    className="hidden size-5 group-aria-expanded/accordion-trigger:inline"
-                    aria-hidden
-                  />
-                </span>
-              </AccordionTrigger>
-              <AccordionContent className="max-w-2xl px-0 pb-7 text-pretty text-[0.95rem] leading-7 text-muted-foreground sm:pb-8 sm:text-base">
+            <AccordionItem key={item.question} value={`faq-${index + 1}`}>
+              <AccordionTrigger>{item.question}</AccordionTrigger>
+              <AccordionContent>
                 <TypographyP size={useCase ? "large" : "medium"}>{item.answer}</TypographyP>
               </AccordionContent>
             </AccordionItem>

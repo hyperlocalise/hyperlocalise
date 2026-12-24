@@ -26,6 +26,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
+import { EmptyScene } from "@/components/ui/empty-scene";
 import { LoadError } from "@/components/ui/load-error";
 import { useJobTemplateAssigneeOptions } from "@/components/job-templates/job-template-assignment-fields";
 import { Badge } from "@/components/ui/badge";
@@ -193,7 +194,7 @@ export function JobTemplatesPageContent({
                 checked={showArchived}
                 onCheckedChange={(checked) => setShowArchived(checked)}
               />
-              <Label htmlFor={showArchivedId} className="text-sm font-normal">
+              <Label htmlFor={showArchivedId} weight="regular">
                 <FormattedMessage {...messages.showArchived} />
               </Label>
             </Row>
@@ -208,9 +209,9 @@ export function JobTemplatesPageContent({
       />
 
       {templatesQuery.isPending ? (
-        <div className="flex justify-center py-10">
+        <Box display="flex" alignX="center" paddingY="5u">
           <Spinner />
-        </div>
+        </Box>
       ) : templatesQuery.isError ? (
         <LoadError
           title={templatesQuery.error.message}
@@ -219,6 +220,7 @@ export function JobTemplatesPageContent({
       ) : templates.length === 0 ? (
         <Empty frame="dashed">
           <EmptyHeader>
+            <EmptyScene scene="memory" />
             <EmptyDescription>
               <FormattedMessage {...(canManage ? messages.emptyManager : messages.emptyMember)} />
             </EmptyDescription>
@@ -261,16 +263,22 @@ export function JobTemplatesPageContent({
                           {template.description}
                         </Text>
                       ) : null}
-                      <ol
+                      <Row
+                        tagName="ol"
                         aria-label={intl.formatMessage(messages.stepsSummaryLabel)}
-                        className="flex flex-wrap items-center gap-1.5 text-sm"
+                        spacing="0.75u"
+                        alignY="center"
+                        wrap="wrap"
+                        constrainChildren={false}
+                        width="auto"
+                        textSize="small"
                       >
                         {template.head === "ai_translate" ? (
-                          <li>
+                          <Box tagName="li">
                             <Badge variant="secondary">
                               <FormattedMessage {...messages.aiHeadBadge} />
                             </Badge>
-                          </li>
+                          </Box>
                         ) : null}
                         {template.steps.map((step, index) => (
                           <Row
@@ -285,7 +293,7 @@ export function JobTemplatesPageContent({
                                 →
                               </Text>
                             ) : null}
-                            <span>
+                            <Text tagName="span" size="inherit">
                               {step.title ||
                                 intl.formatMessage(
                                   step.step === "proofread"
@@ -294,10 +302,10 @@ export function JobTemplatesPageContent({
                                       ? messages.stepTranslate
                                       : messages.stepPostEdit,
                                 )}
-                            </span>
+                            </Text>
                           </Row>
                         ))}
-                      </ol>
+                      </Row>
                       <Text size="xsmall" tone="subtle">
                         {intl.formatMessage(messages.revision, { revision: template.revision })}
                       </Text>

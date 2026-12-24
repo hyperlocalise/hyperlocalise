@@ -16,9 +16,8 @@ import {
   initialPreferences,
   readPreferences,
   validChoiceOr,
-  type ModelChoice,
-  type ModelCapability,
   type ModelPreferences,
+  type ModelPreferenceUpdate,
 } from "./shared/model-preferences";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -78,8 +77,7 @@ export async function withModelSettings<T>(
 
 export async function setModelPreference(
   organizationId: string,
-  capability: ModelCapability,
-  choice: ModelChoice,
+  { capability, choice }: ModelPreferenceUpdate,
 ) {
   return withModelSettings(organizationId, async (tx, current) => {
     if (

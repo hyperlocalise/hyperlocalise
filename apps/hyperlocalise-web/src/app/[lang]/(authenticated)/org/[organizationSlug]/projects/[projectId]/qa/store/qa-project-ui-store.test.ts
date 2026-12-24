@@ -38,6 +38,12 @@ describe("QaProjectUiStore", () => {
 
     store.clearFindingFilters();
     expect(store.severity).toBe(QA_FILTER_ALL);
+
+    store.search.setDraft("pay");
+    store.search.commit();
+    expect(store.isFiltered).toBe(true);
+    store.clearFindingFilters();
+    expect(store.search.draft).toBe("");
     expect(store.checkType).toBe(QA_FILTER_ALL);
     expect(store.isFiltered).toBe(false);
   });

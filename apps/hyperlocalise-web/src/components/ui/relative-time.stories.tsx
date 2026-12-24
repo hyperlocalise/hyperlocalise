@@ -28,13 +28,25 @@ const MOMENTS = [
 const meta = {
   title: "UI/RelativeTime",
   component: RelativeTime,
-  args: { value: MOMENTS[2], now: NOW },
+  tags: ["autodocs"],
+  args: {
+    value: MOMENTS[2],
+    now: NOW,
+    format: "long",
+    distant: "date",
+    fallback: "—",
+    showTooltip: true,
+  },
+  argTypes: { value: { control: "text" }, now: { control: false } },
 } satisfies Meta<typeof RelativeTime>;
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** Hover a time to see its full date. After a month it is a date. */
+/** Hover the time to see its full date. */
+export const Default: Story = {};
+
+/** It counts from seconds to weeks. After a month it is a date. */
 export const Long: Story = {
   render: () => (
     <Rows spacing="1u">
@@ -47,7 +59,7 @@ export const Long: Story = {
   ),
 };
 
-/** For narrow columns. */
+/** `format="compact"` for narrow columns. */
 export const Compact: Story = {
   render: () => (
     <Rows spacing="1u">
@@ -60,7 +72,7 @@ export const Compact: Story = {
   ),
 };
 
-/** Due dates keep counting after a month. */
+/** `distant="relative"` keeps counting after a month, for due dates. */
 export const DueDates: Story = {
   render: () => (
     <Rows spacing="1u">
@@ -73,4 +85,5 @@ export const DueDates: Story = {
   ),
 };
 
+/** `fallback` shows where there is no time. */
 export const NoTime: Story = { args: { value: null } };

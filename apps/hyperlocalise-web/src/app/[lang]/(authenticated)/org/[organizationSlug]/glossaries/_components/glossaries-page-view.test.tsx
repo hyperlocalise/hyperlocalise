@@ -32,6 +32,13 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({
+    client: { tms: { listProjects: async () => ({ projects: [] }) } },
+    loading: false,
+  }),
+}));
+
 function renderPage(overrides: Partial<Parameters<typeof GlossariesPageView>[0]> = {}) {
   const ui: ReactElement = (
     <IntlProvider locale="en" messages={{}}>
@@ -125,8 +132,12 @@ describe("GlossariesPageView", () => {
     });
 
     expect(screen.getByRole("status")).toHaveTextContent("3 of 9 glossaries");
-    expect(screen.getByTitle("Project: Mobile app")).toBeInTheDocument();
-    expect(screen.getByTitle("Source: Workspace")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Remove Project filter" }).parentElement,
+    ).toHaveTextContent("Mobile app");
+    expect(
+      screen.getByRole("button", { name: "Remove Source filter" }).parentElement,
+    ).toHaveTextContent("Workspace");
     screen.getByRole("button", { name: "Remove Language filter" }).click();
     expect(onFilterChange).toHaveBeenCalledWith("locale", null);
     screen.getByRole("button", { name: "Clear" }).click();

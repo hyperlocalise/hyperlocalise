@@ -15,11 +15,9 @@ import type { Locator, Page, Request as PlaywrightRequest, Route } from "playwri
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
-import { multilingualMessages } from "@/components/content-editor/multilingual/content-editor-multilingual.messages";
 import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { contentEditorRowSizeMessages } from "@/components/content-editor/workspace/content-editor-row-size.messages";
 import { db, schema } from "@/lib/database/client";
-import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { ooxmlFixture, type OoxmlFixtureName } from "@/lib/translation/ooxml/ooxml.fixture";
 
 import { useE2eBrowser } from "../fixtures/browser";
@@ -38,6 +36,8 @@ import {
   applyLayoutPreset,
   htmlDocument,
   markdownDocument,
+  multilingualCell,
+  multilingualLabel,
   openUploadedDocument,
   readSegments,
   showView,
@@ -147,17 +147,6 @@ async function useComfortableRows(page: Page) {
   await chooseDisplayOption(page, contentEditorRowSizeMessages.rowSizeGroup, "comfortable");
 }
 
-/** The name of a cell of the All languages table, and of the box it opens. */
-function multilingualLabel(key: string, locale: string) {
-  const language = formatLocaleDisplayName({ formatMessage: (message) => uiText(message) }, locale);
-  return uiText(multilingualMessages.open, { key, language });
-}
-
-/** A closed cell of the All languages table: one string in one language. */
-function multilingualCell(page: Page, key: string, locale: string) {
-  return page.getByRole("button", { name: multilingualLabel(key, locale), exact: true });
-}
-
 /** Approved translations of a file in one language, as the Files page downloads them. */
 async function downloadFile(page: Page, project: NativeProjectFixture, sourcePath: string) {
   await openFilesPage(page, project, sourcePath);
@@ -167,6 +156,7 @@ async function downloadFile(page: Page, project: NativeProjectFixture, sourcePat
 describe("document preview, grid and All languages views", () => {
   useE2eBrowser();
 
+  // @journey document.preview
   it.each(DOCUMENTS)(
     "shows a saved translation in the $extension preview, and a click in it opens its row",
     async ({ extension, content }) => {
@@ -198,6 +188,7 @@ describe("document preview, grid and All languages views", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.type
   it(
     "saves from the grid as the database has it, and shows inline QA there",
     async () => {
@@ -224,6 +215,7 @@ describe("document preview, grid and All languages views", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.type.table
   it(
     "saves each language of a string from the All languages table, with its own status",
     async () => {
@@ -282,6 +274,7 @@ describe("document preview, grid and All languages views", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.preview
   it(
     "shows a string saved in the grid in the preview and the All languages table without a reload",
     async () => {
@@ -335,6 +328,7 @@ describe("document preview, grid and All languages views", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.preview.office
   it.each([
     {
       fixture: "docx-basic",
@@ -383,6 +377,7 @@ describe("document preview, grid and All languages views", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.preview.safe
   it(
     "never runs script or event markup saved in a translation, in the preview or the download",
     async () => {
@@ -424,6 +419,7 @@ describe("document preview, grid and All languages views", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.preview.markup
   it(
     "flags a translation that drops a closing tag, and downloads a valid document",
     async () => {
@@ -454,6 +450,7 @@ describe("document preview, grid and All languages views", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.preview.failed
   it(
     "shows an error in the preview alone when the translated file does not load",
     async () => {
@@ -485,6 +482,7 @@ describe("document preview, grid and All languages views", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.preview.arabic
   it(
     "writes an Arabic translation right to left, with its tags in order",
     async () => {

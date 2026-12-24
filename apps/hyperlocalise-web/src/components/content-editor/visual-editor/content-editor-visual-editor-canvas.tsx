@@ -72,7 +72,7 @@ export function ContentEditorVisualEditorCanvas({
 
   return (
     <section
-      className={cn("flex h-full min-h-0 flex-col bg-muted/40", className)}
+      className={cn("flex h-full min-h-0 flex-col bg-muted-faint", className)}
       aria-label={intl.formatMessage(contentEditorVisualEditorMessages.previewAria)}
     >
       <Box
@@ -116,10 +116,10 @@ export function ContentEditorVisualEditorCanvas({
         <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="0.75u">
           <Input
             readOnly
+            aria-label={intl.formatMessage(contentEditorVisualEditorMessages.previewAddress)}
             value={previewUrl}
             font="mono"
             size="sm"
-            className="min-w-0 flex-1 bg-muted/50"
           />
           <Button
             size="icon-sm"
@@ -138,7 +138,7 @@ export function ContentEditorVisualEditorCanvas({
             onCheckedChange={onHighlightTranslatableChange}
             size="sm"
           />
-          <Label htmlFor="visual-editor-highlight" className="text-xs text-muted-foreground">
+          <Label htmlFor="visual-editor-highlight" size="xsmall" tone="subtle">
             <FormattedMessage {...contentEditorVisualEditorMessages.highlightToggle} />
           </Label>
         </Row>

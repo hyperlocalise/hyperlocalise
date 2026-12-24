@@ -24,20 +24,22 @@ import {
 import { db, schema } from "@/lib/database/client";
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
 import {
+  chooseAiTranslation,
   chooseStringAction,
   editorRow,
   filterQueue,
   toggleQueueFilterChip,
   openContentEditor,
   openContentEditorWithAuth,
+  openKeyTaskDialog,
   openRow,
+  openSelectionMenu,
   provisionEditorFixture,
   readTranslations,
   SAVED,
   seedTaskForFile,
   seedTranslations,
   signInMember,
-  tickRows,
   typeTranslation,
   type SeededString,
 } from "../helpers/content-editor-fixture";
@@ -100,12 +102,11 @@ async function expectKey(
   );
 }
 
-async function selectRows(page: Page, rows: SeededString[]) {
-  await tickRows(
+function selectRows(page: Page, rows: SeededString[]) {
+  return openSelectionMenu(
     page,
     rows.map((row) => row.sourceText),
   );
-  await button(page.getByRole("toolbar"), "More").click();
 }
 
 /** Picks a status filter, or an option of Other (Hidden, Not hidden), from the filter menu. */
@@ -123,12 +124,11 @@ function filter(page: Page, option: string) {
   );
 }
 
-async function taskDialog(page: Page, rows: SeededString[]) {
-  await selectRows(page, rows);
-  await page.getByRole("menuitem", { name: "Add to a task…" }).click();
-  const dialog = page.getByRole("dialog", { name: "Task for the selected strings" });
-  await dialog.waitFor();
-  return dialog;
+function taskDialog(page: Page, rows: SeededString[]) {
+  return openKeyTaskDialog(
+    page,
+    rows.map((row) => row.sourceText),
+  );
 }
 
 async function jobKeys(jobId: string) {
@@ -146,6 +146,7 @@ async function jobs(projectId: string) {
 describe("localisation manager in the editor", () => {
   useE2eBrowser();
 
+  // @journey editor.tick.lock
   it(
     "locks during a translator's edit and lets them retry the same draft after unlocking",
     async () => {
@@ -218,6 +219,7 @@ describe("localisation manager in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.tick.tag
   it(
     "filters by tag through search and Labels, then removes the tag",
     async () => {
@@ -254,6 +256,7 @@ describe("localisation manager in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.tags > editor.context
   it(
     "shows a translator the saved design and each copy's own note",
     async () => {
@@ -271,8 +274,9 @@ describe("localisation manager in the editor", () => {
       await openContentEditor(page, project, file.sourcePath);
       await page.locator('[data-tab][data-tab-id="key"]').click();
       await button(page, "Set character limit").first().click();
-      await page.getByRole("spinbutton", { name: "Character limit" }).fill("32");
-      await button(page, "Save").click();
+      const limit = page.getByRole("textbox", { name: "Character limit" });
+      await limit.fill("32");
+      await limit.press("Enter");
       await expectKey(project.projectId, "cart", { maxLength: 32 });
       await button(page, "Add design link").click();
       const link = page.getByLabel("Design link", { exact: true });
@@ -293,6 +297,7 @@ describe("localisation manager in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey start.strings
   it(
     "creates a task with exactly three strings and two languages, then adds two more",
     async () => {
@@ -354,6 +359,7 @@ describe("localisation manager in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey translate.strings.refused
   it(
     "keeps the dialog and translations intact when AI task submission fails",
     async () => {
@@ -361,16 +367,17 @@ describe("localisation manager in the editor", () => {
       const before = await readTranslations(project.projectId);
       await openContentEditor(page, project, file.sourcePath);
       const dialog = await taskDialog(page, strings.slice(0, 3));
-      await dialog.getByRole("combobox", { name: "Task type" }).click();
-      await page.getByRole("option", { name: "AI translation" }).click();
-      // Reject submission before enqueue. A model refusal happens later (HL-1379).
+      await chooseAiTranslation(dialog);
+      // The stack cannot lose its queue, so this answers as the app does then. Real refusals, and a
+      // model that fails once the job runs, are in editor-ai-task-failures.e2e.ts.
+      const refusal = { error: "job_queue_unavailable", message: "Job queue is unavailable" };
       const url = new URL(
         "/api/orgs/" + project.organizationSlug + "/projects/" + project.projectId + "/jobs",
         page.url(),
       ).href;
       const unavailable = async (route: Route) => {
         if (route.request().method() !== "POST") return route.continue();
-        await route.fulfill({ status: 503, json: { error: "workflow_queue_unavailable" } });
+        await route.fulfill({ status: 503, json: refusal });
       };
       await page.route(url, unavailable);
       try {
@@ -379,8 +386,8 @@ describe("localisation manager in the editor", () => {
           button(dialog, "Translate").click(),
         ]);
         expect(failure.status()).toBe(503);
-        expect(await failure.json()).toEqual({ error: "workflow_queue_unavailable" });
-        await page.getByText("workflow_queue_unavailable", { exact: true }).first().waitFor();
+        expect(await failure.json()).toEqual(refusal);
+        await page.getByText(refusal.message, { exact: true }).first().waitFor();
         expect(await dialog.isVisible()).toBe(true);
         expect(await jobs(project.projectId)).toEqual([]);
         expect(await readTranslations(project.projectId)).toEqual(before);
@@ -391,6 +398,7 @@ describe("localisation manager in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey translate.strings
   it.each([false, true])(
     "fills untranslated strings with AI (replace unapproved = %s)",
     async (replace) => {
@@ -401,8 +409,7 @@ describe("localisation manager in the editor", () => {
       const before = await readTranslations(project.projectId);
       await openContentEditor(page, project, file.sourcePath);
       const dialog = await taskDialog(page, strings.slice(0, 3));
-      await dialog.getByRole("combobox", { name: "Task type" }).click();
-      await page.getByRole("option", { name: "AI translation" }).click();
+      await chooseAiTranslation(dialog);
       if (replace)
         await dialog
           .getByRole("checkbox", { name: "Also replace translations that are not approved yet" })
@@ -425,6 +432,7 @@ describe("localisation manager in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey files.edit
   it(
     "rejects empty source, then sends the previous approval back to review",
     async () => {
@@ -485,6 +493,7 @@ describe("localisation manager in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.tick.hide
   it(
     "excludes a hidden string from progress and keeps the source for its draft in approved downloads",
     async () => {
@@ -542,6 +551,7 @@ describe("localisation manager in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.hidden
   it(
     "excludes manually hidden strings from the untranslated filter and untranslated-first order",
     async () => {
@@ -613,6 +623,7 @@ describe("localisation manager in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.tick.roles
   it.each(["translator", "member"] as const)(
     "refuses direct manager writes as a %s",
     async (role) => {

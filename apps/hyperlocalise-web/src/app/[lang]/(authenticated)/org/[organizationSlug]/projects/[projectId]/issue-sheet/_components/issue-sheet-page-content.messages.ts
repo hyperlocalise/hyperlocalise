@@ -95,17 +95,6 @@ export const issueSheetPageContentMessages = defineMessages({
     id: "PfMYbXS/4p",
     description: "Error state when Queries rows fail to load",
   },
-  emptyTitle: {
-    defaultMessage: "No issues in this view.",
-    id: "mjQruHO/On",
-    description: "Empty-state title when the filtered Issue Sheet has no rows",
-  },
-  emptyDescription: {
-    defaultMessage:
-      "Add an issue manually or from the Content Editor to start tracking team context.",
-    id: "nUgKkvDPwN",
-    description: "Empty-state description when the filtered Issue Sheet has no rows",
-  },
   openInContentEditor: {
     defaultMessage: "Open in Content Editor",
     id: "s9vKrtKT/S",
@@ -165,6 +154,16 @@ export const issueSheetPageContentMessages = defineMessages({
     defaultMessage: "Column label, e.g. Sprint",
     id: "7zCB6p8hxw",
     description: "Placeholder for the custom column label input",
+  },
+  columnKeyName: {
+    defaultMessage: "Column key",
+    id: "PdQebKQiv7",
+    description: "Name for screen readers of the field for the key of a new query column",
+  },
+  columnOptionsName: {
+    defaultMessage: "Options, separated by commas",
+    id: "4XDQXweGHQ",
+    description: "Name for screen readers of the field for the choices of a new select column",
   },
   columnKeyPlaceholder: {
     defaultMessage: "column_key",

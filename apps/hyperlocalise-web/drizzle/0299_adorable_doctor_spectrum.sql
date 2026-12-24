@@ -1,0 +1,1 @@
+CREATE INDEX "idx_memory_entries_memory_same_as_source" ON "memory_entries" USING btree ("memory_id") WHERE "memory_entries"."source_text" = "memory_entries"."target_text";

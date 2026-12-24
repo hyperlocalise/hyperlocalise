@@ -12,12 +12,22 @@
  */
 // @vitest-environment happy-dom
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 
-import { emptyOfficeSnapshot, loadOfficeSnapshotFromUrl } from "./content-editor-office-convert";
+import {
+  ContentEditorStaleFileError,
+  type ContentEditorSaveFile,
+} from "@/components/content-editor/shared/content-editor-file-save";
+
+import {
+  emptyOfficeSnapshot,
+  exportOfficeSnapshotToFile,
+  loadOfficeSnapshotFromUrl,
+} from "./content-editor-office-convert";
 import { ContentEditorOfficeFileViewerPane } from "./content-editor-office-file-viewer";
 import {
   mountCatUniverHost,
@@ -27,6 +37,7 @@ import {
 // These tests cover when the editor mounts, not how a Word file is read.
 vi.mock("./content-editor-office-convert", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./content-editor-office-convert")>()),
+  exportOfficeSnapshotToFile: vi.fn(),
   loadOfficeSnapshotFromUrl: vi.fn(),
 }));
 
@@ -170,6 +181,37 @@ describe("ContentEditorOfficeFileViewerPane", () => {
     expect(loadSnapshot).toHaveBeenCalledWith(
       expect.objectContaining({ src: "https://example.com/target.docx" }),
     );
+  });
+
+  it("keeps unsaved edits when someone else saves, and saves them only on request", async () => {
+    const user = userEvent.setup();
+    const [opened, theirs, mine] = ["brief", "theirs", "mine"].map(
+      (name) => `https://example.com/${name}.docx`,
+    ) as [string, string, string];
+    const snapshot = emptyOfficeSnapshot("docx", "brief.docx");
+    mountHost.mockResolvedValue({ ...createHost(), getSnapshot: () => snapshot });
+    vi.mocked(exportOfficeSnapshotToFile).mockResolvedValue(new File(["docx"], "brief.docx"));
+    const onSave = vi
+      .fn<ContentEditorSaveFile>()
+      .mockRejectedValueOnce(new ContentEditorStaleFileError("changed", { theirsSrc: theirs }))
+      .mockResolvedValue({ targetAssetUrl: mine });
+
+    const { rerender } = render(renderPane(opened, { onSave }));
+    await waitForEditorReady();
+    act(() => mountHost.mock.calls[0]?.[0].onEdit?.());
+    rerender(renderPane(theirs, { onSave }));
+    await waitForEditorReady();
+    expect(mountHost).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole("button", { name: /save edits/i }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0]?.[1]).toEqual({ shownSrc: opened });
+
+    const staleFile = { theirsSrc: theirs };
+    rerender(renderPane(theirs, { onSave, staleFile }));
+    await user.click(await screen.findByRole("button", { name: "Keep mine" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+    expect(onSave.mock.calls[1]?.[1]).toEqual({ shownSrc: theirs, keepMine: true });
   });
 
   it("does not open the source in a read-only target", async () => {

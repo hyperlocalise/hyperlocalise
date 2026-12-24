@@ -23,11 +23,15 @@ import { syncContentEditorQueuesAfterChange } from "@/components/content-editor/
 import { translationOriginMessages } from "@/components/content-editor/shared/translation-origin.messages";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { CatSegmentRevision } from "@/lib/go-svc/go-svc-cat-revisions.types";
 import { cn } from "@/lib/primitives/cn";
+import { List } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { diffRevisionText } from "./content-editor-revision-diff";
 import { contentEditorSegmentRevisionsMessages as messages } from "./content-editor-segment-revisions.messages";
@@ -194,23 +198,35 @@ export function SegmentRevisions({
           <FormattedMessage {...messages.loading} />
         </Text>
       ) : revisions.isError ? (
-        <div role="alert" className="flex items-center gap-2 text-xs">
+        <Row role="alert" spacing="1u" alignY="center" textSize="xsmall">
           <FormattedMessage {...messages.loadError} />
           <Button size="sm" variant="outline" onClick={() => void revisions.refetch()}>
             <FormattedMessage {...messages.retry} />
           </Button>
-        </div>
+        </Row>
       ) : items.length === 0 ? (
         <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.empty} />
         </Text>
       ) : (
-        <ol className="flex flex-col gap-3">
+        <List ordered spacing="1.5u">
           {items.map((revision, index) => {
             const previous = items[index + 1];
             return (
-              <li key={revision.id} className="rounded-md border p-3">
-                <div className="flex flex-wrap items-center gap-2 text-xs">
+              <Box
+                tagName="li"
+                key={revision.id}
+                borderRadius="standard"
+                border="standard"
+                padding="1.5u"
+              >
+                <Row
+                  spacing="1u"
+                  alignY="center"
+                  wrap="wrap"
+                  constrainChildren={false}
+                  textSize="xsmall"
+                >
                   <Badge variant={revision.actor.kind === "user" ? "secondary" : "outline"}>
                     <FormattedMessage {...revisionAuthorMessage(revision)} />
                   </Badge>
@@ -218,31 +234,34 @@ export function SegmentRevisions({
                     {revision.actor.displayName}
                   </Text>
                   <Text tagName="span" tone="subtle" size="inherit">
-                    {intl.formatDate(revision.createdAt)} · {intl.formatTime(revision.createdAt)}
+                    {formatTimestamp(revision.createdAt, intl)}
                   </Text>
                   <Text tagName="span" tone="subtle" size="inherit">
                     {revision.status}
                   </Text>
-                  <Badge variant="outline" title={intl.formatMessage(messages.originHint)}>
-                    <FormattedMessage {...translationOriginMessages[revision.origin]} />
-                  </Badge>
+                  <Tooltip>
+                    <TooltipTrigger render={<Badge variant="outline" />}>
+                      <FormattedMessage {...translationOriginMessages[revision.origin]} />
+                    </TooltipTrigger>
+                    <TooltipContent>{intl.formatMessage(messages.originHint)}</TooltipContent>
+                  </Tooltip>
                   {revision.isCurrent ? (
                     <Badge variant="success">
                       <FormattedMessage {...messages.current} />
                     </Badge>
                   ) : null}
-                </div>
+                </Row>
                 {revision.restoredFromRevisionId ? (
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="0.5u">
                     <FormattedMessage {...messages.restoredLabel} />
-                  </p>
+                  </Box>
                 ) : revision.operationId?.startsWith(UNDO_OPERATION_PREFIX) ? (
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="0.5u">
                     <FormattedMessage {...messages.undoneLabel} />
-                  </p>
+                  </Box>
                 ) : null}
                 <RevisionText text={revision.text} previousText={previous?.text} />
-                <div className="mt-2 flex flex-wrap gap-2">
+                <Box display="flex" flexWrap="wrap" spacing="1u" paddingTop="1u">
                   {!revision.isCurrent ? (
                     <Button
                       size="sm"
@@ -267,11 +286,11 @@ export function SegmentRevisions({
                       <FormattedMessage {...messages.undo} />
                     </Button>
                   ) : null}
-                </div>
-              </li>
+                </Box>
+              </Box>
             );
           })}
-        </ol>
+        </List>
       )}
       {revisions.hasNextPage ? (
         <Button
@@ -306,27 +325,37 @@ export function SegmentRevisions({
 function RevisionText({ text, previousText }: { text: string; previousText?: string }) {
   if (!text) {
     return (
-      <p className="mt-2 text-sm text-muted-foreground italic">
-        <FormattedMessage {...messages.emptyText} />
-      </p>
+      <Box paddingTop="1u">
+        <Text size="small" fontStyle="italic" tone="subtle">
+          <FormattedMessage {...messages.emptyText} />
+        </Text>
+      </Box>
     );
   }
   if (previousText === undefined) {
-    return <p className="mt-2 text-sm break-words whitespace-pre-wrap">{text}</p>;
+    return (
+      <Box paddingTop="1u">
+        <Text size="small" breakBehavior="word" preserveWhitespace>
+          {text}
+        </Text>
+      </Box>
+    );
   }
   return (
-    <p className="mt-2 text-sm break-words whitespace-pre-wrap">
-      {diffRevisionText(previousText, text).map((part, index) => (
-        <span
-          key={index}
-          className={cn(
-            part.kind === "added" && "bg-success-muted",
-            part.kind === "removed" && "bg-destructive-muted text-destructive line-through",
-          )}
-        >
-          {part.text}
-        </span>
-      ))}
-    </p>
+    <Box paddingTop="1u">
+      <Text size="small" breakBehavior="word" preserveWhitespace>
+        {diffRevisionText(previousText, text).map((part, index) => (
+          <span
+            key={index}
+            className={cn(
+              part.kind === "added" && "bg-success-muted",
+              part.kind === "removed" && "bg-destructive-muted text-destructive line-through",
+            )}
+          >
+            {part.text}
+          </span>
+        ))}
+      </Text>
+    </Box>
   );
 }

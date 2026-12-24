@@ -12,18 +12,23 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { useId, useState, type ReactNode } from "react";
 import { PencilSimpleIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/primitives/cn";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { countRunes } from "@/lib/qa/count-runes";
 
 import { useKeyDetailsEditingFor } from "./content-editor-key-details";
+import { contentEditorKeyDetailsMessages } from "./content-editor-key-details.messages";
+import { useUndoToast } from "./use-undo-toast";
 import { contentEditorKeyContextEditorMessages as messages } from "./content-editor-key-context-editor.messages";
 
 /** The longest context note, in characters; go-svc checks the same limit (keymeta.MaxContextLength). */
@@ -40,15 +45,22 @@ function errorMessage(error: unknown, fallback: string) {
 export function ContentEditorKeyContextEditor({
   segmentId,
   context,
+  title,
+  emptyAction,
   children,
 }: {
   segmentId?: string;
   context?: string;
+  /** Names the note. The buttons that change it sit at the end of its line. */
+  title: ReactNode;
+  /** Shown under an empty note, to everyone: another way to find out about the string. */
+  emptyAction?: ReactNode;
   children: ReactNode;
 }) {
   const intl = useIntl();
   const fieldId = useId();
   const hintId = useId();
+  const showUndo = useUndoToast();
   const editing = useKeyDetailsEditingFor(segmentId);
   const onSetContext = editing?.onSetContext;
   const current = context?.trim() ?? "";
@@ -58,7 +70,13 @@ export function ContentEditorKeyContextEditor({
   const [error, setError] = useState<string | null>(null);
 
   if (!onSetContext || !segmentId) {
-    return <>{children}</>;
+    return (
+      <Rows spacing="0.75u">
+        {title}
+        {children}
+        {current || !emptyAction ? null : <Row spacing="0">{emptyAction}</Row>}
+      </Rows>
+    );
   }
 
   const count = countRunes(draft.trim());
@@ -74,6 +92,11 @@ export function ContentEditorKeyContextEditor({
     try {
       await onSetContext({ segmentId, context: next });
       setIsEditing(false);
+      if (next === null) {
+        showUndo(contentEditorKeyDetailsMessages.contextRemoved, () =>
+          onSetContext({ segmentId, context: current }),
+        );
+      }
     } catch (saveError) {
       setError(errorMessage(saveError, intl.formatMessage(messages.contextFailed)));
     } finally {
@@ -109,15 +132,18 @@ export function ContentEditorKeyContextEditor({
   if (isEditing) {
     return (
       <form
-        className="space-y-2"
+        className="space-y-1.5"
         onSubmit={(event) => {
           event.preventDefault();
           submit();
         }}
       >
-        <label htmlFor={fieldId} className="text-xs font-medium text-muted-foreground">
-          <FormattedMessage {...messages.contextLabel} />
-        </label>
+        {title}
+        <VisuallyHidden>
+          <label htmlFor={fieldId}>
+            <FormattedMessage {...messages.contextLabel} />
+          </label>
+        </VisuallyHidden>
         <Textarea
           id={fieldId}
           value={draft}
@@ -126,7 +152,8 @@ export function ContentEditorKeyContextEditor({
           placeholder={intl.formatMessage(messages.contextPlaceholder)}
           aria-invalid={error || isTooLong ? true : undefined}
           aria-describedby={hintId}
-          className="max-h-60 min-h-20"
+          minHeight="medium"
+          maxHeight="large"
           readOnly={isPending}
           onChange={(event) => {
             setDraft(event.target.value);
@@ -145,17 +172,29 @@ export function ContentEditorKeyContextEditor({
             }
           }}
         />
-        <div className="flex items-center justify-between gap-2 text-2xs text-subtle-foreground">
-          <span id={hintId}>
+        <Row
+          spacing="1u"
+          alignX="spaceBetween"
+          alignY="center"
+          textSize="xxsmall"
+          textTone="subtlest"
+        >
+          <Text id={hintId} tagName="span" size="inherit" tone="inherit">
             <FormattedMessage {...messages.contextHint} />
-          </span>
-          <span className={cn("tabular-nums", isTooLong && "font-medium text-destructive")}>
+          </Text>
+          <Text
+            tagName="span"
+            size="inherit"
+            numeric="tabular"
+            weight={isTooLong ? "medium" : undefined}
+            tone={isTooLong ? "critical" : "inherit"}
+          >
             <FormattedMessage
               {...messages.contextCount}
               values={{ count, max: KEY_CONTEXT_MAX_LENGTH }}
             />
-          </span>
-        </div>
+          </Text>
+        </Row>
         {error ? (
           <Text size="xsmall" tone="critical" role="alert">
             {error}
@@ -164,21 +203,14 @@ export function ContentEditorKeyContextEditor({
         <Row spacing="1u" alignY="center">
           <Button
             type="submit"
-            size="sm"
-            className="h-7"
+            variant="outline"
+            size="xs"
             pending={isPending}
             disabled={isBusy || isTooLong}
           >
             <FormattedMessage {...messages.save} />
           </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-7"
-            disabled={isPending}
-            onClick={cancel}
-          >
+          <Button type="button" variant="quiet" size="xs" disabled={isPending} onClick={cancel}>
             <FormattedMessage {...messages.cancel} />
           </Button>
         </Row>
@@ -187,54 +219,65 @@ export function ContentEditorKeyContextEditor({
   }
 
   return (
-    <div className="space-y-2">
-      {children}
-      <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
+    <Rows spacing="0.75u">
+      <div className="flex min-h-6 items-center justify-between gap-2">
+        {title}
         {current ? (
-          <>
-            <Button
-              type="button"
-              variant="quiet"
-              size="xs"
-
-              disabled={isBusy}
-              onClick={startEditing}
-            >
-              <PencilSimpleIcon />
-              <FormattedMessage {...messages.editContext} />
-            </Button>
-            <Button
-              type="button"
-              variant="quiet"
-              size="xs"
-
-              pending={isPending}
-              disabled={isBusy}
-              onClick={() => void save(null)}
-            >
-              <XIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.removeContext} />
-            </Button>
-          </>
-        ) : (
-          <Button
-            variant="outline"
-            size="xs"
-            tone="muted"
-            className="rounded-md border-dashed bg-transparent px-2 hover:border-foreground/30 hover:bg-transparent"
-            disabled={isBusy}
-            onClick={startEditing}
-          >
+          <Box tagName="span" display="flex" flexSize="fixed" alignY="center">
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={intl.formatMessage(messages.editContext)}
+                    disabled={isBusy}
+                    onClick={startEditing}
+                  />
+                }
+              >
+                <PencilSimpleIcon />
+              </TooltipTrigger>
+              <TooltipContent>{intl.formatMessage(messages.editContext)}</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={intl.formatMessage(messages.removeContext)}
+                    pending={isPending}
+                    disabled={isBusy}
+                    onClick={() => void save(null)}
+                  />
+                }
+              >
+                <XIcon />
+              </TooltipTrigger>
+              <TooltipContent>{intl.formatMessage(messages.removeContext)}</TooltipContent>
+            </Tooltip>
+          </Box>
+        ) : null}
+      </div>
+      {children}
+      {current ? null : (
+        // On its own line: beside the title it would push the title onto two lines.
+        <Row spacing="1u" wrap="wrap" constrainChildren={false}>
+          <Button variant="outline" size="xs" disabled={isBusy} onClick={startEditing}>
             <PlusIcon />
             <FormattedMessage {...messages.addContext} />
           </Button>
-        )}
-      </Row>
+          {emptyAction}
+        </Row>
+      )}
       {error ? (
         <Text size="xsmall" tone="critical" role="alert">
           {error}
         </Text>
       ) : null}
-    </div>
+    </Rows>
   );
 }

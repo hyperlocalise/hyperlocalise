@@ -77,10 +77,7 @@ describe("ContentEditorPageHeader", () => {
     expect(toggle).toHaveAttribute("aria-pressed", "true");
     toggle.click();
     expect(orchestrator.ui.filesPanelCollapsed).toBe(true);
-    expect(screen.getByRole("link", { name: "Back to the file list" })).toHaveAttribute(
-      "href",
-      "/projects",
-    );
+    expect(screen.getByRole("link", { name: "Files" })).toHaveAttribute("href", "/projects");
     // The docked layout's sidebars hold the Details tools; the View menu arranges them.
     expect(screen.queryByRole("button", { name: /details panel/i })).not.toBeInTheDocument();
   });

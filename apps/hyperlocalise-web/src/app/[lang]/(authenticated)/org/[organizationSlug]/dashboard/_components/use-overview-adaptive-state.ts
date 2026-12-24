@@ -29,7 +29,7 @@ import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
 import { jobsPageContentMessages } from "../../jobs/_components/jobs-page-content.messages";
 import {
   fetchTmsWorkspaceJobs,
-  fetchUnfinishedAssignments,
+  fetchUnfinishedJobs,
   nativeJobsQueryKey,
   tmsJobsQueryKey,
   toJobRows,
@@ -157,7 +157,8 @@ export function useOverviewAdaptiveState({
     queryKey: tmsJobsQueryKey(organizationSlug, { scope: "all" }),
     enabled: hasProvider,
     refetchInterval: PROVIDER_REFRESH_INTERVAL_MS,
-    queryFn: () => fetchTmsWorkspaceJobs(organizationSlug, loadTmsJobsFailedMessage),
+    queryFn: () =>
+      fetchTmsWorkspaceJobs(goSvcClient.tms, organizationSlug, loadTmsJobsFailedMessage),
   });
 
   const assignedNativeQuery = useQuery({
@@ -168,13 +169,14 @@ export function useOverviewAdaptiveState({
     ],
     enabled: viewer.isContributor,
     refetchInterval: REFRESH_INTERVAL_MS,
-    queryFn: () => fetchUnfinishedAssignments(goSvcClient.job, organizationSlug),
+    queryFn: () => fetchUnfinishedJobs(goSvcClient.job, organizationSlug, "assigned"),
   });
   const assignedConnectedQuery = useQuery({
     queryKey: tmsJobsQueryKey(organizationSlug, { scope: "personal" }),
     enabled: viewer.isContributor,
     refetchInterval: PROVIDER_REFRESH_INTERVAL_MS,
-    queryFn: () => fetchTmsWorkspaceJobs(organizationSlug, loadTmsJobsFailedMessage, true),
+    queryFn: () =>
+      fetchTmsWorkspaceJobs(goSvcClient.tms, organizationSlug, loadTmsJobsFailedMessage, true),
   });
 
   // Never behind the data on the page.

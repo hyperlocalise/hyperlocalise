@@ -1224,9 +1224,10 @@ func MarshalMarkdown(template []byte, values map[string]string, mdx bool) []byte
 }
 
 func MarshalMarkdownWithDiagnostics(template []byte, values map[string]string, mdx bool) ([]byte, MarkdownRenderDiagnostics) {
-	stripped := stripBOM(template)
-	doc, _ := parseMarkdownDocument(stripped, mdx)
-	return doc.render(values)
+	plain, layout := splitTextLayout(template)
+	doc, _ := parseMarkdownDocument(plain, mdx)
+	content, diags := doc.render(values)
+	return layout.restore(content), diags
 }
 
 func isThematicBreak(s string) bool {
@@ -1325,9 +1326,15 @@ func MarshalMarkdownWithTargetFallback(sourceTemplate, targetTemplate []byte, va
 }
 
 func MarshalMarkdownWithTargetFallbackDiagnostics(sourceTemplate, targetTemplate []byte, values map[string]string, mdx bool) ([]byte, MarkdownRenderDiagnostics) {
-	strippedSource := stripBOM(sourceTemplate)
-	sourceDoc, sourceEntries := parseMarkdownDocument(strippedSource, mdx)
-	targetDoc, _ := parseMarkdownDocument(stripBOM(targetTemplate), mdx)
+	source, _ := splitTextLayout(sourceTemplate)
+	target, layout := splitTextLayout(targetTemplate)
+	content, diags := renderMarkdownWithTargetFallback(source, target, values, mdx)
+	return layout.restore(content), diags
+}
+
+func renderMarkdownWithTargetFallback(sourceTemplate, targetTemplate []byte, values map[string]string, mdx bool) ([]byte, MarkdownRenderDiagnostics) {
+	sourceDoc, sourceEntries := parseMarkdownDocument(sourceTemplate, mdx)
+	targetDoc, _ := parseMarkdownDocument(targetTemplate, mdx)
 	targetContexts := targetDoc.keyContexts()
 	targetPartUsed := make([]bool, len(targetDoc.parts))
 	targetContextsByPath := indexMarkdownContextsByPath(targetContexts)

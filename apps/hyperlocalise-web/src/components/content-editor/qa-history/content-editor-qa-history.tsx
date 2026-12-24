@@ -12,10 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatusDot, type StatusDotTone } from "@/components/ui/status-dot";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -65,11 +67,11 @@ const FILTERS: { value: QaHistoryFilter; message: (typeof messages)[keyof typeof
 
 type Tone = "positive" | "warn" | "critical" | "neutral";
 
-const DOT_CLASSES: Record<Tone, string> = {
-  positive: "bg-success-solid",
-  warn: "bg-warning-solid",
-  critical: "bg-destructive-solid",
-  neutral: "bg-muted-foreground/40",
+const DOT_TONES: Record<Tone, StatusDotTone> = {
+  positive: "success",
+  warn: "warning",
+  critical: "destructive",
+  neutral: "neutral",
 };
 
 function formatAt(intl: IntlShape, at: string) {
@@ -98,16 +100,24 @@ function TimelineItem({
   const intl = useIntl();
   return (
     <li className="relative flex gap-2 pb-3 last:pb-0">
-      <span aria-hidden className={cn("mt-1.5 size-2 shrink-0 rounded-full", DOT_CLASSES[tone])} />
+      <StatusDot tone={DOT_TONES[tone]} align="text" />
       <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.25u">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+        <Row
+          spacing="1u"
+          spacingY="0"
+          alignX="spaceBetween"
+          alignY="baseline"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
           <Text size="small" weight="medium" tone="content">
             {title}
           </Text>
           <Text size="xsmall" tone="subtle">
             <time dateTime={at}>{formatAt(intl, at)}</time>
           </Text>
-        </div>
+        </Row>
         {children}
       </Box>
     </li>
@@ -135,7 +145,7 @@ function RunEntry({ entry }: { entry: Extract<QaHistoryEntry, { kind: "run" }> }
   return (
     <TimelineItem tone={runTone(run)} title={title} at={run.startedAt}>
       {run.findings.length > 0 ? (
-        <ul className="flex flex-col gap-1">
+        <List spacing="0.5u">
           {run.findings.map((finding) => (
             <Row
               tagName="li"
@@ -167,7 +177,7 @@ function RunEntry({ entry }: { entry: Extract<QaHistoryEntry, { kind: "run" }> }
               </Text>
             </Row>
           ))}
-        </ul>
+        </List>
       ) : null}
       {oldest ? (
         <Text size="xsmall" tone="subtle">
@@ -296,7 +306,7 @@ function VersionGroup({ version, isCurrent }: { version: QaHistoryVersion; isCur
           </>
         ) : null}
       </Box>
-      <ol className="flex flex-col">
+      <List ordered spacing="0">
         {version.entries.map((entry) =>
           entry.kind === "run" ? (
             <RunEntry key={`run:${entry.run.id}`} entry={entry} />
@@ -306,7 +316,7 @@ function VersionGroup({ version, isCurrent }: { version: QaHistoryVersion; isCur
             <ReviewEntry key={`review:${entry.finding.id}`} entry={entry} />
           ),
         )}
-      </ol>
+      </List>
     </Rows>
   );
 }
@@ -358,7 +368,7 @@ export function ContentEditorQaHistory({
   if (historyQuery.isPending) {
     body = (
       <Box display="flex" alignY="center" spacing="1u" paddingY="1u" role="status">
-        <Spinner className="size-4" />
+        <Spinner />
         <Text size="small" tone="subtle">
           <FormattedMessage {...messages.loading} />
         </Text>

@@ -12,7 +12,10 @@
  */
 import type { GlossarySourceTerm } from "@/lib/glossary/glossary-term-match";
 import type { StringTranslationJobInput } from "@/api/routes/project/job.schema";
+import type { LaraCharacters } from "@/lib/billing/lara-characters";
 import type * as schema from "@/lib/database/schema";
+import type { MessageFormat } from "@/lib/i18n/message-format";
+import type { FailureCause } from "@/lib/job-events/failure-cause";
 import type { ContextGlossaryMatch } from "@/lib/providers/contracts/glossary-match";
 import type { ContextTranslationMemoryMatch } from "@/lib/providers/contracts/translation-memory-match";
 
@@ -104,12 +107,23 @@ export type StringTranslationVisualContext = {
   figmaFrame: string | null;
 };
 
+/** How a string's file writes its messages and placeholders, for the checks on a translation. */
+export type TranslationFileSettings = {
+  sourcePath?: string | null;
+  messageFormat?: MessageFormat | null;
+  placeholderPatterns?: readonly string[] | null;
+};
+
 export type StringTranslationGeneratorInput = {
   projectName: string;
   projectTranslationContext: string;
   jobInput: StringTranslationJobInput;
   /** The screenshot of the UI the string appears in; only bound strings have one. */
   visualContext?: StringTranslationVisualContext | null;
+  /** Lara only: the string's file format and placeholders, for the checks on its answer. */
+  fileSettings?: TranslationFileSettings;
+  /** Lara only: the caller runs the accept checks itself, so they are not run twice. */
+  checkedByCaller?: boolean;
   contextSnapshot?: {
     knowledgeMemory?: string;
     glossaryTerms?: Array<{
@@ -129,8 +143,18 @@ export type StringTranslationGeneratorInput = {
   };
 };
 
+/** A language that got no usable translation, and why. */
+export type StringTranslationFailure = { locale: string; cause: FailureCause };
+
 export type StringTranslationJobResult = {
   translations: Array<{ locale: string; text: string }>;
+  /** Languages Lara could not translate while others worked. A model call throws instead. */
+  failures?: StringTranslationFailure[];
+  /**
+   * Source characters Lara translated, by target language: the text as sent, with its tags and
+   * placeholders, for each language in `translations`. Set only by Lara, which uses no tokens.
+   */
+  laraCharacters?: LaraCharacters;
   tokenUsage?: {
     inputTokens: number;
     outputTokens: number;
@@ -156,6 +180,13 @@ export type ContentEditorAiRecommendationInput = {
   targetLocale: string;
   /** Locale for reviewer-facing reasoning text (UI/display locale), not the translation target. */
   displayLocale?: string;
+  /**
+   * A plain translation of `sourceText` answers the request, so it can run on Lara. Leave it out
+   * when the request depends on instructions, the current draft or a reason, which need an LLM.
+   */
+  acceptsMachineTranslation?: boolean;
+  /** Our user ID, a UUID. */
+  actorUserId?: string;
   key: string;
   sourceText: string;
   targetText?: string;
@@ -178,7 +209,8 @@ export type ContentEditorAiRecommendationInput = {
 
 export type ContentEditorAiRecommendationResult = {
   aiSuggestion: string;
-  aiReasoning: string;
+  /** Missing from a machine translation: Lara gives no reason for its choices. */
+  aiReasoning?: string;
 };
 
 export type ContentEditorAiRecommendationError = {
@@ -186,6 +218,7 @@ export type ContentEditorAiRecommendationError = {
     | "translation_project_not_found"
     | "provider_credential_invalid"
     | "provider_credential_missing"
+    | "machine_translation_not_supported"
     | "translation_context_assembly_failed"
     | "ai_recommendation_failed"
     | "ai_features_required"

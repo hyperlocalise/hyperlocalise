@@ -19,7 +19,8 @@ import { ContentEditorEditsStore } from "../project-file/live-sync/content-edito
 import { ContentEditorLiveSyncContext } from "../project-file/live-sync/content-editor-live-sync-context";
 import { renderWithContentEditorProviders } from "../shared/content-editor-test-utils";
 import { ContentEditorPresenceField } from "./content-editor-presence-field";
-import { ContentEditorPresenceStore } from "./content-editor-presence-store";
+import { useReportPresenceEdited } from "./content-editor-presence-edited";
+import { ContentEditorPresenceStore, presenceFileKey } from "./content-editor-presence-store";
 
 const focusString = vi.fn();
 const leaveString = vi.fn();
@@ -39,6 +40,40 @@ const graceIsOn = (keyId: string, editing: boolean) =>
   act(() =>
     presence.setPeers("f1", "fr", [{ userId: "grace", userName: "Grace Hopper", keyId, editing }]),
   );
+
+function DocumentEditor({ hasChanges }: { hasChanges: boolean }) {
+  useReportPresenceEdited(hasChanges);
+  return <textarea aria-label="Document" />;
+}
+
+const documentField = ({
+  segmentId = "a",
+  fileId = "f1",
+  hasChanges = false,
+  canEdit = true,
+  savesStrings = false,
+} = {}) => (
+  <ContentEditorLiveSyncContext.Provider
+    value={{ edits, presence, focusString, leaveString } as unknown as ContentEditorLiveSync}
+  >
+    <ContentEditorPresenceField
+      segmentIds={[segmentId, fileId]}
+      targetLocale="fr"
+      isOpen
+      isPane
+      document={{ fileId, canEdit, savesStrings }}
+    >
+      <DocumentEditor hasChanges={hasChanges} />
+    </ContentEditorPresenceField>
+  </ContentEditorLiveSyncContext.Provider>
+);
+const graceEditsDocument = (editing: boolean) =>
+  act(() =>
+    presence.setPeers(presenceFileKey("f1", "fr"), "fr", [
+      { userId: "grace", userName: "Grace Hopper", keyId: "elsewhere", editing },
+    ]),
+  );
+const lastEditing = () => focusString.mock.lastCall?.[1].editing;
 
 describe("ContentEditorPresenceField", () => {
   beforeEach(() => {
@@ -90,6 +125,25 @@ describe("ContentEditorPresenceField", () => {
     expect(leaveString).toHaveBeenCalledTimes(1);
   });
 
+  it("puts no marker over a whole panel, but still reports it", () => {
+    renderWithContentEditorProviders(
+      <ContentEditorLiveSyncContext.Provider
+        value={{ edits, presence, focusString, leaveString } as unknown as ContentEditorLiveSync}
+      >
+        <ContentEditorPresenceField segmentIds={["a"]} targetLocale="fr" isOpen isPane>
+          <p>Document</p>
+        </ContentEditorPresenceField>
+      </ContentEditorLiveSyncContext.Provider>,
+    );
+    graceIsOn("a", false);
+    expect(screen.queryByText("Grace Hopper is on this string")).toBeNull();
+    expect(focusString).toHaveBeenLastCalledWith(expect.anything(), {
+      segmentIds: ["a"],
+      targetLocale: "fr",
+      editing: false,
+    });
+  });
+
   it("warns only while both are in the string and the other has typed", () => {
     renderWithContentEditorProviders(field("a"));
     const input = screen.getByRole("textbox");
@@ -114,5 +168,38 @@ describe("ContentEditorPresenceField", () => {
     leaveString.mockClear();
     act(() => input.blur());
     expect(leaveString).toHaveBeenCalledTimes(1);
+  });
+
+  describe("around a whole document", () => {
+    it("warns about someone who changed it anywhere, and says what a save does", () => {
+      const { rerender } = renderWithContentEditorProviders(documentField());
+      graceEditsDocument(false);
+      expect(screen.getByRole("status").textContent).toBe("");
+      graceEditsDocument(true);
+      expect(screen.getByRole("status").textContent).toBe(
+        "Grace Hopper is also editing this document. If you both save, you may have to choose which version to keep.",
+      );
+      rerender(documentField({ savesStrings: true }));
+      expect(screen.getByRole("status").textContent).toContain("choose which to keep");
+      rerender(documentField({ canEdit: false }));
+      expect(screen.getByRole("status").textContent).toBe("");
+    });
+
+    it("says the person is editing once the document changed, until another one opens", () => {
+      const { rerender } = renderWithContentEditorProviders(documentField());
+      fireEvent.input(screen.getByRole("textbox"), { target: { value: "x" } });
+      expect(lastEditing()).toBe(false);
+      rerender(documentField({ hasChanges: true }));
+      expect(lastEditing()).toBe(true);
+      // Saved, then moved to another paragraph: still the one who changed it.
+      rerender(documentField({ segmentId: "b" }));
+      expect(focusString).toHaveBeenLastCalledWith(expect.anything(), {
+        segmentIds: ["b", "f1"],
+        targetLocale: "fr",
+        editing: true,
+      });
+      rerender(documentField({ fileId: "f2" }));
+      expect(lastEditing()).toBe(false);
+    });
   });
 });

@@ -163,7 +163,7 @@ describe("multilingual table", () => {
 
   it("opens locked cells in the detailed view instead of editing them", async () => {
     const { onOpenTranslation } = renderTable({
-      segments: [{ ...segments[0], isLocked: true }],
+      segments: [{ ...segments[0], targetLocale: "fr", isLocked: true }],
     });
     const locked = await screen.findByRole("button", { name: "Edit message.0 in French" });
     expect(locked).toBeEnabled();
@@ -172,6 +172,21 @@ describe("multilingual table", () => {
     expect(
       screen.queryByRole("textbox", { name: "Edit message.0 in French" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("still edits the other languages of a string locked in one language", async () => {
+    renderTable({ segments: [{ ...segments[0], targetLocale: "fr", isLocked: true }] });
+    fireEvent.click(await screen.findByRole("button", { name: "Edit message.0 in German" }));
+    const german = await screen.findByRole("textbox", { name: "Edit message.0 in German" });
+    fireEvent.change(german, { target: { value: "Hallo" } });
+    fireEvent.blur(german);
+    await waitFor(() =>
+      expect(saveTranslation).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "key-0" }),
+        "de",
+        "Hallo",
+      ),
+    );
   });
 
   it("opens read-only cells in the detailed view instead of editing them", async () => {
@@ -269,7 +284,7 @@ describe("multilingual table", () => {
     }));
     renderTable({ segments: segments.slice(0, 1) });
     expect(await screen.findByText("Not translated")).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole("button", { name: "Retry" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Try again" })[0]);
     expect(retry).toHaveBeenCalledOnce();
   });
 

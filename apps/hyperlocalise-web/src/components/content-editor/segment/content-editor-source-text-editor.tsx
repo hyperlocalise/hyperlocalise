@@ -142,9 +142,16 @@ export function ContentEditorSourceTextEditor({
   if (!isEditing) {
     return (
       <Row spacing="1.5u" alignY="start" width="auto">
-        <p className="min-w-0 flex-1 text-sm break-words whitespace-pre-wrap text-foreground">
+        <Text
+          minWidth="0"
+          flexSize="grow"
+          size="small"
+          breakBehavior="word"
+          preserveWhitespace
+          tone="content"
+        >
           {sourceText}
-        </p>
+        </Text>
         {canEdit ? (
           <Button
             ref={editButtonRef}
@@ -197,7 +204,7 @@ export function ContentEditorSourceTextEditor({
           <Checkbox
             id={smallFixId}
             aria-describedby={`${smallFixId}-help`}
-            className="mt-0.5"
+            align="text"
             checked={keepApproved}
             disabled={editing.isSaving}
             onCheckedChange={(checked) => setKeepApproved(checked === true)}

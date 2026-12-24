@@ -40,6 +40,7 @@ import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { SearchField } from "@/components/ui/search-field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { projectCapturesSectionMessages as messages } from "./project-captures-section.messages";
 import type { ProjectScreenshotKeyOption } from "./project-screenshots-match-dialog";
@@ -91,36 +92,44 @@ export function ProjectCaptureBindingsDialog(props: ProjectCaptureBindingsDialog
           </DialogDescription>
         </DialogHeader>
         {!canChange ? (
-          <div className="flex items-start gap-2 rounded-lg bg-info-muted px-3 py-2 text-sm text-info">
+          <Box
+            display="flex"
+            alignY="start"
+            spacing="1u"
+            borderRadius="medium"
+            background="info"
+            paddingX="1.5u"
+            paddingY="1u"
+            textSize="small"
+            textTone="info"
+          >
             <InfoIcon className="mt-0.5 size-4 shrink-0" />
             <FormattedMessage
               {...(inherited ? messages.bindingsInherited : messages.bindingsReadOnly)}
             />
-          </div>
-        ) : null}
-        <ScrollArea overscroll="contain" className="-mx-1 max-h-[60vh]">
-          <Box paddingX="0.5u">
-            {isError ? (
-              <Text size="small" tone="critical">
-                <FormattedMessage {...messages.bindingsLoadFailed} />
-              </Text>
-            ) : isLoading || !nodes ? (
-              <Rows spacing="1u">
-                <Skeleton height={16} />
-                <Skeleton height={16} />
-              </Rows>
-            ) : nodes.length === 0 ? (
-              <Text size="small" tone="subtle">
-                <FormattedMessage {...messages.bindingsEmpty} />
-              </Text>
-            ) : (
-              <List variant="divided" density="compact" frame="outline">
-                {nodes.map((node) => (
-                  <NodeRow key={node.nodeId} node={node} {...props} />
-                ))}
-              </List>
-            )}
           </Box>
+        ) : null}
+        <ScrollArea overscroll="contain" bleed="0.5u" maxHeight="screen">
+          {isError ? (
+            <Text size="small" tone="critical">
+              <FormattedMessage {...messages.bindingsLoadFailed} />
+            </Text>
+          ) : isLoading || !nodes ? (
+            <Rows spacing="1u">
+              <Skeleton height={16} />
+              <Skeleton height={16} />
+            </Rows>
+          ) : nodes.length === 0 ? (
+            <Text size="small" tone="subtle">
+              <FormattedMessage {...messages.bindingsEmpty} />
+            </Text>
+          ) : (
+            <List variant="divided" density="compact" frame="outline">
+              {nodes.map((node) => (
+                <NodeRow key={node.nodeId} node={node} {...props} />
+              ))}
+            </List>
+          )}
         </ScrollArea>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -135,9 +144,12 @@ export function ProjectCaptureBindingsDialog(props: ProjectCaptureBindingsDialog
 function StringLine({ value }: { value: ProjectCaptureNodeString }) {
   return (
     <Box minWidth="0" flexSize="grow">
-      <Text lineClamp={1} size="small" title={value.sourceText}>
-        {value.sourceText}
-      </Text>
+      <Tooltip whenTruncated>
+        <TooltipTrigger render={<Text lineClamp={1} size="small" />}>
+          {value.sourceText}
+        </TooltipTrigger>
+        <TooltipContent>{value.sourceText}</TooltipContent>
+      </Tooltip>
       <Text lineClamp={1} font="mono" size="xsmall" tone="subtle">
         {value.sourcePath ? `${value.sourcePath} · ` : ""}
         {value.key}
@@ -169,17 +181,23 @@ function NodeRow({
     <ListItem>
       <Rows spacing="1u">
         <Row spacing="1u" alignY="center">
-          <Text
-            tagName="span"
-            minWidth="0"
-            flexSize="grow"
-            lineClamp={1}
-            font="mono"
-            size="xsmall"
-            title={node.key}
-          >
-            {node.key}
-          </Text>
+          <Tooltip whenTruncated>
+            <TooltipTrigger
+              render={
+                <Text
+                  tagName="span"
+                  minWidth="0"
+                  flexSize="grow"
+                  lineClamp={1}
+                  font="mono"
+                  size="xsmall"
+                />
+              }
+            >
+              {node.key}
+            </TooltipTrigger>
+            <TooltipContent>{node.key}</TooltipContent>
+          </Tooltip>
           <Text tagName="span" font="mono" size="xsmall" tone="subtle">
             #{node.nodeId}
           </Text>
@@ -272,7 +290,14 @@ export function ProjectCaptureStringSearch({
   }, [search, onSearchKeys]);
 
   return (
-    <div className="flex flex-col gap-1.5 rounded-lg bg-muted/50 p-2">
+    <Box
+      display="flex"
+      flexDirection="column"
+      spacing="0.75u"
+      borderRadius="medium"
+      background="faint"
+      padding="1u"
+    >
       <SearchField
         value={search}
         onValueChange={setSearch}
@@ -282,9 +307,9 @@ export function ProjectCaptureStringSearch({
       {results === null ? (
         <Skeleton height={8} />
       ) : results.length === 0 ? (
-        <p className="px-1 text-xs text-muted-foreground">
+        <Box tagName="p" paddingX="0.5u" textSize="xsmall" textTone="subtle">
           <FormattedMessage {...messages.noStringsFound} />
-        </p>
+        </Box>
       ) : (
         <List spacing="0.5u" maxHeight="medium">
           {results.map((option) => (
@@ -311,6 +336,6 @@ export function ProjectCaptureStringSearch({
           ))}
         </List>
       )}
-    </div>
+    </Box>
   );
 }

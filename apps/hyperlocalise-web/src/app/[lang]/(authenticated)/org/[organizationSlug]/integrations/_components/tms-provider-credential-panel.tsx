@@ -13,14 +13,7 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import {
-  CaretDownIcon,
-  TrashIcon,
-  KeyIcon,
-  FloppyDiskIcon,
-  EyeIcon,
-  EyeSlashIcon,
-} from "@phosphor-icons/react";
+import { CaretDownIcon, TrashIcon, KeyIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { tmsProviderCredentialPanelMessages } from "./tms-provider-credential-panel.messages";
@@ -32,11 +25,14 @@ import {
 } from "@/lib/providers/contracts/external-tms-provider-credential";
 import { CROWDIN_OAUTH_SCOPE_GUIDE } from "@/lib/providers/adapters/crowdin/crowdin-oauth-scopes";
 import { PHRASE_OAUTH_SCOPE_GUIDE } from "@/lib/providers/adapters/phrase/phrase-oauth-scopes";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -84,8 +80,6 @@ function CrowdinOAuthSetupFields({
   oauthClientSecretFieldId,
   oauthClientSecret,
   onOauthClientSecretChange,
-  showSecret,
-  onToggleShowSecret,
   allowExistingCredentials,
 }: {
   providerKind: ExternalTmsProviderKind;
@@ -98,19 +92,17 @@ function CrowdinOAuthSetupFields({
   oauthClientSecretFieldId: string;
   oauthClientSecret: string;
   onOauthClientSecretChange: (value: string) => void;
-  showSecret: boolean;
-  onToggleShowSecret: () => void;
   allowExistingCredentials?: boolean;
 }) {
   const intl = useIntl();
 
   return (
     <>
-      <Field className="gap-2">
+      <Field density="compact">
         <FieldLabel htmlFor={redirectUriFieldId}>
           {intl.formatMessage(tmsProviderCredentialPanelMessages.oauthCallbackUrlLabel)}
         </FieldLabel>
-        <InputGroup size="lg" className="bg-muted/30">
+        <InputGroup size="lg">
           <InputGroupInput
             id={redirectUriFieldId}
             readOnly
@@ -119,7 +111,6 @@ function CrowdinOAuthSetupFields({
             aria-label={intl.formatMessage(
               tmsProviderCredentialPanelMessages.oauthCallbackUrlAriaLabel,
             )}
-            className="truncate text-sm cursor-default"
           />
           <InputGroupAddon align="inline-end">
             <CopyButton
@@ -133,37 +124,47 @@ function CrowdinOAuthSetupFields({
         </InputGroup>
       </Field>
 
-      <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4">
+      <Box
+        borderRadius="medium"
+        border="standard"
+        background="faint"
+        padding="2u"
+        display="flex"
+        flexDirection="column"
+        spacing="1.5u"
+      >
         <Rows spacing="0.5u">
           <Text size="small" weight="medium" tone="content">
             <FormattedMessage {...tmsProviderCredentialPanelMessages.requiredOAuthScopesTitle} />
           </Text>
-          <p className="text-sm leading-6 text-muted-foreground">
+          <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage
               {...(providerKind === "crowdin"
                 ? tmsProviderCredentialPanelMessages.crowdinOAuthScopesDescription
                 : tmsProviderCredentialPanelMessages.phraseOAuthScopesDescription)}
             />
-          </p>
+          </Text>
         </Rows>
         {providerKind === "crowdin" || providerKind === "phrase" ? (
-          <ul className="space-y-2">
+          <List spacing="1u">
             {(providerKind === "crowdin"
               ? CROWDIN_OAUTH_SCOPE_GUIDE
               : PHRASE_OAUTH_SCOPE_GUIDE
             ).map((entry) => (
               <li key={entry.scope} className="flex flex-col gap-1 sm:flex-row sm:gap-3">
-                <code className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
+                <code className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
                   {entry.scope}
                 </code>
-                <span className="text-sm leading-6 text-muted-foreground">{entry.description}</span>
+                <Text tagName="span" lineHeight="loose" size="small" tone="subtle">
+                  {entry.description}
+                </Text>
               </li>
             ))}
-          </ul>
+          </List>
         ) : null}
-      </div>
+      </Box>
 
-      <Field className="gap-2">
+      <Field density="compact">
         <FieldLabel htmlFor={oauthClientIdFieldId}>
           {intl.formatMessage(tmsProviderCredentialPanelMessages.oauthClientIdLabel)}
         </FieldLabel>
@@ -181,40 +182,26 @@ function CrowdinOAuthSetupFields({
         />
       </Field>
 
-      <Field className="gap-2">
+      <Field density="compact">
         <FieldLabel htmlFor={oauthClientSecretFieldId}>
           {intl.formatMessage(tmsProviderCredentialPanelMessages.oauthClientSecretLabel)}
         </FieldLabel>
-        <div className="relative">
-          <KeyIcon className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            id={oauthClientSecretFieldId}
-            type={showSecret ? "text" : "password"}
-            autoComplete="off"
-            value={oauthClientSecret}
-            onChange={(event) => onOauthClientSecretChange(event.target.value)}
-            placeholder={intl.formatMessage(
-              allowExistingCredentials
-                ? tmsProviderCredentialPanelMessages.oauthClientSecretPlaceholderKeep
-                : tmsProviderCredentialPanelMessages.oauthClientSecretPlaceholderNew,
-              { providerName },
-            )}
-            className="ps-9 pe-9"
-          />
-          <Button
-            variant="quiet"
-            size="icon-xs"
-            onClick={onToggleShowSecret}
-            className="absolute inset-y-0 end-2 my-auto"
-            aria-label={intl.formatMessage(
-              showSecret
-                ? tmsProviderCredentialPanelMessages.hideSecretAriaLabel
-                : tmsProviderCredentialPanelMessages.showSecretAriaLabel,
-            )}
-          >
-            {showSecret ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
-          </Button>
-        </div>
+        <PasswordInput
+          key={providerName}
+          id={oauthClientSecretFieldId}
+          autoComplete="off"
+          value={oauthClientSecret}
+          onChange={(event) => onOauthClientSecretChange(event.target.value)}
+          placeholder={intl.formatMessage(
+            allowExistingCredentials
+              ? tmsProviderCredentialPanelMessages.oauthClientSecretPlaceholderKeep
+              : tmsProviderCredentialPanelMessages.oauthClientSecretPlaceholderNew,
+            { providerName },
+          )}
+          icon={<KeyIcon aria-hidden />}
+          showLabel={intl.formatMessage(tmsProviderCredentialPanelMessages.showSecretAriaLabel)}
+          hideLabel={intl.formatMessage(tmsProviderCredentialPanelMessages.hideSecretAriaLabel)}
+        />
       </Field>
     </>
   );
@@ -240,8 +227,6 @@ type TmsProviderCredentialPanelProps = {
   onOauthClientSecretChange: (value: string) => void;
   baseUrl: string;
   onBaseUrlChange: (value: string) => void;
-  showSecret: boolean;
-  onToggleShowSecret: () => void;
   onDisconnect: () => void;
   onSave: () => void;
   isSaving: boolean;
@@ -273,8 +258,6 @@ export function TmsProviderCredentialPanel({
   onOauthClientSecretChange,
   baseUrl,
   onBaseUrlChange,
-  showSecret,
-  onToggleShowSecret,
   onDisconnect,
   onSave,
   isSaving,
@@ -330,19 +313,28 @@ export function TmsProviderCredentialPanel({
       }}
     >
       {isOAuthProvider && isOAuthConnected ? (
-        <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-4 text-sm">
+        <Box
+          borderRadius="medium"
+          border="standard"
+          background="faint"
+          padding="2u"
+          textSize="small"
+          display="flex"
+          flexDirection="column"
+          spacing="1u"
+        >
           <Text weight="medium" tone="content" size="inherit">
             <FormattedMessage
               {...tmsProviderCredentialPanelMessages.oauthConnectedTitle}
               values={{ providerName }}
             />
           </Text>
-          <p className="leading-6 text-muted-foreground">
+          <Text size="small" tone="subtle" lineHeight="loose">
             <FormattedMessage
               {...tmsProviderCredentialPanelMessages.oauthConnectedDescription}
               values={{ providerName }}
             />
-          </p>
+          </Text>
           {credential.oauthExpiresAt ? (
             <Text size="xsmall" tone="subtle">
               {intl.formatMessage(tmsProviderCredentialPanelMessages.accessTokenExpires, {
@@ -350,25 +342,34 @@ export function TmsProviderCredentialPanel({
               })}
             </Text>
           ) : null}
-        </div>
+        </Box>
       ) : null}
 
       {isPatConnected ? (
-        <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-4 text-sm">
+        <Box
+          borderRadius="medium"
+          border="standard"
+          background="faint"
+          padding="2u"
+          textSize="small"
+          display="flex"
+          flexDirection="column"
+          spacing="1u"
+        >
           <Text weight="medium" tone="content" size="inherit">
             <FormattedMessage
               {...tmsProviderCredentialPanelMessages.patConnectedTitle}
               values={{ providerName }}
             />
           </Text>
-          <p className="leading-6 text-muted-foreground">
+          <Text size="small" tone="subtle" lineHeight="loose">
             <FormattedMessage {...tmsProviderCredentialPanelMessages.patConnectedDescription} />
-          </p>
-        </div>
+          </Text>
+        </Box>
       ) : null}
 
       {isCrowdin && onCrowdinAuthModeChange && crowdinAuthModeFieldId ? (
-        <Field className="gap-2">
+        <Field density="compact">
           <FieldLabel htmlFor={crowdinAuthModeFieldId}>
             {intl.formatMessage(tmsProviderCredentialPanelMessages.authenticationMethodLabel)}
           </FieldLabel>
@@ -401,26 +402,26 @@ export function TmsProviderCredentialPanel({
       ) : null}
 
       {isOAuthProvider && !isOAuthConnected ? (
-        <p className="text-sm leading-6 text-muted-foreground">
+        <Text lineHeight="loose" size="small" tone="subtle">
           <FormattedMessage
             {...tmsProviderCredentialPanelMessages.connectOAuthIntro}
             values={{ providerName }}
           />
-        </p>
+        </Text>
       ) : isCrowdinPatMode && !isPatConnected ? (
-        <p className="text-sm leading-6 text-muted-foreground">
+        <Text lineHeight="loose" size="small" tone="subtle">
           <FormattedMessage {...tmsProviderCredentialPanelMessages.crowdinPatIntro} />
-        </p>
+        </Text>
       ) : !isOAuthProvider ? (
-        <p className="text-sm leading-6 text-muted-foreground">
+        <Text lineHeight="loose" size="small" tone="subtle">
           <FormattedMessage
             {...tmsProviderCredentialPanelMessages.saveCredentialsIntro}
             values={{ providerName }}
           />
-        </p>
+        </Text>
       ) : null}
 
-      <Field className="gap-2">
+      <Field density="compact">
         <FieldLabel htmlFor={displayNameFieldId}>
           {intl.formatMessage(tmsProviderCredentialPanelMessages.displayNameLabel)}
         </FieldLabel>
@@ -435,7 +436,7 @@ export function TmsProviderCredentialPanel({
       </Field>
 
       {isCrowdinPatMode ? (
-        <Field className="gap-2">
+        <Field density="compact">
           <FieldLabel htmlFor={baseUrlFieldId}>
             {intl.formatMessage(tmsProviderCredentialPanelMessages.apiBaseUrlLabel)}
           </FieldLabel>
@@ -471,7 +472,7 @@ export function TmsProviderCredentialPanel({
               </Button>
             }
           />
-          <CollapsibleContent className="space-y-5 pt-3">
+          <CollapsibleContent paddingTop="1.5u" spacing="2.5u">
             <CrowdinOAuthSetupFields
               providerKind={providerKind}
               providerName={providerName}
@@ -483,8 +484,6 @@ export function TmsProviderCredentialPanel({
               oauthClientSecretFieldId={oauthClientSecretFieldId}
               oauthClientSecret={oauthClientSecret}
               onOauthClientSecretChange={onOauthClientSecretChange}
-              showSecret={showSecret}
-              onToggleShowSecret={onToggleShowSecret}
               allowExistingCredentials={isOAuthConnected}
             />
           </CollapsibleContent>
@@ -503,43 +502,25 @@ export function TmsProviderCredentialPanel({
           oauthClientSecretFieldId={oauthClientSecretFieldId}
           oauthClientSecret={oauthClientSecret}
           onOauthClientSecretChange={onOauthClientSecretChange}
-          showSecret={showSecret}
-          onToggleShowSecret={onToggleShowSecret}
         />
       ) : null}
 
       {showOrgApiTokenField ? (
-        <Field className="gap-2">
+        <Field density="compact">
           <FieldLabel htmlFor={secretFieldId}>
             {intl.formatMessage(tmsProviderCredentialPanelMessages.apiTokenSecretLabel)}
           </FieldLabel>
-          <div className="relative">
-            <KeyIcon className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              id={secretFieldId}
-              type={showSecret ? "text" : "password"}
-              autoComplete="off"
-              value={secret}
-              onChange={(event) => onSecretChange(event.target.value)}
-              placeholder={intl.formatMessage(
-                tmsProviderCredentialPanelMessages.apiTokenPlaceholder,
-              )}
-              className="ps-9 pe-9"
-            />
-            <Button
-              variant="quiet"
-              size="icon-xs"
-              onClick={onToggleShowSecret}
-              className="absolute inset-y-0 end-2 my-auto"
-              aria-label={intl.formatMessage(
-                showSecret
-                  ? tmsProviderCredentialPanelMessages.hideSecretAriaLabel
-                  : tmsProviderCredentialPanelMessages.showSecretAriaLabel,
-              )}
-            >
-              {showSecret ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
-            </Button>
-          </div>
+          <PasswordInput
+            key={providerName}
+            id={secretFieldId}
+            autoComplete="off"
+            value={secret}
+            onChange={(event) => onSecretChange(event.target.value)}
+            placeholder={intl.formatMessage(tmsProviderCredentialPanelMessages.apiTokenPlaceholder)}
+            icon={<KeyIcon aria-hidden />}
+            showLabel={intl.formatMessage(tmsProviderCredentialPanelMessages.showSecretAriaLabel)}
+            hideLabel={intl.formatMessage(tmsProviderCredentialPanelMessages.hideSecretAriaLabel)}
+          />
         </Field>
       ) : null}
 
@@ -565,8 +546,8 @@ export function TmsProviderCredentialPanel({
               </Button>
             }
           />
-          <CollapsibleContent className="pt-1">
-            <Field className="gap-2">
+          <CollapsibleContent paddingTop="0.5u">
+            <Field density="compact">
               <FieldLabel htmlFor={baseUrlFieldId}>
                 {intl.formatMessage(tmsProviderCredentialPanelMessages.baseUrlOptionalLabel)}
               </FieldLabel>
@@ -589,7 +570,7 @@ export function TmsProviderCredentialPanel({
             {intl.formatMessage(tmsProviderCredentialPanelMessages.disconnect)}
           </Button>
         ) : (
-          <div />
+          <Box />
         )}
         <Button
           type="submit"

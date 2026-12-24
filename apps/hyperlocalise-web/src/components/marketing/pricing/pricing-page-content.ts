@@ -749,8 +749,8 @@ export function getPricingMatrixSections(locale: string): PricingMatrixSection[]
           }),
           detail: intl.formatMessage({
             defaultMessage:
-              "Visual, deterministic workflows—fixed steps and approvals instead of one-off agent chat.",
-            id: "g/rzrQHbSt",
+              "Visual, deterministic workflows, with fixed steps and approvals instead of one-off agent chat.",
+            id: "EeGS4c5VO7",
             description: "Pricing matrix detail for Automation Workflow overview row",
           }),
           cells: {
@@ -1486,8 +1486,8 @@ export function getPricingAiFeatures(locale: string): PricingAiFeature[] {
         description: "AI feature capability title: bring your own LLM",
       }),
       description: intl.formatMessage({
-        defaultMessage: "OpenAI, Anthropic, or Gemini — without changing how you work.",
-        id: "kmECxTtxS5",
+        defaultMessage: "OpenAI, Anthropic, or Gemini, without changing how you work.",
+        id: "fu2waYKPpS",
         description: "AI feature capability body: bring your own LLM",
       }),
     },

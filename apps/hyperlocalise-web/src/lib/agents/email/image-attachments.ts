@@ -19,7 +19,7 @@ import type { EmailBotState, RawEmailMessage } from "./types";
 
 export async function handleImageAttachment(
   thread: Thread<EmailBotState>,
-  message: Message,
+  message: Pick<Message, "text">,
   imageAttachment: Message["attachments"][number],
   raw: Pick<RawEmailMessage, "emailId" | "subject" | "messageId">,
   intent: EmailRequestIntent,
@@ -57,7 +57,7 @@ export async function handleImageAttachment(
       "",
       "Let me know if you'd like any adjustments to the text placement or tone.",
       "",
-      "—Hyperlocalise Agent",
+      "Hyperlocalise Agent",
     ].join("\n"),
     files: [
       {

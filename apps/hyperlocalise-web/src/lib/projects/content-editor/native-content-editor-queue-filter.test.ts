@@ -46,6 +46,17 @@ describe("nativeQueueFilterCondition", () => {
     targetLocale: "fr",
   };
 
+  it("lists the strings changed since the last sync on the asked branch", () => {
+    const sqlText = filterSql({
+      ...scope,
+      queueFilter: "changed_since_sync",
+      branch: "feature",
+    });
+    expect(sqlText).toContain("from project_content_sync_runs r");
+    expect(sqlText).toContain("vf.branch_name = feature");
+    expect(sqlText).not.toContain("branch_name = main");
+  });
+
   it("includes native string entries in the plain string-type filter", () => {
     const sqlText = filterSql({
       ...scope,
@@ -233,6 +244,18 @@ describe("nativeQueueFilterCondition", () => {
   it("filters hidden vs visible keys without binding a locale", () => {
     expect(filterSql({ ...scope, queueFilter: "not_hidden" })).toContain("false");
     expect(filterSql({ ...scope, queueFilter: "hidden" })).toContain("true");
+  });
+
+  it("counts a rejected text as no translation", () => {
+    for (const filter of [
+      { queueFilter: "untranslated" as const },
+      { advancedFilter: { translationStatus: "untranslated" as const } },
+      { advancedFilter: { translationStatus: "translated" as const } },
+      { advancedFilter: { translationStatus: "partially_translated" as const } },
+    ]) {
+      expect(filterSql({ ...scope, ...filter })).toContain("!= 'rejected'");
+    }
+    expect(filterSql({ ...scope, queueFilter: "needs_review" })).not.toContain("rejected");
   });
 
   it("excludes hidden strings from untranslated filters unless hidden is requested", () => {

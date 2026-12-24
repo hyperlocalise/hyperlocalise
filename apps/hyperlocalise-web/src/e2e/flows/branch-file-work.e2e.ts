@@ -196,6 +196,7 @@ async function expectOverviewProgress(
 describe("everyday file work on a version branch", () => {
   useE2eBrowser();
 
+  // @journey branch.file
   it(
     "uploads a new version and translates it with AI on the branch only",
     async () => {
@@ -221,6 +222,7 @@ describe("everyday file work on a version branch", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.file.translate
   it(
     "imports, edits, approves and downloads translations of the branch only",
     async () => {
@@ -276,6 +278,7 @@ describe("everyday file work on a version branch", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.file
   it(
     "moves, translates and deletes the branch's file, and leaves main's file in place",
     async () => {
@@ -319,6 +322,7 @@ describe("everyday file work on a version branch", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.file.stay
   it(
     "stays on the branch after a reload and a visit to the editor, and keeps its new file off main",
     async () => {
@@ -352,7 +356,7 @@ describe("everyday file work on a version branch", () => {
       await skipEditorIntroduction(page);
       await page
         .getByRole("link", {
-          name: uiText(contentEditorPageHeaderMessages.backToFilesLabel),
+          name: uiText(contentEditorPageHeaderMessages.backToFiles),
           exact: true,
         })
         .click();
@@ -366,6 +370,7 @@ describe("everyday file work on a version branch", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.file.stay
   it(
     "creates a job for the branch the overview shows, and shows each branch's own progress",
     async () => {
@@ -408,6 +413,7 @@ describe("everyday file work on a version branch", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.file.gone
   it(
     "says a branch does not exist, offers no upload there, and leads back to main",
     async () => {

@@ -20,6 +20,7 @@ import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { createProjectFileRecord } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files.fixture";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { encodeProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import { CreateJobDialog } from "./create-job-dialog";
@@ -28,6 +29,7 @@ const apiMocks = vi.hoisted(() => ({
   nativeFilesGet: vi.fn(),
   nativeMembersList: vi.fn(),
   nativeJobsPost: vi.fn(),
+  estimatePost: vi.fn(),
   nativeFileProgress: vi.fn(),
   teamsList: vi.fn(),
   jobTemplatesGet: vi.fn(),
@@ -50,22 +52,22 @@ vi.mock("@/lib/api-client-instance", () => ({
             models: {
               $get: async () =>
                 jsonResponse({
-                  models: { canManage: false, connections: [], preferences: initialPreferences() },
+                  models: {
+                    canManage: false,
+                    connections: [],
+                    preferences: initialPreferences(),
+                    machineTranslationEngines: [
+                      { provider: "lara", id: "lara" },
+                      { provider: "lara", id: "lara-think-low" },
+                    ],
+                  },
                 }),
             },
           },
           projects: {
             ":projectId": {
               jobs: { $post: apiMocks.nativeJobsPost },
-            },
-          },
-          "tms-provider": {
-            projects: {
-              ":externalProjectId": {
-                files: { $get: apiMocks.providerFilesGet },
-                members: { $get: apiMocks.providerMembersGet },
-                jobs: { $post: apiMocks.providerJobsPost },
-              },
+              "machine-translation-estimates": { $post: apiMocks.estimatePost },
             },
           },
         },
@@ -84,8 +86,15 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
         list: apiMocks.teamsList,
       },
       project: {
-        files: apiMocks.nativeFilesGet,
+        files: (slug: string, projectId: string, query?: unknown) =>
+          projectId.startsWith("ext:")
+            ? apiMocks.providerFilesGet(slug, projectId, query)
+            : apiMocks.nativeFilesGet(slug, projectId, query),
         fileProgress: apiMocks.nativeFileProgress,
+      },
+      tms: {
+        listProjectMembers: apiMocks.providerMembersGet,
+        createProjectJobs: apiMocks.providerJobsPost,
       },
       jobTemplate: {
         list: apiMocks.jobTemplatesGet,
@@ -96,7 +105,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   }),
 }));
 
-vi.mock("@/components/markdown-editor/markdown-editor", () => ({
+vi.mock("@/packages/editing-markdown/markdown-editor", () => ({
   MarkdownEditor: ({
     value,
     onChange,
@@ -301,11 +310,11 @@ describe("CreateJobDialog", () => {
         fileProgress("marketing/campaigns/spring.json", 8, 0),
       ],
     });
-    apiMocks.providerFilesGet.mockResolvedValue(jsonResponse({ files: providerFiles }));
-    apiMocks.providerMembersGet.mockResolvedValue(jsonResponse({ members: providerMembers }));
-    apiMocks.providerJobsPost.mockResolvedValue(
-      jsonResponse({ jobs: [{ id: "job_crowdin_fr" }, { id: "job_crowdin_de" }] }, 201),
-    );
+    apiMocks.providerFilesGet.mockResolvedValue({ files: providerFiles });
+    apiMocks.providerMembersGet.mockResolvedValue({ members: providerMembers });
+    apiMocks.providerJobsPost.mockResolvedValue({
+      jobs: [{ id: "job_crowdin_fr" }, { id: "job_crowdin_de" }],
+    });
   });
 
   afterEach(() => {
@@ -318,9 +327,9 @@ describe("CreateJobDialog", () => {
     expect(screen.getByRole("dialog", { name: "New job" })).toBeInTheDocument();
     expect(screen.getByLabelText("Title")).toBeInTheDocument();
     expect(screen.queryByLabelText("Source locale")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Target locales")).toHaveTextContent("All locales");
+    expect(screen.getByLabelText(/^Target locales:/)).toHaveTextContent("All locales");
     // A translation goes to the agent unless people are picked.
-    expect(screen.getByLabelText("Assignees")).toHaveTextContent("Hyperlocalise agent");
+    expect(screen.getByLabelText(/^Assignees:/)).toHaveTextContent("Hyperlocalise agent");
     expect(screen.getByLabelText("Task type")).toHaveTextContent("Translation");
     expect(screen.getByLabelText("Description")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
@@ -333,11 +342,62 @@ describe("CreateJobDialog", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("estimates a job for Lara before it is created", async () => {
+    const user = userEvent.setup();
+    apiMocks.estimatePost.mockImplementation(async () =>
+      jsonResponse({
+        estimate: {
+          characters: 5_400,
+          words: 900,
+          costUsd: 1.5,
+          memory: "excluded",
+          uncountedFiles: 0,
+        },
+      }),
+    );
+    renderDialog();
+
+    await user.type(screen.getByLabelText("Title"), "Launch");
+    await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
+    expect(apiMocks.estimatePost).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole("combobox", { name: /Model for this job/ }));
+    await user.click(await screen.findByRole("option", { name: "Lara" }));
+
+    expect(await screen.findByText("Estimated cost: $1.50")).toBeInTheDocument();
+    expect(screen.getByText(/900 words \(5,400 characters\)/)).toBeInTheDocument();
+    // The closed picker stays mounted but hidden, and its note names both engines.
+    const shownThinkNotes = () =>
+      screen
+        .queryAllByText(/costs more per character/)
+        .filter((note) => note.closest("[hidden]") === null);
+    await waitFor(() => expect(shownThinkNotes()).toHaveLength(0));
+    const { json } = apiMocks.estimatePost.mock.calls.at(-1)![0];
+    expect(json.engine).toBe("lara");
+    expect(json.jobs).toHaveLength(1);
+
+    // Lara Think is priced on its own.
+    await user.click(screen.getByRole("combobox", { name: /Model for this job/ }));
+    await user.click(await screen.findByRole("option", { name: "Lara Think" }));
+    await waitFor(() =>
+      expect(apiMocks.estimatePost.mock.calls.at(-1)![0].json.engine).toBe("lara-think-low"),
+    );
+    await waitFor(() => expect(shownThinkNotes()).toHaveLength(1));
+    await user.click(screen.getByRole("combobox", { name: /Model for this job/ }));
+    await user.click(await screen.findByRole("option", { name: "Lara" }));
+
+    await user.click(screen.getByRole("button", { name: "Create job" }));
+    await waitFor(() => expect(apiMocks.nativeJobsPost).toHaveBeenCalledTimes(1));
+    const created = apiMocks.nativeJobsPost.mock.calls[0]![0].json;
+    expect(created.model).toEqual({ source: "managed", provider: "lara", id: "lara" });
+    // The estimate is for exactly the job that gets created.
+    expect(json.jobs[0].fileInput).toEqual(created.fileInput);
+  });
+
   it("exposes locale and file membership to assistive technologies", async () => {
     const user = userEvent.setup();
     renderDialog();
 
-    await user.click(screen.getByLabelText("Target locales"));
+    await user.click(screen.getByLabelText(/^Target locales:/));
     const localeList = await screen.findByRole("listbox", { name: "Target locales" });
     expect(localeList).toHaveAttribute("aria-multiselectable", "true");
     expect(screen.getByRole("option", { name: /French \(France\)/ })).toHaveAttribute(
@@ -360,7 +420,7 @@ describe("CreateJobDialog", () => {
     );
     await user.keyboard("{Escape}");
 
-    await user.click(screen.getByLabelText("Target locales"));
+    await user.click(screen.getByLabelText(/^Target locales:/));
     expect(screen.getByRole("option", { name: /French \(France\)/ })).toHaveAttribute(
       "aria-checked",
       "false",
@@ -446,7 +506,7 @@ describe("CreateJobDialog", () => {
     const user = userEvent.setup();
     renderDialog();
 
-    await user.click(screen.getByLabelText("Assignees"));
+    await user.click(screen.getByLabelText(/^Assignees:/));
     const assigneeList = await screen.findByRole("listbox", { name: "Assignees" });
     expect(assigneeList).toHaveAttribute("aria-multiselectable", "true");
     const mina = await screen.findByRole("option", { name: /Mina Chen/ });
@@ -455,9 +515,9 @@ describe("CreateJobDialog", () => {
     await user.click(mina);
     expect(mina).toHaveAttribute("aria-checked", "true");
     await user.keyboard("{Escape}");
-    expect(screen.getByLabelText("Assignees")).toHaveTextContent("Mina Chen");
+    expect(screen.getByLabelText(/^Assignees:/)).toHaveTextContent("Mina Chen");
 
-    await user.click(screen.getByLabelText("Assignees"));
+    await user.click(screen.getByLabelText(/^Assignees:/));
     expect(await screen.findByRole("option", { name: /Mina Chen/ })).toHaveAttribute(
       "aria-checked",
       "true",
@@ -469,7 +529,7 @@ describe("CreateJobDialog", () => {
     apiMocks.nativeMembersList.mockRejectedValue(new Error("boom"));
     renderDialog();
 
-    await user.click(screen.getByLabelText("Assignees"));
+    await user.click(screen.getByLabelText(/^Assignees:/));
     expect(await screen.findByRole("option", { name: /Hyperlocalise agent/ })).toBeInTheDocument();
     // The load error's own message, as go-svc gave it.
     expect(await screen.findByRole("alert")).toHaveTextContent("boom");
@@ -484,7 +544,7 @@ describe("CreateJobDialog", () => {
       }),
     });
 
-    await user.click(screen.getByLabelText("Assignees"));
+    await user.click(screen.getByLabelText(/^Assignees:/));
     const assigneeList = await screen.findByRole("listbox", { name: "Assignees" });
     expect(assigneeList).toHaveAttribute("aria-multiselectable", "true");
     const mina = await screen.findByRole("option", { name: /Mina Chen/ });
@@ -494,7 +554,7 @@ describe("CreateJobDialog", () => {
     expect(mina).toHaveAttribute("aria-checked", "true");
     await user.keyboard("{Escape}");
 
-    await user.click(screen.getByLabelText("Assignees"));
+    await user.click(screen.getByLabelText(/^Assignees:/));
     expect(await screen.findByRole("option", { name: /Mina Chen/ })).toHaveAttribute(
       "aria-checked",
       "true",
@@ -605,7 +665,7 @@ describe("CreateJobDialog", () => {
 
     expect(screen.getByLabelText("Task type")).toHaveTextContent("Translation");
     expect(screen.getByLabelText("Description")).toBeInTheDocument();
-    expect(screen.getByLabelText("Assignees")).toHaveTextContent("Unassigned");
+    expect(screen.getByLabelText(/^Assignees:/)).toHaveTextContent("Unassigned");
     expect(screen.queryByLabelText("Source locale")).not.toBeInTheDocument();
 
     await user.click(screen.getByLabelText("Task type"));
@@ -629,17 +689,34 @@ describe("CreateJobDialog", () => {
     await user.click(screen.getByRole("button", { name: "Create job" }));
 
     await waitFor(() => expect(apiMocks.providerJobsPost).toHaveBeenCalledTimes(1));
-    expect(apiMocks.providerJobsPost.mock.calls[0]?.[0]).toMatchObject({
-      param: { organizationSlug: "acme", externalProjectId: "902807" },
-      json: {
-        title: "Homepage",
-        targetLocales: ["fr-FR", "de-DE"],
-        fileIds: ["crowdin_file_home"],
-        kind: "translation",
-        description: "Ship the homepage first.",
-      },
+    expect(apiMocks.providerJobsPost).toHaveBeenCalledWith("acme", "ext:crowdin:902807", {
+      title: "Homepage",
+      targetLocales: ["fr-FR", "de-DE"],
+      fileIds: ["crowdin_file_home"],
+      kind: "translation",
+      description: "Ship the homepage first.",
     });
     await waitFor(() => expect(apiMocks.toastSuccess).toHaveBeenCalledWith("2 jobs created"));
+  });
+
+  it("says so when Crowdin made only some of the jobs", async () => {
+    apiMocks.providerJobsPost.mockRejectedValue(
+      new GoSvcClientError({
+        code: "provider_task_create_partial",
+        message: "Created 1 of 2 jobs, then failed: boom",
+        status: 207,
+        details: { createdCount: 1, jobs: [{ id: "job_crowdin_fr" }] },
+      }),
+    );
+    const user = userEvent.setup();
+    renderDialog({ projectId: "ext:crowdin:902807" });
+
+    await user.type(screen.getByLabelText("Title"), "Homepage");
+    await user.click(await screen.findByRole("checkbox", { name: "locales/home.json" }));
+    await user.click(screen.getByRole("button", { name: "Create job" }));
+
+    await waitFor(() => expect(apiMocks.toastWarning).toHaveBeenCalled());
+    expect(apiMocks.toastSuccess).not.toHaveBeenCalled();
   });
 
   it("shows string counts and flags files that already have an open job", async () => {
@@ -678,6 +755,27 @@ describe("CreateJobDialog", () => {
     expect(screen.queryByText("1 file is already in an open job.")).not.toBeInTheDocument();
   });
 
+  it("flags a file whose open job is not its latest job, such as one on some of its strings", async () => {
+    apiMocks.nativeFilesGet.mockResolvedValue({
+      files: [
+        createProjectFileRecord({ latestJob: null, inOpenJob: true }),
+        createProjectFileRecord({
+          sourcePath: "marketing/pricing.json",
+          storedFileId: "file_pricing_json",
+          filename: "pricing.json",
+          latestJob: null,
+          inOpenJob: false,
+        }),
+      ],
+    });
+    renderDialog();
+
+    const home = await screen.findByRole("checkbox", { name: "marketing/home.json" });
+    expect(home.closest("label")).toHaveTextContent("In a job");
+    const pricing = screen.getByRole("checkbox", { name: "marketing/pricing.json" });
+    expect(pricing.closest("label")).not.toHaveTextContent("In a job");
+  });
+
   it("sends an explicit model only for the agent translation", async () => {
     const user = userEvent.setup();
     renderDialog();
@@ -707,7 +805,7 @@ describe("CreateJobDialog", () => {
       }),
     );
     await user.click(screen.getByRole("button", { name: "Then proofread" }));
-    await user.click(screen.getByLabelText("Proofreader"));
+    await user.click(screen.getByLabelText(/^Proofreader:/));
     await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
 
     // home.json is fully translated, so only pricing.json is left.
@@ -736,17 +834,42 @@ describe("CreateJobDialog", () => {
     });
   });
 
+  it("says how many strings were left out because an open task has them", async () => {
+    apiMocks.nativeJobsPost.mockImplementation(async () =>
+      jsonResponse({ job: { id: "job_native_1" }, skippedStringCount: 2 }, 201),
+    );
+    const user = userEvent.setup();
+    renderDialog();
+
+    await user.type(screen.getByLabelText("Title"), "New strings");
+    await user.click(await screen.findByRole("checkbox", { name: "marketing/pricing.json" }));
+    await user.click(screen.getByLabelText("Strings"));
+    await user.click(
+      within(await screen.findByRole("listbox")).getByRole("option", {
+        name: /Untranslated only/,
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Create job" }));
+
+    await waitFor(() =>
+      expect(apiMocks.toastInfo).toHaveBeenCalledWith(
+        "2 strings were left out: they are already in open tasks.",
+      ),
+    );
+    expect(apiMocks.toastSuccess).toHaveBeenCalledWith("Job created");
+  });
+
   it("refuses a proofreader who also translates the files, before making anything", async () => {
     const user = userEvent.setup();
     renderDialog();
 
     await user.type(screen.getByLabelText("Title"), "Spring");
     await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
-    await user.click(screen.getByLabelText("Assignees"));
+    await user.click(screen.getByLabelText(/^Assignees:/));
     await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Then proofread" }));
-    await user.click(screen.getByLabelText("Proofreader"));
+    await user.click(screen.getByLabelText(/^Proofreader:/));
     await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
     await user.click(screen.getByRole("button", { name: "Create job" }));
 
@@ -758,7 +881,7 @@ describe("CreateJobDialog", () => {
     expect(apiMocks.nativeJobsPost).not.toHaveBeenCalled();
 
     // Someone else may proofread, and the server is told to keep it that way.
-    await user.click(screen.getByLabelText("Proofreader"));
+    await user.click(screen.getByLabelText(/^Proofreader:/));
     await user.click(await screen.findByRole("option", { name: /Mina Chen/ }));
     await user.click(screen.getByRole("button", { name: "Create job" }));
     await waitFor(() => expect(apiMocks.nativeJobsPost).toHaveBeenCalledTimes(2));
@@ -776,14 +899,14 @@ describe("CreateJobDialog", () => {
 
     await user.type(screen.getByLabelText("Title"), "Spring");
     await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
-    await user.click(screen.getByLabelText("Assignees"));
+    await user.click(screen.getByLabelText(/^Assignees:/));
     await user.click(await screen.findByRole("option", { name: /Mina Chen/ }));
     await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Then proofread" }));
 
     // One file goes to the first of two people, so only Mina translates.
-    await user.click(screen.getByLabelText("Proofreader"));
+    await user.click(screen.getByLabelText(/^Proofreader:/));
     await user.click(await screen.findByRole("option", { name: /Mina Chen/ }));
     await user.click(screen.getByRole("button", { name: "Create job" }));
     await waitFor(() =>
@@ -793,7 +916,7 @@ describe("CreateJobDialog", () => {
     );
     expect(apiMocks.nativeJobsPost).not.toHaveBeenCalled();
 
-    await user.click(screen.getByLabelText("Proofreader"));
+    await user.click(screen.getByLabelText(/^Proofreader:/));
     await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
     await user.click(screen.getByRole("button", { name: "Create job" }));
     await waitFor(() => expect(apiMocks.nativeJobsPost).toHaveBeenCalledTimes(2));
@@ -815,7 +938,7 @@ describe("CreateJobDialog", () => {
     await user.click(
       await screen.findByRole("checkbox", { name: "Select all files in marketing" }),
     );
-    await user.click(screen.getByLabelText("Assignees"));
+    await user.click(screen.getByLabelText(/^Assignees:/));
     await user.click(await screen.findByRole("option", { name: /Mina Chen/ }));
     await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
     await user.keyboard("{Escape}");

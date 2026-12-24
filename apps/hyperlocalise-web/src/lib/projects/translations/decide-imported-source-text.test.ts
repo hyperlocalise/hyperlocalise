@@ -66,6 +66,25 @@ describe("decideImportedSourceText", () => {
     ).toEqual({ text: "Here", clash: true });
   });
 
+  it("does not read another line break style as a change by the file", () => {
+    expect(
+      decideImportedSourceText({
+        ...editable,
+        fileText: "One\r\ntwo",
+        platformText: "Edited here",
+        lastImportedText: "One\ntwo",
+      }),
+    ).toEqual({ text: "Edited here", clash: false });
+    expect(
+      decideImportedSourceText({
+        ...editable,
+        fileText: "One\r\ntwo",
+        platformText: "One\ntwo",
+        lastImportedText: "One\ntwo",
+      }),
+    ).toEqual({ text: "One\r\ntwo", clash: false });
+  });
+
   it("uses the platform's text as the base for a key with no text last imported", () => {
     expect(
       decideImportedSourceText({

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import { modelSettings } from "@/lib/providers/model-preferences";
 import {
   translationModelMetadata,
@@ -37,6 +38,10 @@ import {
 import { buildAccessibleJobsWhere, canAccessStoredFile } from "@/api/auth/team-access";
 import { rejectIfAiFeaturesUnavailable } from "@/api/billing/ai-features-response";
 import { workosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
+import {
+  isUnavailableEngine,
+  machineTranslationUnavailableResponse,
+} from "@/api/routes/provider-credential/provider-credential.shared";
 import { validationErrorResponse } from "@/api/errors";
 import {
   badRequestResponse,
@@ -118,6 +123,7 @@ import {
 } from "@/lib/projects/jobs/task-audience";
 import {
   refuseTaskSharingStrings,
+  skipStringsInOpenTasks,
   StringsInActiveTaskFailure,
 } from "@/lib/projects/jobs/task-overlap";
 import { statusForTaskAfter } from "@/lib/projects/jobs/waiting-task";
@@ -322,6 +328,10 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         return projectNotFoundResponse(c);
       }
 
+      if (await projectIsArchived(project.id)) {
+        return conflictResponse(c, PROJECT_ARCHIVED_ERROR.code, PROJECT_ARCHIVED_ERROR.message);
+      }
+
       // A model is pinned only from `payload.model` or the workspace preference, below.
       const inputPayload = withoutCallerTranslationModel(
         payload.type === "string"
@@ -415,6 +425,8 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
           "invalid_job_model",
           "Only agent translations can select a model.",
         );
+      if (payload.model && (await isUnavailableEngine(payload.model, c.var.auth)))
+        return machineTranslationUnavailableResponse(c);
       if (forAgent) {
         const { connections, preferences } = await modelSettings(
           c.var.auth.organization.localOrganizationId,
@@ -595,6 +607,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
       // A task for people runs no agent: a proofread task, or a translation people do.
       const isPersonTask = isProofreadJob || isTranslateTask;
       let job;
+      let skippedStringCount = 0;
       try {
         [job] = await db.transaction(async (tx) => {
           // A proofread job is a task for people: it runs no AI, so open jobs don't hold it
@@ -688,6 +701,15 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
 
           // One unfinished task per string, step and language (`task-overlap.ts`).
           if (isPersonTask) {
+            if (payload.type === "keys" && payload.keysInput.needing) {
+              skippedStringCount = await skipStringsInOpenTasks(tx, {
+                organizationId: c.var.auth.organization.localOrganizationId,
+                projectId: params.projectId,
+                jobId,
+                targetLocales: payload.keysInput.targetLocales,
+                needing: payload.keysInput.needing,
+              });
+            }
             await refuseTaskSharingStrings(tx, {
               organizationId: c.var.auth.organization.localOrganizationId,
               projectId: params.projectId,
@@ -814,7 +836,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         throw new Error(`created translation job ${job.id} was not found after insert`);
       }
 
-      return c.json({ job: createdJob }, 201);
+      return c.json({ job: createdJob, skippedStringCount }, 201);
     },
   );
 }
@@ -882,6 +904,7 @@ export function createWorkspaceJobRoutes() {
           case "vendor_owner_not_allowed":
           case "team_not_assignable":
           case "assignee_not_in_task_audience":
+          case "assignee_same_as_previous_review":
           case "project_required":
             return badRequestResponse(c, result.error.code, result.error.message);
           default:

@@ -96,6 +96,7 @@ async function keyPermissions(secret: string) {
 describe("members", () => {
   useE2eBrowser();
 
+  // @journey people.invite
   it(
     "invites a person with a role and team, who accepts and is active",
     async () => {
@@ -149,6 +150,7 @@ describe("members", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.invite.others
   it(
     "keeps an invitation from another person, and a revoked invitation from anyone",
     async () => {
@@ -189,6 +191,7 @@ describe("members", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.invite.refused
   it(
     "refuses an admin invitation from a localization manager",
     async () => {
@@ -219,6 +222,7 @@ describe("members", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.role.change
   it(
     "takes settings, approval and API key permissions away with a lower role",
     async () => {
@@ -307,6 +311,7 @@ describe("members", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.role.last
   it(
     "keeps the last admin from leaving, being removed or being demoted",
     async () => {

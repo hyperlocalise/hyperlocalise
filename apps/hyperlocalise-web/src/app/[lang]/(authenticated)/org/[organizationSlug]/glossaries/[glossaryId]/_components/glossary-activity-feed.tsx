@@ -20,6 +20,8 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -33,6 +35,7 @@ import {
   type ViewToolbarFilterCategory,
 } from "@/components/ui/view-toolbar";
 import { SearchField } from "@/components/ui/search-field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type {
   GlossaryHistoryEventRecord,
   GlossaryHistoryPageResponse,
@@ -219,8 +222,8 @@ export function GlossaryActivityFeed({
 
   return (
     <Box display="grid" spacing="2.5u" data-testid="glossary-activity">
-      <div>
-        <ViewToolbar className="bg-transparent px-0">
+      <Box>
+        <ViewToolbar variant="page">
           <SearchField
             size="compact"
             width="medium"
@@ -260,9 +263,9 @@ export function GlossaryActivityFeed({
             setSelected(NO_FILTERS);
             setFrom(null);
           }}
-          className="px-0"
+          variant="page"
         />
-      </div>
+      </Box>
 
       {(historyQuery.isPending || invalidCursor) && days.length === 0 ? (
         <Box display="grid" spacing="1.5u" aria-busy="true">
@@ -310,10 +313,10 @@ export function GlossaryActivityFeed({
           ) : null}
           {days.map((day) => (
             <Box tagName="section" key={day.key} display="grid" spacing="0.5u">
-              <Title tagName="h3" size="xxsmall" tone="content">
+              <Title tagName="h2" size="xxsmall" tone="content">
                 {glossaryDayLabel(day.occurredAt, intl)}
               </Title>
-              <div className="divide-y divide-border">
+              <Rows spacing="0" dividers>
                 {day.events.map((event) => (
                   <ActivityRow
                     key={event.id}
@@ -321,7 +324,7 @@ export function GlossaryActivityFeed({
                     glossaryHref={`/org/${organizationSlug}/glossaries/${glossaryId}`}
                   />
                 ))}
-              </div>
+              </Rows>
             </Box>
           ))}
           {historyQuery.hasNextPage ? (
@@ -359,15 +362,23 @@ function ActivityRow({
       : null;
 
   return (
-    <article className="grid gap-2 py-2.5 text-sm">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <time
-          dateTime={event.occurredAt}
-          title={intl.formatDate(event.occurredAt, { dateStyle: "medium", timeStyle: "short" })}
-          className="w-16 shrink-0 text-xs text-muted-foreground tabular-nums"
-        >
-          {intl.formatTime(event.occurredAt)}
-        </time>
+    <Box tagName="article" display="grid" spacing="1u" paddingY="1.25u" textSize="small">
+      <Row spacing="1.5u" spacingY="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <time
+                dateTime={event.occurredAt}
+                className="w-16 shrink-0 text-xs text-muted-foreground tabular-nums"
+              />
+            }
+          >
+            {intl.formatTime(event.occurredAt)}
+          </TooltipTrigger>
+          <TooltipContent>
+            {intl.formatDate(event.occurredAt, { dateStyle: "medium", timeStyle: "short" })}
+          </TooltipContent>
+        </Tooltip>
         <GlossaryPersonAvatar
           name={event.actorDisplayName}
           userId={event.actorUserId}
@@ -400,7 +411,7 @@ function ActivityRow({
             </Button>
           ) : null}
         </div>
-      </div>
+      </Row>
       {event.reason ? (
         <p className="text-sm text-muted-foreground sm:ps-28">
           <FormattedMessage {...messages.reason} values={{ reason: event.reason }} />
@@ -411,6 +422,6 @@ function ActivityRow({
           <GlossaryChangeList changes={event.changes} />
         </div>
       ) : null}
-    </article>
+    </Box>
   );
 }

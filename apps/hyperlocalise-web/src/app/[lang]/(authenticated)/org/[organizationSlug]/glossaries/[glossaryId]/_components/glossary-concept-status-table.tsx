@@ -12,6 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
+import { Badge } from "@/components/ui/badge";
+import { StatusDot, type StatusDotTone } from "@/components/ui/status-dot";
 import type { MouseEvent, ReactNode } from "react";
 import { CaretRightIcon, DotsThreeIcon, TranslateIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
@@ -62,8 +65,9 @@ import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 import { List, ListItem } from "@/components/ui/list";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
-import { TOOLBAR_TOOL_CLASS, ToolbarTool } from "../../../_components/toolbar-tool";
 import { glossaryConceptStatusTableMessages as messages } from "./glossary-concept-status-table.messages";
 import { orderTerms } from "./glossary-term-lead";
 
@@ -81,11 +85,11 @@ export const usageStatusMessages: Record<GlossaryTermUsageStatus, MessageDescrip
   forbidden: messages.statusForbidden,
 };
 
-const usageStatusDotClass: Record<GlossaryTermUsageStatus, string> = {
-  preferred: "bg-success",
-  admitted: "bg-primary",
-  deprecated: "bg-warning",
-  forbidden: "bg-destructive",
+const USAGE_STATUS_DOT_TONE: Record<GlossaryTermUsageStatus, StatusDotTone> = {
+  preferred: "success",
+  admitted: "primary",
+  deprecated: "warning",
+  forbidden: "destructive",
 };
 
 /** Deprecated and forbidden terms are the ones QA flags, so they stand out. */
@@ -101,17 +105,12 @@ const flaggedTermClass: Partial<Record<GlossaryTermUsageStatus, string>> = {
 
 export function TermUsageDot({
   status,
-  className,
+  size = "small",
 }: {
   status: GlossaryTermUsageStatus;
-  className?: string;
+  size?: "small" | "medium";
 }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn("size-1.5 shrink-0 rounded-full", usageStatusDotClass[status], className)}
-    />
-  );
+  return <StatusDot tone={USAGE_STATUS_DOT_TONE[status]} size={size} />;
 }
 
 export function GlossaryTermStatusChips({
@@ -157,7 +156,7 @@ export function GlossaryTermStatusChips({
           onClick={() => onSelect(active === status ? "" : status)}
           count={counts[status] ?? 0}
         >
-          <TermUsageDot status={status} className="size-2" />
+          <TermUsageDot status={status} size="medium" />
           {intl.formatMessage(usageStatusMessages[status])}
         </StatusChip>
       ))}
@@ -224,23 +223,22 @@ export function GlossaryLanguagesMenu({
   });
   return (
     <DropdownMenu>
-      <ToolbarTool label={label}>
-        <DropdownMenuTrigger
-          disabled={languages.length === 0}
+      <Tooltip>
+        <TooltipTrigger
           render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              className={TOOLBAR_TOOL_CLASS}
-              aria-label={label}
+            <DropdownMenuTrigger
+              disabled={languages.length === 0}
+              render={
+                <Button type="button" variant="pill" size="icon-compact" aria-label={label} />
+              }
             />
           }
         >
           <TranslateIcon />
-        </DropdownMenuTrigger>
-      </ToolbarTool>
-      <DropdownMenuContent align="end" className="min-w-56">
+        </TooltipTrigger>
+        <TooltipContent side="bottom">{label}</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align="end" minWidth="xs">
         <DropdownMenuGroup>
           <DropdownMenuLabel>
             <FormattedMessage {...messages.languagesMenuLabel} />
@@ -300,14 +298,13 @@ function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: bool
               >
                 {term.term}
               </span>
-              <span
-                className={cn(
-                  "shrink-0 rounded-full px-1.5 text-2xs leading-4 font-semibold",
-                  flagged,
-                )}
+              <Badge
+                intent={status === "forbidden" ? "destructive" : "warning"}
+                appearance="muted"
+                size="xs"
               >
                 {intl.formatMessage(usageStatusMessages[status])}
-              </span>
+              </Badge>
             </Row>
           );
         }
@@ -315,17 +312,29 @@ function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: bool
         const lead = index === 0;
         return (
           <Row key={term.id} spacing="0.75u" alignY="center" width="auto" minWidth="0">
-            {status ? <TermUsageDot status={status} /> : <span className="size-1.5 shrink-0" />}
-            <span
-              className={cn(
-                "min-w-0 break-words",
-                lead ? "text-sm text-foreground" : "text-sm text-muted-foreground",
-                lead && emphasize && "font-semibold",
-              )}
-              title={status ? undefined : intl.formatMessage(messages.reviewDraft)}
-            >
-              {term.term}
-            </span>
+            {status ? (
+              <TermUsageDot status={status} />
+            ) : (
+              <span className="relative size-1.5 shrink-0">
+                <VisuallyHidden>{intl.formatMessage(messages.reviewDraft)}</VisuallyHidden>
+              </span>
+            )}
+            <Tooltip disabled={Boolean(status)}>
+              <TooltipTrigger
+                render={
+                  <span
+                    className={cn(
+                      "min-w-0 break-words",
+                      lead ? "text-sm text-foreground" : "text-sm text-muted-foreground",
+                      lead && emphasize && "font-semibold",
+                    )}
+                  />
+                }
+              >
+                {term.term}
+              </TooltipTrigger>
+              <TooltipContent>{intl.formatMessage(messages.reviewDraft)}</TooltipContent>
+            </Tooltip>
           </Row>
         );
       })}
@@ -333,27 +342,22 @@ function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: bool
   );
 }
 
-const reviewBadge: Record<string, { message: MessageDescriptor; className: string }> = {
-  approved: { message: messages.reviewApproved, className: "bg-success-muted text-success" },
-  proposed: { message: messages.reviewDraft, className: "bg-warning-muted text-warning" },
+const reviewBadge: Record<string, { message: MessageDescriptor; intent: SemanticIntent }> = {
+  approved: { message: messages.reviewApproved, intent: "success" },
+  proposed: { message: messages.reviewDraft, intent: "warning" },
   rejected: {
     message: messages.reviewRejected,
-    className: "bg-destructive-muted text-destructive",
+    intent: "destructive",
   },
-  superseded: { message: messages.reviewSuperseded, className: "bg-muted text-muted-foreground" },
+  superseded: { message: messages.reviewSuperseded, intent: "neutral" },
 };
 
 function ReviewBadge({ status }: { status: string }) {
   const badge = reviewBadge[status] ?? reviewBadge.approved!;
   return (
-    <span
-      className={cn(
-        "inline-flex rounded-full px-2 py-0.5 text-xs leading-[18px] font-semibold",
-        badge.className,
-      )}
-    >
+    <Badge intent={badge.intent} appearance="muted">
       <FormattedMessage {...badge.message} />
-    </span>
+    </Badge>
   );
 }
 
@@ -393,13 +397,17 @@ export function GlossaryConceptStatusTable({
   const stop = (event: MouseEvent) => event.stopPropagation();
   return (
     <Box overflow="hidden" borderRadius="panel" border="standard">
-      <Table layout="fixed" minWidth={targetLanguages.length > 1 ? "xlarge" : "none"} rowHover>
+      <Table
+        layout="fixed"
+        minWidth={targetLanguages.length > 1 ? "xlarge" : "none"}
+        rowHover
+        stackBelow="small"
+      >
         <TableHeader background="muted">
           <TableRow>
             {selectable ? (
               <TableHead width="icon">
                 <Checkbox
-                  className="flex"
                   aria-label={intl.formatMessage(messages.selectAllOnPage)}
                   checked={allSelected ? true : someSelected ? "indeterminate" : false}
                   disabled={selectionLocked || concepts.length === 0}
@@ -436,9 +444,8 @@ export function GlossaryConceptStatusTable({
                 onClick={() => onOpen(concept.id)}
               >
                 {selectable ? (
-                  <TableCell onClick={stop}>
+                  <TableCell stackAtStart onClick={stop}>
                     <Checkbox
-                      className="mt-0.5 flex"
                       aria-label={intl.formatMessage(messages.selectConcept, {
                         term: concept.primaryTerm,
                       })}
@@ -457,29 +464,40 @@ export function GlossaryConceptStatusTable({
                     </Text>
                   )}
                   {concept.definition ? (
-                    <p
-                      className="mt-0.5 truncate ps-3 text-xs text-muted-foreground"
-                      title={concept.definition}
-                    >
-                      {concept.definition}
-                    </p>
+                    <Tooltip whenTruncated>
+                      <TooltipTrigger
+                        render={
+                          <p className="mt-0.5 truncate ps-3 text-xs text-muted-foreground" />
+                        }
+                      >
+                        {concept.definition}
+                      </TooltipTrigger>
+                      <TooltipContent>{concept.definition}</TooltipContent>
+                    </Tooltip>
                   ) : null}
                 </TableRowHeader>
                 {targetLanguages.map((language) => (
-                  <TableCell key={language.locale}>
+                  <TableCell key={language.locale} label={language.name}>
                     <TermCell terms={termsFor(language.locale)} />
                   </TableCell>
                 ))}
-                <TableCell>
+                <TableCell label={intl.formatMessage(messages.reviewColumn)}>
                   <ReviewBadge status={concept.reviewStatus} />
                 </TableCell>
                 <TableCell align="end" onClick={stop}>
                   <DropdownMenu>
                     <DropdownMenuTrigger
-                      aria-label={intl.formatMessage(messages.rowActions, {
-                        term: concept.primaryTerm,
-                      })}
-                      className="-my-1 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                      render={
+                        <Button
+                          type="button"
+                          variant="quiet"
+                          size="icon-compact"
+                          className="-my-1"
+                          aria-label={intl.formatMessage(messages.rowActions, {
+                            term: concept.primaryTerm,
+                          })}
+                        />
+                      }
                     >
                       <DotsThreeIcon weight="bold" className="size-4" />
                     </DropdownMenuTrigger>
@@ -525,7 +543,18 @@ export function GlossaryConceptTableFooter({
 }) {
   const intl = useIntl();
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-2.5 text-sm text-muted-foreground">
+    <Box
+      display="flex"
+      flexWrap="wrap"
+      alignY="center"
+      alignX="spaceBetween"
+      spacing="1.5u"
+      border="top"
+      paddingX="2u"
+      paddingY="1.25u"
+      textSize="small"
+      textTone="subtle"
+    >
       <Text tagName="span" numeric="tabular" size="inherit">
         {total > 0 ? intl.formatMessage(messages.pageRange, { from, to, total }) : null}
       </Text>
@@ -538,12 +567,12 @@ export function GlossaryConceptTableFooter({
           <TermUsageDot status="admitted" />
           <FormattedMessage {...messages.statusAdmitted} />
         </Box>
-        <span>
+        <Text tagName="span" size="inherit">
           <FormattedMessage {...messages.legendQa} />
-        </span>
+        </Text>
         {children}
       </Row>
-    </div>
+    </Box>
   );
 }
 
@@ -579,23 +608,30 @@ export function GlossaryConceptBulkBar({
         <button
           type="button"
           disabled={busy}
-          className="rounded px-1 text-sm text-neutral-foreground/70 hover:text-neutral-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+          className="rounded-sm px-1 text-sm text-neutral-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
           onClick={onClear}
         >
           <FormattedMessage {...messages.clearSelection} />
         </button>
-        {busy ? <Spinner className="size-3.5" /> : null}
+        {busy ? <Spinner size="sm" /> : null}
       </Row>
       <Row spacing="0.5u" alignY="center" width="auto">
         <DropdownMenu>
           <DropdownMenuTrigger
             disabled={busy || languages.length === 0}
-            className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-sm font-medium hover:bg-neutral-foreground/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="compact"
+                className="px-2 text-sm hover:bg-neutral-solid-hover hover:text-inherit aria-expanded:bg-neutral-solid-hover aria-expanded:text-inherit"
+              />
+            }
           >
             <FormattedMessage {...messages.changeStatus} />
             <CaretRightIcon className="size-3" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-56">
+          <DropdownMenuContent align="end" minWidth="xs">
             {languages.map((language) => (
               <DropdownMenuSub key={language.locale}>
                 <DropdownMenuSubTrigger>
@@ -606,7 +642,7 @@ export function GlossaryConceptBulkBar({
                     {language.locale}
                   </Text>
                 </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent className="min-w-52">
+                <DropdownMenuSubContent minWidth="xs">
                   <DropdownMenuGroup>
                     <DropdownMenuLabel>
                       {intl.formatMessage(messages.setStatusIn, { language: language.name })}
@@ -614,10 +650,10 @@ export function GlossaryConceptBulkBar({
                     {glossaryTermUsageStatusValues.map((status) => (
                       <DropdownMenuItem
                         key={status}
-                        className={cn(status === "forbidden" && "text-destructive")}
+                        variant={status === "forbidden" ? "destructive" : "default"}
                         onClick={() => onChangeStatus(language.locale, status)}
                       >
-                        <TermUsageDot status={status} className="size-2" />
+                        <TermUsageDot status={status} size="medium" />
                         {intl.formatMessage(usageStatusMessages[status])}
                       </DropdownMenuItem>
                     ))}
@@ -632,7 +668,7 @@ export function GlossaryConceptBulkBar({
             type="button"
             disabled={busy}
             onClick={onDelete}
-            className="inline-flex h-7 items-center rounded-md px-2 text-sm font-semibold text-destructive-border hover:bg-neutral-foreground/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+            className="inline-flex h-7 items-center rounded-md px-2 text-sm font-semibold text-destructive-border hover:bg-neutral-solid-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
           >
             <FormattedMessage {...messages.deleteSelected} />
           </button>
@@ -704,10 +740,21 @@ export function DeleteConceptsDialog({
             </ListItem>
           ) : null}
         </List>
-        <p className="flex items-start gap-2 rounded-lg bg-destructive-muted px-3 py-2 text-xs text-destructive">
+        <Box
+          tagName="p"
+          display="flex"
+          alignY="start"
+          spacing="1u"
+          borderRadius="medium"
+          background="critical"
+          paddingX="1.5u"
+          paddingY="1u"
+          textSize="xsmall"
+          textTone="critical"
+        >
           <WarningIcon className="mt-0.5 size-3.5 shrink-0" />
           <FormattedMessage {...messages.deleteDialogWarning} />
-        </p>
+        </Box>
         {progress}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>

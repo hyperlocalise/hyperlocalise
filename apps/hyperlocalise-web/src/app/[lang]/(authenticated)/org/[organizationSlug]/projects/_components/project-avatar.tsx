@@ -12,10 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ProjectIconTile } from "@/components/project-icon/project-icon-tile";
+import { ProjectIconTile } from "@/packages/choosing-project-icons/project-icon-tile";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
-import { resolveProjectIcon } from "@/lib/projects/project-icon";
+import { resolveProjectIcon } from "@/packages/choosing-project-icons/project-icon";
 import { TmsProviderBrandMark } from "@/lib/providers/shared/tms-provider-brand-mark";
 
 import type { ProjectListRow } from "./project-list";
@@ -37,36 +38,37 @@ export function ProjectAvatar({
     !compact && project.source === "external_tms" && Boolean(project.externalProviderKind);
 
   return (
-    <span className={cn("relative inline-flex shrink-0", className)} title={project.name}>
-      {project.logoUrl ? (
-        <Avatar
-          className={cn(
-            compact ? "size-5 rounded-md after:rounded-md" : "size-8 rounded-lg after:rounded-lg",
-          )}
-        >
-          <AvatarImage
-            src={project.logoUrl}
-            alt=""
-            referrerPolicy="no-referrer"
-            className={cn("object-contain", compact ? "rounded-md" : "rounded-lg")}
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <span
+            data-slot="project-avatar"
+            className={cn("relative inline-flex shrink-0", className)}
           />
-          <AvatarFallback className="rounded-[inherit] bg-transparent">
-            <ProjectIconTile icon={icon} size={size} />
-          </AvatarFallback>
-        </Avatar>
-      ) : (
-        <ProjectIconTile icon={icon} size={size} />
-      )}
-      {showProviderMark ? (
-        <span className="absolute -right-1 -bottom-1 rounded-md border border-border bg-background p-0.5 shadow-resting">
-          <TmsProviderBrandMark
-            providerKind={project.externalProviderKind}
-            compact
-            colored
-            className="size-4 rounded-md border-0 bg-transparent p-0"
-          />
-        </span>
-      ) : null}
-    </span>
+        }
+      >
+        {project.logoUrl ? (
+          <Avatar size={compact ? "xs" : "default"} shape="square">
+            <AvatarImage src={project.logoUrl} alt="" referrerPolicy="no-referrer" fit="contain" />
+            <AvatarFallback tone="transparent">
+              <ProjectIconTile icon={icon} size={size} />
+            </AvatarFallback>
+          </Avatar>
+        ) : (
+          <ProjectIconTile icon={icon} size={size} />
+        )}
+        {showProviderMark ? (
+          <span className="absolute -right-1 -bottom-1 rounded-md border border-border bg-background p-0.5 shadow-resting">
+            <TmsProviderBrandMark
+              providerKind={project.externalProviderKind}
+              compact
+              colored
+              className="size-4 rounded-md border-0 bg-transparent p-0"
+            />
+          </span>
+        ) : null}
+      </TooltipTrigger>
+      <TooltipContent>{project.name}</TooltipContent>
+    </Tooltip>
   );
 }

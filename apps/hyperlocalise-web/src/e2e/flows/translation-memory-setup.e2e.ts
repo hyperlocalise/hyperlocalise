@@ -26,6 +26,7 @@ import {
   contentEditorEditorPanelMessages,
   contentEditorSideBySidePanelMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -353,6 +354,7 @@ async function expectOffered(
 describe("setting up a translation memory", () => {
   useE2eBrowser();
 
+  // @journey tm.create
   it(
     "HL-1756: creates an empty memory with a name and description, and lists it after a reload",
     async () => {
@@ -407,6 +409,7 @@ describe("setting up a translation memory", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.create
   it(
     "HL-1756: creates a memory from a file, names it after the file, and opens the import report",
     async () => {
@@ -440,6 +443,7 @@ describe("setting up a translation memory", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.create.refused
   it(
     "HL-1756: creates nothing for a blank name or a file of the wrong type, until both are right",
     async () => {
@@ -490,7 +494,10 @@ describe("setting up a translation memory", () => {
 
       // The right file goes through, and the memory keeps the name that was typed.
       await dialog
-        .getByRole("button", { name: uiText(listMessages.clearImportFile), exact: true })
+        .getByRole("button", {
+          name: uiText(fileDropAreaMessages.removeFile, { name: "ferry-notes.pdf" }),
+          exact: true,
+        })
         .click();
       await chooseFile(dialog, setupCsv(world, "ferry-strings.csv"));
       await submitCreate(dialog);
@@ -504,6 +511,7 @@ describe("setting up a translation memory", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.assign
   it(
     "HL-1756: gives matches to an attached project only, and keeps its translations when detached",
     async () => {
@@ -564,6 +572,7 @@ describe("setting up a translation memory", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.assign
   it(
     "HL-1756: never offers a project that is already attached, and offers it again once removed",
     async () => {
@@ -591,6 +600,7 @@ describe("setting up a translation memory", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.assign.failed
   it(
     "HL-1756: shows an error when attaching or detaching fails, changes nothing, and can be retried",
     async () => {

@@ -475,7 +475,7 @@ func (c *connection) recheckLoop() {
 		for _, sub := range c.subscriptions() {
 			ctx, cancel := context.WithTimeout(sub.ctx, authTimeout)
 			ctx, finish := c.g.cfg.StartSpan(ctx, "harmonia.recheck")
-			err := c.g.cfg.Authorizer.Authorize(ctx, identity, sub.scope)
+			err := sub.source.Authorizer.Authorize(ctx, identity, sub.scope)
 			finish(err)
 			cancel()
 			if err == nil {

@@ -10,10 +10,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IssueAssigneeMenu } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-menu";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import Link from "next/link";
-import { expect, userEvent, within } from "storybook/test";
-import { ListBulletsIcon, ArrowSquareOutIcon, ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";
+import { expect, userEvent, within, waitFor, screen } from "storybook/test";
+import {
+  ListBulletsIcon,
+  ArrowSquareOutIcon,
+  ArrowClockwiseIcon,
+  ProhibitIcon,
+  StopCircleIcon,
+} from "@phosphor-icons/react/ssr";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { TaskReport } from "@/components/reports/task-report";
@@ -39,8 +47,10 @@ import {
   jobDetailTaskLayoutFromRecord,
 } from "./job-detail-layout-helpers";
 import { CrowdinJobAssigneesField } from "./job-detail-assignee-field";
+import { JobDueDateInput } from "./job-due-date-input";
 import { buildJobActivity } from "./build-job-activity";
 import { JobActivityView } from "./job-activity-view";
+import { JobAgentStatusPanel, AGENT_JOB_PANEL_PROPERTY_IDS } from "./job-agent-status-panel";
 import { timedOutJobEvents, JOB_ACTIVITY_FIXTURE_START } from "./job-activity.fixture";
 import { JobDetailTaskView } from "./job-detail-task-view";
 import type { JobDetailRecord } from "./job-detail-types";
@@ -401,7 +411,7 @@ export const CrowdinAssigneesPicker: Story = {
               <CrowdinJobAssigneesField
                 organizationSlug={organizationSlug}
                 encodedJobId="ext:crowdin:project_website:1204"
-                externalProjectId="project_website"
+                projectId="ext:crowdin:7"
                 selectedExternalUserIds={["1", "2", "3", "4", "5"]}
                 fallbackLabels={manyAssigneeNames}
                 queryKey={["story-crowdin-assignees"]}
@@ -473,9 +483,68 @@ const timeoutJob = createNativeJobDetail({
 
 const timedOutActivity = buildJobActivity(timedOutJobEvents, { jobStatus: "failed" });
 const failedRun = timedOutActivity.at(-1);
+
+function agentPanel(events: typeof timedOutJobEvents, jobStatus: string, label: string) {
+  return (
+    <JobAgentStatusPanel
+      jobStatus={jobStatus}
+      targetLocales={["fr-FR", "de-DE"]}
+      laterOpenJobCount={1}
+      activity={{
+        items: buildJobActivity(events, { jobStatus }),
+        isPrevious: false,
+        loadFailed: false,
+        now: JOB_ACTIVITY_FIXTURE_START + 240000,
+      }}
+      properties={{
+        statusLabel: label,
+        statusActions:
+          jobStatus === "failed"
+            ? [{ id: "retry", icon: ArrowClockwiseIcon, label: "Retry job", onSelect: () => {} }]
+            : [
+                { id: "cancel", icon: ProhibitIcon, label: "Cancel job", onSelect: () => {} },
+                {
+                  id: "mark-failed",
+                  icon: StopCircleIcon,
+                  label: "Mark as failed",
+                  destructive: true,
+                  onSelect: () => {},
+                },
+              ],
+        assignee: {
+          control: (
+            <IssueAssigneeMenu
+              value="agent"
+              currentLabel="Hyperlocalise agent"
+              currentIcon={<UnicornIcon className="size-4" />}
+              members={[]}
+              onChange={() => {}}
+            />
+          ),
+        },
+        dueDate: {
+          control: <JobDueDateInput appearance="pill" dueAt={null} onSave={() => {}} />,
+        },
+      }}
+    />
+  );
+}
+
+/** The page leaves out the properties that the status panel already shows. */
+function agentViewArgs(job: typeof timeoutJob) {
+  const args = taskViewArgsFromRecord(job);
+  return {
+    ...args,
+    properties: args.properties.filter(
+      ({ id }) => !id || !AGENT_JOB_PANEL_PROPERTY_IDS.includes(id),
+    ),
+  };
+}
+
 export const AgentTimeline: Story = {
   args: {
-    ...taskViewArgsFromRecord(timeoutJob),
+    ...agentViewArgs(timeoutJob),
+    statusPanel: agentPanel(timedOutJobEvents, "failed", "Failed"),
     renderReportSection: () => (
       <TaskReport
         organizationSlug={organizationSlug}
@@ -504,12 +573,13 @@ export const AgentTimeline: Story = {
       <>
         <JobFailureNotice
           details={readJobFailureDetails(timeoutJob)}
-          run={failedRun?.kind === "run" ? failedRun : undefined}
+          showDetails={false}
           variant="failed"
           action={<Button size="sm">Retry job</Button>}
         />
         <JobActivityView
           items={timedOutActivity}
+          explainedRunId={failedRun?.id}
           createdAt={new Date(JOB_ACTIVITY_FIXTURE_START - 120000).toISOString()}
           createdByName="Alex Morgan"
           resolveActorName={() => null}
@@ -523,7 +593,9 @@ export const AgentTimeline: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Show timeline" }));
     await userEvent.click(await canvas.findByRole("button", { name: /The run failed/ }));
-    await expect(await canvas.findByRole("heading", { name: "Failure details" })).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByRole("heading", { name: "Failure details" })).toBeVisible(),
+    );
     await userEvent.click(canvas.getByText("Event payload"));
   },
 };
@@ -531,7 +603,8 @@ export const AgentTimeline: Story = {
 export const AgentRunning: Story = {
   args: {
     ...AgentTimeline.args,
-    ...taskViewArgsFromRecord({ ...timeoutJob, status: "running", outcomePayload: null }),
+    ...agentViewArgs({ ...timeoutJob, status: "running", outcomePayload: null }),
+    statusPanel: agentPanel(timedOutJobEvents.slice(0, -3), "running", "Running"),
     headerActions: <Button size="sm">Open Editor</Button>,
     renderExtraMain: () => (
       <JobActivityView
@@ -546,11 +619,25 @@ export const AgentRunning: Story = {
     ),
   },
 };
+
+/** The status is where the job is retried, cancelled or marked as failed. */
+export const AgentStatusMenu: Story = {
+  args: AgentRunning.args,
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Change status: Running" }));
+    await waitFor(async () =>
+      expect(await screen.findByRole("menuitem", { name: "Cancel job" })).toBeVisible(),
+    );
+  },
+};
+
 export const AgentContext: Story = {
   args: AgentRunning.args,
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Show timeline" }));
     await userEvent.click(await canvas.findByRole("button", { name: /Guidelines and glossary/ }));
-    await expect(await canvas.findByRole("heading", { name: "Translation context" })).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByRole("heading", { name: "Translation context" })).toBeVisible(),
+    );
   },
 };

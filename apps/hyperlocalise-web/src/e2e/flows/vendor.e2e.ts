@@ -21,7 +21,7 @@ import {
   contentEditorTargetEditorMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
-import { onboardingMessages } from "@/components/onboarding/onboarding.messages";
+import { onboardingMessages } from "@/packages/onboarding/onboarding.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -103,6 +103,7 @@ const CLOSED_PAGES = [
 describe("a person in a vendor team", () => {
   useE2eBrowser();
 
+  // @journey people.agency.sees
   it("lands on My jobs, has nothing else in the navigation, and is sent back from closed pages", async () => {
     const page = getE2ePage();
     const identity = await loginAsVendor(page);
@@ -155,6 +156,7 @@ describe("a person in a vendor team", () => {
     }
   }, 240_000);
 
+  // @journey people.agency.sees
   it("works an open task: its page, the editor for its file only, and Mark done ends the access", async () => {
     const page = getE2ePage();
     const identity = await loginAsVendor(page);

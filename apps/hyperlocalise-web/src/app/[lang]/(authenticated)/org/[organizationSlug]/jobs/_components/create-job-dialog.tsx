@@ -12,7 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { JobModelField } from "@/components/model-picker/model-picker";
+import type { MachineTranslationEstimateJob } from "@/components/model-picker/machine-translation-estimate";
+import { JobModelField } from "@/components/model-picker/job-model-field";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
 import {
   createElement,
@@ -38,10 +39,10 @@ import { toast } from "sonner";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { useJobTemplateAssigneeOptions } from "@/components/job-templates/job-template-assignment-fields";
-import { MarkdownEditor } from "@/components/markdown-editor/markdown-editor";
+import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
+import { organizationImages } from "@/lib/files/organization-images";
 import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { DatePickerButton } from "@/components/ui/date-input";
@@ -76,6 +77,7 @@ import {
   SelectTrigger,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
@@ -182,11 +184,11 @@ type PropertyPickerItem = {
 };
 
 const propertyTriggerClassName =
-  "h-7 gap-1.5 rounded-md border-0 bg-transparent px-1.5 text-xs font-normal text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground";
+  "h-7 gap-1.5 rounded-md border-0 bg-transparent px-1.5 text-xs font-normal text-muted-foreground shadow-none hover:bg-accent-muted hover:text-foreground";
 
-const kindTriggerClassName = {
-  translation: "text-info hover:text-info",
-  proofread: "text-category-2 hover:text-category-2",
+const KIND_ICON_CLASS_NAMES = {
+  translation: "text-info",
+  proofread: "text-category-2",
 } as const;
 
 const scopeNeeding = {
@@ -201,6 +203,15 @@ async function readTaskCreateError(intl: IntlShape, response: Response, fallback
     code: failure.code,
     status: failure.status,
   });
+}
+
+/** How many of a TMS create's jobs exist although the create failed. */
+function partialCreateCount(error: unknown) {
+  if (!(error instanceof GoSvcClientError) || error.code !== "provider_task_create_partial") {
+    return 0;
+  }
+  const count = (error.details as { createdCount?: unknown } | null)?.createdCount;
+  return typeof count === "number" ? count : 0;
 }
 
 /** {@link readTaskCreateError} for a failed go-svc call. */
@@ -275,7 +286,7 @@ function CreateJobPropertyPicker({
             type="button"
             variant="ghost"
             disabled={disabled || isLoading}
-            aria-label={ariaLabel}
+            aria-label={`${ariaLabel}: ${triggerLabel}`}
             className={cn(propertyTriggerClassName, "max-w-48")}
           />
         }
@@ -287,9 +298,17 @@ function CreateJobPropertyPicker({
       </PopoverTrigger>
       <PopoverContent align="start" width="lg" padding="0" sideOffset={6}>
         {loadError && items.length > 0 ? (
-          <p role="alert" className="border-b border-border px-3 py-2 text-xs text-destructive">
+          <Box
+            tagName="p"
+            role="alert"
+            border="bottom"
+            paddingX="1.5u"
+            paddingY="1u"
+            textSize="xsmall"
+            textTone="critical"
+          >
             {loadError}
-          </p>
+          </Box>
         ) : null}
         <Command>
           <CommandInput placeholder={searchPlaceholder} />
@@ -487,32 +506,22 @@ export function CreateJobDialog({
     queryKey: ["tms-project-files", organizationSlug, projectId, "create-job"],
     enabled: open && Boolean(parsedProviderProject),
     queryFn: async () => {
-      if (!parsedProviderProject) {
-        return [];
-      }
-      const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].projects[
-        ":externalProjectId"
-      ].files.$get({
-        param: {
-          organizationSlug,
-          externalProjectId: parsedProviderProject.externalProjectId,
-        },
-        query: { limit: "500" },
-      });
-      if (!response.ok) {
-        throw await readApiResponseError(
-          response,
-          intl.formatMessage(createJobDialogMessages.loadProviderFilesFailed),
-        );
-      }
-      const body = (await response.json()) as {
-        files: Array<{
+      try {
+        const body = await goSvcClient.project.files(organizationSlug, projectId, { limit: 500 });
+        return body.files as Array<{
           sourcePath: string;
           filename: string;
-          provider?: { externalResourceId: string; resourceType: string } | null;
+          provider: { externalResourceId: string; resourceType: string } | null;
         }>;
-      };
-      return body.files;
+      } catch (error) {
+        throw new Error(
+          goSvcErrorMessage(
+            error,
+            intl.formatMessage(createJobDialogMessages.loadProviderFilesFailed),
+          ),
+          { cause: error },
+        );
+      }
     },
   });
 
@@ -574,32 +583,23 @@ export function CreateJobDialog({
     queryKey: ["tms-project-members", organizationSlug, projectId, "create-job"],
     enabled: open && Boolean(parsedProviderProject),
     queryFn: async () => {
-      if (!parsedProviderProject) {
-        return [];
-      }
-      const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].projects[
-        ":externalProjectId"
-      ].members.$get({
-        param: {
-          organizationSlug,
-          externalProjectId: parsedProviderProject.externalProjectId,
-        },
-      });
-      if (!response.ok) {
-        throw await readApiResponseError(
-          response,
-          intl.formatMessage(createJobDialogMessages.loadProjectMembersFailed),
-        );
-      }
-      const body = (await response.json()) as {
-        members: Array<{
+      try {
+        const body = await goSvcClient.tms.listProjectMembers<{
           externalUserId: string;
           username: string;
           displayName: string;
           role?: string | null;
-        }>;
-      };
-      return body.members;
+        }>(organizationSlug, projectId);
+        return body.members;
+      } catch (error) {
+        throw new Error(
+          goSvcErrorMessage(
+            error,
+            intl.formatMessage(createJobDialogMessages.loadProjectMembersFailed),
+          ),
+          { cause: error },
+        );
+      }
     },
   });
 
@@ -628,7 +628,7 @@ export function CreateJobDialog({
             label: file.sourcePath,
             storedFileId: file.storedFileId,
             fileFormat,
-            inOpenJob: OPEN_JOB_STATUSES.has(file.latestJob?.status ?? ""),
+            inOpenJob: file.inOpenJob ?? OPEN_JOB_STATUSES.has(file.latestJob?.status ?? ""),
           },
         ];
       });
@@ -848,11 +848,44 @@ export function CreateJobDialog({
     });
   }, [agentOnJob, assigneeOptions, intl, selectedAssignees]);
 
+  const fileInputOf = (file: CreateJobPlanFile) => ({
+    sourceFileId: file.storedFileId,
+    fileFormat: file.fileFormat,
+    sourceLocale,
+    targetLocales: selectedLocales,
+    ...(branch ? { branch } : {}),
+  });
+  const keysInputOf = (files: CreateJobPlanFile[]) => ({
+    sourceLocale,
+    targetLocales: selectedLocales,
+    sourceFileIds: files.map((file) => file.storedFileId),
+    ...(branch ? { branch } : {}),
+  });
+  // AI translation leaves approved-pending text alone unless asked to replace it.
+  const agentKeysInputOf = (
+    files: CreateJobPlanFile[],
+    needing: (typeof scopeNeeding)[keyof typeof scopeNeeding],
+  ) => ({
+    ...keysInputOf(files),
+    needing,
+    ...(kind === "translation" && needing === "approval" ? { overwriteUnapproved: true } : {}),
+  });
+  const estimateJobs: MachineTranslationEstimateJob[] =
+    selectedLocales.length === 0
+      ? []
+      : planGroups.flatMap((group): MachineTranslationEstimateJob[] =>
+          scope === "all"
+            ? group.files.map((file) => ({ type: "file", fileInput: fileInputOf(file) }))
+            : [{ type: "keys", keysInput: agentKeysInputOf(group.files, scopeNeeding[scope]) }],
+        );
+
   const createRun = useBulkRun<"create">();
   const createJob = useMutation({
     mutationFn: async (): Promise<{
       count: number;
       jobIds: string[];
+      /** Strings left out of the jobs because an open task already has them. */
+      skippedStrings?: number;
       /** Set when some jobs were not made, after a failure or a stop. */
       unfinished?: {
         total: number;
@@ -873,49 +906,25 @@ export function CreateJobDialog({
       }
 
       if (parsedProviderProject) {
-        const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].projects[
-          ":externalProjectId"
-        ].jobs.$post({
-          param: {
-            organizationSlug,
-            externalProjectId: parsedProviderProject.externalProjectId,
-          },
-          json: {
+        const body = await goSvcClient.tms
+          .createProjectJobs<unknown>(organizationSlug, projectId, {
             title: title.trim(),
             targetLocales: selectedLocales,
             fileIds: selectedFileIds,
             kind,
             ...(description.trim() ? { description: description.trim() } : {}),
             ...(selectedAssignees.length > 0 ? { assigneeExternalUserIds: selectedAssignees } : {}),
-          },
-        });
-        if (!response.ok || response.status === 207) {
-          const body: unknown = await response.json().catch(() => null);
-          const createdCount =
-            body &&
-            typeof body === "object" &&
-            "createdCount" in body &&
-            typeof (body as { createdCount: unknown }).createdCount === "number"
-              ? (body as { createdCount: number }).createdCount
-              : body &&
-                  typeof body === "object" &&
-                  "jobs" in body &&
-                  Array.isArray((body as { jobs: unknown }).jobs)
-                ? (body as { jobs: unknown[] }).jobs.length
-                : 0;
-          const message =
-            body &&
-            typeof body === "object" &&
-            "message" in body &&
-            typeof (body as { message: unknown }).message === "string"
-              ? (body as { message: string }).message
-              : intl.formatMessage(createJobDialogMessages.createCrowdinFailed);
-          if (createdCount > 0) {
-            throw new PartialCreateJobsError(message, createdCount);
-          }
-          throw new Error(message);
-        }
-        const body = (await response.json()) as { jobs: unknown[] };
+          })
+          .catch((error: unknown) => {
+            const message = goSvcErrorMessage(
+              error,
+              intl.formatMessage(createJobDialogMessages.createCrowdinFailed),
+            );
+            const createdCount = partialCreateCount(error);
+            throw createdCount > 0
+              ? new PartialCreateJobsError(message, createdCount)
+              : new Error(message, { cause: error });
+          });
         const jobIds = body.jobs.flatMap((job) => {
           const id = (job as { id?: unknown } | null)?.id;
           return typeof id === "string" ? [id] : [];
@@ -1036,14 +1045,18 @@ export function CreateJobDialog({
             intl.formatMessage(createJobDialogMessages.createNativeFailed),
           );
         }
-        const body = (await response.json()) as { job: { id: string } };
+        const body = (await response.json()) as {
+          job: { id: string };
+          skippedStringCount?: number;
+        };
         createdIds.push(body.job.id);
-        return body.job.id;
+        return { jobId: body.job.id, skippedStrings: body.skippedStringCount ?? 0 };
       }
 
       // A file with its main job leaves the selection, even if its review step failed, so creating
       // the rest never makes that job twice.
       const filesWithJob = new Set<string>();
+      let skippedStrings = 0;
       const units = planGroups.flatMap((group) =>
         scope === "all"
           ? group.files.map((file) => ({ assigneeId: group.assigneeId, files: [file] }))
@@ -1057,14 +1070,8 @@ export function CreateJobDialog({
         file: CreateJobPlanFile,
         owner: { ownerWorkosUserId?: string },
       ) {
-        const fileInput = {
-          sourceFileId: file.storedFileId,
-          fileFormat: file.fileFormat,
-          sourceLocale,
-          targetLocales: selectedLocales,
-          ...(branch ? { branch } : {}),
-        };
-        const jobId = await postJob({
+        const fileInput = fileInputOf(file);
+        const { jobId } = await postJob({
           type: "file",
           ...sharedFields,
           kind,
@@ -1103,13 +1110,7 @@ export function CreateJobDialog({
         needing: (typeof scopeNeeding)[keyof typeof scopeNeeding],
         owner: { ownerWorkosUserId?: string },
       ) {
-        const keysInput = {
-          sourceLocale,
-          targetLocales: selectedLocales,
-          sourceFileIds: files.map((file) => file.storedFileId),
-          ...(branch ? { branch } : {}),
-        };
-        const jobId = await postJob({
+        const { jobId, skippedStrings: skipped } = await postJob({
           type: "keys",
           ...sharedFields,
           kind,
@@ -1117,23 +1118,18 @@ export function CreateJobDialog({
             ? { assignToAgent: agentOnJob, ...(agentOnJob && model ? { model } : {}) }
             : {}),
           ...owner,
-          keysInput: {
-            ...keysInput,
-            needing,
-            // AI translation leaves approved-pending text alone unless asked to replace it.
-            ...(kind === "translation" && needing === "approval"
-              ? { overwriteUnapproved: true }
-              : {}),
-          },
+          keysInput: agentKeysInputOf(files, needing),
         });
+        skippedStrings += skipped;
         for (const file of files) filesWithJob.add(file.id);
         if (reviewStep) {
-          // Everything the translation step takes is not approved yet, so this matches it.
+          // Everything the translation step takes is not approved yet, so this matches it. The server
+          // leaves out what another open task is still translating.
           await postJob({
             type: "keys",
             ...reviewFields,
             afterJobId: jobId,
-            keysInput: { ...keysInput, needing: "approval" },
+            keysInput: { ...keysInputOf(files), needing: "approval" },
           });
         }
       }
@@ -1153,11 +1149,12 @@ export function CreateJobDialog({
       }
 
       if (run.failed.length + run.skipped.length === 0) {
-        return { count: createdIds.length, jobIds: createdIds };
+        return { count: createdIds.length, jobIds: createdIds, skippedStrings };
       }
       return {
         count: createdIds.length,
         jobIds: createdIds,
+        skippedStrings,
         unfinished: {
           total: jobCount,
           filesWithJob,
@@ -1182,6 +1179,13 @@ export function CreateJobDialog({
         queryClient.invalidateQueries({ queryKey: ["project-files", organizationSlug, projectId] }),
       ]);
       onCreated?.(result.jobIds);
+      if (result.skippedStrings) {
+        toast.info(
+          intl.formatMessage(createJobDialogMessages.skippedStrings, {
+            count: result.skippedStrings,
+          }),
+        );
+      }
       if (result.unfinished) {
         const { total, filesWithJob, filesLeft, errorMessage } = result.unfinished;
         const counts = { createdCount: result.count, totalCount: total, filesLeft };
@@ -1293,7 +1297,7 @@ export function CreateJobDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+          <ScrollArea overscroll="contain" height="fill">
             <Box
               display="flex"
               flexDirection="column"
@@ -1311,7 +1315,7 @@ export function CreateJobDialog({
                 required={titleRequired}
                 autoFocus
                 maxLength={256}
-                className="h-auto rounded-none border-0 bg-transparent px-0 py-1 text-base font-medium shadow-none focus-visible:ring-0 md:text-lg"
+                variant="title"
               />
 
               <MarkdownEditor
@@ -1320,8 +1324,7 @@ export function CreateJobDialog({
                 disabled={createJob.isPending}
                 placeholder={intl.formatMessage(createJobDialogMessages.descriptionPlaceholder)}
                 ariaLabel={intl.formatMessage(createJobDialogMessages.descriptionLabel)}
-                chrome="default"
-                imageUpload={{ organizationSlug, projectId }}
+                images={organizationImages({ organizationSlug, projectId })}
                 className="min-h-28"
               />
 
@@ -1376,11 +1379,13 @@ export function CreateJobDialog({
                   <SelectTrigger
                     aria-label={intl.formatMessage(createJobDialogMessages.taskTypeLabel)}
                     showIcon={false}
-                    className={cn(propertyTriggerClassName, kindTriggerClassName[kind])}
+                    variant="ghost"
+                    size="compact"
+                    tone="subtle"
                   >
                     <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
                       {createElement(kind === "proofread" ? ListChecksIcon : TranslateIcon, {
-                        className: "size-3.5",
+                        className: cn("size-3.5", KIND_ICON_CLASS_NAMES[kind]),
                       })}
                       {intl.formatMessage(
                         kind === "proofread"
@@ -1420,23 +1425,25 @@ export function CreateJobDialog({
                     <SelectTrigger
                       aria-label={intl.formatMessage(createJobDialogMessages.scopeLabel)}
                       showIcon={false}
-                      className={cn(propertyTriggerClassName, scope !== "all" && "text-foreground")}
+                      variant="ghost"
+                      size="compact"
+                      tone={scope === "all" ? "subtle" : "default"}
                     >
                       <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
                         <FunnelSimpleIcon className="size-3.5" />
                         {scopeItems.find((item) => item.value === scope)?.label}
                       </Row>
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent width="content">
                       <SelectGroup>
                         {scopeItems.map((item) => (
-                          <SelectItem key={item.value} value={item.value} label={item.label}>
-                            <Rows tagName="span" spacing="0">
-                              <span>{item.label}</span>
-                              <Text tagName="span" size="xsmall" tone="subtle">
-                                {item.hint}
-                              </Text>
-                            </Rows>
+                          <SelectItem
+                            key={item.value}
+                            value={item.value}
+                            label={item.label}
+                            description={item.hint}
+                          >
+                            {item.label}
                           </SelectItem>
                         ))}
                       </SelectGroup>
@@ -1524,22 +1531,30 @@ export function CreateJobDialog({
                 ) : null}
 
                 {!isProviderProject && kind === "translation" && humanSteps === "none" ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    aria-pressed={withReviewStep}
-                    title={intl.formatMessage(createJobDialogMessages.reviewStepHint)}
-                    disabled={createJob.isPending}
-                    className={cn(
-                      propertyTriggerClassName,
-                      withReviewStep &&
-                        "bg-category-2-muted text-category-2 hover:bg-category-2-muted hover:text-category-2",
-                    )}
-                    onClick={() => setWithReviewStep((current) => !current)}
-                  >
-                    <ListChecksIcon data-icon="inline-start" />
-                    {intl.formatMessage(createJobDialogMessages.reviewStepLabel)}
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          aria-pressed={withReviewStep}
+                          disabled={createJob.isPending}
+                          className={cn(
+                            propertyTriggerClassName,
+                            withReviewStep &&
+                              "bg-category-2-muted text-category-2 hover:bg-category-2-muted hover:text-category-2",
+                          )}
+                          onClick={() => setWithReviewStep((current) => !current)}
+                        />
+                      }
+                    >
+                      <ListChecksIcon data-icon="inline-start" />
+                      {intl.formatMessage(createJobDialogMessages.reviewStepLabel)}
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {intl.formatMessage(createJobDialogMessages.reviewStepHint)}
+                    </TooltipContent>
+                  </Tooltip>
                 ) : null}
 
                 {reviewStep ? (
@@ -1571,6 +1586,8 @@ export function CreateJobDialog({
               {agentOnJob && !applyOnly && (
                 <JobModelField
                   organizationSlug={organizationSlug}
+                  projectId={projectId}
+                  estimateJobs={estimateJobs}
                   value={model}
                   onChange={setModel}
                   disabled={createJob.isPending}
@@ -1602,11 +1619,11 @@ export function CreateJobDialog({
               ) : null}
 
               {!isProviderProject && !applyOnly && selectedAssignees.length > 1 ? (
-                <p className="px-1.5 text-xs text-muted-foreground">
+                <Box tagName="p" paddingX="0.75u" textSize="xsmall" textTone="subtle">
                   {intl.formatMessage(createJobDialogMessages.splitHint, {
                     count: selectedAssignees.length,
                   })}
-                </p>
+                </Box>
               ) : null}
             </Box>
           </ScrollArea>

@@ -23,10 +23,10 @@ import {
   PromptInputFooter,
   PromptInputSubmit,
   PromptInputTextarea,
-} from "@/components/ai-elements/prompt-input";
+} from "@/packages/chatting-with-ai/prompt-input";
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import type { AiFeaturesAccessStatus } from "@/lib/billing/use-ai-features-access";
-import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 
 import { automationAssistantPromptMessages } from "./automation-assistant-prompt.messages";
@@ -67,12 +67,23 @@ export function AutomationAssistantPrompt({
 
   if (aiFeaturesStatus === "denied") {
     return (
-      <div className="flex flex-col items-start gap-3 rounded-xl border border-border bg-muted px-4 py-4 text-sm">
+      <Box
+        display="flex"
+        flexDirection="column"
+        alignY="start"
+        spacing="1.5u"
+        borderRadius="panel"
+        border="standard"
+        background="muted"
+        paddingX="2u"
+        paddingY="2u"
+        textSize="small"
+      >
         <Text tone="subtle" size="inherit">
           <FormattedMessage {...automationAssistantPromptMessages.aiFeaturesRequired} />
         </Text>
         <UpgradePlanButton organizationSlug={organizationSlug} />
-      </div>
+      </Box>
     );
   }
 
@@ -86,7 +97,6 @@ export function AutomationAssistantPrompt({
           setPrompt("");
         }
       }}
-      className="overflow-hidden rounded-xl border border-border bg-muted/30 text-foreground shadow-resting [&_[data-slot=input-group]]:h-auto [&_[data-slot=input-group]]:rounded-xl [&_[data-slot=input-group]]:border-0 [&_[data-slot=input-group]]:bg-transparent"
     >
       <PromptInputBody>
         <PromptInputTextarea
@@ -95,23 +105,25 @@ export function AutomationAssistantPrompt({
           disabled={disabled}
           maxLength={AUTOMATION_ASSISTANT_TEXT_MAX_CHARS}
           onChange={(event) => setPrompt(event.currentTarget.value)}
-          className={cn("max-h-60 px-4 py-3 text-sm leading-6", compact ? "min-h-14" : "min-h-24")}
+          minHeight={compact ? "small" : "medium"}
+          maxHeight="large"
           placeholder={
             placeholder ?? intl.formatMessage(automationAssistantPromptMessages.promptPlaceholder)
           }
           rows={compact ? 2 : 3}
         />
       </PromptInputBody>
-      <PromptInputFooter className="justify-end border-0 bg-transparent px-2 pb-2">
-        <PromptInputSubmit
-          size="sm"
-          aria-label={submitText}
-          disabled={disabled || !prompt.trim()}
-          className="shrink-0 rounded-full bg-primary-solid text-primary-foreground hover:bg-primary-solid/90"
-        >
-          <ArrowUpIcon />
-          {submitText}
-        </PromptInputSubmit>
+      <PromptInputFooter>
+        <Box pushToEnd>
+          <PromptInputSubmit
+            size="sm"
+            aria-label={submitText}
+            disabled={disabled || !prompt.trim()}
+          >
+            <ArrowUpIcon />
+            {submitText}
+          </PromptInputSubmit>
+        </Box>
       </PromptInputFooter>
     </PromptInput>
   );

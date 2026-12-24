@@ -25,7 +25,13 @@ import { distributionSettingsDialogMessages as settingsMessages } from "@/app/[l
 import { releaseDistributionsTabMessages as tabMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-distributions-tab.messages";
 import { releaseReviewDialogMessages as reviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-review-dialog.messages";
 
-import { getE2ePage, loginAsAdmin, openDialog, useE2eBrowser } from "../fixtures/browser";
+import {
+  getE2ePage,
+  loginAsAdmin,
+  openDialog,
+  useE2eBrowser,
+  waitForSettledPage,
+} from "../fixtures/browser";
 import { errorAlerts } from "../helpers/alerts";
 import { seedTranslations } from "../helpers/content-editor-fixture";
 import {
@@ -54,6 +60,7 @@ function newBucketName() {
 describe("Releases: publishing", () => {
   useE2eBrowser();
 
+  // @journey deliver.release
   it(
     "publishes a first release with working receipt links, then shows what lost approval removes",
     { timeout: TEST_TIMEOUT },
@@ -102,6 +109,8 @@ describe("Releases: publishing", () => {
       await first.getByRole("button", { name: uiText(reviewMessages.done) }).click();
       await first.waitFor({ state: "hidden" });
 
+      // Publishing loads the review once more. A change made before that answer would be missed.
+      await waitForSettledPage(page);
       await changeTranslation(project, "farewell", { status: "needs_review" });
       const second = await openReview(page, "Mobile app");
       await second.getByText(uiPattern(reviewMessages.comparedWithLive, { sequence: 1 })).waitFor();
@@ -125,6 +134,7 @@ describe("Releases: publishing", () => {
     },
   );
 
+  // @journey deliver.release.stale
   it(
     "refuses to publish a review that went stale, and publishes the updated one",
     { timeout: TEST_TIMEOUT },
@@ -166,6 +176,7 @@ describe("Releases: publishing", () => {
     },
   );
 
+  // @journey deliver.release.failed
   it(
     "says nothing went live when the bucket refuses the files, and publishes on a retry",
     { timeout: TEST_TIMEOUT },
@@ -200,6 +211,7 @@ describe("Releases: publishing", () => {
     },
   );
 
+  // @journey deliver.release.settings
   it(
     "keeps the live release when settings are saved without publishing",
     { timeout: TEST_TIMEOUT },
@@ -250,6 +262,7 @@ describe("Releases: publishing", () => {
 describe("Releases: moving a distribution", () => {
   useE2eBrowser();
 
+  // @journey deliver.release.move
   it(
     "keeps apps on the old address when the new one cannot be checked",
     { timeout: TEST_TIMEOUT },
@@ -279,6 +292,7 @@ describe("Releases: moving a distribution", () => {
     },
   );
 
+  // @journey deliver.release.move
   it(
     "serves both addresses after a move, until the old files are deleted",
     { timeout: TEST_TIMEOUT },

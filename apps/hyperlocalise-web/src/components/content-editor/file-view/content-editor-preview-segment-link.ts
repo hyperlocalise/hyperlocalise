@@ -212,3 +212,57 @@ function previousCopies(block: Element, text: string) {
   }
   return count;
 }
+
+/** The innermost blocks of a rendered document that hold text, in reading order. */
+export function previewTextBlocks(root: ParentNode): Element[] {
+  return Array.from(root.querySelectorAll(PREVIEW_BLOCK_SELECTOR)).filter(
+    (block) =>
+      block.querySelector(PREVIEW_BLOCK_SELECTOR) === null &&
+      (block.textContent ?? "").trim() !== "",
+  );
+}
+
+/**
+ * The other way round from {@link findPreviewSegment}: which block shows each of these rows, as an
+ * index into `blockTexts`. A row is left out when its block cannot be told for certain, for example
+ * after its text was edited: no answer is better than pointing at the wrong paragraph.
+ */
+export function findSegmentBlocks(
+  segmentIds: readonly string[],
+  candidates: readonly PreviewSegmentCandidate[],
+  blockTexts: readonly string[],
+): Map<string, number> {
+  const blocks = blockTexts.map((text) => words(text).map((word) => word.value));
+  const blockKeys = blocks.map((values) => values.join(" "));
+  const found = new Map<string, number>();
+  for (const segmentId of segmentIds) {
+    const position = candidates.findIndex((candidate) => candidate.id === segmentId);
+    const candidate = candidates[position];
+    if (!candidate) continue;
+    // Rows with the same text show in the order of the list.
+    const rank = candidates
+      .slice(0, position)
+      .filter((other) => other.texts[0] === candidate.texts[0]).length;
+    const index = candidate.texts
+      .flatMap(segmentWordVariants)
+      .map((values) => blockOfWords(values, rank, blocks, blockKeys))
+      .find((block) => block !== undefined);
+    if (index !== undefined) found.set(segmentId, index);
+  }
+  return found;
+}
+
+function blockOfWords(
+  values: readonly string[],
+  rank: number,
+  blocks: readonly (readonly string[])[],
+  blockKeys: readonly string[],
+): number | undefined {
+  if (values.length === 0) return undefined;
+  const key = values.join(" ");
+  const exact = blockKeys.flatMap((blockKey, index) => (blockKey === key ? [index] : []));
+  if (exact.length > 0) return exact[rank];
+  // A sentence of a longer paragraph counts only when a single block holds it.
+  const holding = blocks.flatMap((block, index) => (indexOfRun(block, values) >= 0 ? [index] : []));
+  return holding.length === 1 ? holding[0] : undefined;
+}

@@ -222,12 +222,19 @@ export function ContentEditorWebflowPushDialog({
             />
           </Row>
         </Rows>
-        <ScrollArea overscroll="contain" className="min-h-0 flex-1 rounded-lg border border-border">
+        <ScrollArea overscroll="contain" height="fill" frame="outline">
           {itemsQuery.isLoading ? (
-            <div className="flex items-center justify-center gap-2 p-8 text-muted-foreground">
+            <Box
+              display="flex"
+              alignY="center"
+              alignX="center"
+              spacing="1u"
+              padding="4u"
+              textTone="subtle"
+            >
               <Spinner />
               <FormattedMessage {...messages.loadingDocuments} />
-            </div>
+            </Box>
           ) : itemsQuery.isError ? (
             <LoadError
               title={<FormattedMessage {...messages.loadDocumentsError} />}
@@ -235,13 +242,13 @@ export function ContentEditorWebflowPushDialog({
               frame="none"
             />
           ) : visibleItems.length === 0 ? (
-            <p className="p-6 text-center text-sm text-muted-foreground">
+            <Box tagName="p" padding="3u" textAlign="center" textSize="small" textTone="subtle">
               <FormattedMessage
                 {...(items.length === 0 ? messages.noDocuments : messages.noMatchingDocuments)}
               />
-            </p>
+            </Box>
           ) : (
-            <div className="divide-y divide-border">
+            <Rows spacing="0" dividers>
               {visibleItems.map((item) => (
                 <WebflowPushItemRow
                   key={item.documentId}
@@ -251,7 +258,7 @@ export function ContentEditorWebflowPushDialog({
                   onCheckedChange={(checked) => toggleSourcePath(item.sourcePath, checked)}
                 />
               ))}
-            </div>
+            </Rows>
           )}
         </ScrollArea>
         <DialogFooter>
@@ -300,9 +307,9 @@ function WebflowPushItemRow({
 }) {
   const title = webflowItemTitleFromSourcePath(item.sourcePath);
   return (
-    <label className="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-muted/50">
+    <label className="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-accent-muted">
       <Checkbox
-        className="mt-0.5"
+        align="text"
         checked={checked}
         disabled={disabled}
         onCheckedChange={(nextChecked) => onCheckedChange(nextChecked === true)}
@@ -311,15 +318,30 @@ function WebflowPushItemRow({
         <Text tagName="span" display="block" lineClamp={1} weight="medium" size="inherit">
           {title}
         </Text>
-        <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">
-          {item.sourcePath}
-        </span>
+        <Box tagName="span" display="block" paddingTop="0.25u">
+          <Text
+            tagName="span"
+            display="block"
+            lineClamp={1}
+            font="mono"
+            size="xsmall"
+            tone="subtle"
+          >
+            {item.sourcePath}
+          </Text>
+        </Box>
         <ContentEditorPushLocaleProgressRows locales={item.locales ?? []} />
         {item.status === "push_failed" ? (
-          <span className="mt-1 block text-xs text-destructive">
+          <Box
+            tagName="span"
+            display="block"
+            textSize="xsmall"
+            textTone="critical"
+            paddingTop="0.5u"
+          >
             <FormattedMessage {...messages.lastPushFailed} />
             {item.lastError ? ` · ${item.lastError}` : null}
-          </span>
+          </Box>
         ) : null}
       </Box>
     </label>

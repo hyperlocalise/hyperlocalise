@@ -12,11 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatusDot } from "@/components/ui/status-dot";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
 import { Text } from "@/components/ui/typography";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import { projectSettingsNavMessages as messages } from "./project-settings-nav.messages";
 
@@ -109,18 +109,18 @@ export function ProjectSettingsNav({
                     "flex h-8 shrink-0 items-center gap-2 rounded-lg px-2.5 text-start text-sm whitespace-nowrap",
                     isActive
                       ? "bg-secondary font-medium text-foreground"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                      : "text-muted-foreground hover:bg-accent-muted hover:text-foreground",
                   )}
                 >
                   <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
                     <FormattedMessage {...itemMessages[item]} />
                   </Text>
                   {dirtyItems.has(item) ? (
-                    <span className="size-1.5 shrink-0 rounded-full bg-primary-solid">
-                      <VisuallyHidden>
-                        <FormattedMessage {...messages.unsavedChanges} />
-                      </VisuallyHidden>
-                    </span>
+                    <StatusDot
+                      tone="primary"
+                      size="small"
+                      label={intl.formatMessage(messages.unsavedChanges)}
+                    />
                   ) : null}
                 </button>
               );

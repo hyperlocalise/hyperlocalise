@@ -245,6 +245,11 @@ export const projectFileRecordSchema = z.object({
       type: z.enum(["string", "file"]),
     })
     .nullable(),
+  /**
+   * Any open job covers the native file or some of its strings. `latestJob` is only the newest job
+   * on the file's latest upload.
+   */
+  inOpenJob: z.boolean().optional(),
   localeReadiness: z.record(z.string(), z.unknown()).optional(),
   /**
    * Hidden from the content editor's files panel: a TMS hides it, every string in it is hidden,
@@ -259,6 +264,11 @@ export const projectFileTranslationDownloadQuerySchema = z
   .object({
     sourcePath: z.string().trim().min(1).max(2048),
     locale: z.string().trim().min(1).max(32),
+    /** The editor shows the file to a reviewer, so the project's delivery requirement waits. */
+    preview: z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .optional(),
   })
   .extend(translationExportOptionsQuerySchema.shape);
 
@@ -343,6 +353,7 @@ export const projectFileCatQueueFilterSchema = z.enum([
   "translated_by",
   "with_comments",
   "source_changed",
+  "changed_since_sync",
 ]);
 
 export const projectFileCatQueueSortSchema = z.enum([
@@ -465,6 +476,11 @@ export const projectFileCatTranslationBodySchema = z.object({
   externalResourceId: z.string().trim().min(1).max(128).optional(),
   text: z.string().max(100_000),
   approve: z.boolean().optional(),
+  /**
+   * TMS projects only. The translation this person saw, blank when there was none: the save is
+   * refused with `stale_base` when the TMS has another by now. Older clients send none.
+   */
+  baseText: z.string().max(100_000).optional(),
   /**
    * Native only. Writes the translation to every unlocked identical source string in this
    * queue scope, or only to `occurrenceIds` when saving one translation variant.
@@ -815,6 +831,8 @@ export const projectFileCatRecommendationBodySchema = z.object({
   context: z.string().trim().max(16_384).nullable().optional(),
   agentContext: z.string().trim().max(16_384).nullable().optional(),
   maxLength: z.number().int().positive().optional(),
+  /** A plain translation of `sourceText` will do, so a workspace on Lara gets Lara's. */
+  acceptsMachineTranslation: z.boolean().optional(),
   glossaryTerms: z
     .array(
       z.object({
@@ -1084,7 +1102,7 @@ export const projectFileCatVisualContextBindResponseSchema = z.object({
 export const projectFileCatRecommendationResponseSchema = z.object({
   recommendation: z.object({
     aiSuggestion: z.string(),
-    aiReasoning: z.string(),
+    aiReasoning: z.string().optional(),
   }),
 });
 
@@ -1329,6 +1347,8 @@ export const projectFileCatResponseSchema = z.object({
     canEditTranslations: z.boolean(),
     // False when the person may edit but not approve (translators and developers).
     canApproveTranslations: z.boolean().optional(),
+    // False when the person may not hide, lock or limit the length of strings.
+    canManageStrings: z.boolean().optional(),
     // The project's QA check policy, sent only to a person who is here through a task.
     qaChecks: z
       .record(z.string(), z.object({ enabled: z.boolean(), severity: z.string() }))

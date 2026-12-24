@@ -19,9 +19,10 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { insertTextIntoActiveContentEditorTarget } from "@/components/content-editor/editor/content-editor-target-insert";
 import { contentEditorUnicodePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { SearchField } from "@/components/ui/search-field";
@@ -37,13 +38,17 @@ import {
 function UnicodeGlyph({ character }: { character: ContentEditorUnicodeCharacter }) {
   if (character.invisible) {
     return (
-      <span className="rounded border border-dashed border-border px-1 font-mono text-2xs leading-none text-muted-foreground">
+      <span className="rounded-sm border border-dashed border-border px-1 font-mono text-2xs leading-none text-muted-foreground">
         {character.shortLabel}
       </span>
     );
   }
 
-  return <span className="text-xl leading-none text-foreground">{character.char}</span>;
+  return (
+    <Text tagName="span" size="xlarge" lineHeight="none" tone="content">
+      {character.char}
+    </Text>
+  );
 }
 
 function UnicodeCharacterButton({
@@ -58,7 +63,8 @@ function UnicodeCharacterButton({
   const intl = useIntl();
   const code = formatUnicodeCodePoint(character.codePoint);
   const label = intl.formatMessage(contentEditorUnicodePanelMessages.insertAria, {
-    name: character.name,
+    // An invisible character shows its short name, so the label has it too.
+    name: character.invisible ? `${character.name}, ${character.shortLabel}` : character.name,
     code,
   });
 
@@ -73,14 +79,16 @@ function UnicodeCharacterButton({
             onClick={() => onInsert(character.char)}
             className={cn(
               "flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-center transition-colors",
-              "hover:bg-muted focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+              "hover:bg-accent-muted focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 focus-visible:outline-none",
               "disabled:pointer-events-none disabled:opacity-50",
             )}
           />
         }
       >
         <UnicodeGlyph character={character} />
-        <span className="font-mono text-2xs leading-none text-muted-foreground">{code}</span>
+        <Text tagName="span" font="mono" size="xxsmall" lineHeight="none" tone="subtle">
+          {` ${code}`}
+        </Text>
       </TooltipTrigger>
       <TooltipContent>
         {character.name} · {code}
@@ -105,7 +113,7 @@ function UnicodeTableBody({
   const intl = useIntl();
 
   return (
-    <div className="space-y-3">
+    <Rows spacing="1.5u">
       <Text size="xsmall" weight="medium" tone="subtle">
         <FormattedMessage {...contentEditorUnicodePanelMessages.category} />
       </Text>
@@ -128,11 +136,11 @@ function UnicodeTableBody({
           ))}
         </Grid>
       ) : (
-        <p className="py-2 text-sm text-muted-foreground">
+        <Box tagName="p" paddingY="1u" textSize="small" textTone="subtle">
           <FormattedMessage {...contentEditorUnicodePanelMessages.emptySearch} values={{ query }} />
-        </p>
+        </Box>
       )}
-    </div>
+    </Rows>
   );
 }
 
@@ -147,7 +155,6 @@ export function ContentEditorUnicodePanel({
   variant?: "section" | "tab";
   onInsertCharacter?: (character: string) => void;
 }) {
-  const intl = useIntl();
   const [open, setOpen] = useState(defaultOpen);
   const [query, setQuery] = useState("");
   const characters = filterUnicodeCharacters(COMMONLY_USED_UNICODE_CHARACTERS, query);
@@ -174,12 +181,12 @@ export function ContentEditorUnicodePanel({
 
   if (variant === "tab") {
     return (
-      <div className="space-y-3">
+      <Rows spacing="1.5u">
         <VisuallyHidden tagName="h3">
           <FormattedMessage {...contentEditorUnicodePanelMessages.title} />
         </VisuallyHidden>
         {table}
-      </div>
+      </Rows>
     );
   }
 
@@ -192,18 +199,18 @@ export function ContentEditorUnicodePanel({
         border="standard"
         background="canvas"
       >
-        <CollapsibleTrigger
-          className="flex w-full items-center gap-2 px-3.5 py-(--editor-item-py) text-start outline-hidden transition-colors hover:bg-muted/40 focus-visible:bg-muted/40"
-          aria-label={intl.formatMessage(
-            open
-              ? contentEditorUnicodePanelMessages.collapseAria
-              : contentEditorUnicodePanelMessages.expandAria,
-          )}
-        >
+        <CollapsibleTrigger variant="panel">
           <TextAaIcon className="size-3.5 shrink-0 text-muted-foreground" />
-          <h3 className="flex-1 whitespace-nowrap text-sm font-medium text-foreground">
+          <Title
+            tagName="h3"
+            size="xxsmall"
+            weight="medium"
+            tone="content"
+            flexSize="grow"
+            lineClamp={1}
+          >
             <FormattedMessage {...contentEditorUnicodePanelMessages.title} />
-          </h3>
+          </Title>
           {open ? null : (
             // In a narrow panel the category hint shortens first, so the title stays whole.
             <Text tagName="span" minWidth="0" lineClamp={1} size="xsmall" tone="subtle">

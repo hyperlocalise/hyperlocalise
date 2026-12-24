@@ -16,7 +16,7 @@ import { Fragment, type ComponentType } from "react";
 import { LightbulbIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Title } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
@@ -165,7 +165,7 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
       >
         {/* Embedded in the Details tab, the tab header already names the panel. */}
         {embedded ? null : (
-          <div>
+          <Rows spacing="0.5u">
             <Columns spacing="1u" alignY="center">
               <Column width="content">
                 <LightbulbIcon className="size-4 text-warning" />
@@ -176,10 +176,10 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
                 </Title>
               </Column>
             </Columns>
-            <p className="mt-1 text-xs text-subtle-foreground">
+            <Text size="xsmall" tone="subtlest">
               <FormattedMessage {...contentEditorIntelligencePanelMessages.panelDescription} />
-            </p>
-          </div>
+            </Text>
+          </Rows>
         )}
         {tmSearch ? (
           <ContentEditorTmSearchBody
@@ -204,7 +204,7 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
         ) : null}
       </div>
 
-      <ScrollArea className="min-h-0 flex-1">
+      <ScrollArea height="fill">
         <ContentEditorDetailsSectionsProvider resetKey={sectionResetKey}>
           <Box paddingX="2u" paddingTop="1.5u" paddingBottom="2u">
             <Rows spacing="1.5u">

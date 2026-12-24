@@ -4,11 +4,13 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -162,5 +164,122 @@ func TestSetFileHidden(t *testing.T) {
 				require.False(t, hidden)
 			})
 		}
+	})
+}
+
+func mustHideFile(t *testing.T, scope *testenv.Scope, fileID string) {
+	t.Helper()
+	_, err := scope.Pool.Exec(t.Context(), `update repository_source_files set is_hidden=true where id=$1`, fileID)
+	require.NoError(t, err)
+}
+
+// Every part of the editor that works on all files leaves the same files out, or one of them would
+// change strings the list does not show.
+func TestAllFilesLeaveOutHiddenFiles(t *testing.T) {
+	setup := func(t *testing.T) (*editorCatAPI, *testenv.Scope, map[string]string) {
+		t.Helper()
+		api, scope := editorCatTestAPI(t, "localization_manager")
+		ids := map[string]string{}
+		// The hidden file sorts first, so it also moves the position of what comes after it.
+		for _, name := range []string{"a-hidden", "b", "c"} {
+			fileID := mustEditorCatSourceFile(t, scope, name+".json")
+			ids[name] = mustEditorCatKey(t, scope, fileID, "save", "Save")
+			if name == "a-hidden" {
+				mustHideFile(t, scope, fileID)
+			}
+		}
+		return api, scope, ids
+	}
+	listed := func(t *testing.T, api *editorCatAPI, scope *testenv.Scope, query string) []string {
+		t.Helper()
+		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?targetLocale=fr&"+query), "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		ids := make([]string, 0, len(body.ContentEditorQueue.Segments))
+		for _, segment := range body.ContentEditorQueue.Segments {
+			ids = append(ids, segment.ExternalStringID)
+		}
+		if pagination := body.ContentEditorQueue.Pagination; pagination != nil {
+			require.Equal(t, len(ids), pagination.TotalCount)
+		}
+		return ids
+	}
+
+	t.Run("the list, its total, search and filters", func(t *testing.T) {
+		api, scope, ids := setup(t)
+		want := []string{ids["b"], ids["c"]}
+		for _, query := range []string{"", "&search=save", "&queueFilter=untranslated", "&queueFilter=not_hidden", "&queueSort=key_asc"} {
+			require.ElementsMatch(t, want, listed(t, api, scope, "sourcePath=*"+query), query)
+		}
+	})
+
+	t.Run("a hidden file that is opened, named or in a task still shows", func(t *testing.T) {
+		api, scope, ids := setup(t)
+		hidden := []string{ids["a-hidden"]}
+		require.Equal(t, hidden, listed(t, api, scope, "sourcePath=a-hidden.json"))
+		require.Equal(t, hidden, listed(t, api, scope, "sourcePath=*&sourcePaths=a-hidden.json"))
+		job := editorCatGiveTask(t, scope, "fr")
+		require.Equal(t, []string{ids["a-hidden"], ids["b"], ids["c"]},
+			listed(t, api, scope, "sourcePath=*&queueAdvanced="+url.QueryEscape(`{"jobId":"`+job+`"}`)))
+	})
+
+	t.Run("a string hidden by hand in a hidden file shows when hidden strings are asked for", func(t *testing.T) {
+		api, scope, ids := setup(t)
+		_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set is_hidden=true where id=$1`, ids["a-hidden"])
+		require.NoError(t, err)
+		require.Equal(t, []string{ids["a-hidden"]}, listed(t, api, scope, "sourcePath=*&queueFilter=hidden"))
+	})
+
+	t.Run("next untranslated", func(t *testing.T) {
+		api, scope, ids := setup(t)
+		require.Equal(t, &editorCatNextUntranslated{ids["b"], 0}, readNextUntranslated(t, api, scope, "sourcePath=*"))
+	})
+
+	t.Run("merged rows count and save the same copies", func(t *testing.T) {
+		api, scope, ids := setup(t)
+		queue := readGroupedCatQueue(t, api, scope, "sourcePath=*")
+		require.Len(t, queue.Segments, 1)
+		require.Equal(t, 2, *queue.Segments[0].OccurrenceCount)
+
+		save := func(name, group string) []string {
+			rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"),
+				`{"sourcePath":"`+name+`.json","targetLocale":"fr","externalStringId":"`+ids[name]+`","text":"Enregistrer","group":{`+group+`}}`)
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			rows, err := scope.Pool.Query(t.Context(), `
+				select f.source_path from project_translations t
+				join project_translation_keys k on k.id = t.translation_key_id
+				join repository_source_files f on f.id = k.repository_source_file_id
+				where t.project_id=$1 order by f.source_path`, scope.ProjectID)
+			require.NoError(t, err)
+			paths, err := pgx.CollectRows(rows, pgx.RowTo[string])
+			require.NoError(t, err)
+			_, err = scope.Pool.Exec(t.Context(), `delete from project_translations where project_id=$1`, scope.ProjectID)
+			require.NoError(t, err)
+			return paths
+		}
+		require.Equal(t, []string{"b.json", "c.json"}, save("b", `"sourcePath":"*"`))
+		require.Equal(t, []string{"a-hidden.json", "b.json"},
+			save("b", `"sourcePath":"*","sourcePaths":["a-hidden.json","b.json"]`), "files that are named")
+		require.Equal(t, []string{"a-hidden.json", "b.json", "c.json"},
+			save("a-hidden", `"sourcePath":"*"`), "a task's string in the hidden file")
+	})
+
+	t.Run("find and replace", func(t *testing.T) {
+		api, scope, ids := setup(t)
+		for _, id := range ids {
+			mustEditorCatTranslation(t, scope, id, "fr", "Garder", "draft")
+		}
+		rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/replace"),
+			`{"sourcePath":"*","targetLocale":"fr","find":"Garder","replace":"Enregistrer","externalStringIds":["`+
+				ids["a-hidden"]+`","`+ids["b"]+`","`+ids["c"]+`"]}`)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var text string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select text from project_translations where translation_key_id=$1`, ids["a-hidden"]).Scan(&text))
+		require.Equal(t, "Garder", text)
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select text from project_translations where translation_key_id=$1`, ids["b"]).Scan(&text))
+		require.Equal(t, "Enregistrer", text)
 	})
 }

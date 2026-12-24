@@ -135,9 +135,9 @@ function UsageState({
 }) {
   if (query.isPending) {
     return (
-      <div aria-busy="true">
+      <Box aria-busy="true">
         <Skeleton height={16} width="full" />
-      </div>
+      </Box>
     );
   }
   if (query.isError) {
@@ -330,8 +330,8 @@ export function CdnDestinationEditImpact({
             <AlertTitle>
               <FormattedMessage {...messages.impactTitle} values={{ count: active.length }} />
             </AlertTitle>
-            <AlertDescription className="grid gap-2">
-              <p>
+            <AlertDescription spacing="1u">
+              <Text size="inherit">
                 <FormattedMessage
                   {...(isLocationBlocked
                     ? messages.impactLocation
@@ -339,7 +339,7 @@ export function CdnDestinationEditImpact({
                       ? messages.impactBaseUrl
                       : messages.impactOther)}
                 />
-              </p>
+              </Text>
               <List spacing="1u" maxHeight="medium">
                 {active.map((item) => (
                   <ListItem key={item.id}>

@@ -21,17 +21,81 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Scope is the set of rows a subscription covers: one file in one target
-// locale. Source keys are shared across the locales of a file.
+// ScopeKind says which rows a scope covers, and so which of its fields are set.
+//
+// Every kind but a file leaves out branch and file_id. A server from before kinds existed
+// ignores the kind, and then refuses the scope because those are missing.
+type ScopeKind int32
+
+const (
+	// One file in one target locale. Every field of the scope is set.
+	ScopeKind_SCOPE_KIND_UNSPECIFIED ScopeKind = 0
+	// The status of a project's jobs, QA scans and source file imports.
+	ScopeKind_SCOPE_KIND_PROJECT_STATUS ScopeKind = 1
+	// A project's queries and their replies.
+	ScopeKind_SCOPE_KIND_PROJECT_QUERIES ScopeKind = 2
+	// The glossary terms and dictionary words that apply to a project in one target locale.
+	ScopeKind_SCOPE_KIND_LANGUAGE_RESOURCES ScopeKind = 3
+)
+
+// Enum value maps for ScopeKind.
+var (
+	ScopeKind_name = map[int32]string{
+		0: "SCOPE_KIND_UNSPECIFIED",
+		1: "SCOPE_KIND_PROJECT_STATUS",
+		2: "SCOPE_KIND_PROJECT_QUERIES",
+		3: "SCOPE_KIND_LANGUAGE_RESOURCES",
+	}
+	ScopeKind_value = map[string]int32{
+		"SCOPE_KIND_UNSPECIFIED":        0,
+		"SCOPE_KIND_PROJECT_STATUS":     1,
+		"SCOPE_KIND_PROJECT_QUERIES":    2,
+		"SCOPE_KIND_LANGUAGE_RESOURCES": 3,
+	}
+)
+
+func (x ScopeKind) Enum() *ScopeKind {
+	p := new(ScopeKind)
+	*p = x
+	return p
+}
+
+func (x ScopeKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ScopeKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_harmonia_v1_subscribe_proto_enumTypes[0].Descriptor()
+}
+
+func (ScopeKind) Type() protoreflect.EnumType {
+	return &file_harmonia_v1_subscribe_proto_enumTypes[0]
+}
+
+func (x ScopeKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ScopeKind.Descriptor instead.
+func (ScopeKind) EnumDescriptor() ([]byte, []int) {
+	return file_harmonia_v1_subscribe_proto_rawDescGZIP(), []int{0}
+}
+
+// Scope is the set of rows a subscription covers. Without a kind it is one
+// file in one target locale. Source keys are shared across the locales of a
+// file.
 type Scope struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	OrganizationId string                 `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
 	ProjectId      string                 `protobuf:"bytes,2,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
-	// Project version branch, for example "main".
+	// Project version branch, for example "main". Files only.
 	Branch string `protobuf:"bytes,3,opt,name=branch,proto3" json:"branch,omitempty"`
+	// Files only.
 	FileId string `protobuf:"bytes,4,opt,name=file_id,json=fileId,proto3" json:"file_id,omitempty"`
-	// BCP 47 target locale, for example "fr-FR".
-	Locale        string `protobuf:"bytes,5,opt,name=locale,proto3" json:"locale,omitempty"`
+	// BCP 47 target locale, for example "fr-FR". Files and language resources
+	// only.
+	Locale        string    `protobuf:"bytes,5,opt,name=locale,proto3" json:"locale,omitempty"`
+	Kind          ScopeKind `protobuf:"varint,6,opt,name=kind,proto3,enum=harmonia.v1.ScopeKind" json:"kind,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -99,6 +163,13 @@ func (x *Scope) GetLocale() string {
 		return x.Locale
 	}
 	return ""
+}
+
+func (x *Scope) GetKind() ScopeKind {
+	if x != nil {
+		return x.Kind
+	}
+	return ScopeKind_SCOPE_KIND_UNSPECIFIED
 }
 
 // Subscribe starts a subscription. Without a cursor the server sends a
@@ -216,20 +287,26 @@ var File_harmonia_v1_subscribe_proto protoreflect.FileDescriptor
 
 const file_harmonia_v1_subscribe_proto_rawDesc = "" +
 	"\n" +
-	"\x1bharmonia/v1/subscribe.proto\x12\vharmonia.v1\"\x98\x01\n" +
+	"\x1bharmonia/v1/subscribe.proto\x12\vharmonia.v1\"\xc4\x01\n" +
 	"\x05Scope\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x1d\n" +
 	"\n" +
 	"project_id\x18\x02 \x01(\tR\tprojectId\x12\x16\n" +
 	"\x06branch\x18\x03 \x01(\tR\x06branch\x12\x17\n" +
 	"\afile_id\x18\x04 \x01(\tR\x06fileId\x12\x16\n" +
-	"\x06locale\x18\x05 \x01(\tR\x06locale\"v\n" +
+	"\x06locale\x18\x05 \x01(\tR\x06locale\x12*\n" +
+	"\x04kind\x18\x06 \x01(\x0e2\x16.harmonia.v1.ScopeKindR\x04kind\"v\n" +
 	"\tSubscribe\x12'\n" +
 	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId\x12(\n" +
 	"\x05scope\x18\x02 \x01(\v2\x12.harmonia.v1.ScopeR\x05scope\x12\x16\n" +
 	"\x06cursor\x18\x03 \x01(\tR\x06cursor\"6\n" +
 	"\vUnsubscribe\x12'\n" +
-	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionIdBEZCgithub.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1b\x06proto3"
+	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId*\x89\x01\n" +
+	"\tScopeKind\x12\x1a\n" +
+	"\x16SCOPE_KIND_UNSPECIFIED\x10\x00\x12\x1d\n" +
+	"\x19SCOPE_KIND_PROJECT_STATUS\x10\x01\x12\x1e\n" +
+	"\x1aSCOPE_KIND_PROJECT_QUERIES\x10\x02\x12!\n" +
+	"\x1dSCOPE_KIND_LANGUAGE_RESOURCES\x10\x03BEZCgithub.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1b\x06proto3"
 
 var (
 	file_harmonia_v1_subscribe_proto_rawDescOnce sync.Once
@@ -243,19 +320,22 @@ func file_harmonia_v1_subscribe_proto_rawDescGZIP() []byte {
 	return file_harmonia_v1_subscribe_proto_rawDescData
 }
 
+var file_harmonia_v1_subscribe_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_harmonia_v1_subscribe_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_harmonia_v1_subscribe_proto_goTypes = []any{
-	(*Scope)(nil),       // 0: harmonia.v1.Scope
-	(*Subscribe)(nil),   // 1: harmonia.v1.Subscribe
-	(*Unsubscribe)(nil), // 2: harmonia.v1.Unsubscribe
+	(ScopeKind)(0),      // 0: harmonia.v1.ScopeKind
+	(*Scope)(nil),       // 1: harmonia.v1.Scope
+	(*Subscribe)(nil),   // 2: harmonia.v1.Subscribe
+	(*Unsubscribe)(nil), // 3: harmonia.v1.Unsubscribe
 }
 var file_harmonia_v1_subscribe_proto_depIdxs = []int32{
-	0, // 0: harmonia.v1.Subscribe.scope:type_name -> harmonia.v1.Scope
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	0, // 0: harmonia.v1.Scope.kind:type_name -> harmonia.v1.ScopeKind
+	1, // 1: harmonia.v1.Subscribe.scope:type_name -> harmonia.v1.Scope
+	2, // [2:2] is the sub-list for method output_type
+	2, // [2:2] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_harmonia_v1_subscribe_proto_init() }
@@ -268,13 +348,14 @@ func file_harmonia_v1_subscribe_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_harmonia_v1_subscribe_proto_rawDesc), len(file_harmonia_v1_subscribe_proto_rawDesc)),
-			NumEnums:      0,
+			NumEnums:      1,
 			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
 		GoTypes:           file_harmonia_v1_subscribe_proto_goTypes,
 		DependencyIndexes: file_harmonia_v1_subscribe_proto_depIdxs,
+		EnumInfos:         file_harmonia_v1_subscribe_proto_enumTypes,
 		MessageInfos:      file_harmonia_v1_subscribe_proto_msgTypes,
 	}.Build()
 	File_harmonia_v1_subscribe_proto = out.File

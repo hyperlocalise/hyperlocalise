@@ -2,23 +2,34 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "qavalidate",
-    srcs = ["validate.go"],
+    srcs = [
+        "spelling.go",
+        "spelling-command.go",
+        "validate.go",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/qavalidate",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/glossarymatch",
         "//internal/i18n/segmentvalidate",
         "//internal/i18n/spellcheck",
+        "@org_golang_x_sync//errgroup",
+        "@org_golang_x_text//unicode/norm",
     ],
 )
 
 go_test(
     name = "qavalidate_test",
     srcs = [
+        "growth_test.go",
         "validate_benchmark_test.go",
         "validate_policy_test.go",
         "validate_test.go",
     ],
     embed = [":qavalidate"],
-    deps = ["//internal/i18n/segmentvalidate"],
+    deps = [
+        "//internal/i18n/segmentvalidate",
+        "//internal/testgrowth",
+        "@com_github_stretchr_testify//require",
+    ],
 )

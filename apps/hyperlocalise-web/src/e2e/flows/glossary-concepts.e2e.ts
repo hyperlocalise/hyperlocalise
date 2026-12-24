@@ -209,6 +209,7 @@ async function saveConcept(page: Page, glossary: Glossary, conceptId: string) {
 describe("glossary concepts and terms", () => {
   useE2eBrowser();
 
+  // @journey term.concept
   it(
     "HL-1389: creates a cart concept with a subject, definition, translatable setting and French and German terms, and reopens it by ID",
     async () => {
@@ -269,6 +270,7 @@ describe("glossary concepts and terms", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.concept.change
   it(
     "HL-1389: changes only the French text, part of speech and note, and keeps the German and source terms",
     async () => {
@@ -316,6 +318,7 @@ describe("glossary concepts and terms", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.concept.change
   it(
     "HL-1389: removes the French term and keeps the concept, then deleting the concept removes its other terms",
     async () => {
@@ -349,9 +352,12 @@ describe("glossary concepts and terms", () => {
       await reloadConcept(page);
       await expectConceptPage(page, withoutFrench);
 
-      // The concept's delete button asks the browser to confirm.
-      page.once("dialog", (dialog) => void dialog.accept());
+      // The concept's delete button asks first.
       await page.getByRole("button", { name: uiText(messages.deleteConcept), exact: true }).click();
+      await page
+        .getByRole("alertdialog", { name: uiText(messages.confirmDeleteConceptTitle) })
+        .getByRole("button", { name: uiText(messages.deleteConcept), exact: true })
+        .click();
       await waitForText(page, uiText(messages.conceptDeleted));
       await page.waitForURL((url) => url.pathname.endsWith(`/glossaries/${glossary.glossaryId}`), {
         timeout: UI_TIMEOUT_MS,
@@ -375,6 +381,7 @@ describe("glossary concepts and terms", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.concept.refused
   it(
     "HL-1389: blocks saving a blank or whitespace-only source term, then saves one concept",
     async () => {
@@ -441,6 +448,7 @@ describe("glossary concepts and terms", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.concept.change
   it(
     "HL-1389: cancelling the term removal and the concept deletion keeps the full record",
     async () => {
@@ -474,17 +482,17 @@ describe("glossary concepts and terms", () => {
         await expectConceptPage(page, CART);
         expect(await readConcept(conceptId)).toEqual(CART);
 
-        // Dismiss the browser's confirmation of the concept's deletion.
-        const asked = new Promise<string>((resolve) => {
-          page.once("dialog", (dialog) => {
-            resolve(dialog.message());
-            void dialog.dismiss();
-          });
-        });
+        // Cancel the concept's deletion.
         await page
           .getByRole("button", { name: uiText(messages.deleteConcept), exact: true })
           .click();
-        expect(await asked).toBe(uiText(messages.confirmDeleteConcept));
+        const confirmConcept = page.getByRole("alertdialog", {
+          name: uiText(messages.confirmDeleteConceptTitle),
+        });
+        await confirmConcept
+          .getByRole("button", { name: uiText(messages.cancelDeleteConcept), exact: true })
+          .click();
+        await confirmConcept.waitFor({ state: "hidden" });
         expect(new URL(page.url()).pathname).toMatch(new RegExp(`/concepts/${conceptId}$`));
 
         await reloadConcept(page);
@@ -503,6 +511,7 @@ describe("glossary concepts and terms", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.concept.refused
   it(
     "HL-1389: a failed save shows an error, leaves no partial edit for another session, and a retry saves the edit",
     async () => {

@@ -26,7 +26,7 @@ import {
 } from "./github-integration-row.messages";
 import { IntegrationRow } from "./integration-row";
 import { RepositoryAutomationSettingsAction } from "./repository-automation-settings-action";
-import { SimpleBrandIcon } from "./simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
@@ -38,6 +38,7 @@ import { createApiClient } from "@/lib/api-client";
 import { cn } from "@/lib/primitives/cn";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { SearchField } from "@/components/ui/search-field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const api = createApiClient();
 
@@ -427,19 +428,27 @@ export function GitHubIntegrationRow({
                 <FormattedMessage {...githubIntegrationRowMessages.manageAccessOnGitHub} />
               </Button>
             ) : null}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => syncRepositories.mutate()}
-              pending={syncRepositories.isPending}
-              pendingLabel={
-                <FormattedMessage {...githubIntegrationRowMessages.refreshingRepoList} />
-              }
-              title={intl.formatMessage(githubIntegrationRowMessages.refreshRepoListTitle)}
-            >
-              <ArrowClockwiseIcon className="size-4" data-icon="inline-start" />
-              <FormattedMessage {...githubIntegrationRowMessages.refreshRepoList} />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => syncRepositories.mutate()}
+                    pending={syncRepositories.isPending}
+                    pendingLabel={
+                      <FormattedMessage {...githubIntegrationRowMessages.refreshingRepoList} />
+                    }
+                  />
+                }
+              >
+                <ArrowClockwiseIcon className="size-4" data-icon="inline-start" />
+                <FormattedMessage {...githubIntegrationRowMessages.refreshRepoList} />
+              </TooltipTrigger>
+              <TooltipContent>
+                {intl.formatMessage(githubIntegrationRowMessages.refreshRepoListTitle)}
+              </TooltipContent>
+            </Tooltip>
             <Button
               variant="outline"
               size="sm"
@@ -496,7 +505,7 @@ export function GitHubIntegrationRow({
               </Button>
             </Row>
             <Box overflow="hidden" borderRadius="medium" border="standard" background="surface">
-              <div className="grid grid-cols-[48px_minmax(0,1fr)_120px_260px] border-b border-border bg-muted/40 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              <div className="grid grid-cols-[48px_minmax(0,1fr)_120px_260px] border-b border-border bg-muted-faint text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 <Box paddingX="2u" paddingY="1.5u">
                   <VisuallyHidden>
                     <FormattedMessage {...githubIntegrationRowMessages.enabledColumnSrOnly} />
@@ -508,9 +517,9 @@ export function GitHubIntegrationRow({
                 <Box paddingX="2u" paddingY="1.5u">
                   <FormattedMessage {...githubIntegrationRowMessages.branchColumn} />
                 </Box>
-                <div className="px-4 py-3 text-end">
+                <Box paddingX="2u" paddingY="1.5u" textAlign="end">
                   <FormattedMessage {...githubIntegrationRowMessages.actionColumn} />
-                </div>
+                </Box>
               </div>
               {isLoadingRepositories ? (
                 <Box padding="2u">
@@ -523,7 +532,7 @@ export function GitHubIntegrationRow({
                     <label
                       key={repository.githubRepositoryId}
                       className={cn(
-                        "grid min-h-12 cursor-pointer grid-cols-[48px_minmax(0,1fr)_120px_260px] items-center border-b border-border text-sm transition-colors last:border-b-0 hover:bg-accent/50",
+                        "grid min-h-12 cursor-pointer grid-cols-[48px_minmax(0,1fr)_120px_260px] items-center border-b border-border text-sm transition-colors last:border-b-0 hover:bg-accent-muted",
                         checked && "bg-muted/30",
                       )}
                     >
@@ -532,7 +541,7 @@ export function GitHubIntegrationRow({
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleRepository(repository.githubRepositoryId)}
-                          className="size-4 rounded border-input accent-foreground"
+                          className="size-4 rounded-sm border-input accent-foreground"
                           aria-label={intl.formatMessage(
                             githubIntegrationRowMessages.enableRepositoryAriaLabel,
                             { repositoryFullName: repository.fullName },
@@ -556,18 +565,12 @@ export function GitHubIntegrationRow({
                             {repository.fullName}
                           </Text>
                           {repository.private ? (
-                            <Badge
-                              variant="outline"
-                              className="border-border bg-secondary text-secondary-foreground"
-                            >
+                            <Badge variant="secondary">
                               <FormattedMessage {...githubIntegrationRowMessages.privateBadge} />
                             </Badge>
                           ) : null}
                           {repository.archived ? (
-                            <Badge
-                              variant="outline"
-                              className="border-border bg-accent text-accent-foreground"
-                            >
+                            <Badge variant="secondary">
                               <FormattedMessage {...githubIntegrationRowMessages.archivedBadge} />
                             </Badge>
                           ) : null}
@@ -603,13 +606,20 @@ export function GitHubIntegrationRow({
                           </p>
                         ) : null}
                       </Box>
-                      <div className="flex min-w-0 items-center gap-2 px-4 text-muted-foreground">
+                      <Box
+                        display="flex"
+                        minWidth="0"
+                        alignY="center"
+                        spacing="1u"
+                        paddingX="2u"
+                        textTone="subtle"
+                      >
                         <GitBranchIcon className="size-4" />
                         <Text tagName="span" lineClamp={1} size="inherit">
                           {repository.defaultBranch ??
                             intl.formatMessage(githubIntegrationRowMessages.defaultBranchFallback)}
                         </Text>
-                      </div>
+                      </Box>
                       <Box
                         paddingX="2u"
                         onClick={(event) => event.preventDefault()}
@@ -636,13 +646,13 @@ export function GitHubIntegrationRow({
                   );
                 })
               ) : (
-                <div className="px-4 py-6 text-sm text-muted-foreground">
+                <Box paddingX="2u" paddingY="3u" textSize="small" textTone="subtle">
                   {repositories.length === 0 ? (
                     <FormattedMessage {...githubIntegrationRowMessages.noRepositoriesAvailable} />
                   ) : (
                     <FormattedMessage {...githubIntegrationRowMessages.noRepositoriesMatchSearch} />
                   )}
-                </div>
+                </Box>
               )}
             </Box>
           </Rows>

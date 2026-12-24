@@ -24,7 +24,7 @@ import { Button } from "./button";
 import { calendarMessages as messages } from "./calendar.messages";
 
 const DAY_CLASS_NAME = cn(
-  "relative size-8 cursor-default rounded-md p-0 text-center align-middle tabular-nums outline-none select-none hover:bg-muted focus-visible:z-10 focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:size-10",
+  "relative size-8 cursor-default rounded-md p-0 text-center align-middle tabular-nums outline-none select-none hover:bg-accent-muted focus-visible:z-10 focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:size-10",
   "data-today:font-semibold",
   "data-outside:text-muted-foreground",
   "data-disabled:pointer-events-none data-disabled:text-muted-foreground data-disabled:opacity-40",

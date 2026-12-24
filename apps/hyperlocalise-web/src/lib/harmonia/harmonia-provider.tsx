@@ -26,7 +26,7 @@ import { useAccessToken } from "@workos-inc/authkit-nextjs/components";
 
 import { env } from "@/lib/env";
 
-import { ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
+import { ScopeKind, ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
 import { HarmoniaClient, type EditsState, type ScopePeer, type ScopeView } from "./harmonia-client";
 import { IndexedDbReplica } from "./indexed-db-replica";
 import type { EditContext, EditIntent, Outcome, Owner, Pending } from "./replica";
@@ -58,6 +58,8 @@ export type HarmoniaReads = {
     /** Called with the other people in the scope whenever they move. */
     onPeers?: (peers: readonly ScopePeer[]) => void,
   ) => () => void;
+  /** Follows the status of a project's jobs, QA scans and source file imports. */
+  subscribeToStatus: (projectId: string, listener: (view: ScopeView) => void) => () => void;
   /** Tells the others which string this person is on, or that they left it. */
   setFocus: (focus: HarmoniaFocusInput | null) => void;
   /**
@@ -187,6 +189,13 @@ function HarmoniaConnection({
       userName,
       subscribe: (scope, listener, onPeers) =>
         connected().subscribe(toScope(scope), listener, onPeers),
+      subscribeToStatus: (projectId, listener) => {
+        const kind = ScopeKind.PROJECT_STATUS;
+        return connected().subscribe(
+          create(ScopeSchema, { organizationId, projectId, kind }),
+          listener,
+        );
+      },
       setFocus: (focus) => client?.setFocus(focus && { ...focus, scope: toScope(focus.scope) }),
       edit: (scope, intent, context) => connected().edit(toScope(scope), intent, context),
       dismiss: async (mutationIds) => client?.dismiss(mutationIds),

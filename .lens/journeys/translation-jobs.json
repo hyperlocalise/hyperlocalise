@@ -1,0 +1,410 @@
+{
+  "title": "Translation jobs and review",
+  "order": 5,
+  "about": "From handing out the work to an approved translation. The stages follow a job, because one job passes through several people.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
+  "stages": [
+    {
+      "id": "start",
+      "title": "Start the work",
+      "steps": [
+        {
+          "id": "start.files",
+          "title": "Create jobs for whole files",
+          "who": "Manager",
+          "steps": [
+            { "id": "start.files.shared", "title": "Share the files evenly between people, with a due date", "who": "Manager" },
+            { "id": "start.files.languages", "title": "Pick only some files and languages", "who": "Manager" }
+          ]
+        },
+        {
+          "id": "start.part",
+          "title": "Create a job for part of a file",
+          "who": "Manager",
+          "steps": [
+            { "id": "start.part.missing", "title": "Only strings missing in a language", "who": "Manager" },
+            { "id": "start.part.unapproved", "title": "Everything that is not approved yet", "who": "Manager" },
+            { "id": "start.part.locked", "title": "Locked strings go in, hidden ones stay out", "who": "Manager" },
+            { "id": "start.part.later", "title": "A string added later goes to the next job", "who": "Manager" },
+            { "id": "start.part.nothing", "title": "Nothing is left to do, so no job is made", "who": "Manager" }
+          ]
+        },
+        { "id": "start.strings", "title": "Create a task from strings ticked in the editor", "who": "Manager" },
+        {
+          "id": "start.template",
+          "title": "Apply a job template",
+          "who": "Manager",
+          "steps": [
+            { "id": "start.template.api", "title": "Apply it through the public API, with a dry run first", "who": "Developer" },
+            { "id": "start.template.choose", "title": "Choose the people while applying", "who": "Manager" },
+            { "id": "start.template.refused", "title": "Refused because an assignee has left", "who": "Manager" }
+          ]
+        },
+        { "id": "start.api", "title": "Create jobs through the public API", "who": "Developer" },
+        { "id": "start.workflow", "title": "A visual workflow makes the tasks", "who": "System" },
+        { "id": "start.taken", "title": "The strings are already in an open job", "who": "Manager" },
+        { "id": "start.partly", "title": "Some jobs are not created, and are tried again", "who": "Manager" }
+      ]
+    },
+    {
+      "id": "assign",
+      "title": "Decide who does it",
+      "steps": [
+        { "id": "assign.person", "title": "Given to one person, who is told", "who": "Manager" },
+        {
+          "id": "assign.claim",
+          "title": "Given to a group, and one of them claims it",
+          "who": "Translator",
+          "steps": [
+            { "id": "assign.claim.race", "title": "Two people claim it at once", "who": "Translator" },
+            { "id": "assign.claim.back", "title": "Given back, so the others can claim it", "who": "Translator" },
+            { "id": "assign.claim.late", "title": "Nobody claims it in time, and managers are told", "who": "Manager" },
+            {
+              "id": "assign.claim.due",
+              "title": "Nobody has claimed it a day before it is due",
+              "who": "Manager"
+            },
+            { "id": "assign.claim.removed", "title": "Someone removed from the team can't claim it", "who": "Translator" }
+          ]
+        },
+        {
+          "id": "assign.auto",
+          "title": "Given out automatically to the least busy person",
+          "who": "System",
+          "steps": [
+            { "id": "assign.auto.turns", "title": "Taking turns", "who": "System" },
+            { "id": "assign.auto.first", "title": "First in the list who may work in the language", "who": "System" },
+            { "id": "assign.auto.back", "title": "Given back, so the next person gets it", "who": "Translator" },
+            { "id": "assign.auto.different", "title": "The reviewer must differ from whoever did the step before", "who": "Reviewer" }
+          ]
+        },
+        { "id": "assign.nobody", "title": "Left for a manager to hand out later", "who": "Manager" },
+        {
+          "id": "assign.agency",
+          "title": "Given to an agency, whose lead hands it to a freelancer",
+          "who": "Agency",
+          "steps": [
+            { "id": "assign.agency.removed", "title": "The freelancer is removed, and the task returns to the agency", "who": "Agency" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai",
+      "title": "AI translates",
+      "steps": [
+        { "id": "ai.progress", "title": "Watch its progress, language by language", "who": "Manager" },
+        { "id": "ai.done", "title": "AI finishes every language, and the next step opens", "who": "System" },
+        {
+          "id": "ai.partly",
+          "title": "AI finishes, but leaves some strings untranslated",
+          "who": "System",
+          "steps": [
+            {
+              "id": "ai.partly.next",
+              "title": "The person after it gets those strings",
+              "who": "Translator"
+            }
+          ]
+        },
+        {
+          "id": "ai.failed",
+          "title": "AI fails, and the next step keeps waiting",
+          "who": "System",
+          "steps": [
+            {
+              "id": "ai.failed.auto",
+              "title": "The automatic retry succeeds, and the next step opens",
+              "who": "System"
+            },
+            {
+              "id": "ai.failed.retry",
+              "title": "Retry the whole job",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "ai.failed.retry.next",
+                  "title": "The retry succeeds, and the next step opens",
+                  "who": "Translator"
+                }
+              ]
+            },
+            { "id": "ai.failed.languages", "title": "Retry only the languages that did not finish", "who": "Manager" },
+            { "id": "ai.failed.delete", "title": "Delete the failed job, so people go on without it", "who": "Manager" }
+          ]
+        },
+        { "id": "ai.stuck", "title": "Mark a stuck job as failed", "who": "Manager" },
+        { "id": "ai.cancel", "title": "Cancel an AI job, before or while it runs", "who": "Manager" },
+        {
+          "id": "ai.unstarted",
+          "title": "The job never starts, so retry it or mark it failed",
+          "who": "Manager"
+        }
+      ]
+    },
+    {
+      "id": "edit",
+      "title": "A person translates or edits",
+      "steps": [
+        {
+          "id": "edit.work",
+          "title": "Work through the task's strings",
+          "who": "Translator",
+          "steps": [
+            { "id": "edit.work.outside", "title": "Strings outside the task are refused", "who": "Translator" },
+            { "id": "edit.work.source", "title": "The source text changes halfway", "who": "Translator" },
+            { "id": "edit.work.overdue", "title": "The task is overdue, and work goes on", "who": "Translator" },
+            { "id": "edit.work.taken", "title": "The task is reassigned or deleted while open", "who": "Translator" }
+          ]
+        },
+        {
+          "id": "edit.done",
+          "title": "Mark done, and the next step opens",
+          "who": "Translator",
+          "steps": [
+            { "id": "edit.done.closed", "title": "No edits once it is done", "who": "Translator" }
+          ]
+        },
+        {
+          "id": "edit.blocked",
+          "title": "Mark done is refused",
+          "who": "Translator",
+          "steps": [
+            { "id": "edit.blocked.untranslated", "title": "Strings are untranslated, until a manager completes it", "who": "Manager" },
+            { "id": "edit.blocked.must-fix", "title": "A Must fix finding is open", "who": "Translator" },
+            {
+              "id": "edit.blocked.queries",
+              "title": "Queries are still open, until the person confirms",
+              "who": "Translator"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "title": "Proofread and approve",
+      "steps": [
+        {
+          "id": "review.approve",
+          "title": "Approve string by string",
+          "who": "Reviewer",
+          "bugs": [
+            {
+              "ticket": "HL-2218",
+              "title": "Approving a Markdown translation replaces its own link address with the source's"
+            }
+          ],
+          "steps": [
+            {
+              "id": "review.approve.edit",
+              "title": "Edit and approve in one step",
+              "who": "Reviewer"
+            },
+            {
+              "id": "review.approve.stale",
+              "title": "The text changed since the reviewer saw it",
+              "who": "Reviewer"
+            },
+            {
+              "id": "review.approve.source",
+              "title": "The source changed, and approving clears the badge",
+              "who": "Reviewer"
+            }
+          ]
+        },
+        { "id": "review.refused", "title": "Other roles can't approve", "who": "Developer" },
+        {
+          "id": "review.bulk",
+          "title": "Approve many at once",
+          "who": "Reviewer",
+          "steps": [
+            { "id": "review.bulk.skips", "title": "Untranslated, Must fix and locked strings are left out", "who": "Reviewer" }
+          ]
+        },
+        { "id": "review.comment", "title": "Comment on a draft, and the translator fixes it", "who": "Reviewer" },
+        {
+          "id": "review.back",
+          "title": "Send a string back, and the translator's task reopens",
+          "who": "Reviewer",
+          "steps": [
+            {
+              "id": "review.back.others",
+              "title": "Send back when the task is open, or two people changed the string",
+              "who": "Reviewer"
+            },
+            {
+              "id": "review.back.fix",
+              "title": "The translator fixes it from the notice, and it is approved again",
+              "who": "Translator"
+            },
+            {
+              "id": "review.back.refused",
+              "title": "Refused without a reason, without the language, or over a newer text",
+              "who": "Reviewer"
+            },
+            {
+              "id": "review.back.gone",
+              "title": "The translator has left or lost the project",
+              "who": "Reviewer"
+            }
+          ]
+        },
+        { "id": "review.done", "title": "Mark the proofread done", "who": "Reviewer" },
+        { "id": "review.second", "title": "A second person proofreads after the first", "who": "Reviewer" },
+        {
+          "id": "review.qa",
+          "title": "A workflow checks the finished review",
+          "who": "System",
+          "steps": [
+            { "id": "review.qa.back", "title": "QA fails, and the file goes back to its reviewer", "who": "Reviewer" },
+            { "id": "review.qa.gate", "title": "People are asked only for work that needs them", "who": "System" }
+          ]
+        },
+        {
+          "id": "review.image",
+          "title": "Review a translated image",
+          "who": "Reviewer"
+        }
+      ]
+    },
+    {
+      "id": "manage",
+      "title": "A manager steps in",
+      "steps": [
+        { "id": "manage.reassign", "title": "Give an open task to someone else", "who": "Manager" },
+        {
+          "id": "manage.due",
+          "title": "Change the due date",
+          "who": "Manager",
+          "steps": [
+            { "id": "manage.due.reminders", "title": "The owner is reminded before and after it", "who": "Translator" }
+          ]
+        },
+        {
+          "id": "manage.cancel",
+          "title": "Cancel one step, and the next keeps waiting",
+          "who": "Manager",
+          "steps": [
+            { "id": "manage.cancel.later", "title": "Cancel the later steps too", "who": "Manager" },
+            { "id": "manage.cancel.delete", "title": "Delete the cancelled step, and the next opens", "who": "Manager" }
+          ]
+        },
+        { "id": "manage.delete", "title": "Delete jobs", "who": "Manager" },
+        {
+          "id": "manage.reopen",
+          "title": "Reopen a done task, and the next step waits again",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "manage.reopen.refused",
+              "title": "Refused, because the next step is already finished",
+              "who": "Manager"
+            }
+          ]
+        },
+        { "id": "manage.stale", "title": "The page is out of date, and nothing changes", "who": "Manager" },
+        { "id": "manage.refused", "title": "Translators can't manage jobs", "who": "Translator" },
+        {
+          "id": "manage.leaves",
+          "title": "Someone leaves the company with an open task",
+          "who": "Manager"
+        },
+        {
+          "id": "manage.file",
+          "title": "The file is moved or deleted while a task is open",
+          "who": "Manager"
+        }
+      ]
+    },
+    {
+      "id": "after",
+      "title": "What follows",
+      "steps": [
+        { "id": "after.download", "title": "Download the approved files", "who": "Manager" },
+        { "id": "after.next-project", "title": "The translation becomes another project's source", "who": "System" },
+        { "id": "after.pay", "title": "Freelancers' words and costs add up", "who": "Manager" }
+      ]
+    }
+  ],
+  "model": {
+    "about": "Every status a job can have against every action that can change it, read from the product's own code.",
+    "states": {
+      "file": "apps/hyperlocalise-web/src/lib/database/schema/enums.ts",
+      "from": "pgEnum(\"job_status\", [",
+      "to": "])"
+    },
+    "actions": {
+      "file": "apps/go-svc/project-job-lifecycle.go",
+      "from": "switch body.Action {",
+      "to": "default:",
+      "lines": "case "
+    },
+    "ignoredActions": {
+      "assign": "Changes who has the task, not its status.",
+      "due": "Changes the due date, not the status.",
+      "claim": "Changes who has the task, not its status.",
+      "release": "Changes who has the task, not its status."
+    },
+    "machines": [
+      {
+        "id": "ai",
+        "title": "AI translation job",
+        "start": ["queued"],
+        "end": ["succeeded", "cancelled"],
+        "unusedStates": {
+          "waiting_for_review": "Only a person's task, or an AI review job, waits for review."
+        },
+        "moves": [
+          { "from": ["queued"], "on": "AI starts", "to": "running", "step": "ai.done" },
+          { "from": ["running"], "on": "AI finishes", "to": "succeeded", "step": "ai.done" },
+          { "from": ["running"], "on": "AI fails", "to": "failed", "step": "ai.failed" },
+          { "from": ["queued"], "action": "cancel", "to": "cancelled", "step": "ai.cancel" },
+          { "from": ["running"], "action": "cancel", "to": "cancelled", "step": "ai.cancel" },
+          { "from": ["queued"], "action": "mark_failed", "to": "failed", "step": "ai.unstarted" },
+          { "from": ["running"], "action": "mark_failed", "to": "failed", "step": "ai.stuck" },
+          { "from": ["queued"], "action": "retry", "to": "queued", "step": "ai.unstarted" },
+          { "from": ["failed"], "action": "retry", "to": "queued", "step": "ai.failed.retry" }
+        ],
+        "refused": [
+          { "from": ["succeeded", "failed", "cancelled"], "action": "cancel", "why": "It has already ended." },
+          { "from": ["succeeded", "failed", "cancelled"], "action": "mark_failed", "why": "It has already ended." },
+          { "from": ["running"], "action": "retry", "why": "It is still running." },
+          { "from": ["succeeded", "cancelled"], "action": "retry", "why": "Only a queued or failed job can be retried." },
+          { "from": ["queued", "running", "succeeded", "failed", "cancelled"], "action": "mark_done", "why": "Only a person's task is marked done." },
+          { "from": ["queued", "running", "succeeded", "failed", "cancelled"], "action": "reopen", "why": "Only a person's task is reopened." }
+        ]
+      },
+      {
+        "id": "task",
+        "title": "A person's task",
+        "start": ["queued", "waiting_for_review"],
+        "end": ["succeeded", "cancelled"],
+        "unusedStates": {
+          "running": "Only AI jobs run.",
+          "failed": "Only AI jobs fail."
+        },
+        "moves": [
+          { "from": ["queued"], "on": "The step before it is done", "to": "waiting_for_review", "step": "edit.done" },
+          { "from": ["queued"], "on": "The step before it is deleted", "to": "waiting_for_review", "step": "manage.cancel.delete" },
+          { "from": ["waiting_for_review"], "on": "The step before it is reopened", "to": "queued", "step": "manage.reopen" },
+          { "from": ["succeeded"], "on": "A reviewer sends a string back", "to": "waiting_for_review", "step": "review.back" },
+          { "from": ["waiting_for_review"], "action": "mark_done", "to": "succeeded", "step": "edit.done" },
+          { "from": ["succeeded"], "action": "reopen", "to": "waiting_for_review", "step": "manage.reopen" },
+          { "from": ["waiting_for_review"], "action": "cancel", "to": "cancelled", "step": "manage.cancel" },
+          { "from": ["queued"], "action": "cancel", "to": "cancelled", "step": "manage.cancel.later" }
+        ],
+        "refused": [
+          { "from": ["queued"], "action": "mark_done", "why": "It still waits for the step before it." },
+          { "from": ["succeeded", "cancelled"], "action": "mark_done", "why": "It has already ended." },
+          { "from": ["queued", "waiting_for_review"], "action": "reopen", "why": "It is still open." },
+          { "from": ["cancelled"], "action": "reopen", "why": "Only a done task is reopened." },
+          { "from": ["succeeded", "cancelled"], "action": "cancel", "why": "It has already ended." },
+          { "from": ["queued", "waiting_for_review", "succeeded", "cancelled"], "action": "mark_failed", "why": "Only an AI job is marked failed." },
+          { "from": ["queued", "waiting_for_review", "succeeded", "cancelled"], "action": "retry", "why": "Only an AI job is retried." }
+        ]
+      }
+    ]
+  }
+}

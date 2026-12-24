@@ -21,6 +21,8 @@
  * - `file-format-documents.e2e.ts`: subtitles, documentation, plain text and PDF.
  * - `file-translation-pipeline.e2e.ts`: `.json`, `.yaml` and `.strings`.
  * - `content-editor-document-views.e2e.ts`: `.html`, `.md`, `.docx` and `.pptx`.
+ * - `file-encodings.e2e.ts`: files in UTF-16 or ISO-8859-1, with a byte order mark or with Windows
+ *   line endings.
  *
  * Images and video have no round trip here. They have no strings: a model makes the translated file,
  * and the stack's AI mock refuses images and video.
@@ -113,6 +115,18 @@ export function rewrite(source: string, replacements: ReadonlyArray<readonly [st
     }
     return parts.join(to);
   }, source);
+}
+
+/** A CSV or TSV file, with quotes only around the cells that need them. */
+export function delimitedText(rows: readonly (readonly string[])[], separator: string) {
+  return rows
+    .map((row) =>
+      row
+        .map((cell) => (/[",\t\n]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell))
+        .join(separator),
+    )
+    .join("\n")
+    .concat("\n");
 }
 
 /** Fails unless the browser's XML parser accepts the text. */

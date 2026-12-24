@@ -36,8 +36,8 @@ export const translationMemoriesTableMessages = defineMessages({
     description: "Fallback error when translation memories fail to load without a message",
   },
   retry: {
-    defaultMessage: "Retry",
-    id: "tOPXiwB7yH",
+    defaultMessage: "Try again",
+    id: "3mZqxStBbI",
     description: "Button to retry loading translation memories",
   },
   sourceWorkspace: {

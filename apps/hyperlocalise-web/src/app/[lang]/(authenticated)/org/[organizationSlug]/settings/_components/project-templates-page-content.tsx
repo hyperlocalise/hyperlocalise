@@ -14,6 +14,7 @@
 
 import { PageHeader } from "@/components/ui/page-header";
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
+import { EmptyScene } from "@/components/ui/empty-scene";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState } from "react";
@@ -210,9 +211,9 @@ export function ProjectTemplatesPageContent({
       ) : null}
 
       {templatesQuery.isPending ? (
-        <div className="flex justify-center py-10">
+        <Box display="flex" alignX="center" paddingY="5u">
           <Spinner />
-        </div>
+        </Box>
       ) : templatesQuery.isError ? (
         <LoadError
           title={templatesQuery.error.message}
@@ -221,6 +222,7 @@ export function ProjectTemplatesPageContent({
       ) : templates.length === 0 ? (
         <Empty frame="dashed">
           <EmptyHeader>
+            <EmptyScene scene="memory" />
             <EmptyDescription>
               <FormattedMessage {...(canManage ? messages.emptyManager : messages.emptyMember)} />
             </EmptyDescription>

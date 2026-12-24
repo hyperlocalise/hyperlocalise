@@ -23,8 +23,7 @@ func TestHTTPClientSearchGlossaries(t *testing.T) {
 			})
 		case strings.Contains(r.URL.Path, "/glossaries/search"):
 			_ = json.NewEncoder(w).Encode(map[string]any{
-				"response": map[string]any{"code": "SUCCESS"},
-				"data": map[string]any{
+				"response": map[string]any{"code": "SUCCESS", "data": map[string]any{
 					"totalCount": 1,
 					"items": []map[string]any{
 						{
@@ -33,7 +32,7 @@ func TestHTTPClientSearchGlossaries(t *testing.T) {
 							"localeIds":   []string{"en-US", "fr-FR"},
 						},
 					},
-				},
+				}},
 			})
 		default:
 			http.NotFound(w, r)
@@ -41,9 +40,7 @@ func TestHTTPClientSearchGlossaries(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client, _ := NewHTTPClient(Config{UserIdentifier: "user", UserSecret: "secret"})
-	client.authBaseURL = server.URL
-	client.glossaryV3BaseURL = server.URL
+	client := discoveryTestClient(server)
 
 	glossaries, err := client.SearchGlossaries(context.Background(), GlossarySearchInput{
 		AccountUID: "acc-1",
@@ -77,11 +74,10 @@ func TestHTTPClientSearchGlossariesPaginates(t *testing.T) {
 				items = []map[string]any{{"glossaryUid": "gloss-2", "name": "Two", "localeIds": []string{"fr-FR"}}}
 			}
 			_ = json.NewEncoder(w).Encode(map[string]any{
-				"response": map[string]any{"code": "SUCCESS"},
-				"data": map[string]any{
+				"response": map[string]any{"code": "SUCCESS", "data": map[string]any{
 					"totalCount": 2,
 					"items":      items,
-				},
+				}},
 			})
 		default:
 			http.NotFound(w, r)
@@ -92,9 +88,7 @@ func TestHTTPClientSearchGlossariesPaginates(t *testing.T) {
 	glossarySearchPageLimit = 1
 	t.Cleanup(func() { glossarySearchPageLimit = 100 })
 
-	client, _ := NewHTTPClient(Config{UserIdentifier: "user", UserSecret: "secret"})
-	client.authBaseURL = server.URL
-	client.glossaryV3BaseURL = server.URL
+	client := discoveryTestClient(server)
 
 	glossaries, err := client.SearchGlossaries(context.Background(), GlossarySearchInput{AccountUID: "acc-1"})
 	if err != nil {
@@ -116,12 +110,11 @@ func TestHTTPClientGetGlossary(t *testing.T) {
 			})
 		case strings.HasSuffix(r.URL.Path, "/glossaries/gloss-1") && r.Method == http.MethodGet:
 			_ = json.NewEncoder(w).Encode(map[string]any{
-				"response": map[string]any{"code": "SUCCESS"},
-				"data": map[string]any{
+				"response": map[string]any{"code": "SUCCESS", "data": map[string]any{
 					"glossaryUid":  "gloss-1",
 					"glossaryName": "Brand terms",
 					"localeIds":    []string{"en-US", "fr-FR"},
-				},
+				}},
 			})
 		default:
 			http.NotFound(w, r)
@@ -129,9 +122,7 @@ func TestHTTPClientGetGlossary(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client, _ := NewHTTPClient(Config{UserIdentifier: "user", UserSecret: "secret"})
-	client.authBaseURL = server.URL
-	client.glossaryV3BaseURL = server.URL
+	client := discoveryTestClient(server)
 
 	glossary, err := client.GetGlossary(context.Background(), "acc-1", "gloss-1")
 	if err != nil {
@@ -165,9 +156,7 @@ func TestHTTPClientExportGlossary(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client, _ := NewHTTPClient(Config{UserIdentifier: "user", UserSecret: "secret"})
-	client.authBaseURL = server.URL
-	client.glossaryV3BaseURL = server.URL
+	client := discoveryTestClient(server)
 
 	result, content, err := client.ExportGlossary(context.Background(), GlossaryExportInput{
 		AccountUID:  "acc-1",
@@ -199,12 +188,11 @@ func TestHTTPClientExportGlossaryDefaultsLocalesFromGet(t *testing.T) {
 		case strings.HasSuffix(r.URL.Path, "/glossaries/gloss-1") && r.Method == http.MethodGet:
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(map[string]any{
-				"response": map[string]any{"code": "SUCCESS"},
-				"data": map[string]any{
+				"response": map[string]any{"code": "SUCCESS", "data": map[string]any{
 					"glossaryUid": "gloss-1",
 					"name":        "Brand terms",
 					"localeIds":   []string{"en-US", "de-DE"},
-				},
+				}},
 			})
 		case strings.HasSuffix(r.URL.Path, "/entries/download"):
 			if err := json.NewDecoder(r.Body).Decode(&gotBody); err != nil {
@@ -219,9 +207,7 @@ func TestHTTPClientExportGlossaryDefaultsLocalesFromGet(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client, _ := NewHTTPClient(Config{UserIdentifier: "user", UserSecret: "secret"})
-	client.authBaseURL = server.URL
-	client.glossaryV3BaseURL = server.URL
+	client := discoveryTestClient(server)
 
 	_, content, err := client.ExportGlossary(context.Background(), GlossaryExportInput{
 		AccountUID:  "acc-1",
@@ -255,7 +241,7 @@ func TestNormalizeGlossaryExportTbxVersion(t *testing.T) {
 }
 
 func TestHTTPClientImportGlossaryMissingFile(t *testing.T) {
-	client, _ := NewHTTPClient(Config{UserIdentifier: "user", UserSecret: "secret"})
+	client := &HTTPClient{}
 	_, err := client.ImportGlossary(context.Background(), GlossaryImportInput{
 		AccountUID:  "acc-1",
 		GlossaryUID: "gloss-1",
@@ -286,12 +272,11 @@ func TestHTTPClientCreateGlossary(t *testing.T) {
 				return
 			}
 			_ = json.NewEncoder(w).Encode(map[string]any{
-				"response": map[string]any{"code": "SUCCESS"},
-				"data": map[string]any{
+				"response": map[string]any{"code": "SUCCESS", "data": map[string]any{
 					"glossaryUid": "gloss-new",
 					"name":        "New glossary",
 					"accountUid":  "acc-1",
-				},
+				}},
 			})
 		default:
 			http.NotFound(w, r)
@@ -299,9 +284,7 @@ func TestHTTPClientCreateGlossary(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client, _ := NewHTTPClient(Config{UserIdentifier: "user", UserSecret: "secret"})
-	client.authBaseURL = server.URL
-	client.glossaryV3BaseURL = server.URL
+	client := discoveryTestClient(server)
 
 	result, err := client.CreateGlossary(context.Background(), GlossaryCreateInput{
 		AccountUID: "acc-1",
@@ -328,14 +311,13 @@ func TestHTTPClientImportGlossary(t *testing.T) {
 			})
 		case strings.Contains(r.URL.Path, "/import") && r.Method == http.MethodPost && !strings.Contains(r.URL.Path, "/confirm"):
 			_ = json.NewEncoder(w).Encode(map[string]any{
-				"response": map[string]any{"code": "SUCCESS"},
-				"data": map[string]any{
+				"response": map[string]any{"code": "SUCCESS", "data": map[string]any{
 					"glossaryImport": map[string]any{
 						"glossaryUid":  "gloss-1",
 						"importUid":    "import-1",
 						"importStatus": glossaryImportStatusPending,
 					},
-				},
+				}},
 			})
 		case strings.Contains(r.URL.Path, "/confirm"):
 			w.WriteHeader(http.StatusOK)
@@ -344,12 +326,11 @@ func TestHTTPClientImportGlossary(t *testing.T) {
 				status = glossaryImportStatusSuccessful
 			}
 			_ = json.NewEncoder(w).Encode(map[string]any{
-				"response": map[string]any{"code": "SUCCESS"},
-				"data": map[string]any{
+				"response": map[string]any{"code": "SUCCESS", "data": map[string]any{
 					"glossaryUid":  "gloss-1",
 					"importUid":    "import-1",
 					"importStatus": status,
-				},
+				}},
 			})
 		default:
 			http.NotFound(w, r)
@@ -361,9 +342,7 @@ func TestHTTPClientImportGlossary(t *testing.T) {
 	glossaryImportPollInterval = time.Millisecond
 	t.Cleanup(func() { glossaryImportPollInterval = oldInterval })
 
-	client, _ := NewHTTPClient(Config{UserIdentifier: "user", UserSecret: "secret"})
-	client.authBaseURL = server.URL
-	client.glossaryV3BaseURL = server.URL
+	client := discoveryTestClient(server)
 
 	dir := t.TempDir()
 	csvPath := filepath.Join(dir, "import.csv")
@@ -402,25 +381,23 @@ func TestHTTPClientImportGlossaryTBXMediaType(t *testing.T) {
 			}
 			gotMediaType = r.FormValue("importFileMediaType")
 			_ = json.NewEncoder(w).Encode(map[string]any{
-				"response": map[string]any{"code": "SUCCESS"},
-				"data": map[string]any{
+				"response": map[string]any{"code": "SUCCESS", "data": map[string]any{
 					"glossaryImport": map[string]any{
 						"glossaryUid":  "gloss-1",
 						"importUid":    "import-tbx",
 						"importStatus": glossaryImportStatusPending,
 					},
-				},
+				}},
 			})
 		case strings.Contains(r.URL.Path, "/confirm"):
 			w.WriteHeader(http.StatusOK)
 		case strings.Contains(r.URL.Path, "/import/import-tbx"):
 			_ = json.NewEncoder(w).Encode(map[string]any{
-				"response": map[string]any{"code": "SUCCESS"},
-				"data": map[string]any{
+				"response": map[string]any{"code": "SUCCESS", "data": map[string]any{
 					"glossaryUid":  "gloss-1",
 					"importUid":    "import-tbx",
 					"importStatus": status,
-				},
+				}},
 			})
 		default:
 			http.NotFound(w, r)
@@ -432,9 +409,7 @@ func TestHTTPClientImportGlossaryTBXMediaType(t *testing.T) {
 	glossaryImportPollInterval = time.Millisecond
 	t.Cleanup(func() { glossaryImportPollInterval = oldInterval })
 
-	client, _ := NewHTTPClient(Config{UserIdentifier: "user", UserSecret: "secret"})
-	client.authBaseURL = server.URL
-	client.glossaryV3BaseURL = server.URL
+	client := discoveryTestClient(server)
 
 	tbxPath := filepath.Join(t.TempDir(), "terms.tbx")
 	if err := os.WriteFile(tbxPath, []byte("<tbx/>"), 0o644); err != nil {

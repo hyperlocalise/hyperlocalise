@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { type FormEvent, useEffect, useId, useState } from "react";
 import {
   ArrowDownIcon,
@@ -27,6 +28,7 @@ import {
   JobTemplateAssignmentFields,
   type JobTemplateAssigneeOptions,
 } from "@/components/job-templates/job-template-assignment-fields";
+import { Grid } from "@/components/ui/layout/grid";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,7 +39,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldContent,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
@@ -84,12 +92,18 @@ const TEMPLATE_ASSIGNMENT_MODES: readonly JobTemplateAssignmentMode[] = [
 const PRESETS: { value: JobTemplatePreset; label: MessageDescriptor; hint: MessageDescriptor }[] = [
   { value: "mtpe", label: messages.presetMtpe, hint: messages.presetMtpeHint },
   { value: "tep", label: messages.presetTep, hint: messages.presetTepHint },
+  {
+    value: "two_step_review",
+    label: messages.presetTwoStepReview,
+    hint: messages.presetTwoStepReviewHint,
+  },
   { value: "blank", label: messages.presetBlank, hint: messages.presetBlankHint },
 ];
 
 const PRESET_NAMES: Record<JobTemplatePreset, MessageDescriptor | null> = {
   mtpe: messages.presetMtpeName,
   tep: messages.presetTepName,
+  two_step_review: messages.presetTwoStepReviewName,
   blank: null,
 };
 
@@ -130,7 +144,10 @@ export function JobTemplateDialog({
   const disabled = isSaving || readOnly;
   const presetFor = (preset: JobTemplatePreset) => {
     const name = PRESET_NAMES[preset];
-    return createJobTemplatePreset(preset, name ? intl.formatMessage(name) : "");
+    return createJobTemplatePreset(preset, name ? intl.formatMessage(name) : "", {
+      first: intl.formatMessage(messages.presetFirstReviewTitle),
+      second: intl.formatMessage(messages.presetSecondReviewTitle),
+    });
   };
   const [preset, setPreset] = useState<JobTemplatePreset>("mtpe");
   const [values, setValues] = useState<JobTemplateFormValues>(initialValues);
@@ -215,16 +232,15 @@ export function JobTemplateDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+          <ScrollArea overscroll="contain" height="fill">
             <Box display="grid" spacing="2.5u" paddingX="3u" paddingY="2u">
               {conflict ? (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2 rounded-md border border-warning-border bg-warning-muted px-3 py-2 text-sm text-warning"
-                >
-                  <WarningIcon className="mt-0.5 size-4 shrink-0" weight="fill" />
-                  <FormattedMessage {...messages.conflict} />
-                </div>
+                <Alert announce="urgent" intent="warning" size="compact">
+                  <WarningIcon weight="fill" />
+                  <AlertDescription>
+                    <FormattedMessage {...messages.conflict} />
+                  </AlertDescription>
+                </Alert>
               ) : null}
 
               {mode === "create" ? (
@@ -232,7 +248,7 @@ export function JobTemplateDialog({
                   <legend className="mb-1 text-sm font-medium">
                     <FormattedMessage {...messages.presetLabel} />
                   </legend>
-                  <div className="grid gap-2 sm:grid-cols-3">
+                  <Grid columns={{ small: 2, base: 1 }} spacing="1u">
                     {PRESETS.map((choice) => (
                       <button
                         key={choice.value}
@@ -240,7 +256,7 @@ export function JobTemplateDialog({
                         aria-pressed={preset === choice.value}
                         disabled={isSaving}
                         className={cn(
-                          "grid gap-0.5 rounded-lg border border-border px-3 py-2 text-start text-sm transition-colors hover:bg-muted/60",
+                          "grid gap-0.5 rounded-lg border border-border px-3 py-2 text-start text-sm transition-colors hover:bg-accent-muted",
                           preset === choice.value && "border-primary bg-primary-muted",
                         )}
                         onClick={() => {
@@ -257,11 +273,11 @@ export function JobTemplateDialog({
                         </Text>
                       </button>
                     ))}
-                  </div>
+                  </Grid>
                 </fieldset>
               ) : null}
 
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor={ids.name}>
                   <FormattedMessage {...messages.nameLabel} />
                 </FieldLabel>
@@ -275,7 +291,7 @@ export function JobTemplateDialog({
                 <FieldError errors={nameError ? [{ message: nameError }] : undefined} />
               </Field>
 
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor={ids.description}>
                   <FormattedMessage {...messages.descriptionLabel} />
                 </FieldLabel>
@@ -283,31 +299,30 @@ export function JobTemplateDialog({
                   id={ids.description}
                   value={values.description}
                   disabled={disabled}
-                  className="min-h-16"
+
                   maxLength={2000}
                   onChange={(event) => update({ description: event.target.value })}
                 />
               </Field>
 
-              <Field
-                orientation="horizontal"
-                className="items-start justify-between gap-4 rounded-lg border border-border p-4"
-              >
-                <Box display="grid" spacing="0.5u">
-                  <FieldLabel htmlFor={ids.startWithAi}>
-                    <FormattedMessage {...messages.startWithAiLabel} />
-                  </FieldLabel>
-                  <FieldDescription>
-                    <FormattedMessage {...messages.startWithAiHint} />
-                  </FieldDescription>
-                </Box>
-                <Switch
-                  id={ids.startWithAi}
-                  checked={values.startWithAi}
-                  disabled={disabled}
-                  onCheckedChange={(checked) => update({ startWithAi: checked })}
-                />
-              </Field>
+              <Box borderRadius="medium" border="standard" padding="2u">
+                <Field orientation="horizontal">
+                  <FieldContent>
+                    <FieldLabel htmlFor={ids.startWithAi}>
+                      <FormattedMessage {...messages.startWithAiLabel} />
+                    </FieldLabel>
+                    <FieldDescription>
+                      <FormattedMessage {...messages.startWithAiHint} />
+                    </FieldDescription>
+                  </FieldContent>
+                  <Switch
+                    id={ids.startWithAi}
+                    checked={values.startWithAi}
+                    disabled={disabled}
+                    onCheckedChange={(checked) => update({ startWithAi: checked })}
+                  />
+                </Field>
+              </Box>
 
               <Box tagName="section" display="grid" spacing="1.5u">
                 <Title tagName="h3" size="xxsmall" weight="medium">
@@ -499,8 +514,8 @@ function JobTemplateStepEditor({
           )}
         </Row>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field className="gap-1.5">
+        <Grid columns={{ small: 2, base: 1 }} spacing="1.5u">
+          <Field density="compact">
             <FieldLabel htmlFor={ids.kind}>
               <FormattedMessage {...messages.stepKindLabel} />
             </FieldLabel>
@@ -526,7 +541,7 @@ function JobTemplateStepEditor({
               </SelectContent>
             </Select>
           </Field>
-          <Field className="gap-1.5">
+          <Field density="compact">
             <FieldLabel htmlFor={ids.title}>
               <FormattedMessage {...messages.stepTitleLabel} />
             </FieldLabel>
@@ -545,7 +560,7 @@ function JobTemplateStepEditor({
               }
             />
           </Field>
-        </div>
+        </Grid>
 
         <JobTemplateAssignmentFields
           value={step.assignment}
@@ -556,8 +571,8 @@ function JobTemplateStepEditor({
           onChange={(assignment) => onChange({ assignment })}
         />
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field className="gap-1.5">
+        <Grid columns={{ small: 2, base: 1 }} spacing="1.5u">
+          <Field density="compact">
             <FieldLabel htmlFor={ids.due}>
               <FormattedMessage {...messages.dueInHoursLabel} />
             </FieldLabel>
@@ -574,7 +589,7 @@ function JobTemplateStepEditor({
             <FieldError errors={errors?.dueInHours ? [{ message: hoursError }] : undefined} />
           </Field>
           {index > 0 ? (
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor={ids.reviewer}>
                 <FormattedMessage {...messages.differentReviewerLabel} />
               </FieldLabel>
@@ -601,7 +616,7 @@ function JobTemplateStepEditor({
             </Field>
           ) : null}
           {step.assignment.mode === "claim" ? (
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor={ids.claimWithin}>
                 <FormattedMessage {...messages.claimWithinHoursLabel} />
               </FieldLabel>
@@ -620,7 +635,7 @@ function JobTemplateStepEditor({
               />
             </Field>
           ) : null}
-        </div>
+        </Grid>
       </Box>
     </ListItem>
   );

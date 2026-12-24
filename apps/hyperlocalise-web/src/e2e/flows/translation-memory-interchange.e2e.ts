@@ -148,6 +148,7 @@ function workbook(rows: string[][]): Buffer {
 describe("translation memory import and export", () => {
   useE2eBrowser();
 
+  // @journey tm.export
   it.each([
     { format: "tmx" as const, extension: "tmx" },
     // An XLIFF file holds one language pair, so the Japanese entry stays behind.
@@ -208,6 +209,7 @@ describe("translation memory import and export", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.import.review
   it(
     "HL-1661: exports only approved entries unless asked, and imports an approved entry as a draft unless told to approve",
     async () => {
@@ -245,6 +247,7 @@ describe("translation memory import and export", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.import.overwrite
   it(
     "HL-1661: keeps an existing translation with Keep existing, and replaces it with Overwrite",
     async () => {
@@ -294,6 +297,7 @@ describe("translation memory import and export", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.import.refused
   it.each([
     {
       problem: "a damaged TMX file",
@@ -390,6 +394,7 @@ describe("translation memory import and export", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.import
   it.each([
     {
       format: "CSV row",
@@ -444,6 +449,7 @@ describe("translation memory import and export", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.export
   it(
     "HL-1661: offers XLIFF for one language pair only, in the app and the API",
     async () => {
@@ -477,6 +483,7 @@ describe("translation memory import and export", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.export.private
   it(
     "HL-1661: leaves out the names of projects the person cannot open",
     async () => {
@@ -519,6 +526,7 @@ describe("translation memory import and export", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.import.roles
   it.each(["translator", "reviewer"] as const)(
     "HL-1661: gives a %s no way to import, in the app or the API",
     async (role) => {

@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Text } from "@/components/ui/typography";
 import { PasswordInput } from "@/components/ui/password-input";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 
@@ -53,7 +54,7 @@ export function DestinationTextField({
 }) {
   const id = useId();
   return (
-    <Field className="gap-1.5" invalid={Boolean(error)}>
+    <Field density="compact" invalid={Boolean(error)}>
       <FieldLabel htmlFor={id}>
         <FormattedMessage {...label} />
       </FieldLabel>
@@ -99,7 +100,7 @@ function SecretField({
   const id = useId();
   const field = intl.formatMessage(label);
   return (
-    <Field className="gap-1.5" invalid={Boolean(error)}>
+    <Field density="compact" invalid={Boolean(error)}>
       <FieldLabel htmlFor={id}>{field}</FieldLabel>
       <PasswordInput
         id={id}
@@ -135,10 +136,10 @@ export function Disclosure({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="grid gap-3">
+    <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger
         render={
-          <Button type="button" variant="quiet" size="sm" className="-ms-2 justify-self-start">
+          <Button type="button" variant="quiet" size="sm" className="-ms-2">
             <CaretDownIcon
               data-icon="inline-start"
               className={open ? "transition-transform" : "-rotate-90 transition-transform"}
@@ -147,7 +148,9 @@ export function Disclosure({
           </Button>
         }
       />
-      <CollapsibleContent className="grid gap-4">{children}</CollapsibleContent>
+      <CollapsibleContent paddingTop="1.5u" spacing="2u">
+        {children}
+      </CollapsibleContent>
     </Collapsible>
   );
 }
@@ -167,7 +170,7 @@ export function CredentialFields({
   const accessKeyId = useId();
   return (
     <>
-      <Field className="gap-1.5" invalid={Boolean(errors.accessKeyId)}>
+      <Field density="compact" invalid={Boolean(errors.accessKeyId)}>
         <FieldLabel htmlFor={accessKeyId}>
           <FormattedMessage {...messages.accessKeyLabel} />
         </FieldLabel>
@@ -217,18 +220,18 @@ export function DestinationFailure({ error }: { error: unknown }) {
         <FormattedMessage {...(isProbe ? messages.notVerifiedTitle : messages.notSavedTitle)} />
       </AlertTitle>
       <AlertDescription>
-        <p>
+        <Text size="inherit">
           {isProbe
             ? intl.formatMessage(probeFailureMessage(error))
             : goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed))}
-        </p>
+        </Text>
         {distributions.length > 0 ? (
-          <p>
+          <Text size="inherit">
             <FormattedMessage
               {...messages.blockedDistributions}
               values={{ names: intl.formatList(distributions, { type: "conjunction" }) }}
             />
-          </p>
+          </Text>
         ) : null}
       </AlertDescription>
     </Alert>

@@ -203,6 +203,12 @@ export const contentEditorQueuePanelMessages = defineMessages({
     description:
       "CAT queue filter option for translations whose source text changed after they were written or approved",
   },
+  filterChangedSinceSync: {
+    defaultMessage: "New or changed since last sync",
+    id: "4JkCpcKYhX",
+    description:
+      "CAT queue filter option for source strings that the last repository sync, or the last file upload, added or changed",
+  },
   filterWithComments: {
     defaultMessage: "With comments",
     id: "DU3T9+E0+x",
@@ -449,6 +455,13 @@ export const contentEditorSourceChangedMessages = defineMessages({
     id: "YaLYVZm1d5",
     description: "Tooltip on the CAT segment badge for a translation whose source text changed",
   },
+  fileTooltip: {
+    defaultMessage:
+      "The source file changed after this translation was made. Check it, then replace it or approve it again.",
+    id: "40w0XWIx8F",
+    description:
+      "Tooltip on the badge of a translated image or video whose source image or video changed",
+  },
 });
 
 export const contentEditorLockedStringMessages = defineMessages({
@@ -655,6 +668,12 @@ export const contentEditorTargetEditorMessages = defineMessages({
     id: "zVk2EFJa3O",
     description: "Label for required ICU and placeholder tokens below the CAT target editor",
   },
+  characterCountShort: {
+    defaultMessage: "{count, number} / {maxLength, number}",
+    id: "9/PFqe5ska",
+    description:
+      "Characters used out of the most allowed, beside a label that says it is a character limit",
+  },
   characterCount: {
     defaultMessage: "{count} / {maxLength} characters",
     id: "m6jiE/qhjy",
@@ -749,6 +768,11 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     defaultMessage: "Save",
     id: "+qqz/QE1GR",
     description: "Button label to save a native segment max length",
+  },
+  maxLengthHint: {
+    defaultMessage: "Enter to save, Esc to cancel.",
+    id: "iP/dpEyskF",
+    description: "Keyboard hint under the inline field for a string's character limit",
   },
   maxLengthClear: {
     defaultMessage: "Clear",
@@ -1164,16 +1188,6 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     id: "Ya0t4KyDVG",
     description: "Button label when copying a glossary target term fails",
   },
-  glossaryConceptExpand: {
-    defaultMessage: "Show glossary concept details",
-    id: "mK6wLZvKdg",
-    description: "Accessible label for expanding glossary concept details",
-  },
-  glossaryConceptCollapse: {
-    defaultMessage: "Hide glossary concept details",
-    id: "5//srj2rVM",
-    description: "Accessible label for collapsing glossary concept details",
-  },
   glossaryPreferred: {
     defaultMessage: "Preferred",
     id: "h1gQeaJchd",
@@ -1382,6 +1396,13 @@ export const contentEditorEditorPanelMessages = defineMessages({
     defaultMessage: "Repository context lookup is not available",
     id: "jSRe68HWab",
     description: "Tooltip for the find repository context button when unavailable",
+  },
+  findContextNoRepositoryTitle: {
+    defaultMessage:
+      "This project has no code repository. Connect one in the project settings to look up where strings appear.",
+    id: "8tHdSQcZWB",
+    description:
+      "Tooltip for the disabled find repository context button when the project has no connected repository",
   },
   findingContext: {
     defaultMessage: "Finding context…",
@@ -1733,19 +1754,9 @@ export const contentEditorUnicodePanelMessages = defineMessages({
     description: "Empty state when unicode character search has no matches",
   },
   insertAria: {
-    defaultMessage: "Insert {name} ({code})",
-    id: "8W1Ri/FiXa",
+    defaultMessage: "Insert {name}, {code}",
+    id: "bHNXIi2X6c",
     description: "Accessible label for a unicode character button in the CAT table",
-  },
-  expandAria: {
-    defaultMessage: "Show unicode characters",
-    id: "quty5keh4e",
-    description: "Accessible label to expand the collapsed CAT unicode table",
-  },
-  collapseAria: {
-    defaultMessage: "Hide unicode characters",
-    id: "P1e3b+MNYt",
-    description: "Accessible label to collapse the CAT unicode table",
   },
 });
 
@@ -1943,13 +1954,13 @@ export const contentEditorSideBySidePanelMessages = defineMessages({
     description: "Placeholder when a side-by-side video row has no localized video yet",
   },
   formatCheckFail: {
-    defaultMessage: "Format & QA failed ({count, plural, one {# issue} other {# issues}})",
-    id: "xQCn9y4Cu3",
+    defaultMessage: "Format & QA failed: {count, plural, one {# issue} other {# issues}}",
+    id: "UuLGfkwp2R",
     description: "Accessible label for side-by-side format check failure icon",
   },
   formatCheckWarn: {
-    defaultMessage: "Format & QA warning ({count, plural, one {# issue} other {# issues}})",
-    id: "vp6YtfmYlV",
+    defaultMessage: "Format & QA warning: {count, plural, one {# issue} other {# issues}}",
+    id: "cdDl4Pymz/",
     description: "Accessible label for side-by-side format check warning icon",
   },
   formatCheckLoading: {
@@ -1971,10 +1982,5 @@ export const contentEditorSideBySidePanelMessages = defineMessages({
     defaultMessage: "Fix",
     id: "uuh4ULLgCz",
     description: "Button to apply the suggested QA replacement",
-  },
-  qaIssueMore: {
-    defaultMessage: "+{count} more",
-    id: "55UxBxUnw3",
-    description: "Button showing additional QA issues and opening the full QA details",
   },
 });

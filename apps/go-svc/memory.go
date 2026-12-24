@@ -126,7 +126,13 @@ func (api *memoryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	}
 	route("GET "+m, bindActor(api, (*memoryAPI).listMemories))
 	route("POST "+m, bindActor(api, (*memoryAPI).createMemory))
-	route("GET "+m+"/{memoryId}", owned((*memoryAPI).getMemoryHandler))
+	getMemory := owned((*memoryAPI).getMemoryHandler)
+	route("GET "+m+"/{memoryId}", func(r *http.Request, actor memoryActor) (any, int, error) {
+		if providerKind, externalID, ok := parseLiveMemoryID(r.PathValue("memoryId")); ok {
+			return api.getLiveMemoryHandler(r, actor, providerKind, externalID)
+		}
+		return getMemory(r, actor)
+	})
 	route("GET "+orgRoutePrefix+"/projects/{projectId}/translation-memories", bindActor(api, (*memoryAPI).listProjectMemoryAttachments))
 	route("PATCH "+m+"/{memoryId}", owned((*memoryAPI).patchMemoryHandler))
 	route("DELETE "+m+"/{memoryId}", owned((*memoryAPI).deleteMemoryHandler))
@@ -140,6 +146,7 @@ func (api *memoryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("POST "+m+"/{memoryId}/entries/import/uploads", owned((*memoryAPI).createMemoryImportUploadHandler))
 	route("POST "+m+"/{memoryId}/entries/import/from-tms", owned((*memoryAPI).importMemoryFromTMSHandler))
 	route("GET "+orgRoutePrefix+"/tms/translation-memories", bindActor(api, (*memoryAPI).listTMSMemoriesHandler))
+	route("GET "+orgRoutePrefix+"/tms/live-translation-memories", bindActor(api, (*memoryAPI).listLiveMemoriesHandler))
 	route("POST "+m+"/{memoryId}/entries/import", owned((*memoryAPI).importMemoryEntriesHandler))
 	route("POST "+m+"/{memoryId}/entries/promote-from-project", owned((*memoryAPI).promoteMemoryFromProjectHandler))
 	route("GET "+m+"/{memoryId}/entries/review-summary", owned((*memoryAPI).memoryEntryReviewSummaryHandler))
@@ -288,6 +295,8 @@ type memoryRecord struct {
 	ProjectCount         int                `json:"projectCount"`
 	ResourceKind         string             `json:"resourceKind"`
 	Capabilities         memoryCapabilities `json:"capabilities"`
+	// readLocales are the only target languages the reader may see, or nil for every language.
+	readLocales []string
 }
 
 const memoryColumns = `m.id, m.organization_id, m.created_by_user_id, m.name, m.description, m.status, m.source, m.external_provider_kind, m.external_project_id, m.external_memory_id, m.locale_coverage, m.segment_count, m.sync_state, m.capability_mode, m.segment_capabilities, m.external_url, m.last_synced_at, m.last_sync_error_at, m.last_sync_error_message, m.created_at, m.updated_at`
@@ -361,7 +370,13 @@ func memoryCapabilitiesFor(actor memoryActor, m memoryRecord) memoryCapabilities
 }
 
 func memoryAccessPredicate(alias string, org, user, manager int) string {
-	o, u, m := strconv.Itoa(org), strconv.Itoa(user), strconv.Itoa(manager)
+	return memoryAccessPredicateFor(alias, org, user, manager, linkedProjectAccessSQL(org, user))
+}
+
+// memoryAccessPredicateFor is memoryAccessPredicate with projectSQL deciding which linked projects
+// p open the memory.
+func memoryAccessPredicateFor(alias string, org, user, manager int, projectSQL string) string {
+	o, m := strconv.Itoa(org), strconv.Itoa(manager)
 	// Unattached memories are org libraries: every member can read them, and
 	// write routes return forbidden. Attachment limits visibility to managers
 	// and members of a project team.
@@ -369,9 +384,7 @@ func memoryAccessPredicate(alias string, org, user, manager int) string {
 		` or not exists(select 1 from project_memories pm0 where pm0.memory_id=` + alias + `.id and pm0.organization_id=$` + o + `)` +
 		` or exists(select 1 from project_memories pm join projects p on p.id=pm.project_id where pm.memory_id=` + alias + `.id and pm.organization_id=$` + o +
 		` and p.organization_id=$` + o +
-		` and exists(select 1 from team_memberships tm join teams t on t.id=tm.team_id where tm.user_id=$` + u +
-		` and t.organization_id=$` + o + ` and (t.id=p.team_id or (p.team_id is null and t.slug='default')))` +
-		` or ` + projectGrantAccessSQL("p.id", "$"+u, "$"+o) + `))`
+		` and ` + projectSQL + `))`
 }
 
 func ownedMemory(ctx context.Context, db dictionaryDB, actor memoryActor, id string) (memoryRecord, error) {
@@ -382,7 +395,15 @@ func ownedMemory(ctx context.Context, db dictionaryDB, actor memoryActor, id str
 	if errors.Is(err, pgx.ErrNoRows) {
 		return m, missingMemory()
 	}
-	return m, err
+	if err != nil {
+		return m, err
+	}
+	limits, err := memoryReadLocales(ctx, db, actor, []string{m.ID})
+	if err != nil {
+		return m, err
+	}
+	m.readLocales = limits[m.ID]
+	return m, nil
 }
 
 func requireNativeMemory(m memoryRecord) error {

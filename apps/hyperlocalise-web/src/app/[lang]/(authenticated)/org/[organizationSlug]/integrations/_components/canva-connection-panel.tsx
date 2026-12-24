@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -49,7 +50,7 @@ import type { CanvaConnectionSummary } from "@/lib/canva/types";
 
 import { canvaConnectionPanelMessages } from "./canva-connection-panel.messages";
 import { CollapsibleIntegrationRow } from "./integration-row";
-import { IntegrationLogo } from "./integration-logo";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 
 const api = createApiClient();
 const REQUIRED_API_KEY_PERMISSIONS = ["files:read", "files:write", "jobs:read", "jobs:write"];
@@ -326,7 +327,7 @@ export function CanvaConnectionPanel({
       >
         <Rows spacing="2.5u">
           {connections.length > 0 ? (
-            <ul className="flex flex-col gap-2">
+            <List spacing="1u">
               {connections.map((connection) => (
                 <Box
                   tagName="li"
@@ -400,7 +401,7 @@ export function CanvaConnectionPanel({
                   </Row>
                 </Box>
               ))}
-            </ul>
+            </List>
           ) : null}
 
           {isConnected && !adding ? (
@@ -515,7 +516,11 @@ export function CanvaConnectionPanel({
               <FormattedMessage {...canvaConnectionPanelMessages.tokenDialogDescription} />
             </DialogDescription>
           </DialogHeader>
-          <Input readOnly value={revealedToken ?? ""} />
+          <Input
+            readOnly
+            aria-label={intl.formatMessage(canvaConnectionPanelMessages.tokenFieldName)}
+            value={revealedToken ?? ""}
+          />
           <DialogFooter>
             <CopyButton value={revealedToken ?? ""} size="default">
               <FormattedMessage {...canvaConnectionPanelMessages.copyToken} />

@@ -42,12 +42,14 @@ import type {
   ImageLightboxEditOptions,
 } from "@/components/ui/image-lightbox/image-lightbox-edit-layer";
 import { markerForDrop } from "@/components/ui/image-lightbox/image-lightbox-markers";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Spinner } from "@/components/ui/spinner";
 import { SearchField } from "@/components/ui/search-field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import type {
   ProjectScreenshotBinding,
@@ -292,15 +294,14 @@ export function ProjectScreenshotEditModeView({
             padding="1.5u"
           >
             <ImageIcon className="size-5 shrink-0 text-primary" />
-            <Text
-              tagName="span"
-              lineClamp={1}
-              weight="medium"
-              size="inherit"
-              title={replacement?.name}
-            >
-              {replacement?.name}
-            </Text>
+            <Tooltip whenTruncated>
+              <TooltipTrigger
+                render={<Text tagName="span" lineClamp={1} weight="medium" size="inherit" />}
+              >
+                {replacement?.name}
+              </TooltipTrigger>
+              <TooltipContent>{replacement?.name}</TooltipContent>
+            </Tooltip>
           </Box>
           <AlertDialogFooter>
             <AlertDialogCancel>
@@ -377,17 +378,25 @@ function EditModeSidePanel({
 
   if (isError) {
     return (
-      <p className="p-4 text-sm text-destructive">
+      <Box tagName="p" padding="2u" textSize="small" textTone="critical">
         <FormattedMessage {...messages.loadFailed} />
-      </p>
+      </Box>
     );
   }
   if (isLoading || !detail) {
     return (
-      <p className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
-        <Spinner className="size-4" />
+      <Box
+        tagName="p"
+        display="flex"
+        alignY="center"
+        spacing="1u"
+        padding="2u"
+        textSize="small"
+        textTone="subtle"
+      >
+        <Spinner />
         <FormattedMessage {...messages.loading} />
-      </p>
+      </Box>
     );
   }
 
@@ -410,7 +419,14 @@ function EditModeSidePanel({
 
   return (
     <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
-      <div className="flex flex-col gap-2 border-b px-4 py-3 sm:px-5 sm:py-4">
+      <Box
+        display="flex"
+        flexDirection="column"
+        spacing="1u"
+        border="bottom"
+        paddingX={{ base: "2u", small: "2.5u" }}
+        paddingY={{ base: "1.5u", small: "2u" }}
+      >
         <Row
           spacing="1u"
           alignX="spaceBetween"
@@ -418,9 +434,9 @@ function EditModeSidePanel({
           wrap="wrap"
           constrainChildren={false}
         >
-          <h2 className="text-lg font-semibold tracking-tight sm:text-xl">
+          <Title tagName="h2" size="small">
             <FormattedMessage {...messages.stringsTitle} />
-          </h2>
+          </Title>
           {canManage ? (
             <Button
               size="sm"
@@ -444,18 +460,30 @@ function EditModeSidePanel({
         <Text size="xsmall" tone="subtle">
           <FormattedMessage {...(canManage ? messages.hint : messages.readOnlyHint)} />
         </Text>
-      </div>
+      </Box>
 
       <Box minHeight="0" flexSize="grow" overflow="scrollY">
         {draft && canManage ? (
-          <div className="mx-4 mt-3 flex items-center justify-between gap-2 rounded-lg bg-primary-muted px-3 py-2 text-sm sm:mx-5">
-            <Text tagName="span" weight="medium" size="inherit">
-              <FormattedMessage {...messages.draftTitle} />
-            </Text>
-            <Button size="xs" variant="ghost" onClick={onCancelDraft}>
-              <FormattedMessage {...messages.cancelDraft} />
-            </Button>
-          </div>
+          <Box paddingX={{ base: "2u", small: "2.5u" }} paddingTop="1.5u">
+            <Box
+              display="flex"
+              alignX="spaceBetween"
+              alignY="center"
+              spacing="1u"
+              borderRadius="medium"
+              background="primary"
+              paddingX="1.5u"
+              paddingY="1u"
+              textSize="small"
+            >
+              <Text tagName="span" weight="medium" size="inherit">
+                <FormattedMessage {...messages.draftTitle} />
+              </Text>
+              <Button size="xs" variant="ghost" onClick={onCancelDraft}>
+                <FormattedMessage {...messages.cancelDraft} />
+              </Button>
+            </Box>
+          </Box>
         ) : null}
 
         {showSearch ? (
@@ -469,13 +497,27 @@ function EditModeSidePanel({
         ) : null}
 
         {canManage && missingCount > 0 ? (
-          <p className="mx-4 mt-3 flex items-center gap-2 rounded-lg bg-warning-muted px-3 py-2 text-sm font-medium text-warning sm:mx-5">
-            <WarningCircleIcon className="size-4 shrink-0" />
-            <FormattedMessage {...messages.missingCount} values={{ count: missingCount }} />
-          </p>
+          <Box paddingX={{ base: "2u", small: "2.5u" }} paddingTop="1.5u">
+            <Box
+              tagName="p"
+              display="flex"
+              alignY="center"
+              spacing="1u"
+              borderRadius="medium"
+              background="warn"
+              paddingX="1.5u"
+              paddingY="1u"
+              textSize="small"
+              textWeight="medium"
+              textTone="warn"
+            >
+              <WarningCircleIcon className="size-4 shrink-0" />
+              <FormattedMessage {...messages.missingCount} values={{ count: missingCount }} />
+            </Box>
+          </Box>
         ) : null}
 
-        <div className="flex gap-4 border-b px-4 sm:px-5">
+        <Box display="flex" spacing="2u" border="bottom" paddingX={{ base: "2u", small: "2.5u" }}>
           {(["review", "tagged"] as const).map((option) => (
             <button
               key={option}
@@ -498,9 +540,9 @@ function EditModeSidePanel({
               </Text>
             </button>
           ))}
-        </div>
+        </Box>
 
-        <section className="px-4 py-3 sm:px-5">
+        <Box tagName="section" paddingX={{ base: "2u", small: "2.5u" }} paddingY="1.5u">
           <VisuallyHidden tagName="h3" id={taggedHeadingId}>
             <FormattedMessage
               {...(activeTab === "review" ? messages.reviewTab : messages.taggedTitle)}
@@ -513,7 +555,7 @@ function EditModeSidePanel({
               />
             </Text>
           ) : (
-            <ul ref={listRef} className="space-y-1.5" aria-labelledby={taggedHeadingId}>
+            <List ref={listRef} spacing="0.75u" aria-labelledby={taggedHeadingId}>
               {shownBindings.map(({ binding, number }) => (
                 <BindingRow
                   key={binding.id}
@@ -527,9 +569,9 @@ function EditModeSidePanel({
                   onAccept={() => onAcceptBinding(binding.id)}
                 />
               ))}
-            </ul>
+            </List>
           )}
-        </section>
+        </Box>
       </Box>
     </Box>
   );
@@ -584,19 +626,29 @@ function BindingRow({
           type="button"
           className="min-w-0 flex-1 text-start"
           aria-pressed={isSelected}
-          aria-label={intl.formatMessage(messages.selectLabel, { key: binding.key })}
           onClick={onSelect}
         >
           <Text tagName="span" lineClamp={2} size="small" weight="medium">
             {binding.sourceText}
           </Text>
-          <span
-            className="mt-0.5 block truncate font-mono text-xs text-muted-foreground"
-            title={binding.key}
-          >
-            {binding.key}
-          </span>
-          <span className="mt-1 flex flex-wrap gap-1">
+          <Tooltip whenTruncated>
+            <TooltipTrigger
+              render={
+                <Text
+                  tagName="span"
+                  display="block"
+                  lineClamp={1}
+                  font="mono"
+                  size="xsmall"
+                  tone="subtle"
+                />
+              }
+            >
+              {binding.key}
+            </TooltipTrigger>
+            <TooltipContent>{binding.key}</TooltipContent>
+          </Tooltip>
+          <Box tagName="span" display="flex" flexWrap="wrap" spacing="0.5u" paddingTop="0.5u">
             <Badge variant={isAuto ? "warning" : "secondary"}>
               <FormattedMessage {...(isAuto ? messages.autoBadge : messages.manualBadge)} />
             </Badge>
@@ -610,51 +662,69 @@ function BindingRow({
                 <FormattedMessage {...messages.noBoxBadge} />
               </Badge>
             )}
-          </span>
+          </Box>
         </button>
         {canManage ? (
           <Box display="flex" flexSize="fixed" alignY="center" spacing="0.5u">
-            {isBusy ? <Spinner className="size-3.5" /> : null}
+            {isBusy ? <Spinner size="sm" /> : null}
             {isAuto ? (
               <>
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  disabled={isBusy}
-                  aria-label={intl.formatMessage(messages.acceptLabel, { key: binding.key })}
-                  title={intl.formatMessage(messages.accept)}
-                  onClick={onAccept}
-                >
-                  <CheckIcon />
-                </Button>
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  disabled={isBusy}
-                  aria-label={intl.formatMessage(messages.rejectLabel, { key: binding.key })}
-                  title={intl.formatMessage(messages.reject)}
-                  onClick={onRemove}
-                >
-                  <XIcon />
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        size="icon-xs"
+                        variant="ghost"
+                        disabled={isBusy}
+                        aria-label={intl.formatMessage(messages.acceptLabel, { key: binding.key })}
+                        onClick={onAccept}
+                      />
+                    }
+                  >
+                    <CheckIcon />
+                  </TooltipTrigger>
+                  <TooltipContent>{intl.formatMessage(messages.accept)}</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        size="icon-xs"
+                        variant="ghost"
+                        disabled={isBusy}
+                        aria-label={intl.formatMessage(messages.rejectLabel, { key: binding.key })}
+                        onClick={onRemove}
+                      />
+                    }
+                  >
+                    <XIcon />
+                  </TooltipTrigger>
+                  <TooltipContent>{intl.formatMessage(messages.reject)}</TooltipContent>
+                </Tooltip>
               </>
             ) : (
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                disabled={isBusy}
-                aria-label={intl.formatMessage(messages.removeLabel, { key: binding.key })}
-                title={intl.formatMessage(messages.remove)}
-                onClick={onRemove}
-              >
-                <TrashIcon />
-              </Button>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      size="icon-xs"
+                      variant="ghost"
+                      disabled={isBusy}
+                      aria-label={intl.formatMessage(messages.removeLabel, { key: binding.key })}
+                      onClick={onRemove}
+                    />
+                  }
+                >
+                  <TrashIcon />
+                </TooltipTrigger>
+                <TooltipContent>{intl.formatMessage(messages.remove)}</TooltipContent>
+              </Tooltip>
             )}
           </Box>
         ) : null}
       </Row>
       {canManage && isSelected ? (
-        <p className="mt-2 ms-8 text-xs text-muted-foreground">
+        <Box tagName="p" paddingTop="1u" paddingStart="4u" textSize="xsmall" textTone="subtle">
           <FormattedMessage
             {...(binding.marker ? messages.markerAutosave : messages.markerRepair)}
           />
@@ -664,7 +734,7 @@ function BindingRow({
               <FormattedMessage {...messages.markerRepair} />
             </>
           ) : null}
-        </p>
+        </Box>
       ) : null}
     </li>
   );
@@ -715,7 +785,7 @@ function StringSearch({
   };
 
   return (
-    <section className="px-4 py-3 sm:px-5">
+    <Box tagName="section" paddingX={{ base: "2u", small: "2.5u" }} paddingY="1.5u">
       <VisuallyHidden tagName="h3" id={headingId}>
         <FormattedMessage {...messages.addTitle} />
       </VisuallyHidden>
@@ -726,12 +796,12 @@ function StringSearch({
         label={intl.formatMessage(messages.searchLabel)}
         placeholder={intl.formatMessage(messages.searchPlaceholder)}
       />
-      <div className="mt-2">
+      <Box paddingTop="1u">
         {status === "loading" && results.length === 0 ? (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Spinner className="size-3.5" />
+          <Row tagName="p" spacing="1u" alignY="center" textSize="small" textTone="subtle">
+            <Spinner size="sm" />
             <FormattedMessage {...messages.searching} />
-          </p>
+          </Row>
         ) : status === "error" ? (
           <Text size="small" tone="critical">
             <FormattedMessage {...messages.searchFailed} />
@@ -741,7 +811,7 @@ function StringSearch({
             <FormattedMessage {...messages.noResults} />
           </Text>
         ) : (
-          <ul className="space-y-1" aria-labelledby={headingId}>
+          <List spacing="0.5u" aria-labelledby={headingId}>
             {results.map((option) => {
               const existing = bindings.find((binding) => binding.externalStringId === option.id);
               const canRepair = existing && (existing.missingFromImage || !existing.marker);
@@ -790,9 +860,9 @@ function StringSearch({
                 </li>
               );
             })}
-          </ul>
+          </List>
         )}
-      </div>
-    </section>
+      </Box>
+    </Box>
   );
 }

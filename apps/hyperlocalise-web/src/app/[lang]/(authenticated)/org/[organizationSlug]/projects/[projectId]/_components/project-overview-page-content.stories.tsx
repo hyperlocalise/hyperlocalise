@@ -22,6 +22,7 @@ import {
   projectOverviewLocaleProgressFixture,
   projectOverviewManyLocaleProgressFixture,
   projectOverviewSetupFixture,
+  projectOverviewSourceChangesFixture,
   projectOverviewTmsFixture,
 } from "./project-overview.fixture";
 import { ProjectOverviewPageContentView } from "./project-overview-page-content";
@@ -62,6 +63,36 @@ export const NeedsAttention: Story = {
 };
 
 export const SourceUpdated: Story = {
+  args: { jobs: [], sourceChanges: projectOverviewSourceChangesFixture },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole("heading", { name: "Source updated" })[0]).toBeInTheDocument();
+    await expect(
+      canvas.getAllByText(/2 new strings and 3 changed strings in 2 files/)[0],
+    ).toBeInTheDocument();
+    await expect(canvas.getAllByRole("link", { name: "Open changed strings" })[0]).toHaveAttribute(
+      "href",
+      "/org/acme/projects/project_website/strings?locale=de-DE&queueFilter=changed_since_sync",
+    );
+  },
+};
+
+export const SourceUpdatedTranslated: Story = {
+  args: {
+    jobs: [],
+    sourceChanges: {
+      ...projectOverviewSourceChangesFixture,
+      locales: [
+        { locale: "fr-FR", untranslatedStrings: 0, untranslatedWords: 0, outdatedStrings: 3 },
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole("heading", { name: "Source updated" })[0]).toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: "Translate changes" })).toBeNull();
+  },
+};
+
+export const ReadyToTranslate: Story = {
   args: { jobs: [] },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Ready to translate" })).toBeInTheDocument();
@@ -75,8 +106,10 @@ export const AgentRunning: Story = {
     agentProgress: { translated: 144, total: 240, byLocale: new Map() },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Agent is translating" })).toBeInTheDocument();
-    await expect(canvas.getByText("144 of 240 proposals drafted")).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("heading", { name: "Agent is translating" }),
+    ).toBeInTheDocument();
+    await expect(await canvas.findAllByText("144 of 240 proposals drafted")).not.toHaveLength(0);
   },
 };
 

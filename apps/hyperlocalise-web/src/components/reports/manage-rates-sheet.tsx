@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { Grid } from "@/components/ui/layout/grid";
 import { CopyIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
@@ -21,6 +22,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -223,7 +225,7 @@ export function ManageRatesSheet({
 
   return (
     <Sheet open onOpenChange={(open) => (open || save.isPending ? null : onClose())}>
-      <SheetContent className="w-full sm:max-w-4xl" scroll="content">
+      <SheetContent size="4xl" scroll="content">
         <SheetHeader>
           <SheetTitle>
             {intl.formatMessage(canManage ? messages.manageTitle : messages.viewTitle)}
@@ -232,203 +234,222 @@ export function ManageRatesSheet({
             {intl.formatMessage(canManage ? messages.manageSubtitle : messages.viewSubtitle)}
           </SheetDescription>
         </SheetHeader>
-        <div className="grid gap-6 px-6 pb-6 [&>*]:min-w-0">
-          {cards.isError && cards.data && !isRefusedRead(cards.error) ? (
-            <ReportLoadFailed kept retry={cards.refetch} />
-          ) : null}
-          {cards.isPending ? (
-            <Skeleton height={64} width="full" />
-          ) : !cards.data || (cards.isError && isRefusedRead(cards.error)) ? (
-            <ReportLoadFailed error={cards.error} retry={cards.refetch} />
-          ) : list.length === 0 && !canManage ? (
-            <Text size="small" tone="subtle">
-              {intl.formatMessage(messages.noCards)}
-            </Text>
-          ) : (
-            <>
-              <Row spacing="1.5u" alignY="end" wrap="wrap" constrainChildren={false} width="auto">
-                {list.length ? (
-                  <ReportSelect
-                    label={intl.formatMessage(messages.rateCard)}
-                    value={draft ? NEW_CARD : (selected?.name ?? "")}
-                    options={[
-                      ...list.map((card) => ({ value: card.name, label: card.name })),
-                      ...(canManage
-                        ? [{ value: NEW_CARD, label: intl.formatMessage(messages.newCard) }]
-                        : []),
-                    ]}
-                    onChange={(value) => {
-                      if (value === NEW_CARD) return startCard("blank");
-                      setDraft(null);
-                      setChosen(value);
-                      onCardChange(value);
-                    }}
-                  />
-                ) : null}
-                {canManage && creating ? (
-                  <Field className="w-full sm:w-56">
-                    <FieldLabel htmlFor={nameId}>
-                      {intl.formatMessage(messages.cardName)}
-                    </FieldLabel>
-                    <Input
-                      id={nameId}
-                      value={name}
-                      maxLength={100}
-                      onChange={(event) => setName(event.target.value)}
+        <Box paddingX="3u" paddingBottom="3u">
+          <Grid columns={1} spacing="3u">
+            {cards.isError && cards.data && !isRefusedRead(cards.error) ? (
+              <ReportLoadFailed kept retry={cards.refetch} />
+            ) : null}
+            {cards.isPending ? (
+              <Skeleton height={64} width="full" />
+            ) : !cards.data || (cards.isError && isRefusedRead(cards.error)) ? (
+              <ReportLoadFailed error={cards.error} retry={cards.refetch} />
+            ) : list.length === 0 && !canManage ? (
+              <Text size="small" tone="subtle">
+                {intl.formatMessage(messages.noCards)}
+              </Text>
+            ) : (
+              <>
+                <Row spacing="1.5u" alignY="end" wrap="wrap" constrainChildren={false} width="auto">
+                  {list.length ? (
+                    <ReportSelect
+                      label={intl.formatMessage(messages.rateCard)}
+                      value={draft ? NEW_CARD : (selected?.name ?? "")}
+                      options={[
+                        ...list.map((card) => ({ value: card.name, label: card.name })),
+                        ...(canManage
+                          ? [{ value: NEW_CARD, label: intl.formatMessage(messages.newCard) }]
+                          : []),
+                      ]}
+                      onChange={(value) => {
+                        if (value === NEW_CARD) return startCard("blank");
+                        setDraft(null);
+                        setChosen(value);
+                        onCardChange(value);
+                      }}
                     />
-                  </Field>
-                ) : null}
-                {canManage ? (
-                  <ReportSelect
-                    label={intl.formatMessage(messages.defaultBasis)}
-                    value={defaultBasis}
-                    options={RATE_BASES.map((basis) => ({
-                      value: basis,
-                      label: intl.formatMessage(BASIS_MESSAGES[basis]),
-                    }))}
-                    onChange={(value) => setDefaultBasis(value as RateBasis)}
-                  />
-                ) : null}
-              </Row>
-              <Rows spacing="1u">
-                <Text size="small" weight="medium">
-                  {intl.formatMessage(messages.paidAt)}
-                </Text>
-                <Table density="compact" rowHover>
-                  <TableHeader>
-                    <TableRow>
-                      {PAID_BANDS.map((bucket) => (
-                        <TableHead key={bucket} numeric>
-                          {bandLabel(intl, bucket)}
-                        </TableHead>
-                      ))}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    <TableRow>
-                      {PAID_BANDS.map((bucket) => (
-                        <TableCell key={bucket} numeric>
-                          {canManage ? (
-                            <Input
-                              aria-label={intl.formatMessage(messages.percentLabel, {
-                                band: bandLabel(intl, bucket),
-                              })}
-                              type="number"
-                              min={0}
-                              max={100}
-                              className="ms-auto w-16 text-end"
-                              value={percentages[bucket] ?? 100}
-                              onChange={(event) => {
-                                const value = Math.min(
-                                  100,
-                                  Math.max(0, Math.round(Number(event.target.value) || 0)),
-                                );
-                                setPercentages((current) => ({ ...current, [bucket]: value }));
-                              }}
-                            />
-                          ) : (
-                            intl.formatNumber((percentages[bucket] ?? 100) / 100, {
-                              style: "percent",
-                            })
-                          )}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  </TableBody>
-                </Table>
-                {differing ? (
-                  <Alert>
-                    <AlertDescription>
-                      {intl.formatMessage(
-                        canManage
-                          ? messages.differingPercentages
-                          : messages.differingPercentagesReadOnly,
-                      )}
-                    </AlertDescription>
-                  </Alert>
-                ) : null}
-              </Rows>
-              <Rows spacing="1u">
-                <Text size="small" weight="medium">
-                  {intl.formatMessage(messages.rates)}
-                </Text>
-                {lines.length === 0 ? (
-                  <Text size="small" tone="subtle">
-                    {intl.formatMessage(messages.noLines)}
+                  ) : null}
+                  {canManage && creating ? (
+                    <Field width="md">
+                      <FieldLabel htmlFor={nameId}>
+                        {intl.formatMessage(messages.cardName)}
+                      </FieldLabel>
+                      <Input
+                        id={nameId}
+                        value={name}
+                        maxLength={100}
+                        onChange={(event) => setName(event.target.value)}
+                      />
+                    </Field>
+                  ) : null}
+                  {canManage ? (
+                    <ReportSelect
+                      label={intl.formatMessage(messages.defaultBasis)}
+                      value={defaultBasis}
+                      options={RATE_BASES.map((basis) => ({
+                        value: basis,
+                        label: intl.formatMessage(BASIS_MESSAGES[basis]),
+                      }))}
+                      onChange={(value) => setDefaultBasis(value as RateBasis)}
+                    />
+                  ) : null}
+                </Row>
+                <Rows spacing="1u">
+                  <Text size="small" weight="medium">
+                    {intl.formatMessage(messages.paidAt)}
                   </Text>
-                ) : (
                   <Table density="compact" rowHover>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>{intl.formatMessage(messages.sourceColumn)}</TableHead>
-                        <TableHead>{intl.formatMessage(messages.targetColumn)}</TableHead>
-                        <TableHead>{intl.formatMessage(messages.stepColumn)}</TableHead>
-                        <TableHead>{intl.formatMessage(messages.basisColumn)}</TableHead>
-                        <TableHead>{intl.formatMessage(messages.pricingColumn)}</TableHead>
-                        <TableHead numeric>{intl.formatMessage(messages.rateColumn)}</TableHead>
-                        {canManage ? <TableHead /> : null}
+                        {PAID_BANDS.map((bucket) => (
+                          <TableHead key={bucket} numeric>
+                            {bandLabel(intl, bucket)}
+                          </TableHead>
+                        ))}
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {lines.map((line) =>
-                        canManage ? (
-                          <EditableLine
-                            key={line.key}
-                            line={line}
-                            locales={locales}
-                            onChange={(change) => update(line.key, change)}
-                            onRemove={() =>
-                              setLines((current) =>
-                                current.filter((entry) => entry.key !== line.key),
-                              )
-                            }
-                          />
-                        ) : (
-                          <TableRow key={line.key}>
-                            <TableCell>{line.sourceLocale}</TableCell>
-                            <TableCell>{line.targetLocale}</TableCell>
-                            <TableCell>{stepLabel(intl, line.step)}</TableCell>
-                            <TableCell>{intl.formatMessage(BASIS_MESSAGES[line.basis])}</TableCell>
-                            <TableCell>
-                              {intl.formatMessage(PRICING_MESSAGES[line.pricing])}
-                            </TableCell>
-                            <TableCell numeric>{formatRateAmount(intl, line.rate)}</TableCell>
-                          </TableRow>
-                        ),
-                      )}
+                      <TableRow>
+                        {PAID_BANDS.map((bucket) => (
+                          <TableCell key={bucket} numeric>
+                            {canManage ? (
+                              <Box display="flex" alignX="end">
+                                <Input
+                                  aria-label={intl.formatMessage(messages.percentLabel, {
+                                    band: bandLabel(intl, bucket),
+                                  })}
+                                  type="number"
+                                  min={0}
+                                  max={100}
+                                  width="4xs"
+                                  align="end"
+                                  value={percentages[bucket] ?? 100}
+                                  onChange={(event) => {
+                                    const value = Math.min(
+                                      100,
+                                      Math.max(0, Math.round(Number(event.target.value) || 0)),
+                                    );
+                                    setPercentages((current) => ({ ...current, [bucket]: value }));
+                                  }}
+                                />
+                              </Box>
+                            ) : (
+                              intl.formatNumber((percentages[bucket] ?? 100) / 100, {
+                                style: "percent",
+                              })
+                            )}
+                          </TableCell>
+                        ))}
+                      </TableRow>
                     </TableBody>
                   </Table>
-                )}
-                {canManage ? (
-                  <div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        setLines((current) => [
-                          ...current,
-                          {
-                            key: crypto.randomUUID(),
-                            sourceLocale: locales.sources[0] ?? "en",
-                            targetLocale: locales.targets[0] ?? "",
-                            step: "translation",
-                            basis: defaultBasis,
-                            pricing: "memory_match",
-                            rate: "",
-                          },
-                        ])
-                      }
-                    >
-                      {intl.formatMessage(messages.addLine)}
-                    </Button>
-                  </div>
-                ) : null}
-              </Rows>
-              {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
-            </>
-          )}
-        </div>
-        <SheetFooter className="flex-row flex-wrap justify-end gap-2">
+                  {differing ? (
+                    <Alert>
+                      <AlertDescription>
+                        {intl.formatMessage(
+                          canManage
+                            ? messages.differingPercentages
+                            : messages.differingPercentagesReadOnly,
+                        )}
+                      </AlertDescription>
+                    </Alert>
+                  ) : null}
+                </Rows>
+                <Rows spacing="1u">
+                  <Text size="small" weight="medium">
+                    {intl.formatMessage(messages.rates)}
+                  </Text>
+                  {lines.length === 0 ? (
+                    <Text size="small" tone="subtle">
+                      {intl.formatMessage(messages.noLines)}
+                    </Text>
+                  ) : (
+                    <Table density="compact" rowHover minWidth="xlarge">
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead width="compact">
+                            {intl.formatMessage(messages.sourceColumn)}
+                          </TableHead>
+                          <TableHead width="compact">
+                            {intl.formatMessage(messages.targetColumn)}
+                          </TableHead>
+                          <TableHead width="compact">
+                            {intl.formatMessage(messages.stepColumn)}
+                          </TableHead>
+                          <TableHead>{intl.formatMessage(messages.basisColumn)}</TableHead>
+                          <TableHead>{intl.formatMessage(messages.pricingColumn)}</TableHead>
+                          <TableHead numeric>{intl.formatMessage(messages.rateColumn)}</TableHead>
+                          {canManage ? (
+                            <TableHead>
+                              <Text tagName="span" className="sr-only">
+                                {intl.formatMessage(messages.actionsColumn)}
+                              </Text>
+                            </TableHead>
+                          ) : null}
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {lines.map((line) =>
+                          canManage ? (
+                            <EditableLine
+                              key={line.key}
+                              line={line}
+                              locales={locales}
+                              onChange={(change) => update(line.key, change)}
+                              onRemove={() =>
+                                setLines((current) =>
+                                  current.filter((entry) => entry.key !== line.key),
+                                )
+                              }
+                            />
+                          ) : (
+                            <TableRow key={line.key}>
+                              <TableCell>{line.sourceLocale}</TableCell>
+                              <TableCell>{line.targetLocale}</TableCell>
+                              <TableCell>{stepLabel(intl, line.step)}</TableCell>
+                              <TableCell>
+                                {intl.formatMessage(BASIS_MESSAGES[line.basis])}
+                              </TableCell>
+                              <TableCell>
+                                {intl.formatMessage(PRICING_MESSAGES[line.pricing])}
+                              </TableCell>
+                              <TableCell numeric>{formatRateAmount(intl, line.rate)}</TableCell>
+                            </TableRow>
+                          ),
+                        )}
+                      </TableBody>
+                    </Table>
+                  )}
+                  {canManage ? (
+                    <Box>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          setLines((current) => [
+                            ...current,
+                            {
+                              key: crypto.randomUUID(),
+                              sourceLocale: locales.sources[0] ?? "en",
+                              targetLocale: locales.targets[0] ?? "",
+                              step: "translation",
+                              basis: defaultBasis,
+                              pricing: "memory_match",
+                              rate: "",
+                            },
+                          ])
+                        }
+                      >
+                        {intl.formatMessage(messages.addLine)}
+                      </Button>
+                    </Box>
+                  ) : null}
+                </Rows>
+                {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
+              </>
+            )}
+          </Grid>
+        </Box>
+        <SheetFooter layout="row">
           <Button variant="outline" disabled={save.isPending} onClick={onClose}>
             {intl.formatMessage(messages.cancel)}
           </Button>
@@ -466,12 +487,11 @@ function EditableLine({
   onRemove: () => void;
 }) {
   const intl = useIntl();
-  const narrow = "w-full min-w-28";
   return (
     <TableRow>
       <TableCell>
         <ReportSelect
-          className={narrow}
+          width="full"
           hideLabel
           label={intl.formatMessage(messages.sourceColumn)}
           value={line.sourceLocale}
@@ -481,7 +501,7 @@ function EditableLine({
       </TableCell>
       <TableCell>
         <ReportSelect
-          className={narrow}
+          width="full"
           hideLabel
           label={intl.formatMessage(messages.targetColumn)}
           value={line.targetLocale}
@@ -491,7 +511,7 @@ function EditableLine({
       </TableCell>
       <TableCell>
         <ReportSelect
-          className={narrow}
+          width="full"
           hideLabel
           label={intl.formatMessage(messages.stepColumn)}
           value={line.step}
@@ -501,7 +521,7 @@ function EditableLine({
       </TableCell>
       <TableCell>
         <ReportSelect
-          className="w-full min-w-40"
+          width="xs"
           hideLabel
           label={intl.formatMessage(messages.basisColumn)}
           value={line.basis}
@@ -514,7 +534,7 @@ function EditableLine({
       </TableCell>
       <TableCell>
         <ReportSelect
-          className="w-full min-w-40"
+          width="xs"
           hideLabel
           label={intl.formatMessage(messages.pricingColumn)}
           value={line.pricing}
@@ -526,13 +546,16 @@ function EditableLine({
         />
       </TableCell>
       <TableCell align="end">
-        <Input
-          aria-label={intl.formatMessage(messages.rateColumn)}
-          inputMode="decimal"
-          className="ms-auto w-24 text-end"
-          value={line.rate}
-          onChange={(event) => onChange({ rate: event.target.value })}
-        />
+        <Box display="flex" alignX="end">
+          <Input
+            aria-label={intl.formatMessage(messages.rateColumn)}
+            inputMode="decimal"
+            width="3xs"
+            align="end"
+            value={line.rate}
+            onChange={(event) => onChange({ rate: event.target.value })}
+          />
+        </Box>
       </TableCell>
       <TableCell>
         <Button

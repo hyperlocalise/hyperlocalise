@@ -78,6 +78,7 @@ const MERGED_WITHOUT_CONFLICTS = {
 describe("merging a version branch with conflicts", () => {
   useE2eBrowser();
 
+  // @journey branch.merge.clash
   it.each([
     {
       kept: "the parent",
@@ -144,6 +145,7 @@ describe("merging a version branch with conflicts", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.merge.clash
   it(
     "does not give the parent a translation of source text it did not take",
     async () => {

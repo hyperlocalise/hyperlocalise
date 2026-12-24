@@ -20,6 +20,29 @@ type smartlingJob struct {
 	ModifiedDate      *string  `json:"modifiedDate"`
 	ReferenceNumber   *string  `json:"referenceNumber"`
 	JobNumber         *string  `json:"jobNumber"`
+	CallbackURL       *string  `json:"callbackUrl"`
+	CallbackMethod    *string  `json:"callbackMethod"`
+	CustomFields      []struct {
+		FieldUID   string  `json:"fieldUid"`
+		FieldValue *string `json:"fieldValue"`
+	} `json:"customFields"`
+}
+
+// smartlingJobUpdate is every field PUT …/jobs/{uid} accepts. Smartling replaces
+// the whole job with it, so a field left out is emptied.
+type smartlingJobUpdate struct {
+	JobName         string                      `json:"jobName"`
+	Description     *string                     `json:"description"`
+	DueDate         *string                     `json:"dueDate"`
+	ReferenceNumber *string                     `json:"referenceNumber"`
+	CallbackURL     *string                     `json:"callbackUrl"`
+	CallbackMethod  *string                     `json:"callbackMethod"`
+	CustomFields    []smartlingCustomFieldValue `json:"customFields,omitempty"`
+}
+
+type smartlingCustomFieldValue struct {
+	FieldUID   string  `json:"fieldUid"`
+	FieldValue *string `json:"fieldValue"`
 }
 
 type smartlingJobFile struct {
@@ -67,6 +90,21 @@ func (s *smartling) GetTask(ctx context.Context, projectID, taskID string) (*Tas
 	if projectID == "" || taskID == "" {
 		return nil, nil
 	}
+	job, err := s.job(ctx, projectID, taskID)
+	if err != nil || job == nil {
+		return nil, err
+	}
+	details, err := s.projectDetails(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	fileIDs := s.jobFileIDs(ctx, projectID, taskID)
+	task := mapSmartlingJob(*job, details, projectID, &fileIDs)
+	return &task, nil
+}
+
+// job returns nil when the project has no such job.
+func (s *smartling) job(ctx context.Context, projectID, taskID string) (*smartlingJob, error) {
 	var job smartlingJob
 	if err := s.doData(ctx, http.MethodGet, smartlingJobPath(projectID, taskID), nil, &job); err != nil {
 		var providerErr *ProviderError
@@ -75,13 +113,7 @@ func (s *smartling) GetTask(ctx context.Context, projectID, taskID string) (*Tas
 		}
 		return nil, err
 	}
-	details, err := s.projectDetails(ctx, projectID)
-	if err != nil {
-		return nil, err
-	}
-	fileIDs := s.jobFileIDs(ctx, projectID, taskID)
-	task := mapSmartlingJob(job, details, projectID, &fileIDs)
-	return &task, nil
+	return &job, nil
 }
 
 func (s *smartling) CreateTask(context.Context, string, CreateTask) (*Task, error) {
@@ -97,18 +129,35 @@ func (s *smartling) UpdateTask(ctx context.Context, projectID, taskID string, up
 	if update.HasAssignees {
 		return nil, &ProviderError{Status: http.StatusBadRequest, Message: "Assignee updates are not supported for Smartling jobs"}
 	}
+	if update.DueDate != nil {
+		return nil, &ProviderError{Status: http.StatusBadRequest, Message: "Due date updates are not supported for Smartling jobs"}
+	}
 	if update.Title == nil && update.Description == nil {
 		return s.GetTask(ctx, projectID, taskID)
 	}
-	body := map[string]string{}
+	job, err := s.job(ctx, projectID, taskID)
+	if err != nil || job == nil {
+		return nil, err
+	}
+	body := smartlingJobUpdate{
+		JobName:         job.JobName,
+		Description:     job.Description,
+		DueDate:         job.DueDate,
+		ReferenceNumber: job.ReferenceNumber,
+		CallbackURL:     job.CallbackURL,
+		CallbackMethod:  job.CallbackMethod,
+	}
+	for _, field := range job.CustomFields {
+		body.CustomFields = append(body.CustomFields, smartlingCustomFieldValue(field))
+	}
 	if update.Title != nil {
-		body["jobName"] = strings.TrimSpace(*update.Title)
+		body.JobName = strings.TrimSpace(*update.Title)
 	}
 	if update.Description != nil {
-		body["description"] = *update.Description
+		body.Description = update.Description
 	}
-	var job smartlingJob
-	if err := s.doData(ctx, http.MethodPut, smartlingJobPath(projectID, taskID), body, &job); err != nil {
+	var updated smartlingJob
+	if err := s.doData(ctx, http.MethodPut, smartlingJobPath(projectID, taskID), body, &updated); err != nil {
 		var providerErr *ProviderError
 		if errors.As(err, &providerErr) && providerErr.Status == http.StatusNotFound {
 			return nil, nil
@@ -119,7 +168,7 @@ func (s *smartling) UpdateTask(ctx context.Context, projectID, taskID string, up
 	if err != nil {
 		return nil, err
 	}
-	task := mapSmartlingJob(job, details, projectID, nil)
+	task := mapSmartlingJob(updated, details, projectID, nil)
 	return &task, nil
 }
 
@@ -133,6 +182,10 @@ func (s *smartling) ListMembers(context.Context, string) ([]Member, error) {
 
 func (s *smartling) ListTaskComments(context.Context, string, string) ([]TaskComment, error) {
 	return nil, &ProviderError{Status: http.StatusNotImplemented, Message: "Task comments are not available for Smartling"}
+}
+
+func (s *smartling) LocaleReadiness(context.Context, string, string) (map[string]LocaleReadiness, error) {
+	return nil, &ProviderError{Status: http.StatusNotImplemented, Message: "Language progress is not available for Smartling"}
 }
 
 func (s *smartling) jobFileIDs(ctx context.Context, projectID, jobUID string) []string {

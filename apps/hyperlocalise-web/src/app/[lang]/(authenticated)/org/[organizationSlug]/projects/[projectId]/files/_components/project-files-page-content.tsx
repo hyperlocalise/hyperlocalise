@@ -43,6 +43,7 @@ import {
 import { toastBulkResult } from "@/components/ui/bulk-result-toast";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
+import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
@@ -67,8 +68,8 @@ import {
 import {
   allowedTranslationImportProtections,
   TranslationImportProtectionOptions,
-} from "@/components/translation-import/translation-import-protection-options";
-import { TranslationImportStatusToggle } from "@/components/translation-import/translation-import-status-toggle";
+} from "@/packages/importing-translations/translation-import-protection-options";
+import { TranslationImportStatusToggle } from "@/packages/importing-translations/translation-import-status-toggle";
 import {
   defaultTranslationImportProtections,
   defaultTranslationImportStatus,
@@ -94,6 +95,7 @@ import { importTranslationsDialogMessages } from "./import-translations-dialog.m
 import type { StartedTranslationImport } from "./translation-import-results";
 import type { ProjectFileTreeActionsConfig } from "./project-file-tree-context-menu";
 import { ProjectFilesBranchFilter, useIsProjectBranchMissing } from "./project-files-branch-filter";
+import { ProjectFilesEmpty } from "./project-files-empty";
 import {
   ProjectFilesTreePanel,
   projectFilesQueryKey,
@@ -1146,7 +1148,7 @@ export function ProjectFilesPageContentView({
 
   if (isBranchMissing) {
     return (
-      <ProjectPageShell className="gap-4">
+      <ProjectPageShell>
         <ProjectSectionHeader section={intl.formatMessage(messages.sectionTitle)} />
         <Empty frame="dashed">
           <EmptyHeader>
@@ -1182,7 +1184,7 @@ export function ProjectFilesPageContentView({
   }
 
   return (
-    <ProjectPageShell className="gap-4">
+    <ProjectPageShell>
       <ProjectSectionHeader
         section={intl.formatMessage(messages.sectionTitle)}
         actions={
@@ -1223,6 +1225,8 @@ export function ProjectFilesPageContentView({
           multiple
           accept={FILE_ACCEPT}
           className="sr-only"
+          tabIndex={-1}
+          aria-hidden
           onChange={(event) => {
             const nextFiles = Array.from(event.target.files ?? []);
             onAddSelectedFiles(nextFiles);
@@ -1274,11 +1278,11 @@ export function ProjectFilesPageContentView({
             </Box>
           ) : null}
           {offerKeepApprovedTranslations ? (
-            <div className="mt-3 flex items-start gap-2">
+            <Box display="flex" alignY="start" spacing="1u" paddingTop="1.5u">
               <Checkbox
                 id="keep-approved-translations"
                 aria-describedby="keep-approved-translations-help"
-                className="mt-0.5"
+                align="text"
                 checked={keepApprovedTranslations}
                 disabled={isUploading}
                 onCheckedChange={(checked) => onKeepApprovedTranslationsChange?.(checked === true)}
@@ -1291,14 +1295,14 @@ export function ProjectFilesPageContentView({
                   <FormattedMessage {...messages.keepApprovedTranslationsHelp} />
                 </TypographyP>
               </Box>
-            </div>
+            </Box>
           ) : null}
           {offerDeleteMissingKeys ? (
-            <div className="mt-3 flex items-start gap-2">
+            <Box display="flex" alignY="start" spacing="1u" paddingTop="1.5u">
               <Checkbox
                 id="delete-missing-keys"
                 aria-describedby="delete-missing-keys-help"
-                className="mt-0.5"
+                align="text"
                 checked={deleteMissingKeys}
                 disabled={isUploading}
                 onCheckedChange={(checked) => onDeleteMissingKeysChange?.(checked === true)}
@@ -1311,9 +1315,9 @@ export function ProjectFilesPageContentView({
                   <FormattedMessage {...messages.deleteMissingKeysHelp} />
                 </TypographyP>
               </Box>
-            </div>
+            </Box>
           ) : null}
-          <div className="mt-3">
+          <Box paddingTop="1.5u">
             <List variant="divided" density="compact" frame="card">
               {selectedFiles.map((file) => {
                 const bilingual = bilingualUploads?.get(fileKey(file));
@@ -1327,7 +1331,7 @@ export function ProjectFilesPageContentView({
                             {sourcePathForFile(file)}
                           </TypographyP>
                           {bilingual ? (
-                            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary-muted px-1.5 py-0.5 text-xs text-primary">
+                            <Badge intent="info" appearance="muted">
                               <ArrowsLeftRightIcon className="size-3" aria-hidden="true" />
                               {bilingual.summary.format === "xcstrings" ? (
                                 <FormattedMessage
@@ -1348,7 +1352,7 @@ export function ProjectFilesPageContentView({
                                   }}
                                 />
                               )}
-                            </span>
+                            </Badge>
                           ) : null}
                         </Row>
                         <TypographyP size="xsmall" tone="subtle">
@@ -1366,7 +1370,15 @@ export function ProjectFilesPageContentView({
                       </Button>
                     </Row>
                     {wrongSourceLocale ? (
-                      <p className="mt-2 flex items-start gap-1.5 text-xs text-destructive">
+                      <Box
+                        tagName="p"
+                        display="flex"
+                        alignY="start"
+                        spacing="0.75u"
+                        textSize="xsmall"
+                        textTone="critical"
+                        paddingTop="1u"
+                      >
                         <WarningIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                         <FormattedMessage
                           {...messages.bilingualWrongSource}
@@ -1375,7 +1387,7 @@ export function ProjectFilesPageContentView({
                             projectLocale: projectSourceLocale,
                           }}
                         />
-                      </p>
+                      </Box>
                     ) : bilingual ? (
                       <BilingualUploadControl
                         file={file}
@@ -1388,7 +1400,7 @@ export function ProjectFilesPageContentView({
                 );
               })}
             </List>
-          </div>
+          </Box>
           {bilingualUploads && [...bilingualUploads.values()].some((option) => option.include) ? (
             <>
               <TranslationImportStatusToggle
@@ -1410,7 +1422,16 @@ export function ProjectFilesPageContentView({
         </Box>
       ) : null}
 
-      <section className="flex min-h-64 flex-col overflow-hidden rounded-lg border border-border bg-muted">
+      <Box
+        tagName="section"
+        display="flex"
+        minHeight="frame"
+        flexDirection="column"
+        overflow="hidden"
+        borderRadius="medium"
+        border="standard"
+        background="muted"
+      >
         {filesTree ? (
           <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
             {filesTree(selectedFile)}
@@ -1453,18 +1474,10 @@ export function ProjectFilesPageContentView({
               ) : filesError ? (
                 <Box padding="2u">{renderError({ organizationSlug, error: filesError })}</Box>
               ) : files.length === 0 ? (
-                <Box display="flex" flexDirection="column" spacing="1u" padding="2u">
-                  <TypographyP size="small" weight="medium" tone="content">
-                    <FormattedMessage {...messages.noFilesYet} />
-                  </TypographyP>
-                  <TypographyP size="small" tone="subtle">
-                    {isProviderProject ? (
-                      <FormattedMessage {...messages.noProviderFiles} />
-                    ) : canUploadFiles ? (
-                      <FormattedMessage {...messages.noNativeFiles} />
-                    ) : null}
-                  </TypographyP>
-                </Box>
+                <ProjectFilesEmpty
+                  isProviderProject={isProviderProject}
+                  canUpload={canUploadFiles}
+                />
               ) : (
                 <Box minHeight="0" flexSize="grow" padding="1u">
                   {renderFilesTree({
@@ -1477,7 +1490,7 @@ export function ProjectFilesPageContentView({
             </Box>
           </>
         )}
-      </section>
+      </Box>
     </ProjectPageShell>
   );
 }
@@ -1503,7 +1516,15 @@ function BilingualUploadControl({
 
   if (option.locales.length === 0) {
     return (
-      <p className="mt-2 flex items-start gap-1.5 text-xs text-warning">
+      <Box
+        tagName="p"
+        display="flex"
+        alignY="start"
+        spacing="0.75u"
+        textSize="xsmall"
+        textTone="warn"
+        paddingTop="1u"
+      >
         <WarningIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
         {skipped ? (
           <FormattedMessage
@@ -1513,18 +1534,18 @@ function BilingualUploadControl({
         ) : (
           <FormattedMessage {...messages.bilingualLocaleUnknown} />
         )}
-      </p>
+      </Box>
     );
   }
 
   const [firstLocale] = option.locales;
   const isCatalog = option.summary.format === "xcstrings";
   return (
-    <div className="mt-2 flex items-start gap-2">
+    <Box display="flex" alignY="start" spacing="1u" paddingTop="1u">
       <Checkbox
         id={checkboxId}
         aria-describedby={helpId}
-        className="mt-0.5"
+        align="text"
         checked={option.include}
         disabled={disabled}
         onCheckedChange={(checked) => onIncludeChange(checked === true)}
@@ -1586,6 +1607,6 @@ function BilingualUploadControl({
           ) : null}
         </TypographyP>
       </Box>
-    </div>
+    </Box>
   );
 }

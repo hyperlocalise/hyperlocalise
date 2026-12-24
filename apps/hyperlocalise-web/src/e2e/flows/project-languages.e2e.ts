@@ -33,6 +33,7 @@ import {
   uploadFileInBrowser,
 } from "../helpers/project-files";
 import {
+  readTargetLocales,
   saveLocalesButton,
   toggleTargetLocale,
   waitForLocalesSaved,
@@ -61,17 +62,10 @@ const GERMAN = {
   title: { text: "Ihr Warenkorb", status: "approved" },
 } as const;
 
-async function readTargetLocales(projectId: string) {
-  const [project] = await db
-    .select({ targetLocales: schema.projects.targetLocales })
-    .from(schema.projects)
-    .where(eq(schema.projects.id, projectId));
-  return project?.targetLocales;
-}
-
 describe("project languages", () => {
   useE2eBrowser();
 
+  // @journey project.remove
   it(
     "keeps the translations of a removed language and brings them back with it",
     async () => {

@@ -12,30 +12,34 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { observer } from "mobx-react-lite";
+import { useState } from "react";
 import { PlusIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
 import { useDomainResearchCatalog } from "./domain-research-context";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
 
 import { DomainResearchEmpty } from "./domain-research-empty";
 import { formatSignedDelta } from "./domain-research-format";
 import { DomainResearchTextareaDialog } from "./domain-research-textarea-dialog";
 import { domainRanksViewMessages as messages } from "./domain-ranks-view.messages";
 import { liveDomainResearchQueryKey, useLiveDomainResearch } from "./use-live-domain-research";
-import { useDomainResearchShellStore } from "../store/domains-store-context";
-
-const RANK_GRID =
-  "grid grid-cols-[minmax(12rem,1.2fr)_repeat(2,minmax(4rem,0.4fr))_minmax(10rem,1fr)_minmax(4.5rem,0.45fr)_minmax(5rem,0.4fr)] items-center gap-3 px-3 py-2.5";
 
 function parseKeywordLines(value: string) {
   const unique = new Map<string, string>();
@@ -49,7 +53,7 @@ function parseKeywordLines(value: string) {
   return [...unique.values()].slice(0, 20).map((keyword) => ({ keyword }));
 }
 
-export const DomainRanksView = observer(function DomainRanksView({
+export function DomainRanksView({
   linkedDomainId,
   organizationSlug,
 }: {
@@ -61,13 +65,41 @@ export const DomainRanksView = observer(function DomainRanksView({
   const { client: goSvcClient } = useGoSvcClient();
   const catalog = useDomainResearchCatalog(linkedDomainId);
   const liveResearch = useLiveDomainResearch(organizationSlug, linkedDomainId);
-  const { ui } = useDomainResearchShellStore();
+  const [addOpen, setAddOpen] = useState(false);
+  const marketId = catalog?.market.id;
+
+  function reloadResearch() {
+    return queryClient.invalidateQueries({
+      queryKey: liveDomainResearchQueryKey(organizationSlug ?? "", linkedDomainId),
+    });
+  }
+
+  const addKeywordsMutation = useMutation({
+    mutationFn: async (keywords: { keyword: string }[]) => {
+      await goSvcClient.domains.trackRanks(organizationSlug!, linkedDomainId, {
+        marketId: marketId!,
+        keywords,
+      });
+      await reloadResearch();
+    },
+    onSuccess: () => toast.success(intl.formatMessage(messages.addSuccess)),
+    onError: (error) =>
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.addError))),
+  });
+  const refreshMutation = useMutation({
+    mutationFn: async () => {
+      await goSvcClient.domains.refreshRanks(organizationSlug!, linkedDomainId);
+      await reloadResearch();
+    },
+    onSuccess: () => toast.success(intl.formatMessage(messages.refreshSuccess)),
+    onError: (error) =>
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.refreshError))),
+  });
 
   if (!catalog) {
     return null;
   }
 
-  const marketId = catalog.market.id;
   const ranks = catalog.ranks;
 
   async function addKeywords(value: string) {
@@ -79,40 +111,11 @@ export const DomainRanksView = observer(function DomainRanksView({
       toast.success(intl.formatMessage(messages.addSuccess));
       return true;
     }
-    ui.setRanksAddPending(true);
     try {
-      await goSvcClient.domains.trackRanks(organizationSlug, linkedDomainId, {
-        marketId,
-        keywords,
-      });
-      await queryClient.invalidateQueries({
-        queryKey: liveDomainResearchQueryKey(organizationSlug, linkedDomainId),
-      });
-      toast.success(intl.formatMessage(messages.addSuccess));
+      await addKeywordsMutation.mutateAsync(keywords);
       return true;
-    } catch (error) {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.addError)));
+    } catch {
       return false;
-    } finally {
-      ui.setRanksAddPending(false);
-    }
-  }
-
-  async function refreshRanks() {
-    if (!organizationSlug || !liveResearch.live) {
-      return;
-    }
-    ui.setRanksRefreshPending(true);
-    try {
-      await goSvcClient.domains.refreshRanks(organizationSlug, linkedDomainId);
-      await queryClient.invalidateQueries({
-        queryKey: liveDomainResearchQueryKey(organizationSlug, linkedDomainId),
-      });
-      toast.success(intl.formatMessage(messages.refreshSuccess));
-    } catch (error) {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.refreshError)));
-    } finally {
-      ui.setRanksRefreshPending(false);
     }
   }
 
@@ -123,17 +126,17 @@ export const DomainRanksView = observer(function DomainRanksView({
           <Button
             size="sm"
             variant="outline"
-            pending={ui.ranksRefreshPending}
+            pending={refreshMutation.isPending}
             disabled={ranks.length === 0}
             onClick={() => {
-              void refreshRanks();
+              refreshMutation.mutate();
             }}
           >
             <ArrowClockwiseIcon data-icon="inline-start" />
             <FormattedMessage {...messages.refreshCta} />
           </Button>
         ) : null}
-        <Button size="sm" variant="outline" onClick={() => ui.setRanksAddOpen(true)}>
+        <Button size="sm" variant="outline" onClick={() => setAddOpen(true)}>
           <PlusIcon />
           <FormattedMessage {...messages.addCta} />
         </Button>
@@ -141,96 +144,114 @@ export const DomainRanksView = observer(function DomainRanksView({
 
       {ranks.length === 0 ? (
         <DomainResearchEmpty
+          firstUse
           title={<FormattedMessage {...messages.emptyTitle} />}
           description={<FormattedMessage {...messages.emptyDescription} />}
           action={
-            <Button size="sm" onClick={() => ui.setRanksAddOpen(true)}>
+            <Button size="sm" onClick={() => setAddOpen(true)}>
               <FormattedMessage {...messages.addCta} />
             </Button>
           }
         />
       ) : (
-        <Box overflow="scrollX" borderRadius="medium" border="standard">
-          <div
-            className={cn(
-              RANK_GRID,
-              "border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground",
-            )}
-          >
-            <span>
-              <FormattedMessage {...messages.columnKeyword} />
-            </span>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.columnPosition} />
-            </Text>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.columnChange} />
-            </Text>
-            <span>
-              <FormattedMessage {...messages.columnUrl} />
-            </span>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.columnVolume} />
-            </Text>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.columnDevice} />
-            </Text>
-          </div>
-          <div className="divide-y divide-border">
+        <Table
+          frame="outline"
+          layout="fixed"
+          minWidth="xlarge"
+          stackBelow="small"
+          aria-label={intl.formatMessage(messages.ranksTable)}
+        >
+          <TableHeader background="muted">
+            <TableRow>
+              <TableHead>
+                <FormattedMessage {...messages.columnKeyword} />
+              </TableHead>
+              <TableHead numeric width="narrow">
+                <FormattedMessage {...messages.columnPosition} />
+              </TableHead>
+              <TableHead numeric width="narrow">
+                <FormattedMessage {...messages.columnChange} />
+              </TableHead>
+              <TableHead>
+                <FormattedMessage {...messages.columnUrl} />
+              </TableHead>
+              <TableHead numeric width="narrow">
+                <FormattedMessage {...messages.columnVolume} />
+              </TableHead>
+              <TableHead numeric width="narrow">
+                <FormattedMessage {...messages.columnDevice} />
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {ranks.map((row) => {
               const delta =
                 row.position != null && row.previousPosition != null
                   ? row.previousPosition - row.position
                   : 0;
               return (
-                <div key={row.id} className={RANK_GRID}>
-                  <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
-                    {row.keyword}
-                  </Text>
-                  <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
-                    {row.position ?? intl.formatMessage(messages.unranked)}
-                  </Text>
-                  <span
-                    className={cn(
-                      "text-end tabular-nums text-sm",
-                      delta > 0 && "text-success",
-                      delta < 0 && "text-destructive",
-                      delta === 0 && "text-muted-foreground",
-                    )}
+                <TableRow key={row.id}>
+                  <TableRowHeader overflow="truncate">{row.keyword}</TableRowHeader>
+                  <TableCell
+                    label={<FormattedMessage {...messages.columnPosition} />}
+                    numeric
+                    tone="subtle"
                   >
-                    {formatSignedDelta(delta)}
-                  </span>
-                  <Text tagName="span" lineClamp={1} font="mono" size="xsmall" tone="subtle">
+                    {row.position ?? intl.formatMessage(messages.unranked)}
+                  </TableCell>
+                  <TableCell label={<FormattedMessage {...messages.columnChange} />} numeric>
+                    <Text
+                      tagName="span"
+                      size="inherit"
+                      tone={delta > 0 ? "positive" : delta < 0 ? "critical" : "subtle"}
+                    >
+                      {formatSignedDelta(delta)}
+                    </Text>
+                  </TableCell>
+                  <TableCell
+                    label={<FormattedMessage {...messages.columnUrl} />}
+                    mono
+                    overflow="truncate"
+                    tone="subtle"
+                  >
                     {row.url}
-                  </Text>
-                  <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
+                  </TableCell>
+                  <TableCell
+                    label={<FormattedMessage {...messages.columnVolume} />}
+                    numeric
+                    tone="subtle"
+                  >
                     {intl.formatNumber(row.volume)}
-                  </Text>
-                  <span className="text-end text-sm text-muted-foreground">
+                  </TableCell>
+                  <TableCell
+                    label={<FormattedMessage {...messages.columnDevice} />}
+                    align="end"
+                    tone="subtle"
+                  >
                     <FormattedMessage
                       {...(row.device === "mobile"
                         ? messages.deviceMobile
                         : messages.deviceDesktop)}
                     />
-                  </span>
-                </div>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </div>
-        </Box>
+          </TableBody>
+        </Table>
       )}
 
       <DomainResearchTextareaDialog
-        open={ui.ranksAddOpen}
+        open={addOpen}
         title={intl.formatMessage(messages.addTitle)}
         description={intl.formatMessage(messages.addDescription)}
         label={intl.formatMessage(messages.addLabel)}
         placeholder={intl.formatMessage(messages.addPlaceholder)}
         submitLabel={intl.formatMessage(messages.addSubmit)}
-        pending={ui.ranksAddPending}
-        onOpenChange={(open) => ui.setRanksAddOpen(open)}
+        pending={addKeywordsMutation.isPending}
+        onOpenChange={setAddOpen}
         onSubmit={addKeywords}
       />
     </Box>
   );
-});
+}

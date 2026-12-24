@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { PageHeaderTitle } from "@/components/ui/page-header";
 import { toastBulkResult } from "@/components/ui/bulk-result-toast";
 import { OperationProgress } from "@/components/ui/operation-progress";
@@ -54,7 +55,7 @@ import {
 } from "@/lib/glossary/glossary";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonIndicator } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -98,6 +99,7 @@ import { getLocaleLabel } from "@/lib/i18n/locales";
 import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
 import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
@@ -111,7 +113,6 @@ import {
   GlossaryTermStatusChips,
   type GlossaryConceptSummary,
 } from "./glossary-concept-status-table";
-import { TOOLBAR_TOOL_CLASS, ToolbarTool } from "../../../_components/toolbar-tool";
 import { leadTermsForBulkStatus } from "./glossary-term-lead";
 import { GlossaryActivityFeed } from "./glossary-activity-feed";
 import { GlossaryProjectsDialog } from "./glossary-projects-dialog";
@@ -149,7 +150,7 @@ function TermStatusSkeleton({ compact = false }: { compact?: boolean }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md border border-border/70 bg-muted/40 px-2",
+        "inline-flex items-center gap-1.5 rounded-md border border-border-faint bg-muted-faint px-2",
         compact ? "h-5" : "h-7 w-full",
       )}
       aria-hidden="true"
@@ -162,7 +163,16 @@ function TermStatusSkeleton({ compact = false }: { compact?: boolean }) {
 
 function ConceptListSkeleton() {
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6" aria-busy="true">
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="page"
+      display="flex"
+      flexDirection="column"
+      spacing="3u"
+      aria-busy="true"
+    >
       <Rows tagName="section" spacing="1.5u">
         <Skeleton height={8} width={24} />
         <Row spacing="1u" alignY="center">
@@ -184,7 +194,7 @@ function ConceptListSkeleton() {
           <Skeleton height={9} width={32} />
         </Row>
         <Box overflow="hidden" borderRadius="medium" border="standard">
-          <div className="grid min-w-[760px] grid-cols-[1.4fr_2fr_1fr_1fr_1fr] gap-4 border-b border-border bg-muted/30 px-3 py-3">
+          <div className="grid min-w-[760px] grid-cols-[1.4fr_2fr_1fr_1fr_1fr] gap-4 border-b border-border bg-muted-faint px-3 py-3">
             {Array.from({ length: 5 }).map((_, index) => (
               <Skeleton key={index} height={3} width={20} maxWidth="full" />
             ))}
@@ -206,7 +216,7 @@ function ConceptListSkeleton() {
           ))}
         </Box>
       </Box>
-    </main>
+    </Box>
   );
 }
 
@@ -228,11 +238,7 @@ function EnumFilterSelect({
   const active = value !== "all";
   return (
     <Select value={value} onValueChange={(next) => onValueChange(next ?? "all")}>
-      <SelectTrigger
-        id={id}
-        aria-label={label}
-        className={cn("w-full", active && "border-primary-border bg-primary-muted")}
-      >
+      <SelectTrigger id={id} aria-label={label} width="full" active={active}>
         <SelectValue>
           <Text tagName="span" lineClamp={1} size="inherit">
             {label}: {displayValue}
@@ -281,7 +287,7 @@ function TabLink({
       scroll={false}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 pb-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        "-mb-px inline-flex shrink-0 items-center gap-1.5 rounded-t-sm border-b-2 px-1 pb-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none",
         active
           ? "border-foreground font-semibold text-foreground"
           : "border-transparent font-medium text-muted-foreground hover:text-foreground",
@@ -299,7 +305,7 @@ function TabLink({
 
 function ProjectChip({ project, orgSlug }: { project: GlossaryProjectRecord; orgSlug: string }) {
   const className =
-    "inline-flex h-7 items-center rounded-full border border-border bg-muted/30 px-2.5 text-xs font-medium hover:underline";
+    "inline-flex h-7 items-center rounded-full border border-border bg-muted-faint px-2.5 text-xs font-medium hover:underline";
   return project.externalUrl ? (
     <a href={project.externalUrl} target="_blank" rel="noreferrer" className={className}>
       {project.projectName}
@@ -741,7 +747,16 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
     ) : null;
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-5" data-testid="page-glossary">
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="page"
+      display="flex"
+      flexDirection="column"
+      spacing="2.5u"
+      data-testid="page-glossary"
+    >
       <Rows tagName="section" spacing="1.5u">
         <Button
           variant="ghost"
@@ -785,10 +800,8 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                   disabled={updateGlossaryName.isPending}
                   aria-label={intl.formatMessage(messages.editName)}
                   rows={1}
-                  className={cn(
-                    "font-heading min-h-0 shrink-0 resize-none overflow-hidden rounded-md border-transparent bg-transparent px-1 py-0 -ms-1 text-2xl font-bold tracking-tight text-balance text-foreground shadow-none md:text-2xl",
-                    "hover:bg-muted/40 focus-visible:border-transparent focus-visible:bg-muted/40 focus-visible:ring-0",
-                  )}
+                  variant="title"
+                  titleSize="lg"
                 />
               </>
             ) : (
@@ -818,7 +831,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                 >
                   <DotsThreeIcon className="size-4" weight="bold" />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-52">
+                <DropdownMenuContent align="end" minWidth="xs">
                   {glossary.source === "native" ? (
                     <DropdownMenuItem
                       onClick={() => router.push(store.importHref)}
@@ -874,9 +887,9 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           </Row>
         </Row>
         <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
-          <span className="me-1 text-xs text-muted-foreground">
+          <Box tagName="span" paddingEnd="0.5u" textSize="xsmall" textTone="subtle">
             <FormattedMessage {...messages.usedInLabel} />
-          </span>
+          </Box>
           {attachedProjects.map((project) => (
             <ProjectChip key={project.projectId} project={project} orgSlug={organizationSlug} />
           ))}
@@ -898,9 +911,15 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             </Button>
           ) : null}
         </Row>
-        <nav
+        <Box
+          tagName="nav"
           aria-label={intl.formatMessage(tableMessages.sectionNavLabel)}
-          className="flex items-center gap-5 overflow-x-auto border-b border-border text-sm"
+          display="flex"
+          alignY="center"
+          spacing="1.5u"
+          overflow="scrollX"
+          border="bottom"
+          textSize="small"
         >
           <TabLink
             href={store.tabHref("concepts")}
@@ -922,17 +941,29 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           <TabLink href={store.tabHref("settings")} active={activeTab === "settings"}>
             <FormattedMessage {...settingsMessages.tab} />
           </TabLink>
-        </nav>
+        </Box>
         {!canContribute ? (
-          <p className="flex items-center gap-2 rounded-lg border border-border bg-muted px-3 py-2.5 text-sm text-muted-foreground">
+          <Box
+            tagName="p"
+            display="flex"
+            alignY="center"
+            spacing="1u"
+            borderRadius="medium"
+            border="standard"
+            background="muted"
+            paddingX="1.5u"
+            paddingY="1.25u"
+            textSize="small"
+            textTone="subtle"
+          >
             <LockSimpleIcon className="size-4 shrink-0" />
-            <span>
+            <Text tagName="span" size="inherit">
               <Text tagName="span" weight="semibold" tone="content" size="inherit">
                 <FormattedMessage {...tableMessages.viewOnlyTitle} />
               </Text>{" "}
               <FormattedMessage {...tableMessages.viewOnlyDescription} />
-            </span>
-          </p>
+            </Text>
+          </Box>
         ) : null}
       </Rows>
 
@@ -988,12 +1019,18 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               onClear={() => store.clearAllConceptFilters()}
             />
             {conceptsRefreshing ? (
-              <span role="status" aria-label={intl.formatMessage(messages.refreshingConcepts)}>
-                <Spinner className="size-3.5 text-muted-foreground" />
-              </span>
+              <Text
+                tagName="span"
+                size="inherit"
+                role="status"
+                aria-label={intl.formatMessage(messages.refreshingConcepts)}
+              >
+                <Spinner size="sm" tone="subtle" />
+              </Text>
             ) : null}
-            <div className="ms-auto flex items-center gap-1.5">
+            <Row spacing="0.75u" pushToEnd alignY="center" width="auto">
               <ExpandingSearchField
+                pageSearch
                 value={store.conceptSearch}
                 onValueChange={(value) => store.setConceptSearch(value)}
                 placeholder={intl.formatMessage(messages.searchConceptsPlaceholder)}
@@ -1009,29 +1046,24 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                   )
                 }
               />
-              <ToolbarTool label={filterLabel}>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  className={cn(
-                    TOOLBAR_TOOL_CLASS,
-                    "relative",
-                    activeDropdownFilterCount > 0 && "text-foreground",
-                  )}
-                  aria-label={filterLabel}
-                  onClick={() => store.openFilterDialog()}
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="pill"
+                      size="icon-compact"
+                      aria-label={filterLabel}
+                      onClick={() => store.openFilterDialog()}
+                    />
+                  }
                 >
                   <FunnelSimpleIcon />
-                  {activeDropdownFilterCount > 0 ? (
-                    <span
-                      aria-hidden
-                      className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-primary-solid"
-                    />
-                  ) : null}
-                </Button>
-              </ToolbarTool>
-            </div>
+                  {activeDropdownFilterCount > 0 ? <ButtonIndicator /> : null}
+                </TooltipTrigger>
+                <TooltipContent side="bottom">{filterLabel}</TooltipContent>
+              </Tooltip>
+            </Row>
           </Row>
           <Dialog
             open={store.filterDialogOpen}
@@ -1046,7 +1078,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                   <FormattedMessage {...messages.filtersDescription} />
                 </DialogDescription>
               </DialogHeader>
-              <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
+              <Grid columns={{ base: 1, small: 2 }} spacing="1.5u">
                 <EnumFilterSelect
                   id="glossary-filter-locale"
                   label={intl.formatMessage(messages.filterLanguagesLabel)}
@@ -1211,7 +1243,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                     </SelectItem>
                   ))}
                 </EnumFilterSelect>
-              </div>
+              </Grid>
               <DialogFooter>
                 <Button
                   type="button"
@@ -1288,7 +1320,16 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               }}
               footer={
                 conceptsQuery.isSuccess && concepts.length === 0 ? (
-                  <div className="flex flex-col items-center gap-4 border-t border-border px-4 py-10 text-center">
+                  <Box
+                    display="flex"
+                    flexDirection="column"
+                    alignY="center"
+                    spacing="2u"
+                    border="top"
+                    paddingX="2u"
+                    paddingY="5u"
+                    textAlign="center"
+                  >
                     <Text size="small" tone="subtle">
                       <FormattedMessage {...messages.noConcepts} />
                     </Text>
@@ -1322,7 +1363,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                         ) : null}
                       </Row>
                     ) : null}
-                  </div>
+                  </Box>
                 ) : (
                   <GlossaryConceptTableFooter
                     from={pageFrom}
@@ -1484,6 +1525,6 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         pending={deleteGlossary.isPending}
         onConfirm={() => deleteGlossary.mutate()}
       />
-    </main>
+    </Box>
   );
 });

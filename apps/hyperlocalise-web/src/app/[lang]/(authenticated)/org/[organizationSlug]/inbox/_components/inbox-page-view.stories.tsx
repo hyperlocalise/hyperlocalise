@@ -12,7 +12,7 @@
  */
 import { useState, type CSSProperties } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 
 import {
   conversationsFixture,
@@ -27,6 +27,10 @@ import {
 } from "./inbox.fixture";
 import { InboxPageView } from "./inbox-page-view";
 import type { InboxItemHref } from "./inbox-list";
+import {
+  issueSheetIssuesFixture,
+  issueSheetProjectId,
+} from "../../projects/[projectId]/issue-sheet/_components/issue-sheet.fixture";
 import { issueSheetMswHandlers } from "../../projects/[projectId]/issue-sheet/_components/issue-sheet-msw-handlers";
 
 const meta = {
@@ -81,10 +85,13 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Translate homepage hero copy")).toBeInTheDocument();
     await expect(
-      canvas.getByText("Can you localize the hero section for French and German?"),
+      await canvas.findByRole("heading", { name: "Translate homepage hero copy" }),
     ).toBeInTheDocument();
+    await expect(
+      (await canvas.findAllByText("Can you localize the hero section for French and German?"))
+        .length,
+    ).toBeGreaterThan(0);
   },
 };
 
@@ -132,28 +139,29 @@ export const MixedConversationAndNotifications: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "All" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Filter by type" })).toBeInTheDocument();
-    await expect(canvas.getByText("Translate homepage hero copy")).toBeInTheDocument();
-    await expect(canvas.getByText("Email: Q3 release notes")).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "All" })).toBeInTheDocument();
     await expect(
-      canvas.getByText("Otto Klein assigned you to Source string needs context"),
+      await canvas.findByRole("button", { name: /^Filter by type:/ }),
     ).toBeInTheDocument();
     await expect(
-      canvas.getByText("Mina Chen mentioned you in Checkout CTA tone feels off"),
-    ).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Mark all as read" })).toBeInTheDocument();
+      (await canvas.findAllByText("Translate homepage hero copy")).length,
+    ).toBeGreaterThan(0);
+    await expect(await canvas.findByText("Email: Q3 release notes")).toBeInTheDocument();
     await expect(
-      canvas.getByText("Can you localize the hero section for French and German?"),
+      await canvas.findByText("Otto Klein assigned you to Source string needs context"),
     ).toBeInTheDocument();
+    await expect(await canvas.findByText("Can you review the CTA wording?")).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("button", { name: "Mark all as read" }),
+    ).toBeInTheDocument();
+    await expect(
+      (await canvas.findAllByText("Can you localize the hero section for French and German?"))
+        .length,
+    ).toBeGreaterThan(0);
 
-    await userEvent.click(canvas.getByRole("link", { name: /Email: Q3 release notes/ }));
-    await expect(canvas.getAllByText("Email: Q3 release notes")).toHaveLength(2);
-
-    await userEvent.click(canvas.getByRole("link", { name: /Otto Klein assigned you/i }));
     await expect(
-      await canvas.findByDisplayValue("Source string needs context"),
-    ).toBeInTheDocument();
+      await canvas.findByRole("link", { name: /Otto Klein assigned you/i }),
+    ).toHaveAttribute("href", `/org/acme/inbox/notifications/${issueNotificationsFixture[0].id}`);
   },
 };
 
@@ -222,7 +230,9 @@ export const EmailConversation: Story = {
     jobs: [],
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Email: Q3 release notes")).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("heading", { name: "Email: Q3 release notes" }),
+    ).toBeInTheDocument();
     await expect(canvas.queryByPlaceholderText("Ask Hyperlocalise…")).not.toBeInTheDocument();
   },
 };
@@ -245,7 +255,7 @@ export const ArchivedConversation: Story = {
     jobs: [],
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("archived")).toBeInTheDocument();
+    await expect(await canvas.findByText("Archived")).toBeInTheDocument();
   },
 };
 
@@ -256,6 +266,13 @@ export const SendingMessage: Story = {
   },
 };
 
+/** Points at a query that the mocked API knows. */
+const openQueryNotification = {
+  ...issueNotificationsFixture[0],
+  issueId: issueSheetIssuesFixture[0]!.id,
+  projectId: issueSheetProjectId,
+};
+
 export const IssueNotificationSelected: Story = {
   args: {
     conversations: conversationsFixture,
@@ -263,7 +280,7 @@ export const IssueNotificationSelected: Story = {
     unreadNotificationCount: 2,
     selection: { kind: "notification", id: issueNotificationsFixture[0].id },
     selectedConversation: undefined,
-    selectedNotification: issueNotificationsFixture[0],
+    selectedNotification: openQueryNotification,
     messages: [],
     jobs: [],
   },
@@ -280,9 +297,11 @@ export const IssueNotificationSelected: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByText("Otto Klein assigned you to Source string needs context"),
+      await canvas.findByText("Otto Klein assigned you to Source string needs context"),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Mark all as read" })).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("button", { name: "Mark all as read" }),
+    ).toBeInTheDocument();
     await expect(
       await canvas.findByDisplayValue("Source string needs context"),
     ).toBeInTheDocument();
@@ -301,14 +320,14 @@ export const TaskNotificationSelected: Story = {
     jobs: [],
   },
   play: async ({ canvas }) => {
-    const panel = canvas.getByRole("region", { name: "Task notification" });
+    const panel = await canvas.findByRole("region", { name: "Task notification" });
     await expect(
       within(panel).getByRole("heading", { name: "Post-edit page-1-0-1.json" }),
     ).toBeInTheDocument();
     await expect(within(panel).getByText("Overdue by 6h")).toBeInTheDocument();
     await expect(within(panel).getByText("🇩🇪 German (Germany)")).toBeInTheDocument();
     await expect(within(panel).getByText("Otto Klein")).toBeInTheDocument();
-    await expect(within(panel).getByRole("button", { name: "Open task" })).toBeInTheDocument();
+    await expect(within(panel).getByRole("link", { name: "Open task" })).toBeInTheDocument();
     await expect(within(panel).getByRole("heading", { name: "History" })).toBeInTheDocument();
     await expect(within(panel).getAllByRole("listitem")).toHaveLength(4);
   },

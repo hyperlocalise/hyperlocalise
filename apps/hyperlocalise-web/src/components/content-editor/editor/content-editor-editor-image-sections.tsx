@@ -12,16 +12,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { ImageIcon, ArrowClockwiseIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Title } from "@/components/ui/typography";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
 import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
 import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
@@ -64,17 +67,17 @@ export const ContentEditorEditorImageSourceSection = observer(
           : null;
 
     return (
-      <section className="space-y-3">
+      <Rows tagName="section" spacing="1.5u">
         <Rows spacing="0.5u">
           {showKey ? (
             <ContentEditorSegmentKeyMeta segmentKey={segment.key} sourcePath={segment.sourcePath} />
           ) : null}
-          <h3 className="text-xs font-medium text-muted-foreground">
+          <Title tagName="h3" typographyRole="label-title" tone="subtle">
             <FormattedMessage
               {...contentEditorEditorPanelMessages.sourceHeading}
               values={{ locale: segment.sourceLocale }}
             />
-          </h3>
+          </Title>
         </Rows>
 
         {isImageMode(segment) || treatAsImage ? (
@@ -91,21 +94,29 @@ export const ContentEditorEditorImageSourceSection = observer(
 
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {showTreatToggle ? (
-            <Button
-              type="button"
-              variant={treatAsImage ? "secondary" : "outline"}
-              size="xs"
-              disabled={!canEdit || isBusy}
-              onClick={() => onTreatAsImage?.(!treatAsImage)}
-              title={intl.formatMessage(contentEditorEditorPanelMessages.treatAsImageTitle)}
-            >
-              <ImageIcon className="size-3" aria-hidden />
-              <FormattedMessage
-                {...(treatAsImage
-                  ? contentEditorEditorPanelMessages.treatAsText
-                  : contentEditorEditorPanelMessages.treatAsImage)}
-              />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant={treatAsImage ? "secondary" : "outline"}
+                    size="xs"
+                    disabled={!canEdit || isBusy}
+                    onClick={() => onTreatAsImage?.(!treatAsImage)}
+                  />
+                }
+              >
+                <ImageIcon className="size-3" aria-hidden />
+                <FormattedMessage
+                  {...(treatAsImage
+                    ? contentEditorEditorPanelMessages.treatAsText
+                    : contentEditorEditorPanelMessages.treatAsImage)}
+                />
+              </TooltipTrigger>
+              <TooltipContent>
+                {intl.formatMessage(contentEditorEditorPanelMessages.treatAsImageTitle)}
+              </TooltipContent>
+            </Tooltip>
           ) : null}
 
           {isImageMode(segment) && onRegenerate ? (
@@ -122,7 +133,7 @@ export const ContentEditorEditorImageSourceSection = observer(
             </Button>
           ) : null}
         </Row>
-      </section>
+      </Rows>
     );
   },
 );
@@ -162,13 +173,13 @@ export const ContentEditorEditorImageTargetSection = observer(
     );
 
     return (
-      <section className="space-y-3">
-        <h3 className="text-xs font-medium text-muted-foreground">
+      <Rows tagName="section" spacing="1.5u">
+        <Title tagName="h3" typographyRole="label-title" tone="subtle">
           <FormattedMessage
             {...contentEditorEditorPanelMessages.targetHeading}
             values={{ locale: segment.targetLocale }}
           />
-        </h3>
+        </Title>
 
         {generationReveal.showLoader ? (
           <ImageGenerationLoadingCard
@@ -180,9 +191,17 @@ export const ContentEditorEditorImageTargetSection = observer(
             onRevealComplete={generationReveal.onRevealComplete}
           />
         ) : isLoading ? (
-          <div className="flex min-h-40 items-center justify-center border border-dashed border-border text-sm text-muted-foreground">
-            <Spinner className="size-5" />
-          </div>
+          <Box
+            display="flex"
+            minHeight="section"
+            alignX="center"
+            alignY="center"
+            border="standard"
+            borderStyle="dashed"
+            textTone="subtle"
+          >
+            <Spinner size="lg" />
+          </Box>
         ) : (
           <ContentEditorImagePreview
             src={previewSrc}
@@ -208,7 +227,7 @@ export const ContentEditorEditorImageTargetSection = observer(
 
           {onUpload ? (
             <label
-              className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded border border-input bg-background px-2.5 text-xs font-medium shadow-resting transition-colors hover:bg-accent hover:text-accent-foreground ${
+              className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded-sm border border-input bg-background px-2.5 text-xs font-medium shadow-resting transition-colors hover:bg-accent-muted hover:text-accent-foreground ${
                 !canEdit || isBusy ? "pointer-events-none opacity-50" : ""
               }`}
             >
@@ -230,7 +249,7 @@ export const ContentEditorEditorImageTargetSection = observer(
             </label>
           ) : null}
         </Row>
-      </section>
+      </Rows>
     );
   },
 );

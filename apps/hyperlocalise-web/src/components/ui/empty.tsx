@@ -12,6 +12,7 @@
  */
 import { cva, type VariantProps } from "class-variance-authority";
 
+import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import { cn } from "@/lib/primitives/cn";
 
 import {
@@ -24,51 +25,57 @@ const emptyVariants = cva(
   "group/empty flex w-full min-w-0 flex-col items-center justify-center rounded-lg text-center text-balance",
   {
     variants: {
-      frame: {
-        none: "",
-        dashed: "border border-dashed",
-        outline: "border",
-      },
       size: {
         default: "flex-1 gap-4 p-12",
         compact: "gap-3 px-4 py-6",
       },
     },
-    defaultVariants: { frame: "none", size: "default" },
+    defaultVariants: { size: "default" },
   },
 );
 
-type EmptyProps = React.ComponentProps<"div"> & {
+const emptyFrameClassNames = {
+  none: "",
+  dashed: "border border-dashed",
+  outline: "border",
+  card: "max-w-xl border bg-card px-6 py-12 shadow-resting sm:px-12",
+} as const;
+
+type EmptyProps = WithoutStyling<React.ComponentProps<"div">> & {
   /**
    * The line around it. `dashed` marks the place where content will appear, `outline` closes off a
-   * message that isn't waiting for content. Leave it out when the parent already has a border.
+   * message that isn't waiting for content. `card` is for a message that has the whole page to
+   * itself, such as "Page not found". Leave it out when the parent already has a border.
    * Defaults to `none`.
    */
-  frame?: "none" | "dashed" | "outline";
+  frame?: "none" | "dashed" | "outline" | "card";
   /** `compact` fits panels, tables and dialogs. Defaults to `default`, for pages and sections. */
   size?: "default" | "compact";
 };
 
-function Empty({ className, frame = "none", size = "default", ...props }: EmptyProps) {
+/**
+ * Stands in for a list or page that has nothing in it, and says what to do next. When loading
+ * failed, use `LoadError`. For the first visit to a feature, use `FirstRun`.
+ */
+function Empty({ frame = "none", size = "default", ...props }: EmptyProps) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-slot="empty"
+      data-frame={frame}
       data-size={size}
-      className={cn(emptyVariants({ frame, size }), className)}
-      {...props}
+      // `cn` lets the padding of the card win over the padding of the size.
+      className={cn(emptyVariants({ size }), emptyFrameClassNames[frame])}
     />
   );
 }
 
-function EmptyHeader({ className, ...props }: React.ComponentProps<"div">) {
+function EmptyHeader(props: WithoutStyling<React.ComponentProps<"div">>) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-slot="empty-header"
-      className={cn(
-        "flex max-w-sm flex-col items-center gap-2 group-data-[size=compact]/empty:gap-1",
-        className,
-      )}
-      {...props}
+      className="flex max-w-sm flex-col items-center gap-2 group-data-[frame=card]/empty:max-w-md group-data-[size=compact]/empty:gap-1"
     />
   );
 }
@@ -96,22 +103,21 @@ const emptyMediaVariants = cva(
 );
 
 function EmptyMedia({
-  className,
   variant = "default",
   tone = "neutral",
   ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof emptyMediaVariants>) {
+}: WithoutStyling<React.ComponentProps<"div">> & VariantProps<typeof emptyMediaVariants>) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-slot="empty-icon"
       data-variant={variant}
-      className={cn(emptyMediaVariants({ variant, tone, className }))}
-      {...props}
+      className={cn(emptyMediaVariants({ variant, tone }))}
     />
   );
 }
 
-type EmptyTitleProps = React.HTMLAttributes<HTMLElement> & {
+type EmptyTitleProps = WithoutStyling<React.HTMLAttributes<HTMLElement>> & {
   /**
    * The element to render. Pass the heading level that fits the page outline when the empty
    * state stands in for a section. Defaults to `div`.
@@ -122,47 +128,39 @@ type EmptyTitleProps = React.HTMLAttributes<HTMLElement> & {
 };
 
 function EmptyTitle({
-  className,
   tagName: Tag = "div",
   typographyRole = "section-title",
   ...props
 }: EmptyTitleProps) {
   return (
     <Tag
+      {...withoutLayoutOverrides(props)}
       data-slot="empty-title"
       data-typography-role={typographyRole}
       className={cn(
         titleTypographyRoleClassName(typographyRole),
-        "text-balance group-data-[size=compact]/empty:text-sm group-data-[size=compact]/empty:font-medium",
-        className,
+        "text-balance wrap-anywhere group-data-[size=compact]/empty:text-sm group-data-[size=compact]/empty:font-medium",
       )}
-      {...props}
     />
   );
 }
 
-function EmptyDescription({ className, ...props }: React.ComponentProps<"p">) {
+function EmptyDescription(props: WithoutStyling<React.ComponentProps<"p">>) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-slot="empty-description"
-      className={cn(
-        "text-sm/relaxed text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
-        className,
-      )}
-      {...props}
+      className="text-sm/relaxed wrap-anywhere text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary"
     />
   );
 }
 
-function EmptyContent({ className, ...props }: React.ComponentProps<"div">) {
+function EmptyContent(props: WithoutStyling<React.ComponentProps<"div">>) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-slot="empty-content"
-      className={cn(
-        "flex w-full max-w-sm min-w-0 flex-col items-center gap-4 text-sm text-balance group-data-[size=compact]/empty:gap-3",
-        className,
-      )}
-      {...props}
+      className="flex w-full max-w-sm min-w-0 flex-col items-center gap-4 text-sm text-balance group-data-[frame=card]/empty:max-w-md group-data-[frame=card]/empty:gap-3 group-data-[size=compact]/empty:gap-3 sm:group-data-[frame=card]/empty:flex-row sm:group-data-[frame=card]/empty:justify-center"
     />
   );
 }

@@ -264,7 +264,7 @@ export function CollapsibleIntegrationRow({
 }
 
 export function IntegrationCategoryLabel({ children }: { children: ReactNode }) {
-  return <TypographyH4>{children}</TypographyH4>;
+  return <TypographyH4 tagName="h2">{children}</TypographyH4>;
 }
 
 export function IntegrationCategoryCard({ children }: { children: ReactNode }) {

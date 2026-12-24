@@ -12,7 +12,7 @@
  */
 import { makeAutoObservable } from "mobx";
 
-import { ChatDockStore } from "@/components/app-shell/chat-dock/chat-dock-store";
+import { ChatDockStore } from "@/components/app-shell/chat-dock/store/chat-dock-store";
 import type { NavigationGroup } from "@/components/app-shell/navigation-config";
 import {
   DISABLED_WORKSPACE_FEATURE_FLAGS,

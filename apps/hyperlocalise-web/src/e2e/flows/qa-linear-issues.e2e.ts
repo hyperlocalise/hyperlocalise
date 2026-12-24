@@ -64,7 +64,7 @@ function issueTitle(key: string) {
 }
 
 async function selectFindings(page: Page, keys: readonly string[]) {
-  for (const key of keys) await (await findingCheckbox(page, key)).click();
+  for (const key of keys) await findingCheckbox(page, key).click();
 }
 
 function sendButton(page: Page) {
@@ -99,6 +99,7 @@ async function expectMenuSays(
 describe("Linear issues from QA findings", () => {
   useE2eBrowser();
 
+  // @journey qa.linear
   it(
     "creates one issue for each selected finding, in the chosen team",
     async () => {
@@ -147,6 +148,7 @@ describe("Linear issues from QA findings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.linear.limit
   it(
     "refuses more findings than one action may file",
     async () => {
@@ -195,6 +197,7 @@ describe("Linear issues from QA findings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.linear.failed
   it(
     "says so when Linear is not connected, access expired or Linear is down",
     async () => {
@@ -234,7 +237,7 @@ describe("Linear issues from QA findings", () => {
         });
         expect(await page.locator('[data-sonner-toast][data-type="success"]').count()).toBe(0);
         // Still selected, to try again.
-        expect(await (await findingCheckbox(page, key)).isChecked()).toBe(true);
+        expect(await findingCheckbox(page, key).isChecked()).toBe(true);
       }
 
       await setLinearMode(linear, "normal");
@@ -249,6 +252,7 @@ describe("Linear issues from QA findings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.linear.failed
   it(
     "keeps the findings Linear failed on selected, so that sending again files only those",
     async () => {
@@ -274,7 +278,7 @@ describe("Linear issues from QA findings", () => {
         filed.map(issueTitle),
       );
       for (const key of KEYS) {
-        expect(await (await findingCheckbox(page, key)).isChecked(), key).toBe(key === failing);
+        expect(await findingCheckbox(page, key).isChecked(), key).toBe(key === failing);
       }
 
       await setLinearMode(linear, "normal");
@@ -290,6 +294,7 @@ describe("Linear issues from QA findings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.linear.own
   it(
     "does not let a translator create issues",
     async () => {
@@ -323,6 +328,7 @@ describe("Linear issues from QA findings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.linear.own
   it(
     "lets a reviewer connect their own Linear account from the menu, and no other provider",
     async () => {
@@ -382,6 +388,7 @@ describe("Linear issues from QA findings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.linear.own
   it(
     "never uses one person's connection for another person",
     async () => {

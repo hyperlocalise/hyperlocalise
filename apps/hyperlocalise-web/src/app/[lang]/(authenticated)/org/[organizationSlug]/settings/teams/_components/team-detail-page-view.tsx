@@ -58,12 +58,11 @@ import {
   TableRowHeader,
 } from "@/components/ui/table";
 import { Text, Title } from "@/components/ui/typography";
-import { cn } from "@/lib/primitives/cn";
-import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
+import { identityInitials } from "@/lib/primitives/identity-visuals";
 
 import { WorkspacePeopleNav } from "../../../_components/workspace-people-nav";
 import { PageHeader } from "@/components/ui/page-header";
-import { WorkspacePageShell } from "../../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 
 import { AddTeamMemberDialog } from "./add-team-member-dialog";
 import { TeamDialog } from "./team-dialog";
@@ -134,7 +133,7 @@ function MemberRowActions({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="text-foreground hover:bg-accent"
+            className="text-foreground hover:bg-accent-muted"
             aria-label={intl.formatMessage(teamDetailPageViewMessages.actionsForMember, {
               email: member.email,
             })}
@@ -144,7 +143,7 @@ function MemberRowActions({
       >
         <DotsThreeIcon className="size-4" weight="bold" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-48">
+      <DropdownMenuContent align="end">
         {canUpdateRole ? (
           <DropdownMenuGroup>
             <DropdownMenuItem onClick={() => onChangeRole(member)} disabled={isBusy}>
@@ -237,7 +236,7 @@ function ChangeTeamMemberRoleDialog({
               onValueChange={(value) => setRole(value as TeamRole)}
               disabled={isSaving}
             >
-              <SelectTrigger className="border-border bg-muted">
+              <SelectTrigger>
                 <SelectValue>{getTeamRoleLabel(role, intl)}</SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -254,7 +253,7 @@ function ChangeTeamMemberRoleDialog({
             </Select>
             <FieldDescription>{getTeamRoleDescription(role, intl, isVendorTeam)}</FieldDescription>
             {isLastManager && role !== "manager" ? (
-              <FieldDescription className="text-destructive">
+              <FieldDescription tone="critical">
                 <FormattedMessage {...teamDetailPageViewMessages.lastVendorManagerWarning} />
               </FieldDescription>
             ) : null}
@@ -348,7 +347,7 @@ export function TeamDetailPageView({
   });
 
   return (
-    <WorkspacePageShell>
+    <PageShell>
       <WorkspacePeopleNav organizationSlug={organizationSlug} />
 
       <PageHeader
@@ -378,7 +377,14 @@ export function TeamDetailPageView({
         aria-label={intl.formatMessage(teamDetailPageViewMessages.sectionLabel)}
         minWidth="0"
       >
-        <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Box
+          paddingBottom="1.5u"
+          display="flex"
+          spacing="1.5u"
+          alignY="center"
+          alignX="spaceBetween"
+          collapseBelow="small"
+        >
           <Rows spacing="0.5u">
             <Title tagName="h2" typographyRole="section-title" tone="content">
               <FormattedMessage {...teamDetailPageViewMessages.membersHeading} />
@@ -412,7 +418,7 @@ export function TeamDetailPageView({
               <FormattedMessage {...teamDetailPageViewMessages.addMember} />
             </Button>
           ) : null}
-        </div>
+        </Box>
 
         {isLoading ? (
           <Text className="py-8" size="small" tone="subtle">
@@ -430,14 +436,14 @@ export function TeamDetailPageView({
             </Text>
           </Box>
         ) : pageState.members.length === 0 ? (
-          <div className="py-10">
+          <Box display="flex" flexDirection="column" spacing="1u" paddingY="5u">
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...teamDetailPageViewMessages.emptyTitle} />
             </Text>
-            <Text className="mt-2 max-w-xl leading-6" size="small" tone="subtle">
+            <Text lineHeight="loose" className="max-w-xl" size="small" tone="subtle">
               <FormattedMessage {...teamDetailPageViewMessages.emptyDescription} />
             </Text>
-          </div>
+          </Box>
         ) : (
           <Table layout="fixed" frame="outline" rowHover stackBelow="medium">
             <MembersTableHeader showActions={pageState.canManageMembers} />
@@ -461,21 +467,19 @@ export function TeamDetailPageView({
                   <TableRow key={member.workosUserId}>
                     <TableRowHeader>
                       <Row spacing="1.5u" alignY="center">
-                        <Avatar
-                          size="sm"
-                          aria-hidden
-                          className="size-8 shrink-0 rounded-full border-0"
-                        >
-                          <AvatarFallback
-                            className={cn(
-                              "rounded-full text-xs font-semibold",
-                              identityTintClass(member.workosUserId),
-                            )}
-                          >
+                        <Avatar aria-hidden>
+                          <AvatarFallback identity={member.workosUserId}>
                             {identityInitials(member.email)}
                           </AvatarFallback>
                         </Avatar>
-                        <p className="min-w-0 truncate text-sm leading-[18px] font-medium text-foreground">
+                        <Text
+                          tagName="p"
+                          size="small"
+                          minWidth="0"
+                          lineClamp={1}
+                          weight="medium"
+                          tone="content"
+                        >
                           {member.email}
                           {isCurrentUser ? (
                             <>
@@ -483,7 +487,7 @@ export function TeamDetailPageView({
                               <FormattedMessage {...teamDetailPageViewMessages.youBadge} />
                             </>
                           ) : null}
-                        </p>
+                        </Text>
                       </Row>
                     </TableRowHeader>
 
@@ -493,12 +497,18 @@ export function TeamDetailPageView({
                       <Tooltip>
                         <TooltipTrigger
                           render={
-                            <span className="block max-w-full cursor-default truncate text-sm text-foreground">
+                            <Text
+                              tagName="span"
+                              display="block"
+                              lineClamp={1}
+                              size="small"
+                              tone="content"
+                            >
                               {getTeamRoleLabel(member.role, intl)}
-                            </span>
+                            </Text>
                           }
                         />
-                        <TooltipContent side="bottom" align="start" className="max-w-xs">
+                        <TooltipContent side="bottom" align="start">
                           {getTeamRoleDescription(member.role, intl, team?.isVendor === true)}
                         </TooltipContent>
                       </Tooltip>
@@ -659,6 +669,6 @@ export function TeamDetailPageView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

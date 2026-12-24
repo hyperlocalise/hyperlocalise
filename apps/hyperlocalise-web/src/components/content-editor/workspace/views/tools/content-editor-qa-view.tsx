@@ -64,7 +64,7 @@ const ContentEditorQaView = observer(function ContentEditorQaView() {
 
   return (
     <ContentEditorPanelErrorBoundary scope="intelligence" resetKeys={[segment.id]}>
-      <ScrollArea className="h-full min-h-0">
+      <ScrollArea height="fill">
         <Box paddingX="2u" paddingY="1.5u" data-qa-details>
           <ContentEditorPanelLocaleNote segmentId={segment.id} />
           {isLoading || formatChecks.length > 0 ? (
@@ -88,15 +88,17 @@ const ContentEditorQaView = observer(function ContentEditorQaView() {
             </Text>
           )}
           {showQaHistory && organizationSlug && projectId ? (
-            <div className="mt-4 border-t pt-3">
-              <ContentEditorQaHistory
-                key={`${segment.id}:${segment.targetLocale}`}
-                organizationSlug={organizationSlug}
-                projectId={projectId}
-                translationKeyId={segment.id}
-                targetLocale={segment.targetLocale}
-              />
-            </div>
+            <Box paddingTop="2u">
+              <Box border="top" paddingTop="1.5u">
+                <ContentEditorQaHistory
+                  key={`${segment.id}:${segment.targetLocale}`}
+                  organizationSlug={organizationSlug}
+                  projectId={projectId}
+                  translationKeyId={segment.id}
+                  targetLocale={segment.targetLocale}
+                />
+              </Box>
+            </Box>
           ) : null}
         </Box>
       </ScrollArea>

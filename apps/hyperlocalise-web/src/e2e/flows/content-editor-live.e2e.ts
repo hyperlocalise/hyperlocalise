@@ -186,6 +186,7 @@ async function controlConnection(page: Page) {
 describe("two people in one file, live", () => {
   useE2eBrowser();
 
+  // @journey editor.live
   it(
     "keeps both up to date, loses no text, and lets them choose when they collide",
     async () => {
@@ -273,9 +274,7 @@ describe("two people in one file, live", () => {
         await page
           .getByRole("tab", { name: uiText(contentEditorWorkspaceMessages.tabQueue), exact: true })
           .click();
-        await visible(
-          page.getByTitle(uiText(presenceMessages.onString, { names: TESS, count: 1 })),
-        );
+        await visible(page.getByText(uiText(presenceMessages.onString, { names: TESS, count: 1 })));
         await picture(page, "04-layout-narrow");
         await page.setViewportSize(WIDE);
 

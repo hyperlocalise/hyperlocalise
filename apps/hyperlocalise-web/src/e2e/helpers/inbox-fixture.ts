@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { randomUUID } from "node:crypto";
+
 import { asc, eq, inArray } from "drizzle-orm";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
@@ -17,8 +19,11 @@ import { expect, vi } from "vite-plus/test";
 import { inboxListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-list.messages";
 import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
 import { db, schema } from "@/lib/database/client";
+import type { IssueNotificationType } from "@/lib/database/schema/issue-sheet";
 
 import { e2eUrl, organizationPath } from "../constants";
+import type { NativeProjectFixture } from "./issue-sheet-fixture";
+import type { Teammate } from "./job-template-fixture";
 import { uiText } from "./ui-text";
 
 const PAGE_TIMEOUT_MS = 60_000;
@@ -71,15 +76,16 @@ export async function expectUnreadRows(page: Page, titles: readonly string[]) {
   }, SHOWN);
 }
 
-/** Waits until the sidebar counts this many unread notifications. It shows no zero. */
+/** Waits until the sidebar counts this many unread notifications: "9+" from ten. No zero. */
 export async function expectUnreadBadge(page: Page, organizationSlug: string, count: number) {
   // The sidebar's labels are not exported, so its Inbox item is found by where it leads.
   const badge = page
     .getByRole("listitem")
     .filter({ has: page.locator(`a[href$="/org/${organizationSlug}/inbox"]`) })
     .locator('[data-slot="sidebar-menu-badge"]');
+  const shown = count === 0 ? [] : [count > 9 ? "9+" : String(count)];
   await vi.waitFor(async () => {
-    expect(await badge.allTextContents()).toEqual(count === 0 ? [] : [String(count)]);
+    expect(await badge.allTextContents()).toEqual(shown);
   }, SHOWN);
 }
 
@@ -136,4 +142,32 @@ export async function ageNotices(notices: readonly Pick<InboxNotice, "id">[]) {
         notices.map(({ id }) => id),
       ),
     );
+}
+
+export type SeededNotice = {
+  title: string;
+  type?: IssueNotificationType;
+  /** How long ago it arrived. */
+  ageMs: number;
+} & ({ issueId: string } | { jobId: string });
+
+/** Puts notifications straight into a person's Inbox, as old as each should be. */
+export async function seedNotices(
+  project: NativeProjectFixture,
+  person: Pick<Teammate, "userId">,
+  notices: readonly SeededNotice[],
+) {
+  const now = Date.now();
+  await db.insert(schema.issueNotifications).values(
+    notices.map(({ title, type = "comment", ageMs, ...subject }) => ({
+      ...subject,
+      organizationId: project.organizationId,
+      projectId: project.projectId,
+      recipientUserId: person.userId,
+      type,
+      dedupeKey: `e2e:${randomUUID()}`,
+      payload: { issueTitle: title, projectId: project.projectId },
+      createdAt: new Date(now - ageMs),
+    })),
+  );
 }

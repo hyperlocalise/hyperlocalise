@@ -147,10 +147,13 @@ export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
         "assigneeType",
         "taskStep",
         "sourceFileId",
+        "branchName",
         "assigneeId",
         "dueAt",
       ].map((name) => output(name, "string", true)),
       output("targetLocales", "array", true),
+      // Set for a job on chosen strings, such as a task that covers every file of a sync.
+      output("files", "array", true),
     ],
     mock: {
       eventId: "00000000-0000-4000-8000-000000000000",
@@ -930,7 +933,7 @@ export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
       field("prompt"),
       field("artifactReference", "string", false),
       field("jobReference", "string", false),
-      field("deadline"),
+      field("deadline", "string", false),
     ],
     outputs: [
       output("reviewerId"),

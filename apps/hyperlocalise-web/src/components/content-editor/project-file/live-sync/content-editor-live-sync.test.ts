@@ -47,6 +47,7 @@ import {
   LIVE_PROGRESS_INTERVAL_MS,
   MAX_LIVE_FILES,
   MAX_LIVE_SCOPES,
+  ContentEditorUnansweredSaveError,
   type ContentEditorLiveSyncInput,
 } from "./content-editor-live-sync";
 
@@ -94,6 +95,9 @@ function view(input: {
     locks: new Map(
       (input.locked ?? []).map((keyId) => [keyId, create(SegmentLockSchema, { keyId })]),
     ),
+    jobs: new Map(),
+    scans: new Map(),
+    imports: new Map(),
     pending: [],
   };
 }
@@ -223,6 +227,7 @@ describe("ContentEditorLiveSync", () => {
         owner: { userId: "me", organizationId: "org" },
         userName: "Me",
         setFocus,
+        subscribeToStatus: () => () => {},
         edit,
         dismiss,
         watchEdits: (listener) => {
@@ -577,6 +582,12 @@ describe("ContentEditorLiveSync", () => {
     expect([isStale(targetKey("a")), sync.isLive("en.json", "fr")]).toEqual([true, false]);
   });
 
+  it("leaves a whole image to REST, since the feed carries only strings", () => {
+    configure();
+    receive(view({ keys: [] }));
+    expect(sync.isLive("en.json", "fr")).toBe(false);
+  });
+
   it("leaves image and video strings to REST, which has their file links", () => {
     configure();
     queryClient.setQueryData(
@@ -609,6 +620,27 @@ describe("ContentEditorLiveSync", () => {
       expect(sync.presence.peopleOn(["a"], "de")).toEqual([]);
       configure({ targetLocale: "de" });
       expect(sync.presence.peopleIn("fr")).toEqual([]);
+    });
+
+    it("is back on an open preview when the person leaves an input beside it", () => {
+      const input = {};
+      configure();
+      receive(view({}));
+      sync.focusString({}, { segmentIds: ["a"], targetLocale: "fr", editing: false });
+      sync.focusString(input, { segmentIds: ["b"], targetLocale: "fr", editing: true });
+      sync.leaveString(input);
+      expect(setFocus).toHaveBeenLastCalledWith(
+        expect.objectContaining({ keyId: "a", editing: false }),
+      );
+    });
+
+    it("reports a file without strings by the file's own id", () => {
+      configure({ rows: [row("file-1")] });
+      receive(view({ keys: [] }));
+      sync.focusString({}, { segmentIds: ["file-1"], targetLocale: "fr", editing: true });
+      expect(setFocus).toHaveBeenLastCalledWith(
+        expect.objectContaining({ keyId: "file-1", editing: true }),
+      );
     });
 
     it("says which string this person is on once its file is live", () => {
@@ -708,6 +740,16 @@ describe("ContentEditorLiveSync", () => {
       await Promise.resolve();
       showEdits({ pending: sent, rejected: [], connection: "offline" });
       await expect(saved).resolves.toMatchObject({ text: "Salut", version: 1 });
+      expect(sync.edits.unsyncedCount).toBe(1);
+    });
+
+    it("says so when a caller needs an answer and there is none", async () => {
+      const saved = sync.save(save("Salut"), { requireAnswer: true });
+      const failure = expect(saved).rejects.toBeInstanceOf(ContentEditorUnansweredSaveError);
+      await vi.waitFor(() => expect(sent).toHaveLength(1));
+      await Promise.resolve();
+      showEdits({ pending: sent, rejected: [], connection: "offline" });
+      await failure;
       expect(sync.edits.unsyncedCount).toBe(1);
     });
 

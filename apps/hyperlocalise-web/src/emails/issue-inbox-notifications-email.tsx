@@ -54,9 +54,13 @@ export type IssueInboxNotificationsEmailProps = {
   unreadCount: number;
   notifications: EmailNotificationItem[];
   inboxUrl: string;
+  /** What the button to `inboxUrl` says, for people who have another page in place of the Inbox. */
+  inboxLabel?: string;
   unsubscribeUrl: string;
   brandLogoUrl: string;
 };
+
+const DEFAULT_INBOX_LABEL = "Open your Inbox";
 
 const PAGE_BG = "#F7F7F7";
 const CARD_BG = "#FFFFFF";
@@ -148,7 +152,8 @@ function subjectNoun(item: EmailNotificationItem): string {
   if (item.subjectKind === "glossary") {
     return item.issueTitle;
   }
-  return item.subjectKind === "string" ? "the string" : "the issue";
+  // A string sent back to someone who reaches it only through their task is about that task.
+  return item.subjectKind === "string" || item.type === "sent_back" ? "the string" : "the issue";
 }
 
 export function jobNotificationSummary(item: EmailNotificationItem): string {
@@ -337,6 +342,7 @@ export function IssueInboxNotificationsEmail({
   unreadCount,
   notifications,
   inboxUrl,
+  inboxLabel = DEFAULT_INBOX_LABEL,
   unsubscribeUrl,
   brandLogoUrl,
 }: IssueInboxNotificationsEmailProps) {
@@ -441,7 +447,7 @@ export function IssueInboxNotificationsEmail({
                 textDecoration: "none",
               }}
             >
-              Open your Inbox
+              {inboxLabel}
             </Button>
           </Section>
         </Container>
@@ -489,7 +495,7 @@ export function issueInboxNotificationsPlainText(props: IssueInboxNotificationsE
     lines.push("");
   }
 
-  lines.push(`Open your Inbox: ${props.inboxUrl}`);
+  lines.push(`${props.inboxLabel ?? DEFAULT_INBOX_LABEL}: ${props.inboxUrl}`);
   lines.push(`Unsubscribe: ${props.unsubscribeUrl}`);
   return lines.join("\n");
 }

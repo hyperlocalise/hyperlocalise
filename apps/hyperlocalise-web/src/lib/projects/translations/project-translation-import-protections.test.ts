@@ -275,4 +275,91 @@ describe("importApprovedTranslationsFromEntries with protections", () => {
     expect(result).toMatchObject({ imported: 1, qaMustFix: 0 });
     expect(mocks.validateSegment).not.toHaveBeenCalled();
   });
+
+  describe("with ignoreLineBreakStyle", () => {
+    async function seedWindowsLineBreaks() {
+      const seed = await seedFile();
+      await db
+        .update(schema.projectTranslationKeys)
+        .set({ sourceText: "Hyper\r\nlocalise" })
+        .where(eq(schema.projectTranslationKeys.id, seed.keyId("brand")));
+      await db.insert(schema.projectTranslations).values({
+        organizationId: seed.organizationId,
+        projectId: seed.projectId,
+        translationKeyId: seed.keyId("open"),
+        targetLocale: "fr-FR",
+        text: "Ouvert\r\nici",
+        status: "needs_review",
+      });
+      const importEntries = (
+        input: Partial<Parameters<typeof importApprovedProjectTranslationsFromEntries>[0]>,
+      ) =>
+        importApprovedProjectTranslationsFromEntries({
+          organizationId: seed.organizationId,
+          projectId: seed.projectId,
+          sourcePath: "locales/en.json",
+          targetLocale: "fr-FR",
+          entries: { open: "Ouvert\nici", brand: "Hyper\nlocalise" },
+          actorUserId: seed.userId,
+          ignoreLineBreakStyle: true,
+          protections: {},
+          ...input,
+        });
+      return { ...seed, importEntries };
+    }
+
+    it("leaves text that differs only in line breaks alone", async () => {
+      const seed = await seedWindowsLineBreaks();
+      await db
+        .update(schema.projects)
+        .set({
+          qaCheckPolicy: {
+            ...DEFAULT_QA_POLICY,
+            placeholder_mismatch: { enabled: true, severity: "error", dismissible: false },
+          },
+        })
+        .where(eq(schema.projects.id, seed.projectId));
+
+      expect(await seed.importEntries({ status: "approve_changed" })).toMatchObject({
+        imported: 0,
+        unchanged: 1,
+        equalToSource: 1,
+        qaMustFix: 0,
+      });
+      expect(mocks.validateSegment).not.toHaveBeenCalled();
+      expect(await translationOf(seed.keyId("open"))).toEqual({
+        text: "Ouvert\r\nici",
+        status: "needs_review",
+      });
+      expect(await translationOf(seed.keyId("brand"))).toBeNull();
+    });
+
+    it("approves such text with its stored line breaks when every entry is approved", async () => {
+      const seed = await seedWindowsLineBreaks();
+      expect(await seed.importEntries({ status: "approved" })).toMatchObject({ imported: 1 });
+      expect(await translationOf(seed.keyId("open"))).toEqual({
+        text: "Ouvert\r\nici",
+        status: "approved",
+      });
+    });
+
+    it("still imports text with other changes", async () => {
+      const seed = await seedWindowsLineBreaks();
+      const result = await seed.importEntries({
+        status: "needs_review",
+        entries: { open: "Ouvert\nlà" },
+      });
+      expect(result).toMatchObject({ imported: 1, unchanged: 0 });
+      expect((await translationOf(seed.keyId("open")))?.text).toBe("Ouvert\nlà");
+    });
+
+    it("counts line breaks as a change without the option", async () => {
+      const seed = await seedWindowsLineBreaks();
+      const result = await seed.importEntries({
+        status: "needs_review",
+        ignoreLineBreakStyle: false,
+      });
+      expect(result).toMatchObject({ imported: 2, unchanged: 0 });
+    });
+  });
 });

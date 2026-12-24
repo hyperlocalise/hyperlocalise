@@ -55,6 +55,12 @@ export const contentEditorAdvancedFilterMessages = defineMessages({
     id: "uUFqWybZEn",
     description: "Require any selected label to be present",
   },
+  includeModeLabel: {
+    defaultMessage: "Match included labels",
+    id: "bLRsVbBpWl",
+    description:
+      "Accessible name of the select that chooses whether strings need all or any of the chosen labels",
+  },
   excludeAll: {
     defaultMessage: "Labels: Exclude All",
     id: "OHHh7wpY8I",
@@ -64,6 +70,12 @@ export const contentEditorAdvancedFilterMessages = defineMessages({
     defaultMessage: "Labels: Exclude Any",
     id: "eCkloCCnpY",
     description: "Exclude strings that have any selected label",
+  },
+  excludeModeLabel: {
+    defaultMessage: "Match excluded labels",
+    id: "McDUOowR4Q",
+    description:
+      "Accessible name of the select that chooses whether strings with all or any of the chosen labels are left out",
   },
   selectPlaceholder: {
     defaultMessage: "Select…",

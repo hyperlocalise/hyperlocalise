@@ -74,6 +74,11 @@ export type TranslationQaSummary = {
    * these segments have no findings from this run.
    */
   uncheckedSegmentCount?: number;
+  /**
+   * Segments go-svc checked one at a time, because the sandbox's QA CLI failed or the page was
+   * retried. Their findings are complete. Absent when the CLI checked every page.
+   */
+  fallbackSegmentCount?: number;
   /** Reviewer decisions from earlier scans (ignores, reclassifications, marked errors) did not carry over. */
   carryIncomplete?: boolean;
   /** The MQM score could not be calculated. Findings are complete. */

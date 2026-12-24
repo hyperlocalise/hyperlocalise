@@ -12,12 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { CopyIcon, EraserIcon } from "@phosphor-icons/react";
 import { useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
+import { Title } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -76,18 +79,18 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
   );
 
   return (
-    <section className="space-y-3">
+    <Rows tagName="section" spacing="1.5u">
       <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
-        <h3 className="text-xs font-medium text-muted-foreground">
+        <Title tagName="h3" typographyRole="label-title" tone="subtle">
           <FormattedMessage
             {...contentEditorEditorPanelMessages.targetHeading}
             values={{ locale: segment.targetLocale }}
           />
-        </h3>
+        </Title>
         {segment.isLocked ? (
-          <p className="w-full text-xs text-muted-foreground">
+          <Box tagName="p" width="full" textSize="xsmall" textTone="subtle">
             <FormattedMessage {...contentEditorLockedStringMessages.lockedBanner} />
-          </p>
+          </Box>
         ) : null}
         {canEditTarget ? (
           <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
@@ -157,6 +160,6 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
       {isPluralSource || pluralForms ? null : (
         <ContentEditorIcuStructureSummary blocks={sourceMessageAnalysis.icuBlocks} />
       )}
-    </section>
+    </Rows>
   );
 });

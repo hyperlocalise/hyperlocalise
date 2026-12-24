@@ -12,6 +12,8 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
+import { Column } from "@/components/ui/layout/column";
 import {
   ArrowClockwiseIcon,
   CaretDownIcon,
@@ -37,11 +39,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -57,7 +61,7 @@ import type {
 
 import { ContentEditorEditorShortcutKbd } from "../editor/content-editor-editor-shortcut-kbd";
 import { ContentEditorTargetEditor } from "../editor/content-editor-target-editor";
-import { MultilingualDrafts } from "../multilingual/content-editor-multilingual-drafts";
+import { MultilingualDrafts } from "../multilingual/store/content-editor-multilingual-drafts-store";
 import { GenerateAiSuggestionButton } from "../side-by-side/content-editor-side-by-side-ai-suggestion";
 import { ContentEditorSideBySideInlineQa } from "../side-by-side/content-editor-side-by-side-inline-qa";
 import {
@@ -65,13 +69,13 @@ import {
   replacesQaTermAsWholeWord,
 } from "../side-by-side/content-editor-side-by-side-qa";
 import { useOptionalCatWorkspace } from "../workspace/content-editor-workspace-context";
-import {
-  ContentEditorGroupVariants,
-  type ContentEditorGroupVariant,
-  type ContentEditorGroupVariantsPorts,
-} from "./content-editor-group-variants-store";
 import { useContentEditorGrouping } from "./content-editor-grouping-context";
 import { groupMessages as m } from "./content-editor-groups.messages";
+import {
+  ContentEditorGroupVariantsController,
+  type ContentEditorGroupVariantsPorts,
+} from "./store/content-editor-group-variants-controller";
+import type { ContentEditorGroupVariant } from "./store/content-editor-group-variants-store";
 import {
   useContentEditorGroupVariants,
   useHasGroupTranslationVariants,
@@ -169,7 +173,7 @@ export function ContentEditorGroupVariantsCell({
       >
         <ContentEditorDifferentTranslationsBadge />
       </PopoverTrigger>
-      <PopoverContent align="start" width="2xl" className="max-h-[min(32rem,70vh)] overflow-y-auto">
+      <PopoverContent align="start" width="2xl" overflow="auto">
         <GroupVariantsContent segment={segment} locale={locale}>
           {null}
         </GroupVariantsContent>
@@ -178,9 +182,9 @@ export function ContentEditorGroupVariantsCell({
   );
 }
 
-export function ContentEditorDifferentTranslationsBadge({ className }: { className?: string }) {
+export function ContentEditorDifferentTranslationsBadge() {
   return (
-    <Badge variant="warning" className={cn("h-5 px-1.5 font-normal text-2xs", className)}>
+    <Badge variant="warning" size="sm" weight="regular">
       <FormattedMessage {...m.differentTranslations} />
     </Badge>
   );
@@ -268,16 +272,18 @@ function GroupVariantsSkeleton({
       <div className={cn("flex items-center", compact ? "h-(--editor-line-height)" : "min-h-8")}>
         <Skeleton width={40} height={compact ? 3 : 4} />
       </div>
-      <div className="divide-y divide-border rounded-lg border border-border">
-        {Array.from({ length: SKELETON_VARIANT_COUNT }, (_, index) => (
-          <div key={index} className={compact ? "space-y-1.5 px-2 py-1.5" : "space-y-2 p-2.5"}>
-            <Skeleton height={4} width={28} />
-            {compact ? null : <Skeleton height={3} width={44} />}
-            <Skeleton shape="tile" width="full" height={compact ? 8 : 10} />
-            <Skeleton width={40} height={compact ? 6 : 8} />
-          </div>
-        ))}
-      </div>
+      <Box border="standard" borderRadius="medium">
+        <Rows spacing="0" dividers>
+          {Array.from({ length: SKELETON_VARIANT_COUNT }, (_, index) => (
+            <div key={index} className={compact ? "space-y-1.5 px-2 py-1.5" : "space-y-2 p-2.5"}>
+              <Skeleton height={4} width={28} />
+              {compact ? null : <Skeleton height={3} width={44} />}
+              <Skeleton shape="tile" width="full" height={compact ? 8 : 10} />
+              <Skeleton width={40} height={compact ? 6 : 8} />
+            </div>
+          ))}
+        </Rows>
+      </Box>
     </div>
   );
 }
@@ -307,30 +313,31 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
     canEdit: Boolean(grouping?.canEdit),
     canApprove: grouping?.canApprove,
     saveVariant: grouping?.saveVariant,
-    services: workspace?.groupVariants.services,
     saveFailedMessage: intl.formatMessage(m.saveFailed),
   };
-  const [group] = useState(
+  const [controller] = useState(
     () =>
-      new ContentEditorGroupVariants({
+      new ContentEditorGroupVariantsController({
         segment,
         locale,
         projectId: grouping?.projectId ?? "",
         variants,
         drafts: workspace?.multilingualDrafts ?? new MultilingualDrafts(),
         ports,
+        services: () => workspace?.groupVariants.services ?? {},
       }),
   );
+  const group = controller.store;
 
   useEffect(() => {
-    group.setPorts(ports);
+    controller.configure(ports);
   });
   useEffect(() => {
-    group.sync(variants);
-    group.attach();
-    return () => group.release();
-  }, [group, variants]);
-  useEffect(() => workspace?.groupVariants.register(group), [workspace, group]);
+    controller.sync(variants);
+    controller.attach();
+    return () => controller.release();
+  }, [controller, variants]);
+  useEffect(() => workspace?.groupVariants.register(controller), [workspace, controller]);
 
   const hint = intl.formatMessage(m.variantsHint);
 
@@ -357,36 +364,44 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
           >
             <InfoIcon className="size-3.5" aria-hidden />
           </TooltipTrigger>
-          <TooltipContent className="max-w-64">{hint}</TooltipContent>
+          <TooltipContent>{hint}</TooltipContent>
         </Tooltip>
         <div className={cn("ms-auto flex items-center gap-0.5", compact && "-my-1")}>
-          {ai ? <GroupVariantsAiTrigger group={group} ai={ai} /> : null}
+          {ai ? <GroupVariantsAiTrigger controller={controller} ai={ai} /> : null}
           {actions}
         </div>
       </div>
-      {ai ? <GroupVariantsAiSuggestion group={group} ai={ai} /> : null}
+      {ai ? <GroupVariantsAiSuggestion controller={controller} ai={ai} /> : null}
       {group.applyError ? (
         <Text tone="critical" size="xsmall">
           {group.applyError}
         </Text>
       ) : null}
-      <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-background">
-        {group.variants.map((variant) => (
-          <VariantEditor key={variant.id} group={group} variant={variant} compact={compact} />
-        ))}
-      </div>
+      <Box overflow="hidden" border="standard" borderRadius="medium" background="canvas">
+        <Rows spacing="0" dividers>
+          {group.variants.map((variant) => (
+            <VariantEditor
+              key={variant.id}
+              controller={controller}
+              variant={variant}
+              compact={compact}
+            />
+          ))}
+        </Rows>
+      </Box>
     </div>
   );
 });
 
 /** Header control; matches the single-target sparkle so grouped rows don't reserve a card. */
 const GroupVariantsAiTrigger = observer(function GroupVariantsAiTrigger({
-  group,
+  controller,
   ai,
 }: {
-  group: ContentEditorGroupVariants;
+  controller: ContentEditorGroupVariantsController;
   ai: ContentEditorGroupVariantsAi;
 }) {
+  const group = controller.store;
   const upgradeHref = useAiFeaturesUpgradeHref();
   if (upgradeHref) {
     return (
@@ -404,12 +419,13 @@ const GroupVariantsAiTrigger = observer(function GroupVariantsAiTrigger({
 });
 
 const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
-  group,
+  controller,
   ai,
 }: {
-  group: ContentEditorGroupVariants;
+  controller: ContentEditorGroupVariantsController;
   ai: ContentEditorGroupVariantsAi;
 }) {
+  const group = controller.store;
   const intl = useIntl();
   const upgradeHref = useAiFeaturesUpgradeHref();
   const suggestion = ai.intelligence.aiSuggestion?.trim() ?? "";
@@ -423,27 +439,33 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
     <aside
       aria-label={intl.formatMessage(contentEditorEditorPanelMessages.aiRecommendation)}
       aria-busy={ai.isLoading}
-      className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-muted/50 px-2.5 py-1.5"
+      className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-muted-faint px-2.5 py-1.5"
     >
-      <div className="flex min-w-24 flex-1 items-start gap-2">
-        {ai.isLoading && !suggestion ? (
-          <Spinner className="mt-0.5 size-3.5 shrink-0" />
-        ) : (
-          <UnicornIcon className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
-        )}
-        {ai.error ? (
-          <p className="line-clamp-1 text-destructive text-xs">{ai.error}</p>
-        ) : suggestion ? (
-          <Text lineClamp={2} wrapStyle="pretty" size="xsmall">
-            {suggestion}
-          </Text>
-        ) : (
-          <Text tone="subtle" size="xsmall">
-            <FormattedMessage {...contentEditorEditorPanelMessages.generatingAiSuggestion} />
-          </Text>
-        )}
-      </div>
-      <div className="ms-auto flex shrink-0 items-center gap-0.5">
+      <Column minWidth="6rem" alignY="center">
+        <Row spacing="1u" alignY="start">
+          {ai.isLoading && !suggestion ? (
+            <Box paddingTop="0.25u">
+              <Spinner size="sm" />
+            </Box>
+          ) : (
+            <UnicornIcon className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
+          )}
+          {ai.error ? (
+            <Text size="xsmall" tone="critical" lineClamp={1}>
+              {ai.error}
+            </Text>
+          ) : suggestion ? (
+            <Text lineClamp={2} wrapStyle="pretty" size="xsmall">
+              {suggestion}
+            </Text>
+          ) : (
+            <Text tone="subtle" size="xsmall">
+              <FormattedMessage {...contentEditorEditorPanelMessages.generatingAiSuggestion} />
+            </Text>
+          )}
+        </Row>
+      </Column>
+      <Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="0.25u">
         {suggestion && !ai.error && hasEditableVariant ? (
           <>
             <Button
@@ -452,7 +474,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
               size="xs"
               pending={group.isApplyingToAll}
               disabled={ai.isLoading || !group.canApplyTextToAll}
-              onClick={() => void group.applyTextToAll(suggestion)}
+              onClick={() => void controller.applyTextToAll(suggestion)}
             >
               <CheckIcon className="size-3" aria-hidden data-icon="inline-start" />
               <FormattedMessage {...m.applySuggestionToAll} />
@@ -471,7 +493,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
                 <FormattedMessage {...m.useInVariant} />
                 <CaretDownIcon className="size-3" aria-hidden />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-72">
+              <DropdownMenuContent align="end" width="md">
                 <DropdownMenuGroup>
                   {group.variants.map((variant) => (
                     <DropdownMenuItem
@@ -510,7 +532,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
               }
             >
               {ai.isLoading ? (
-                <Spinner className="size-3" />
+                <Spinner size="xs" />
               ) : (
                 <ArrowClockwiseIcon className="size-3.5" aria-hidden />
               )}
@@ -518,20 +540,30 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
             <TooltipContent>{regenerateLabel}</TooltipContent>
           </Tooltip>
         ) : null}
-      </div>
+      </Box>
+      {group.isApplyingToAll &&
+      !group.variants.some((variant) => variant.pendingAction === "all") ? (
+        <OperationProgress
+          layout="inline"
+          label={
+            <FormattedMessage {...m.applyingToAll} values={{ count: group.allUnlocked.length }} />
+          }
+        />
+      ) : null}
     </aside>
   );
 });
 
 const VariantEditor = observer(function VariantEditor({
-  group,
+  controller,
   variant,
   compact,
 }: {
-  group: ContentEditorGroupVariants;
+  controller: ContentEditorGroupVariantsController;
   variant: ContentEditorGroupVariant;
   compact: boolean;
 }) {
+  const group = controller.store;
   const intl = useIntl();
   const isMac = useIsMac();
   const notifyAiCreditRefusal = useAiCreditRefusalToast();
@@ -555,13 +587,13 @@ const VariantEditor = observer(function VariantEditor({
         compact ? "space-y-1.5 px-2 py-1.5" : "space-y-2 p-2.5",
         group.focusedVariantId === variant.id && "bg-muted/40",
       )}
-      onFocus={() => group.focus(variant.id)}
+      onFocus={() => controller.focus(variant)}
       onKeyDown={(event) => {
         if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return;
         // Keeps the row-level ⌘↵ handler from approving the grouped row's single target.
         event.preventDefault();
         event.stopPropagation();
-        void variant.approve();
+        void controller.approve(variant);
       }}
     >
       <div className="flex min-h-6 items-center gap-1.5 text-xs">
@@ -608,19 +640,20 @@ const VariantEditor = observer(function VariantEditor({
       </div>
       {compact ? (
         // One line of keys; hover lists every occurrence.
-        <Text
-          lineClamp={1}
-          font="mono"
-          size="xxsmall"
-          tone="subtle"
-          title={occurrences
-            .map((occurrence) => `${occurrence.key} ${occurrence.sourcePath}`)
-            .join("\n")}
-        >
-          {occurrences.map((occurrence) => occurrence.key).join(", ")}
-        </Text>
+        <Tooltip>
+          <TooltipTrigger render={<Text lineClamp={1} font="mono" size="xxsmall" tone="subtle" />}>
+            {occurrences.map((occurrence) => occurrence.key).join(", ")}
+          </TooltipTrigger>
+          <TooltipContent>
+            <Text size="inherit" preserveWhitespace>
+              {occurrences
+                .map((occurrence) => `${occurrence.key} ${occurrence.sourcePath}`)
+                .join("\n")}
+            </Text>
+          </TooltipContent>
+        </Tooltip>
       ) : (
-        <ul className="space-y-0.5 text-muted-foreground text-xs">
+        <List tone="subtle" size="xsmall" spacing="0.25u">
           {occurrences.slice(0, VISIBLE_OCCURRENCE_KEYS).map((occurrence) => (
             <Row
               tagName="li"
@@ -642,11 +675,11 @@ const VariantEditor = observer(function VariantEditor({
             </Row>
           ))}
           {hidden > 0 ? (
-            <li>
+            <Box tagName="li">
               <FormattedMessage {...m.moreOccurrences} values={{ count: hidden }} />
-            </li>
+            </Box>
           ) : null}
-        </ul>
+        </List>
       )}
       <ContentEditorPresenceField
         segmentIds={occurrences.map((occurrence) => occurrence.id)}
@@ -675,7 +708,7 @@ const VariantEditor = observer(function VariantEditor({
           onFix={variant.canEdit && !variant.pending ? (value) => variant.change(value) : undefined}
           explainingCheckId={variant.explainingGuidelineCheckId}
           onExplain={(check) => {
-            void variant.explainGuideline(check).catch((error) => {
+            void controller.explainGuideline(variant, check).catch((error) => {
               if (!notifyAiCreditRefusal(error)) throw error;
             });
           }}
@@ -694,15 +727,11 @@ const VariantEditor = observer(function VariantEditor({
               size={compact ? "xs" : "sm"}
               pending={variant.pendingAction === "approve"}
               disabled={!variant.canApprove}
-              onClick={() => void variant.approve()}
+              onClick={() => void controller.approve(variant)}
             >
               <FormattedMessage {...m.approve} />
               {compact ? null : (
-                <ContentEditorEditorShortcutKbd
-                  shortcut="approve"
-                  isMac={isMac}
-                  className="bg-primary-foreground/15 text-primary-foreground"
-                />
+                <ContentEditorEditorShortcutKbd shortcut="approve" isMac={isMac} tone="onPrimary" />
               )}
             </Button>
           ) : null}
@@ -712,7 +741,7 @@ const VariantEditor = observer(function VariantEditor({
             size={compact ? "xs" : "sm"}
             pending={variant.pendingAction === "save"}
             disabled={!variant.canSave}
-            onClick={() => void variant.saveDraft()}
+            onClick={() => void controller.saveDraft(variant)}
           >
             <FormattedMessage {...m.saveDraft} />
           </Button>
@@ -723,11 +752,19 @@ const VariantEditor = observer(function VariantEditor({
             className="ms-auto"
             pending={variant.pendingAction === "all"}
             disabled={!variant.canApplyToAll}
-            onClick={() => void variant.applyToAll()}
+            onClick={() => void controller.applyToAll(variant)}
           >
             <FormattedMessage {...m.applyToAll} />
           </Button>
         </div>
+      ) : null}
+      {variant.pendingAction === "all" ? (
+        <OperationProgress
+          layout="inline"
+          label={
+            <FormattedMessage {...m.applyingToAll} values={{ count: group.allUnlocked.length }} />
+          }
+        />
       ) : null}
     </div>
   );

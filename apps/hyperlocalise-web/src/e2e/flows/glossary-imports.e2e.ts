@@ -93,6 +93,7 @@ async function openSeededGlossary(page: Page, concepts: GlossaryContent = EXISTI
 describe("glossary imports in the app", () => {
   useE2eBrowser();
 
+  // @journey term.import.add
   it(
     "adds only new concepts with Add new only, and leaves existing ones as they are",
     async () => {
@@ -107,6 +108,7 @@ describe("glossary imports in the app", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.merge
   it(
     "adds new concepts and missing terms with Merge, and keeps the terms already there",
     async () => {
@@ -129,6 +131,7 @@ describe("glossary imports in the app", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.replace
   it(
     "deletes every concept and imports the file with Replace all",
     async () => {
@@ -146,6 +149,7 @@ describe("glossary imports in the app", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.replace
   it(
     "does not import a Replace all file that has one bad row, and says why",
     async () => {
@@ -168,6 +172,7 @@ describe("glossary imports in the app", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.merge
   it(
     "keeps the good rows and skips the bad one when a Merge file has one bad row",
     async () => {
@@ -251,6 +256,7 @@ function recordImportRequests(page: Page) {
 describe("glossary imports: HL-1395 Update existing and safe retries", () => {
   useE2eBrowser();
 
+  // @journey term.import.update
   it(
     "HL-1395: corrects a matching concept with Update existing, keeps the others and adds nothing new",
     async () => {
@@ -299,6 +305,7 @@ describe("glossary imports: HL-1395 Update existing and safe retries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.update
   it(
     "HL-1395: the same Update existing file again has nothing to import",
     async () => {
@@ -331,6 +338,12 @@ describe("glossary imports: HL-1395 Update existing and safe retries", () => {
       expect(
         runs.filter((run) => run.mode !== "preview").map((run) => [run.id, run.status]),
       ).toEqual([[first.runId, "completed"]]);
+      // The check has its own page, so go back to the first import's.
+      await openPage(
+        page,
+        `${glossaryPath(glossary.organizationSlug, glossary.id)}/imports/${first.runId}`,
+        "page-glossary-import",
+      );
       const report = await reloadReport(page, first.runId);
       expect(report.report.counts).toEqual(first.run.counts);
       await reportSummary(page, first.run).waitFor({ state: "visible", ...UI_WAIT });
@@ -338,6 +351,7 @@ describe("glossary imports: HL-1395 Update existing and safe retries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.refused
   it(
     "HL-1395: refuses an unreadable file with a reason, and changes nothing",
     async () => {
@@ -362,6 +376,7 @@ describe("glossary imports: HL-1395 Update existing and safe retries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import
   it(
     "HL-1300: matches unknown columns by hand, previews without changing anything, then imports",
     async () => {
@@ -419,6 +434,7 @@ describe("glossary imports: HL-1395 Update existing and safe retries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.refused
   it(
     "HL-1395: starts no run when the import is cancelled, then exactly one for the next file",
     async () => {

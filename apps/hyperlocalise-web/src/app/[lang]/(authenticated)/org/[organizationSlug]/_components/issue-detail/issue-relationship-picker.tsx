@@ -16,7 +16,6 @@ import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { PlusIcon } from "@phosphor-icons/react";
 
-import { Button } from "@/components/ui/button";
 import {
   Command,
   CommandEmpty,
@@ -27,6 +26,7 @@ import {
 } from "@/components/ui/command";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
+import { PropertyPill } from "@/components/ui/property-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
@@ -92,17 +92,8 @@ export function IssueRelationshipPicker({
       }}
     >
       <PopoverTrigger
-        render={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={disabled}
-            className="gap-1.5"
-          />
-        }
+        render={<PropertyPill icon={<PlusIcon aria-hidden />} empty disabled={disabled} />}
       >
-        <PlusIcon className="size-3.5" />
         <FormattedMessage {...messages.addButton} />
       </PopoverTrigger>
       <PopoverContent align="start" width="lg" padding="0" sideOffset={4}>
@@ -112,7 +103,11 @@ export function IssueRelationshipPicker({
             items={kindItems}
             onValueChange={(value) => setKind(value as IssueRelationshipRequestKind)}
           >
-            <SelectTrigger size="sm" width="full" className="text-sm">
+            <SelectTrigger
+              aria-label={intl.formatMessage(messages.kindLabel)}
+              size="sm"
+              width="full"
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

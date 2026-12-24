@@ -1294,6 +1294,11 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "H541+RZh2a",
     description: "Accessible label for the plus control that opens the node picker",
   },
+  stepPanel: {
+    defaultMessage: "Workflow steps",
+    id: "NUsQy/82EP",
+    description: "Accessible name of the side panel where people pick and set up workflow steps",
+  },
   addNodeFromHandle: {
     defaultMessage: "Add node from {handle}",
     id: "8UCB2eKoiL",
@@ -1977,6 +1982,18 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "sSzIe3av3r",
     description: "Human Approval deadline field",
   },
+  humanApprovalDeadlineHint: {
+    defaultMessage:
+      "A fixed date and time. Leave it empty in a workflow that runs more than once, and set the hours below.",
+    id: "PVA3iyttSq",
+    description: "Hint under the Human Approval deadline field",
+  },
+  humanApprovalDueInHoursHint: {
+    defaultMessage:
+      "Counted from when the step asks for the approval, for example 48 for two days. Used when the deadline above is empty.",
+    id: "5QWcD3fyOp",
+    description: "Hint under the Due in (hours) setting of a Human Approval step",
+  },
   waitModeDuration: {
     defaultMessage: "Duration",
     id: "CPWLg67zI3",
@@ -2187,6 +2204,12 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "ei4R+ePmou",
     description:
       "Screen reader name of the trash button beside one row of the key-value editor. {number} is the position of the row.",
+  },
+  keyValueFieldName: {
+    defaultMessage: "{list}: {field} {row, number}",
+    id: "WJqvvSuNyt",
+    description:
+      "Name for screen readers of one field in a list of key and value pairs, such as Headers: Key 2",
   },
   keyValueKey: {
     defaultMessage: "Key",
@@ -3933,6 +3956,12 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "Rj7lgPiXRv",
     description:
       "A model in the AI translate model picker. {model} is the model's name, such as Claude Sonnet 5; {provider} is its company, such as Anthropic",
+  },
+  translationModelEngine: {
+    defaultMessage: "{engine} · Machine translation",
+    id: "FNUVEfAYcf",
+    description:
+      "A machine translation engine in the AI translate model picker. {engine} is its product name, such as Lara",
   },
   translationModelWorkspaceDefault: {
     defaultMessage: "Workspace default ({model})",

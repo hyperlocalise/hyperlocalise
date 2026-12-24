@@ -109,6 +109,21 @@ describe("email translation workflow filenames", () => {
 });
 
 describe("email translation temporary config", () => {
+  it("translates with Lara, with neither its key nor a prompt in the config", () => {
+    const lara = { managed: true, provider: "lara", engineId: "lara" } as const;
+    const config = buildTempConfig("source.json", "target.json", null, "fr", "Keep it", lara);
+
+    expect(config).toContain("    type: mt\n    profile: lara");
+    expect(config).not.toContain("Keep it");
+    expect(config).toContain('source: "auto"');
+  });
+
+  it("says that Lara can't run the file yet", () => {
+    expect(userFacingFailureReason(new Error("machine_translation_not_supported"))).toBe(
+      "Lara can't run this translation yet. Choose another model.",
+    );
+  });
+
   it("includes user style instructions in the system prompt when present", () => {
     const config = buildTempConfig("source.json", "target.json", "en", "fr", "Keep it formal.");
 

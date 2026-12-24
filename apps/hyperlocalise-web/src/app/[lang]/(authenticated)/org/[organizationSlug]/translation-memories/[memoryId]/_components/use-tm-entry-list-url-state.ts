@@ -22,7 +22,7 @@ import {
   parseTmEntryListSearchParams,
   TM_ENTRY_SEARCH_DEBOUNCE_MS,
   type TmEntryListUrlState,
-} from "./tm-entry-list-state";
+} from "../store/tm-entry-list-state";
 
 export function useTmEntryListUrlState() {
   const router = useRouter();

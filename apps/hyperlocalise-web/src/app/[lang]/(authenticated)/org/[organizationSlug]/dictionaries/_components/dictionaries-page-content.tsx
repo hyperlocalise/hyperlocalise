@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
@@ -41,15 +42,20 @@ export function DictionariesPageContent({
   canWriteDictionaries: boolean;
 }) {
   return (
-    <DictionariesPageStoreProvider organizationSlug={organizationSlug}>
-      <DictionariesPageContentView canWriteDictionaries={canWriteDictionaries} />
+    <DictionariesPageStoreProvider key={organizationSlug}>
+      <DictionariesPageContentView
+        organizationSlug={organizationSlug}
+        canWriteDictionaries={canWriteDictionaries}
+      />
     </DictionariesPageStoreProvider>
   );
 }
 
 const DictionariesPageContentView = observer(function DictionariesPageContentView({
+  organizationSlug,
   canWriteDictionaries,
 }: {
+  organizationSlug: string;
   canWriteDictionaries: boolean;
 }) {
   const intl = useIntl();
@@ -57,14 +63,15 @@ const DictionariesPageContentView = observer(function DictionariesPageContentVie
   const pageStore = useDictionariesPageStore();
   const { client: goSvcClient } = useGoSvcClient();
   const dictionaryClient = useMemo(() => createDictionaryClient(goSvcClient), [goSvcClient]);
+  useOpenCreateFromUrl(() => pageStore.setCreateDialogOpen(true), { ready: canWriteDictionaries });
 
   const dictionariesQuery = useInfiniteQuery({
-    queryKey: ["spellcheck-dictionaries", pageStore.organizationSlug],
+    queryKey: ["spellcheck-dictionaries", organizationSlug],
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
       try {
         const response = await dictionaryClient.list({
-          param: { organizationSlug: pageStore.organizationSlug },
+          param: { organizationSlug },
           query: {
             limit: String(DICTIONARIES_PAGE_SIZE),
             offset: String(pageParam),
@@ -98,7 +105,7 @@ const DictionariesPageContentView = observer(function DictionariesPageContentVie
     mutationFn: async () => {
       try {
         return await dictionaryClient.create({
-          param: { organizationSlug: pageStore.organizationSlug },
+          param: { organizationSlug },
           json: {
             name: pageStore.createForm.name.trim(),
             description: pageStore.createForm.description.trim() || undefined,
@@ -116,7 +123,7 @@ const DictionariesPageContentView = observer(function DictionariesPageContentVie
     },
     onSuccess: (body) => {
       pageStore.resetCreateDialog();
-      router.push(`/org/${pageStore.organizationSlug}/dictionaries/${body.dictionary.id}`);
+      router.push(`/org/${organizationSlug}/dictionaries/${body.dictionary.id}`);
     },
     onError: (error) => {
       const message = goSvcErrorMessage(
@@ -141,7 +148,7 @@ const DictionariesPageContentView = observer(function DictionariesPageContentVie
 
   return (
     <DictionariesPageView
-      organizationSlug={pageStore.organizationSlug}
+      organizationSlug={organizationSlug}
       dictionaries={filteredDictionaries}
       isLoading={dictionariesQuery.isLoading}
       isError={dictionariesQuery.isError}

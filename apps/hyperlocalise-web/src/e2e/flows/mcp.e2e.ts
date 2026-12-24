@@ -25,13 +25,19 @@ import {
 } from "../fixtures/browser";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { createTeam, localIds, setProjectTeam } from "../helpers/library-fixture";
-import { listMcpProjects, mcpStatus, signInMcpClient } from "../helpers/mcp-client";
+import {
+  hasIpv6Loopback,
+  listMcpProjects,
+  mcpStatus,
+  signInMcpClient,
+} from "../helpers/mcp-client";
 import { openMembersPage, readMembership, removeMember } from "../helpers/members";
 import { createApiKey, publicApiJson, publicApiRequest } from "../helpers/public-api";
 
 describe("MCP server", () => {
   useE2eBrowser();
 
+  // @journey dev.assistant
   it("signs a member in, lists their projects, refreshes, and ends when they are removed", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -82,4 +88,20 @@ describe("MCP server", () => {
     });
     expect((await publicApiRequest(secret, "/v1/me")).status).toBe(401);
   }, 240_000);
+
+  // @journey dev.assistant
+  it.skipIf(!hasIpv6Loopback())(
+    "signs in an agent that listens on an IPv6 local address",
+    async () => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const admin = await loginAsAdmin(page);
+      const project = await provisionNativeProjectFixture(admin, "MCP IPv6 E2E");
+
+      await page.context().clearCookies();
+      const { tokens } = await signInMcpClient(page, admin, "::1");
+      expect(await listMcpProjects(tokens.accessToken)).toEqual([project.projectId]);
+    },
+    120_000,
+  );
 });

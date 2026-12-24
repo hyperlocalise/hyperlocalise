@@ -18,9 +18,12 @@ import type { SimpleIcon } from "simple-icons";
 import { FormattedMessage } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { Box } from "@/components/ui/layout/box";
+import { Text, Title } from "@/components/ui/typography";
+import { Row } from "@/components/ui/layout/row";
 import { cn } from "@/lib/primitives/cn";
 import { modelProviderCardMessages } from "./model-provider-card.messages";
-import { SimpleBrandIcon } from "./simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 
 export type ModelProviderCardConfig = {
   id: string;
@@ -51,52 +54,51 @@ export function ModelProviderCard({
 }: ModelProviderCardProps) {
   const cardClassName = cn(
     "group relative flex min-h-44 w-full flex-col rounded-lg border border-border bg-card p-5 text-start text-card-foreground transition-colors",
-    interactive && "hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60",
+    interactive && "hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-60",
   );
 
   const content = (
     <>
-      {isConnected ? (
-        <Badge
-          variant="outline"
+      <Row alignX="spaceBetween" alignY="start" spacing="1u">
+        <div
           className={cn(
-            "absolute top-4 end-4 text-2xs",
-            "border-success-border bg-success-muted text-success",
+            "flex size-10 shrink-0 items-center justify-center rounded-lg border border-border p-2",
+            isConnected ? "bg-muted text-foreground" : "bg-background text-foreground",
           )}
         >
-          <FormattedMessage {...modelProviderCardMessages.connectedBadge} />
-        </Badge>
-      ) : null}
+          {provider.icon ? (
+            <SimpleBrandIcon icon={provider.icon} colored={isConnected} />
+          ) : (
+            <Image
+              src={provider.logo}
+              alt=""
+              width={28}
+              height={28}
+              className={cn("max-h-7 w-auto object-contain", !isConnected && "opacity-75")}
+            />
+          )}
+        </div>
+        {isConnected ? (
+          <Badge intent="success" appearance="muted" size="sm">
+            <FormattedMessage {...modelProviderCardMessages.connectedBadge} />
+          </Badge>
+        ) : null}
+      </Row>
 
-      <div
-        className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-lg border border-border p-2",
-          isConnected ? "bg-muted text-foreground" : "bg-background text-foreground",
-        )}
-      >
-        {provider.icon ? (
-          <SimpleBrandIcon icon={provider.icon} colored={isConnected} />
-        ) : (
-          <Image
-            src={provider.logo}
-            alt=""
-            width={28}
-            height={28}
-            className={cn("max-h-7 w-auto object-contain", !isConnected && "opacity-75")}
-          />
-        )}
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span className="text-base font-medium text-foreground">{provider.label}</span>
+      <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u" paddingTop="2u">
+        <Title tagName="span" size="xsmall" weight="medium" tone="content">
+          {provider.label}
+        </Title>
         {isManaged ? (
           <Badge variant="outline" size="sm">
             <FormattedMessage {...modelProviderCardMessages.managedBadge} />
           </Badge>
         ) : null}
-      </div>
+      </Box>
 
-      <p className="mt-1 text-sm text-muted-foreground">{provider.description}</p>
+      <Box tagName="p" textSize="small" textTone="subtle" paddingTop="0.5u">
+        {provider.description}
+      </Box>
 
       {footerLabel ? (
         <div
@@ -105,7 +107,9 @@ export function ModelProviderCard({
             interactive && "group-disabled:opacity-60",
           )}
         >
-          <span>{footerLabel}</span>
+          <Text tagName="span" size="inherit">
+            {footerLabel}
+          </Text>
           {interactive ? (
             <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5 group-disabled:translate-x-0" />
           ) : null}

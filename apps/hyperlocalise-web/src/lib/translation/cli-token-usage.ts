@@ -12,7 +12,11 @@
  */
 import { hyperlocaliseAgentModelId } from "@/lib/agent-runtime/loops/model-id";
 import { toVercelAiGatewayModelId } from "@/lib/providers/shared/vercel-ai-gateway-model-id";
-import type { SandboxByokCredential } from "@/lib/translation/sandbox-llm";
+import {
+  isSandboxMachineTranslation,
+  type SandboxByokCredential,
+  type SandboxLlmCredential,
+} from "@/lib/translation/sandbox-llm";
 
 export type CliTokenUsage = {
   inputTokens: number;
@@ -106,7 +110,7 @@ export function addCliTokenUsage(
 }
 
 export function sandboxTranslationBillingMetadata(
-  byok?: SandboxByokCredential | null,
+  byok?: SandboxLlmCredential | null,
 ): Pick<CliBilledTokenUsage, "modelId" | "credentialSource"> {
   if (byok) {
     return {
@@ -125,7 +129,8 @@ export function withCliBillingMetadata(
   usage: CliTokenUsage | null | undefined,
   byok?: SandboxByokCredential | null,
 ): CliBilledTokenUsage | null {
-  if (!usage) {
+  // Lara is billed by source characters, and its report has no tokens.
+  if (!usage || isSandboxMachineTranslation(byok)) {
     return null;
   }
 

@@ -216,21 +216,31 @@ export function WebChatPage({
         border="bottom"
         paddingBottom="2u"
       >
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <Text size="xsmall" weight="medium" capitalization="label" tone="subtle">
           {organizationName}
-        </p>
-        <h1 className="text-2xl font-medium tracking-tight">{agentName}</h1>
+        </Text>
+        <Title tagName="h1" typographyRole="page-title" weight="medium">
+          {agentName}
+        </Title>
       </Box>
 
       {!available ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
+        <Box
+          display="flex"
+          flexSize="grow"
+          flexDirection="column"
+          alignY="center"
+          alignX="center"
+          spacing="1u"
+          textAlign="center"
+        >
           <Title tagName="h2" typographyRole="section-title" weight="medium">
             <FormattedMessage {...webChatPageMessages.unavailableTitle} />
           </Title>
-          <p className="max-w-sm text-sm text-muted-foreground">
+          <Text size="small" tone="subtle" maxWidth="24rem">
             <FormattedMessage {...webChatPageMessages.unavailableDescription} />
-          </p>
-        </div>
+          </Text>
+        </Box>
       ) : (
         <>
           <Box
@@ -264,9 +274,11 @@ export function WebChatPage({
                     : "self-start bg-muted text-foreground",
                 )}
               >
-                <p className="whitespace-pre-wrap">{message.text}</p>
+                <Text size="inherit" preserveWhitespace>
+                  {message.text}
+                </Text>
                 {message.attachments?.length ? (
-                  <div className="mt-2 flex flex-wrap gap-2">
+                  <Box display="flex" flexWrap="wrap" spacing="1u" paddingTop="1u">
                     {message.attachments.map((attachment) =>
                       attachment.contentType.startsWith("image/") ? (
                         <img
@@ -276,16 +288,20 @@ export function WebChatPage({
                           className="max-h-48 rounded-lg"
                         />
                       ) : (
-                        <span key={attachment.id}>{attachment.filename}</span>
+                        <Text tagName="span" size="inherit" key={attachment.id}>
+                          {attachment.filename}
+                        </Text>
                       ),
                     )}
-                  </div>
+                  </Box>
                 ) : null}
               </article>
             ))}
             {streamingText ? (
               <article className="max-w-[85%] self-start rounded-2xl bg-muted px-4 py-3 text-sm text-foreground">
-                <p className="whitespace-pre-wrap">{streamingText}</p>
+                <Text size="inherit" preserveWhitespace>
+                  {streamingText}
+                </Text>
               </article>
             ) : null}
           </Box>
@@ -300,7 +316,7 @@ export function WebChatPage({
             {pendingPreviews.length > 0 ? (
               <Row spacing="1u" wrap="wrap" constrainChildren={false}>
                 {pendingPreviews.map((preview) => (
-                  <div key={preview.file.name} className="relative">
+                  <Box key={preview.file.name} position="relative">
                     <img
                       src={preview.url}
                       alt={preview.file.name}
@@ -323,7 +339,7 @@ export function WebChatPage({
                     >
                       ×
                     </Button>
-                  </div>
+                  </Box>
                 ))}
               </Row>
             ) : null}
@@ -333,6 +349,8 @@ export function WebChatPage({
               accept={[...WEB_CHAT_IMAGE_CONTENT_TYPES].join(",")}
               multiple
               className="sr-only"
+              tabIndex={-1}
+              aria-hidden
               onChange={(event) => {
                 const next = [...(event.target.files ?? [])].filter(isAllowedImage);
                 event.target.value = "";
@@ -354,11 +372,13 @@ export function WebChatPage({
                 <ImageSquareIcon className="size-5" />
               </Button>
               <Textarea
+                aria-label={intl.formatMessage(webChatPageMessages.composerPlaceholder)}
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 placeholder={intl.formatMessage(webChatPageMessages.composerPlaceholder)}
                 disabled={sendMutation.isPending}
-                className="min-h-11 max-h-40 resize-none"
+                minHeight="line"
+                maxHeight="small"
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.shiftKey) {
                     event.preventDefault();

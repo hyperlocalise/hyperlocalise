@@ -22,8 +22,10 @@ import (
 const (
 	editorCatBodyLimit      = 2 << 20
 	editorCatRequestTimeout = 30 * time.Second
-	editorCatDefaultLimit   = 50
-	editorCatMaxLimit       = 100
+	// editorCatWriteSlack leaves a handler that used all of its time enough to write its answer.
+	editorCatWriteSlack   = 10 * time.Second
+	editorCatDefaultLimit = 50
+	editorCatMaxLimit     = 100
 
 	editorCatMaxSearchLen = 256
 )
@@ -101,7 +103,11 @@ func writeEditorCatError(w http.ResponseWriter, r *http.Request, phase string, e
 		attrs := append(editorCatFailureAttrs(r), "status", failure.Status, "code", failure.Code)
 		logRequestFailure(r, "editor_cat_request_failed", phase, err, attrs...)
 	}
-	editorJSON(r.Context(), w, failure.Status, map[string]string{"error": failure.Code, "message": failure.Message})
+	body := map[string]any{"error": failure.Code, "message": failure.Message}
+	if failure.Details != nil {
+		body["details"] = failure.Details
+	}
+	editorJSON(r.Context(), w, failure.Status, body)
 }
 
 func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
@@ -124,12 +130,13 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 		registerAuthenticated(mux, verifier, pattern, api.handle(fn, editorScopeProject))
 	}
 	routeMultipart := func(pattern string, fn func(*http.Request, editorCatActor, editorCatProject) (any, int, error)) {
-		registerAuthenticated(mux, verifier, pattern, api.handleWithBodyLimit(editorCatImageBodyLimit, fn, editorScopeClosed))
+		registerAuthenticated(mux, verifier, pattern, api.handleWithLimits(editorCatImageBodyLimit, editorCatRequestTimeout, fn, editorScopeClosed))
 	}
 	taskRoute("GET "+cat+"/queue", editorScopeQuery, api.getQueue)
 	memberTaskRoute("GET "+cat+"/guidance", api.getGuidance)
 	memberTaskRoute("GET "+cat+"/guidance/documents/{documentId}", api.getGuidanceDocument)
 	taskRoute("GET "+cat+"/queue/next-untranslated", editorScopeQuery, api.getNextUntranslated)
+	taskRoute("GET "+cat+"/offline-size", editorScopeQuery, api.getOfflineSize)
 	taskRoute("POST "+cat+"/targets", editorScopeTargets, api.getSegmentTargets)
 	route("GET "+cat+"/activity-logs", api.listActivityLogs)
 	taskRoute("GET "+cat, editorScopeQuery, api.getFile)
@@ -147,7 +154,7 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	route("POST "+cat+"/document/parse-back", api.parseBackDocument)
 	route("PATCH "+cat+"/translations/status", api.updateTranslationStatus)
 	route("POST "+cat+"/translations/status", api.updateTranslationStatus)
-	route("POST "+cat+"/segments/{externalStringId}/send-back", api.sendBackTranslation)
+	taskRoute("POST "+cat+"/segments/{externalStringId}/send-back", editorScopeBody, api.sendBackTranslation)
 	taskRoute("POST "+cat+"/comments", editorScopeBody, api.saveComment)
 	route("PATCH "+cat+"/comments/{commentId}/resolve", api.resolveComment)
 	route("PATCH "+cat+"/comments/{commentId}/reopen", api.reopenComment)
@@ -186,7 +193,8 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	route("PUT "+cat+"/visual-context/captures/{captureId}/captions", api.setVisualContextCaptions)
 	route("POST "+cat+"/visual-context/captures/digest-check", api.checkVisualContextDigests)
 	route("DELETE "+cat+"/visual-context/captures/{captureId}", api.deleteVisualContextCapture)
-	route("POST "+cat+"/recommendation", api.recommendTranslation)
+	registerAuthenticated(mux, verifier, "POST "+cat+"/recommendation",
+		api.handleWithLimits(editorCatBodyLimit, editorCatRecommendationTimeout, api.recommendTranslation, editorScopeClosed))
 	route("POST "+cat+"/strings/hidden", api.setHidden)
 	route("POST "+cat+"/strings/locked", api.setLocked)
 	route("POST "+cat+"/segments/{externalStringId}/max-length", api.setMaxLength)
@@ -263,11 +271,12 @@ func (api *editorCatAPI) preferTaskScopeOverGrant(ctx context.Context, r *http.R
 // project's team may call; any other rule also opens it to the owner of an open task there,
 // a vendor included, held to that task's file and languages.
 func (api *editorCatAPI) handle(fn func(*http.Request, editorCatActor, editorCatProject) (any, int, error), scopeRule editorScopeRule) http.Handler {
-	return api.handleWithBodyLimit(editorCatBodyLimit, fn, scopeRule)
+	return api.handleWithLimits(editorCatBodyLimit, editorCatRequestTimeout, fn, scopeRule)
 }
 
-// handleWithBodyLimit is handle with its own cap on the request body.
-func (api *editorCatAPI) handleWithBodyLimit(limit int64, fn func(*http.Request, editorCatActor, editorCatProject) (any, int, error), scopeRule editorScopeRule) http.Handler {
+// handleWithLimits is handle with its own cap on the request body and on how long the handler
+// may take.
+func (api *editorCatAPI) handleWithLimits(limit int64, timeout time.Duration, fn func(*http.Request, editorCatActor, editorCatProject) (any, int, error), scopeRule editorScopeRule) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if denyBrowserMutation(r) {
@@ -278,7 +287,14 @@ func (api *editorCatAPI) handleWithBodyLimit(limit int64, fn func(*http.Request,
 			writeEditorCatError(w, r, "availability", editorCatFailure(503, "editor_unavailable", "Editor service unavailable"))
 			return
 		}
-		ctx, cancel := context.WithTimeout(r.Context(), editorCatRequestTimeout)
+		if timeout > editorCatRequestTimeout {
+			// The server-wide write deadline could pass before a slower handler answers.
+			deadline := time.Now().Add(timeout + editorCatWriteSlack)
+			if err := http.NewResponseController(w).SetWriteDeadline(deadline); err != nil && !errors.Is(err, http.ErrNotSupported) {
+				slog.Warn("editor_cat_write_deadline_failed", "error", err)
+			}
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), timeout)
 		defer cancel()
 		r = r.WithContext(ctx)
 		claims, ok := ctx.Value(authContextKey{}).(AuthClaims)

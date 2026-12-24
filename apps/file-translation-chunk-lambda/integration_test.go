@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -136,6 +137,13 @@ func TestSettleWritesAnswersOnceAndRequestsFinishOnTheLastChunk(t *testing.T) {
 	if !last.Settled || !last.FinishRequested || last.OrganizationID != job.orgID {
 		t.Fatalf("last settle: %+v", last)
 	}
+	// The page still hears that the last string is settled, but not that it was translated.
+	if err := pool.QueryRow(ctx, `select payload::text from job_events where job_id = $1 and type = 'locale_progress' order by created_at desc limit 1`, job.jobID).Scan(&payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload != `{"heldCount": 1, "totalCount": 2, "translatedCount": 1}` {
+		t.Fatalf("last progress: %s", payload)
+	}
 	var runStatus string
 	var requested bool
 	if err := pool.QueryRow(ctx, `select status, finish_requested_at is not null from file_translation_runs where job_id = $1`, job.jobID).Scan(&runStatus, &requested); err != nil || runStatus != "finishing" || !requested {
@@ -251,5 +259,51 @@ func TestSettleWritesNothingForAnotherRun(t *testing.T) {
 	var status string
 	if err := pool.QueryRow(ctx, `select status from file_translation_segments where job_id = $1 and key = 'a'`, job.jobID).Scan(&status); err != nil || status != "pending" {
 		t.Fatalf("segment: %q %v", status, err)
+	}
+}
+
+func TestSettleRecordsARetryOncePerLocaleAndAttempt(t *testing.T) {
+	pool := integrationPool(t)
+	job := seedJob(t, pool)
+	store := &postgresStore{pool: pool}
+	ctx := context.Background()
+	due := time.Date(2026, 12, 23, 10, 2, 0, 500, time.UTC)
+	settle := func(chunkID, key string, attempt int, due time.Time) int {
+		t.Helper()
+		result, err := store.Settle(ctx, chunkOutcome{
+			JobID: job.jobID, ChunkID: chunkID, Locale: "fr-FR", RunID: job.runID,
+			Unanswered: map[string]string{key: "model_rate_limited"},
+			Retry:      &chunkRetry{Cause: "model_rate_limited", Attempt: attempt, MaxAttempts: 3, NextAttemptAt: due},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result.RetryEvents
+	}
+
+	if got := settle(job.chunkA, "a", 2, due); got != 1 {
+		t.Fatalf("first chunk: %d events", got)
+	}
+	if got := settle(job.chunkB, "b", 2, due.Add(time.Minute)); got != 0 {
+		t.Fatalf("second chunk of the same attempt: %d events", got)
+	}
+	if got := settle(job.chunkB, "b", 3, due.Add(time.Hour)); got != 1 {
+		t.Fatalf("next attempt: %d events", got)
+	}
+	var matching int
+	if err := pool.QueryRow(ctx, `
+select count(*) from job_events
+where job_id = $1 and workflow_run_id = $2 and type = 'locale_retrying' and locale = 'fr-FR'
+  and payload = '{"cause":"model_rate_limited","attempt":2,"maxAttempts":3,"nextAttemptAt":"2026-12-23T10:02:00Z"}'::jsonb`,
+		job.jobID, job.runID).Scan(&matching); err != nil || matching != 1 {
+		t.Fatalf("attempt 2 events: %d %v", matching, err)
+	}
+
+	// A chunk that another delivery settled does not wait for anything.
+	if _, err := store.Settle(ctx, chunkOutcome{JobID: job.jobID, ChunkID: job.chunkA, Locale: "fr-FR", RunID: job.runID, Decisions: []segmentDecision{accepted("a", "Bonjour")}, Final: true}); err != nil {
+		t.Fatal(err)
+	}
+	if got := settle(job.chunkA, "a", 4, due); got != 0 {
+		t.Fatalf("settled chunk: %d events", got)
 	}
 }

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
 import Link from "next/link";
 import { useState, type ComponentType, type ReactNode } from "react";
 import {
@@ -30,6 +31,7 @@ import {
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -39,6 +41,7 @@ import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.message
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 import type { ProjectListRow } from "../../_components/project-list";
@@ -53,24 +56,24 @@ import {
   type ProjectOverviewJobKind,
 } from "./project-overview-view-model";
 
-type ActivityTone = { Icon: ComponentType<IconProps>; className: string };
+type ActivityTone = { Icon: ComponentType<IconProps>; tone: IconTileTone };
 
 function activityTone(kind: ProjectOverviewJobKind): ActivityTone {
   switch (kind) {
     case "failed":
-      return { Icon: WarningCircleIcon, className: "bg-destructive-muted text-destructive" };
+      return { Icon: WarningCircleIcon, tone: "destructive" };
     case "review":
-      return { Icon: NotePencilIcon, className: "bg-primary-muted text-primary" };
+      return { Icon: NotePencilIcon, tone: "primary" };
     case "running":
-      return { Icon: LightningIcon, className: "bg-primary-muted text-primary" };
+      return { Icon: LightningIcon, tone: "primary" };
     case "queued":
-      return { Icon: ClockIcon, className: "bg-muted text-muted-foreground" };
+      return { Icon: ClockIcon, tone: "subtle" };
     case "succeeded":
-      return { Icon: CheckCircleIcon, className: "bg-success-muted text-success" };
+      return { Icon: CheckCircleIcon, tone: "success" };
     case "cancelled":
-      return { Icon: XCircleIcon, className: "bg-muted text-muted-foreground" };
+      return { Icon: XCircleIcon, tone: "subtle" };
     case "guidance":
-      return { Icon: BookOpenTextIcon, className: "bg-muted text-muted-foreground" };
+      return { Icon: BookOpenTextIcon, tone: "subtle" };
     default:
       return assertNever(kind);
   }
@@ -107,15 +110,9 @@ function localeSummary(job: ApiJob, intl: IntlShape) {
 
 function ActivityIcon({ tone }: { tone: ActivityTone }) {
   return (
-    <span
-      className={cn(
-        "inline-flex size-8 shrink-0 items-center justify-center rounded-lg",
-        tone.className,
-      )}
-      aria-hidden
-    >
+    <IconTile tone={tone.tone}>
       <tone.Icon className="size-4" />
-    </span>
+    </IconTile>
   );
 }
 
@@ -137,11 +134,11 @@ function ActivityRow({
   onHighlightEnd?: () => void;
 }) {
   return (
-    <li>
+    <Box tagName="li">
       <Link
         href={href}
         className={cn(
-          "group -mx-2 flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none",
+          "group -mx-2 flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-accent-muted focus-visible:bg-accent-muted focus-visible:outline-none",
           highlighted && "animate-suggestion-flash motion-reduce:animate-none",
         )}
         onAnimationEnd={(event) => {
@@ -150,9 +147,14 @@ function ActivityRow({
       >
         <ActivityIcon tone={tone} />
         <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">
-          <Text tagName="span" size="small" weight="medium" lineClamp={1} title={title}>
-            {title}
-          </Text>
+          <Tooltip whenTruncated>
+            <TooltipTrigger
+              render={<Text tagName="span" size="small" weight="medium" lineClamp={1} />}
+            >
+              {title}
+            </TooltipTrigger>
+            <TooltipContent>{title}</TooltipContent>
+          </Tooltip>
           {subtitle ? (
             <Text tagName="span" size="xsmall" tone="subtle" lineClamp={1}>
               {subtitle}
@@ -172,7 +174,7 @@ function ActivityRow({
           </Text>
         ) : null}
       </Link>
-    </li>
+    </Box>
   );
 }
 
@@ -216,11 +218,11 @@ function ActivityList({
 
   return (
     <Rows spacing="1u">
-      <ul className="flex flex-col">
+      <List spacing="0">
         {project.lastSyncedAt ? (
           <ActivityRow
             href={settingsHref}
-            tone={{ Icon: ArrowsClockwiseIcon, className: "bg-muted text-muted-foreground" }}
+            tone={{ Icon: ArrowsClockwiseIcon, tone: "subtle" }}
             title={intl.formatMessage(messages.activitySynced)}
             subtitle={providerLabel}
             trailing={<RelativeTime value={project.lastSyncedAt} />}
@@ -254,7 +256,7 @@ function ActivityList({
             />
           );
         })}
-      </ul>
+      </List>
       {!hasJobs ? (
         <Rows spacing="0.5u">
           <Text size="small" weight="medium">
@@ -326,9 +328,9 @@ export function ProjectOverviewMobileActivity(props: ProjectOverviewActivityProp
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full items-center gap-3 rounded-xl border border-border px-3 py-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full items-center gap-3 rounded-xl border border-border px-3 py-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
-        <ActivityIcon tone={{ Icon: ClockIcon, className: "bg-muted text-muted-foreground" }} />
+        <ActivityIcon tone={{ Icon: ClockIcon, tone: "subtle" }} />
         <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">
           <Text tagName="span" weight="medium">
             {title}
@@ -350,7 +352,7 @@ export function ProjectOverviewMobileActivity(props: ProjectOverviewActivityProp
         <CaretRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       </button>
       <Sheet side="bottom" open={open} onOpenChange={setOpen}>
-        <SheetContent className="max-h-[85dvh] overflow-hidden rounded-t-2xl" scroll="content">
+        <SheetContent scroll="content">
           <SheetHeader>
             <SheetTitle>{title}</SheetTitle>
           </SheetHeader>

@@ -47,13 +47,15 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { EmptyScene } from "@/components/ui/empty-scene";
 import { Text } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
 
 import { WorkspacePeopleNav } from "../../../_components/workspace-people-nav";
 import { PageHeader } from "@/components/ui/page-header";
-import { WorkspacePageShell } from "../../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 
 import { TeamDialog } from "./team-dialog";
 import type { TeamSummaryRow } from "./teams-api";
@@ -139,7 +141,7 @@ function TeamRowActions({
             type="button"
             variant="quiet"
             size="icon-sm"
-            className="hover:bg-accent"
+            className="hover:bg-accent-muted"
             aria-label={intl.formatMessage(teamsPageViewMessages.actionsForTeam, {
               teamName: team.name,
             })}
@@ -149,7 +151,7 @@ function TeamRowActions({
       >
         <DotsThreeIcon className="size-4" weight="bold" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-48">
+      <DropdownMenuContent align="end">
         <DropdownMenuGroup>
           <DropdownMenuItem render={<OrgNavLink href={teamHref} />}>
             <FormattedMessage {...teamsPageViewMessages.openTeam} />
@@ -225,7 +227,7 @@ export function TeamsPageView({
   const pageState = resolveTeamsListPageState({ teams, canManageTeams });
 
   return (
-    <WorkspacePageShell data-testid="page-teams">
+    <PageShell data-testid="page-teams">
       <WorkspacePeopleNav organizationSlug={organizationSlug} />
 
       <PageHeader
@@ -266,26 +268,29 @@ export function TeamsPageView({
             </Text>
           </Box>
         ) : pageState.teams.length === 0 ? (
-          <div className="py-10">
-            <Text size="small" weight="medium" tone="content">
-              <FormattedMessage {...teamsPageViewMessages.emptyTitle} />
-            </Text>
-            <Text className="mt-2 max-w-xl leading-6" size="small" tone="subtle">
-              <FormattedMessage
-                {...teamsPageViewMessages.emptyDescription}
-                values={{
-                  members: (chunks) => (
-                    <OrgNavLink
-                      href={`/org/${organizationSlug}/settings/members`}
-                      className="font-medium text-subtle-foreground underline-offset-4 hover:text-foreground hover:underline"
-                    >
-                      {chunks}
-                    </OrgNavLink>
-                  ),
-                }}
-              />
-            </Text>
-          </div>
+          <Empty frame="dashed">
+            <EmptyHeader>
+              <EmptyScene scene="languages" />
+              <EmptyTitle>
+                <FormattedMessage {...teamsPageViewMessages.emptyTitle} />
+              </EmptyTitle>
+              <EmptyDescription>
+                <FormattedMessage
+                  {...teamsPageViewMessages.emptyDescription}
+                  values={{
+                    members: (chunks) => (
+                      <OrgNavLink
+                        href={`/org/${organizationSlug}/settings/members`}
+                        className="font-medium text-subtle-foreground underline-offset-4 hover:text-foreground hover:underline"
+                      >
+                        {chunks}
+                      </OrgNavLink>
+                    ),
+                  }}
+                />
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
           <Table layout="fixed" rowHover stackBelow="medium">
             <TeamsTableHeader />
@@ -312,9 +317,11 @@ export function TeamsPageView({
                                   </Badge>
                                 ) : null}
                               </Row>
-                              <p className="mt-0.5 truncate text-sm text-muted-foreground md:hidden">
-                                {team.slug}
-                              </p>
+                              <Box paddingTop="0.25u" hideAbove="medium">
+                                <Text tagName="p" size="small" tone="subtle" lineClamp={1}>
+                                  {team.slug}
+                                </Text>
+                              </Box>
                             </>
                           ),
                         })}
@@ -422,6 +429,6 @@ export function TeamsPageView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

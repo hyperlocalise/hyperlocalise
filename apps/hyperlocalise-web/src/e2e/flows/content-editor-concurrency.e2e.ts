@@ -116,6 +116,7 @@ describe("two people, or a person and a job, editing the same file", () => {
   useE2eBrowser();
 
   describe("good paths", () => {
+    // @journey editor.clash.different
     it(
       "keeps both saves when two translators change different strings",
       async () => {
@@ -168,6 +169,7 @@ describe("two people, or a person and a job, editing the same file", () => {
      * save over newer text (`stale_base`). The person keeps their typed text and is told someone
      * else changed it, so nothing is lost silently.
      */
+    // @journey editor.clash
     it(
       "refuses the second save of the same string and keeps the second person's text in the box",
       async () => {
@@ -221,6 +223,7 @@ describe("two people, or a person and a job, editing the same file", () => {
      * as stale. The editor then loads the approved string and keeps the typed text; saving again
      * is refused because a translator may not change approved text (`cat_translation_approved`).
      */
+    // @journey editor.clash.approved
     it(
       "refuses a translator's save over a string a manager approved while they typed",
       async () => {
@@ -265,6 +268,7 @@ describe("two people, or a person and a job, editing the same file", () => {
      * The upload marks the translation as made for the old source, which changes the row, so a
      * save made on the old source is refused as stale. HL-1355 accepts a refusal.
      */
+    // @journey editor.clash.source
     it(
       "refuses a save made on the old source after a new source upload, and shows Source changed",
       async () => {
@@ -344,6 +348,7 @@ describe("two people, or a person and a job, editing the same file", () => {
      * A key translation job keeps a translation someone changed after the job was planned. The
      * job's write is called directly, as its workflow step does, so the order is certain.
      */
+    // @journey translate.people
     it(
       "keeps the translator's save when a key translation job planned before it writes the string",
       async () => {
@@ -406,6 +411,7 @@ describe("two people, or a person and a job, editing the same file", () => {
      * write is called directly, as the sandbox workflow's step does; the Go pipeline
      * (`projecttm.PersistProjectTranslations`) follows the same rule and has its own tests.
      */
+    // @journey translate.people
     it(
       "keeps the translator's save when a file translation job started before it writes the string",
       async () => {
@@ -444,7 +450,7 @@ describe("two people, or a person and a job, editing the same file", () => {
           sourceEntries: { "cart.empty": EMPTY },
           targetEntries: { "cart.empty": "Panier vide (machine)" },
         });
-        expect(written).toEqual({ matchedKeyCount: 1 });
+        expect(written).toEqual({ matchedKeyCount: 1, unsavedKeys: ["cart.empty"] });
         expect((await readTranslations(projectId))["cart.empty"]).toEqual({
           text: "Le panier est vide",
           status: "draft",
@@ -459,6 +465,7 @@ describe("two people, or a person and a job, editing the same file", () => {
      * route answers 401 as go-svc does for an expired session. The editor asks the person to sign
      * in again in a new tab, and keeps the text so they can save it once they have.
      */
+    // @journey editor.type.failed
     it(
       "asks the person to sign in again in a new tab when the session has expired, and keeps the text",
       async () => {
@@ -526,6 +533,7 @@ describe("two people, or a person and a job, editing the same file", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.type.failed
     it(
       "sends one save and records one revision when Mod+S is pressed twice on a slow network",
       async () => {

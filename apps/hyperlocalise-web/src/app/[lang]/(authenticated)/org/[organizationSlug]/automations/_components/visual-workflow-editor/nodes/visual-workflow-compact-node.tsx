@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { readWorkflowPath } from "@/lib/visual-workflows/runtime/bindings";
 import { BroadcastIcon, PencilSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import {
@@ -25,7 +26,6 @@ import {
 } from "@xyflow/react";
 import { defineMessages, FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { Card } from "@/components/ui/card";
 import {
   catalogItemByType,
   getVisualNodeDimensions,
@@ -50,10 +50,10 @@ import type {
 } from "@/lib/visual-workflows/schema/types";
 import { cn } from "@/lib/primitives/cn";
 import { Rows } from "@/components/ui/layout/rows";
-import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import {
   useVisualWorkflowCanvasActions,
@@ -101,7 +101,7 @@ const nodeStatusMessages = defineMessages({
 // thing to grab; its shape is a glyph inside it, drawn in the handle's text colour.
 const HANDLE_CLASS = cn(
   "group/handle size-2.5! border-0! bg-transparent!",
-  "transition-colors duration-100 motion-reduce:transition-none",
+  "transition-colors duration-feedback motion-reduce:transition-none",
   // A target larger than the glyph, so it can be grabbed without aiming.
   "after:absolute after:-inset-[7px] after:rounded-full after:content-['']",
   // Where a connection being dragged would land: green once it is one the canvas allows.
@@ -111,7 +111,7 @@ const HANDLE_CLASS = cn(
 const HANDLE_GLYPH_CLASS = cn(
   // The pointer has to reach the handle itself, which is what React Flow looks for under it.
   "pointer-events-none absolute top-1/2 left-1/2 size-(--handle-glyph) -translate-1/2 overflow-visible",
-  "transition-colors duration-100 motion-reduce:transition-none",
+  "transition-colors duration-feedback motion-reduce:transition-none",
   // Where a connection being dragged would land: dimmed until it is one the canvas allows.
   "group-[.connectingto]/handle:opacity-30 group-[.connectingto.valid]/handle:opacity-100",
 );
@@ -187,6 +187,7 @@ type WorkflowHandleProps = ComponentProps<typeof Handle> & {
 function ExecutionHandle({ className, connected, ...props }: WorkflowHandleProps) {
   return (
     <Handle
+      role="img"
       {...props}
       data-connected={connected ? "" : undefined}
       className={cn(HANDLE_CLASS, "text-primary", className)}
@@ -204,6 +205,7 @@ function ExecutionHandle({ className, connected, ...props }: WorkflowHandleProps
 function DataHandle({ className, connected, ...props }: WorkflowHandleProps) {
   return (
     <Handle
+      role="img"
       {...props}
       data-connected={connected ? "" : undefined}
       className={cn(HANDLE_CLASS, className)}
@@ -385,60 +387,67 @@ function DataPortLabel({
   const connected = port.connectionCount > 0;
 
   return (
-    <div
-      className={cn(
-        "relative flex min-h-6 items-center gap-1.5 text-2xs",
-        direction === "output" ? "justify-end text-right" : null,
-      )}
-      title={`${port.label}: ${
-        port.optional ? intl.formatMessage(messages.optionalType, { type: port.type }) : port.type
-      }${value === undefined ? "" : ` = ${previewPortValue(value)}`}`}
-    >
-      {direction === "input" ? (
-        <DataHandle
-          id={canvasDataHandleId(port.id)}
-          type="target"
-          position={Position.Left}
-          connected={connected}
-          className={cn(DATA_PORT_EDGE_CLASS.input, DATA_TYPE_CLASS[port.type])}
-          aria-label={intl.formatMessage(
-            port.optional ? messages.dataInputOptional : messages.dataInput,
-            { name: port.label, type: port.type },
-          )}
-        />
-      ) : null}
-
-      <Text tagName="span" minWidth="0" lineClamp={1} weight="medium" size="inherit">
-        {port.label}
-      </Text>
-      <Text tagName="span" flexSize="fixed" tone="subtle" size="inherit">
-        {port.type}
-      </Text>
-
-      {direction === "output" ? (
-        <>
-          {onAdd && addLabel ? (
-            <VisualWorkflowQuickAddButton
-              className="pointer-events-auto size-4"
-              handleId={canvasDataHandleId(port.id)}
-              label={addLabel}
-              onAdd={onAdd}
-            />
-          ) : null}
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <div
+            data-testid={`visual-workflow-port-${port.id}`}
+            className={cn(
+              "relative flex min-h-6 items-center gap-1.5 text-2xs",
+              direction === "output" ? "justify-end text-right" : null,
+            )}
+          />
+        }
+      >
+        {direction === "input" ? (
           <DataHandle
             id={canvasDataHandleId(port.id)}
-            type="source"
-            position={Position.Right}
+            type="target"
+            position={Position.Left}
             connected={connected}
-            className={cn(DATA_PORT_EDGE_CLASS.output, DATA_TYPE_CLASS[port.type])}
+            className={cn(DATA_PORT_EDGE_CLASS.input, DATA_TYPE_CLASS[port.type])}
             aria-label={intl.formatMessage(
-              port.optional ? messages.dataOutputOptional : messages.dataOutput,
+              port.optional ? messages.dataInputOptional : messages.dataInput,
               { name: port.label, type: port.type },
             )}
           />
-        </>
-      ) : null}
-    </div>
+        ) : null}
+
+        <Text tagName="span" minWidth="0" lineClamp={1} weight="medium" size="inherit">
+          {port.label}
+        </Text>
+        <Text tagName="span" flexSize="fixed" tone="subtle" size="inherit">
+          {port.type}
+        </Text>
+
+        {direction === "output" ? (
+          <>
+            {onAdd && addLabel ? (
+              <VisualWorkflowQuickAddButton
+                className="pointer-events-auto size-4"
+                handleId={canvasDataHandleId(port.id)}
+                label={addLabel}
+                onAdd={onAdd}
+              />
+            ) : null}
+            <DataHandle
+              id={canvasDataHandleId(port.id)}
+              type="source"
+              position={Position.Right}
+              connected={connected}
+              className={cn(DATA_PORT_EDGE_CLASS.output, DATA_TYPE_CLASS[port.type])}
+              aria-label={intl.formatMessage(
+                port.optional ? messages.dataOutputOptional : messages.dataOutput,
+                { name: port.label, type: port.type },
+              )}
+            />
+          </>
+        ) : null}
+      </TooltipTrigger>
+      <TooltipContent>{`${port.label}: ${
+        port.optional ? intl.formatMessage(messages.optionalType, { type: port.type }) : port.type
+      }${value === undefined ? "" : ` = ${previewPortValue(value)}`}`}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -600,7 +609,8 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
     : null;
 
   return (
-    <Card
+    <div
+      data-slot="step"
       aria-busy={data.runStatus === "running"}
       style={
         {
@@ -609,11 +619,14 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
         } as CSSProperties
       }
       className={cn(
-        // The lift on hover says the card opens; selecting it opens its settings.
-        "group/card relative w-[280px] cursor-pointer gap-0 overflow-visible! rounded-xl p-3 shadow-resting transition-shadow hover:shadow-raised motion-reduce:transition-none",
-        data.runStatus === "running" ? "ring-2 ring-primary/70" : null,
-        data.runStatus === "succeeded" ? "border-success-border bg-success-muted" : null,
-        data.runStatus === "failed" ? "border-destructive-border bg-destructive-muted" : null,
+        // The lift on hover says the step opens; selecting it opens its settings.
+        "group/step relative flex w-[280px] cursor-pointer flex-col rounded-xl p-3 text-sm text-card-foreground shadow-resting transition-shadow hover:shadow-raised motion-reduce:transition-none",
+        data.runStatus === "running" ? "ring-2 ring-primary/70" : "ring-1 ring-border",
+        data.runStatus === "succeeded"
+          ? "bg-success-muted"
+          : data.runStatus === "failed"
+            ? "bg-destructive-muted"
+            : "bg-card",
       )}
     >
       {/* Mounted only while selected: React Flow's toolbar follows the viewport even when hidden. */}
@@ -637,29 +650,31 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
         />
       ) : null}
       {hasIssue ? (
-        <span
-          className="absolute top-2 right-2 text-destructive"
-          title={intl.formatMessage(messages.stepHasIssue)}
-        >
-          <WarningCircleIcon className="size-3.5" />
-        </span>
+        <Tooltip>
+          <TooltipTrigger render={<span className="absolute top-2 right-2 text-destructive" />}>
+            <WarningCircleIcon className="size-3.5" />
+            <VisuallyHidden>{intl.formatMessage(messages.stepHasIssue)}</VisuallyHidden>
+          </TooltipTrigger>
+          <TooltipContent>{intl.formatMessage(messages.stepHasIssue)}</TooltipContent>
+        </Tooltip>
       ) : null}
       {runsForReal ? (
-        <span
-          className="absolute top-2 left-2 text-warning"
-          title={intl.formatMessage(messages.stepRunsForReal)}
-        >
-          <BroadcastIcon weight="bold" className="size-3.5" />
-          <VisuallyHidden>{intl.formatMessage(messages.stepRunsForReal)}</VisuallyHidden>
-        </span>
+        <Tooltip>
+          <TooltipTrigger render={<span className="absolute top-2 left-2 text-warning" />}>
+            <BroadcastIcon weight="bold" className="size-3.5" />
+            <VisuallyHidden>{intl.formatMessage(messages.stepRunsForReal)}</VisuallyHidden>
+          </TooltipTrigger>
+          <TooltipContent>{intl.formatMessage(messages.stepRunsForReal)}</TooltipContent>
+        </Tooltip>
       ) : null}
       {isTrigger ? (
-        <span
-          className="absolute top-2 left-2 text-primary"
-          title={intl.formatMessage(messages.triggerBadge)}
-        >
-          {createElement(TRIGGER_BADGE_ICON, { className: "size-3.5" })}
-        </span>
+        <Tooltip>
+          <TooltipTrigger render={<span className="absolute top-2 left-2 text-primary" />}>
+            {createElement(TRIGGER_BADGE_ICON, { className: "size-3.5" })}
+            <VisuallyHidden>{intl.formatMessage(messages.triggerBadge)}</VisuallyHidden>
+          </TooltipTrigger>
+          <TooltipContent>{intl.formatMessage(messages.triggerBadge)}</TooltipContent>
+        </Tooltip>
       ) : data.config.kind === "logic.merge" ? (
         mergeInputs.map((input, index) => (
           <Fragment key={input.id}>
@@ -675,7 +690,9 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
               className={cn(EXECUTION_LABEL_CLASS, "left-3")}
               style={spreadTop(index, mergeInputs.length)}
             >
-              <span className="max-w-14 truncate">{input.name}</span>
+              <Text tagName="span" maxWidth="3.5rem" lineClamp={1} size="inherit">
+                {input.name}
+              </Text>
             </div>
           </Fragment>
         ))
@@ -718,7 +735,9 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
                 />
               ) : null}
               {output.label !== null ? (
-                <span className="max-w-16 truncate">{output.label}</span>
+                <Text tagName="span" maxWidth="4rem" lineClamp={1} size="inherit">
+                  {output.label}
+                </Text>
               ) : null}
             </div>
           ) : null}
@@ -739,12 +758,20 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
         }
       >
         {createElement(catalog.icon, { className: "size-7 text-foreground" })}
-        <p className="max-w-full truncate text-sm font-medium text-foreground" title={title}>
-          {title}
-        </p>
-        <p className="max-w-full truncate text-xs text-muted-foreground" title={subtitle}>
-          {subtitle}
-        </p>
+        <Tooltip whenTruncated>
+          <TooltipTrigger
+            render={<Text size="small" weight="medium" tone="content" minWidth="0" lineClamp={1} />}
+          >
+            {title}
+          </TooltipTrigger>
+          <TooltipContent>{title}</TooltipContent>
+        </Tooltip>
+        <Tooltip whenTruncated>
+          <TooltipTrigger render={<Text size="xsmall" tone="subtle" minWidth="0" lineClamp={1} />}>
+            {subtitle}
+          </TooltipTrigger>
+          <TooltipContent>{subtitle}</TooltipContent>
+        </Tooltip>
       </div>
 
       {summary.rows.length > 0 ? (
@@ -758,18 +785,27 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
               width="auto"
               minWidth="0"
             >
-              <dt className="min-w-0 truncate text-muted-foreground" title={row.label}>
-                {row.label}
-              </dt>
-              <dd
-                className={cn(
-                  "max-w-[60%] shrink-0 truncate text-right",
-                  row.needsChoice ? "text-destructive" : "text-foreground",
-                )}
-                title={row.value}
-              >
-                {row.value}
-              </dd>
+              <Tooltip whenTruncated>
+                <TooltipTrigger render={<dt className="min-w-0 truncate text-muted-foreground" />}>
+                  {row.label}
+                </TooltipTrigger>
+                <TooltipContent>{row.label}</TooltipContent>
+              </Tooltip>
+              <Tooltip whenTruncated>
+                <TooltipTrigger
+                  render={
+                    <dd
+                      className={cn(
+                        "max-w-[60%] shrink-0 truncate text-right",
+                        row.needsChoice ? "text-destructive" : "text-foreground",
+                      )}
+                    />
+                  }
+                >
+                  {row.value}
+                </TooltipTrigger>
+                <TooltipContent>{row.value}</TooltipContent>
+              </Tooltip>
             </Row>
           ))}
         </dl>
@@ -816,8 +852,8 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
 
       {showPorts ? (
         <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-2">
-          <Box minWidth="0">
-            <p className="mb-1 text-left text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <Rows spacing="0.5u" minWidth="0">
+            <p className="text-left text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
               <FormattedMessage
                 defaultMessage="Inputs"
                 id="xOduwNEWmK"
@@ -835,10 +871,10 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
                 />
               ))}
             </Rows>
-          </Box>
+          </Rows>
 
-          <Box minWidth="0">
-            <p className="mb-1 text-right text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <Rows spacing="0.5u" minWidth="0">
+            <p className="text-right text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
               <FormattedMessage
                 defaultMessage="Outputs"
                 id="AfVZqT7lYf"
@@ -862,23 +898,25 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
                 />
               ))}
             </Rows>
-          </Box>
+          </Rows>
         </div>
       ) : null}
       {data.runStatus && data.runStatus !== "idle" ? (
-        <p className="mt-2 text-center text-xs text-muted-foreground" role="status">
-          {intl.formatMessage(nodeStatusMessages[data.runStatus])}
-        </p>
+        <Box paddingTop="1u">
+          <Text role="status" alignment="center" size="xsmall" tone="subtle">
+            {intl.formatMessage(nodeStatusMessages[data.runStatus])}
+          </Text>
+        </Box>
       ) : null}
 
       {summary.rows.length > 0 ? (
         <div className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-2 text-2xs">
-          <span className={settingsToSet > 0 ? "text-destructive" : "text-muted-foreground"}>
+          <Text tagName="span" size="inherit" tone={settingsToSet > 0 ? "critical" : "subtle"}>
             {settingsToSet > 0
               ? intl.formatMessage(summaryMessages.thingsToSet, { count: settingsToSet })
               : null}
-          </span>
-          <span className="inline-flex items-center gap-1 text-muted-foreground group-hover/card:text-primary">
+          </Text>
+          <span className="inline-flex items-center gap-1 text-muted-foreground group-hover/step:text-primary">
             <PencilSimpleIcon aria-hidden className="size-3" />
             {intl.formatMessage(summaryMessages.editSettings)}
           </span>
@@ -886,7 +924,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
       ) : showPorts || data.lastOutput || (data.runStatus && data.runStatus !== "idle") ? null : (
         <span
           aria-hidden
-          className="pointer-events-none absolute right-3 bottom-2 inline-flex items-center gap-1 text-2xs text-primary opacity-0 transition-opacity group-hover/card:opacity-100 motion-reduce:transition-none"
+          className="pointer-events-none absolute right-3 bottom-2 inline-flex items-center gap-1 text-2xs text-primary opacity-0 transition-opacity group-hover/step:opacity-100 motion-reduce:transition-none"
         >
           <PencilSimpleIcon className="size-3" />
           {intl.formatMessage(summaryMessages.editSettings)}
@@ -900,6 +938,6 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
           </Text>
         </div>
       ) : null}
-    </Card>
+    </div>
   );
 }

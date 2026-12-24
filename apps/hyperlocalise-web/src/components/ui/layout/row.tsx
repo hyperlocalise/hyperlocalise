@@ -20,7 +20,9 @@ import {
   alignItemsClassNames,
   collapseBelowClassNames,
   gapClassNames,
+  gapYClassNames,
   justifyContentClassNames,
+  layoutTextClassNames,
   withoutLayoutOverrides,
 } from "@/components/ui/layout/tokens";
 
@@ -29,6 +31,8 @@ export type RowAlignY = keyof typeof alignItemsClassNames;
 
 export type RowProps = LayoutProps & {
   spacing: LayoutSpace;
+  /** Space between wrapped lines, when it differs from the space between items. */
+  spacingY?: LayoutSpace;
   /** @deprecated Use alignX. */
   align?: RowAlign;
   alignX?: RowAlign;
@@ -45,7 +49,16 @@ export type RowProps = LayoutProps & {
   alignY?: RowAlignY;
   /** Stack the children vertically below this breakpoint. */
   collapseBelow?: LayoutBreakpoint;
+  /** Moves the Row to the end of the flex row around it. */
+  pushToEnd?: boolean;
 };
+
+// A stacked Row is one column. Wrapping would let it grow as wide as its widest child.
+const stackedNowrapClassNames = {
+  small: "max-sm:flex-nowrap",
+  medium: "max-md:flex-nowrap",
+  large: "max-lg:flex-nowrap",
+} as const satisfies Record<LayoutBreakpoint, string>;
 
 const widthClassNames = {
   full: "w-full min-w-0 max-w-full",
@@ -53,8 +66,10 @@ const widthClassNames = {
   auto: undefined,
 } as const;
 
+/** Things side by side, with an even gap. For parts with set widths, use `Columns`. */
 function Row({
   spacing,
+  spacingY,
   align = "start",
   alignX,
   alignY = "stretch",
@@ -63,6 +78,7 @@ function Row({
   width = "full",
   minWidth,
   collapseBelow,
+  pushToEnd,
   tagName = "div",
   ...props
 }: RowProps) {
@@ -78,9 +94,13 @@ function Row({
         ? "[&>*]:min-w-0 [&>*]:max-w-full [&>*]:whitespace-normal [&>*]:[overflow-wrap:anywhere]"
         : undefined,
       gapClassNames[spacing],
+      spacingY && gapYClassNames[spacingY],
       justifyContentClassNames[alignX ?? align],
       alignItemsClassNames[alignY],
       collapseBelow ? collapseBelowClassNames[collapseBelow] : undefined,
+      collapseBelow ? stackedNowrapClassNames[collapseBelow] : undefined,
+      pushToEnd && "ms-auto",
+      layoutTextClassNames(props),
     ),
   });
 }

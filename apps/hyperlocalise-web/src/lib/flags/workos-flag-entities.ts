@@ -44,10 +44,30 @@ export const WORKSPACE_TRANSLATE_VISUAL_CONTEXT_FLAG = "workspace-translate-visu
  */
 export const WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG = "workspace-file-translation-pipeline";
 /**
+ * QA scans run their rule checks in the qa-validate Lambda instead of a sandbox with a released
+ * `hl`. Off until both find the same on real projects (HL-2065).
+ */
+export const WORKSPACE_QA_VALIDATE_LAMBDA_FLAG = "workspace-qa-validate-lambda";
+/**
  * The content editor follows translations, strings, comments and locks through Harmonia instead of
  * reading them again. Off until the gateway runs in production.
  */
 export const WORKSPACE_HARMONIA_READS_FLAG = "workspace-harmonia-reads";
+/**
+ * People can mention the Hyperlocalise agent in a query, and it replies with the string's context
+ * from the project's repositories. go-svc checks it too (`issue-comment-agent-reply.go`).
+ */
+export const WORKSPACE_QUERY_AGENT_REPLIES_FLAG = "workspace-query-agent-replies";
+/**
+ * Lara can be chosen for translation: as the workspace default, for one job and on a visual
+ * workflow step. Off until file jobs, string jobs and per-character billing all work.
+ */
+export const WORKSPACE_LARA_TRANSLATION_FLAG = "workspace-lara-translation";
+/**
+ * Lara Think can be chosen next to Lara, where `workspace-lara-translation` is on too. Off until its
+ * own line item charges in production, because it costs several times as much as Lara.
+ */
+export const WORKSPACE_LARA_THINK_FLAG = "workspace-lara-think";
 export const WORKSPACE_FEATURE_UNAVAILABLE_REASON = "feature-unavailable";
 
 export type WorkosFlagEntities = {

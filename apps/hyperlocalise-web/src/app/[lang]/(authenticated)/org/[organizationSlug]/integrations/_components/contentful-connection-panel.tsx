@@ -23,10 +23,12 @@ import { createApiClient } from "@/lib/api-client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
+import { Grid } from "@/components/ui/layout/grid";
 import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 
 const api = createApiClient();
 
@@ -397,7 +399,8 @@ export function ContentfulConnectionPanel({
     form.displayName.trim().length > 0 &&
     form.spaceId.trim().length > 0 &&
     form.environmentId.trim().length > 0 &&
-    form.contentTypeIds.length > 0 &&
+    // No content type means every type. They show only once Contentful accepts the token.
+    (form.contentTypeIds.length > 0 || discoveryQuery.isSuccess) &&
     (!tokenRequired || form.accessToken.trim().length > 0);
 
   useEffect(() => {
@@ -423,7 +426,7 @@ export function ContentfulConnectionPanel({
   return (
     <Rows spacing="2.5u">
       {connection ? (
-        <div className="flex flex-wrap gap-2 text-xs">
+        <Row spacing="1u" wrap="wrap" constrainChildren={false} textSize="xsmall">
           <Badge variant="outline">
             {intl.formatMessage(contentfulConnectionPanelMessages.tokenBadge, {
               suffix: connection.maskedTokenSuffix,
@@ -435,11 +438,11 @@ export function ContentfulConnectionPanel({
               environmentId: connection.environmentId,
             })}
           </Badge>
-        </div>
+        </Row>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Field className="gap-2 lg:col-span-2">
+      <Rows spacing="2u">
+        <Field density="compact">
           <FieldLabel>
             {intl.formatMessage(contentfulConnectionPanelMessages.displayNameLabel)}
           </FieldLabel>
@@ -452,31 +455,33 @@ export function ContentfulConnectionPanel({
             onChange={(event) => onFormChange({ ...form, displayName: event.target.value })}
           />
         </Field>
-        <Field className="gap-2">
-          <FieldLabel>
-            {intl.formatMessage(contentfulConnectionPanelMessages.spaceIdLabel)}
-          </FieldLabel>
-          <Input
-            value={form.spaceId}
-            disabled={disabled}
-            onChange={(event) => onFormChange({ ...form, spaceId: event.target.value })}
-          />
-        </Field>
-        <Field className="gap-2">
-          <FieldLabel>
-            {intl.formatMessage(contentfulConnectionPanelMessages.environmentIdLabel)}
-          </FieldLabel>
-          <Input
-            value={form.environmentId}
-            disabled={disabled}
-            placeholder={intl.formatMessage(
-              contentfulConnectionPanelMessages.environmentIdPlaceholder,
-            )}
-            onChange={(event) => onFormChange({ ...form, environmentId: event.target.value })}
-          />
-        </Field>
+        <Grid columns={{ base: 1, large: 2 }} spacing="2u">
+          <Field density="compact">
+            <FieldLabel>
+              {intl.formatMessage(contentfulConnectionPanelMessages.spaceIdLabel)}
+            </FieldLabel>
+            <Input
+              value={form.spaceId}
+              disabled={disabled}
+              onChange={(event) => onFormChange({ ...form, spaceId: event.target.value })}
+            />
+          </Field>
+          <Field density="compact">
+            <FieldLabel>
+              {intl.formatMessage(contentfulConnectionPanelMessages.environmentIdLabel)}
+            </FieldLabel>
+            <Input
+              value={form.environmentId}
+              disabled={disabled}
+              placeholder={intl.formatMessage(
+                contentfulConnectionPanelMessages.environmentIdPlaceholder,
+              )}
+              onChange={(event) => onFormChange({ ...form, environmentId: event.target.value })}
+            />
+          </Field>
+        </Grid>
         {!connection || isReplacingToken ? (
-          <Field className="gap-2 lg:col-span-2">
+          <Field density="compact">
             <FieldLabel>
               {intl.formatMessage(contentfulConnectionPanelMessages.cmaTokenLabel)}
             </FieldLabel>
@@ -505,7 +510,7 @@ export function ContentfulConnectionPanel({
             </Row>
           </Field>
         ) : (
-          <Field className="gap-2 lg:col-span-2">
+          <Field density="compact">
             <FieldLabel>
               {intl.formatMessage(contentfulConnectionPanelMessages.cmaTokenLabel)}
             </FieldLabel>
@@ -521,7 +526,7 @@ export function ContentfulConnectionPanel({
             </Button>
           </Field>
         )}
-        <Field className="gap-2 lg:col-span-2">
+        <Field density="compact">
           <FieldLabel id={contentTypesFieldId}>
             {intl.formatMessage(contentfulConnectionPanelMessages.contentTypesLabel)}
           </FieldLabel>
@@ -535,63 +540,77 @@ export function ContentfulConnectionPanel({
             onChange={(contentTypeIds) => onFormChange({ ...form, contentTypeIds })}
             requiresCredentials={!canDiscoverContentTypes}
           />
+          {discoveredContentTypes.length > 0 ? (
+            <FieldDescription>
+              {intl.formatMessage(contentfulConnectionPanelMessages.contentTypesHint)}
+            </FieldDescription>
+          ) : null}
         </Field>
-      </div>
+      </Rows>
 
       {connection?.webhook ? (
         <Text tagName="div" size="small">
-          <h4 className="font-medium">
+          <Title tagName="h4" size="xxsmall" weight="medium">
             <FormattedMessage {...contentfulConnectionPanelMessages.webhookHeading} />
-          </h4>
-          <p className="mt-1 text-xs text-muted-foreground">
+          </Title>
+          <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="0.5u">
             <FormattedMessage {...contentfulConnectionPanelMessages.webhookDescription} />
-          </p>
-          <div className="mt-3 grid gap-2 rounded-lg bg-muted/50 p-3 text-xs">
-            <span>
-              {intl.formatMessage(contentfulConnectionPanelMessages.registrationStatus, {
-                status: intl.formatMessage(
-                  connection.webhook.providerWebhookId
-                    ? contentfulConnectionPanelMessages.registrationRegistered
-                    : connection.webhook.lastError
-                      ? contentfulConnectionPanelMessages.registrationNotRegistered
-                      : contentfulConnectionPanelMessages.registrationPending,
-                ),
-              })}
-            </span>
-            <Text tagName="span" font="mono" breakBehavior="all" size="inherit">
-              {intl.formatMessage(contentfulConnectionPanelMessages.webhookUrl, {
-                url:
-                  connection.webhook.url ??
-                  intl.formatMessage(contentfulConnectionPanelMessages.webhookUrlUnset),
-              })}
-            </Text>
-            {connection.webhook.providerWebhookId ? (
-              <Text tagName="span" font="mono" breakBehavior="all" size="inherit">
-                {intl.formatMessage(contentfulConnectionPanelMessages.contentfulWebhookId, {
-                  webhookId: connection.webhook.providerWebhookId,
+          </Box>
+          <Box paddingTop="1.5u">
+            <Box
+              display="grid"
+              spacing="1u"
+              borderRadius="medium"
+              background="faint"
+              padding="1.5u"
+              textSize="xsmall"
+            >
+              <Text tagName="span" size="inherit">
+                {intl.formatMessage(contentfulConnectionPanelMessages.registrationStatus, {
+                  status: intl.formatMessage(
+                    connection.webhook.providerWebhookId
+                      ? contentfulConnectionPanelMessages.registrationRegistered
+                      : connection.webhook.lastError
+                        ? contentfulConnectionPanelMessages.registrationNotRegistered
+                        : contentfulConnectionPanelMessages.registrationPending,
+                  ),
                 })}
               </Text>
-            ) : null}
-            {lastWebhookSecret ? (
               <Text tagName="span" font="mono" breakBehavior="all" size="inherit">
-                {intl.formatMessage(contentfulConnectionPanelMessages.webhookSecret, {
-                  secret: lastWebhookSecret,
+                {intl.formatMessage(contentfulConnectionPanelMessages.webhookUrl, {
+                  url:
+                    connection.webhook.url ??
+                    intl.formatMessage(contentfulConnectionPanelMessages.webhookUrlUnset),
                 })}
               </Text>
-            ) : null}
-            {connection.webhook.lastError ? (
-              <Text tagName="span" tone="critical" size="inherit">
-                {connection.webhook.lastError}
+              {connection.webhook.providerWebhookId ? (
+                <Text tagName="span" font="mono" breakBehavior="all" size="inherit">
+                  {intl.formatMessage(contentfulConnectionPanelMessages.contentfulWebhookId, {
+                    webhookId: connection.webhook.providerWebhookId,
+                  })}
+                </Text>
+              ) : null}
+              {lastWebhookSecret ? (
+                <Text tagName="span" font="mono" breakBehavior="all" size="inherit">
+                  {intl.formatMessage(contentfulConnectionPanelMessages.webhookSecret, {
+                    secret: lastWebhookSecret,
+                  })}
+                </Text>
+              ) : null}
+              {connection.webhook.lastError ? (
+                <Text tagName="span" tone="critical" size="inherit">
+                  {connection.webhook.lastError}
+                </Text>
+              ) : null}
+              <Text tagName="span" size="inherit">
+                {connection.webhook.lastDeliveredAt
+                  ? intl.formatMessage(contentfulConnectionPanelMessages.lastDeliveryAt, {
+                      timestamp: connection.webhook.lastDeliveredAt,
+                    })
+                  : intl.formatMessage(contentfulConnectionPanelMessages.lastDeliveryNone)}
               </Text>
-            ) : null}
-            <span>
-              {connection.webhook.lastDeliveredAt
-                ? intl.formatMessage(contentfulConnectionPanelMessages.lastDeliveryAt, {
-                    timestamp: connection.webhook.lastDeliveredAt,
-                  })
-                : intl.formatMessage(contentfulConnectionPanelMessages.lastDeliveryNone)}
-            </span>
-          </div>
+            </Box>
+          </Box>
         </Text>
       ) : null}
 

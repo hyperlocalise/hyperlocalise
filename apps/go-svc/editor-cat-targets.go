@@ -135,7 +135,7 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
             where r.kind='text' and (r.path='*' or f.source_path=r.path)
                 and ($7 = '' or f.branch_name = $7)
             union all
-            select r.ordinal, l.locale, v.id::text, ''::text, v.status::text, r.kind, v.stored_file_id::text, v.updated_at::text, null::bigint, null::text, false,
+            select r.ordinal, l.locale, v.id::text, ''::text, v.status::text, r.kind, v.stored_file_id::text, v.updated_at::text, null::bigint, null::text, coalesce(v.source_outdated, false),
                    ''::text, null::int, r.path, null::text, '[]'::jsonb
             from requested r
             join repository_source_files f on f.organization_id=$1 and f.project_id=$2 and f.source_path=r.path
@@ -146,7 +146,7 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
                 and v.source_path=r.path and v.target_locale=l.locale
             where r.kind not in ('text', 'video_file')
             union all
-            select r.ordinal, l.locale, v.id::text, ''::text, v.status::text, r.kind, v.stored_file_id::text, v.updated_at::text, null::bigint, null::text, false,
+            select r.ordinal, l.locale, v.id::text, ''::text, v.status::text, r.kind, v.stored_file_id::text, v.updated_at::text, null::bigint, null::text, coalesce(v.source_outdated, false),
                    ''::text, null::int, r.path, null::text, '[]'::jsonb
             from requested r
             join repository_source_files f on f.organization_id=$1 and f.project_id=$2 and f.source_path=r.path
@@ -278,8 +278,8 @@ func (api *editorCatAPI) attachSegmentTargetQa(
 
 		modes := editorCatQaModes(policy, locale)
 		var skippedModes []string
-		var cellWords [][]string
-		var issueByWord map[string]SpellingIssue
+		var cellWords [][]spellcheck.Word
+		var issueByWord map[spellcheck.Word]SpellingIssue
 
 		_, parseErr := language.Parse(locale)
 		if editorCatSpellingEnabled(policy, locale) && parseErr == nil {
@@ -288,11 +288,11 @@ func (api *editorCatAPI) attachSegmentTargetQa(
 				slog.WarnContext(ctx, "spellcheck: failed loading accepted words for target batch", "error", dictErr)
 			}
 			accepted := spellcheck.NewAcceptedWordsWithCase(acceptedWords.words, acceptedWords.caseSensitive)
-			cellWords = make([][]string, len(localeCells))
-			seenBatchWords := make(map[string]struct{})
-			batchWords := make([]string, 0)
+			cellWords = make([][]spellcheck.Word, len(localeCells))
+			seenBatchWords := make(map[spellcheck.Word]struct{})
+			batchWords := make([]spellcheck.Word, 0)
 			for i, cell := range localeCells {
-				words := dropOverlongWords(uniqueWords(spellcheck.UnacceptedWords(cell.target.Text, accepted)))
+				words := dropOverlongWords(uniqueWords(spellcheck.WordsToCheck(cell.target.Text, cell.sourceText, accepted)))
 				cellWords[i] = words
 				for _, word := range words {
 					if _, ok := seenBatchWords[word]; ok {
@@ -313,7 +313,7 @@ func (api *editorCatAPI) attachSegmentTargetQa(
 					slog.WarnContext(ctx, "spellcheck: skipping spelling checks for target batch after unexpected provider error", "error", spellErr)
 					skippedModes = []string{QA_MODE_SPELLING}
 				default:
-					issueByWord = make(map[string]SpellingIssue, len(issues))
+					issueByWord = make(map[spellcheck.Word]SpellingIssue, len(issues))
 					for _, issue := range issues {
 						issueByWord[issue.Word] = issue
 					}

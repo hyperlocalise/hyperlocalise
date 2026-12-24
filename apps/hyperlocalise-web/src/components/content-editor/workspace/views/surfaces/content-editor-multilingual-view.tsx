@@ -48,7 +48,7 @@ const ContentEditorMultilingualView = observer(function ContentEditorMultilingua
           const focus = store.panelLocale.focus;
           const segment = focus ? store.getSegmentView(focus.segmentId) : undefined;
           if (focus && segment && savedText !== null) {
-            void store.panelLocale.check(
+            void store.panelLocaleController.check(
               { ...segment, targetLocale: focus.locale, targetText: savedText },
               store.viewInputs.inputs?.dependencies.services,
             );
@@ -88,6 +88,7 @@ const ContentEditorMultilingualView = observer(function ContentEditorMultilingua
       config={multilingualConfig}
       segments={contentEditorMultilingualGallerySegments(queueSegments, selectedSegment)}
       generations={store.imageGenerations}
+      generationController={store.imageGenerationController}
       isLoading={isLoading}
       onOpenTranslation={
         multilingual.onOpenTranslation
@@ -135,7 +136,7 @@ const ContentEditorMultilingualView = observer(function ContentEditorMultilingua
           text: cell.text,
         });
         const view = store.getSegmentView(segment.id) ?? segment;
-        void store.panelLocale.load(
+        void store.panelLocaleController.load(
           { ...view, targetLocale: locale, targetText: cell.text },
           inputs.dependencies.services,
         );

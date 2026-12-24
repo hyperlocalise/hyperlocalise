@@ -321,6 +321,11 @@ var (
 	glossaryHistoryPrimarySQL = glossaryHistoryAttributeSQL("primaryTerm", `c.primary_term`)
 )
 
+// glossaryHistoryReadableSQL leaves out the events of terms outside a reader's languages, given as
+// ?. An event that moved a term from one of the other languages holds its text there too.
+var glossaryHistoryReadableSQL = `(e.term_id is null or (` + glossaryHistoryLocaleSQL + `=any(?::text[])
+  and not exists(select 1 from jsonb_array_elements(e.changes) ch where ch->>'field'='locale' and ch->>'before'<>all(?::text[]))))`
+
 const glossaryHistoryFromSQL = ` from glossary_history_events e
 left join users u on u.id=e.actor_user_id
 left join glossary_terms t on t.id=e.term_id
@@ -328,11 +333,14 @@ left join glossary_concepts c on c.id=e.concept_id`
 
 // glossaryHistoryWhere builds the filters the history page, the activity feed and its CSV export
 // share.
-func glossaryHistoryWhere(query url.Values, glossaryID string) (string, []any, error) {
-	where, args := `e.glossary_id=$1`, []any{glossaryID}
+func glossaryHistoryWhere(query url.Values, g glossaryRecord) (string, []any, error) {
+	where, args := `e.glossary_id=$1`, []any{g.ID}
 	add := func(clause string, value any) {
 		args = append(args, value)
 		where += ` and ` + strings.ReplaceAll(clause, "?", "$"+strconv.Itoa(len(args)))
+	}
+	if g.readLocales != nil {
+		add(glossaryHistoryReadableSQL, g.readLocales)
 	}
 	for param, clause := range map[string]string{
 		"conceptId": `e.concept_id=?`, "termId": `e.term_id=?`, "actorUserId": `e.actor_user_id=?`,
@@ -378,7 +386,7 @@ func glossaryHistoryWhere(query url.Values, glossaryID string) (string, []any, e
 	if search := trimGlossaryInput(query.Get("search")); search != "" {
 		add(`(e.event_type ilike ? or e.actor_kind ilike ? or coalesce(e.reason,'') ilike ?
  or coalesce(u.first_name,'') ilike ? or coalesce(u.last_name,'') ilike ?
- or e.changed_fields::text ilike ? or e.changes::text ilike ? or e.attributes::text ilike ?)`, "%"+search+"%")
+ or e.changed_fields::text ilike ? or e.changes::text ilike ? or e.attributes::text ilike ?)`, containsPattern(search))
 	}
 	return where, args, nil
 }
@@ -442,7 +450,7 @@ func (api *glossaryAPI) pageGlossaryHistory(r *http.Request, g glossaryRecord) (
 	if err != nil {
 		return nil, 0, err
 	}
-	where, args, err := glossaryHistoryWhere(r.URL.Query(), g.ID)
+	where, args, err := glossaryHistoryWhere(r.URL.Query(), g)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -505,7 +513,7 @@ func (api *glossaryAPI) exportGlossaryHistoryRoute(r *http.Request, actor glossa
 	if err != nil {
 		return nil, 0, err
 	}
-	where, args, err := glossaryHistoryWhere(r.URL.Query(), g.ID)
+	where, args, err := glossaryHistoryWhere(r.URL.Query(), g)
 	if err != nil {
 		return nil, 0, err
 	}

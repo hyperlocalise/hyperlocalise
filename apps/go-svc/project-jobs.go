@@ -39,6 +39,8 @@ type jobListQuery struct {
 	kind, jobType, status, relationship string
 	open, triage                        bool
 	limit                               int
+	// One pattern per typed word (name-search.go). Empty without a search.
+	namePatterns []string
 }
 
 type jobQueryIssue struct {
@@ -76,6 +78,9 @@ func parseJobListQuery(values url.Values) (jobListQuery, error) {
 		limit, limitIssues := validateJobListLimit(value)
 		query.limit = limit
 		issues = append(issues, limitIssues...)
+	}
+	if patterns := nameSearchPatterns(values.Get("search")); len(patterns) > 0 {
+		query.namePatterns = patterns
 	}
 	if len(issues) > 0 {
 		return jobListQuery{}, projectFailureDetails(http.StatusBadRequest, "invalid_job_query", "Invalid job query parameters", map[string]any{"issues": issues})
@@ -189,7 +194,8 @@ const jobRecordColumnsSQL = `j.id, j.organization_id::text, j.project_id, j.crea
             case when t.type = 'keys' then (select count(*)::int from translation_job_keys jk
                 join project_translation_keys jkk on jkk.id = jk.translation_key_id and not jkk.is_hidden
                 where jk.job_id = j.id) end, j.after_job_id, ` + taskaudience.VendorTeamSQL + `::text,
-            j.assignment_mode::text, j.auto_strategy::text, j.claim_within_hours, ` + taskAudienceJSONSQL
+            j.assignment_mode::text, j.auto_strategy::text, j.claim_within_hours, ` + taskAudienceJSONSQL + `,
+            j.generation_provenance->'model'`
 
 const jobRecordFromSQL = `from jobs j
         left join translation_job_details t on t.job_id = j.id
@@ -263,6 +269,9 @@ type jobRecord struct {
 	LaterOpenJobCount *int `json:"laterOpenJobCount,omitempty"`
 	// Set on a job's own page: the file the job is on, as the editor names it.
 	TaskFile *jobTaskFile `json:"taskFile,omitempty"`
+	// What generated the job's translations: provider, model and credentialSource (byok or gateway).
+	// Null until the job has run. A job that pinned its model also names it in its input metadata.
+	GenerationModel json.RawMessage `json:"generationModel"`
 	jobSourceFileDisplay
 }
 
@@ -299,8 +308,24 @@ func (api *projectAPI) requireAccessibleNativeProject(ctx context.Context, actor
 }
 
 func (api *projectAPI) requireNativeProjectWith(ctx context.Context, actor projectActor, projectID, accessSQL string) error {
-	if strings.HasPrefix(projectID, "ext:") {
+	exists, err := api.nativeProjectExistsWith(ctx, actor, projectID, accessSQL)
+	if err != nil {
+		return err
+	}
+	if !exists {
 		return projectNotFound()
+	}
+	return nil
+}
+
+// reachesProjectThroughTeam is false for someone who reaches a native project only through grants.
+func (api *projectAPI) reachesProjectThroughTeam(ctx context.Context, actor projectActor, projectID string) (bool, error) {
+	return api.nativeProjectExistsWith(ctx, actor, projectID, formatQaProjectTeamAccessSQL(3, 4, 2))
+}
+
+func (api *projectAPI) nativeProjectExistsWith(ctx context.Context, actor projectActor, projectID, accessSQL string) (bool, error) {
+	if strings.HasPrefix(projectID, "ext:") {
+		return false, nil
 	}
 	var exists bool
 	if err := api.pool.QueryRow(ctx, `
@@ -311,12 +336,9 @@ func (api *projectAPI) requireNativeProjectWith(ctx context.Context, actor proje
         )`,
 		projectID, actor.organizationID, actor.canReadAllTeams(), actor.userID,
 	).Scan(&exists); err != nil {
-		return fmt.Errorf("check native job project: %w", err)
+		return false, fmt.Errorf("check native job project: %w", err)
 	}
-	if !exists {
-		return projectNotFound()
-	}
-	return nil
+	return exists, nil
 }
 
 func (api *projectAPI) projectJobParams(r *http.Request, actor projectActor) (projectID, jobID string, err error) {
@@ -349,7 +371,33 @@ func (api *projectAPI) liveProjectJobID(r *http.Request) (liveProjectID, string,
 	return project, jobID, true
 }
 
-func jobListConditions(query jobListQuery, args []any, now time.Time) ([]string, []any) {
+// jobNameSearchSQL is the text a search looks in: the name the job lists show (getJobName in the
+// web app's job-row.tsx), its file and its id. The shown name is cut, so long source text is too.
+// The file is looked up only when the job does not carry its name.
+func jobNameSearchSQL(actor projectActor) string {
+	fields := []string{
+		"e.title",
+		"j.input_payload->'metadata'->>'title'",
+		"j.input_payload->'metadata'->>'sourceFilename'",
+		"j.input_payload->'metadata'->>'sourcePath'",
+		`case when coalesce(j.input_payload->'metadata'->>'sourceFilename', j.input_payload->'metadata'->>'sourcePath', '') = '' then (
+                select concat_ws(' ', f.filename, f.metadata->>'sourcePath', max(v.source_path))
+                from stored_files f
+                left join repository_source_file_versions v on v.stored_file_id = f.id
+                where f.organization_id = j.organization_id and f.id = j.input_payload->>'sourceFileId'
+                group by f.id) end`,
+		"j.id",
+	}
+	// Left out for a vendor: redactJobForVendor hides them, and a search would give them away.
+	if !actor.isVendor() {
+		fields = append(fields,
+			"left(j.input_payload->>'sourceText', 200)", "j.input_payload->>'scope'",
+			"r.criteria", "s.direction", "s.connector_kind", "a.operation", "a.asset_type")
+	}
+	return "concat_ws(' ', " + strings.Join(fields, ", ") + ")"
+}
+
+func jobListConditions(actor projectActor, query jobListQuery, args []any, now time.Time) ([]string, []any) {
 	var conditions []string
 	add := func(format string, value any) {
 		args = append(args, value)
@@ -369,6 +417,9 @@ func jobListConditions(query jobListQuery, args []any, now time.Time) ([]string,
 		conditions = append(conditions, "j.status in ('queued', 'running', 'waiting_for_review')")
 	case query.status != "":
 		add("j.status = $%d::job_status", query.status)
+	}
+	if len(query.namePatterns) > 0 {
+		add(jobNameSearchSQL(actor)+" ilike all($%d::text[])", query.namePatterns)
 	}
 	return conditions, args
 }
@@ -438,7 +489,7 @@ func scanJobRecord(row pgx.Row) (jobWithProjectRecord, error) {
 		&job.AssetType, &job.AssetOperation, &job.AssetConfig, &job.ExternalProviderKind, &job.ExternalJobID, &job.ExternalTaskID,
 		&job.ExternalStatus, &job.ExternalTitle, &dueDate, &job.ExternalTargetLocales, &job.ExternalAssignedUsers, &job.ExternalURL,
 		&job.ExternalSyncState, &job.ExternalProviderPayload, &job.LinkedJobID, &createdAt, &updatedAt, &completedAt, &dueAt, &job.ProjectName, &job.KeyCount,
-		&job.AfterJobID, &job.OwnerTeamID, &job.AssignmentMode, &job.AutoStrategy, &job.ClaimWithinHours, &job.Audience,
+		&job.AfterJobID, &job.OwnerTeamID, &job.AssignmentMode, &job.AutoStrategy, &job.ClaimWithinHours, &job.Audience, &job.GenerationModel,
 	)
 	if err != nil {
 		return jobWithProjectRecord{}, err
@@ -509,7 +560,7 @@ func (api *projectAPI) projectJobsListHandler(r *http.Request, actor projectActo
 	}
 	args := []any{actor.organizationID, projectID}
 	conditions := []string{"j.organization_id = $1", "j.project_id = $2", overviewSyncedJobVisibleSQL()}
-	filters, args := jobListConditions(query, args, time.Now())
+	filters, args := jobListConditions(actor, query, args, time.Now())
 	conditions = append(conditions, filters...)
 	switch query.relationship {
 	case "assigned":
@@ -633,7 +684,7 @@ func (api *projectAPI) orgJobsListHandler(r *http.Request, actor projectActor) (
 		conditions = []string{overviewJobsVisibleSQL()}
 	}
 	conditions = append(conditions, overviewSyncedJobVisibleSQL())
-	filters, args := jobListConditions(query, args, time.Now())
+	filters, args := jobListConditions(actor, query, args, time.Now())
 	conditions = append(conditions, filters...)
 	args = append(args, query.limit)
 	jobs, err := api.listJobRecords(r.Context(), conditions, jobListOrderSQL(query.triage), args)
@@ -784,8 +835,11 @@ func (api *projectAPI) orgJobAssignableOwnersHandler(r *http.Request, actor proj
         from organization_memberships m
         join users u on u.id = m.user_id
         join projects p on p.id = $2 and p.organization_id = $1
+        join jobs j on j.id = $4
         where m.organization_id = $1
           and `+activeOrgMembershipSQL+`
+          -- Whoever has it stays listed, so the page can name them.
+          and (j.owner_user_id = m.user_id or not `+taskaudience.ExcludedOwnerSQLFor("m.user_id")+`)
           and (
             ($3 and m.role::text in `+jobWorkerRolesSQL+`)
             or (not `+publicauth.VendorTeamMemberSQLFor("m.user_id", "$1")+` and (
@@ -801,7 +855,7 @@ func (api *projectAPI) orgJobAssignableOwnersHandler(r *http.Request, actor proj
                 or `+projectGrantAccessSQL("p.id", "m.user_id", "$1")+`
             ))
           )
-        order by u.email asc`, actor.organizationID, *projectID, fileTask)
+        order by u.email asc`, actor.organizationID, *projectID, fileTask, jobID)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list assignable owners: %w", err)
 	}

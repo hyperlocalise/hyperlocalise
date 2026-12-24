@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import Link from "next/link";
 import { useId } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
@@ -54,13 +55,22 @@ export function QaAttentionCardView({
         : intl.formatMessage(messages.projectErrorsDetail);
 
   return (
-    <section
+    <Box
       aria-labelledby={titleId}
-      className="flex flex-col gap-3 rounded-xl border border-border bg-card px-4 py-3 sm:flex-row sm:items-center"
+      tagName="section"
+      display="flex"
+      spacing="1.5u"
+      alignY="center"
+      collapseBelow="small"
+      border="standard"
+      borderRadius="panel"
+      background="surface"
+      paddingX="2u"
+      paddingY="1.5u"
     >
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-destructive-muted text-destructive">
+      <IconTile tone="destructive">
         <WarningIcon className="size-4" />
-      </span>
+      </IconTile>
       <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.25u">
         <Title tagName="h2" id={titleId} size="xxsmall" weight="medium" tone="content">
           {title}
@@ -77,7 +87,7 @@ export function QaAttentionCardView({
       <Button render={<Link href={href} />} size="sm" variant="outline" width="full-on-mobile">
         {intl.formatMessage(messages.reviewQa)}
       </Button>
-    </section>
+    </Box>
   );
 }
 

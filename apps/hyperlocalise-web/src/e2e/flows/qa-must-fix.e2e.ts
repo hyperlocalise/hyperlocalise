@@ -14,7 +14,6 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
-import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import {
@@ -37,7 +36,8 @@ import {
   seedPostEditTask,
   typeTranslation,
 } from "../helpers/content-editor-fixture";
-import { BACKGROUND_WORK, createApiKey, publicApiRequest } from "../helpers/public-api";
+import { createApiKey, publicApiRequest } from "../helpers/public-api";
+import { readRunFindings, runScan } from "../helpers/qa-findings-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const SAVED = { timeout: 15_000, interval: 250 };
@@ -69,6 +69,7 @@ async function provisionMustFixProject(text: string) {
 describe("Must fix QA checks", () => {
   useE2eBrowser();
 
+  // @journey qa.settings.must
   it("stop a save in the editor and in the API until the problem is fixed", async () => {
     const { page, project, file, secret } = await provisionMustFixProject(CORRECT);
     const unchanged = { "home.welcome": { text: CORRECT, status: "needs_review" } };
@@ -125,6 +126,7 @@ describe("Must fix QA checks", () => {
     expect(accepted.status).toBe(200);
   }, 240_000);
 
+  // @journey edit.blocked.must-fix
   it("stop Mark done in the app and in the API until the finding is fixed", async () => {
     // The translation was already broken when the check became Must fix.
     const { page, project, file, secret } = await provisionMustFixProject(MISSING_PLACEHOLDER);
@@ -157,28 +159,10 @@ describe("Must fix QA checks", () => {
     };
 
     // Mark done reads the findings of a scan.
-    await page.goto(projectUrl("/qa"), { waitUntil: "domcontentloaded", timeout: 60_000 });
-    await page
-      .getByRole("button", { name: uiText(qaProjectMessages.run) })
-      .first()
-      .click({ timeout: 30_000 });
-    await vi.waitFor(async () => {
-      const findings = await db
-        .select({
-          checkType: schema.translationQaFindings.checkType,
-          runStatus: schema.translationQaRuns.status,
-        })
-        .from(schema.translationQaFindings)
-        .innerJoin(
-          schema.translationQaRuns,
-          eq(schema.translationQaRuns.id, schema.translationQaFindings.runId),
-        )
-        .where(eq(schema.translationQaFindings.projectId, project.projectId));
-      expect(findings).toContainEqual({
-        checkType: "placeholder_mismatch",
-        runStatus: "succeeded",
-      });
-    }, BACKGROUND_WORK);
+    const run = await runScan(page, project);
+    expect(await readRunFindings(run.id)).toMatchObject([
+      { key: "home.welcome", checkType: "placeholder_mismatch", severity: "error" },
+    ]);
 
     await markDone();
     await page

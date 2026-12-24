@@ -12,13 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Shimmer } from "@/packages/chatting-with-ai/shimmer";
 import { CaretDownIcon, CheckIcon, WarningIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { AUTOMATION_WEEKDAY_MESSAGE_BY_VALUE } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/github-repository-automation-view-model.messages";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { AgentPulse } from "@/components/ai-elements/agent-pulse";
+import { AgentPulse } from "@/packages/chatting-with-ai/agent-pulse";
 import type {
   AutomationAssistantCallSummary,
   AutomationAssistantChangeLine,
@@ -27,6 +28,8 @@ import type {
 import type { WorkspaceAutomationTriggerSummary } from "@/lib/agents/workspace-automation-proposal-form";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import type { VisualCatalogType } from "@/lib/visual-workflows/schema/types";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 import { useAutomationAssistant } from "./automation-assistant-session-provider";
 import { AUTOMATION_ASSISTANT_INTEGRATION_LABELS } from "./automation-assistant-summary";
@@ -236,26 +239,30 @@ export function AutomationAssistantPageEdits({ edits }: { edits: AutomationAssis
     return null;
   }
   return (
-    <Collapsible className="flex flex-col items-end">
-      <CollapsibleTrigger
-        className={`group ${ROW_CLASS} cursor-pointer rounded-sm text-end transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none`}
-      >
-        <span>
-          <FormattedMessage
-            {...(onWorkflow ? messages.pageEditsCountWorkflow : messages.pageEditsCount)}
-            values={{ count: edits.length }}
-          />
-        </span>
-        <CaretDownIcon className="size-3 shrink-0 transition-transform group-data-[panel-open]:rotate-180" />
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <ul className="mt-1.5 flex flex-col gap-1 border-e-2 border-border pe-3 text-end text-xs leading-5 text-muted-foreground">
-          {edits.map((edit, index) => (
-            <li key={index}>{describeEdit(intl, edit)}</li>
-          ))}
-        </ul>
-      </CollapsibleContent>
-    </Collapsible>
+    <Box display="flex" flexDirection="column" alignItems="end">
+      <Collapsible>
+        <Box display="flex" justifyContent="end">
+          <CollapsibleTrigger variant="text" size="xsmall">
+            <Text tagName="span" size="inherit">
+              <FormattedMessage
+                {...(onWorkflow ? messages.pageEditsCountWorkflow : messages.pageEditsCount)}
+                values={{ count: edits.length }}
+              />
+            </Text>
+            <CaretDownIcon className="size-3 shrink-0 transition-transform group-aria-expanded:rotate-180" />
+          </CollapsibleTrigger>
+        </Box>
+        <CollapsibleContent>
+          <ul className="mt-1.5 flex flex-col gap-1 border-e-2 border-border pe-3 text-end text-xs leading-5 text-muted-foreground">
+            {edits.map((edit, index) => (
+              <Box tagName="li" key={index}>
+                {describeEdit(intl, edit)}
+              </Box>
+            ))}
+          </ul>
+        </CollapsibleContent>
+      </Collapsible>
+    </Box>
   );
 }
 
@@ -284,11 +291,9 @@ export function AutomationAssistantToolCall({
   if (summary.state === "running") {
     return (
       <Row icon={<AgentPulse />} role="status">
-        <span className="agent-shimmer">
-          <FormattedMessage
-            {...(onWorkflow ? messages.toolUpdatingWorkflow : messages.toolUpdating)}
-          />
-        </span>
+        <Shimmer as="span">
+          {intl.formatMessage(onWorkflow ? messages.toolUpdatingWorkflow : messages.toolUpdating)}
+        </Shimmer>
       </Row>
     );
   }
@@ -327,12 +332,12 @@ export function AutomationAssistantToolCall({
 
   return (
     <Collapsible>
-      <CollapsibleTrigger
-        className={`group ${ROW_CLASS} cursor-pointer rounded-sm text-start transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none`}
-      >
+      <CollapsibleTrigger variant="text" size="xsmall">
         {made > 0 ? <CheckIcon className="size-3.5 shrink-0" /> : null}
-        <span>{title}</span>
-        <CaretDownIcon className="size-3 shrink-0 transition-transform group-data-[panel-open]:rotate-180" />
+        <Text tagName="span" size="inherit">
+          {title}
+        </Text>
+        <CaretDownIcon className="size-3 shrink-0 transition-transform group-aria-expanded:rotate-180" />
       </CollapsibleTrigger>
       <CollapsibleContent>
         <ul className="mt-1.5 flex flex-col gap-1 border-s-2 border-border ps-3 text-xs leading-5 text-muted-foreground">

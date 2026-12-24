@@ -283,9 +283,9 @@ export function GrowthStackOverview() {
                 <h3 className="text-xl font-semibold leading-tight tracking-[-0.02em] text-balance">
                   <FormattedMessage {...column.title} />
                 </h3>
-                <p className="text-sm leading-6 text-pretty text-muted-foreground">
+                <Text lineHeight="loose" size="small" wrapStyle="pretty" tone="subtle">
                   <FormattedMessage {...column.body} />
-                </p>
+                </Text>
               </Box>
             </Box>
           ))}
@@ -305,8 +305,17 @@ function TranslationPipelinePanel({ step }: { step: number }) {
   });
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
-      <div className="flex items-start justify-between gap-3 border-b border-border/50 px-4 py-3">
+    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border-faint bg-background/90 shadow-raised backdrop-blur-sm">
+      <Box
+        display="flex"
+        alignY="start"
+        alignX="spaceBetween"
+        spacing="1.5u"
+        border="bottom"
+        borderTone="faint"
+        paddingX="2u"
+        paddingY="1.5u"
+      >
         <div>
           <Text tagName="div" size="small" weight="semibold" tone="content">
             <FormattedMessage {...m.tmsPanelTitle} />
@@ -318,7 +327,7 @@ function TranslationPipelinePanel({ step }: { step: number }) {
         <span className="rounded-full bg-primary-muted px-2.5 py-1 text-[10px] font-medium text-primary">
           <FormattedMessage {...m.tmsPanelLive} />
         </span>
-      </div>
+      </Box>
       <Box paddingX="2u" paddingY="2u" display="flex" flexDirection="column" spacing="1u">
         {rows.map((row) => (
           <div
@@ -327,7 +336,7 @@ function TranslationPipelinePanel({ step }: { step: number }) {
               "flex items-center gap-3 rounded-lg border px-3 py-2.5",
               row.status === "review"
                 ? "border-primary-border bg-primary-muted"
-                : "border-border/40",
+                : "border-border-faint",
             )}
           >
             <span className="w-6 text-[11px] font-semibold text-foreground">{row.locale}</span>
@@ -349,15 +358,23 @@ function TranslationPipelinePanel({ step }: { step: number }) {
           </div>
         ))}
       </Box>
-      <div className="grid grid-cols-2 border-t border-border/50 text-xs">
-        <div className="border-e border-border/50 px-4 py-3">
+      <div className="grid grid-cols-2 border-t border-border-faint text-xs">
+        <Box
+          display="flex"
+          flexDirection="column"
+          spacing="0.5u"
+          border="end"
+          borderTone="faint"
+          paddingX="2u"
+          paddingY="1.5u"
+        >
           <div className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
             <FormattedMessage {...m.tmsPanelMemory} />
           </div>
-          <div className="mt-1 font-medium text-foreground">
+          <Text tagName="div" weight="medium" tone="content" size="inherit">
             <FormattedMessage {...m.tmsPanelMemoryValue} values={{ percent: 64 }} />
-          </div>
-        </div>
+          </Text>
+        </Box>
         <Box display="flex" flexDirection="column" spacing="0.5u" paddingX="2u" paddingY="1.5u">
           <div className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
             <FormattedMessage {...m.tmsPanelGlossary} />
@@ -395,9 +412,9 @@ export function IntegrationsSection({ integrations }: { integrations: HomepageIn
           >
             <FormattedMessage {...m.integrationsTitle} />
           </h2>
-          <p className="text-lg leading-8 text-pretty text-muted-foreground">
+          <Text lineHeight="loose" size="large" wrapStyle="pretty" tone="subtle">
             <FormattedMessage {...m.integrationsBody} />
-          </p>
+          </Text>
         </div>
         <p className="mt-10 text-sm text-muted-foreground">
           <FormattedMessage {...m.integrationsLabel} />
@@ -473,7 +490,7 @@ export function QuickStartGuidesSection() {
       aria-labelledby="quick-start-heading"
       className="scroll-mt-16 border-t border-border"
     >
-      <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:px-10">
+      <div className="flex flex-col gap-8 mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:px-10">
         <Row spacing="2u" alignX="spaceBetween" alignY="end" wrap="wrap" constrainChildren={false}>
           <div className="flex max-w-2xl flex-col gap-3">
             <h2
@@ -493,7 +510,7 @@ export function QuickStartGuidesSection() {
             <FormattedMessage {...m.guidesAll} /> <span aria-hidden>↗</span>
           </a>
         </Row>
-        <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {QUICK_START_GUIDES.map((guide) => (
             <li key={guide.href}>
               <a
@@ -506,9 +523,15 @@ export function QuickStartGuidesSection() {
                     ↗
                   </Text>
                 </span>
-                <span className="text-sm leading-6 text-pretty text-muted-foreground">
+                <Text
+                  tagName="span"
+                  lineHeight="loose"
+                  size="small"
+                  wrapStyle="pretty"
+                  tone="subtle"
+                >
                   <FormattedMessage {...guide.body} />
-                </span>
+                </Text>
               </a>
             </li>
           ))}

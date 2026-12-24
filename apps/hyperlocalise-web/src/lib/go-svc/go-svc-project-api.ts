@@ -17,6 +17,7 @@ import type {
   GoSvcRecord,
   GoSvcRequestOptions,
   ApprovedTranslationsOnSourceChange,
+  ProjectDeliveryRequirement,
   ProjectContentEditorBehavior,
   ProjectContentEditorBehaviorPreview,
   ProjectFileRecord,
@@ -37,6 +38,39 @@ import { orgPath, type GoSvcRequest } from "./go-svc-request";
 
 /** How a file's text is split, its placeholder syntax, or its import filters. */
 export type ProjectFileSettingsKind = "segmentation" | "placeholder" | "import";
+
+/** The strings the last content sync, or the last upload, added or changed on one branch. */
+export type ProjectSourceChanges = {
+  /** These are all the strings the branch has, so nothing was updated. */
+  firstImport: boolean;
+  strings: number;
+  newStrings: number;
+  changedStrings: number;
+  words: number;
+  files: ProjectSourceChangesFile[];
+  /** What is left to do on these strings, per target language. */
+  locales: ProjectSourceChangesLocale[];
+};
+
+export type ProjectSourceChangesFile = {
+  sourcePath: string;
+  newStrings: number;
+  changedStrings: number;
+  words: number;
+  /** The file versions that hold the changes; a key job takes them as `sourceVersionIds`. */
+  versionIds: string[];
+  /** The languages where an AI key job can draft some of these strings. */
+  untranslatedLocales: string[];
+};
+
+export type ProjectSourceChangesLocale = {
+  locale: string;
+  /** What an AI key job can draft: strings with no text yet that are not locked. */
+  untranslatedStrings: number;
+  untranslatedWords: number;
+  /** Strings whose translation was written for the text they had before. */
+  outdatedStrings: number;
+};
 
 export class GoSvcProjectApi {
   constructor(private readonly request: GoSvcRequest) {}
@@ -138,6 +172,7 @@ export class GoSvcProjectApi {
     body: {
       automaticallyGroupIdenticalStrings?: boolean;
       approvedTranslationsOnSourceChange?: ApprovedTranslationsOnSourceChange;
+      deliveryRequirement?: ProjectDeliveryRequirement;
       sourceTextEditable?: boolean;
       /** Sets the fields given; turning confirmation off also turns locking off. */
       pretranslation?: Partial<PretranslationPolicy>;
@@ -327,6 +362,18 @@ export class GoSvcProjectApi {
     return this.request.json<{ files: ProjectFileProgressRecord[] }>(
       orgPath(organizationSlug, "projects", projectId, "file-progress"),
       { query: { locale, branch: branch?.trim() || undefined }, ...options },
+    );
+  }
+
+  /** Strings the last content sync or upload added or changed on one branch. Native only. */
+  sourceChanges(
+    organizationSlug: string,
+    projectId: string,
+    { branch, ...options }: GoSvcRequestOptions & { branch?: string | null } = {},
+  ) {
+    return this.request.json<{ sourceChanges: ProjectSourceChanges }>(
+      orgPath(organizationSlug, "projects", projectId, "source-changes"),
+      { query: { branch: branch?.trim() || undefined }, ...options },
     );
   }
 

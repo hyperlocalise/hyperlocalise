@@ -13,9 +13,10 @@
 // @vitest-environment happy-dom
 
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { defaultProjectIcon } from "@/lib/projects/project-icon";
+import { defaultProjectIcon } from "@/packages/choosing-project-icons/project-icon";
 
 import { ProjectAvatar } from "./project-avatar";
 
@@ -46,7 +47,7 @@ function tile() {
 }
 
 describe("ProjectAvatar", () => {
-  it("shows the icon picked from the project ID when none is set", () => {
+  it("shows the icon picked from the project ID when none is set", async () => {
     render(
       <ProjectAvatar
         project={{
@@ -61,7 +62,8 @@ describe("ProjectAvatar", () => {
     );
 
     expect(tile()?.dataset.color).toBe(defaultProjectIcon("project_abc").color);
-    expect(screen.getByTitle("Tourmatic")).toBeInTheDocument();
+    await userEvent.hover(document.querySelector("[data-slot='project-avatar']")!);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Tourmatic");
   });
 
   it("shows the chosen emoji on its color", () => {
@@ -82,7 +84,7 @@ describe("ProjectAvatar", () => {
     expect(screen.getByText("🌸")).toBeInTheDocument();
   });
 
-  it("renders the project image when a logo URL is present", () => {
+  it("renders the project image when a logo URL is present", async () => {
     stubLoadedImages();
     render(
       <ProjectAvatar
@@ -98,6 +100,7 @@ describe("ProjectAvatar", () => {
     );
 
     expect(document.querySelector('img[src="https://crowdin.example/project.png"]')).not.toBeNull();
-    expect(screen.getByTitle("Mobile App")).toBeInTheDocument();
+    await userEvent.hover(document.querySelector("[data-slot='project-avatar']")!);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Mobile App");
   });
 });

@@ -18,9 +18,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { MarkdownEditor, MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
+import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
+import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
+import { organizationImages } from "@/lib/files/organization-images";
 import { Button } from "@/components/ui/button";
-import { apiClient } from "@/lib/api-client-instance";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
@@ -69,7 +73,7 @@ export function ProviderJobDescriptionFieldView({
       );
     }
 
-    return <MarkdownPreview value={description} chrome="minimal" />;
+    return <MarkdownPreview value={description} variant="minimal" />;
   }
 
   if (!isEditing) {
@@ -78,7 +82,7 @@ export function ProviderJobDescriptionFieldView({
         <MarkdownPreview
           value={description}
           emptyMessage={noDescription}
-          chrome="minimal"
+          variant="minimal"
           className="min-h-8 pe-10"
         />
         <Button
@@ -99,14 +103,14 @@ export function ProviderJobDescriptionFieldView({
   }
 
   return (
-    <div className="space-y-3">
+    <Rows spacing="1.5u">
       <MarkdownEditor
         value={draft}
         onChange={(nextDraft) => {
           setDraftState({ baseDescription: description, draft: nextDraft });
         }}
         disabled={savePending}
-        imageUpload={imageUpload}
+        images={imageUpload ? organizationImages(imageUpload) : null}
       />
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <Button
@@ -156,7 +160,7 @@ export function ProviderJobDescriptionFieldView({
           <FormattedMessage {...providerJobDescriptionFieldMessages.cancel} />
         </Button>
       </Row>
-    </div>
+    </Rows>
   );
 }
 
@@ -175,33 +179,25 @@ export function ProviderJobDescriptionField({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
 
   const saveMutation = useMutation({
     mutationFn: async (nextDraft: string) => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].jobs[
-        ":encodedJobId"
-      ].$patch({
-        param: { organizationSlug, encodedJobId },
-        json: { description: nextDraft },
-      });
-
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as {
-          error?: string;
-          message?: string;
-        } | null;
-        throw new Error(
-          body?.message ??
-            body?.error ??
-            intl.formatMessage(providerJobDescriptionFieldMessages.saveFailedWithStatus, {
-              status: response.status,
-            }),
-        );
-      }
-
-      const body = (await response.json()) as {
-        job: { externalProviderPayload?: Record<string, unknown> };
-      };
+      const body = await goSvcClient.tms
+        .updateJob<{ externalProviderPayload?: Record<string, unknown> }>(
+          organizationSlug,
+          encodedJobId,
+          { description: nextDraft },
+        )
+        .catch((error: unknown) => {
+          throw new Error(
+            goSvcErrorMessage(
+              error,
+              intl.formatMessage(providerJobDescriptionFieldMessages.saveFailedFallback),
+            ),
+            { cause: error },
+          );
+        });
       const nextDescription =
         typeof body.job.externalProviderPayload?.description === "string"
           ? body.job.externalProviderPayload.description

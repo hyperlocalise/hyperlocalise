@@ -126,6 +126,7 @@ async function templateJobs(templateId: string) {
       status: schema.jobs.status,
       afterJobId: schema.jobs.afterJobId,
       ownerUserId: schema.jobs.ownerUserId,
+      createdByUserId: schema.jobs.createdByUserId,
       excludeAfterJobOwner: schema.jobs.excludeAfterJobOwner,
       excludeAllEarlierOwners: schema.jobs.excludeAllEarlierOwners,
       inputPayload: schema.jobs.inputPayload,
@@ -168,6 +169,8 @@ describe("applyJobTemplate", () => {
     const edit = byId.get(chain.jobs[0].id)!;
     const proofread = byId.get(chain.jobs[1].id)!;
     expect(edit.ownerUserId).toBe(editor.user.id);
+    // Whoever applied it is told what happens to its tasks.
+    expect(jobs.map((job) => job.createdByUserId)).toEqual(jobs.map(() => user.id));
     expect(proofread).toMatchObject({
       ownerUserId: proofreader.user.id,
       afterJobId: edit.id,
@@ -185,6 +188,50 @@ describe("applyJobTemplate", () => {
     expect((proofread.inputPayload as { targetLocales: string[] }).targetLocales).toEqual([
       "fr-FR",
     ]);
+  });
+
+  it("makes nothing in an archived project", async () => {
+    const { organization, project, user, file, template } = await setup();
+    await db
+      .update(schema.projects)
+      .set({ isActive: false })
+      .where(eq(schema.projects.id, project.id));
+
+    const result = await applyJobTemplate({
+      organizationId: organization.id,
+      templateId: template.id,
+      userId: user.id,
+      jobQueue,
+      body: { projectId: project.id, sourceFileIds: [file.id] },
+    });
+
+    expect(result).toMatchObject({ ok: false, error: { code: "project_archived" } });
+    expect(await templateJobs(template.id)).toHaveLength(0);
+  });
+
+  it("keeps the workflow that applied it, so its author is told about the tasks", async () => {
+    const { organization, project, file, template } = await setup();
+    const result = await applyJobTemplate({
+      organizationId: organization.id,
+      templateId: template.id,
+      visualWorkflowId: "workflow_1",
+      jobQueue,
+      body: {
+        projectId: project.id,
+        sourceFileIds: [file.id],
+        steps: { pr: { assignment: { mode: "unassigned" } } },
+      },
+    });
+    expect(isOk(result)).toBe(true);
+
+    const jobs = await templateJobs(template.id);
+    expect(jobs).toHaveLength(4);
+    for (const job of jobs) {
+      expect(job.createdByUserId).toBeNull();
+      expect(job.inputPayload).toMatchObject({
+        metadata: { jobTemplateId: template.id, visualWorkflowId: "workflow_1" },
+      });
+    }
   });
 
   it("starts each chain with a person's translate task when the template has one", async () => {

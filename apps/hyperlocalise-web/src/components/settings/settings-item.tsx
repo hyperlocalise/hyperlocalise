@@ -47,7 +47,9 @@ export function SettingsItem({
           </Text>
         )}
         {description ? (
-          <p className="text-sm leading-5 text-muted-foreground">{description}</p>
+          <Text size="small" tone="subtle">
+            {description}
+          </Text>
         ) : null}
       </Box>
       {children ? (

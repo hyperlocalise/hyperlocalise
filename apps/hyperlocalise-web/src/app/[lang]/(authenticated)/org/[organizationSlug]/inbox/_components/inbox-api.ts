@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ChatDockSendOptions } from "@/components/app-shell/chat-dock/store/chat-dock-store";
 import type { createApiClient } from "@/lib/api-client";
 import { readApiResponseError } from "@/lib/api-error";
 import type {
@@ -20,7 +21,7 @@ import type {
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 
-import type { ChatRepository, ChatRepositoryProvider } from "../../_components/chat-repository";
+import type { ChatRepository } from "../../_components/chat-repository";
 import {
   listConnectedRepositories,
   type BitbucketRepositoryReads,
@@ -29,13 +30,7 @@ import type { Conversation, ConversationMessage, LinkedJob } from "./inbox-types
 
 export type InboxChatRepository = ChatRepository;
 
-export type ChatComposerSendOptions = {
-  projectId?: string;
-  repositoryFullName?: string;
-  repositoryProvider?: ChatRepositoryProvider;
-  /** Every selected repository as `provider:fullName`, the main one first. */
-  repositoryKeys?: string[];
-};
+export type ChatComposerSendOptions = ChatDockSendOptions;
 
 export type SendConversationMessageInput = {
   text: string;

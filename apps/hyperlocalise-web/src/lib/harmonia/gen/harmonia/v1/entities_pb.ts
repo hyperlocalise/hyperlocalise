@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file harmonia/v1/entities.proto.
  */
 export const file_harmonia_v1_entities: GenFile = /*@__PURE__*/
-  fileDesc("ChpoYXJtb25pYS92MS9lbnRpdGllcy5wcm90bxILaGFybW9uaWEudjEivwEKBlJlY29yZBIvCgt0cmFuc2xhdGlvbhgBIAEoCzIYLmhhcm1vbmlhLnYxLlRyYW5zbGF0aW9uSAASHwoDa2V5GAIgASgLMhAuaGFybW9uaWEudjEuS2V5SAASJwoHY29tbWVudBgDIAEoCzIULmhhcm1vbmlhLnYxLkNvbW1lbnRIABIwCgxzZWdtZW50X2xvY2sYBCABKAsyGC5oYXJtb25pYS52MS5TZWdtZW50TG9ja0gAQggKBmVudGl0eSLPAgoLVHJhbnNsYXRpb24SCgoCaWQYASABKAkSDgoGa2V5X2lkGAIgASgJEg4KBmxvY2FsZRgDIAEoCRIMCgR0ZXh0GAQgASgJEi4KBnN0YXR1cxgFIAEoDjIeLmhhcm1vbmlhLnYxLlRyYW5zbGF0aW9uU3RhdHVzEi4KBm9yaWdpbhgGIAEoDjIeLmhhcm1vbmlhLnYxLlRyYW5zbGF0aW9uT3JpZ2luEg8KB3ZlcnNpb24YByABKAMSGwoTcmV2aWV3ZWRfYnlfdXNlcl9pZBgIIAEoCRIvCgtyZXZpZXdlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFwoPc291cmNlX291dGRhdGVkGAsgASgIIoECCgNLZXkSCgoCaWQYASABKAkSEgoKcHJvamVjdF9pZBgCIAEoCRIOCgZicmFuY2gYAyABKAkSDwoHZmlsZV9pZBgEIAEoCRIMCgRuYW1lGAUgASgJEhMKC3NvdXJjZV90ZXh0GAYgASgJEg8KB2NvbnRleHQYByABKAkSEgoKbWF4X2xlbmd0aBgIIAEoBRIMCgR0YWdzGAkgAygJEg4KBmhpZGRlbhgKIAEoCBIPCgd2ZXJzaW9uGAsgASgDEi4KCnVwZGF0ZWRfYXQYDCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhIKCmRlc2lnbl91cmwYDSABKAki3QMKB0NvbW1lbnQSCgoCaWQYASABKAkSDgoGa2V5X2lkGAIgASgJEg4KBmxvY2FsZRgDIAEoCRImCgR0eXBlGAQgASgOMhguaGFybW9uaWEudjEuQ29tbWVudFR5cGUSDAoEdGV4dBgFIAEoCRIWCg5hdXRob3JfdXNlcl9pZBgGIAEoCRIRCglwYXJlbnRfaWQYByABKAkSGgoSbWVudGlvbmVkX3VzZXJfaWRzGAggAygJEhIKCmlzc3VlX3R5cGUYCSABKAkSLwoLcmVzb2x2ZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhsKE3Jlc29sdmVkX2J5X3VzZXJfaWQYCyABKAkSDwoHdmVyc2lvbhgMIAEoAxIuCgpjcmVhdGVkX2F0GA0gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GA4gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBITCgthdXRob3JfbmFtZRgPIAEoCRIYChByZXNvbHZlZF9ieV9uYW1lGBAgASgJEg4KBnN0YXR1cxgRIAEoCRIXCg9saW5rZWRfdG9fcXVlcnkYEiABKAgilQEKC1NlZ21lbnRMb2NrEgoKAmlkGAEgASgJEg4KBmtleV9pZBgCIAEoCRIOCgZsb2NhbGUYAyABKAkSGQoRbG9ja2VkX2J5X3VzZXJfaWQYBCABKAkSDwoHdmVyc2lvbhgFIAEoAxIuCgpjcmVhdGVkX2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCqSAQoKRW50aXR5S2luZBIbChdFTlRJVFlfS0lORF9VTlNQRUNJRklFRBAAEhsKF0VOVElUWV9LSU5EX1RSQU5TTEFUSU9OEAESEwoPRU5USVRZX0tJTkRfS0VZEAISFwoTRU5USVRZX0tJTkRfQ09NTUVOVBADEhwKGEVOVElUWV9LSU5EX1NFR01FTlRfTE9DSxAEKrwBChFUcmFuc2xhdGlvblN0YXR1cxIiCh5UUkFOU0xBVElPTl9TVEFUVVNfVU5TUEVDSUZJRUQQABIcChhUUkFOU0xBVElPTl9TVEFUVVNfRFJBRlQQARIjCh9UUkFOU0xBVElPTl9TVEFUVVNfTkVFRFNfUkVWSUVXEAISHwobVFJBTlNMQVRJT05fU1RBVFVTX0FQUFJPVkVEEAMSHwobVFJBTlNMQVRJT05fU1RBVFVTX1JFSkVDVEVEEAQq4AEKEVRyYW5zbGF0aW9uT3JpZ2luEiIKHlRSQU5TTEFUSU9OX09SSUdJTl9VTlNQRUNJRklFRBAAEh4KGlRSQU5TTEFUSU9OX09SSUdJTl9NQUNISU5FEAESKgomVFJBTlNMQVRJT05fT1JJR0lOX01BQ0hJTkVfUE9TVF9FRElURUQQAhIcChhUUkFOU0xBVElPTl9PUklHSU5fSFVNQU4QAxIeChpUUkFOU0xBVElPTl9PUklHSU5fVU5LTk9XThAEEh0KGVRSQU5TTEFUSU9OX09SSUdJTl9NRU1PUlkQBSpdCgtDb21tZW50VHlwZRIcChhDT01NRU5UX1RZUEVfVU5TUEVDSUZJRUQQABIYChRDT01NRU5UX1RZUEVfQ09NTUVOVBABEhYKEkNPTU1FTlRfVFlQRV9JU1NVRRACQkVaQ2dpdGh1Yi5jb20vaHlwZXJsb2NhbGlzZS9oeXBlcmxvY2FsaXNlL3Byb3RvL2hhcm1vbmlhL3YxO2hhcm1vbmlhdjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("ChpoYXJtb25pYS92MS9lbnRpdGllcy5wcm90bxILaGFybW9uaWEudjEi4wIKBlJlY29yZBIvCgt0cmFuc2xhdGlvbhgBIAEoCzIYLmhhcm1vbmlhLnYxLlRyYW5zbGF0aW9uSAASHwoDa2V5GAIgASgLMhAuaGFybW9uaWEudjEuS2V5SAASJwoHY29tbWVudBgDIAEoCzIULmhhcm1vbmlhLnYxLkNvbW1lbnRIABIwCgxzZWdtZW50X2xvY2sYBCABKAsyGC5oYXJtb25pYS52MS5TZWdtZW50TG9ja0gAEiwKCmpvYl9zdGF0dXMYBSABKAsyFi5oYXJtb25pYS52MS5Kb2JTdGF0dXNIABIzCg5xYV9zY2FuX3N0YXR1cxgGIAEoCzIZLmhhcm1vbmlhLnYxLlFhU2NhblN0YXR1c0gAEj8KFHNvdXJjZV9pbXBvcnRfc3RhdHVzGAcgASgLMh8uaGFybW9uaWEudjEuU291cmNlSW1wb3J0U3RhdHVzSABCCAoGZW50aXR5Is8CCgtUcmFuc2xhdGlvbhIKCgJpZBgBIAEoCRIOCgZrZXlfaWQYAiABKAkSDgoGbG9jYWxlGAMgASgJEgwKBHRleHQYBCABKAkSLgoGc3RhdHVzGAUgASgOMh4uaGFybW9uaWEudjEuVHJhbnNsYXRpb25TdGF0dXMSLgoGb3JpZ2luGAYgASgOMh4uaGFybW9uaWEudjEuVHJhbnNsYXRpb25PcmlnaW4SDwoHdmVyc2lvbhgHIAEoAxIbChNyZXZpZXdlZF9ieV91c2VyX2lkGAggASgJEi8KC3Jldmlld2VkX2F0GAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIXCg9zb3VyY2Vfb3V0ZGF0ZWQYCyABKAgi6AMKA0tleRIKCgJpZBgBIAEoCRISCgpwcm9qZWN0X2lkGAIgASgJEg4KBmJyYW5jaBgDIAEoCRIPCgdmaWxlX2lkGAQgASgJEgwKBG5hbWUYBSABKAkSEwoLc291cmNlX3RleHQYBiABKAkSDwoHY29udGV4dBgHIAEoCRISCgptYXhfbGVuZ3RoGAggASgFEgwKBHRhZ3MYCSADKAkSDgoGaGlkZGVuGAogASgIEg8KB3ZlcnNpb24YCyABKAMSLgoKdXBkYXRlZF9hdBgMIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEgoKZGVzaWduX3VybBgNIAEoCRIQCghwb3NpdGlvbhgOIAEoBRIMCgR0eXBlGA8gASgJEhQKDGNvbnRlbnRfa2luZBgQIAEoCRI1CgtpbmxpbmVfdGFncxgRIAMoCzIgLmhhcm1vbmlhLnYxLktleS5JbmxpbmVUYWdzRW50cnkSFwoPcGx1cmFsX2NhdGVnb3J5GBIgASgJEhoKEnVudXNlZF9wbHVyYWxfZm9ybRgTIAEoCBIQCgh1bmxpc3RlZBgUIAEoCBoxCg9JbmxpbmVUYWdzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASLdAwoHQ29tbWVudBIKCgJpZBgBIAEoCRIOCgZrZXlfaWQYAiABKAkSDgoGbG9jYWxlGAMgASgJEiYKBHR5cGUYBCABKA4yGC5oYXJtb25pYS52MS5Db21tZW50VHlwZRIMCgR0ZXh0GAUgASgJEhYKDmF1dGhvcl91c2VyX2lkGAYgASgJEhEKCXBhcmVudF9pZBgHIAEoCRIaChJtZW50aW9uZWRfdXNlcl9pZHMYCCADKAkSEgoKaXNzdWVfdHlwZRgJIAEoCRIvCgtyZXNvbHZlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASGwoTcmVzb2x2ZWRfYnlfdXNlcl9pZBgLIAEoCRIPCgd2ZXJzaW9uGAwgASgDEi4KCmNyZWF0ZWRfYXQYDSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYDiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhMKC2F1dGhvcl9uYW1lGA8gASgJEhgKEHJlc29sdmVkX2J5X25hbWUYECABKAkSDgoGc3RhdHVzGBEgASgJEhcKD2xpbmtlZF90b19xdWVyeRgSIAEoCCKVAQoLU2VnbWVudExvY2sSCgoCaWQYASABKAkSDgoGa2V5X2lkGAIgASgJEg4KBmxvY2FsZRgDIAEoCRIZChFsb2NrZWRfYnlfdXNlcl9pZBgEIAEoCRIPCgd2ZXJzaW9uGAUgASgDEi4KCmNyZWF0ZWRfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIocBCglKb2JTdGF0dXMSCgoCaWQYASABKAkSDgoGc3RhdHVzGAIgASgJEhcKD3dvcmtmbG93X3J1bl9pZBgDIAEoCRIVCg1sYXN0X2V2ZW50X2lkGAQgASgJEi4KCnVwZGF0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIloKDFFhU2NhblN0YXR1cxIKCgJpZBgBIAEoCRIOCgZzdGF0dXMYAiABKAkSLgoKdXBkYXRlZF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiQAoSU291cmNlSW1wb3J0U3RhdHVzEgoKAmlkGAEgASgJEg8KB2ZpbGVfaWQYAiABKAkSDQoFc3RhdGUYAyABKAkq9AEKCkVudGl0eUtpbmQSGwoXRU5USVRZX0tJTkRfVU5TUEVDSUZJRUQQABIbChdFTlRJVFlfS0lORF9UUkFOU0xBVElPThABEhMKD0VOVElUWV9LSU5EX0tFWRACEhcKE0VOVElUWV9LSU5EX0NPTU1FTlQQAxIcChhFTlRJVFlfS0lORF9TRUdNRU5UX0xPQ0sQBBIaChZFTlRJVFlfS0lORF9KT0JfU1RBVFVTEAUSHgoaRU5USVRZX0tJTkRfUUFfU0NBTl9TVEFUVVMQBhIkCiBFTlRJVFlfS0lORF9TT1VSQ0VfSU1QT1JUX1NUQVRVUxAHKrwBChFUcmFuc2xhdGlvblN0YXR1cxIiCh5UUkFOU0xBVElPTl9TVEFUVVNfVU5TUEVDSUZJRUQQABIcChhUUkFOU0xBVElPTl9TVEFUVVNfRFJBRlQQARIjCh9UUkFOU0xBVElPTl9TVEFUVVNfTkVFRFNfUkVWSUVXEAISHwobVFJBTlNMQVRJT05fU1RBVFVTX0FQUFJPVkVEEAMSHwobVFJBTlNMQVRJT05fU1RBVFVTX1JFSkVDVEVEEAQq4AEKEVRyYW5zbGF0aW9uT3JpZ2luEiIKHlRSQU5TTEFUSU9OX09SSUdJTl9VTlNQRUNJRklFRBAAEh4KGlRSQU5TTEFUSU9OX09SSUdJTl9NQUNISU5FEAESKgomVFJBTlNMQVRJT05fT1JJR0lOX01BQ0hJTkVfUE9TVF9FRElURUQQAhIcChhUUkFOU0xBVElPTl9PUklHSU5fSFVNQU4QAxIeChpUUkFOU0xBVElPTl9PUklHSU5fVU5LTk9XThAEEh0KGVRSQU5TTEFUSU9OX09SSUdJTl9NRU1PUlkQBSpdCgtDb21tZW50VHlwZRIcChhDT01NRU5UX1RZUEVfVU5TUEVDSUZJRUQQABIYChRDT01NRU5UX1RZUEVfQ09NTUVOVBABEhYKEkNPTU1FTlRfVFlQRV9JU1NVRRACQkVaQ2dpdGh1Yi5jb20vaHlwZXJsb2NhbGlzZS9oeXBlcmxvY2FsaXNlL3Byb3RvL2hhcm1vbmlhL3YxO2hhcm1vbmlhdjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * Record is one synced row.
@@ -47,6 +47,24 @@ export type Record = Message<"harmonia.v1.Record"> & {
      */
     value: SegmentLock;
     case: "segmentLock";
+  } | {
+    /**
+     * @generated from field: harmonia.v1.JobStatus job_status = 5;
+     */
+    value: JobStatus;
+    case: "jobStatus";
+  } | {
+    /**
+     * @generated from field: harmonia.v1.QaScanStatus qa_scan_status = 6;
+     */
+    value: QaScanStatus;
+    case: "qaScanStatus";
+  } | {
+    /**
+     * @generated from field: harmonia.v1.SourceImportStatus source_import_status = 7;
+     */
+    value: SourceImportStatus;
+    case: "sourceImportStatus";
   } | { case: undefined; value?: undefined };
 };
 
@@ -206,6 +224,59 @@ export type Key = Message<"harmonia.v1.Key"> & {
    * @generated from field: string design_url = 13;
    */
   designUrl: string;
+
+  /**
+   * The key's place in its file, from 1. Zero when the file reports no order: those keys come
+   * after the others, by name and then id.
+   *
+   * @generated from field: int32 position = 14;
+   */
+  position: number;
+
+  /**
+   * The format's own type for the key. Empty when it has none.
+   *
+   * @generated from field: string type = 15;
+   */
+  type: string;
+
+  /**
+   * "image_url" or "video_url" when the source text is a link to one. Empty for text.
+   *
+   * @generated from field: string content_kind = 16;
+   */
+  contentKind: string;
+
+  /**
+   * The markup behind each inline-tag placeholder in source_text, by placeholder name.
+   *
+   * @generated from field: map<string, string> inline_tags = 17;
+   */
+  inlineTags: { [key: string]: string };
+
+  /**
+   * The CLDR category when the key is one form of a plural message, for example "few".
+   *
+   * @generated from field: string plural_category = 18;
+   */
+  pluralCategory: string;
+
+  /**
+   * The scope's locale does not use this plural form. It is here for other locales, so lists
+   * and counts leave it out.
+   *
+   * @generated from field: bool unused_plural_form = 19;
+   */
+  unusedPluralForm: boolean;
+
+  /**
+   * Not a string to translate: the file no longer has it, or it only marks a callout block. It is
+   * here because it can come back with its translation, so lists and counts leave it out. A string
+   * someone hid by hand is hidden, not unlisted.
+   *
+   * @generated from field: bool unlisted = 20;
+   */
+  unlisted: boolean;
 };
 
 /**
@@ -377,6 +448,117 @@ export const SegmentLockSchema: GenMessage<SegmentLock> = /*@__PURE__*/
   messageDesc(file_harmonia_v1_entities, 4);
 
 /**
+ * JobStatus is where a job stands.
+ *
+ * @generated from message harmonia.v1.JobStatus
+ */
+export type JobStatus = Message<"harmonia.v1.JobStatus"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * As the REST API names it, for example "running".
+   *
+   * @generated from field: string status = 2;
+   */
+  status: string;
+
+  /**
+   * The run that works on the job. Empty before the first.
+   *
+   * @generated from field: string workflow_run_id = 3;
+   */
+  workflowRunId: string;
+
+  /**
+   * The newest entry of the job's activity. It changes with each step the job
+   * reports. Empty when there is none.
+   *
+   * @generated from field: string last_event_id = 4;
+   */
+  lastEventId: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp updated_at = 5;
+   */
+  updatedAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message harmonia.v1.JobStatus.
+ * Use `create(JobStatusSchema)` to create a new message.
+ */
+export const JobStatusSchema: GenMessage<JobStatus> = /*@__PURE__*/
+  messageDesc(file_harmonia_v1_entities, 5);
+
+/**
+ * QaScanStatus is where a QA scan stands.
+ *
+ * @generated from message harmonia.v1.QaScanStatus
+ */
+export type QaScanStatus = Message<"harmonia.v1.QaScanStatus"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * As the REST API names it, for example "running".
+   *
+   * @generated from field: string status = 2;
+   */
+  status: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp updated_at = 3;
+   */
+  updatedAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message harmonia.v1.QaScanStatus.
+ * Use `create(QaScanStatusSchema)` to create a new message.
+ */
+export const QaScanStatusSchema: GenMessage<QaScanStatus> = /*@__PURE__*/
+  messageDesc(file_harmonia_v1_entities, 6);
+
+/**
+ * SourceImportStatus is where the import of one version of a source file
+ * stands.
+ *
+ * @generated from message harmonia.v1.SourceImportStatus
+ */
+export type SourceImportStatus = Message<"harmonia.v1.SourceImportStatus"> & {
+  /**
+   * The file version.
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string file_id = 2;
+   */
+  fileId: string;
+
+  /**
+   * As the REST API names it, for example "ingesting".
+   *
+   * @generated from field: string state = 3;
+   */
+  state: string;
+};
+
+/**
+ * Describes the message harmonia.v1.SourceImportStatus.
+ * Use `create(SourceImportStatusSchema)` to create a new message.
+ */
+export const SourceImportStatusSchema: GenMessage<SourceImportStatus> = /*@__PURE__*/
+  messageDesc(file_harmonia_v1_entities, 7);
+
+/**
  * @generated from enum harmonia.v1.EntityKind
  */
 export enum EntityKind {
@@ -404,6 +586,21 @@ export enum EntityKind {
    * @generated from enum value: ENTITY_KIND_SEGMENT_LOCK = 4;
    */
   SEGMENT_LOCK = 4,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_JOB_STATUS = 5;
+   */
+  JOB_STATUS = 5,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_QA_SCAN_STATUS = 6;
+   */
+  QA_SCAN_STATUS = 6,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_SOURCE_IMPORT_STATUS = 7;
+   */
+  SOURCE_IMPORT_STATUS = 7,
 }
 
 /**

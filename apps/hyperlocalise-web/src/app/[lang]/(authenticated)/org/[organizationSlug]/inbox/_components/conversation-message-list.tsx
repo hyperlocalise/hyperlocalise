@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { DownloadSimpleIcon, FileIcon, StopCircleIcon } from "@phosphor-icons/react";
 import type {
   DynamicToolUIPart,
@@ -24,16 +25,28 @@ import type {
 import { memo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
-import { ConversationEmptyState } from "@/components/ai-elements/conversation";
+import { ConversationEmptyState } from "@/packages/chatting-with-ai/conversation-empty-state";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
-import { AgentTodoProgress, getAgentTodoItems } from "@/components/ai-elements/agent-todo-progress";
-import { AgentPulse } from "@/components/ai-elements/agent-pulse";
-import { AiElementErrorBoundary } from "@/components/ai-elements/ai-element-error-boundary";
-import { MessageResponse } from "@/components/ai-elements/message";
-import { Reasoning, ReasoningContent, ReasoningTrigger } from "@/components/ai-elements/reasoning";
-import { Source, Sources, SourcesContent, SourcesTrigger } from "@/components/ai-elements/sources";
-import { ExploreToolActivity } from "@/components/ai-elements/explore-tool-activity";
+import {
+  AgentTodoProgress,
+  getAgentTodoItems,
+} from "@/packages/chatting-with-ai/agent-todo-progress";
+import { AgentPulse } from "@/packages/chatting-with-ai/agent-pulse";
+import { AiElementErrorBoundary } from "@/packages/chatting-with-ai/ai-element-error-boundary";
+import { MessageResponse } from "@/packages/chatting-with-ai/message-response";
+import {
+  Reasoning,
+  ReasoningContent,
+  ReasoningTrigger,
+} from "@/packages/chatting-with-ai/reasoning";
+import {
+  Source,
+  Sources,
+  SourcesContent,
+  SourcesTrigger,
+} from "@/packages/chatting-with-ai/sources";
+import { ExploreToolActivity } from "@/packages/chatting-with-ai/explore-tool-activity";
 import {
   getImageToolOutput,
   serializeToolJson,
@@ -42,16 +55,23 @@ import {
   ToolHeader,
   ToolInput,
   ToolOutput,
-} from "@/components/ai-elements/tool";
-import { groupToolActivityBlocks } from "@/components/ai-elements/tool-activity";
+} from "@/packages/chatting-with-ai/tool";
+import { groupToolActivityBlocks } from "@/packages/chatting-with-ai/tool-activity";
 import { fetchFullToolOutput } from "@/components/app-shell/chat-dock/chat-run-api";
+import { EmptyScene } from "@/components/ui/empty-scene";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
-import { Message, MessageAvatar, MessageContent, MessageFooter } from "@/components/ui/message";
+import {
+  Message,
+  MessageAvatar,
+  MessageBubble,
+  MessageContent,
+  MessageFooter,
+} from "@/components/ui/message";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -68,6 +88,7 @@ import type {
   InboxChatToolOutputTruncatedData,
   InboxChatToolProgressData,
 } from "@/lib/agent-contracts/inbox-chat-message";
+import { capturePostHogClientException } from "@/lib/analytics/posthog-client";
 import { apiClient } from "@/lib/api-client-instance";
 import { cn } from "@/lib/primitives/cn";
 import { RelativeTime } from "@/components/ui/relative-time";
@@ -81,6 +102,14 @@ import {
   type StreamedAssistantMessage,
 } from "./inbox-types";
 import { inboxTypesMessages } from "./inbox-types.messages";
+
+/** Part of a reply could not be drawn. The rest of the conversation still shows. */
+function reportReplyError(error: unknown) {
+  capturePostHogClientException(error, {
+    source: "component_error_boundary",
+    feature: "ai_element",
+  });
+}
 
 type SourcePart = SourceUrlUIPart | SourceDocumentUIPart;
 type ToolPart = ToolUIPart | DynamicToolUIPart;
@@ -129,9 +158,9 @@ export function ConversationMessageList({
       defaultScrollPosition="last-anchor"
       scrollPreviousItemPeek={64}
     >
-      <MessageScroller className="min-h-0 flex-1">
+      <MessageScroller>
         <MessageScrollerViewport>
-          <MessageScrollerContent className="mx-auto w-full max-w-4xl gap-4 px-4 py-5 sm:px-6">
+          <MessageScrollerContent>
             {isLoading ? (
               <MessageScrollerItem messageId="loading">
                 <MessageListSkeleton />
@@ -140,6 +169,7 @@ export function ConversationMessageList({
               <MessageScrollerItem messageId="empty">
                 <ConversationEmptyState
                   className="min-h-96"
+                  icon={<EmptyScene scene="hello" />}
                   title={intl.formatMessage(conversationMessageListMessages.emptyTitle)}
                   description={intl.formatMessage(conversationMessageListMessages.emptyDescription)}
                 />
@@ -322,7 +352,11 @@ const PersistedMessage = memo(function PersistedMessage({
             onSelectClarificationOption={onSelectClarificationOption}
           />
         ) : (
-          <AiElementErrorBoundary scope="message" resetKeys={[message.id, message.text]}>
+          <AiElementErrorBoundary
+            onError={reportReplyError}
+            scope="message"
+            resetKeys={[message.id, message.text]}
+          >
             <MessageResponse>{message.text}</MessageResponse>
           </AiElementErrorBoundary>
         )}
@@ -350,19 +384,19 @@ function MessageAttachments({
   const fileAttachments = attachments.filter((attachment) => !isImageAttachment(attachment));
   const tileClassName = inverted
     ? "border-primary-foreground/20 bg-primary-foreground/10"
-    : "border-border bg-muted/35";
+    : "border-border bg-muted-faint";
   const filenameClassName = inverted
-    ? "border-primary-foreground/20 text-primary-foreground/80 group-hover:text-primary-foreground"
+    ? "border-primary-foreground/20 text-primary-foreground"
     : "border-border text-muted-foreground group-hover:text-foreground";
   const fileLinkClassName = inverted
     ? "border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/15"
-    : "border-border bg-muted/35 text-foreground hover:bg-muted";
-  const iconClassName = inverted ? "text-primary-foreground/80" : "text-muted-foreground";
+    : "border-border bg-muted-faint text-foreground hover:bg-accent-muted";
+  const iconClassName = inverted ? "text-primary-foreground" : "text-muted-foreground";
 
   return (
-    <div className="flex max-w-full flex-col gap-2">
+    <Rows spacing="1u">
       {imageAttachments.length > 0 ? (
-        <div className="grid max-w-full grid-cols-1 gap-2 sm:grid-cols-2">
+        <Grid columns={{ base: 1, small: 2 }} spacing="1u">
           {imageAttachments.map((attachment) => (
             <a
               key={attachment.id}
@@ -383,7 +417,7 @@ function MessageAttachments({
               </span>
             </a>
           ))}
-        </div>
+        </Grid>
       ) : null}
       {fileAttachments.map((attachment) => (
         <a
@@ -403,7 +437,7 @@ function MessageAttachments({
           <DownloadSimpleIcon className={cn("size-4 shrink-0", iconClassName)} />
         </a>
       ))}
-    </div>
+    </Rows>
   );
 }
 
@@ -463,10 +497,10 @@ function MessageFrame({
 
   if (role === "assistant") {
     return (
-      <Message className="w-full max-w-full">
-        <MessageContent className="w-full max-w-full leading-6">
+      <Message>
+        <MessageContent>
           {children}
-          <MessageFooter className="px-0">
+          <MessageFooter>
             <TypographyMuted size="xsmall">{timestamp}</TypographyMuted>
           </MessageFooter>
         </MessageContent>
@@ -475,22 +509,18 @@ function MessageFrame({
   }
 
   return (
-    <Message align="end" className="max-w-[85%]">
-      <MessageAvatar className="size-8 self-start">
-        <Avatar className="size-8 shrink-0 bg-muted">
+    <Message align="end">
+      <MessageAvatar>
+        <Avatar>
           {avatarImageUrl ? (
             <AvatarImage src={avatarImageUrl} alt={avatarAlt ?? avatarLabel} />
           ) : null}
-          <AvatarFallback className="bg-muted text-2xs font-medium text-foreground">
-            {avatarLabel}
-          </AvatarFallback>
+          <AvatarFallback>{avatarLabel}</AvatarFallback>
         </Avatar>
       </MessageAvatar>
-      <MessageContent className="leading-6">
-        <div className="w-fit max-w-full rounded-2xl bg-primary-solid px-4 py-3 text-primary-foreground">
-          {children}
-        </div>
-        <MessageFooter className="px-0">
+      <MessageContent>
+        <MessageBubble>{children}</MessageBubble>
+        <MessageFooter>
           <TypographyMuted size="xsmall">{timestamp}</TypographyMuted>
         </MessageFooter>
       </MessageContent>
@@ -575,6 +605,7 @@ function AssistantMessageParts({
     <>
       {sourceParts.length > 0 ? (
         <AiElementErrorBoundary
+          onError={reportReplyError}
           scope="sources"
           resetKeys={sourceParts.map((part) =>
             part.type === "source-url"
@@ -588,11 +619,12 @@ function AssistantMessageParts({
       {reasoningParts.map((part, index) =>
         part.text?.trim() ? (
           <AiElementErrorBoundary
+            onError={reportReplyError}
             key={`${part.type}-${index}`}
             scope="reasoning"
             resetKeys={[part.text, part.state]}
           >
-            <Reasoning isStreaming={isStreaming || part.state === "streaming"} className="mb-3">
+            <Reasoning isStreaming={isStreaming || part.state === "streaming"}>
               <ReasoningTrigger />
               <ReasoningContent>{part.text}</ReasoningContent>
             </Reasoning>
@@ -603,6 +635,7 @@ function AssistantMessageParts({
         if (block.kind === "explore") {
           return (
             <AiElementErrorBoundary
+              onError={reportReplyError}
               key={`explore-${block.parts[0]?.toolCallId ?? blockIndex}`}
               scope="tool"
               resetKeys={block.parts.flatMap((part) => [
@@ -631,6 +664,7 @@ function AssistantMessageParts({
 
         return (
           <AiElementErrorBoundary
+            onError={reportReplyError}
             key={`${part.type}-${part.toolCallId}-${blockIndex}`}
             scope="tool"
             resetKeys={[
@@ -647,7 +681,11 @@ function AssistantMessageParts({
         );
       })}
       {text ? (
-        <AiElementErrorBoundary scope="message" resetKeys={[text, isStreaming]}>
+        <AiElementErrorBoundary
+          onError={reportReplyError}
+          scope="message"
+          resetKeys={[text, isStreaming]}
+        >
           <MessageResponse isAnimating={isStreaming}>{text}</MessageResponse>
         </AiElementErrorBoundary>
       ) : isStreaming && reasoningParts.length === 0 && visibleToolParts.length === 0 ? (
@@ -753,13 +791,22 @@ function AssistantToolPart({
       <ToolContent>
         {hasImageOutput ? (
           <>
-            <ToolOutput output={output} errorText={part.errorText} defaultOpen={false} />
-            <ToolInput input={part.input} defaultOpen={false} />
+            <ToolOutput
+              onRenderError={reportReplyError}
+              output={output}
+              errorText={part.errorText}
+              defaultOpen={false}
+            />
+            <ToolInput onRenderError={reportReplyError} input={part.input} defaultOpen={false} />
           </>
         ) : (
           <>
-            <ToolInput input={part.input} />
-            <ToolOutput output={output} errorText={part.errorText} />
+            <ToolInput onRenderError={reportReplyError} input={part.input} />
+            <ToolOutput
+              onRenderError={reportReplyError}
+              output={output}
+              errorText={part.errorText}
+            />
           </>
         )}
         {fullOutputSource && fullOutput.output === undefined ? (
@@ -821,16 +868,23 @@ function AssistantSources({ parts }: { parts: SourcePart[] }) {
   const documentFallback = intl.formatMessage(conversationMessageListMessages.documentFallback);
 
   return (
-    <Sources className="mb-3 text-muted-foreground">
+    <Sources>
       <SourcesTrigger count={parts.length} />
-      <SourcesContent className="w-full">
+      <SourcesContent>
         {parts.map((part) =>
           part.type === "source-url" ? (
             <Source key={part.sourceId} href={part.url} title={getSourceTitle(part)} />
           ) : (
-            <div
+            <Box
               key={part.sourceId}
-              className="flex items-center gap-2 rounded-md bg-muted px-2 py-1.5 text-xs"
+              display="flex"
+              alignY="center"
+              spacing="1u"
+              borderRadius="standard"
+              background="muted"
+              paddingX="1u"
+              paddingY="0.75u"
+              textSize="xsmall"
             >
               <TypographySmall size="xsmall">
                 {part.title || part.filename || documentFallback}
@@ -838,7 +892,7 @@ function AssistantSources({ parts }: { parts: SourcePart[] }) {
               <Text tagName="span" tone="subtle" size="inherit">
                 {part.mediaType}
               </Text>
-            </div>
+            </Box>
           ),
         )}
       </SourcesContent>

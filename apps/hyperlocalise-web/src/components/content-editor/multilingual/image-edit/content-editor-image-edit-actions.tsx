@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import {
@@ -147,7 +148,7 @@ export const ContentEditorImageEditActions = observer(function ContentEditorImag
       role="group"
       aria-label={intl.formatMessage(messages.actions, { language })}
       className={cn(
-        "gap-0.5 rounded-xl border border-border/60 p-1",
+        "gap-0.5 rounded-xl border border-border-faint p-1",
         layout === "grid" ? "grid grid-cols-2" : "flex flex-wrap items-center",
       )}
     >
@@ -252,9 +253,15 @@ const DrawingBar = observer(function DrawingBar({
       }}
     >
       {tool === "comment" ? (
-        <p className={cn("px-1 text-xs text-muted-foreground", layout === "toolbar" && "flex-1")}>
+        <Box
+          tagName="p"
+          flexSize={layout === "toolbar" ? "grow" : undefined}
+          paddingX="0.5u"
+          textSize="xsmall"
+          textTone="subtle"
+        >
           {intl.formatMessage(store.pins.length ? messages.pinMore : messages.clickToPin)}
-        </p>
+        </Box>
       ) : (
         <>
           <input
@@ -275,7 +282,7 @@ const DrawingBar = observer(function DrawingBar({
               tool === "erase" ? messages.eraseInstruction : messages.describeChange,
             )}
             className={cn(
-              "h-8 rounded-lg border bg-background px-2 text-xs outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring",
+              "h-8 rounded-lg border bg-background px-2 text-xs outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
               layout === "grid" ? "w-full" : "min-w-48 flex-1",
             )}
           />
@@ -303,7 +310,13 @@ const DrawingBar = observer(function DrawingBar({
           </SegmentedControl>
         </>
       )}
-      <div className={cn("flex items-center justify-end gap-1", layout === "toolbar" && "ms-auto")}>
+      <Box
+        display="flex"
+        alignX="end"
+        alignY="center"
+        spacing="0.5u"
+        pushToEnd={layout === "toolbar"}
+      >
         <Button
           size="icon-sm"
           variant="ghost"
@@ -319,7 +332,7 @@ const DrawingBar = observer(function DrawingBar({
         <Button size="sm" disabled={!store.canApply || busy} onClick={apply}>
           {intl.formatMessage(tool === "erase" ? messages.applyErase : messages.apply)}
         </Button>
-      </div>
+      </Box>
     </div>
   );
 });

@@ -39,7 +39,6 @@ import { createSemrushConnectionRoutes } from "./routes/semrush-connection/semru
 import { createZernioConnectionRoutes } from "./routes/zernio-connection/zernio-connection.route";
 import { createSampleWorkspaceRoutes } from "./routes/sample-workspace/sample-workspace.route";
 import { createEngineSetupRoutes } from "./routes/engine-setup/engine-setup.route";
-import { createMemoryRoutes } from "./routes/memory/memory.route";
 import { createGithubInstallationRoutes } from "./routes/github-installation/github-installation.route";
 import { createGitlabRoutes } from "./routes/gitlab/gitlab.route";
 import { createWorkspaceJobRoutes } from "./routes/project/job.route";
@@ -100,7 +99,10 @@ export function createPublicApiRoutes(options: PublicApiRouteOptions) {
       createPublicTranslationRoutes({ fileStorageAdapter: options.fileStorageAdapter }),
     )
     .route("/projects", createPublicTranslationSourceRoutes())
-    .route("/projects", createPublicImageRoutes());
+    .route(
+      "/projects",
+      createPublicImageRoutes({ fileStorageAdapter: options.fileStorageAdapter }),
+    );
 }
 
 export function createOrgInboxRoutes(options: OrgScopedRouteOptions) {
@@ -118,14 +120,12 @@ export function createOrgInboxRoutes(options: OrgScopedRouteOptions) {
 export function createOrgKnowledgeRoutes(
   options: Pick<OrgScopedRouteOptions, "fileStorageAdapter" | "engineSetupQueue"> = {},
 ) {
-  return new Hono()
-    .route(
-      "/engine-setup",
-      createEngineSetupRoutes({
-        engineSetupQueue: options.engineSetupQueue ?? createEngineSetupQueue(),
-      }),
-    )
-    .route("/translation-memories", createMemoryRoutes());
+  return new Hono().route(
+    "/engine-setup",
+    createEngineSetupRoutes({
+      engineSetupQueue: options.engineSetupQueue ?? createEngineSetupQueue(),
+    }),
+  );
 }
 
 export function createOrgProjectsRoutes(options: OrgScopedRouteOptions) {

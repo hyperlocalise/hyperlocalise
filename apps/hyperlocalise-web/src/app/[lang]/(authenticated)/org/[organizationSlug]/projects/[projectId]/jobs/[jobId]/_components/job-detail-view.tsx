@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { createContext, createElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { CaretDownIcon, type Icon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -19,6 +20,11 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import {
+  StatusPanelColumn,
+  StatusPanelProperty,
+  StatusPanelTitle,
+} from "@/components/ui/status-panel";
 import { Text, TypographyH1, TypographyH4 } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -42,6 +48,7 @@ export type JobDetailViewMetric = {
 
 export type JobDetailViewProperty = {
   id?: string;
+  icon: Icon;
   label: string;
   value: ReactNode;
 };
@@ -51,21 +58,45 @@ export const JobInspectorHost = createContext<HTMLDivElement | null>(null);
 
 function MetricItem({ icon, label }: JobDetailViewMetric) {
   return (
-    <span className="inline-flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
+    <Box
+      tagName="span"
+      display="inline-flex"
+      minWidth="0"
+      alignY="center"
+      spacing="1u"
+      textSize="small"
+      textTone="subtle"
+    >
       {createElement(icon, { className: "size-4 shrink-0 text-muted-foreground" })}
       <Text tagName="span" lineClamp={1} size="inherit">
         {label}
       </Text>
-    </span>
+    </Box>
   );
 }
 
-function CompactPropertyRow({ label, value }: JobDetailViewProperty) {
+function CompactPropertyRow({
+  framed,
+  icon,
+  label,
+  value,
+}: JobDetailViewProperty & { framed: boolean }) {
   const intl = useIntl();
 
+  if (!framed) {
+    return (
+      <StatusPanelProperty icon={icon} label={label}>
+        {value ?? intl.formatMessage(messages.emptyValue)}
+      </StatusPanelProperty>
+    );
+  }
+
   return (
-    <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-3 py-2">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
+    <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-2 py-2">
+      <dt className="flex min-w-0 items-start gap-2 text-sm/5 text-muted-foreground">
+        {createElement(icon, { "aria-hidden": true, className: "mt-0.75 size-3.5 shrink-0" })}
+        {label}
+      </dt>
       <dd className="min-w-0 overflow-hidden wrap-break-word text-sm leading-5 text-foreground">
         {value ?? intl.formatMessage(messages.emptyValue)}
       </dd>
@@ -74,9 +105,12 @@ function CompactPropertyRow({ label, value }: JobDetailViewProperty) {
 }
 
 function PropertiesCard({
+  framed = true,
   properties,
   secondaryProperties = [],
 }: {
+  /** Off under a status panel, whose groups have no frames either. */
+  framed?: boolean;
   properties: JobDetailViewProperty[];
   secondaryProperties?: JobDetailViewProperty[];
 }) {
@@ -87,48 +121,56 @@ function PropertiesCard({
   return (
     <Box
       tagName="section"
-      borderRadius="medium"
-      border="standard"
-      background="surface"
-      padding="2u"
+      {...(framed
+        ? { borderRadius: "medium", border: "standard", background: "surface", padding: "2u" }
+        : null)}
     >
-      <TypographyH4 tagName="h2">
-        <FormattedMessage {...messages.propertiesHeading} />
-      </TypographyH4>
+      {framed ? (
+        <TypographyH4 tagName="h2">
+          <FormattedMessage {...messages.propertiesHeading} />
+        </TypographyH4>
+      ) : (
+        <StatusPanelTitle>
+          <FormattedMessage {...messages.detailsHeading} />
+        </StatusPanelTitle>
+      )}
       {hasSecondary ? (
         <Collapsible open={showMore} onOpenChange={setShowMore}>
-          <dl className="mt-3">
+          <dl className={framed ? "mt-3" : "mt-1.5"}>
             {properties.map((property) => (
-              <CompactPropertyRow key={property.label} {...property} />
+              <CompactPropertyRow key={property.label} framed={framed} {...property} />
             ))}
             <CollapsibleContent>
               {secondaryProperties.map((property) => (
-                <CompactPropertyRow key={property.label} {...property} />
+                <CompactPropertyRow key={property.label} framed={framed} {...property} />
               ))}
             </CollapsibleContent>
           </dl>
-          <CollapsibleTrigger
-            className="mt-3 inline-flex items-center gap-1.5 rounded-md py-1 text-sm font-medium text-muted-foreground outline-hidden transition-colors hover:text-foreground focus-visible:text-foreground"
-            aria-label={intl.formatMessage(
-              showMore
-                ? messages.hideSecondaryPropertiesAriaLabel
-                : messages.showSecondaryPropertiesAriaLabel,
-            )}
-          >
-            {showMore ? (
-              <FormattedMessage {...messages.showLess} />
-            ) : (
-              <FormattedMessage {...messages.showMore} />
-            )}
-            <CaretDownIcon
-              className={cn("size-4 transition-transform", showMore && "rotate-180")}
-            />
-          </CollapsibleTrigger>
+          <Box paddingTop="1u">
+            {" "}
+            <CollapsibleTrigger
+              variant="text"
+              aria-label={intl.formatMessage(
+                showMore
+                  ? messages.hideSecondaryPropertiesAriaLabel
+                  : messages.showSecondaryPropertiesAriaLabel,
+              )}
+            >
+              {showMore ? (
+                <FormattedMessage {...messages.showLess} />
+              ) : (
+                <FormattedMessage {...messages.showMore} />
+              )}
+              <CaretDownIcon
+                className={cn("size-4 transition-transform", showMore && "rotate-180")}
+              />
+            </CollapsibleTrigger>
+          </Box>
         </Collapsible>
       ) : (
-        <dl className="mt-3">
+        <dl className={framed ? "mt-3" : "mt-1.5"}>
           {properties.map((property) => (
-            <CompactPropertyRow key={property.label} {...property} />
+            <CompactPropertyRow key={property.label} framed={framed} {...property} />
           ))}
         </dl>
       )}
@@ -150,6 +192,7 @@ export function JobDetailView({
   renderError = defaultRenderError,
   renderMain,
   secondaryProperties = [],
+  statusPanel,
   title,
 }: {
   buildJobsListHref?: typeof buildJobsListHref;
@@ -165,10 +208,14 @@ export function JobDetailView({
   renderError?: JobDetailErrorRenderer;
   renderMain?: () => ReactNode;
   secondaryProperties?: JobDetailViewProperty[];
+  /** The state of the work, above the properties. An event's details take its place while open. */
+  statusPanel?: ReactNode;
   title?: ReactNode;
 }) {
   const [inspectorHost, setInspectorHost] = useState<HTMLDivElement | null>(null);
   const host = useRef<HTMLDivElement>(null);
+  // The two layouts of the side column have a host each.
+  const hasStatusPanel = Boolean(statusPanel);
   useEffect(() => {
     if (!host.current || !window.matchMedia) return;
     const wide = window.matchMedia("(min-width: 80rem)");
@@ -176,7 +223,7 @@ export function JobDetailView({
     syncHost();
     wide.addEventListener("change", syncHost);
     return () => wide.removeEventListener("change", syncHost);
-  }, [isLoading, error]);
+  }, [isLoading, error, hasStatusPanel]);
   const jobsListHref = buildJobsListHrefProp(organizationSlug, projectId);
   const intl = useIntl();
 
@@ -185,7 +232,16 @@ export function JobDetailView({
   }
 
   return (
-    <main data-testid="page-job-detail" className="mx-auto flex w-full max-w-7xl flex-col gap-5">
+    <Box
+      data-testid="page-job-detail"
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="page"
+      display="flex"
+      flexDirection="column"
+      spacing="2.5u"
+    >
       <Row spacing="2u" alignY="start" alignX="spaceBetween" collapseBelow="small">
         <Box minWidth="0">
           {renderBackLink?.({
@@ -198,35 +254,51 @@ export function JobDetailView({
             title
           )}
           {metrics.length > 0 ? (
-            <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2">
-              {metrics.map((metric) => (
-                <MetricItem key={metric.label} {...metric} />
-              ))}
-            </div>
+            <Box paddingTop="1u">
+              <Row spacing="3u" spacingY="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                {metrics.map((metric) => (
+                  <MetricItem key={metric.label} {...metric} />
+                ))}
+              </Row>
+            </Box>
           ) : null}
         </Box>
         {headerActions ? (
-          <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
+          <Box display="flex" flexWrap="wrap" flexSize="fixed" alignY="center" spacing="1u">
             {headerActions}
-          </div>
+          </Box>
         ) : null}
       </Row>
 
       {error ? renderError({ error }) : null}
 
       {!error ? (
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <Grid columns={{ base: 1, extraLarge: ["fill", "20rem"] }} spacing="2.5u">
           <JobInspectorHost.Provider value={inspectorHost}>
             <Rows spacing="2.5u" minWidth="0">
               {renderMain?.()}
             </Rows>
           </JobInspectorHost.Provider>
-          <aside className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-5 xl:self-start xl:max-h-[calc(100dvh-2.5rem)] xl:overflow-y-auto">
-            <PropertiesCard properties={properties} secondaryProperties={secondaryProperties} />
-            <div ref={host} className="empty:hidden" />
+          {/* The padding is room for the panel's controls, which reach 8px past its text. */}
+          <aside className="-mx-2 flex min-w-0 flex-col gap-4 px-2 xl:sticky xl:top-5 xl:self-start xl:max-h-[calc(100dvh-2.5rem)] xl:overflow-y-auto">
+            {statusPanel ? (
+              <StatusPanelColumn detailsRef={host}>
+                {statusPanel}
+                <PropertiesCard
+                  framed={false}
+                  properties={properties}
+                  secondaryProperties={secondaryProperties}
+                />
+              </StatusPanelColumn>
+            ) : (
+              <>
+                <PropertiesCard properties={properties} secondaryProperties={secondaryProperties} />
+                <div ref={host} className="empty:hidden" />
+              </>
+            )}
           </aside>
-        </div>
+        </Grid>
       ) : null}
-    </main>
+    </Box>
   );
 }

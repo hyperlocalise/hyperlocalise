@@ -47,7 +47,7 @@ export const localisationOperationsFaqItems: UseCaseFaqDescriptor[] = [
     "How do AI agents fit into localisation operations?",
     "lOfaqQ003",
     "Localisation operations FAQ about AI agents",
-    "Agents handle repeatable preparation—context gathering, drafting, and routing—while humans approve high-risk copy. Operations defines the guardrails and escalation paths.",
+    "Agents handle repeatable preparation (context gathering, drafting, and routing) while humans approve high-risk copy. Operations defines the guardrails and escalation paths.",
     "lOfaqA003",
     "Localisation operations FAQ answer about AI agents",
   ),

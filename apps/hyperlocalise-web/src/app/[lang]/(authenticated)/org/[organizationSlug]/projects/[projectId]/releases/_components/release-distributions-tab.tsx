@@ -36,6 +36,7 @@ import {
   type ViewToolbarFilterCategory,
 } from "@/components/ui/view-toolbar";
 import { SearchField } from "@/components/ui/search-field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import {
   HyperlabTable,
@@ -289,7 +290,6 @@ export function ReleaseDistributionsTab({
   } else if (distributions.length === 0) {
     body = (
       <ReleasesFirstUse
-        icon={BroadcastIcon}
         title={<FormattedMessage {...messages.emptyTitle} />}
         description={
           canManage ? (
@@ -305,8 +305,9 @@ export function ReleaseDistributionsTab({
     body = (
       <Rows spacing="1.5u">
         <Rows spacing="0">
-          <ViewToolbar className="bg-transparent px-0">
+          <ViewToolbar variant="page">
             <SearchField
+              pageSearch
               size="compact"
               width="medium"
               value={filters.query}
@@ -330,7 +331,7 @@ export function ReleaseDistributionsTab({
             </ViewToolbarControls>
           </ViewToolbar>
           <ViewToolbarActiveFilters
-            className="px-0"
+            variant="page"
             filters={activeFilters}
             onRemove={(field) =>
               updateFilters(field === "query" ? { query: "" } : { [field]: "all" })
@@ -371,16 +372,24 @@ export function ReleaseDistributionsTab({
                       </button>
                     </HyperlabTableCell>
                     <HyperlabTableCell>
-                      <CopyButton
-                        value={distribution.publicHash}
-                        label={intl.formatMessage(messages.copyHash, { name: distribution.name })}
-                        title={distribution.publicHash}
-                        variant="ghost"
-                      >
-                        <Text font="mono" size="xsmall">
-                          {truncateHash(distribution.publicHash)}
-                        </Text>
-                      </CopyButton>
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <CopyButton
+                              value={distribution.publicHash}
+                              label={intl.formatMessage(messages.copyHash, {
+                                name: distribution.name,
+                              })}
+                              variant="ghost"
+                            />
+                          }
+                        >
+                          <Text font="mono" size="xsmall">
+                            {truncateHash(distribution.publicHash)}
+                          </Text>
+                        </TooltipTrigger>
+                        <TooltipContent>{distribution.publicHash}</TooltipContent>
+                      </Tooltip>
                     </HyperlabTableCell>
                     <HyperlabTableCell>
                       <FormattedMessage {...DISTRIBUTION_FORMAT_MESSAGES[distribution.format]} />

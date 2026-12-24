@@ -15,4 +15,4 @@ export const issuePropertyControlClassName =
   "h-8 w-full min-w-0 justify-start gap-2 rounded-md border border-transparent bg-transparent px-2 text-start text-sm font-normal shadow-none hover:bg-accent focus-visible:border-ring focus-visible:bg-accent data-open:bg-accent data-popup-open:bg-accent";
 
 export const issueContentFieldClassName =
-  "-mx-2 rounded-md border border-transparent bg-transparent px-2 py-1.5 shadow-none transition-colors hover:border-border hover:bg-accent focus-visible:border-ring focus-visible:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-within:border-ring focus-within:bg-accent";
+  "-mx-2 rounded-md border border-transparent bg-transparent px-2 py-1.5 shadow-none transition-colors hover:border-border hover:bg-accent focus-visible:border-ring focus-visible:bg-accent focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/40 focus-within:border-ring focus-within:bg-accent";

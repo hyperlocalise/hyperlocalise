@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
 import { IssueColumnIconPicker } from "@/components/issue-column-icon/issue-column-icon-picker";
+import { Rows } from "@/components/ui/layout/rows";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -27,9 +28,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import {
@@ -39,16 +39,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { IssueSheetImportFormat } from "@/lib/projects/issue-sheet/issue-sheet-import-format";
 
 import { buildIssueDetailHref } from "../../../../_components/issue-detail/issue-detail-utils";
 import { IssueBulkActionBar } from "../../../../_components/issue-bulk-action-bar";
+import { IssueListEmpty } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-list-empty";
 import { IssueGroupedList } from "../../../../_components/issue-grouped-list";
 import { IssueListToolbar } from "../../../../_components/issue-list-toolbar";
-import { issueListStateToApiQuery } from "../../../../_components/issue-list-url-state";
+import {
+  isIssueListFiltered,
+  issueListStateToApiQuery,
+} from "../../../../_components/issue-list-url-state";
 import { useIssueBulkActions } from "../../../../_components/use-issue-bulk-actions";
 import { useIssueListSelection } from "../../../../_components/use-issue-list-selection";
 import { useIssueListUrlState } from "../../../../_components/use-issue-list-url-state";
@@ -167,7 +170,12 @@ export function IssueSheetPageContent({
     }
   }, [filterKey, resetSelectionForFilterChange]);
 
-  const { runBulkAction, isPending: isBulkPending } = useIssueBulkActions({
+  const {
+    runBulkAction,
+    isPending: isBulkPending,
+    pendingCount,
+    countedProgress,
+  } = useIssueBulkActions({
     organizationSlug,
     onSettled: selection.applyBulkResult,
   });
@@ -176,7 +184,7 @@ export function IssueSheetPageContent({
 
   return (
     <ProjectPageShell data-testid={issueSheetQuery.isSuccess ? "page-project-queries" : undefined}>
-      <div className="space-y-4">
+      <Rows spacing="2u">
         <PageHeaderTitle visibility="shell">
           {intl.formatMessage(messages.sectionTitle)}
         </PageHeaderTitle>
@@ -222,6 +230,8 @@ export function IssueSheetPageContent({
             selectedProjectIds={selection.selectedProjectIds}
             selectionLimitReached={selection.selectionLimitReached}
             isPending={isBulkPending}
+            pendingCount={pendingCount}
+            countedProgress={countedProgress}
             onSelectAllLoaded={selection.selectAllLoaded}
             onClearSelection={selection.clearSelection}
             onAssign={(assigneeUserId) =>
@@ -261,19 +271,10 @@ export function IssueSheetPageContent({
               }),
             );
           }}
-          empty={
-            <Rows spacing="0.5u">
-              <TypographyP size="small" weight="medium">
-                <FormattedMessage {...messages.emptyTitle} />
-              </TypographyP>
-              <TypographyP size="small" tone="subtle">
-                <FormattedMessage {...messages.emptyDescription} />
-              </TypographyP>
-            </Rows>
-          }
+          empty={<IssueListEmpty isFiltered={isIssueListFiltered(state)} />}
           error={<FormattedMessage {...messages.loadIssuesError} />}
         />
-      </div>
+      </Rows>
 
       <IssueSheetCreateIssueDialog
         open={createDialogOpen}
@@ -383,7 +384,7 @@ function CreateColumnDialog({
               <FormattedMessage {...messages.addColumnDescription} />
             </DialogDescription>
           </DialogHeader>
-          <FieldGroup className="flex-row items-start gap-3">
+          <Row spacing="1.5u" alignY="start">
             <Box
               display="flex"
               flexSize="fixed"
@@ -396,7 +397,7 @@ function CreateColumnDialog({
               </FieldLabel>
               <IssueColumnIconPicker value={icon} onChange={setIcon} />
             </Box>
-            <Field className="min-w-0 flex-1 gap-1.5">
+            <Field density="compact" width="fill">
               <FieldLabel htmlFor="issue-sheet-column-label">
                 <FormattedMessage {...messages.columnLabelField} />
               </FieldLabel>
@@ -407,14 +408,18 @@ function CreateColumnDialog({
                 required
               />
             </Field>
-          </FieldGroup>
+          </Row>
           <Input
+            aria-label={intl.formatMessage(messages.columnKeyName)}
             name="key"
             placeholder={intl.formatMessage(messages.columnKeyPlaceholder)}
             required
           />
           <Select name="type" defaultValue="text" items={columnTypeItems}>
-            <SelectTrigger width="full">
+            <SelectTrigger
+              aria-label={intl.formatMessage(messages.columnTypePlaceholder)}
+              width="full"
+            >
               <SelectValue placeholder={intl.formatMessage(messages.columnTypePlaceholder)} />
             </SelectTrigger>
             <SelectContent>
@@ -426,6 +431,7 @@ function CreateColumnDialog({
             </SelectContent>
           </Select>
           <Input
+            aria-label={intl.formatMessage(messages.columnOptionsName)}
             name="options"
             placeholder={intl.formatMessage(messages.columnOptionsPlaceholder)}
           />

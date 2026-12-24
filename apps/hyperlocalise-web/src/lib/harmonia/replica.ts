@@ -20,28 +20,46 @@ import {
   TranslationSchema,
   TranslationStatus,
   type Comment,
+  type JobStatus,
   type Key,
+  type QaScanStatus,
   type Record as EntityRecord,
   type SegmentLock,
+  type SourceImportStatus,
   type Translation,
 } from "./gen/harmonia/v1/entities_pb";
 import { type Mutation, MutationSchema, type Rejected } from "./gen/harmonia/v1/mutation_pb";
-import type { Scope } from "./gen/harmonia/v1/subscribe_pb";
+import { type Scope, ScopeKind } from "./gen/harmonia/v1/subscribe_pb";
 import type { Delta } from "./gen/harmonia/v1/delta_pb";
 
 export type Owner = { userId: string; organizationId: string };
-/** One scope's synced rows. Never change a row in place: readers compare them by reference. */
-export type Cache = {
-  cursor: string;
-  /** Translations by key id. */
-  rows: Map<string, Translation>;
-  /** Keys by id. */
-  keys: Map<string, Key>;
-  /** Comments by id. */
-  comments: Map<string, Comment>;
-  /** Segment locks by key id. */
-  locks: Map<string, SegmentLock>;
+/** The kinds of synced row. A scope of one kind leaves the maps of the others empty. */
+export type CacheRows = {
+  /** Translations. */
+  rows: Translation;
+  keys: Key;
+  comments: Comment;
+  locks: SegmentLock;
+  jobs: JobStatus;
+  /** QA scans. */
+  scans: QaScanStatus;
+  /** Source file imports. */
+  imports: SourceImportStatus;
 };
+export type CacheKind = keyof CacheRows;
+/** What each kind of row is found by in the cache, and stored by in the browser. */
+export const ROW_ID: { [K in CacheKind]: (row: CacheRows[K]) => string } = {
+  rows: (row) => row.keyId,
+  keys: (row) => row.id,
+  comments: (row) => row.id,
+  locks: (row) => row.keyId,
+  jobs: (row) => row.id,
+  scans: (row) => row.id,
+  imports: (row) => row.id,
+};
+export const CACHE_KINDS = Object.keys(ROW_ID) as CacheKind[];
+/** One scope's synced rows. Never change a row in place: readers compare them by reference. */
+export type Cache = { cursor: string } & { [K in CacheKind]: Map<string, CacheRows[K]> };
 /** What the editor knew when the person made an edit. It stays in the browser. */
 export type EditContext = {
   /** Version of the row the person saw, or 0 for none. */
@@ -73,18 +91,20 @@ export type Queue = {
 };
 
 export function emptyCache(cursor = ""): Cache {
-  return { cursor, rows: new Map(), keys: new Map(), comments: new Map(), locks: new Map() };
+  const maps = Object.fromEntries(CACHE_KINDS.map((kind) => [kind, new Map()]));
+  return { cursor, ...maps } as Cache;
 }
 
-export function scopeKey(scope: Scope) {
-  return JSON.stringify([
-    scope.organizationId,
-    scope.projectId,
-    scope.branch,
-    scope.fileId,
-    scope.locale,
-  ]);
+/** Browsers hold rows under this key, so a file's must stay as it is. */
+export function scopeKey({ organizationId, projectId, branch, fileId, locale, kind }: Scope) {
+  const parts: (string | number)[] = [organizationId, projectId, branch, fileId, locale];
+  // A scope queued with an edit before kinds existed has none.
+  if (kind) parts.push(kind);
+  return JSON.stringify(parts);
 }
+
+/** Whether the browser keeps a scope's rows. A status is of no use on the next visit. */
+export const isStored = ({ kind }: Scope) => kind !== ScopeKind.PROJECT_STATUS;
 
 export interface Replica {
   load(owner: Owner, scope: Scope): Promise<Cache>;
@@ -94,8 +114,8 @@ export interface Replica {
   queue(owner: Owner): Promise<Queue>;
   enqueue(owner: Owner, edit: Pending): Promise<Queue>;
   /**
-   * Takes the first edit off the queue. One the server refused is kept in `rejected` when it holds
-   * text the person wrote.
+   * Takes the first edit off the queue. One the server refused is kept in `rejected` when the
+   * person would otherwise not learn what was lost: see {@link isKeptWhenRefused}.
    */
   settle(owner: Owner, mutationId: string, outcome: Outcome): Promise<Queue>;
   /** Forgets refused edits the person has dealt with. */
@@ -130,15 +150,59 @@ export function editText({ mutation: { intent } }: Pending): string | undefined 
     : undefined;
 }
 
-/** Whether both edits save the same string in the same language. */
-export function savesSameCell(left: Pending, right: Pending) {
-  const [a, b] = [left.mutation.intent, right.mutation.intent];
+/** Whether a refused edit waits for the person: it holds their own text, or their decision. */
+export function isKeptWhenRefused(edit: Pending) {
+  return ownText(edit) !== undefined || edit.mutation.intent.case === "setTranslationStatus";
+}
+
+/** The string whose translation an edit changes, by saving text or by setting its status. */
+function translationKeyId({ mutation: { intent } }: Pending) {
+  return intent.case === "saveTranslation" || intent.case === "setTranslationStatus"
+    ? intent.value.keyId
+    : undefined;
+}
+
+/** Whether both edits change the translation of the same string in the same language. */
+export function changesSameCell(left: Pending, right: Pending) {
+  const keyId = translationKeyId(left);
   return (
-    a.case === "saveTranslation" &&
-    b.case === "saveTranslation" &&
-    a.value.keyId === b.value.keyId &&
+    keyId !== undefined &&
+    keyId === translationKeyId(right) &&
     scopeKey(left.scope) === scopeKey(right.scope)
   );
+}
+
+/**
+ * Whether an edit takes the place of a refused one. A new status leaves refused text alone, since
+ * that text is nowhere else.
+ */
+export function supersedes(edit: Pending, refused: Pending) {
+  return (
+    changesSameCell(edit, refused) &&
+    (edit.mutation.intent.case === "saveTranslation" ||
+      refused.mutation.intent.case === "setTranslationStatus")
+  );
+}
+
+/** Takes the first edit off the queue, as {@link Replica.settle} does. */
+export function settleQueue(queue: Queue, mutationId: string, outcome: Outcome) {
+  const head = queue.edits[0];
+  if (head?.mutation.mutationId !== mutationId) return;
+  queue.edits.shift();
+  if ("rejection" in outcome) {
+    if (!isKeptWhenRefused(head)) return;
+    queue.rejected = [
+      ...(queue.rejected ?? []).filter((rejected) => !supersedes(head, rejected)),
+      { ...head, rejection: outcome.rejection },
+    ];
+    return;
+  }
+  // Only advance edits based on our own successful edit, such as an approval of the text just
+  // saved. A concurrent writer must still produce a conflict, including after a reconnect.
+  for (const edit of queue.edits) {
+    if (changesSameCell(edit, head) && edit.mutation.baseVersion === head.mutation.baseVersion)
+      edit.mutation.baseVersion = outcome.version;
+  }
 }
 
 type EditedRows = Pick<Cache, "rows" | "comments">;
@@ -258,7 +322,17 @@ export function applyRecord(cache: Cache, { entity }: EntityRecord) {
       const { keyId, id } = entity.value;
       if (cache.locks.get(keyId)?.id !== id) cache.locks.set(keyId, entity.value);
       else upsertVersion(cache.locks, keyId, entity.value);
+      return;
     }
+    // A status has no version: the last one received is the newest.
+    case "jobStatus":
+      cache.jobs.set(entity.value.id, entity.value);
+      return;
+    case "qaScanStatus":
+      cache.scans.set(entity.value.id, entity.value);
+      return;
+    case "sourceImportStatus":
+      cache.imports.set(entity.value.id, entity.value);
   }
 }
 
@@ -283,6 +357,15 @@ function applyTombstone(
     case EntityKind.SEGMENT_LOCK:
       // The log does not say which key a deleted lock was on.
       for (const lock of cache.locks.values()) if (lock.id === id) cache.locks.delete(lock.keyId);
+      return;
+    case EntityKind.JOB_STATUS:
+      cache.jobs.delete(id);
+      return;
+    case EntityKind.QA_SCAN_STATUS:
+      cache.scans.delete(id);
+      return;
+    case EntityKind.SOURCE_IMPORT_STATUS:
+      cache.imports.delete(id);
   }
 }
 

@@ -20,7 +20,6 @@ import { randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
 import JSZip from "jszip";
-import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
@@ -43,7 +42,6 @@ import {
   seedStringsTask,
   seedTaskForFile,
 } from "../helpers/content-editor-fixture";
-import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import { attachGlossary } from "../helpers/glossary-access-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { readJob } from "../helpers/job-page-fixture";
@@ -56,7 +54,8 @@ import {
   seedMemoryEntries,
   setProjectTeam,
 } from "../helpers/library-fixture";
-import { callMcpTool, mcpToolJson, signInMcpClient } from "../helpers/mcp-client";
+import { signInAgent } from "../helpers/mcp-agent";
+import { callMcpTool, mcpToolJson } from "../helpers/mcp-client";
 import { joinTeam, seedPersonTasks } from "../helpers/person-task-fixture";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
@@ -73,13 +72,6 @@ type ListedTranslation = {
   status: string | null;
 };
 type Download = { content: string; contentEncoding: string; contentType: string };
-
-/** Signs an agent in as this person, and returns its access token. */
-async function signInAgent(page: Page, person: EmulatorIdentity) {
-  await page.context().clearCookies();
-  const { tokens } = await signInMcpClient(page, person);
-  return tokens.accessToken;
-}
 
 /** A new workspace with a project, and an agent signed in as its admin. */
 async function provisionAdminAgent() {
@@ -126,6 +118,7 @@ async function countRows(
 describe("MCP tools", () => {
   useE2eBrowser();
 
+  // @journey dev.assistant-file
   it(
     "translates a file from upload to download, and refuses a dropped placeholder",
     async () => {
@@ -199,6 +192,7 @@ describe("MCP tools", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-file
   it(
     "downloads a translated Word file that opens",
     async () => {
@@ -244,6 +238,7 @@ describe("MCP tools", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-library
   it(
     "finds the project's glossary term and translation memory entry",
     async () => {
@@ -289,6 +284,7 @@ describe("MCP tools", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-query
   it(
     "raises a query, comments on it and updates it, and the app shows it",
     async () => {
@@ -363,6 +359,8 @@ describe("MCP tools", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.claim.back
+  // @journey dev.assistant-task
   it(
     "lists, claims and releases a team's task, for one person at a time",
     async () => {
@@ -426,6 +424,7 @@ describe("MCP tools", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-workflow
   it(
     "runs a translation workflow to the end, once per idempotency key",
     async () => {
@@ -475,6 +474,7 @@ describe("MCP tools", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-strings
   it(
     "lets a translator draft in their language, but not approve or write in another",
     async () => {
@@ -541,6 +541,7 @@ describe("MCP tools", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-strings
   it(
     "refuses a translator's write to a string outside their open task",
     async () => {
@@ -631,6 +632,7 @@ describe("MCP tools", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-access
   it(
     "gives the costs report only to someone with billing access",
     async () => {
@@ -652,6 +654,7 @@ describe("MCP tools", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-access
   it(
     "keeps another team's project out of every tool that takes a project",
     async () => {
@@ -688,8 +691,8 @@ describe("MCP tools", () => {
       const issueId = issue.id;
       const text = "Bonjour";
       // A tool for one string or query answers that it is not there. `get_knowledge_memory` and
-      // `check_guidelines` are not here: they need the workspace-knowledge flag, which the
-      // emulator does not have.
+      // `check_guidelines` are not here: they need the workspace-knowledge flag. mcp-quality.e2e.ts
+      // tests guidelines with it on.
       const refusals: Array<[tool: string, args: Record<string, unknown>, error: string]> = [
         ["list_files", {}, "project_not_found"],
         ["list_translations", {}, "project_not_found"],

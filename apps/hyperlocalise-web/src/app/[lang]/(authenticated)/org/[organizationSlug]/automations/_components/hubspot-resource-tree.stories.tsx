@@ -13,7 +13,7 @@
 import { useState, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { delay, http, HttpResponse } from "msw";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 
 import { HubspotResourceTree } from "./hubspot-resource-tree";
 
@@ -101,9 +101,11 @@ export const ReadOnly: Story = {
 export const NotConnected: Story = {
   args: { connected: false, enabled: false },
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByText("Connect HubSpot in Integrations before choosing content."),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        canvas.getByText("Connect HubSpot in Integrations before choosing content."),
+      ).toBeVisible(),
+    );
   },
 };
 

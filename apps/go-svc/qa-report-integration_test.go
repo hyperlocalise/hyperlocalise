@@ -14,7 +14,7 @@ import (
 
 const testQaReportBase = "/v1/orgs/acme/qa-reports"
 
-func qaReportTestAPI(t *testing.T, role string) (*qaReportAPI, *testenv.Scope) {
+func qaReportTestAPI(t testing.TB, role string) (*qaReportAPI, *testenv.Scope) {
 	t.Helper()
 	scope := testenv.Seed(t, testenv.Options{Role: role, WithProject: true})
 	return &qaReportAPI{

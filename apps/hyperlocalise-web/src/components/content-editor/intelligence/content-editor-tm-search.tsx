@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { List } from "@/components/ui/list";
 import { ContentEditorTmNeedsReviewBadge } from "@/components/content-editor/intelligence/content-editor-tm-needs-review-badge";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
@@ -30,7 +31,7 @@ import { InputGroupButton } from "@/components/ui/input-group";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SearchField } from "@/components/ui/search-field";
@@ -124,24 +125,34 @@ function SearchResultRow({
   const displaySource = formatInternalMarkupForDisplay(source);
 
   return (
-    <li className="space-y-2 px-3 py-3" data-testid="tm-search-result">
+    <Box
+      tagName="li"
+      paddingX="1.5u"
+      paddingY="1.5u"
+      display="flex"
+      flexDirection="column"
+      spacing="1u"
+      data-testid="tm-search-result"
+    >
       <Rows spacing="0.5u">
         {hasTarget ? (
-          <p className="text-pretty text-sm leading-relaxed text-foreground">
+          <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="content">
             {scope === "source" ? displayTarget : highlightPhrase(displayTarget, query)}
             {badge ? <span className="ms-2 align-middle">{badge}</span> : null}
-          </p>
+          </Text>
         ) : (
-          <p className="text-sm italic leading-relaxed text-subtle-foreground">
+          <Text size="small" fontStyle="italic" lineHeight="relaxed" tone="subtlest">
             <FormattedMessage {...messages.noTranslation} />
-          </p>
+          </Text>
         )}
-        <p className="text-pretty text-xs leading-relaxed text-subtle-foreground">
+        <Text wrapStyle="pretty" size="xsmall" lineHeight="relaxed" tone="subtlest">
           {scope === "target" ? displaySource : highlightPhrase(displaySource, query)}
-        </p>
+        </Text>
       </Rows>
       <Row spacing="1u" alignX="spaceBetween" alignY="end">
-        <div className="min-w-0 space-y-0.5 text-xs text-subtle-foreground">{meta}</div>
+        <Rows spacing="0.25u" minWidth="0" textSize="xsmall" textTone="subtlest">
+          {meta}
+        </Rows>
         {hasTarget ? (
           <Box display="flex" flexSize="fixed" alignY="center" spacing="0.5u">
             <CopyButton value={target} variant="ghost">
@@ -167,7 +178,7 @@ function SearchResultRow({
           </Box>
         ) : null}
       </Row>
-    </li>
+    </Box>
   );
 }
 
@@ -201,12 +212,14 @@ function ResultGroup({
         paddingX="1.5u"
         paddingY="0.75u"
       >
-        <h4 className="text-xs font-medium text-foreground">{title}</h4>
+        <Title tagName="h4" typographyRole="label-title" tone="content">
+          {title}
+        </Title>
         <Badge variant="outline" size="sm">
           {intl.formatMessage(messages.resultCount, { count })}
         </Badge>
       </Box>
-      <ul className="divide-y divide-border">{children}</ul>
+      <List variant="divided">{children}</List>
     </Box>
   );
 }
@@ -226,7 +239,7 @@ function SearchResults({
   const formatDate = (value: string) => intl.formatDate(value, { dateStyle: "medium" });
 
   return (
-    <div className="space-y-3">
+    <Rows spacing="1.5u">
       <ResultGroup
         title={intl.formatMessage(messages.groupTranslationMemory)}
         count={results.translationMemoryEntries.length}
@@ -241,7 +254,11 @@ function SearchResults({
             onInsert={onInsert}
             meta={
               <>
-                {entry.needsReview ? <ContentEditorTmNeedsReviewBadge className="mb-1" /> : null}
+                {entry.needsReview ? (
+                  <Box paddingBottom="0.5u">
+                    <ContentEditorTmNeedsReviewBadge />
+                  </Box>
+                ) : null}
                 <Text lineClamp={1} size="inherit">
                   {entry.memoryName ? `${entry.memoryName} · ` : null}
                   <Text tagName="span" font="mono" size="inherit">
@@ -322,7 +339,7 @@ function SearchResults({
           />
         ))}
       </ResultGroup>
-    </div>
+    </Rows>
   );
 }
 
@@ -453,7 +470,7 @@ function ContentEditorTmSearchForm({
   }
 
   return (
-    <div className="space-y-3">
+    <Rows spacing="1.5u">
       <form className="space-y-2" onSubmit={handleSubmit} role="search">
         <SearchField
           ref={inputRef}
@@ -500,10 +517,17 @@ function ContentEditorTmSearchForm({
       </form>
 
       {state.status === "loading" ? (
-        <p className="flex items-center gap-2 text-xs text-subtle-foreground" role="status">
-          <Spinner className="size-3.5" />
+        <Row
+          tagName="p"
+          spacing="1u"
+          alignY="center"
+          textSize="xsmall"
+          textTone="subtlest"
+          role="status"
+        >
+          <Spinner size="sm" />
           <FormattedMessage {...messages.searching} />
-        </p>
+        </Row>
       ) : null}
       {state.status === "error" ? (
         <Text size="xsmall" tone="critical" role="alert">
@@ -523,7 +547,7 @@ function ContentEditorTmSearchForm({
           onInsert={onInsert}
         />
       ) : null}
-    </div>
+    </Rows>
   );
 }
 

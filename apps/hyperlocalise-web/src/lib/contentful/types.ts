@@ -108,6 +108,8 @@ export type ContentfulAsset = {
       }
     >;
   };
+  /** Tags and taxonomy concepts. An update that leaves them out removes them. */
+  metadata?: Record<string, unknown>;
 };
 
 export type ContentfulContentType = {
@@ -121,6 +123,8 @@ export type ContentfulEntry = {
   sys: {
     id: string;
     version: number;
+    /** The version that was last published. */
+    publishedVersion?: number;
     contentType?: {
       sys?: {
         id?: string;
@@ -128,6 +132,8 @@ export type ContentfulEntry = {
     };
   };
   fields: Record<string, Record<string, unknown> | undefined>;
+  /** Tags and taxonomy concepts. An update that leaves them out removes them. */
+  metadata?: Record<string, unknown>;
 };
 
 export type ContentfulTranslatableUnit = {
@@ -233,6 +239,8 @@ export type ContentfulAutomationExecutionSuccess = {
   localeValuesFailed?: number;
   /** Outdated locale values re-translated because their source changed. */
   localeValuesRefreshed?: number;
+  /** Target locales that the space does not have. */
+  skippedLocales?: string[];
 };
 
 export function hasContentfulNoWriteback(input: {

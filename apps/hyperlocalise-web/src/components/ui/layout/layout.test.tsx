@@ -91,6 +91,50 @@ describe("layout components", () => {
     expect(markup).not.toContain("<div");
   });
 
+  it("passes text styles down from every container without leaking them to the DOM", () => {
+    const text = { textSize: "small", textTone: "subtle", textAlign: "center" } as const;
+    for (const element of [
+      <Box key="box" {...text} />,
+      <Row key="row" spacing="1u" {...text} />,
+      <Rows key="rows" spacing="1u" {...text} />,
+      <Grid key="grid" columns={1} {...text} />,
+      <Column key="column" {...text} />,
+      <Columns key="columns" spacing="1u" {...text} />,
+    ]) {
+      const markup = renderToStaticMarkup(element);
+      expect(markup).toMatch(/text-sm text-muted-foreground text-center/);
+      expect(markup).not.toMatch(/textSize|textTone|textAlign/i);
+    }
+    expect(renderToStaticMarkup(<Box position="relative" />)).toContain('class="relative"');
+  });
+
+  it("keeps a sticky Box in the page area and lets it appear with motion", () => {
+    const markup = renderToStaticMarkup(
+      <Box position="sticky" overflow="scrollY" entrance="slide" />,
+    );
+    expect(markup).toContain("sticky top-4 max-h-[calc(100dvh-9rem)]");
+    expect(markup).toContain("duration-enter");
+    // Reduced motion keeps the fade and drops the movement.
+    expect(markup).toContain("motion-safe:starting:translate-x-3");
+    expect(renderToStaticMarkup(<Box entrance="fade" />)).toContain("fade-in-on-mount");
+    const pending = renderToStaticMarkup(<Box entrance="fade" pending />);
+    expect(pending).toContain('aria-busy="true"');
+    expect(pending).toContain("opacity-60");
+  });
+
+  it("lays a Grid out with column widths, per breakpoint", () => {
+    const fixed = renderToStaticMarkup(<Grid columns={["fill", "7rem", "auto"]} />);
+    expect(fixed).toContain("grid-cols-(--grid-columns)");
+    expect(fixed).toContain("--grid-columns:minmax(0,1fr) 7rem auto");
+
+    const responsive = renderToStaticMarkup(
+      <Grid columns={{ base: 1, large: ["2fr", { min: "14rem", max: "1fr" }] }} />,
+    );
+    expect(responsive).toContain("grid-cols-1 lg:grid-cols-(--grid-columns-large)");
+    expect(responsive).toContain("--grid-columns-large:minmax(0,2fr) minmax(14rem,1fr)");
+    expect(renderToStaticMarkup(<Grid columns={2} />)).not.toContain("style=");
+  });
+
   it("wraps a Row without restyling its children when they are not constrained", () => {
     const constrained = renderToStaticMarkup(<Row spacing="1u" wrap="wrap" />);
     const plain = renderToStaticMarkup(<Row spacing="1u" wrap="wrap" constrainChildren={false} />);
@@ -129,6 +173,88 @@ describe("layout components", () => {
     ]) {
       expect(markup).toContain(className);
     }
+  });
+
+  it("uses one faint shade for quiet lines and fills", () => {
+    const quiet = renderToStaticMarkup(
+      <Box border="start" borderTone="faint" background="faint" />,
+    );
+    expect(quiet).toContain("border-s");
+    expect(quiet).toContain("border-border-faint");
+    expect(quiet).toContain("bg-muted-faint");
+
+    const standard = renderToStaticMarkup(<Box border="end" />);
+    expect(standard).toContain("border-e border-border");
+    expect(standard).not.toContain("faint");
+    expect(renderToStaticMarkup(<Box border="none" borderTone="faint" />)).not.toContain(
+      "border-border",
+    );
+  });
+
+  it("sets text weight, an invalid border and the breakpoint that hides a Box", () => {
+    const markup = renderToStaticMarkup(
+      <Box textWeight="medium" border="standard" borderTone="critical" hideBelow="small" />,
+    );
+    expect(markup).toContain("font-medium");
+    expect(markup).toContain("border border-destructive");
+    expect(markup).toContain("max-sm:hidden");
+    expect(markup).not.toContain("textWeight");
+    expect(renderToStaticMarkup(<Rows spacing="1u" textWeight="semibold" />)).toContain(
+      "font-semibold",
+    );
+  });
+
+  it("maps status tints, room for empty states and hiding on wide screens", () => {
+    const markup = renderToStaticMarkup(
+      <Box background="warn" minHeight="section" hideAbove="medium" paddingY="5u" pushToEnd />,
+    );
+    for (const className of ["bg-warning-muted", "min-h-48", "md:hidden", "py-10", "ms-auto"]) {
+      expect(markup).toContain(className);
+    }
+  });
+
+  it("draws lines between the children of Rows", () => {
+    const markup = renderToStaticMarkup(<Rows spacing="0" dividers />);
+    expect(markup).toContain("divide-y divide-border");
+    expect(markup).not.toContain("dividers");
+  });
+
+  it("spaces wrapped lines apart from items and pushes a Row to the end", () => {
+    const markup = renderToStaticMarkup(
+      <Row spacing="1.5u" spacingY="0.5u" wrap="wrap" pushToEnd textNumeric="tabular" />,
+    );
+    expect(markup).toContain("gap-3 gap-y-1");
+    expect(markup).toContain("ms-auto");
+    expect(markup).toContain("tabular-nums");
+    expect(markup).not.toMatch(/spacingY|pushToEnd|textNumeric/i);
+  });
+
+  it("grows the padding of a Box at the given breakpoints", () => {
+    const markup = renderToStaticMarkup(
+      <Box paddingX={{ base: "1.5u", small: "2u", large: "3u" }} paddingY="0.75u" />,
+    );
+    expect(markup).toContain("px-3 sm:px-(--box-px-small) lg:px-(--box-px-large) py-1.5");
+    expect(markup).toContain("--box-px-small:calc(var(--spacing) * 4)");
+    expect(markup).toContain("--box-px-large:calc(var(--spacing) * 6)");
+    expect(markup).not.toMatch(/--box-px-medium|paddingX/);
+  });
+
+  it("leaves the style attribute out when the padding does not change", () => {
+    expect(renderToStaticMarkup(<Box padding="2u" />)).not.toContain("style");
+  });
+
+  it("draws paler lines between Rows", () => {
+    const markup = renderToStaticMarkup(<Rows spacing="0" dividers="faint" />);
+    expect(markup).toContain("divide-y divide-border-faint");
+  });
+
+  it("stacks and stretches a flex Box below its collapse breakpoint", () => {
+    const markup = renderToStaticMarkup(
+      <Box display="flex" alignY="center" border="standard" collapseBelow="small" />,
+    );
+    expect(markup).toContain("max-sm:flex-col max-sm:items-stretch");
+    expect(markup).toContain("items-center");
+    expect(markup).not.toMatch(/collapseBelow/i);
   });
 
   it("stacks and stretches a Row below its collapse breakpoint", () => {
@@ -261,6 +387,17 @@ describe("layout components", () => {
     );
     expect(markup).toContain("basis-(--layout-column-basis)");
     expect(markup).not.toContain('style="flex-basis:');
+  });
+
+  it("takes a fixed width, or a minimum for a fluid column, in rem", () => {
+    const fixed = renderToStaticMarkup(<Column width="4rem">Label</Column>);
+    const minimum = renderToStaticMarkup(<Column minWidth="12rem">Field</Column>);
+
+    expect(fixed).toContain("--layout-column-basis:4rem");
+    expect(fixed).toContain("shrink-0 grow-0 basis-(--layout-column-basis)");
+    expect(minimum).toContain("--layout-column-min-width:12rem");
+    expect(minimum).toContain("flex-1 min-w-(--layout-column-min-width)");
+    expect(minimum).not.toContain("min-w-0");
   });
 
   it("supports fixed columns and responsive overrides with skipped breakpoints", () => {

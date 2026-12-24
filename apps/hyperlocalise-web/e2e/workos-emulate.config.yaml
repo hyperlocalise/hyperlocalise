@@ -23,12 +23,22 @@ roles:
     name: Vendor
     permissions: []
 
-# A workspace to sign in to by hand. The ids match the defaults in scripts/seed-local-db.ts, which
-# creates the same user and workspace in Postgres. E2e flows create their own identities.
+# Workspaces to sign in to by hand: two people share one, and a third is in another. The ids match
+# scripts/seed-local-db.ts, which creates the same people and workspaces in Postgres. E2e flows create their own identities.
 users:
   - id: user_local_seed
     email: dev@hyperlocalise.local
     first_name: Local
+    last_name: Dev
+    email_verified: true
+  - id: user_local_teammate
+    email: teammate@hyperlocalise.local
+    first_name: Local
+    last_name: Teammate
+    email_verified: true
+  - id: user_other_seed
+    email: other@hyperlocalise.local
+    first_name: Other
     last_name: Dev
     email_verified: true
 
@@ -37,6 +47,13 @@ organizations:
     name: Local Workspace
     memberships:
       - email: dev@hyperlocalise.local
+        role: admin
+      - email: teammate@hyperlocalise.local
+        role: localization_manager
+  - id: org_other_seed
+    name: Other Workspace
+    memberships:
+      - email: other@hyperlocalise.local
         role: admin
 
 # Off for every workspace. A test turns it on for its own with enableWorkspaceFlag
@@ -48,6 +65,18 @@ featureFlags:
   - slug: workspace-hyperlab
     name: Hyperlab
     default_value: false
+  - slug: workspace-lara-translation
+    name: Lara translation
+    default_value: false
+  - slug: workspace-lara-think
+    name: Lara Think
+    default_value: false
+  - slug: workspace-knowledge
+    name: Workspace Knowledge
+    default_value: false
   - slug: workspace-harmonia-reads
     name: Live editor reads (Harmonia)
+    default_value: false
+  - slug: workspace-query-agent-replies
+    name: Agent replies in queries
     default_value: false

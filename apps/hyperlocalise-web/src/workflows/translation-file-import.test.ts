@@ -28,6 +28,7 @@ const importSteps = vi.hoisted(() => ({
   extractOfficeTranslationImportEntriesStep: vi.fn(),
   importTranslationsFromEntriesStep: vi.fn(),
   readXliffUnitKeyAliasesStep: vi.fn(),
+  readYamlSourceLocaleRootStep: vi.fn(),
   getSourceIngestReadinessStep: vi.fn(),
   recordTranslationFileImportStateStep: vi.fn(),
 }));
@@ -44,6 +45,8 @@ vi.mock("@/lib/translation/sandbox-cli-version", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/translation/sandbox-cli-version")>()),
   sandboxCliParsesOffice: () => cliRelease.parsesOffice,
 }));
+
+import { NOT_UTF8_REASON } from "@/lib/projects/files/text-file-encoding";
 
 import { translationFileImportWorkflow } from "./translation-file-import";
 
@@ -79,6 +82,26 @@ beforeEach(() => {
   importSteps.getSourceIngestReadinessStep.mockResolvedValue("ready");
   importSteps.recordTranslationFileImportStateStep.mockResolvedValue(undefined);
   workflowRuntime.sleep.mockResolvedValue(undefined);
+});
+
+describe("translationFileImportWorkflow for a file that is not UTF-8", () => {
+  it("says so, and imports nothing", async () => {
+    ingestSteps.writeSourceIngestFileStep.mockResolvedValue({ unreadableText: true });
+    importSteps.extractTranslationImportEntriesStep.mockRejectedValue(
+      new Error(`failed to extract entries for prices.csv: ${NOT_UTF8_REASON}`),
+    );
+
+    await expect(
+      translationFileImportWorkflow({ ...event, sourcePath: "copy/prices.csv" }),
+    ).rejects.toThrow(NOT_UTF8_REASON);
+    expect(importSteps.extractTranslationImportEntriesStep).toHaveBeenCalledWith(
+      expect.objectContaining({ unreadableText: true }),
+    );
+    expect(importSteps.importTranslationsFromEntriesStep).not.toHaveBeenCalled();
+    expect(importSteps.recordTranslationFileImportStateStep).toHaveBeenLastCalledWith(
+      expect.objectContaining({ state: { status: "failed", error: "file_not_utf8" } }),
+    );
+  });
 });
 
 describe("translationFileImportWorkflow workbooks", () => {
@@ -275,6 +298,38 @@ describe("translationFileImportWorkflow workbooks", () => {
     expect(importSteps.readXliffUnitKeyAliasesStep).not.toHaveBeenCalled();
     expect(importSteps.importTranslationsFromEntriesStep).toHaveBeenCalledWith(
       expect.not.objectContaining({ keyAliases: expect.anything() }),
+    );
+  });
+
+  it("matches a Rails file's keys to the source's when each starts with its own locale", async () => {
+    importSteps.extractTranslationImportEntriesStep.mockResolvedValue({ "fr.title": "Accueil" });
+    importSteps.readYamlSourceLocaleRootStep.mockResolvedValue("en");
+
+    await translationFileImportWorkflow({ ...event, sourcePath: "config/locales/en.yml" });
+    expect(importSteps.importTranslationsFromEntriesStep).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entries: { "fr.title": "Accueil" },
+        keyAliases: { "fr.title": "en.title" },
+      }),
+    );
+  });
+
+  it("leaves the keys of other YAML files alone", async () => {
+    importSteps.extractTranslationImportEntriesStep.mockResolvedValue({ "fr.title": "Accueil" });
+    importSteps.readYamlSourceLocaleRootStep.mockResolvedValue(null);
+
+    await translationFileImportWorkflow({ ...event, sourcePath: "locales/messages.yaml" });
+    expect(importSteps.importTranslationsFromEntriesStep).toHaveBeenCalledWith(
+      expect.not.objectContaining({ keyAliases: expect.anything() }),
+    );
+  });
+
+  it("matches keys as ingest stores them, without the line break a msgid ends in", async () => {
+    importSteps.extractTranslationImportEntriesStep.mockResolvedValue({ "Hello\n": "Bonjour\n" });
+
+    await translationFileImportWorkflow({ ...event, sourcePath: "locales/messages.po" });
+    expect(importSteps.importTranslationsFromEntriesStep).toHaveBeenCalledWith(
+      expect.objectContaining({ entries: { Hello: "Bonjour\n" } }),
     );
   });
 

@@ -16,6 +16,7 @@ import { useMemo, useState } from "react";
 import { CaretDownIcon, CaretRightIcon, FileIcon, FolderIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { List } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -231,9 +232,9 @@ function PickerBody({
       const isOpen = Boolean(query) || expanded.has(node.path);
       const checkboxId = `vw-source-pick-${node.kind}-${node.path}`;
       return (
-        <li key={`${node.kind}:${node.path}`} role="none">
+        <Box tagName="li" key={`${node.kind}:${node.path}`}>
           <div
-            className="flex min-h-8 items-center gap-1.5 rounded-md pe-2 hover:bg-muted/60"
+            className="flex min-h-8 items-center gap-1.5 rounded-md pe-2 hover:bg-accent-muted"
             style={{ paddingInlineStart: `${depth * 16 + 4}px` }}
           >
             {node.kind === "folder" ? (
@@ -278,16 +279,16 @@ function PickerBody({
                 {node.name}
               </Text>
               {state.checked === true && !state.inherited && node.kind === "folder" ? (
-                <span className="ms-auto shrink-0 text-xs text-muted-foreground">
+                <Box tagName="span" flexSize="fixed" pushToEnd textSize="xsmall" textTone="subtle">
                   <FormattedMessage {...messages.wholeFolder} />
-                </span>
+                </Box>
               ) : null}
             </label>
           </div>
           {node.kind === "folder" && isOpen ? (
-            <ul role="group">{renderNodes(node.children, depth + 1)}</ul>
+            <List spacing="0">{renderNodes(node.children, depth + 1)}</List>
           ) : null}
-        </li>
+        </Box>
       );
     });
 
@@ -345,13 +346,21 @@ function PickerBody({
               label={intl.formatMessage(messages.searchLabel)}
               placeholder={intl.formatMessage(messages.searchPlaceholder)}
             />
-            <ScrollArea overscroll="contain" className="h-72 rounded-md border border-border">
+            <ScrollArea overscroll="contain" height="medium" frame="outline">
               <Box padding="0.5u">
                 {filesQuery.isPending ? (
-                  <div className="flex h-full items-center justify-center gap-2 text-xs text-muted-foreground">
+                  <Box
+                    display="flex"
+                    height="full"
+                    alignY="center"
+                    alignX="center"
+                    spacing="1u"
+                    textSize="xsmall"
+                    textTone="subtle"
+                  >
                     <Spinner />
                     <FormattedMessage {...messages.loading} />
-                  </div>
+                  </Box>
                 ) : filesQuery.isError ? (
                   <LoadError
                     title={<FormattedMessage {...messages.loadFailed} />}
@@ -359,17 +368,33 @@ function PickerBody({
                     frame="none"
                   />
                 ) : tree.length === 0 ? (
-                  <p className="flex h-full items-center justify-center text-xs text-muted-foreground">
+                  <Box
+                    tagName="p"
+                    display="flex"
+                    height="full"
+                    alignY="center"
+                    alignX="center"
+                    textSize="xsmall"
+                    textTone="subtle"
+                  >
                     <FormattedMessage {...messages.noFiles} />
-                  </p>
+                  </Box>
                 ) : visibleTree.length === 0 ? (
-                  <p className="flex h-full items-center justify-center text-xs text-muted-foreground">
+                  <Box
+                    tagName="p"
+                    display="flex"
+                    height="full"
+                    alignY="center"
+                    alignX="center"
+                    textSize="xsmall"
+                    textTone="subtle"
+                  >
                     <FormattedMessage {...messages.noSearchResults} />
-                  </p>
+                  </Box>
                 ) : (
-                  <ul role="tree" aria-label={intl.formatMessage(messages.treeLabel)}>
+                  <List spacing="0" aria-label={intl.formatMessage(messages.treeLabel)}>
                     {renderNodes(visibleTree, 0)}
-                  </ul>
+                  </List>
                 )}
               </Box>
             </ScrollArea>
@@ -389,18 +414,27 @@ function PickerBody({
             <Text size="xsmall" weight="medium" tone="content">
               <FormattedMessage {...messages.selectedLabel} values={{ count: picks.length }} />
             </Text>
-            <ScrollArea overscroll="contain" className="max-h-24">
-              <ul className="flex flex-wrap gap-1.5">
+            <ScrollArea overscroll="contain" maxHeight="xsmall">
+              <List direction="row" spacing="0.75u">
                 {picks.map((pick) => {
                   const label = pick.kind === "folder" ? `${pick.path}/` : pick.path;
                   const Icon = pick.kind === "folder" ? FolderIcon : FileIcon;
                   return (
-                    <li
+                    <Box
+                      tagName="li"
                       key={`${pick.kind}:${pick.path}`}
-                      className="flex max-w-full items-center gap-1 rounded-md bg-muted py-0.5 ps-2 pe-0.5 font-mono text-xs"
+                      display="flex"
+                      minWidth="0"
+                      alignY="center"
+                      spacing="0.5u"
+                      borderRadius="standard"
+                      background="muted"
+                      paddingY="0.25u"
+                      paddingStart="1u"
+                      paddingEnd="0.25u"
                     >
                       <Icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-                      <Text tagName="span" lineClamp={1} size="inherit">
+                      <Text tagName="span" lineClamp={1} font="mono" size="xsmall">
                         {label}
                       </Text>
                       <Button
@@ -419,10 +453,10 @@ function PickerBody({
                       >
                         <XIcon aria-hidden />
                       </Button>
-                    </li>
+                    </Box>
                   );
                 })}
-              </ul>
+              </List>
             </ScrollArea>
           </Box>
         ) : null}

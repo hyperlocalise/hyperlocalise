@@ -22,7 +22,7 @@ import { toast } from "sonner";
 import { useAppShellStore } from "@/components/app-shell/store/app-shell-store-context";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
 import { buildChatTurnControls } from "@/components/app-shell/chat-dock/chat-dock-turn-controls";
-import { getChatStreamManager } from "@/components/app-shell/chat-dock/chat-stream-manager";
+import { getChatStreamController } from "@/components/app-shell/chat-dock/chat-stream-controllers";
 import { isInboxNewRequestPath } from "@/components/app-shell/navigation-config";
 import { normalizeAppLocale } from "@/lib/app-i18n/locales";
 import { apiClient } from "@/lib/api-client-instance";
@@ -143,7 +143,7 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
     [organizationSlug, pathname],
   );
   const { chatDock } = useAppShellStore();
-  const streamManager = getChatStreamManager(organizationSlug, chatDock);
+  const streamController = getChatStreamController(organizationSlug, chatDock);
 
   const conversationsQuery = useQuery({
     queryKey: conversationsQueryKey(organizationSlug),
@@ -173,10 +173,12 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
   });
 
   const conversations = useMemo(() => conversationsQuery.data ?? [], [conversationsQuery.data]);
-  const notifications = useMemo(
-    () => notificationsQuery.data?.pages.flatMap((page) => page.notifications) ?? [],
-    [notificationsQuery.data?.pages],
-  );
+  // Pages go by offset, so a notification that arrives between two of them moves the last row of
+  // one page to the start of the next. Each is listed once.
+  const notifications = useMemo(() => {
+    const loaded = notificationsQuery.data?.pages.flatMap((page) => page.notifications) ?? [];
+    return [...new Map(loaded.map((notification) => [notification.id, notification])).values()];
+  }, [notificationsQuery.data?.pages]);
   const notificationsTotal = notificationsQuery.data?.pages[0]?.total ?? notifications.length;
 
   const urlSelection: InboxSelection = useMemo(
@@ -270,12 +272,13 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
 
   const streamSnapshot =
     selection?.kind === "conversation" && selectedConversationId
-      ? streamManager.getSnapshot(selectedConversationId)
+      ? streamController.getSnapshot(selectedConversationId)
       : null;
   const isStreaming = Boolean(
     selection?.kind === "conversation" &&
     selectedConversationId &&
-    (streamManager.isStreaming(selectedConversationId) || streamSnapshot?.status === "streaming"),
+    (streamController.isStreaming(selectedConversationId) ||
+      streamSnapshot?.status === "streaming"),
   );
   const streamedAssistant: StreamedAssistantMessage | null = streamSnapshot
     ? {
@@ -367,7 +370,7 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
       if (
         selection?.kind === "conversation" &&
         selectedConversationId &&
-        streamManager.isStreaming(selectedConversationId)
+        streamController.isStreaming(selectedConversationId)
       ) {
         chatDock.enqueueMessage(selectedConversationId, { text, files, options });
         store.setReplyDraft(selectedConversationId, { text: "" });
@@ -405,7 +408,7 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
       selectedConversationId,
       selection,
       store,
-      streamManager,
+      streamController,
     ],
   );
 
@@ -451,12 +454,12 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
       !selectedConversationId ||
       !messagesQuery.isSuccess ||
       lastMessage?.senderType !== "user" ||
-      !streamManager.shouldAutoTriggerResponse(selectedConversationId, lastMessage.id)
+      !streamController.shouldAutoTriggerResponse(selectedConversationId, lastMessage.id)
     ) {
       return;
     }
 
-    void streamManager.start({
+    void streamController.start({
       conversationId: selectedConversationId,
       responseToMessageId: lastMessage.id,
       text: lastMessage.text,
@@ -468,7 +471,7 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
     messagesQuery.isSuccess,
     selectedConversationId,
     selection?.kind,
-    streamManager,
+    streamController,
   ]);
 
   useEffect(() => {
@@ -574,7 +577,7 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
           ? buildChatTurnControls({
               conversationId: selectedConversationId,
               store: chatDock,
-              streamManager,
+              streamController,
               onEditText: (text) => store.setReplyDraft(selectedConversationId, { text }),
               onStopFailed: () => toast.error(intl.formatMessage(chatDockMessages.stopFailed)),
             })

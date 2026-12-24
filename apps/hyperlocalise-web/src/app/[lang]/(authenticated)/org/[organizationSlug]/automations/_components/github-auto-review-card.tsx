@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -35,7 +36,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { Text, TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 
 import type { GithubAutoReviewSettingsDto, GithubAutoReviewSettingsWrite } from "./automations-api";
 import { AutomationIconTile } from "./automation-icon-tile";
@@ -121,9 +122,9 @@ function GithubAutoReviewSettingsForm({
   }
 
   return (
-    <div className="space-y-5">
+    <Rows spacing="2.5u">
       <Row spacing="2u" alignX="spaceBetween" alignY="center">
-        <Label htmlFor="github-auto-review-enabled" className="text-sm font-medium">
+        <Label htmlFor="github-auto-review-enabled">
           <FormattedMessage {...messages.enabledLabel} />
         </Label>
         <Switch
@@ -140,7 +141,7 @@ function GithubAutoReviewSettingsForm({
       </TypographyP>
 
       <Rows spacing="1u">
-        <Label className="text-sm font-medium">
+        <Label>
           <FormattedMessage {...messages.repositoriesLabel} />
         </Label>
         {!hasAnyRepositories ? (
@@ -164,7 +165,7 @@ function GithubAutoReviewSettingsForm({
             </Link>
           </TypographyP>
         ) : (
-          <ul className="space-y-2">
+          <List spacing="1u">
             {selectableRepositories.map((repository) => {
               const checkboxId = `github-auto-review-repo-${repository.id}`;
               return (
@@ -175,18 +176,18 @@ function GithubAutoReviewSettingsForm({
                     disabled={isSaving}
                     onCheckedChange={(checked) => toggleRepository(repository.id, checked === true)}
                   />
-                  <Label htmlFor={checkboxId} className="text-sm font-normal">
+                  <Label htmlFor={checkboxId} weight="regular">
                     {repository.fullName}
                   </Label>
                 </Row>
               );
             })}
-          </ul>
+          </List>
         )}
       </Rows>
 
       <Rows spacing="1u">
-        <Label htmlFor="github-auto-review-prompt" className="text-sm font-medium">
+        <Label htmlFor="github-auto-review-prompt">
           <FormattedMessage {...messages.additionalPromptLabel} />
         </Label>
         <Textarea
@@ -210,7 +211,7 @@ function GithubAutoReviewSettingsForm({
           <FormattedMessage {...messages.save} />
         </Button>
       ) : null}
-    </div>
+    </Rows>
   );
 }
 
@@ -264,9 +265,18 @@ export function GithubAutoReviewRow({
   const [configOpen, setConfigOpen] = useState(false);
 
   return (
-    <section
+    <Box
+      tagName="section"
       aria-labelledby="github-auto-review-title"
-      className="flex flex-col gap-3 rounded-xl border border-border bg-muted/40 px-4 py-3 sm:flex-row sm:items-center"
+      display="flex"
+      alignY="center"
+      spacing="1.5u"
+      collapseBelow="small"
+      borderRadius="panel"
+      border="standard"
+      background="faint"
+      paddingX="2u"
+      paddingY="1.5u"
     >
       <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1.5u">
         <AutomationIconTile tone="builtIn">
@@ -274,9 +284,9 @@ export function GithubAutoReviewRow({
         </AutomationIconTile>
         <Box minWidth="0">
           <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-            <h2 id="github-auto-review-title" className="font-sans text-sm font-medium">
+            <Title tagName="h2" id="github-auto-review-title" size="xxsmall" weight="medium">
               <FormattedMessage {...messages.rowTitle} />
-            </h2>
+            </Title>
             <Badge variant="secondary">
               <FormattedMessage {...messages.builtIn} />
             </Badge>
@@ -286,14 +296,14 @@ export function GithubAutoReviewRow({
           </Text>
         </Box>
       </Box>
-      <div className="flex items-center justify-between gap-4 sm:justify-end">
+      <Row spacing="2u" alignX="spaceBetween" alignY="center" width="auto">
         <GithubAutoReviewState settings={settings} isLoading={isLoading} />
         <Button type="button" variant="outline" size="sm" onClick={() => setConfigOpen(true)}>
           <FormattedMessage {...messages.configure} />
         </Button>
-      </div>
+      </Row>
       <Sheet open={configOpen} onOpenChange={setConfigOpen}>
-        <SheetContent className="w-full sm:max-w-xl md:max-w-2xl" scroll="content">
+        <SheetContent size="2xl" scroll="content">
           <SheetHeader>
             <SheetTitle>
               <FormattedMessage {...messages.title} />
@@ -315,6 +325,6 @@ export function GithubAutoReviewRow({
           </Box>
         </SheetContent>
       </Sheet>
-    </section>
+    </Box>
   );
 }

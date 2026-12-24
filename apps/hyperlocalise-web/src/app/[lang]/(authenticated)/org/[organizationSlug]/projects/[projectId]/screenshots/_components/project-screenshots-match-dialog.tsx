@@ -15,6 +15,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -39,7 +40,6 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { SearchField } from "@/components/ui/search-field";
-import { cn } from "@/lib/primitives/cn";
 
 import { projectScreenshotsPageContentMessages as messages } from "./project-screenshots-page-content.messages";
 
@@ -232,7 +232,13 @@ export function ProjectScreenshotsMatchDialog({
                 placeholder={intl.formatMessage(messages.scopeKeysSearch)}
                 label={intl.formatMessage(messages.scopeKeysSearch)}
               />
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <Row
+                spacing="0"
+                alignX="spaceBetween"
+                alignY="center"
+                textSize="xsmall"
+                textTone="subtle"
+              >
                 <FormattedMessage {...messages.scopeKeysPicked} values={{ count: picked.length }} />
                 {picked.length >= PROJECT_SCREENSHOT_MATCH_MAX_KEYS ? (
                   <FormattedMessage
@@ -240,11 +246,15 @@ export function ProjectScreenshotsMatchDialog({
                     values={{ max: PROJECT_SCREENSHOT_MATCH_MAX_KEYS }}
                   />
                 ) : null}
-              </div>
-              <ScrollArea maxHeight="medium" overscroll="contain" className="rounded-lg border">
-                <ul className="divide-y">
+              </Row>
+              <ScrollArea maxHeight="medium" overscroll="contain" frame="outline">
+                <Rows tagName="ul" role="list" spacing="0" dividers>
                   {[...picked, ...results.filter((key) => !pickedIds.has(key.id))].map((key) => (
-                    <li key={key.id} className={cn(pickedIds.has(key.id) && "bg-primary-muted")}>
+                    <Box
+                      tagName="li"
+                      key={key.id}
+                      background={pickedIds.has(key.id) ? "primary" : undefined}
+                    >
                       <label className="flex cursor-pointer items-start gap-2 px-3 py-2 text-sm">
                         <Checkbox
                           checked={pickedIds.has(key.id)}
@@ -266,20 +276,20 @@ export function ProjectScreenshotsMatchDialog({
                           </Text>
                         </Rows>
                       </label>
-                    </li>
+                    </Box>
                   ))}
                   {isSearching ? (
                     <Box tagName="li" display="flex" alignX="center" paddingY="1.5u">
                       <Spinner />
                     </Box>
                   ) : results.length === 0 && picked.length === 0 ? (
-                    <li className="px-3 py-3">
+                    <Box tagName="li" paddingX="1.5u" paddingY="1.5u">
                       <TypographyP size="small" tone="subtle">
                         <FormattedMessage {...messages.scopeKeysNoResults} />
                       </TypographyP>
-                    </li>
+                    </Box>
                   ) : null}
-                </ul>
+                </Rows>
               </ScrollArea>
             </Rows>
           ) : null}

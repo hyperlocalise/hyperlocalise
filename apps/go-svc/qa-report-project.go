@@ -23,6 +23,8 @@ type nativeQaProject struct {
 	QaCheckPolicy   []byte
 	QaScoringPolicy []byte
 	TargetLocales   []byte
+	// ReadLocales are the languages the person may read, or nil for every language.
+	ReadLocales []string
 }
 
 type qaRunRow struct {
@@ -56,12 +58,12 @@ func (api *qaReportAPI) ownedNativeProject(ctx context.Context, actor qaReportAc
 	var source string
 	err := api.pool.QueryRow(ctx, `
         select p.id, p.source, p.qa_scan_cadence, p.qa_scan_last_run_at, p.qa_check_policy, p.qa_scoring_policy,
-               coalesce(p.target_locales, '[]'::jsonb)
+               coalesce(p.target_locales, '[]'::jsonb), `+qaReadLocalesSQL(3, 4, 2)+`
         from projects p
         where p.id = $1 and p.organization_id = $2
         and `+formatQaProjectTeamAccessSQL(3, 4, 2),
 		projectID, actor.organizationID, actor.canWriteProjectTeam(), actor.userID,
-	).Scan(&project.ID, &source, &project.QaScanCadence, &project.QaScanLastRunAt, &project.QaCheckPolicy, &project.QaScoringPolicy, &project.TargetLocales)
+	).Scan(&project.ID, &source, &project.QaScanCadence, &project.QaScanLastRunAt, &project.QaCheckPolicy, &project.QaScoringPolicy, &project.TargetLocales, &project.ReadLocales)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nativeQaProject{}, missingQaProject()
 	}
@@ -119,10 +121,6 @@ func qaReportSettingsPayload(actor qaReportActor, cadence string, lastRunAt *tim
 }
 
 func serializeQaRunRow(row qaRunRow) map[string]any {
-	summary := emptyQaSummary()
-	if len(row.SummaryRaw) > 0 {
-		_ = json.Unmarshal(row.SummaryRaw, &summary)
-	}
 	return map[string]any{
 		"id":           row.ID.String(),
 		"projectId":    row.ProjectID,
@@ -132,7 +130,7 @@ func serializeQaRunRow(row qaRunRow) map[string]any {
 		"findingCount": row.FindingCount,
 		"errorCount":   row.ErrorCount,
 		"warningCount": row.WarningCount,
-		"summary":      summary,
+		"summary":      decodeQaSummary(row.SummaryRaw),
 		"errorCode":    row.ErrorCode,
 		// Raw exceptions stay in the run row for internal diagnosis by run ID.
 		"errorMessage": nil,
@@ -156,7 +154,7 @@ func (api *qaReportAPI) listProjectQaReports(ctx context.Context, actor qaReport
 	}
 	defer rows.Close()
 
-	reports := []map[string]any{}
+	runs := []qaRunRow{}
 	for rows.Next() {
 		var row qaRunRow
 		if err := rows.Scan(
@@ -166,10 +164,18 @@ func (api *qaReportAPI) listProjectQaReports(ctx context.Context, actor qaReport
 		); err != nil {
 			return nil, 0, err
 		}
-		reports = append(reports, serializeQaRunRow(row))
+		runs = append(runs, row)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
+	}
+	rows.Close()
+	if err := api.limitQaRuns(ctx, project, runs); err != nil {
+		return nil, 0, err
+	}
+	reports := make([]map[string]any, 0, len(runs))
+	for _, run := range runs {
+		reports = append(reports, serializeQaRunRow(run))
 	}
 	return map[string]any{
 		"reports":  reports,
@@ -177,7 +183,7 @@ func (api *qaReportAPI) listProjectQaReports(ctx context.Context, actor qaReport
 	}, 200, nil
 }
 
-func (api *qaReportAPI) lastSuccessfulProjectQaRun(ctx context.Context, organizationID, projectID string, beforeRunID uuid.UUID) (any, error) {
+func (api *qaReportAPI) lastSuccessfulProjectQaRun(ctx context.Context, organizationID string, project nativeQaProject, beforeRunID uuid.UUID) (any, error) {
 	var row qaRunRow
 	err := api.pool.QueryRow(ctx, `
         select id, project_id, trigger, status, segment_count, finding_count, error_count, warning_count,
@@ -186,7 +192,7 @@ func (api *qaReportAPI) lastSuccessfulProjectQaRun(ctx context.Context, organiza
         where organization_id = $1 and project_id = $2 and status = 'succeeded' and `+qaProjectWideRunSQL+`
           and created_at <= (select created_at from translation_qa_runs where organization_id = $1 and project_id = $2 and id = $3)
         order by created_at desc
-        limit 1`, organizationID, projectID, beforeRunID).Scan(
+        limit 1`, organizationID, project.ID, beforeRunID).Scan(
 		&row.ID, &row.ProjectID, &row.Trigger, &row.Status, &row.SegmentCount, &row.FindingCount,
 		&row.ErrorCount, &row.WarningCount, &row.SummaryRaw, &row.ErrorCode, &row.ErrorMessage,
 		&row.StartedAt, &row.CompletedAt, &row.CreatedAt, &row.UpdatedAt,
@@ -194,6 +200,10 @@ func (api *qaReportAPI) lastSuccessfulProjectQaRun(ctx context.Context, organiza
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
+	if err != nil {
+		return nil, err
+	}
+	row, err = api.limitQaRun(ctx, project, row)
 	if err != nil {
 		return nil, err
 	}
@@ -425,7 +435,7 @@ func parseProjectFindingsQuery(r *http.Request) (locale, checkType, severity str
 			gotLimit = true
 			if val != "" {
 				n, parseErr := strconv.Atoi(val)
-				if parseErr != nil || n < 1 || n > 100 {
+				if parseErr != nil || n < 1 || n > qaFindingsMaxLimit {
 					return "", "", "", 0, 0, qaReportFailure(400, "invalid_qa_report_query", "Invalid QA report query")
 				}
 				limit = n
@@ -477,7 +487,8 @@ func parseLatestFindingsQuery(r *http.Request) (locale, sourcePath string, limit
 	return locale, sourcePath, limit, offset, nil
 }
 
-func (api *qaReportAPI) getProjectQaRunDetail(ctx context.Context, actor qaReportActor, projectID string, runID uuid.UUID, r *http.Request) (any, int, error) {
+func (api *qaReportAPI) getProjectQaRunDetail(ctx context.Context, actor qaReportActor, project nativeQaProject, runID uuid.UUID, r *http.Request) (any, int, error) {
+	projectID := project.ID
 	locale, checkType, severity, limit, offset, err := parseProjectFindingsQuery(r)
 	if err != nil {
 		return nil, 0, err
@@ -487,10 +498,20 @@ func (api *qaReportAPI) getProjectQaRunDetail(ctx context.Context, actor qaRepor
 		return nil, 0, err
 	}
 
+	row, err = api.limitQaRun(ctx, project, row)
+	if err != nil {
+		return nil, 0, err
+	}
+
 	filters := []any{actor.organizationID, projectID, runID}
 	filterSQL := `
         organization_id = $1 and project_id = $2 and run_id = $3`
 	arg := 4
+	if project.ReadLocales != nil {
+		filterSQL += fmt.Sprintf(" and target_locale = any($%d)", arg)
+		filters = append(filters, project.ReadLocales)
+		arg++
+	}
 	if locale != "" {
 		filterSQL += fmt.Sprintf(" and target_locale = $%d", arg)
 		filters = append(filters, locale)
@@ -516,6 +537,15 @@ func (api *qaReportAPI) getProjectQaRunDetail(ctx context.Context, actor qaRepor
 		filters = append(filters, status)
 		arg++
 	}
+	search, err := qaFindingSearch(r)
+	if err != nil {
+		return nil, 0, err
+	}
+	if search != "" {
+		filterSQL += " and " + qaFindingSearchSQL("", arg)
+		filters = append(filters, search)
+		arg++
+	}
 	var total int
 	countSQL := `select count(*)::int from translation_qa_findings where ` + filterSQL
 	if err := api.pool.QueryRow(ctx, countSQL, filters...).Scan(&total); err != nil {
@@ -523,15 +553,22 @@ func (api *qaReportAPI) getProjectQaRunDetail(ctx context.Context, actor qaRepor
 	}
 
 	listSQL := `
-        select id, run_id, key, source_path, target_locale, check_type, severity, category, message,
-               related_tokens, source_text, target_text, passage_id, passage_text, reasoning_available
-        from translation_qa_findings
-        where ` + filterSQL + `
-        -- Rank each key's group by its worst finding so errors come first and a
-        -- group's findings stay together across pages.
-        order by min(severity) over (partition by source_path, key, target_locale),
-            target_locale, key, source_path, severity, id
-        limit $` + strconv.Itoa(arg) + ` offset $` + strconv.Itoa(arg+1)
+        -- Sorts ids only, and reads the texts of this page's findings after it.
+        with page as materialized (
+            select id,
+                -- Rank each key's group by its worst finding so errors come first and a
+                -- group's findings stay together across pages.
+                min(severity) over (partition by source_path, key, target_locale) as worst
+            from translation_qa_findings
+            where ` + filterSQL + `
+            order by worst, target_locale, key, source_path, severity, id
+            limit $` + strconv.Itoa(arg) + ` offset $` + strconv.Itoa(arg+1) + `
+        )
+        select f.id, f.run_id, f.key, f.source_path, f.target_locale, f.check_type, f.severity, f.category, f.message,
+               f.related_tokens, f.source_text, f.target_text, f.passage_id, f.passage_text, f.reasoning_available
+        from page
+        inner join translation_qa_findings f on f.id = page.id
+        order by page.worst, f.target_locale, f.key, f.source_path, f.severity, f.id`
 	listArgs := append(filters, limit, offset)
 	rows, err := api.pool.Query(ctx, listSQL, listArgs...)
 	if err != nil {
@@ -594,7 +631,8 @@ func (api *qaReportAPI) getProjectQaRunDetail(ctx context.Context, actor qaRepor
 	}, 200, nil
 }
 
-func (api *qaReportAPI) listProjectLatestFindings(ctx context.Context, actor qaReportActor, projectID string, r *http.Request) (any, int, error) {
+func (api *qaReportAPI) listProjectLatestFindings(ctx context.Context, actor qaReportActor, project nativeQaProject, r *http.Request) (any, int, error) {
+	projectID := project.ID
 	locale, sourcePath, limit, offset, err := parseLatestFindingsQuery(r)
 	if err != nil {
 		return nil, 0, err
@@ -606,7 +644,7 @@ func (api *qaReportAPI) listProjectLatestFindings(ctx context.Context, actor qaR
         where organization_id = $1 and project_id = $2 and status = 'succeeded' and `+qaProjectWideRunSQL+`
         order by completed_at desc nulls last, created_at desc
         limit 1`, actor.organizationID, projectID).Scan(&runID)
-	if errors.Is(err, pgx.ErrNoRows) {
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !project.canReadLocale(locale)) {
 		return map[string]any{"runId": nil, "findings": []any{}}, 200, nil
 	}
 	if err != nil {
@@ -680,7 +718,7 @@ func (api *qaReportAPI) listProjectLatestFindings(ctx context.Context, actor qaR
 	return map[string]any{"runId": runIDStr, "findings": findings}, 200, nil
 }
 
-func (api *qaReportAPI) promoteProjectFindings(ctx context.Context, actor qaReportActor, projectID string, r *http.Request) (any, int, error) {
+func (api *qaReportAPI) promoteProjectFindings(ctx context.Context, actor qaReportActor, project nativeQaProject, r *http.Request) (any, int, error) {
 	var payload promoteFindingsBody
 	if err := readQaReportBody(r, &payload); err != nil {
 		return nil, 0, err
@@ -701,7 +739,7 @@ func (api *qaReportAPI) promoteProjectFindings(ctx context.Context, actor qaRepo
 		return nil, 0, qaReportFailure(400, "qa_finding_not_found", "One or more findings were not found")
 	}
 	for _, finding := range findings {
-		if finding.ProjectID != projectID {
+		if finding.ProjectID != project.ID || !project.canReadLocale(finding.TargetLocale) {
 			return nil, 0, qaReportFailure(400, "qa_finding_not_found", "One or more findings were not found")
 		}
 	}

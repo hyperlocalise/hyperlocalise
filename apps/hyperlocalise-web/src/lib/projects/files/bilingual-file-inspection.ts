@@ -357,6 +357,41 @@ export function matchProjectLocaleInFilename(
   );
 }
 
+/** Android still names these languages by codes that were since replaced. */
+const ANDROID_LEGACY_LANGUAGES: Record<string, string> = { in: "id", iw: "he", ji: "yi" };
+
+/**
+ * The locale a folder is named after, as the folder writes it: `fr-FR`, Apple's `fr.lproj`, or
+ * Android's `values-fr-rCA` and `values-b+sr+Latn`.
+ */
+function localeOfFolder(folder: string): string {
+  const bcp47 = /^values-b\+([a-z\d+]+)/i.exec(folder)?.[1];
+  if (bcp47) return bcp47.replaceAll("+", "-");
+  const android = /^values-([a-z]{2,3})(?:-r([a-z]{2}|\d{3}))?(?:-|$)/i.exec(folder);
+  if (android) {
+    const language = android[1]!.toLowerCase();
+    return [ANDROID_LEGACY_LANGUAGES[language] ?? language, android[2]].filter(Boolean).join("-");
+  }
+  return folder.replace(/\.lproj$/i, "");
+}
+
+/**
+ * Finds the project target locale a file's path carries: in its name, then in the nearest folder
+ * named after one, as in `values-fr/strings.xml` or `locales/fr/common.json`.
+ */
+export function matchProjectLocaleInPath(
+  path: string,
+  targetLocales: readonly string[],
+): string | null {
+  const inFilename = matchProjectLocaleInFilename(path, targetLocales);
+  if (inFilename) return inFilename;
+  for (const folder of path.replace(/\\/g, "/").split("/").slice(0, -1).toReversed()) {
+    const locale = matchProjectLocale(localeOfFolder(folder), targetLocales);
+    if (locale) return locale;
+  }
+  return null;
+}
+
 function basenameOf(path: string) {
   const normalized = path.replace(/\\/g, "/");
   return normalized.slice(normalized.lastIndexOf("/") + 1);

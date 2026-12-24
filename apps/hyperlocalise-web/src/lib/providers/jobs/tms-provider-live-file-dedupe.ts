@@ -43,11 +43,28 @@ function preferLiveFileBySourcePath<T extends LiveFileSourcePathRecord>(
   return candidateId.localeCompare(currentId) > 0 ? candidate : current;
 }
 
+/**
+ * Leaves out the strings listed below a file that is listed itself, as Smartling's are
+ * ("app.json/keys/…"). A file tree can't show a path that is both a file and a folder.
+ */
+function withoutStringsOfFiles<T extends LiveFileSourcePathRecord>(files: T[]): T[] {
+  const filePaths = new Set(
+    files.flatMap((file) => (file.provider?.resourceType === "file" ? [file.sourcePath] : [])),
+  );
+  return files.filter((file) => {
+    if (file.provider?.resourceType !== "key") {
+      return true;
+    }
+    const segments = file.sourcePath.split("/");
+    return !segments.some((_, index) => filePaths.has(segments.slice(0, index).join("/")));
+  });
+}
+
 export function dedupeLiveFilesBySourcePath<T extends LiveFileSourcePathRecord>(files: T[]): T[] {
   const bySourcePath = new Map<string, T>();
   for (const file of files) {
     const existing = bySourcePath.get(file.sourcePath);
     bySourcePath.set(file.sourcePath, existing ? preferLiveFileBySourcePath(existing, file) : file);
   }
-  return [...bySourcePath.values()];
+  return withoutStringsOfFiles([...bySourcePath.values()]);
 }

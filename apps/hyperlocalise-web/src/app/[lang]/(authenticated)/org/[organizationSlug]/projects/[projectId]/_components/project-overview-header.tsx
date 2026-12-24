@@ -38,6 +38,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -126,15 +127,17 @@ function BranchSwitcher({
       }}
     >
       <PopoverTrigger
-        className="inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-open:bg-muted data-open:text-foreground"
+        render={<Button type="button" variant="quiet" size="sm" />}
         aria-label={intl.formatMessage(messages.switchBranchLabel, { branch: currentBranch })}
       >
         <GitBranchIcon className="size-3.5" />
-        <span className="max-w-40 truncate">{currentBranch}</span>
+        <Text tagName="span" maxWidth="10rem" lineClamp={1} size="inherit">
+          {currentBranch}
+        </Text>
         <CaretDownIcon className="size-3" />
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={6} padding="1u" spacing="0">
-        <div className="mb-1">
+        <Box paddingBottom="0.5u">
           <SearchField
             autoFocus
             value={query}
@@ -143,13 +146,13 @@ function BranchSwitcher({
             label={intl.formatMessage(messages.searchBranches)}
             size="sm"
           />
-        </div>
+        </Box>
         <ScrollArea maxHeight="medium">
-          <ul className="flex flex-col" role="list">
+          <List spacing="0">
             {visible.map((branch) => {
               const isCurrent = branch.name === currentBranch;
               return (
-                <li key={branch.name}>
+                <Box tagName="li" key={branch.name}>
                   <button
                     type="button"
                     aria-current={isCurrent ? "true" : undefined}
@@ -187,25 +190,27 @@ function BranchSwitcher({
                       </Text>
                     )}
                   </button>
-                </li>
+                </Box>
               );
             })}
             {visible.length === 0 ? (
-              <li className="px-2.5 py-2 text-sm text-muted-foreground">
+              <Box tagName="li" paddingX="1.25u" paddingY="1u" textSize="small" textTone="subtle">
                 <FormattedMessage {...messages.noBranches} />
-              </li>
+              </Box>
             ) : null}
-          </ul>
+          </List>
         </ScrollArea>
-        <div className="mt-1 border-t border-border/60 pt-1">
-          <Link
-            href={buildProjectPath(organizationSlug, projectId, "branches")}
-            className="inline-flex w-full items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-medium text-primary hover:bg-accent"
-          >
-            <FormattedMessage {...messages.manageBranches} />
-            <ArrowRightIcon className="size-3.5" />
-          </Link>
-        </div>
+        <Box paddingTop="0.5u">
+          <Box border="top" borderTone="faint" paddingTop="0.5u">
+            <Link
+              href={buildProjectPath(organizationSlug, projectId, "branches")}
+              className="inline-flex w-full items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-medium text-primary hover:bg-accent"
+            >
+              <FormattedMessage {...messages.manageBranches} />
+              <ArrowRightIcon className="size-3.5" />
+            </Link>
+          </Box>
+        </Box>
       </PopoverContent>
     </Popover>
   );
@@ -306,31 +311,31 @@ export function ProjectOverviewHeader({
       {isTms || showBranch ? <Dot /> : null}
       {mode === "setup" ? (
         <>
-          <span>
+          <Text tagName="span" size="inherit">
             <FormattedMessage {...messages.sourceOnly} values={{ source: sourceLabel ?? "—" }} />
-          </span>
+          </Text>
           <Dot />
-          <span>
+          <Text tagName="span" size="inherit">
             <FormattedMessage {...messages.noFilesYet} />
-          </span>
+          </Text>
         </>
       ) : (
         <>
-          <span>
+          <Text tagName="span" size="inherit">
             <FormattedMessage
               {...messages.localeRoute}
               values={{ source: sourceLabel ?? "—", count: project.targetLocales.length }}
             />
-          </span>
+          </Text>
           {project.lastSyncedAt ? (
             <>
               <Dot />
-              <span>
+              <Text tagName="span" size="inherit">
                 <FormattedMessage
                   {...(isTms && project.lastSyncErrorAt ? messages.lastSynced : messages.synced)}
                   values={{ when: <RelativeTime value={project.lastSyncedAt} /> }}
                 />
-              </span>
+              </Text>
             </>
           ) : null}
         </>
@@ -339,7 +344,14 @@ export function ProjectOverviewHeader({
   ) : null;
 
   const desktopActions = project ? (
-    <div className="hidden shrink-0 flex-wrap items-center gap-2 sm:flex">
+    <Box
+      flexSize="fixed"
+      flexWrap="wrap"
+      alignY="center"
+      spacing="1u"
+      hideBelow="small"
+      display="flex"
+    >
       {mode === "setup" ? (
         <Button render={<Link href={settingsHref} />} variant="outline">
           <GearSixIcon data-icon="inline-start" />
@@ -368,7 +380,7 @@ export function ProjectOverviewHeader({
                 render={
                   <span
                     tabIndex={0}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-muted px-3 text-sm font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-muted px-3 text-sm font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   />
                 }
               >
@@ -382,13 +394,22 @@ export function ProjectOverviewHeader({
           ) : null}
         </>
       )}
-    </div>
+    </Box>
   ) : null;
 
   return (
     <Rows spacing="1.5u" tagName="header">
       {/* Narrow screens: a compact bar with every project action in one sheet. */}
-      <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-3 sm:hidden">
+      <Box
+        display="flex"
+        alignY="center"
+        alignX="spaceBetween"
+        spacing="1u"
+        border="bottom"
+        borderTone="faint"
+        paddingBottom="1.5u"
+        hideAbove="small"
+      >
         <Row spacing="1u" alignY="center" width="content">
           <SidebarSimpleIcon className="size-4 text-muted-foreground" aria-hidden />
           <Text tagName="span" size="small" weight="medium">
@@ -445,9 +466,16 @@ export function ProjectOverviewHeader({
             </DropdownMenuContent>
           </DropdownMenu>
         ) : null}
-      </div>
+      </Box>
 
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+      <Row
+        spacing="3u"
+        spacingY="1.5u"
+        alignX="spaceBetween"
+        alignY="start"
+        wrap="wrap"
+        constrainChildren={false}
+      >
         <Rows spacing="0.75u" minWidth="0">
           <TypographyH1 lineClamp={1}>{title}</TypographyH1>
           {isLoading ? (
@@ -474,7 +502,7 @@ export function ProjectOverviewHeader({
           ) : null}
         </Rows>
         {isLoading ? <Skeleton height={9} width={56} hideBelow="small" /> : desktopActions}
-      </div>
+      </Row>
     </Rows>
   );
 }

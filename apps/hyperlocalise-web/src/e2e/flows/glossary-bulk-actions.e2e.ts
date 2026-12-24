@@ -173,6 +173,7 @@ async function deprecatedChips(page: Page, concept: string) {
 describe("glossary bulk actions", () => {
   useE2eBrowser();
 
+  // @journey term.many
   it(
     "HL-1392: deprecates the French terms of two selected concepts and leaves everything else",
     async () => {
@@ -206,6 +207,7 @@ describe("glossary bulk actions", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.many
   it(
     "HL-1392: shows how many concepts and terms a page delete removes, and keeps the next page",
     async () => {
@@ -279,6 +281,7 @@ describe("glossary bulk actions", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.many
   it(
     "HL-1392: says no terms match when the selected concepts have no French term, and writes nothing",
     async () => {
@@ -303,6 +306,7 @@ describe("glossary bulk actions", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.many
   it(
     "HL-1392: keeps every row when a delete is cancelled, and resets the bulk bar on Clear selection",
     async () => {
@@ -342,6 +346,7 @@ describe("glossary bulk actions", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.many
   it(
     "HL-1392: warns when one term update fails, shows what was saved, and retries only the rest",
     async () => {
@@ -370,11 +375,12 @@ describe("glossary bulk actions", () => {
         await selectConcepts(page, selected);
         await changeStatus(page, selected.length, "fr-FR", uiText(messages.statusDeprecated));
         await page
-          .getByText(uiText(messages.changeStatusFailed))
-          .first()
-          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-        await page
-          .getByText(uiPattern(messages.statusChanged, { count: selected.length - 1 }))
+          .getByText(
+            uiPattern(messages.statusPartlyChanged, {
+              succeeded: selected.length - 1,
+              total: selected.length,
+            }),
+          )
           .first()
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       } finally {

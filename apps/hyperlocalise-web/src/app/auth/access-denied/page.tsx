@@ -16,6 +16,7 @@ import Link from "next/link";
 import { SignOutLink } from "@/components/app-shell/sign-out-link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { TypographyP } from "@/components/ui/typography";
 import { getIntlShape } from "@/lib/app-i18n/intl";
@@ -213,30 +214,32 @@ export default async function AccessDeniedPage({ searchParams }: AccessDeniedPag
       className="flex min-h-svh items-center justify-center bg-background px-4 py-10 text-foreground"
       data-testid="page-access-denied"
     >
-      <Card className="w-full max-w-lg border-border bg-background shadow-floating">
-        <CardHeader>
-          <CardTitle className="font-heading text-2xl">{copy.title}</CardTitle>
-          <CardDescription className="text-muted-foreground">{copy.description}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <TypographyP className="leading-6" size="small" tone="subtle">
-            {copy.body}
-          </TypographyP>
+      <Box width="full" maxWidth="form">
+        <Card>
+          <CardHeader>
+            <CardTitle typographyRole="page-title">{copy.title}</CardTitle>
+            <CardDescription>{copy.description}</CardDescription>
+          </CardHeader>
+          <CardContent spacing="2u">
+            <TypographyP lineHeight="loose" size="small" tone="subtle">
+              {copy.body}
+            </TypographyP>
 
-          <Row spacing="1.5u" wrap="wrap" constrainChildren={false} width="auto">
-            {reason === "pending-invite" ? (
-              <Button render={<Link href="/dashboard" />}>{tryAgainLabel}</Button>
-            ) : null}
-            <Button variant="outline" render={<Link href="/auth/select-organization" />}>
-              {chooseOrganizationLabel}
-            </Button>
-            <Button render={<SignOutLink />}>{signOutLabel}</Button>
-            <Button variant="outline" render={<Link href="/" />}>
-              {backToSiteLabel}
-            </Button>
-          </Row>
-        </CardContent>
-      </Card>
+            <Row spacing="1.5u" wrap="wrap" constrainChildren={false} width="auto">
+              {reason === "pending-invite" ? (
+                <Button render={<Link href="/dashboard" />}>{tryAgainLabel}</Button>
+              ) : null}
+              <Button variant="outline" render={<Link href="/auth/select-organization" />}>
+                {chooseOrganizationLabel}
+              </Button>
+              <Button render={<SignOutLink />}>{signOutLabel}</Button>
+              <Button variant="outline" render={<Link href="/" />}>
+                {backToSiteLabel}
+              </Button>
+            </Row>
+          </CardContent>
+        </Card>
+      </Box>
     </main>
   );
 }

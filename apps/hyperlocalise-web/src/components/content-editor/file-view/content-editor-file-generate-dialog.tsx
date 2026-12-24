@@ -25,6 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -112,7 +113,7 @@ export function ContentEditorFileGenerateDialog({
             />
           </Text>
         ) : null}
-        <div className="space-y-2">
+        <Rows spacing="1u">
           <label
             htmlFor="content-editor-file-generate-instructions"
             className="text-sm font-medium text-foreground"
@@ -134,9 +135,9 @@ export function ContentEditorFileGenerateDialog({
             )}
             rows={5}
             disabled={isSubmitting}
-            className="resize-y"
+            resize="vertical"
           />
-        </div>
+        </Rows>
         {failed ? (
           <Text role="alert" size="small" tone="critical">
             <FormattedMessage {...imageViewerMessages.generationError} />

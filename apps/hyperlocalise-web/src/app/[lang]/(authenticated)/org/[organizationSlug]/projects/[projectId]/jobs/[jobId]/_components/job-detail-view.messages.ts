@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const jobDetailViewMessages = defineMessages({
+  detailsHeading: {
+    defaultMessage: "Details",
+    id: "OqaZkQpRIS",
+    description: "Heading over the facts of a job that people cannot change, in its side panel",
+  },
   propertiesHeading: {
     defaultMessage: "Properties",
     id: "YzeA1Ot+Qo",

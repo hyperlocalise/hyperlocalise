@@ -118,6 +118,9 @@ func (api *pipesAPI) discoverWebflowConnection(r *http.Request, actor pipesActor
 		switch {
 		case err == nil:
 			token = api.cmsConnectionToken(r.Context(), actor, webflowPipesSlug, connection.PipesWorkosUserID)
+			if siteID == "" {
+				siteID = connection.SiteID
+			}
 		case !errors.As(err, &failure):
 			return nil, 0, err
 		}
@@ -137,6 +140,15 @@ func (api *pipesAPI) discoverWebflowConnection(r *http.Request, actor pipesActor
 		}
 	}
 	return map[string]any{"webflowDiscovery": discovery}, http.StatusOK, nil
+}
+
+// webflowFailure is the answer for a token or site that Webflow turned down.
+func webflowFailure(err error) error {
+	var failure *cmsRequestError
+	if !errors.As(err, &failure) {
+		return err
+	}
+	return pipesFailure(http.StatusBadRequest, "webflow_validation_failed", failure.message)
 }
 
 func (api *pipesAPI) createWebflowConnection(r *http.Request, actor pipesActor) (any, int, error) {
@@ -161,26 +173,21 @@ func (api *pipesAPI) createWebflowConnection(r *http.Request, actor pipesActor) 
 	ctx := r.Context()
 	var connection webflowConnection
 	create := func(db dictionaryDB) error {
+		// Check before storing: the token would replace the member's earlier one, which may work.
+		if _, err := api.checkWebflowToken(ctx, token, siteID); err != nil {
+			return webflowFailure(err)
+		}
 		saved, err := api.upsertAPIKey(ctx, actor, webflowPipesSlug, token)
 		if err != nil {
 			return cmsCredentialError(webflowPipesSlug, webflowName, http.StatusBadRequest, err)
 		}
-		status, message, err := api.webflowValidation(ctx, token, siteID)
-		if err != nil {
-			return err
-		}
-		var validatedAt *time.Time
-		if status == cmsValid {
-			now := time.Now()
-			validatedAt = &now
-		}
 		connection, err = scanWebflowConnection(db.QueryRow(ctx, `
         insert into webflow_connections (organization_id, created_by_user_id, updated_by_user_id, display_name, site_id,
-            collection_ids, pipes_workos_user_id, enabled, validation_status, validation_message, last_validated_at, masked_token_suffix)
-        values ($1, $2, $2, $3, $4, $5::jsonb, $6, $7, $8, $9, $10, $11)
+            collection_ids, pipes_workos_user_id, enabled, validation_status, last_validated_at, masked_token_suffix)
+        values ($1, $2, $2, $3, $4, $5::jsonb, $6, $7, $8, now(), $9)
         returning `+webflowConnectionColumns,
 			actor.organizationID, actor.userID, displayName, siteID, string(collectionsJSON), actor.workosUserID, enabled,
-			status, message, validatedAt, cmsTokenSuffix(saved, nil)))
+			cmsValid, cmsTokenSuffix(saved, nil)))
 		return err
 	}
 	if enabled {
@@ -228,27 +235,23 @@ func (api *pipesAPI) updateWebflowConnection(r *http.Request, actor pipesActor) 
 	update := func(db dictionaryDB) error {
 		next := existing
 		if token != nil {
-			saved, err := api.upsertAPIKey(ctx, actor, webflowPipesSlug, *token)
-			if err != nil {
-				return cmsCredentialError(webflowPipesSlug, webflowName, http.StatusBadRequest, err)
-			}
-			next.MaskedTokenSuffix = cmsTokenSuffix(saved, existing.MaskedTokenSuffix)
-			// The token is stored under this member, so only a new token moves the connection to
-			// them. A name change by another admin must not orphan the stored one.
-			next.PipesWorkosUserID = actor.workosUserID
 			site := existing.SiteID
 			if siteID != nil {
 				site = *siteID
 			}
-			next.ValidationStatus, next.ValidationMessage, err = api.webflowValidation(ctx, *token, site)
+			if _, err := api.checkWebflowToken(ctx, *token, site); err != nil {
+				return webflowFailure(err)
+			}
+			saved, err := api.upsertAPIKey(ctx, actor, webflowPipesSlug, *token)
 			if err != nil {
-				return err
+				return cmsCredentialError(webflowPipesSlug, webflowName, http.StatusBadRequest, err)
 			}
-			next.lastValidated = nil
-			if next.ValidationStatus == cmsValid {
-				now := time.Now()
-				next.lastValidated = &now
-			}
+			now := time.Now()
+			next.MaskedTokenSuffix = cmsTokenSuffix(saved, existing.MaskedTokenSuffix)
+			// The token is stored under this member, so only a new token moves the connection to
+			// them. A name change by another admin must not orphan the stored one.
+			next.PipesWorkosUserID = actor.workosUserID
+			next.ValidationStatus, next.ValidationMessage, next.lastValidated = cmsValid, nil, &now
 		}
 		connection, err = scanWebflowConnection(db.QueryRow(ctx, `
         update webflow_connections set updated_by_user_id=$3, updated_at=now(),

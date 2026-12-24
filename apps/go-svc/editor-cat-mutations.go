@@ -67,10 +67,11 @@ func (api *editorCatAPI) wholeFileTarget(r *http.Request, actor editorCatActor, 
 	}
 	var id, status string
 	var storedFileID *string
+	var sourceOutdated bool
 	err := api.Pool.QueryRow(r.Context(), `
-        select id, status, stored_file_id from `+table+`
+        select id, status, stored_file_id, source_outdated from `+table+`
         where organization_id=$1 and project_id=$2 and source_path=$3 and target_locale=$4
-        limit 1`, actor.OrganizationID, project.ID, sourcePath, targetLocale).Scan(&id, &status, &storedFileID)
+        limit 1`, actor.OrganizationID, project.ID, sourcePath, targetLocale).Scan(&id, &status, &storedFileID, &sourceOutdated)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -91,6 +92,7 @@ func (api *editorCatAPI) wholeFileTarget(r *http.Request, actor editorCatActor, 
 		TargetAssetURL:        asset,
 		ImageVariantID:        &id,
 		Status:                status,
+		SourceOutdated:        sourceOutdated,
 	}, nil
 }
 
@@ -137,27 +139,22 @@ func (api *editorCatAPI) getSegmentComments(r *http.Request, actor editorCatActo
 	if err != nil {
 		return nil, 0, err
 	}
-	keyID, err := api.RequireTranslationKey(r, actor, project, sourcePath, r.PathValue("externalStringId"))
+	target, err := api.RequireCommentTarget(r, actor, project, sourcePath, r.PathValue("externalStringId"))
 	if err != nil {
 		return nil, 0, err
 	}
-	comments, err := api.listCommentsForKeys(r, actor, project, targetLocale, []string{keyID})
+	comments, err := api.listSegmentComments(r, actor, project, targetLocale, target.SegmentID())
 	if err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"comments": comments[keyID]}, 200, nil
+	return map[string]any{"comments": comments}, 200, nil
 }
 
-func (api *editorCatAPI) listCommentsForKeys(r *http.Request, actor editorCatActor, project editorCatProject, targetLocale string, keyIDs []string) (map[string][]editorCatComment, error) {
-	result := map[string][]editorCatComment{}
-	for _, id := range keyIDs {
-		result[id] = []editorCatComment{}
-	}
-	if len(keyIDs) == 0 {
-		return result, nil
-	}
+// listSegmentComments reads the comments on one string or whole file, oldest first.
+func (api *editorCatAPI) listSegmentComments(r *http.Request, actor editorCatActor, project editorCatProject, targetLocale, segmentID string) ([]editorCatComment, error) {
+	result := []editorCatComment{}
 	rows, err := api.Pool.Query(r.Context(), `
-        select c.id, c.translation_key_id, c.type, c.status, c.text, c.created_at, c.target_locale,
+        select c.id, c.type, c.status, c.text, c.created_at, c.target_locale,
                u.first_name, u.last_name, u.email,
                c.author_user_id::text, c.parent_id::text, c.mentioned_user_ids, c.resolved_at,
                ru.first_name, ru.last_name
@@ -165,27 +162,27 @@ func (api *editorCatAPI) listCommentsForKeys(r *http.Request, actor editorCatAct
         left join users u on u.id = c.author_user_id
         left join users ru on ru.id = c.resolved_by_user_id
         where c.organization_id=$1 and c.project_id=$2 and c.target_locale=$3
-          and c.translation_key_id = any($4::uuid[])
+          and (c.translation_key_id = $4 or c.repository_source_file_id = $4)
           and (
             c.type='comment'
             or (c.type='issue' and not exists (
                 select 1 from issue_sheet_issues i where i.linked_comment_id = c.id
             ))
           )
-        order by c.created_at`, actor.OrganizationID, project.ID, targetLocale, keyIDs)
+        order by c.created_at`, actor.OrganizationID, project.ID, targetLocale, segmentID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var keyID, commentType, text, locale string
+		var commentType, text, locale string
 		var status, first, last, email *string
 		var authorUserID, parentID, resolvedFirst, resolvedLast *string
 		var mentionedRaw []byte
 		var resolvedAt *time.Time
 		var created time.Time
 		var comment editorCatComment
-		if err := rows.Scan(&comment.ExternalCommentID, &keyID, &commentType, &status, &text, &created, &locale, &first, &last, &email,
+		if err := rows.Scan(&comment.ExternalCommentID, &commentType, &status, &text, &created, &locale, &first, &last, &email,
 			&authorUserID, &parentID, &mentionedRaw, &resolvedAt, &resolvedFirst, &resolvedLast); err != nil {
 			return nil, err
 		}
@@ -209,7 +206,7 @@ func (api *editorCatAPI) listCommentsForKeys(r *http.Request, actor editorCatAct
 			email = nil
 		}
 		comment.Author = formatEditorCatAuthor(first, last, email)
-		result[keyID] = append(result[keyID], comment)
+		result = append(result, comment)
 	}
 	return result, rows.Err()
 }
@@ -271,7 +268,7 @@ func (api *editorCatAPI) resolveComment(r *http.Request, actor editorCatActor, p
 	var authorID *string
 	var translationKeyID string
 	err = api.Pool.QueryRow(r.Context(), `
-        select type, coalesce(status,''), author_user_id, translation_key_id, target_locale
+        select type, coalesce(status,''), author_user_id, coalesce(translation_key_id::text, ''), target_locale
         from project_translation_comments
         where id=$1 and organization_id=$2 and project_id=$3`, commentID, actor.OrganizationID, project.ID,
 	).Scan(&existingType, &status, &authorID, &translationKeyID, &commentLocale)
@@ -616,7 +613,7 @@ func (api *editorCatAPI) setContentKind(r *http.Request, actor editorCatActor, p
 }
 
 func (api *editorCatAPI) updateImageStatus(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.CanEdit() {
+	if !actor.CanEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -637,6 +634,9 @@ func (api *editorCatAPI) updateImageStatus(r *http.Request, actor editorCatActor
 	}
 	sourcePath := trimEditorCat(body.SourcePath)
 	targetLocale := trimEditorCat(body.TargetLocale)
+	if !actor.CanEditLocale(targetLocale) {
+		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
+	}
 	if (body.Status == "approved" || body.Status == "rejected") && !actor.CanApproveLocale(targetLocale) {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}

@@ -24,6 +24,8 @@ Editors connect by pasting a Hyperlocalise API key into Studio. The first time a
 
 The plugin acts with the access of the person who created the key. It sees the native projects that person can see. If they leave the workspace, create a new key and paste it into Studio again.
 
+Sending a document's source text to Hyperlocalise needs a key created by an admin, localization manager or developer, as for every other source file. With a reviewer's or translator's key, you can still use **Translate** on documents whose source is already in Hyperlocalise, and **Upload** too with a reviewer's key. When the source text has changed in Sanity since then, **Translate** in the document view is refused until someone with one of those roles runs it.
+
 The key is saved in each editor's browser for that Sanity project and dataset. It is never written to your Sanity dataset. Revoke the key under **Settings → API keys** to disconnect every Studio that uses it.
 
 ## Install the plugin in Studio
@@ -125,13 +127,21 @@ Upload and **Write {locale} version** labels reflect the selected locale (for ex
 1. Pick a target locale from **Translate to** (document view or bulk tool). Only tags from the [project locales list](#project-locales-list) appear there.
 2. Choose **Upload (locale)** when the label shows your locale and the control is enabled.
 
-If the source document is not in Hyperlocalise yet, Upload collects the source first, then imports the target strings. Each source document is stored at `sanity-plugin/{sanityProjectId}/{dataset}/{documentType}/…json`. Segments use stamped keys `sanity.k.*` in the JSON file (same key format as [automation imports](/platform/connections/sanity), which use the `sanity/` path prefix).
+If the source document is not in Hyperlocalise yet, Upload collects the source first, then imports the target strings. Collecting needs a key from someone who [can change source files](#connect-the-workspace). Each source document is stored at `sanity-plugin/{sanityProjectId}/{dataset}/{documentType}/…json`. Segments use stamped keys `sanity.k.*` in the JSON file (same key format as [automation imports](/platform/connections/sanity), which use the `sanity/` path prefix).
+
+What Upload saves depends on the role of the person who created the API key:
+
+- **People who can approve translations in the language:** the text is saved as **Approved** and replaces the translations already in Hyperlocalise, including approved and locked ones.
+- **Developers, and others who can import but not approve:** the text is saved for review. Approved, locked and hidden strings keep their current translation.
+- **Translators:** Upload is refused, as for every other translation import.
+
+Upload is also refused for a language outside that person's access to the project.
 
 ## Translate
 
 **Translate** starts an agent job for the locale selected under **Translate to**, then writes that locale into Sanity when generation finishes. Approval is not required. Draft or review-ready strings are enough.
 
-- If the source is not collected yet, Translate sends source segments on the first run (same as before).
+- If the source is not collected yet, Translate sends source segments on the first run. This needs a key from someone who [can change source files](#connect-the-workspace).
 - When the job reaches **waiting for review** or **succeeded**, Hyperlocalise writes the Sanity locale draft automatically.
 - You can still review strings in the [Content Editor](/platform/cat); that review is optional for Studio write-back.
 

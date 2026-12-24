@@ -40,6 +40,7 @@ import {
   getProjectSourceLocaleStep,
   getProjectTargetLocalesStep,
   getStoredFileMetadataStep,
+  markFileVariantsSourceOutdatedStep,
   markSourceFileIngestStateStep,
   parseHlEntriesStep,
   prepareSourceIngestSandboxStep,
@@ -157,6 +158,23 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
         });
       }
 
+      // Reading a file again after its settings change is not a new source image or video.
+      if (
+        inferredFormat &&
+        (isImageTranslationFileFormat(inferredFormat) ||
+          isVideoTranslationFileFormat(inferredFormat)) &&
+        !event.reingest
+      ) {
+        await markFileVariantsSourceOutdatedStep({
+          kind: isVideoTranslationFileFormat(inferredFormat) ? "video" : "image",
+          organizationId: event.organizationId,
+          projectId: event.projectId,
+          sourcePath: event.sourcePath,
+          repositorySourceFileId,
+          sourceFileVersionId: event.sourceFileVersionId,
+        });
+      }
+
       if (isOffice) {
         const importSettings = await loadSourceFileImportSettingsStep({
           organizationId: event.organizationId,
@@ -240,7 +258,9 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
     ({ sandboxId } = await createSourceIngestSandboxStep());
 
     await prepareSourceIngestSandboxStep(sandboxId);
-    await writeSourceIngestFileStep(sandboxId, inputFilename, content, { sourceTextOnly: true });
+    const written = await writeSourceIngestFileStep(sandboxId, inputFilename, content, {
+      sourceTextOnly: true,
+    });
 
     const importSettings = await loadSourceFileImportSettingsStep({
       organizationId: event.organizationId,
@@ -281,7 +301,7 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
     const extractedEntries = await extractSourceIngestEntriesStep(
       sandboxId,
       inputFilename,
-      extractOptions,
+      written?.unreadableText ? { ...extractOptions, unreadableText: true } : extractOptions,
     );
     let entries = await parseHlEntriesStep(extractedEntries);
     let figmaTags: string[] = [];

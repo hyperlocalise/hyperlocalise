@@ -224,6 +224,7 @@ describe("a person leaving a workspace", () => {
 
   // The last admin's blocked leave is in members.e2e.ts ("keeps the last admin from leaving...").
 
+  // @journey people.leave.warned
   it(
     "is shown their API keys and the automations that use their accounts, counted past the list's end",
     async () => {
@@ -322,6 +323,7 @@ describe("a person leaving a workspace", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.leave
   it(
     "loses their page, API key, MCP session, grants and teams, pauses the automations that use their account, and a new invitation brings nothing back",
     async () => {
@@ -475,12 +477,9 @@ describe("a person leaving a workspace", () => {
     TEST_TIMEOUT_MS,
   );
 
-  it.todo(
-    // The e2e stack has no Bitbucket stand-in, so an organization-owned connection cannot be set up
-    // or synced here. Needs a Bitbucket mock (like HL-1255 for GitLab).
-    "asks for a reconnect when the person who set up an organization-owned connection leaves, and syncs again once another admin reconnects",
-  );
+  // A connection of the whole workspace, whose admin leaves, is tested in bitbucket-sync.e2e.ts.
 
+  // @journey people.leave.automation
   it(
     "runs an automation paused by a member leaving once an admin reconnects its tool and resumes it",
     async () => {

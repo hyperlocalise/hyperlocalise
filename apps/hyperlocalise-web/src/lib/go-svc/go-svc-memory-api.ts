@@ -50,7 +50,11 @@ export class GoSvcMemoryApi {
 
   list(
     organizationSlug: string,
-    query: GoSvcPageQuery & { projectId?: string; source?: "native" | "external_tms" } = {},
+    query: GoSvcPageQuery & {
+      search?: string;
+      projectId?: string;
+      source?: "native" | "external_tms";
+    } = {},
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ memories: MemoryRecord[]; total: number }>(

@@ -33,6 +33,9 @@ vi.mock("@/lib/database/client", () => ({
   },
 }));
 
+const cliRunsLara = vi.hoisted(() => vi.fn(() => false));
+vi.mock("./sandbox-cli-version", () => ({ sandboxCliRunsLara: cliRunsLara }));
+
 import { loadSandboxByokCredential, loadSandboxByokCredentialForJob } from "./sandbox-byok";
 
 describe("loadSandboxByokCredential", () => {
@@ -75,6 +78,44 @@ describe("loadSandboxByokCredential", () => {
 
     await expect(loadSandboxByokCredential("org_123")).rejects.toThrow(
       "organization provider credential is incomplete",
+    );
+  });
+});
+
+describe("a translation set to Lara", () => {
+  it("runs on Lara, pinned or by default, once the sandbox CLI can", async () => {
+    cliRunsLara.mockReturnValue(true);
+    const lara = { managed: true, provider: "lara", engineId: "lara" };
+    await expect(
+      loadSandboxByokCredential("org_123", { source: "managed", provider: "lara", id: "lara" }),
+    ).resolves.toEqual(lara);
+    loadLatestOrganizationProviderCredentialMock.mockResolvedValueOnce({
+      ok: false,
+      code: "machine_translation_not_supported",
+      message: "any wording",
+      engineId: "lara-think-low",
+    });
+    await expect(loadSandboxByokCredential("org_123")).resolves.toEqual({
+      ...lara,
+      engineId: "lara-think-low",
+    });
+    cliRunsLara.mockReturnValue(false);
+  });
+
+  it("is refused instead of running on an LLM", async () => {
+    loadLatestOrganizationProviderCredentialMock.mockReset();
+    await expect(
+      loadSandboxByokCredential("org_123", { source: "managed", provider: "lara", id: "lara" }),
+    ).rejects.toThrow("machine_translation_not_supported");
+    expect(loadLatestOrganizationProviderCredentialMock).not.toHaveBeenCalled();
+
+    loadLatestOrganizationProviderCredentialMock.mockResolvedValueOnce({
+      ok: false,
+      code: "machine_translation_not_supported",
+      message: "any wording",
+    });
+    await expect(loadSandboxByokCredential("org_123")).rejects.toThrow(
+      "machine_translation_not_supported",
     );
   });
 });

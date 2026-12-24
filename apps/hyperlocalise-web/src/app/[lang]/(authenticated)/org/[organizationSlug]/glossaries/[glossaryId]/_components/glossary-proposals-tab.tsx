@@ -188,14 +188,26 @@ export function GlossaryProposalsTab({
         <FormattedMessage {...messages.heading} />
       </VisuallyHidden>
       {selected.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-primary-border bg-primary-muted px-3 py-2 text-sm">
+        <Box
+          display="flex"
+          flexWrap="wrap"
+          alignY="center"
+          spacing="1u"
+          borderRadius="medium"
+          border="standard"
+          borderTone="primary"
+          background="primary"
+          paddingX="1.5u"
+          paddingY="1u"
+          textSize="small"
+        >
           <Text tagName="span" weight="medium" size="inherit" role="status">
             <FormattedMessage {...messages.selected} values={{ count: selected.length }} />
           </Text>
           <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedIds(new Set())}>
             <FormattedMessage {...messages.clearSelection} />
           </Button>
-          <div className="ms-auto flex items-center gap-2">
+          <Row spacing="1u" pushToEnd alignY="center" width="auto">
             <GlossaryProposalRejectPopover
               count={selected.length}
               disabled={review.isPending}
@@ -214,8 +226,8 @@ export function GlossaryProposalsTab({
             >
               <FormattedMessage {...messages.approveSelected} />
             </Button>
-          </div>
-        </div>
+          </Row>
+        </Box>
       ) : null}
 
       <Table minWidth="xlarge" frame="outline">
@@ -224,7 +236,6 @@ export function GlossaryProposalsTab({
             {canReview ? (
               <TableHead width="icon">
                 <Checkbox
-                  className="flex"
                   checked={allSelected || (selected.length > 0 && "indeterminate")}
                   onCheckedChange={() =>
                     setSelectedIds(
@@ -255,7 +266,6 @@ export function GlossaryProposalsTab({
                 {canReview ? (
                   <TableCell>
                     <Checkbox
-                      className="flex"
                       checked={isSelected}
                       onCheckedChange={() => toggle(proposal.termId)}
                       aria-label={intl.formatMessage(messages.selectTerm, {
@@ -275,9 +285,17 @@ export function GlossaryProposalsTab({
                     {glossaryProposalEffect(proposal, intl)}
                   </Text>
                   {proposal.reason ? (
-                    <p className="mt-0.5 text-sm text-pretty text-muted-foreground wrap-anywhere">
-                      {proposal.reason}
-                    </p>
+                    <Box paddingTop="0.25u">
+                      <Text
+                        tagName="p"
+                        size="small"
+                        tone="subtle"
+                        wrapStyle="pretty"
+                        breakBehavior="anywhere"
+                      >
+                        {proposal.reason}
+                      </Text>
+                    </Box>
                   ) : null}
                 </TableCell>
                 <TableCell tone="subtle">
@@ -286,19 +304,19 @@ export function GlossaryProposalsTab({
                   />
                 </TableCell>
                 <TableCell>
-                  <span className="flex items-center gap-2 text-muted-foreground">
+                  <Row tagName="span" spacing="1u" alignY="center" textTone="subtle" width="auto">
                     <GlossaryPersonAvatar
                       name={name}
                       userId={proposal.proposedBy?.userId}
                       avatarUrl={proposal.proposedBy?.avatarUrl}
                     />
-                    <span>
+                    <Text tagName="span" size="inherit">
                       <FormattedMessage
                         {...messages.meta}
                         values={{ name, time: <RelativeTime value={proposal.createdAt} /> }}
                       />
-                    </span>
-                  </span>
+                    </Text>
+                  </Row>
                 </TableCell>
                 {canReview ? (
                   <TableCell>

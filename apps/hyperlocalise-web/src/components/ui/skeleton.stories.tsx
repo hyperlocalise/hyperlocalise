@@ -13,6 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
+import { Box } from "./layout/box";
 import { Row } from "./layout/row";
 import { Rows } from "./layout/rows";
 import { Skeleton } from "./skeleton";
@@ -20,30 +21,53 @@ import { Skeleton } from "./skeleton";
 const meta = {
   title: "UI/Skeleton",
   component: Skeleton,
+  tags: ["autodocs"],
+  args: { shape: "block", width: 48, height: 24 },
+  argTypes: {
+    width: { control: "number" },
+    height: { control: "number" },
+    maxWidth: { control: "text" },
+    aspectRatio: { control: "text" },
+  },
+  decorators: [
+    (Story) => (
+      <Box maxWidth="form">
+        <Story />
+      </Box>
+    ),
+  ],
 } satisfies Meta<typeof Skeleton>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
+/** A number is a step of 4px. */
+export const Default: Story = {};
+
+/**
+ * Copy the shape of what is loading, so nothing moves when it arrives. Say what is loading once, on
+ * the group.
+ */
+export const LoadingCard: Story = {
   render: () => (
-    <div className="flex max-w-md flex-col gap-3 p-6" aria-label="Loading translation summary">
+    <Rows spacing="1.5u" role="status" aria-label="Loading translation summary">
       <Skeleton height={5} width={48} />
       <Skeleton height={24} width="full" />
-      <div className="flex gap-2">
-        <Skeleton shape="round" size={10} />
+      <Row spacing="1u">
+        <Skeleton shape="round" size={10} fixed />
         <Skeleton height={10} grow />
-      </div>
-    </div>
+      </Row>
+    </Rows>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByLabelText("Loading translation summary")).toBeInTheDocument();
+    await expect(canvas.getByRole("status")).toHaveAccessibleName("Loading translation summary");
   },
 };
 
+/** `round` for text and avatars, `control` for buttons and fields, `tile` for tags. */
 export const SizesAndShapes: Story = {
   render: () => (
-    <Rows spacing="2u" aria-label="Loading members">
+    <Rows spacing="2u" role="status" aria-label="Loading members">
       <Row spacing="1.5u" alignY="center">
         <Skeleton data-testid="avatar" shape="round" size={10} fixed />
         <Rows spacing="0.75u">

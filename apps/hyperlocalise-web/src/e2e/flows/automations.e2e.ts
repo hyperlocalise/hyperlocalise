@@ -112,6 +112,7 @@ async function readJobs(projectId: string) {
 describe("automations", () => {
   useE2eBrowser();
 
+  // @journey flow.automation
   it(
     "runs by hand, and asks what to do with unsaved edits first",
     async () => {
@@ -159,6 +160,7 @@ describe("automations", () => {
       await page
         .locator("dd")
         .getByText(`Filed by ${name}`, { exact: true })
+        .first()
         .waitFor({ state: "visible" });
 
       // Unsaved edits: Cancel starts nothing and keeps them.
@@ -202,6 +204,7 @@ describe("automations", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.automation
   it(
     "translates each file uploaded to its project, except while it is paused",
     async () => {
@@ -277,6 +280,7 @@ describe("automations", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.automation.failed
   it(
     "shows why a run failed, and ignores the uploads of another workspace",
     async () => {
@@ -329,6 +333,7 @@ describe("automations", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.automation.clash
   it(
     "refuses a save over another person's changes, and keeps both people's edits",
     async () => {
@@ -387,6 +392,7 @@ describe("automations", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.automation.roles
   it(
     "refuses a translator in the app and in both APIs",
     async () => {

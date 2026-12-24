@@ -19,9 +19,10 @@ import { renderWithContentEditorProviders } from "@/components/content-editor/sh
 import { contentEditorSegmentsFixture } from "@/components/content-editor/shared/content-editor.fixture";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 
-import { ContentEditorImageGenerationStore } from "./content-editor-image-generation-store";
 import { ContentEditorMultilingualImageGallery } from "./content-editor-multilingual-image-gallery";
 import type { ContentEditorMultilingualConfig } from "./content-editor-multilingual-table";
+import { ContentEditorImageGenerationController } from "./store/content-editor-image-generation-controller";
+import { ContentEditorImageGenerationStore } from "./store/content-editor-image-generation-store";
 
 const { targetQuery, prepareImageEdit } = vi.hoisted(() => ({
   targetQuery: vi.fn(),
@@ -61,12 +62,14 @@ function show(
   onOpenTranslation = vi.fn<(segment: ContentEditorSegment, locale: string) => void>(),
   segments: ContentEditorSegment[] = [segment],
   generations = new ContentEditorImageGenerationStore(),
+  generationController = new ContentEditorImageGenerationController(generations),
 ) {
   const view = renderWithContentEditorProviders(
     <ContentEditorMultilingualImageGallery
       config={config}
       segments={segments}
       generations={generations}
+      generationController={generationController}
       onOpenTranslation={onOpenTranslation}
     />,
   );
@@ -112,6 +115,23 @@ describe("multilingual image gallery", () => {
     expect(targetQuery).toHaveBeenCalledWith(
       expect.objectContaining({ targetLocale: "de", externalStringId: "hero", priority: false }),
     );
+  });
+
+  it("marks only the images made from an earlier source image", () => {
+    targetQuery.mockImplementation(({ targetLocale }: { targetLocale: string }) => ({
+      data: {
+        text: "",
+        isApproved: false,
+        targetAssetUrl: `/assets/hero-${targetLocale}.png`,
+        sourceOutdated: targetLocale === "fr",
+      },
+      isPending: false,
+      isError: false,
+      refetch: vi.fn(),
+    }));
+    show(baseConfig());
+
+    expect(screen.getAllByText("Source changed")).toHaveLength(1);
   });
 
   it("shows the loading card while a locale generates and clears it when done", async () => {

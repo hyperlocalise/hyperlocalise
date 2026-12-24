@@ -117,7 +117,11 @@ export function ReleasesOverviewPageContent({
   return (
     <ProjectPageShell data-testid="page-project-releases">
       <ProjectSectionHeader section={title} />
-      <Tabs value={tab} onValueChange={(value) => selectTab(parseReleasesTab(String(value)))}>
+      <Tabs
+        spacing="3u"
+        value={tab}
+        onValueChange={(value) => selectTab(parseReleasesTab(String(value)))}
+      >
         <TabsList variant="line" aria-label={intl.formatMessage(messages.tabsLabel)}>
           {RELEASES_TABS.map((item) => (
             <TabsTrigger key={item} value={item}>
@@ -127,7 +131,7 @@ export function ReleasesOverviewPageContent({
         </TabsList>
 
         {RELEASES_TABS.map((item) => (
-          <TabsContent key={item} value={item} className="flex flex-col gap-4 pt-4">
+          <TabsContent key={item} value={item} spacing="2u">
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
               <Badge variant="outline">
                 {RELEASES_TAB_SCOPE[item] === "project" ? (

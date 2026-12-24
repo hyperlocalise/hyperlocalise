@@ -220,7 +220,17 @@ export function ProjectBranchesPageContentView({
             <List spacing="1.5u">
               {branches.map((branch) => (
                 <ListItem key={branch.id}>
-                  <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 md:flex-row md:items-center md:justify-between">
+                  <Box
+                    display="flex"
+                    alignX="spaceBetween"
+                    alignY="center"
+                    spacing="1.5u"
+                    collapseBelow="medium"
+                    borderRadius="medium"
+                    border="standard"
+                    background="surface"
+                    padding="2u"
+                  >
                     <Box display="grid" spacing="0.5u">
                       <Row
                         spacing="1u"
@@ -314,7 +324,7 @@ export function ProjectBranchesPageContentView({
                         )}
                       </Row>
                     ) : null}
-                  </div>
+                  </Box>
                 </ListItem>
               ))}
             </List>
@@ -366,7 +376,7 @@ export function ProjectBranchesPageContentView({
               }
             }}
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label={intl.formatMessage(messages.mergeStrategyLabel)}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

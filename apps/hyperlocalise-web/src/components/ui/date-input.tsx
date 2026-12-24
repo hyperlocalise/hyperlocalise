@@ -184,7 +184,7 @@ function TypedDate({
           }
           className={cn(
             inputVariants({ size }),
-            "h-full flex-1 rounded-none border-0 bg-transparent tabular-nums shadow-none ring-0 focus-visible:ring-0 aria-invalid:ring-0",
+            "h-full min-w-0 flex-1 rounded-none border-0 bg-transparent tabular-nums shadow-none ring-0 focus-visible:ring-0 aria-invalid:ring-0",
           )}
         />
         {trigger}
@@ -291,7 +291,11 @@ export function DatePickerButton({
         }
         root.onValueChange?.(next, details);
         // Enter in the field is a choice, like a press on a day. Leaving the field is not.
-        if (details.reason === "input-commit" && details.event?.type === "keydown") setOpen(false);
+        if (details.reason === "input-commit" && details.event?.type === "keydown") {
+          // Closing moves focus to the button, which this same Enter would then press and open again.
+          details.event.preventDefault();
+          setOpen(false);
+        }
       }}
       className="contents"
     >
@@ -363,11 +367,15 @@ export function DateRangeInput({
       <div data-slot="date-range-input" className="@container w-full">
         <div className="grid gap-3 @sm:grid-cols-2">
           <Field>
-            <FieldLabel className="text-xs text-muted-foreground">{fromLabel}</FieldLabel>
+            <FieldLabel size="xsmall" tone="subtle">
+              {fromLabel}
+            </FieldLabel>
             <DateInput {...from} aria-invalid={invalid} />
           </Field>
           <Field>
-            <FieldLabel className="text-xs text-muted-foreground">{toLabel}</FieldLabel>
+            <FieldLabel size="xsmall" tone="subtle">
+              {toLabel}
+            </FieldLabel>
             <DateInput {...to} aria-invalid={invalid} />
           </Field>
         </div>
