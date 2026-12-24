@@ -12,15 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { QueriesIcon, TranslationMemoriesIcon } from "@/components/ui/app-icons";
 import { useMemo, useState } from "react";
-import {
-  ChatCircleDotsIcon,
-  DatabaseIcon,
-  ImagesIcon,
-  RulerIcon,
-  TagIcon,
-  TextAaIcon,
-} from "@phosphor-icons/react";
+import { ImagesIcon, RulerIcon, TagIcon, TextAaIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -239,7 +233,7 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
         <ContentEditorDetailsSection
           sectionId="tm"
           title={intl.formatMessage(contentEditorIntelligencePanelMessages.translationMemory)}
-          icon={DatabaseIcon}
+          icon={TranslationMemoriesIcon}
           padded={false}
           badge={
             hasTmMatches ? (
@@ -302,14 +296,14 @@ function AskAboutString({ openCount, onOpen, onAsk }: ContentEditorStringQueries
   if (openCount > 0) {
     return (
       <Button type="button" variant="outline" size="xs" onClick={onOpen}>
-        <ChatCircleDotsIcon />
+        <QueriesIcon />
         <FormattedMessage {...contentEditorKeyDetailsMessages.openQueries} values={{ openCount }} />
       </Button>
     );
   }
   return onAsk ? (
     <Button type="button" variant="outline" size="xs" onClick={onAsk}>
-      <ChatCircleDotsIcon />
+      <QueriesIcon />
       <FormattedMessage {...contentEditorKeyDetailsMessages.askQuestion} />
     </Button>
   ) : null;

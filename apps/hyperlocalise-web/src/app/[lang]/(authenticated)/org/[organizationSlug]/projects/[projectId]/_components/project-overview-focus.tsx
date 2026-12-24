@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FailedIcon } from "@/components/ui/app-icons";
+import { FailedIcon, QaIcon } from "@/components/ui/app-icons";
 import { IconTile } from "@/components/ui/icon-tile";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -25,7 +25,6 @@ import {
   GitBranchIcon,
   LightningIcon,
   NotePencilIcon,
-  SealCheckIcon,
   TextAaIcon,
   UploadSimpleIcon,
   WarningCircleIcon,
@@ -215,7 +214,7 @@ const ATTENTION_ICON = {
   failed: { Icon: FailedIcon, tone: "destructive" },
   "retry-queued": { Icon: LightningIcon, tone: "primary" },
   review: { Icon: NotePencilIcon, tone: "primary" },
-  qa: { Icon: SealCheckIcon, tone: "warning" },
+  qa: { Icon: QaIcon, tone: "warning" },
 } as const;
 
 export type AttentionAction =

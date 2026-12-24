@@ -10,19 +10,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  ActivityIcon,
+  CommentIcon,
+  GlossariesIcon,
+  ProjectFilesIcon,
+  QaIcon,
+  ScreenshotsIcon,
+  TranslationMemoriesIcon,
+} from "@/components/ui/app-icons";
 import type { ComponentType } from "react";
 import type { MessageDescriptor } from "react-intl";
 import {
-  BookOpenIcon,
-  ChatCircleTextIcon,
-  ClockCounterClockwiseIcon,
-  DatabaseIcon,
   EyeIcon,
-  FolderSimpleIcon,
-  ImagesIcon,
   KeyboardIcon,
   ListBulletsIcon,
-  ListChecksIcon,
   PencilSimpleLineIcon,
   RowsIcon,
   TagIcon,
@@ -92,7 +94,7 @@ export const CONTENT_EDITOR_VIEWS = [
   {
     id: "files",
     title: titles.files,
-    icon: FolderSimpleIcon,
+    icon: ProjectFilesIcon,
     kind: "tool",
     load: () => import("./surfaces/content-editor-files-view"),
     availableFor: always,
@@ -152,7 +154,7 @@ export const CONTENT_EDITOR_VIEWS = [
   {
     id: "tm",
     title: titles.tm,
-    icon: DatabaseIcon,
+    icon: TranslationMemoriesIcon,
     kind: "tool",
     load: () => import("./tools/content-editor-tm-view"),
     availableFor: always,
@@ -172,7 +174,7 @@ export const CONTENT_EDITOR_VIEWS = [
   {
     id: "visual",
     title: titles.visual,
-    icon: ImagesIcon,
+    icon: ScreenshotsIcon,
     kind: "tool",
     load: () => import("./tools/content-editor-visual-view"),
     availableFor: always,
@@ -193,7 +195,7 @@ export const CONTENT_EDITOR_VIEWS = [
   {
     id: "qa",
     title: titles.qa,
-    icon: ListChecksIcon,
+    icon: QaIcon,
     kind: "tool",
     load: () => import("./tools/content-editor-qa-view"),
     availableFor: always,
@@ -203,7 +205,7 @@ export const CONTENT_EDITOR_VIEWS = [
   {
     id: "comments",
     title: titles.comments,
-    icon: ChatCircleTextIcon,
+    icon: CommentIcon,
     kind: "tool",
     load: () => import("./tools/content-editor-comments-view"),
     availableFor: always,
@@ -213,7 +215,7 @@ export const CONTENT_EDITOR_VIEWS = [
   {
     id: "glossary",
     title: titles.glossary,
-    icon: BookOpenIcon,
+    icon: GlossariesIcon,
     kind: "tool",
     load: () => import("./tools/content-editor-glossary-view"),
     availableFor: hasEditableText,
@@ -233,7 +235,7 @@ export const CONTENT_EDITOR_VIEWS = [
   {
     id: "activity",
     title: titles.activity,
-    icon: ClockCounterClockwiseIcon,
+    icon: ActivityIcon,
     kind: "tool",
     load: () => import("./tools/content-editor-activity-view"),
     availableFor: always,

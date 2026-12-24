@@ -13,8 +13,9 @@
  * Version 2.0 or later.
  */
 
+import { InboxIcon } from "@/components/ui/app-icons";
 import { useEffect, useId, useState, type MouseEvent as ReactMouseEvent } from "react";
-import { BellIcon, CheckIcon, GearIcon } from "@phosphor-icons/react";
+import { CheckIcon, GearIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
@@ -324,7 +325,7 @@ export function InboxBell({
             size="icon-sm"
             aria-label={intl.formatMessage(messages.open, { count: unread })}
           >
-            <BellIcon className="size-4" />
+            <InboxIcon className="size-4" />
             {unread > 0 ? (
               <span className="absolute -top-1 -end-1 flex min-w-4 items-center justify-center rounded-full bg-primary-solid px-1 text-2xs leading-4 font-medium text-primary-foreground tabular-nums">
                 {intl.formatNumber(unread)}

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { QaIcon } from "@/components/ui/app-icons";
 import { Grid } from "@/components/ui/layout/grid";
 import {
   ArrowRightIcon,
@@ -24,7 +25,6 @@ import {
   CheckCircleIcon,
   PaperPlaneTiltIcon,
   PencilSimpleLineIcon,
-  SealCheckIcon,
   SlackLogoIcon,
   TranslateIcon,
   UploadSimpleIcon,
@@ -62,7 +62,7 @@ const STEP = {
   firstReview: { icon: UserCheckIcon, label: messages.stepFirstReview },
   secondReview: { icon: UserCheckIcon, label: messages.stepSecondReview },
   taskDone: { icon: CheckCircleIcon, label: messages.stepTaskDone },
-  qa: { icon: SealCheckIcon, label: messages.stepQa },
+  qa: { icon: QaIcon, label: messages.stepQa },
   fixOrShip: { icon: ArrowsClockwiseIcon, label: messages.stepFixOrShip },
   reviewIfNeeded: { icon: UserCheckIcon, label: messages.stepReviewIfNeeded },
   slack: { icon: SlackLogoIcon, label: messages.stepSlack },

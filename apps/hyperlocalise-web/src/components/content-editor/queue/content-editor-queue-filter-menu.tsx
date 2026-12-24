@@ -12,8 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { QueriesIcon } from "@/components/ui/app-icons";
 import {
-  ChatCircleDotsIcon,
   CircleDashedIcon,
   DotsThreeCircleIcon,
   RobotIcon,
@@ -240,7 +240,7 @@ const qualifiedFilterIcons: Record<(typeof qualifiedFilters)[number], React.Reac
   machine_translated: <RobotIcon className="size-3.5" aria-hidden />,
   origin: <TranslateIcon className="size-3.5" aria-hidden />,
   translated_by: <UserCircleIcon className="size-3.5" aria-hidden />,
-  has_issues: <ChatCircleDotsIcon className="size-3.5" aria-hidden />,
+  has_issues: <QueriesIcon className="size-3.5" aria-hidden />,
 };
 
 /**

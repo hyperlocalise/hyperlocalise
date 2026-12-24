@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { CommentIcon } from "@/components/ui/app-icons";
 import { Box } from "@/components/ui/layout/box";
 import type { ReactNode } from "react";
 import { isComposing } from "@ui-sdk/core";
@@ -19,7 +20,6 @@ import { observer } from "mobx-react-lite";
 import {
   ArrowClockwiseIcon,
   ArrowCounterClockwiseIcon,
-  ChatCircleTextIcon,
   EraserIcon,
   ScribbleIcon,
   SelectionBackgroundIcon,
@@ -197,7 +197,7 @@ export const ContentEditorImageEditActions = observer(function ContentEditorImag
           />
           <ActionButton
             className={layout === "grid" ? "w-full" : undefined}
-            icon={<ChatCircleTextIcon data-icon="inline-start" aria-hidden />}
+            icon={<CommentIcon data-icon="inline-start" aria-hidden />}
             label={intl.formatMessage(messages.comment)}
             hint={intl.formatMessage(messages.commentHint)}
             disabled={busy}

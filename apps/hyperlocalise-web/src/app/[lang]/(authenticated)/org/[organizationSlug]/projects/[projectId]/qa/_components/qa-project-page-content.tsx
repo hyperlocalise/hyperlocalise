@@ -12,10 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { QaIcon } from "@/components/ui/app-icons";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
-import { ClockCounterClockwiseIcon, SealCheckIcon, GearIcon } from "@phosphor-icons/react";
+import { ClockCounterClockwiseIcon, GearIcon } from "@phosphor-icons/react";
 import {
   keepPreviousData,
   useInfiniteQuery,
@@ -314,7 +315,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
     <ProjectPageShell data-testid="page-project-qa">
       <PageHeader
         titleVisibility="visible"
-        icon={SealCheckIcon}
+        icon={QaIcon}
         title={intl.formatMessage(messages.title)}
         description={intl.formatMessage(messages.pageDescription)}
         actions={

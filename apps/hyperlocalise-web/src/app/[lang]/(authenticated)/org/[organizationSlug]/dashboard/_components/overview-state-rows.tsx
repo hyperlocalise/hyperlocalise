@@ -10,11 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ProjectsIcon } from "@/components/ui/app-icons";
 import { Rows } from "@/components/ui/layout/rows";
 import {
   CalendarBlankIcon,
   FileTextIcon,
-  FolderIcon,
   GitBranchIcon,
   NotePencilIcon,
   SealCheckIcon,
@@ -281,7 +281,7 @@ function setupStepContent(
   switch (id) {
     case "project":
       return {
-        icon: FolderIcon,
+        icon: ProjectsIcon,
         title: "projectStepTitle",
         detail: "projectStepDetail",
         action: { href: `/org/${organizationSlug}/projects?create=1`, label: "projectStepAction" },

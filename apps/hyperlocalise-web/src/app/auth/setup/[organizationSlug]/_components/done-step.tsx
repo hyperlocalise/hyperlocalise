@@ -12,17 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { IconTile } from "@/components/ui/icon-tile";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { observer } from "mobx-react-lite";
-import {
-  CaretRightIcon,
-  CheckCircleIcon,
-  FileTextIcon,
-  LightningIcon,
-  ScrollIcon,
-} from "@phosphor-icons/react";
+import { CaretRightIcon, CheckCircleIcon, FileTextIcon, ScrollIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -187,7 +182,7 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
           />
           <NextStepLink
             href={`${orgPath}/ai-engine`}
-            icon={<LightningIcon aria-hidden className="size-4" />}
+            icon={<UnicornIcon aria-hidden className="size-4" />}
             title={<FormattedMessage {...messages.nextProviderTitle} />}
             description={<FormattedMessage {...messages.nextProviderDescription} />}
           />

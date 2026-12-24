@@ -12,8 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ProjectsIcon } from "@/components/ui/app-icons";
 import { usePathname } from "next/navigation";
-import { FolderSimpleIcon, KeyboardIcon, PaletteIcon } from "@phosphor-icons/react";
+import { KeyboardIcon, PaletteIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useRef } from "react";
 import { useIntl } from "react-intl";
@@ -244,7 +245,7 @@ const ProjectsSection = observer(function ProjectsSection({
       commands: projects.map(({ id, name }) => ({
         id: `project:${id}`,
         label: name,
-        icon: FolderSimpleIcon,
+        icon: ProjectsIcon,
         searchOnly: true,
         href: buildProjectPath(organizationSlug, id),
       })),

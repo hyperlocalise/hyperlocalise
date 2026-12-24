@@ -12,17 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MembersIcon, WorkspaceIcon } from "@/components/ui/app-icons";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
-  BuildingsIcon,
   CaretUpDownIcon,
   CheckIcon,
   GearIcon,
   PlusIcon,
   UserPlusIcon,
-  UsersThreeIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -187,7 +186,7 @@ export function OrganizationSwitcher({
                     </>
                   ) : (
                     <>
-                      <UsersThreeIcon className="size-4" />
+                      <MembersIcon className="size-4" />
                       <FormattedMessage {...organizationSwitcherMessages.members} />
                     </>
                   )}
@@ -216,7 +215,7 @@ export function OrganizationSwitcher({
           onClick={closeMobileSidebar}
           render={<Link href="/auth/select-organization" />}
         >
-          <BuildingsIcon className="size-4" />
+          <WorkspaceIcon className="size-4" />
           <FormattedMessage {...organizationSwitcherMessages.viewAllWorkspaces} />
         </DropdownMenuItem>
       </DropdownMenuContent>
