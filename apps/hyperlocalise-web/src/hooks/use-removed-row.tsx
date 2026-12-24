@@ -93,6 +93,8 @@ export function useRemovedRow<T>(
 
   return {
     rows,
+    /** True while the list shows a row that is gone, so a list that is now empty stays open for it. */
+    hasRemoved: removed !== null,
     remove(item: T, label: string, { canUndo = false }: { canUndo?: boolean } = {}) {
       const index = rows.findIndex((row) => keyOf(row) === keyOf(item));
       window.clearTimeout(timer.current);
@@ -102,7 +104,7 @@ export function useRemovedRow<T>(
       if (!canUndo) {
         timer.current = window.setTimeout(
           () =>
-            void closeRow(mark.current?.closest("li, tr"), () =>
+            void closeRow(mark.current?.closest("li, tr, [role=listitem]"), () =>
               // Another row may have been removed while this one faded.
               setRemoved((current) => (current === next ? null : current)),
             ),

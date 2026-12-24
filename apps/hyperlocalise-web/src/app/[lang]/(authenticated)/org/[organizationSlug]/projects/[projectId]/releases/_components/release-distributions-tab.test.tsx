@@ -526,9 +526,8 @@ describe("ReleaseDistributionsTab", () => {
         json: { fileIds: ["file_1", "file_2"], locales: ["fr-FR"] },
       });
       expect(releaseMock).not.toHaveBeenCalled();
-      await vi.waitFor(() =>
-        expect(toastMock.success).toHaveBeenCalledWith("Settings saved. Release to deliver them."),
-      );
+      const row = (await screen.findByText("Mobile JSON")).closest("tr")!;
+      expect(await within(row).findByText("Saved")).toBeInTheDocument();
     });
 
     it("shows a save error in the dialog and asks before discarding changes", async () => {
@@ -707,11 +706,6 @@ describe("release review", () => {
 
     const review = await openReview(user);
     await user.click(await within(review).findByRole("button", { name: "Publish 2 strings" }));
-    await vi.waitFor(() =>
-      expect(toastMock.warning).toHaveBeenCalledWith(
-        "The content changed while you were reviewing. Check the updated comparison.",
-      ),
-    );
     await vi.waitFor(() => expect(reviewMock).toHaveBeenCalledTimes(2));
     expect(
       await within(review).findByText("The release changed since you reviewed it"),

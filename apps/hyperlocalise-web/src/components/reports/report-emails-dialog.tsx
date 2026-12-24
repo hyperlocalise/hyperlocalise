@@ -16,6 +16,8 @@ import { EnvelopeIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useState } from "react";
 import { type IntlShape, useIntl } from "react-intl";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -143,6 +145,7 @@ export function ReportEmailsButton(props: {
   settings: ReportSettings;
 }) {
   const intl = useIntl();
+  const scheduledMark = useDoneMark();
   // Rendered once the page's settings have loaded, so never on the server.
   const [open, setOpen] = useState(
     () => typeof window !== "undefined" && window.location.hash === `#${REPORT_EMAILS_HASH}`,
@@ -157,6 +160,7 @@ export function ReportEmailsButton(props: {
 
   return (
     <>
+      {scheduledMark.markAt()}
       <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
         <EnvelopeIcon data-icon="inline-start" />
         {intl.formatMessage(messages.open)}
@@ -167,6 +171,11 @@ export function ReportEmailsButton(props: {
         <ReportEmailsDialog
           key={`${props.report}?${reportEmailView(props.report, props.state)}`}
           {...props}
+          onScheduled={(saved) =>
+            scheduledMark.show(
+              intl.formatMessage(messages.scheduled, { date: nextDate(intl, saved) }),
+            )
+          }
           onClose={close}
         />
       ) : null}
@@ -179,12 +188,14 @@ export function ReportEmailsDialog({
   report,
   state,
   settings,
+  onScheduled,
   onClose,
 }: {
   organizationSlug: string;
   report: ReportEmailReport;
   state: ReportsUrlState;
   settings: ReportSettings;
+  onScheduled: (saved: ReportEmail) => void;
   onClose: () => void;
 }) {
   const intl = useIntl();
@@ -215,7 +226,7 @@ export function ReportEmailsDialog({
         weekday: frequency === "weekly" ? weekday : null,
         timeZone: displayTimeZone(intl),
       });
-      toast.success(intl.formatMessage(messages.scheduled, { date: nextDate(intl, saved) }));
+      onScheduled(saved);
       onClose();
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));
@@ -274,13 +285,11 @@ export function ReportEmailsDialog({
                 )}
               </Text>
               {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
-              {emails.data.length > 0 ? (
-                <ReportEmailsList
-                  organizationSlug={organizationSlug}
-                  emails={emails.data}
-                  settings={settings}
-                />
-              ) : null}
+              <ReportEmailsList
+                organizationSlug={organizationSlug}
+                emails={emails.data}
+                settings={settings}
+              />
             </>
           ) : null}
         </Rows>
@@ -302,6 +311,8 @@ export function ReportEmailsDialog({
   );
 }
 
+const emailKey = (email: ReportEmail) => email.id;
+
 /** Every report the person gets by email, each opening with its filters. */
 function ReportEmailsList({
   organizationSlug,
@@ -313,17 +324,22 @@ function ReportEmailsList({
   settings: ReportSettings;
 }) {
   const intl = useIntl();
-  const stop = useStopReportEmail(organizationSlug);
+  const stoppedRow = useRemovedRow(emails, emailKey);
+  const stop = useStopReportEmail(organizationSlug, (id) => {
+    const email = emails.find((row) => row.id === id);
+    if (email) stoppedRow.remove(email, intl.formatMessage(messages.stopped));
+  });
   const reportsPath = `/org/${organizationSlug}/reports`;
 
   async function stopEmail(id: string) {
     try {
       await stop.mutateAsync(id);
-      toast.success(intl.formatMessage(messages.stopped));
     } catch (failure) {
       toast.error(failure instanceof Error ? failure.message : String(failure));
     }
   }
+
+  if (stoppedRow.rows.length === 0) return null;
 
   return (
     <Rows spacing="1u">
@@ -331,7 +347,7 @@ function ReportEmailsList({
         {intl.formatMessage(messages.listTitle)}
       </Title>
       <List variant="divided" density="compact">
-        {emails.map((email) => {
+        {stoppedRow.rows.map((email) => {
           const name = scheduleName(intl, email);
           const state = isReportEmailReport(email.report)
             ? reportEmailState(email.report, email.view)
@@ -364,15 +380,17 @@ function ReportEmailsList({
                     </Text>
                   ) : null}
                 </Rows>
-                <Button
-                  variant="outline"
-                  size="xs"
-                  disabled={stop.isPending}
-                  aria-label={intl.formatMessage(messages.stopLabel, { schedule: name })}
-                  onClick={() => void stopEmail(email.id)}
-                >
-                  {intl.formatMessage(messages.stop)}
-                </Button>
+                {stoppedRow.markAt(email.id) ?? (
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    disabled={stop.isPending}
+                    aria-label={intl.formatMessage(messages.stopLabel, { schedule: name })}
+                    onClick={() => void stopEmail(email.id)}
+                  >
+                    {intl.formatMessage(messages.stop)}
+                  </Button>
+                )}
               </Row>
             </ListItem>
           );

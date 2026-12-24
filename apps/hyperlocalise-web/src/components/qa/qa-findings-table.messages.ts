@@ -147,10 +147,11 @@ export const qaFindingsTableMessages = defineMessages({
     id: "o4qJ85amcd",
     description: "QA finding details: button that shows the finding above in the list",
   },
-  findingIgnored: {
-    defaultMessage: "Finding ignored",
-    id: "6H4pjsUqcZ",
-    description: "QA review: toast after one finding is ignored, with an Undo action",
+  undoFor: {
+    defaultMessage: "Undo for {key}",
+    id: "EAKjiP/7qk",
+    description:
+      "QA review: name of the Undo button on a finding that was just ignored or removed; key is the string's key",
   },
   nextFinding: {
     defaultMessage: "Next finding",

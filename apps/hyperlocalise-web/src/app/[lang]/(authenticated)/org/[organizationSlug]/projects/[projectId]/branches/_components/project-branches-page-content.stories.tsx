@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DoneMark } from "@/components/ui/done-mark";
 import { FailureNotice } from "@/components/ui/failure-notice";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
@@ -250,5 +251,28 @@ export const DeleteRefused: Story = {
   play: async ({ canvasElement }) => {
     const dialog = within(canvasElement.ownerDocument.body);
     await expect(await dialog.findByRole("alert")).toHaveTextContent("has child branches");
+  },
+};
+
+/** What just worked shows in the row of its branch. A deleted branch stays for two seconds. */
+export const JustChanged: Story = {
+  args: {
+    branches: [
+      projectBranchesMainFixture,
+      projectBranchesFeatureFixture,
+      { ...projectBranchesFeatureFixture, id: "branch_old", name: "old-pricing", title: null },
+    ],
+    done: {
+      show: noop,
+      labelAt: (name) => (name === projectBranchesFeatureFixture.name ? "Synced" : null),
+      markAt: (name) =>
+        name === projectBranchesFeatureFixture.name ? <DoneMark>Synced</DoneMark> : null,
+    },
+    deletedMarkAt: (name) => (name === "old-pricing" ? <DoneMark>Deleted</DoneMark> : null),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Synced")).toBeInTheDocument();
+    const deleted = canvas.getByText("Deleted").closest("li")!;
+    await expect(within(deleted).queryByRole("button")).not.toBeInTheDocument();
   },
 };

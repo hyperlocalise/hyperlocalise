@@ -527,11 +527,6 @@ export const qaMessages = defineMessages({
     description: "QA run notice when guideline checks halted mid-scan",
     id: "WaSnm7wizj",
   },
-  policySaved: {
-    defaultMessage: "Check settings saved. Run a new scan to apply them to existing translations.",
-    description: "QA policy saved",
-    id: "cJkL1hLn1z",
-  },
   policyError: {
     defaultMessage: "Couldn't save the check settings. Try again.",
     description: "QA policy save error",

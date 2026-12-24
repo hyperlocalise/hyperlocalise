@@ -804,9 +804,7 @@ describe("creating, editing and finding projects", () => {
         });
         await field.fill(day);
         await field.press("Enter");
-        await page
-          .getByText(uiText(projectDueDateMessages.saved, { count: jobsMoved }))
-          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await waitForDone(page, projectDueDateMessages.saved, { count: jobsMoved });
       };
 
       await setDate(new RegExp(uiText(projectDueDateMessages.set)), `${year}-03-15`, 0);

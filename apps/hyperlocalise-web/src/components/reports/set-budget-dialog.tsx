@@ -20,7 +20,6 @@ import {
   ReceiptIcon,
 } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { ProjectsIcon } from "@/components/ui/app-icons";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -43,11 +42,14 @@ export function SetBudgetDialog({
   organizationSlug,
   settings,
   projectId: chosenProjectId,
+  onSaved,
   onClose,
 }: {
   organizationSlug: string;
   settings: ReportSettings;
   projectId: string | null;
+  /** Called once the page has the new budget. */
+  onSaved: (projectId: string) => void;
   onClose: () => void;
 }) {
   const intl = useIntl();
@@ -104,7 +106,7 @@ export function SetBudgetDialog({
         budget: amount.trim(),
         rateCardName: rateCard === NONE ? null : rateCard,
       });
-      toast.success(intl.formatMessage(messages.saved));
+      onSaved(projectId);
       onClose();
     } catch (cause) {
       saveFailure.show(intl.formatMessage(messages.saveFailed), cause);

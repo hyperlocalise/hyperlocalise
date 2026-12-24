@@ -15,6 +15,8 @@
 import { useState } from "react";
 import { useIntl } from "react-intl";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
@@ -51,6 +53,7 @@ export function TimeTab({
   const intl = useIntl();
   const csv = useReportCsv(input.organizationSlug);
   const time = useLoggedTime(input);
+  const addedMark = useDoneMark();
   const [logging, setLogging] = useState(false);
   return (
     <Rows spacing="3u">
@@ -117,7 +120,10 @@ export function TimeTab({
         constrainChildren={false}
       >
         {settings.canLogTime ? (
-          <Button onClick={() => setLogging(true)}>{intl.formatMessage(messages.logTime)}</Button>
+          <Row spacing="1u" alignY="center" constrainChildren={false} width="auto">
+            <Button onClick={() => setLogging(true)}>{intl.formatMessage(messages.logTime)}</Button>
+            {addedMark.markAt()}
+          </Row>
         ) : (
           <Text tagName="span" size="inherit" />
         )}
@@ -176,6 +182,7 @@ export function TimeTab({
           organizationSlug={input.organizationSlug}
           settings={settings}
           projectId={input.state.projectId}
+          onSaved={() => addedMark.show(intl.formatMessage(doneMarkMessages.added))}
           onClose={() => setLogging(false)}
         />
       ) : null}

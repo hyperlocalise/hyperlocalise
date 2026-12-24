@@ -16,8 +16,10 @@ import { useState, type ReactNode } from "react";
 import { ArrowLeftIcon, InfoIcon, PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useRemovedRow } from "@/hooks/use-removed-row";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -69,6 +71,8 @@ import { DistributionRequestError, type DistributionsScope } from "./distributio
 import type { OtaDistributionView } from "./releases-overview-model";
 
 type Mapping = OtaDelivery["mappings"][number];
+const NO_MAPPINGS: Mapping[] = [];
+const mappingAlias = (mapping: Mapping) => mapping.alias;
 /** `replaces` is the saved rule being edited; without it the rule is new. */
 type Editing = { alias: string; target: string; replaces?: string };
 
@@ -100,6 +104,8 @@ export function LanguageMapping({
   const [editing, setEditing] = useState<Editing | null>(null);
   const [removing, setRemoving] = useState<Mapping | null>(null);
   const param = { ...scope, distributionId: distribution.id };
+  const done = useDoneMark();
+  const mappingRows = useRemovedRow(query.data?.mappings ?? NO_MAPPINGS, mappingAlias);
 
   function applyChange(delivery: OtaDelivery) {
     queryClient.setQueryData(deliveryQueryKey(scope, distribution.id), delivery);
@@ -113,8 +119,12 @@ export function LanguageMapping({
   const pendingCount =
     delivery.mappings.filter((mapping) => mapping.status === "pending").length +
     delivery.removedMappings.length;
+  // A rule that was live moves to this list once its own row is gone.
+  const removedMappings = delivery.removedMappings.filter(
+    ({ alias }) => !mappingRows.markAt(alias),
+  );
   const isEmpty =
-    delivery.mappings.length + delivery.removedMappings.length + delivery.exportCodes.length === 0;
+    mappingRows.rows.length + delivery.removedMappings.length + delivery.exportCodes.length === 0;
 
   return (
     <Box
@@ -214,9 +224,11 @@ export function LanguageMapping({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {delivery.mappings.map((mapping) => (
+            {mappingRows.rows.map((mapping) => (
               <MappingRow
                 key={`rule:${mapping.alias}`}
+                mark={mappingRows.markAt(mapping.alias) ?? done.markAt(mapping.alias)}
+                flash={Boolean(done.labelAt(mapping.alias))}
                 alias={mapping.alias}
                 target={mapping.target}
                 isTargetOff={!mapping.isTargetEnabled && mapping.status !== "unmatched"}
@@ -244,7 +256,9 @@ export function LanguageMapping({
                   )
                 }
                 actions={
-                  canEdit ? (
+                  !canEdit ? null : mappingRows.markAt(mapping.alias) ? (
+                    <></>
+                  ) : (
                     <>
                       <Button
                         type="button"
@@ -275,7 +289,7 @@ export function LanguageMapping({
                         <FormattedMessage {...messages.remove} />
                       </Button>
                     </>
-                  ) : null
+                  )
                 }
               />
             ))}
@@ -305,7 +319,7 @@ export function LanguageMapping({
                 }
               />
             ))}
-            {delivery.removedMappings.map(({ alias, target }) => (
+            {removedMappings.map(({ alias, target }) => (
               <MappingRow
                 key={`removed:${alias}`}
                 alias={alias}
@@ -338,7 +352,14 @@ export function LanguageMapping({
             onOpenSettings();
           }}
           onClose={() => setEditing(null)}
-          onSaved={applyChange}
+          onSaved={(saved, alias) => {
+            applyChange(saved);
+            const isNew = editing.replaces === undefined;
+            done.show(
+              intl.formatMessage(isNew ? doneMarkMessages.added : doneMarkMessages.saved),
+              alias,
+            );
+          }}
         />
       ) : null}
       {removing ? (
@@ -347,7 +368,10 @@ export function LanguageMapping({
           delivery={delivery}
           mapping={removing}
           onClose={() => setRemoving(null)}
-          onRemoved={applyChange}
+          onRemoved={(saved) => {
+            mappingRows.remove(removing, intl.formatMessage(doneMarkMessages.removed));
+            applyChange(saved);
+          }}
         />
       ) : null}
     </Box>
@@ -361,6 +385,8 @@ function MappingRow({
   note,
   status,
   actions,
+  mark,
+  flash,
 }: {
   alias: string;
   target: string;
@@ -368,11 +394,24 @@ function MappingRow({
   note?: ReactNode;
   status: ReactNode;
   actions: ReactNode;
+  /** "Saved" or "Removed", beside the alias. */
+  mark?: ReactNode;
+  flash?: boolean;
 }) {
   return (
-    <TableRow alignY="top">
+    <TableRow alignY="top" flash={flash}>
       <TableRowHeader weight="regular" mono>
-        {alias}
+        <Row
+          tagName="span"
+          spacing="1u"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
+          {alias}
+          {mark}
+        </Row>
       </TableRowHeader>
       <TableCell>
         <Row
@@ -425,7 +464,7 @@ function MappingDialog({
   onEditExisting: (rule: Editing) => void;
   onOpenSettings: () => void;
   onClose: () => void;
-  onSaved: (delivery: OtaDelivery) => void;
+  onSaved: (delivery: OtaDelivery, alias: string) => void;
 }) {
   const intl = useIntl();
   const locales = delivery.locales
@@ -462,8 +501,7 @@ function MappingDialog({
         intl.formatMessage(messages.saveFailed),
       ),
     onSuccess: (saved) => {
-      onSaved(saved);
-      toast.success(intl.formatMessage(messages.mappingSaved));
+      onSaved(saved, alias.trim());
       onClose();
     },
   });
@@ -644,7 +682,6 @@ function RemoveMappingDialog({
     mutationFn: () => deleteMapping(param, mapping.alias, intl.formatMessage(messages.saveFailed)),
     onSuccess: (saved) => {
       onRemoved(saved);
-      toast.success(intl.formatMessage(messages.mappingRemoved));
       onClose();
     },
   });

@@ -24,7 +24,6 @@ import { db, schema } from "@/lib/database/client";
 import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
 
 import { getE2ePage, loginAsAdmin, openDialog, useE2eBrowser } from "../fixtures/browser";
-import { toast } from "../helpers/bilingual-files";
 import {
   openContentEditorWithAuth,
   provisionEditorFixture,
@@ -264,9 +263,10 @@ describe("matching a screenshot to its strings", () => {
       await uploadScreenshots(page, [screenshotOf("Checkout", lines)], { match: true });
       const said =
         status === "failed"
-          ? uiPattern(messages.matchFailed, { name: "Checkout" })
-          : uiPattern(messages.matchFinished, { count: 0, name: "Checkout" });
-      await toast(page, said).waitFor({ timeout: BACKGROUND_WORK.timeout });
+          ? uiText(messages.cardMatchFailed)
+          : uiText(messages.cardMatched, { count: 0 });
+      // On the screenshot's card.
+      await page.getByText(said, { exact: true }).waitFor({ timeout: BACKGROUND_WORK.timeout });
       await expectMatchesDone(projectId, status);
       expect(await readLinks(projectId)).toEqual([]);
 
@@ -322,7 +322,7 @@ describe("matching a screenshot to its strings", () => {
         ],
         BACKGROUND_WORK,
       );
-      await toast(page, uiPattern(editMessages.relocated, { missing: 1 })).waitFor({
+      await dialog.getByText(uiText(editMessages.relocated, { missing: 1 })).waitFor({
         timeout: UI_TIMEOUT_MS,
       });
       expect(await readImageSize(projectId)).toBe(newer.buffer.length);

@@ -15,7 +15,6 @@
 import { useState } from "react";
 import { FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
@@ -36,16 +35,25 @@ export function EditTimeDialog({
   organizationSlug,
   entry,
   today,
+  onSaved,
+  onDeleted,
   onClose,
 }: {
   organizationSlug: string;
   entry: TimeEntry;
   today: string;
+  /** Called once the page has the new figures. */
+  onSaved: () => void;
+  /** Called before the page loads the entries again, while it still shows this one. */
+  onDeleted: () => void;
   onClose: () => void;
 }) {
   const intl = useIntl();
   const edit = useEditTime(organizationSlug);
-  const remove = useDeleteTime(organizationSlug);
+  const remove = useDeleteTime(organizationSlug, () => {
+    onDeleted();
+    onClose();
+  });
   const [workDate, setWorkDate] = useState(entry.workDate.slice(0, 10));
   const [time, setTime] = useState(writeDuration(entry.minutes));
   const [note, setNote] = useState(entry.note ?? "");
@@ -54,12 +62,10 @@ export function EditTimeDialog({
   const [asking, setAsking] = useState(false);
   const busy = edit.isPending || remove.isPending;
 
-  async function run(action: () => Promise<unknown>, done: string, failed: string) {
+  async function run(action: () => Promise<unknown>, failed: string) {
     failure.clear();
     try {
       await action();
-      toast.success(done);
-      onClose();
     } catch (cause) {
       failure.show(failed, cause);
     }
@@ -69,12 +75,12 @@ export function EditTimeDialog({
     const minutes = readLoggedMinutes(time);
     setTimeError(minutes === null ? intl.formatMessage(timeMessages.timeInvalid) : undefined);
     if (minutes === null) return;
-    void run(
+    void run(async () => {
       // The note is sent even when empty, so that it can be cleared.
-      () => edit.mutateAsync({ id: entry.id, workDate, minutes, note: note.trim() }),
-      intl.formatMessage(messages.timeSaved),
-      intl.formatMessage(messages.timeSaveFailed),
-    );
+      await edit.mutateAsync({ id: entry.id, workDate, minutes, note: note.trim() });
+      onSaved();
+      onClose();
+    }, intl.formatMessage(messages.timeSaveFailed));
   }
 
   // A day without a time zone, so it is read and shown as the same day everywhere.
@@ -90,8 +96,6 @@ export function EditTimeDialog({
       // The question shows why.
       return;
     }
-    toast.success(intl.formatMessage(messages.timeDeleted));
-    onClose();
   }
 
   return (

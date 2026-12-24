@@ -29,12 +29,7 @@ const mocks = vi.hoisted(() => ({
   listLinearTeams: vi.fn(),
   createLinearQaFindingIssues: vi.fn(),
   authorizeUrl: vi.fn(),
-  toastSuccess: vi.fn(),
   showFailure: vi.fn(),
-}));
-
-vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess },
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -218,15 +213,14 @@ describe("QaSendToLinearMenu", () => {
     const onSent = await openMenu();
     await userEvent.click(await screen.findByText("Engineering"));
 
-    await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f1"]));
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f1"], expect.anything()));
     expect(mocks.createLinearQaFindingIssues).toHaveBeenCalledWith("acme", {
       teamId: "t1",
       findingIds: ["f1"],
     });
-    expect(mocks.toastSuccess).toHaveBeenCalledWith(
-      "Created 1 Linear issue in Engineering",
-      expect.anything(),
-    );
+    expect(onSent.mock.calls[0]![1]).toMatchObject({
+      title: "Created 1 Linear issue in Engineering",
+    });
   });
 
   it("says that someone sent it before, and links to that issue", async () => {
@@ -240,8 +234,9 @@ describe("QaSendToLinearMenu", () => {
     const onSent = await openMenu();
     await userEvent.click(await screen.findByText("Engineering"));
 
-    await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f1"]));
-    expect(mocks.toastSuccess).toHaveBeenCalledWith("This finding already has a Linear issue", {
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f1"], expect.anything()));
+    expect(onSent.mock.calls[0]![1]).toMatchObject({
+      title: "This finding already has a Linear issue",
       action: expect.objectContaining({ label: "Open ENG-1" }),
     });
   });
@@ -255,11 +250,12 @@ describe("QaSendToLinearMenu", () => {
     const onSent = await openMenu(["f1", "f2", "f3"]);
     await userEvent.click(await screen.findByText("Engineering"));
 
-    await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f2"]));
-    expect(mocks.toastSuccess).toHaveBeenCalledWith(
-      "Created 1 of 3 Linear issues in Engineering. The findings still selected have no issue.",
-      expect.anything(),
-    );
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f2"], expect.anything()));
+    expect(onSent.mock.calls[0]![1]).toMatchObject({
+      reasons: [
+        "Created 1 of 3 Linear issues in Engineering. The findings still selected have no issue.",
+      ],
+    });
   });
 
   it("offers no team for more findings than one request may file", async () => {

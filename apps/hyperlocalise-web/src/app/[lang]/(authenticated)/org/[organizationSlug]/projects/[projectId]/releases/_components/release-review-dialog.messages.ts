@@ -340,11 +340,6 @@ export const releaseReviewDialogMessages = defineMessages({
     id: "1Wh8m5H9a+",
     description: "Button that publishes the reviewed release, with the total string count",
   },
-  staleToast: {
-    defaultMessage: "The content changed while you were reviewing. Check the updated comparison.",
-    id: "enXo+u9Pag",
-    description: "Toast when the release changed after the review loaded",
-  },
   publishing: {
     defaultMessage: "Publishing…",
     id: "tTLsonxECU",

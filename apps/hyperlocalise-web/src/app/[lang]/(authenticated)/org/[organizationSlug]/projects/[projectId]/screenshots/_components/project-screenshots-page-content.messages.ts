@@ -293,6 +293,17 @@ export const projectScreenshotsPageContentMessages = defineMessages({
     id: "lmbmG1Logy",
     description: "Toast after an automatic string match finishes",
   },
+  cardMatched: {
+    defaultMessage:
+      "{count, plural, =0 {No match found} one {Matched # string} other {Matched # strings}}",
+    id: "Bu2vevWMJT",
+    description: "On a screenshot's card after its strings were matched",
+  },
+  cardMatchFailed: {
+    defaultMessage: "Couldn't match strings",
+    id: "vu7rMUNy9I",
+    description: "On a screenshot's card after matching its strings failed. Short, one line.",
+  },
   matchFailed: {
     defaultMessage: "Couldn't match strings to {name}.",
     id: "B9ZGHoJCi6",

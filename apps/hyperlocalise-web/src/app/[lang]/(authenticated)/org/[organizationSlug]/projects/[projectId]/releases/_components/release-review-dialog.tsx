@@ -27,7 +27,6 @@ import {
 } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
 
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
@@ -321,7 +320,6 @@ export function ReleaseReviewDialog({
       );
       switch (publishFailureKind(failure.status, failure.code)) {
         case "stale":
-          toast.warning(intl.formatMessage(messages.staleToast));
           setAcknowledgedPreviewId(null);
           setPhase({ kind: "stale" });
           await reviewQuery.refetch();

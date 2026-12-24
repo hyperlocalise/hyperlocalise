@@ -21,6 +21,7 @@ import { projectOverviewLanguagesMessages as languagesMessages } from "@/app/[la
 import { projectOverviewPanelsMessages as panelsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-panels.messages";
 import { db, schema } from "@/lib/database/client";
 
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -34,7 +35,7 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
-import { expectToast, jobPath, seedJobChain, uploadSources } from "../helpers/job-page-fixture";
+import { jobPath, seedJobChain, uploadSources } from "../helpers/job-page-fixture";
 import { createBranch } from "../helpers/project-branches";
 import {
   saveLocalesButton,
@@ -306,7 +307,7 @@ describe("project overview", () => {
       await dialog
         .getByRole("button", { name: uiText(panelsMessages.startTranslation), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
-      await expectToast(page, uiText(panelsMessages.translationStarted, { count: 1 }));
+      await waitForDone(page, panelsMessages.translationStarted, { count: 1 });
 
       await vi.waitFor(async () => {
         expect(await readAiJobs(projectId)).toEqual([

@@ -164,7 +164,10 @@ describe("DistributionDelivery", () => {
       }),
     );
     await user.click(within(alert).getByRole("button", { name: "Try again" }));
-    await waitFor(() => expect(mocks.toast.success).toHaveBeenCalled());
+    expect(
+      await screen.findByText("Apps stop loading it after their next refresh."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Saved")).toBeInTheDocument();
     expect(mocks.patchLocale).toHaveBeenLastCalledWith({
       param: { ...scope, distributionId: "dist_1", locale: "fr-FR" },
       json: { enabled: false },

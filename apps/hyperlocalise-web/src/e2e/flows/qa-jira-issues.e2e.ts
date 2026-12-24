@@ -25,6 +25,7 @@ import { qaSendToJiraMenuMessages } from "@/components/qa/qa-send-to-jira-menu.m
 import { e2eUrl } from "../constants";
 import { useE2eBrowser } from "../fixtures/browser";
 import { toast } from "../helpers/bilingual-files";
+import { selectionResult } from "../helpers/done-mark";
 import { signInMember } from "../helpers/content-editor-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import {
@@ -81,6 +82,10 @@ async function sendToProject(page: Page, project: JiraProject) {
   await pickJiraProject(page, project);
 }
 
+async function expectResult(page: Page, text: RegExp) {
+  await selectionResult(page, text).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+}
+
 async function expectToast(page: Page, text: RegExp) {
   await toast(page, text).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
@@ -128,7 +133,7 @@ describe("Jira issues from QA findings", () => {
       );
       expect(await page.getByRole("option").count()).toBe(3);
       await pickJiraProject(page, LOCALIZATION);
-      await expectToast(
+      await expectResult(
         page,
         uiPattern(messages.sent, { count: 2, destination: LOCALIZATION.name }),
       );
@@ -294,7 +299,7 @@ describe("Jira issues from QA findings", () => {
       await selectFindings(page, KEYS);
       await setJiraMode(jira, "normal", [failing]);
       await sendToProject(page, LOCALIZATION);
-      await expectToast(
+      await expectResult(
         page,
         uiPattern(messages.partlySent, {
           count: filed.length,
@@ -309,7 +314,7 @@ describe("Jira issues from QA findings", () => {
 
       await setJiraMode(jira, "normal");
       await sendToProject(page, LOCALIZATION);
-      await expectToast(
+      await expectResult(
         page,
         uiPattern(messages.sent, { count: 1, destination: LOCALIZATION.name }),
       );
@@ -347,7 +352,7 @@ describe("Jira issues from QA findings", () => {
       expect(await readJiraIssues(jira)).toEqual([]);
 
       await sendToProject(page, LOCALIZATION);
-      await expectToast(
+      await expectResult(
         page,
         uiPattern(messages.sent, { count: 1, destination: LOCALIZATION.name }),
       );
@@ -407,7 +412,7 @@ describe("Jira issues from QA findings", () => {
       // The finding is still selected.
       await page.keyboard.press("Escape");
       await sendToProject(page, LOCALIZATION);
-      await expectToast(
+      await expectResult(
         page,
         uiPattern(messages.sent, { count: 1, destination: LOCALIZATION.name }),
       );

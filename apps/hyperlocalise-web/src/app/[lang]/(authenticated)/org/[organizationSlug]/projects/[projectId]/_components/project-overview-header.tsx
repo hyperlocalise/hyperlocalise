@@ -246,6 +246,8 @@ export type ProjectOverviewHeaderProps = {
   isSavingDueDate?: boolean;
   /** Shown under the due date. */
   dueDateFailure?: ReactNode;
+  /** "Saved" beside the due date. */
+  dueDateMark?: ReactNode;
 };
 
 export function ProjectOverviewHeader({
@@ -267,6 +269,7 @@ export function ProjectOverviewHeader({
   onDueDateChange,
   isSavingDueDate = false,
   dueDateFailure,
+  dueDateMark,
 }: ProjectOverviewHeaderProps) {
   const intl = useIntl();
   const [branchController] = useState(() => createPopoverController());
@@ -367,6 +370,7 @@ export function ProjectOverviewHeader({
           ) : (
             <ProjectDueDate project={project} />
           )}
+          {dueDateMark}
         </>
       ) : null}
     </Row>

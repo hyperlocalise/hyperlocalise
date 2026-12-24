@@ -56,6 +56,11 @@ export const projectBranchesPageContentMessages = defineMessages({
     id: "01DpQsWZLJ",
     description: "Badge on a protected native version branch",
   },
+  synced: {
+    defaultMessage: "Synced",
+    id: "Ou6FACzw1T",
+    description: "Shown for two seconds in the row of a version branch after it was synced",
+  },
   mergedBadge: {
     defaultMessage: "Merged",
     id: "r5eYlj7f/E",
@@ -185,26 +190,6 @@ export const projectBranchesPageContentMessages = defineMessages({
     defaultMessage: "Cancel",
     id: "k6O7Ly9fi8",
     description: "Cancel button in the merge dialog",
-  },
-  createSuccess: {
-    defaultMessage: "Created {name}",
-    id: "uCMCJhcwPt",
-    description: "Toast after creating a version branch",
-  },
-  mergeSuccess: {
-    defaultMessage: "Merged {name}",
-    id: "MzfREch3Lh",
-    description: "Toast after merging a version branch",
-  },
-  syncSuccess: {
-    defaultMessage: "Synced {name}",
-    id: "s3kobLkcTu",
-    description: "Toast after syncing a version branch",
-  },
-  deleteSuccess: {
-    defaultMessage: "Deleted {name}",
-    id: "Z/7R8tGL/5",
-    description: "Toast after deleting a version branch",
   },
   loadFailed: {
     defaultMessage: "Couldn't load branches.",

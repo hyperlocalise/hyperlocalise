@@ -138,11 +138,6 @@ export const timeTabMessages = defineMessages({
     defaultMessage: "Log time",
     description: "Button that saves the logged time",
   },
-  saved: {
-    id: "/+Kr0bkslO",
-    defaultMessage: "Time logged.",
-    description: "Message shown after time is logged",
-  },
   taskRequired: {
     id: "b3IZauSeGB",
     defaultMessage: "Choose a task.",

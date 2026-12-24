@@ -15,6 +15,21 @@
 import { defineMessages } from "react-intl";
 
 export const distributionDeliveryMessages = defineMessages({
+  turnedOff: {
+    defaultMessage: "Apps stop loading it after their next refresh.",
+    id: "T8eldIR8+f",
+    description: "Under the switch of a language that was just turned off",
+  },
+  turnedOn: {
+    defaultMessage: "Apps can load it after their next refresh.",
+    id: "lWvWnsQuUG",
+    description: "Under the switch of a language that was just turned on",
+  },
+  appliesNextRelease: {
+    defaultMessage: "Applies from the next release.",
+    id: "lykP9aYqFN",
+    description: "Under the switch of a language that is not live, after the switch changed",
+  },
   tab: {
     defaultMessage: "Delivery",
     id: "Ht2yZnn6Jg",
@@ -163,21 +178,6 @@ export const distributionDeliveryMessages = defineMessages({
     id: "hZ982XP7u7",
     description: "Error on the Delivery tab",
   },
-  turnedOff: {
-    defaultMessage: "{language} is off. Apps stop loading it after their next manifest refresh.",
-    id: "PSjm3dUMS3",
-    description: "Toast after turning a language off",
-  },
-  turnedOn: {
-    defaultMessage: "{language} is on. Apps can load it after their next manifest refresh.",
-    id: "WZbXx8yy6X",
-    description: "Toast after turning a language on",
-  },
-  savedForNextRelease: {
-    defaultMessage: "Saved. {language} follows this setting from the next release.",
-    id: "p2c/gBiq3e",
-    description: "Toast after changing a language that is not live",
-  },
   purgeFailed: {
     defaultMessage: "Couldn't clear the CDN cache",
     id: "BFKp4GjY3S",
@@ -189,11 +189,6 @@ export const distributionDeliveryMessages = defineMessages({
       "Your change is saved, but apps may get the previous languages for up to an hour.",
     id: "mg62WKvGcr",
     description: "What it means that the CDN cache was not cleared after an availability change",
-  },
-  undo: {
-    defaultMessage: "Undo",
-    id: "eNdutEQq2e",
-    description: "Button in a toast that turns a language back on",
   },
   disableTitle: {
     defaultMessage: "Turn off {language}?",
@@ -270,11 +265,6 @@ export const distributionDeliveryMessages = defineMessages({
     defaultMessage: "Couldn't save. Nothing was changed.",
     id: "64cOAYLKnJ",
     description: "Error when saving delivery settings fails",
-  },
-  nameSaved: {
-    defaultMessage: "Display name saved.",
-    id: "2edmAx99um",
-    description: "Toast after saving a display name",
   },
   back: {
     defaultMessage: "Language availability",
@@ -492,16 +482,6 @@ export const distributionDeliveryMessages = defineMessages({
     defaultMessage: "{language} is off. Until you turn it on, apps skip this rule.",
     id: "hXrwtWblFk",
     description: "Shown when the chosen target is turned off",
-  },
-  mappingSaved: {
-    defaultMessage: "Mapping saved. Apps follow it after the next release.",
-    id: "/hTz8L8rC2",
-    description: "Toast after saving a mapping rule",
-  },
-  mappingRemoved: {
-    defaultMessage: "Mapping removed. Apps follow the live rule until the next release.",
-    id: "YYMMfgH/Xl",
-    description: "Toast after deleting a mapping rule",
   },
   removeTitle: {
     defaultMessage: "Remove the mapping for {alias}?",

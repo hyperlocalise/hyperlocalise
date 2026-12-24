@@ -12,8 +12,8 @@
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import type { DoneMarkState } from "@/components/ui/done-mark";
 import type { FailureNoticeState } from "@/components/ui/failure-notice";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -27,6 +27,7 @@ export function useSaveProjectDueDate(
   organizationSlug: string,
   projectId: string,
   failure: FailureNoticeState,
+  done: DoneMarkState,
 ) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -43,11 +44,6 @@ export function useSaveProjectDueDate(
       }
     },
     onSuccess: async (body, dueAt) => {
-      toast.success(
-        dueAt
-          ? intl.formatMessage(messages.saved, { count: body.movedJobCount ?? 0 })
-          : intl.formatMessage(messages.removed),
-      );
       void queryClient.invalidateQueries({ queryKey: nativeProjectsQueryKey(organizationSlug) });
       if (body.movedJobCount) {
         void queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
@@ -55,6 +51,11 @@ export function useSaveProjectDueDate(
       await queryClient.invalidateQueries({
         queryKey: translationProjectQueryKey(organizationSlug, projectId),
       });
+      done.show(
+        dueAt
+          ? intl.formatMessage(messages.saved, { count: body.movedJobCount ?? 0 })
+          : intl.formatMessage(messages.removed),
+      );
     },
     onError: (error) => failure.show(intl.formatMessage(messages.saveFailed), error),
   });
