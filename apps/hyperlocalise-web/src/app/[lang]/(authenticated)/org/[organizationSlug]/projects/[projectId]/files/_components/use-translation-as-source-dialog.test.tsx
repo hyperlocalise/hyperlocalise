@@ -124,15 +124,15 @@ describe("UseTranslationAsSourceDialog", () => {
 
     const { onOpenChange, onSent } = renderDialog();
 
-    const picker = await screen.findByRole("combobox", { name: "Project" });
-    expect(picker).toHaveTextContent("English stage: English (en)");
+    const picker = await screen.findByRole("button", { name: /^Project:/ });
+    expect(picker).toHaveTextContent("English stage");
     expect(apiMocks.getDestinations).toHaveBeenCalledWith({
       param: { organizationSlug: "acme", projectId: "project_zh" },
     });
 
     await userEvent.click(picker);
-    expect(await screen.findByRole("option", { name: "French stage: French (fr)" })).toBeTruthy();
-    await userEvent.click(screen.getByRole("option", { name: "English stage: English (en)" }));
+    expect(await screen.findByRole("option", { name: /French stage/ })).toBeTruthy();
+    await userEvent.click(screen.getByRole("option", { name: /English stage/ }));
 
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
 
@@ -239,11 +239,11 @@ describe("UseTranslationAsSourceDialog", () => {
 
     renderDialog();
 
-    const picker = await screen.findByRole("combobox", { name: "Project" });
+    const picker = await screen.findByRole("button", { name: /^Project:/ });
     expect(screen.queryByText(/stay approved/)).toBeNull();
 
     await userEvent.click(picker);
-    await userEvent.click(await screen.findByRole("option", { name: "French stage: French (fr)" }));
+    await userEvent.click(await screen.findByRole("option", { name: /French stage/ }));
 
     expect(
       screen.getByText(
@@ -271,11 +271,9 @@ describe("UseTranslationAsSourceDialog", () => {
     renderDialog();
 
     expect(
-      await screen.findByText(
-        /^English stage has docs\/brief\.docx, uploaded by Mei Chen on .+\. Sending replaces it\./,
-      ),
+      await screen.findByText(/^English stage has docs\/brief\.docx, uploaded by Mei Chen on .+/),
     ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Replace in English stage" }));
+    await userEvent.click(screen.getByRole("button", { name: "Send and replace" }));
 
     await waitFor(() =>
       expect(apiMocks.send).toHaveBeenCalledWith({
@@ -310,7 +308,7 @@ describe("UseTranslationAsSourceDialog", () => {
         /^English stage has docs\/brief\.docx, added on .+ by its connection to a repository/,
       ),
     ).toBeInTheDocument();
-    const replace = screen.getByRole("button", { name: "Replace in English stage" });
+    const replace = screen.getByRole("button", { name: "Send and replace" });
     expect(replace).toHaveAccessibleDescription(/may put its copy back/);
     await userEvent.click(replace);
 
@@ -359,7 +357,7 @@ describe("UseTranslationAsSourceDialog", () => {
     expect(
       await screen.findByText(/^English stage has docs\/brief\.docx, uploaded by Mei Chen/),
     ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Replace in English stage" }));
+    await userEvent.click(screen.getByRole("button", { name: "Send and replace" }));
 
     await waitFor(() =>
       expect(apiMocks.send).toHaveBeenLastCalledWith(
@@ -406,7 +404,7 @@ describe("UseTranslationAsSourceDialog", () => {
 
     renderDialog();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Replace in English stage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Send and replace" }));
 
     expect(
       await screen.findByText(/^Couldn't check what English stage has at this path/),
@@ -438,13 +436,13 @@ describe("UseTranslationAsSourceDialog", () => {
 
     expect(
       await screen.findByText(
-        /^Last sent to this project on .+\. The English translation has changed since, or the file was uploaded again\.$/,
+        "The English translation has changed since, or the file was uploaded again.",
       ),
     ).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("combobox"));
+    await userEvent.click(screen.getByRole("button", { name: /^Project:/ }));
     await userEvent.click(await screen.findByRole("option", { name: /French stage/ }));
-    expect(screen.queryByText(/^Last sent to this project/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Last sent")).not.toBeInTheDocument();
   });
 
   it("says so when no project can take the translation", async () => {
@@ -457,6 +455,6 @@ describe("UseTranslationAsSourceDialog", () => {
         "No project has one of this project's languages as its source language.",
       ),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Send" })).not.toBeInTheDocument();
   });
 });

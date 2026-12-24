@@ -12,51 +12,44 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, useState } from "react";
+import { useState, type ReactNode } from "react";
+import { ClockIcon, FileTextIcon, PaperPlaneRightIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+import { FailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { Language } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
-import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { List, ListItem } from "@/components/ui/list";
+import { LoadError } from "@/components/ui/load-error";
+import { MiddleCutText } from "@/components/ui/middle-cut-text";
+import { OptionRow } from "@/components/ui/option-row";
+import { PropertyMenu } from "@/components/ui/property-menu";
 import { Spinner } from "@/components/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Text } from "@/components/ui/typography";
 import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import {
-  formatLocaleDisplayName,
-  formatLocaleOptionLabel,
-} from "@/lib/i18n/locale-display-names.messages";
-import { List, ListItem } from "@/components/ui/list";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+  resolveProjectIcon,
+  type ProjectIcon,
+} from "@/packages/choosing-project-icons/project-icon";
+import { ProjectIconTile } from "@/packages/choosing-project-icons/project-icon-tile";
 
 import {
   fetchTranslationAsSourceSends,
   translationAsSourceSendsQueryKey,
 } from "./translation-as-source-sent-mark";
 import { useTranslationAsSourceDialogMessages as messages } from "./use-translation-as-source-dialog.messages";
-import { PaperPlaneRightIcon } from "@phosphor-icons/react";
 
 type TranslationSourceDestination = {
   id: string;
   name: string;
+  icon?: ProjectIcon | null;
   sourceLocale: string;
   keepsApprovedOnSourceChange: boolean;
 };
@@ -141,13 +134,6 @@ function translationSourceApi() {
   return apiClient.api.orgs[":organizationSlug"].projects[":projectId"].files["translation-source"];
 }
 
-function destinationLabel(intl: IntlShape, destination: TranslationSourceDestination) {
-  return intl.formatMessage(messages.projectOption, {
-    project: destination.name,
-    language: formatLocaleOptionLabel(intl, destination.sourceLocale),
-  });
-}
-
 export function UseTranslationAsSourceDialog({
   open,
   onOpenChange,
@@ -166,7 +152,6 @@ export function UseTranslationAsSourceDialog({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
-  const selectId = useId();
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const destinationsQuery = useQuery({
@@ -236,7 +221,6 @@ export function UseTranslationAsSourceDialog({
     destinationFile?.state === "other" || destinationFile?.state === "from_sync"
       ? destinationFile
       : null;
-  const noticeId = useId();
   const lastSend = destination
     ? sendsQuery.data?.get(sourcePath)?.find((send) => send.destinationProjectId === destination.id)
     : undefined;
@@ -294,202 +278,218 @@ export function UseTranslationAsSourceDialog({
     },
   });
 
-  const sendError = sendMutation.error;
+  const checkFailed = destinationFileQuery.isError && !destinationFileQuery.isFetching;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.title} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.description} />
-          </DialogDescription>
-        </DialogHeader>
-
-        {destinationsQuery.isError ? (
-          <Text size="small" tone="critical" role="alert">
-            {loadErrorMessage}
-          </Text>
-        ) : destinationsQuery.data == null ? (
-          <Box display="flex" alignX="center" paddingY="4u">
-            <Spinner />
-          </Box>
-        ) : destination === null ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.noDestinations} />
-          </Text>
-        ) : (
-          <Rows spacing="1u" minWidth="0">
-            <Label htmlFor={selectId}>
-              <FormattedMessage {...messages.projectLabel} />
-            </Label>
-            <Select
-              value={destination.id}
-              onValueChange={(value) => {
-                setSelectedId(typeof value === "string" ? value : null);
-                sendMutation.reset();
-              }}
-            >
-              <SelectTrigger id={selectId} width="full">
-                <SelectValue>
-                  <Tooltip whenTruncated>
-                    <TooltipTrigger render={<Text tagName="span" lineClamp={1} size="inherit" />}>
-                      {destinationLabel(intl, destination)}
-                    </TooltipTrigger>
-                    <TooltipContent>{destinationLabel(intl, destination)}</TooltipContent>
-                  </Tooltip>
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {destinations.map((entry) => (
-                  <SelectItem key={entry.id} value={entry.id}>
-                    <span className="whitespace-normal break-words">
-                      {destinationLabel(intl, entry)}
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {lastSend ? (
-              <Text size="small" tone="subtle">
-                <FormattedMessage
-                  {...(lastSend.changedSinceSent ? messages.lastSentChanged : messages.lastSent)}
-                  values={{
-                    date: intl.formatDate(lastSend.sentAt, {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    }),
-                    language: formatLocaleDisplayName(intl, lastSend.locale),
-                  }}
-                />
-              </Text>
-            ) : null}
-            {replacing ? (
-              <Box
-                tagName="p"
-                id={noticeId}
-                borderRadius="standard"
-                border="standard"
-                background="faint"
-                paddingX="1.5u"
-                paddingY="1u"
-                textSize="small"
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={<FormattedMessage {...messages.title} />}
+      description={<FormattedMessage {...messages.description} />}
+      showDescription
+      closeOnly={
+        destinationsQuery.isError || (destinationsQuery.data && destination === null) ? (
+          <FormattedMessage {...messages.close} />
+        ) : undefined
+      }
+      submitLabel={
+        <FormattedMessage {...(destination && replacing ? messages.replace : messages.send)} />
+      }
+      submitIcon={<PaperPlaneRightIcon data-icon="inline-start" />}
+      pending={sendMutation.isPending}
+      // Sent only on what the person sees now of the chosen project's file.
+      submitDisabled={
+        destination === null || !destinationFileQuery.isSuccess || destinationFileQuery.isFetching
+      }
+      warning={
+        destination && replacing ? (
+          <>
+            <Text size="inherit">{describeDestinationFile(intl, replacing, destination.name)}</Text>
+            <Text size="inherit">
+              <FormattedMessage {...messages.destinationReplaceConsequence} />
+            </Text>
+          </>
+        ) : null
+      }
+      failure={
+        destination && checkFailed ? (
+          <FailureNotice
+            title={intl.formatMessage(messages.destinationFileLoadFailed, {
+              project: destination.name,
+            })}
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void destinationFileQuery.refetch()}
               >
-                {describeDestinationFile(intl, replacing, destination.name)}{" "}
-                <FormattedMessage {...messages.destinationReplaceConsequence} />
-              </Box>
-            ) : destinationFileQuery.isError ? (
-              <Text size="small" tone="critical" role="alert">
-                <FormattedMessage
-                  {...messages.destinationFileLoadFailed}
-                  values={{ project: destination.name }}
-                />
-              </Text>
-            ) : null}
-            {destination.keepsApprovedOnSourceChange ? (
-              <Text size="small" tone="subtle">
+                <FormattedMessage {...messages.tryAgain} />
+              </Button>
+            }
+          />
+        ) : sendMutation.error ? (
+          <SendFailure error={sendMutation.error} />
+        ) : null
+      }
+      onSubmit={() => {
+        if (destination) {
+          sendMutation.mutate({ target: destination, replaceVersionId: replacing?.versionId });
+        }
+      }}
+    >
+      {destinationsQuery.isError ? (
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...messages.loadFailed} />}
+          description={loadErrorMessage}
+          retrying={destinationsQuery.isFetching}
+          onRetry={() => void destinationsQuery.refetch()}
+        />
+      ) : destinationsQuery.data == null ? (
+        <Box display="flex" alignX="center" paddingY="4u">
+          <Spinner />
+        </Box>
+      ) : destination === null ? (
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...messages.noDestinations} />
+        </Text>
+      ) : (
+        <Box>
+          <OptionRow label={<FormattedMessage {...messages.fileLabel} />}>
+            <SetValue icon={<FileTextIcon className="size-3.5" aria-hidden />}>
+              <MiddleCutText>{sourcePath}</MiddleCutText>
+            </SetValue>
+          </OptionRow>
+          <OptionRow
+            label={<FormattedMessage {...messages.projectLabel} />}
+            help={
+              destination.keepsApprovedOnSourceChange ? (
                 <FormattedMessage
                   {...messages.keepsApprovedNote}
                   values={{ project: destination.name }}
                 />
-              </Text>
-            ) : null}
-            {sendError instanceof TranslationsNotApprovedError ? (
-              <Rows spacing="0.5u" role="alert">
-                <Text size="small" tone="critical">
-                  <FormattedMessage
-                    {...messages.notApproved}
-                    values={{
-                      missingCount: sendError.details.missingCount,
-                      totalCount: sendError.details.totalCount,
-                      language: formatLocaleDisplayName(intl, sendError.locale),
-                    }}
-                  />
-                </Text>
-                {sendError.details.missingStrings.length > 0 ? (
-                  <Box
-                    borderRadius="standard"
-                    border="standard"
-                    background="faint"
-                    paddingX="1.5u"
-                    paddingY="1u"
-                  >
-                    <List spacing="0.5u" size="small" maxHeight="small">
-                      {sendError.details.missingStrings.map((missing) => (
-                        <ListItem key={missing.key}>
-                          <Tooltip whenTruncated>
-                            <TooltipTrigger
-                              render={<Text tagName="div" lineClamp={1} size="inherit" />}
-                            >
-                              {missing.sourceText}
-                            </TooltipTrigger>
-                            <TooltipContent>{missing.sourceText}</TooltipContent>
-                          </Tooltip>
-                        </ListItem>
-                      ))}
-                      {sendError.details.missingCount > sendError.details.missingStrings.length ? (
-                        <ListItem>
-                          <Text tagName="div" tone="subtle" size="inherit">
-                            <FormattedMessage
-                              {...messages.moreMissing}
-                              values={{
-                                count:
-                                  sendError.details.missingCount -
-                                  sendError.details.missingStrings.length,
-                              }}
-                            />
-                          </Text>
-                        </ListItem>
-                      ) : null}
-                    </List>
-                  </Box>
-                ) : null}
-              </Rows>
-            ) : sendError ? (
-              <Text size="small" tone="critical" role="alert">
-                {sendError.message}
-              </Text>
-            ) : null}
-          </Rows>
-        )}
-
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            <FormattedMessage {...messages.cancel} />
-          </Button>
-          <Button
-            type="button"
-            width="shrink"
-            aria-describedby={replacing ? noticeId : undefined}
-            pending={sendMutation.isPending}
-            // Sent only on what the person sees now of the chosen project's file.
-            disabled={
-              destination === null ||
-              !destinationFileQuery.isSuccess ||
-              destinationFileQuery.isFetching
+              ) : null
             }
-            onClick={() => {
-              if (destination) {
-                sendMutation.mutate({
-                  target: destination,
-                  replaceVersionId: replacing?.versionId,
-                });
-              }
-            }}
           >
-            <PaperPlaneRightIcon data-icon="inline-start" />
-            <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
-              {destination && replacing ? (
-                <FormattedMessage {...messages.replaceIn} values={{ project: destination.name }} />
-              ) : (
-                <FormattedMessage {...messages.send} />
-              )}
-            </Text>
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            <PropertyMenu
+              showCaret
+              name={intl.formatMessage(messages.projectLabel)}
+              value={destination.name}
+              icon={projectIconTile(destination)}
+              searchPlaceholder={intl.formatMessage(messages.searchProjects)}
+              disabled={sendMutation.isPending}
+              groups={[
+                {
+                  id: "projects",
+                  options: destinations.map((entry) => ({
+                    value: entry.id,
+                    label: entry.name,
+                    keywords: [entry.sourceLocale],
+                    icon: projectIconTile(entry),
+                    detail: <Language locale={entry.sourceLocale} show="code" />,
+                    checked: entry.id === destination.id,
+                    onSelect: () => {
+                      setSelectedId(entry.id);
+                      sendMutation.reset();
+                    },
+                  })),
+                },
+              ]}
+            />
+          </OptionRow>
+          <OptionRow label={<FormattedMessage {...messages.translationLabel} />}>
+            <SetValue>
+              <Language locale={destination.sourceLocale} />
+            </SetValue>
+          </OptionRow>
+          {lastSend ? (
+            <OptionRow
+              label={<FormattedMessage {...messages.lastSentLabel} />}
+              help={
+                lastSend.changedSinceSent ? (
+                  <FormattedMessage
+                    {...messages.lastSentChanged}
+                    values={{ language: formatLocaleDisplayName(intl, lastSend.locale) }}
+                  />
+                ) : null
+              }
+            >
+              <SetValue icon={<ClockIcon className="size-3.5" aria-hidden />}>
+                {intl.formatDate(lastSend.sentAt, { dateStyle: "medium", timeStyle: "short" })}
+              </SetValue>
+            </OptionRow>
+          ) : null}
+        </Box>
+      )}
+    </FormDialog>
+  );
+}
+
+const projectIconTile = ({ id, icon }: TranslationSourceDestination) => (
+  <ProjectIconTile icon={resolveProjectIcon(icon, id)} size="2xs" />
+);
+
+/** A value that can't be changed here, in line with the ones that can. */
+function SetValue({ icon, children }: { icon?: ReactNode; children: ReactNode }) {
+  return (
+    <Box
+      tagName="span"
+      display="flex"
+      minWidth="0"
+      alignY="center"
+      spacing="1u"
+      paddingX="1u"
+      textSize="small"
+    >
+      {icon}
+      {children}
+    </Box>
+  );
+}
+
+/** Why the file was not sent, with the strings that still need an approved translation. */
+function SendFailure({ error }: { error: Error }) {
+  const intl = useIntl();
+  const title = intl.formatMessage(messages.sendFailed);
+  if (!(error instanceof TranslationsNotApprovedError)) {
+    return <FailureNotice title={title} reason={error.message} />;
+  }
+  const { missingCount, totalCount, missingStrings } = error.details;
+  const moreCount = missingCount - missingStrings.length;
+  return (
+    <FailureNotice
+      title={title}
+      reason={intl.formatMessage(messages.notApproved, {
+        missingCount,
+        totalCount,
+        language: formatLocaleDisplayName(intl, error.locale),
+      })}
+      action={
+        missingStrings.length > 0 ? (
+          <List spacing="0.5u" size="small" maxHeight="small">
+            {missingStrings.map((missing) => (
+              <ListItem key={missing.key}>
+                <Tooltip whenTruncated>
+                  <TooltipTrigger
+                    render={<Text tagName="div" lineClamp={1} size="inherit" tone="content" />}
+                  >
+                    {missing.sourceText}
+                  </TooltipTrigger>
+                  <TooltipContent>{missing.sourceText}</TooltipContent>
+                </Tooltip>
+              </ListItem>
+            ))}
+            {moreCount > 0 ? (
+              <ListItem>
+                <Text tagName="div" tone="subtle" size="inherit">
+                  <FormattedMessage {...messages.moreMissing} values={{ count: moreCount }} />
+                </Text>
+              </ListItem>
+            ) : null}
+          </List>
+        ) : null
+      }
+    />
   );
 }

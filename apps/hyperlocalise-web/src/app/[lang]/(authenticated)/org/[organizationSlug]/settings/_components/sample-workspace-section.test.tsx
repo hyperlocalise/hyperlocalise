@@ -68,7 +68,7 @@ async function confirmRemoval() {
   );
   await user.click(await screen.findByRole("button", { name: "Remove sample data" }));
   const dialog = await screen.findByRole("alertdialog");
-  await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+  await user.click(within(dialog).getByRole("button", { name: "Remove sample data" }));
 }
 
 describe("SampleWorkspaceSection removal", () => {

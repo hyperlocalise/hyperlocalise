@@ -12,9 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ReactNode } from "react";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { TrashIcon } from "@phosphor-icons/react";
+import { FailureNotice } from "@/components/ui/failure-notice";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { visualWorkflowsPageMessages } from "./visual-workflows-page.messages";
@@ -23,34 +22,35 @@ export function VisualWorkflowDeleteDialog({
   open,
   workflowName,
   isDeleting,
-  error,
+  failed,
   onOpenChange,
   onConfirm,
 }: {
   open: boolean;
   workflowName: string;
   isDeleting: boolean;
-  /** Why the workflow was not deleted. */
-  error?: ReactNode;
+  /** The last try didn't delete the workflow. */
+  failed: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
 }) {
   const intl = useIntl();
 
   return (
-    <ConfirmDialog
+    <DeleteDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={<FormattedMessage {...visualWorkflowsPageMessages.deleteTitle} />}
-      description={intl.formatMessage(visualWorkflowsPageMessages.deleteDescription, {
-        workflowName,
-      })}
-      cancelLabel={<FormattedMessage {...visualWorkflowsPageMessages.deleteCancel} />}
+      title={
+        <FormattedMessage {...visualWorkflowsPageMessages.deleteTitle} values={{ workflowName }} />
+      }
+      description={<FormattedMessage {...visualWorkflowsPageMessages.deleteDescription} />}
       confirmLabel={<FormattedMessage {...visualWorkflowsPageMessages.deleteConfirm} />}
-      icon={TrashIcon}
-      destructive
       pending={isDeleting}
-      error={error}
+      failure={
+        failed ? (
+          <FailureNotice title={intl.formatMessage(visualWorkflowsPageMessages.deleteFailed)} />
+        ) : null
+      }
       onConfirm={onConfirm}
     />
   );

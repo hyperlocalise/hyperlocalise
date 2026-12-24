@@ -36,8 +36,14 @@ import type {
   ProjectCapturePreviewResponse,
   ProjectCaptureRegisterBody,
   ProjectCaptureRegisterResponse,
+  ProjectCaptureAcceptedSuggestion,
+  ProjectCaptureScanFrame,
+  ProjectCaptureVideoDecisionResponse,
   ProjectCaptureVideoRange,
   ProjectCaptureVideoResponse,
+  ProjectCaptureVideoScan,
+  ProjectCaptureVideoScanCreateResponse,
+  ProjectCaptureVideoSuggestionsResponse,
 } from "@/lib/visual-context/project-captures.types";
 import type {
   CatConcordanceSearchBody,
@@ -888,6 +894,119 @@ export class GoSvcCatApi {
         revisionId,
         "ranges",
         rangeId,
+      ),
+      { method: "DELETE", ...options },
+    );
+  }
+
+  /** Starts a search of a recording for strings: returns where to upload its frames. */
+  createVisualContextVideoScan(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    body: { frames: ProjectCaptureScanFrame[] },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureVideoScanCreateResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "scans",
+      ),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Queues a search whose frames are uploaded. */
+  startVisualContextVideoScan(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    scanId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ scan: ProjectCaptureVideoScan }>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "scans",
+        scanId,
+        "start",
+      ),
+      { method: "POST", ...options },
+    );
+  }
+
+  /** The latest search of a recording and the suggestions nobody decided on yet. */
+  visualContextVideoSuggestions(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureVideoSuggestionsResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "suggestions",
+      ),
+      options,
+    );
+  }
+
+  /** Saves suggestions as string ranges. Saves all of them or none. */
+  acceptVisualContextVideoSuggestions(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    body: { suggestions: ProjectCaptureAcceptedSuggestion[] },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureVideoDecisionResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "suggestions",
+        "accept",
+      ),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Dismisses a suggestion. Later searches do not suggest it again. */
+  dismissVisualContextVideoSuggestion(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    suggestionId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureVideoDecisionResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "suggestions",
+        suggestionId,
       ),
       { method: "DELETE", ...options },
     );

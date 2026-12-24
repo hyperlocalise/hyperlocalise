@@ -18,6 +18,7 @@ import { observer } from "mobx-react-lite";
 import { useSearchParams } from "next/navigation";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
@@ -166,7 +167,9 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
     ready: !activeTmsProviderQuery.isLoading,
   });
 
+  const createFailure = useFailureNotice();
   const createMemory = useMutation({
+    onMutate: createFailure.clear,
     mutationFn: async (values: MemoryCreateForm) => {
       const file = values.importFile;
       if (!file) {
@@ -336,7 +339,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
         router.push(`/org/${organizationSlug}/translation-memories/${error.memoryId}`);
         return;
       }
-      toast.error(error.message);
+      createFailure.show(error.message);
     },
   });
 
@@ -430,12 +433,14 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
         needsTmsProject={library.needsTmsProject}
         importDialogOpen={pageStore.importDialogOpen}
         onImportDialogOpenChange={(open) => {
+          createFailure.clear();
           if (open) pageStore.openImportDialog();
           else pageStore.closeDialog("import");
         }}
         createForm={createForm}
         onCreateFormChange={(form) => pageStore.setCreateForm(form)}
         createErrors={createErrors}
+        createFailure={createFailure.notice}
         isCreating={createMemory.isPending}
         onSubmitCreateMemory={submitCreateMemory}
         onCreateMemory={() => pageStore.openCreateDialog()}

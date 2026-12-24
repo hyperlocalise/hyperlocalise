@@ -398,7 +398,7 @@ describe("GuidelineDocumentsSection", () => {
     const dialog = await screen.findByRole("alertdialog");
     await user.click(
       Array.from(dialog.querySelectorAll("button")).find(
-        (button) => button.textContent === "Delete",
+        (button) => button.textContent === "Delete guideline",
       )!,
     );
     await waitFor(() =>
