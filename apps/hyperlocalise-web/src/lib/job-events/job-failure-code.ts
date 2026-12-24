@@ -39,6 +39,7 @@ const MESSAGE_BY_CODE: Record<string, MessageDescriptor> = {
   ai_credit_exhausted: messages.creditsExhausted,
   ai_credit_too_low: messages.creditTooLow,
   ai_features_required: messages.aiDisabled,
+  ai_disabled: messages.aiSwitchedOff,
   ai_credit_pricing_not_configured: messages.aiCheckFailed,
   ai_features_check_failed: messages.aiCheckFailed,
   office_file_manual_cat: messages.editorOnly,

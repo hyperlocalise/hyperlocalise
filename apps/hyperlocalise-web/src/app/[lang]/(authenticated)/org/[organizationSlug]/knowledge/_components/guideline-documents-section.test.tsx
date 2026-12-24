@@ -163,6 +163,18 @@ describe("guidelineDocumentsRefetchInterval", () => {
 });
 
 describe("GuidelineDocumentsSection", () => {
+  it("says that a scan waits until AI is switched on", async () => {
+    mocks.listDocuments.mockResolvedValue([
+      guidelineDocument({ title: "Brand poster", status: "failed", errorCode: "ai_disabled" }),
+    ]);
+
+    render(<GuidelineDocumentsSection organizationSlug="acme" projectId="project_1" canUpdate />, {
+      wrapper,
+    });
+
+    expect(await screen.findByText(/AI is switched off/)).toBeTruthy();
+  });
+
   it("lists documents with status, locale and failure reasons", async () => {
     const user = userEvent.setup();
     mocks.listDocuments.mockResolvedValue([

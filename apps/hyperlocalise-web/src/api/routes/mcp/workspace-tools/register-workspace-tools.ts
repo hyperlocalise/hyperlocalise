@@ -22,6 +22,7 @@ import { registerFileMcpTools } from "./file-tools";
 import { createFreshStringContextLookup } from "./fresh-string-context";
 import { registerGlossaryMcpTools } from "./glossary-tools";
 import { registerGuidelineMcpTools } from "./guideline-tools";
+import { createHiddenFromAi } from "./hidden-from-ai";
 import { registerIssueBoardMcpTools } from "./issue-board-tools";
 import { registerProjectMcpTools } from "./project-tools";
 import { registerQaMcpTools } from "./qa-tools";
@@ -41,6 +42,7 @@ export function registerWorkspaceMcpTools(server: McpServer, auth: ApiAuthContex
     organizationSlug: auth.organization.slug ?? null,
     createClient: (organizationSlug) =>
       createGoSvcUserClient({ workosUserId: auth.user.workosUserId, organizationSlug }),
+    hiddenFromAi: createHiddenFromAi(auth.organization.localOrganizationId),
     findFreshStringContext: createFreshStringContextLookup(auth),
     repeatedCalls: createRepeatedCalls(auth),
   };

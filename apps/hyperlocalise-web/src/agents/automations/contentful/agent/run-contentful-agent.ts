@@ -156,6 +156,7 @@ export async function runContentfulAgent(
 
     await withAgentRuntimeUsageMetering({
       organizationId: input.organizationId,
+      projectId: run.projectId,
       operationKey: `contentful-agent:${run.id}:agent_runs`,
       source: "contentful_agent",
       dimensions: {

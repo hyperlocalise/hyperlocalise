@@ -34,6 +34,23 @@ describe("useAiFeaturesAccess", () => {
     appShellStoreMock.mockReset();
   });
 
+  it("is switched off by the workspace, then by the project, whatever the plan", () => {
+    useCustomerMock.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: { id: "cus_1" },
+      check: () => ({ allowed: true }),
+    });
+    const { result, rerender } = renderHook(() => useAiFeaturesAccess("team"));
+    expect(result.current).toEqual({ status: "switched_off", disabledBy: "team" });
+
+    appShellStoreMock.mockReturnValue({
+      workspaceFeatureFlags: { aiFeatures: true, aiDisabled: true },
+    });
+    rerender();
+    expect(result.current).toEqual({ status: "switched_off", disabledBy: "workspace" });
+  });
+
   it("is loading while the Autumn customer is loading", () => {
     useCustomerMock.mockReturnValue({
       isLoading: true,

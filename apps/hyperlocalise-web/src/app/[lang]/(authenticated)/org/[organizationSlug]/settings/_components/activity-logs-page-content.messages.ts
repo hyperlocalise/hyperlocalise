@@ -879,6 +879,36 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "QJD09qoHFD",
     description: "Action for a workspace settings activity",
   },
+  workspaceAiSwitchedOffAction: {
+    defaultMessage: "switched AI off for the workspace",
+    id: "3JOvLW90D2",
+    description: "Action for an admin switching AI off for the workspace",
+  },
+  workspaceAiSwitchedOnAction: {
+    defaultMessage: "switched AI on for the workspace",
+    id: "OKPnA8fU+H",
+    description: "Action for an admin switching AI on for the workspace",
+  },
+  teamAiSwitchedOffAction: {
+    defaultMessage: "switched AI off for a team",
+    id: "E1NsPM5CD1",
+    description: "Action for an admin switching AI off for a team",
+  },
+  teamAiSwitchedOnAction: {
+    defaultMessage: "switched AI on for a team",
+    id: "do/s/RjEVO",
+    description: "Action for an admin switching AI on for a team",
+  },
+  projectAiSwitchedOffAction: {
+    defaultMessage: "switched AI off for a project",
+    id: "oDcN4Y/oet",
+    description: "Action for someone switching AI off for a project",
+  },
+  projectAiSwitchedOnAction: {
+    defaultMessage: "switched AI on for a project",
+    id: "vi8bIks0Me",
+    description: "Action for someone switching AI on for a project",
+  },
   workspaceArchivedAction: {
     defaultMessage: "archived the workspace",
     id: "MAb2UWyPPS",

@@ -15,6 +15,7 @@ import { and, eq, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { hasCapability } from "@/api/auth/policy";
 import { isInVendorTeam } from "@/api/auth/vendor-access";
 import type { ApiAuthContext } from "@/api/auth/workos";
+import { glossaryHiddenFromAiSql, memoryHiddenFromAiSql, projectAiOffSql } from "@/lib/ai/ai-policy";
 import { db, schema } from "@/lib/database/client";
 import { getTmsProviderLiveProject } from "@/lib/providers/jobs/tms-provider-live";
 import {
@@ -105,6 +106,36 @@ function owningTeamReadsLocaleSql(
   return sql`(cardinality(${owningTeamLocales}) = 0 or ${locale} = any(${owningTeamLocales}))`;
 }
 
+/** Projects whose content the caller may read: all, or for a model those with AI on. */
+function readableProjectScope(auth: ApiAuthContext): SQL {
+  const inOrganization = eq(
+    schema.projects.organizationId,
+    auth.organization.localOrganizationId,
+  );
+  return auth.readsForAi
+    ? and(inOrganization, sql`not ${projectAiOffSql(schema.projects.id)}`)!
+    : inOrganization;
+}
+
+/** The same for glossaries: a model reads none that only projects with AI off use. */
+function readableGlossaryScope(auth: ApiAuthContext): SQL {
+  const inOrganization = eq(
+    schema.glossaries.organizationId,
+    auth.organization.localOrganizationId,
+  );
+  return auth.readsForAi
+    ? and(inOrganization, sql`not ${glossaryHiddenFromAiSql()}`)!
+    : inOrganization;
+}
+
+/** The same for translation memories. */
+function readableMemoryScope(auth: ApiAuthContext): SQL {
+  const inOrganization = eq(schema.memories.organizationId, auth.organization.localOrganizationId);
+  return auth.readsForAi
+    ? and(inOrganization, sql`not ${memoryHiddenFromAiSql()}`)!
+    : inOrganization;
+}
+
 export async function buildAccessibleProjectsWhere(
   auth: ApiAuthContext,
   options: ProjectAccessOptions = {},
@@ -112,7 +143,7 @@ export async function buildAccessibleProjectsWhere(
   const organizationId = auth.organization.localOrganizationId;
   await ensureOrganizationProjectTeamsBackfilled(organizationId);
 
-  const organizationScope = eq(schema.projects.organizationId, organizationId);
+  const organizationScope = readableProjectScope(auth);
 
   if (hasOrganizationWideProjectAccess(auth)) {
     return organizationScope;
@@ -232,8 +263,10 @@ export async function buildAccessibleJobsWhere(
   auth: ApiAuthContext,
   options: ProjectAccessOptions = {},
 ): Promise<SQL> {
-  const organizationId = auth.organization.localOrganizationId;
-  const organizationScope = eq(schema.jobs.organizationId, organizationId);
+  const inOrganization = eq(schema.jobs.organizationId, auth.organization.localOrganizationId);
+  const organizationScope = auth.readsForAi
+    ? and(inOrganization, sql`not ${projectAiOffSql(sql`${schema.jobs.projectId}`)}`)!
+    : inOrganization;
 
   if (hasOrganizationWideProjectAccess(auth)) {
     return organizationScope;
@@ -252,8 +285,7 @@ export async function buildProjectLinkedGlossaryWhere(
   auth: ApiAuthContext,
   options: ProjectAccessOptions = {},
 ): Promise<SQL> {
-  const organizationId = auth.organization.localOrganizationId;
-  const organizationScope = eq(schema.glossaries.organizationId, organizationId);
+  const organizationScope = readableGlossaryScope(auth);
 
   if (hasOrganizationWideProjectAccess(auth)) {
     return organizationScope;
@@ -374,8 +406,7 @@ export async function buildProjectLinkedMemoryWhere(
   auth: ApiAuthContext,
   options: ProjectAccessOptions = {},
 ): Promise<SQL> {
-  const organizationId = auth.organization.localOrganizationId;
-  const organizationScope = eq(schema.memories.organizationId, organizationId);
+  const organizationScope = readableMemoryScope(auth);
 
   if (hasOrganizationWideProjectAccess(auth)) {
     return organizationScope;
@@ -487,7 +518,7 @@ export async function canAccessGlossary(
       .where(
         and(
           eq(schema.glossaries.id, glossaryId),
-          eq(schema.glossaries.organizationId, auth.organization.localOrganizationId),
+          readableGlossaryScope(auth),
         ),
       )
       .limit(1);
@@ -504,7 +535,7 @@ export async function canAccessGlossary(
       .where(
         and(
           eq(schema.glossaries.id, glossaryId),
-          eq(schema.glossaries.organizationId, auth.organization.localOrganizationId),
+          readableGlossaryScope(auth),
           or(eq(schema.glossaries.createdByUserId, auth.user.localUserId), orgGlossaryScope),
         ),
       )
@@ -522,7 +553,7 @@ export async function canAccessGlossary(
     .where(
       and(
         eq(schema.glossaries.id, glossaryId),
-        eq(schema.glossaries.organizationId, auth.organization.localOrganizationId),
+        readableGlossaryScope(auth),
         or(
           eq(schema.glossaries.createdByUserId, auth.user.localUserId),
           orgGlossaryScope,
@@ -679,7 +710,7 @@ export async function canAccessMemory(
       .where(
         and(
           eq(schema.memories.id, memoryId),
-          eq(schema.memories.organizationId, auth.organization.localOrganizationId),
+          readableMemoryScope(auth),
         ),
       )
       .limit(1);
@@ -699,7 +730,7 @@ export async function canAccessMemory(
     .where(
       and(
         eq(schema.memories.id, memoryId),
-        eq(schema.memories.organizationId, auth.organization.localOrganizationId),
+        readableMemoryScope(auth),
         inArray(schema.projectMemories.projectId, accessibleProjectIds),
       ),
     )

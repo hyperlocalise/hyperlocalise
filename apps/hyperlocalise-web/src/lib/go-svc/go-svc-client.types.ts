@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { AiDisabledBy } from "@/lib/ai/ai-policy";
 import type { MemoryInterchangeFormat } from "@/lib/memory/interchange-formats";
 import type { RepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
@@ -163,11 +164,14 @@ export type WorkspaceSettingsRecord = {
   lifecycleStatus: "active" | "archived" | "deprecated";
   archivedAt: string | null;
   identityProvider: string;
+  /** AI is off for the whole workspace. */
+  aiDisabled: boolean;
 };
 
 export type UpdateWorkspaceBody = {
   name?: string;
   slug?: string;
+  aiDisabled?: boolean;
 };
 
 export type UpdateWorkspaceResponse = {
@@ -961,6 +965,8 @@ export type TeamRecord = {
   name: string;
   /** An outside vendor's team: its people reach only the tasks they own. */
   isVendor: boolean;
+  /** AI is off for every project the team owns. */
+  aiDisabled: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -1451,6 +1457,10 @@ export type ProjectContentEditorBehavior = {
   canFindReplace?: boolean;
   /** How translation jobs fill strings before the model runs. */
   pretranslation: PretranslationPolicy;
+  /** The project's own AI switch. Older go-svc builds leave it out; treat that as AI on. */
+  aiDisabled?: boolean;
+  /** The widest switch that has AI off for the project: its workspace, its team or itself. */
+  aiDisabledBy?: AiDisabledBy | null;
 };
 
 export type ProjectContentEditorBehaviorPreview = {

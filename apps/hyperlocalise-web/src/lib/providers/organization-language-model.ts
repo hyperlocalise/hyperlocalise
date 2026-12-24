@@ -27,6 +27,7 @@ import {
   MACHINE_TRANSLATION_NOT_SUPPORTED_MESSAGE,
 } from "@/lib/translation/translation-model-choice";
 
+import { assertAiSwitchedOn } from "@/lib/ai/ai-policy";
 import { db, schema } from "@/lib/database/client";
 import type { LlmProvider } from "@/lib/database/types";
 import {
@@ -171,11 +172,20 @@ export async function loadLatestOrganizationProviderCredential(
   };
 }
 
+/**
+ * The language model an agent runs on. Throws `AiDisabledError` when AI is switched off for the
+ * workspace, or for `projectId` (null for work on no project).
+ */
 export async function resolveHyperlocaliseAgentLanguageModel(input?: {
   organizationId?: string;
+  projectId: string | null;
   capability?: LlmCapability;
 }): Promise<ResolvedAgentLanguageModel> {
   if (input?.organizationId) {
+    await assertAiSwitchedOn({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+    });
     const loaded = await loadLatestOrganizationProviderCredential(input.organizationId, {
       capability: input.capability ?? "ask",
     });

@@ -12,9 +12,14 @@
  */
 import { validateContentSyncConfig } from "@/lib/agents/content-sync/content-sync-config";
 import { executeContentSyncConfig } from "@/lib/agents/content-sync/execute-content-sync";
-import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
+import { AI_DISABLED_CODE, aiDisabledMessage } from "@/lib/ai/ai-disabled";
+import {
+  AI_FEATURES_CHECK_FAILED_CODE,
+  type AiFeaturesError,
+  ensureAiFeaturesAllowed,
+} from "@/lib/billing/ai-features";
 import { db, schema } from "@/lib/database/client";
-import { isErr } from "@/lib/primitives/result/results";
+import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { readBoundedResponseBody, withPublicHttpFetch } from "@/lib/security/public-http-fetch";
 
 import type { CanonicalVisualWorkflowNode } from "../schema/types";
@@ -67,6 +72,35 @@ export type { VisualWorkflowNodeExecutionResult } from "./execution-result";
 import { and, eq } from "drizzle-orm";
 import { WORKFLOW_LIMITS } from "./limits";
 const MAX_HTTP_BODY_CHARS = 8_000;
+
+/** The gate of a step that sends its input to a model, whichever projects the input came from. */
+async function ensureStepMayUseAi(input: {
+  node: CanonicalVisualWorkflowNode;
+  context: VisualWorkflowExecutionContext;
+  organizationId: string;
+  visualWorkflowId?: string;
+  visualWorkflowRunId?: string;
+}): Promise<Result<void, AiFeaturesError>> {
+  // The workspace's switch, plan and credit.
+  const aiFeatures = await ensureAiFeaturesAllowed({
+    organizationId: input.organizationId,
+    projectId: null,
+  });
+  if (isErr(aiFeatures)) return aiFeatures;
+  try {
+    const { readStepAiDisabledBy } = await import("./step-ai-policy");
+    const disabledBy = await readStepAiDisabledBy({ ...input, config: input.node.config });
+    return disabledBy
+      ? err({ code: AI_DISABLED_CODE, message: aiDisabledMessage(disabledBy) })
+      : ok(undefined);
+  } catch {
+    // The database error names the query; the run only shows that the check failed.
+    return err({
+      code: AI_FEATURES_CHECK_FAILED_CODE,
+      message: "Unable to verify AI feature access.",
+    });
+  }
+}
 
 export async function executeVisualWorkflowNode(input: {
   node: CanonicalVisualWorkflowNode;
@@ -708,9 +742,7 @@ export async function executeVisualWorkflowNode(input: {
         return { ok: false, error: { code: "missing_prompt", message: "AI prompt is required." } };
       }
 
-      const aiFeatures = await ensureAiFeaturesAllowed({
-        organizationId: input.organizationId,
-      });
+      const aiFeatures = await ensureStepMayUseAi(input);
       if (isErr(aiFeatures)) {
         return {
           ok: false,
@@ -738,9 +770,7 @@ export async function executeVisualWorkflowNode(input: {
       });
     }
     case "ai.decide": {
-      const aiFeatures = await ensureAiFeaturesAllowed({
-        organizationId: input.organizationId,
-      });
+      const aiFeatures = await ensureStepMayUseAi(input);
       if (isErr(aiFeatures)) {
         return {
           ok: false,
