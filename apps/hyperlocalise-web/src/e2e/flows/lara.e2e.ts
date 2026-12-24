@@ -29,6 +29,7 @@ import {
   WORKSPACE_LARA_THINK_FLAG,
   WORKSPACE_LARA_TRANSLATION_FLAG,
 } from "@/lib/flags/workos-flag-entities";
+import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
 import { MACHINE_TRANSLATION_NOT_SUPPORTED_MESSAGE } from "@/lib/translation/translation-model-choice";
 import { jobFailureCodeMessages } from "@/lib/job-events/job-failure-code.messages";
 import { sandboxCliRunsLara } from "@/lib/translation/sandbox-cli-version";
@@ -55,6 +56,13 @@ import {
   submitAiTranslation,
   takeAiSuggestion,
 } from "../helpers/editor-actions";
+import {
+  jsonAttachment,
+  sendEmail,
+  turnOnEmailAgent,
+  waitForEmailJobs,
+  waitForReplies,
+} from "../helpers/email-agent-fixture";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import { addProjectMemory, FILE_JOB_WORK, waitForFileJob } from "../helpers/file-job-fixture";
 import { readFileStrings, readVisibleSourceTexts } from "../helpers/file-settings";
@@ -62,7 +70,7 @@ import {
   type NativeProjectFixture,
   provisionNativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
-import { openJobPage } from "../helpers/job-page-fixture";
+import { expectLanguageFailure, openJobPage } from "../helpers/job-page-fixture";
 import {
   characterCount,
   chooseLaraForJob,
@@ -78,6 +86,7 @@ import {
   waitForJobs,
   waitForOnlyJob,
 } from "../helpers/lara-fixture";
+import { localIds } from "../helpers/library-fixture";
 import {
   downloadTranslations,
   openFilesPage,
@@ -87,7 +96,14 @@ import {
 } from "../helpers/project-files";
 import { BACKGROUND_WORK, createApiKey } from "../helpers/public-api";
 import { createJob } from "../helpers/public-jobs-fixture";
-import { uiText } from "../helpers/ui-text";
+import {
+  readWebhookUrl,
+  seedPublishedWorkflow,
+  sendWebhook,
+  waitForWorkflowRuns,
+  workflowDefinition,
+  type WorkflowNode,
+} from "../helpers/visual-workflow-fixture";
 import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 
 const TEST_TIMEOUT_MS = 420_000;
@@ -335,10 +351,7 @@ describe("translating with Lara", () => {
       expect(await aiRequestsWithText(word)).toEqual([]);
 
       await openJobPage(page, project, job!.id);
-      await page
-        .getByText(uiText(jobFailureCodeMessages.modelLanguageUnsupported))
-        .first()
-        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await expectLanguageFailure(page, jobFailureCodeMessages.modelLanguageUnsupported);
     },
     TEST_TIMEOUT_MS,
   );
@@ -395,6 +408,114 @@ describe("translating with Lara", () => {
 
       await expectPrivateRequests(word, "web");
       expect(await aiRequestsWithText(word)).toEqual([]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey translate.lara.workflow
+  it(
+    "translates in a workflow step that has Lara, and not in one that has the default",
+    async () => {
+      const page = getE2ePage();
+      const identity = await signInWithLara(page);
+      const word = uniqueWord();
+      const texts = { title: `Pitch the ${word}`, greeting: `Hello {name}, fold the ${word}` };
+      const { project } = await provisionEditorFixture(
+        identity,
+        Object.entries(texts).map(([key, sourceText]) => ({ key, sourceText })),
+        { targetLocales: LANGUAGES },
+      );
+      const translate = (id: string, locale: string, model?: ModelChoice): WorkflowNode => ({
+        id,
+        type: "action.machine_translate",
+        config: {
+          projectId: project.projectId,
+          scope: {
+            files: { mode: "project" },
+            languages: { mode: "only", locales: [locale] },
+            strings: { state: "untranslated" },
+          },
+          ...(model ? { model } : {}),
+        },
+      });
+      const id = await seedPublishedWorkflow(
+        page,
+        project,
+        workflowDefinition(
+          "Translate with Lara",
+          [
+            { id: "trigger", type: "trigger.webhook" },
+            translate("lara", FRENCH, LARA_MODEL),
+            translate("default", GERMAN),
+          ],
+          [
+            ["trigger", "lara"],
+            ["lara", "default"],
+          ],
+        ),
+      );
+      expect(await sendWebhook(await readWebhookUrl(page, project, id), "{}")).toMatchObject({
+        status: 202,
+      });
+      const run = await waitForWorkflowRuns(id, 1);
+      expect(run.status).toBe("succeeded");
+      const jobs = await waitForJobs(project.projectId, BACKGROUND_WORK);
+      expect(jobs).toMatchObject([{ status: "succeeded" }, { status: "succeeded" }]);
+
+      expect(await readTranslations(project.projectId, FRENCH)).toMatchObject({
+        title: { text: laraTranslation(FRENCH, texts.title) },
+        greeting: { text: laraTranslation(FRENCH, texts.greeting) },
+      });
+      expect(await readTranslations(project.projectId, GERMAN)).toMatchObject({
+        title: { text: `[${GERMAN}] ${texts.title}` },
+        greeting: { text: `[${GERMAN}] ${texts.greeting}` },
+      });
+      const requests = await expectPrivateRequests(word, "web");
+      expect(new Set(requests.map(({ target }) => target))).toEqual(new Set([FRENCH]));
+      expect(await readLaraCharacters(project.organizationId, jobs[0]!.id)).toEqual({
+        [FRENCH]: characterCount(...Object.values(texts)),
+      });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey translate.lara.email
+  it(
+    "answers a file sent by email when Lara is the default, and gives it to no other model",
+    async () => {
+      const page = getE2ePage();
+      const identity = await signInWithLara(page);
+      const address = await turnOnEmailAgent(page, identity);
+      const { organizationId } = await localIds(identity);
+      await openAiEngine(page, identity.organizationSlug);
+      await chooseTranslationModel(page, LARA_MODEL);
+
+      const word = uniqueWord();
+      const title = `Pitch the ${word}`;
+      const subject = `Strings about the ${uniqueWord()}`;
+      await sendEmail({
+        from: identity.email,
+        to: address,
+        subject,
+        text: "Please translate to French",
+        attachments: [jsonAttachment("camp.json", { title })],
+      });
+      const answer = (await waitForReplies(identity.email, subject, 2)).at(-1)!;
+
+      if (sandboxCliRunsLara()) {
+        await waitForEmailJobs(organizationId, { "camp.json": "succeeded" });
+        const content = Buffer.from(answer.attachments[0]!.content!, "base64");
+        expect(JSON.parse(content.toString("utf8"))).toEqual({
+          title: laraTranslation(FRENCH, title),
+        });
+        await expectPrivateRequests(word, "hl");
+      } else {
+        await waitForEmailJobs(organizationId, { "camp.json": "failed" });
+        expect(answer.attachments).toEqual([]);
+        expect(answer.text).toContain(MACHINE_TRANSLATION_NOT_SUPPORTED_MESSAGE);
+        expect(await laraRequestsWithText(word)).toEqual([]);
+      }
+      expect(await aiRequestsWithText(title)).toEqual([]);
     },
     TEST_TIMEOUT_MS,
   );

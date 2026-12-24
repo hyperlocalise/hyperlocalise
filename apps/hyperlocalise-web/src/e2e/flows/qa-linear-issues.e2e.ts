@@ -43,10 +43,15 @@ import {
 import { requestAs } from "../helpers/person-task-fixture";
 import { allowInSignInWindow, integrationRow, openIntegrations } from "../helpers/pipes-fixture";
 import {
+  changeTranslation,
   findingCheckbox,
+  findingRow,
+  openFinding,
   openProjectQa,
   PROBLEM_KEYS,
   provisionQaProject,
+  readFinding,
+  readRunFindings,
   runScan,
   seedScannedFinding,
   seedScannedFindings,
@@ -149,6 +154,67 @@ describe("Linear issues from QA findings", () => {
       await page
         .getByTestId("page-project-qa")
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.linear.again
+  it(
+    "shows which findings have an issue, also after later scans, and never files one twice",
+    async () => {
+      const { page, admin, project, file } = await provisionQaProject();
+      const key = PROBLEM_KEYS.spelling;
+      const keyId = file.keyIds[key]!;
+      const first = await readFinding((await runScan(page, project)).id, key);
+      const reviewer = await signInMember(page, admin, "reviewer");
+      const team = linearTeam("LOC", "Localization");
+      const linear = await connectLinear(page, reviewer.identity, [team]);
+
+      await openProjectQa(page, project);
+      await selectFindings(page, [key]);
+      await sendToTeam(page, team);
+      const badge = findingRow(page, key).getByText(/^Linear LOC-\d+$/);
+      await badge.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      const [issue] = await readLinearIssues(linear);
+      const panel = await openFinding(page, key);
+      expect(await panel.getByRole("link", { name: /^LOC-\d+$/ }).getAttribute("href")).toBe(
+        issue!.url,
+      );
+
+      // A colleague, whose page was open since before, is told about that issue.
+      const other = linearTeam("OPS", "Operations");
+      const colleague = await signInMember(page, admin, "localization_manager");
+      const colleagueLinear = await connectLinear(page, colleague.identity, [other]);
+      const send = (findingId: string) =>
+        requestAs(colleague, "POST", CREATE_PATH, { teamId: other.id, findingIds: [findingId] });
+      const alreadySent = (findingId: string) => ({
+        status: 200,
+        body: { issues: [], alreadySent: [{ findingId, url: issue!.url }] },
+      });
+      expect(await send(first.id)).toMatchObject(alreadySent(first.id));
+
+      // The next scan writes new findings. The same problem still has its issue.
+      const second = await readFinding((await runScan(page, project)).id, key);
+      expect(second.id).not.toBe(first.id);
+      await badge.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await selectFindings(page, [key]);
+      await page
+        .getByRole("button", { name: uiText(qaMessages.ignoreSelected, { count: 1 }), exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(await sendButton(page).count()).toBe(0);
+      expect(await send(second.id)).toMatchObject(alreadySent(second.id));
+      expect(await readLinearIssues(colleagueLinear)).toEqual([]);
+
+      // Fixed, then broken again: that is a new problem.
+      await changeTranslation(keyId, "Bienvenue dans votre espace");
+      expect(
+        (await readRunFindings((await runScan(page, project)).id)).map((f) => f.key),
+      ).not.toContain(key);
+      await changeTranslation(keyId, "Bienvenue dans votre espacce");
+      const back = await readFinding((await runScan(page, project)).id, key);
+      expect(await badge.count()).toBe(0);
+      expect(await send(back.id)).toMatchObject({ status: 201 });
+      expect(await readLinearIssues(colleagueLinear)).toHaveLength(1);
     },
     TEST_TIMEOUT_MS,
   );

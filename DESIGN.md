@@ -8,6 +8,19 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Why: the app should still feel like ours, and a mock-up of things that exist can be built as drawn.
   <!-- 2026-12-23: "try to reflect and stay close to the design/feature we have", then about Linear "don't need to match 100%", approved with "write all" -->
 
+- **A mock-up of a list has at least eight realistic rows, enough to scroll, with every kind of row in it. Never one or two samples.**
+  Why: only a full list shows whether it is easy to scan.
+  <!-- 2026-12-24: "can you have more items in the mock to reflect that", approved with "write all" -->
+
+- **A mock-up of something people can change also shows it on hover, while editing and as read-only. Read the code first for which fields can be edited, and by whom.**
+  Why: a picture at rest hides half of the design.
+  <!-- 2026-12-24: "What about interactions and edit state?" and "Check the code to see what can be edited", approved with "write all" -->
+
+- **Pictures in chat and pull requests show the default view, in the state most people see first, such as a string whose context has not been searched yet. For the content editor, the default is side by side with compact rows.**
+  Why: people compare the picture with what they have open, and anything that is not the default is confusing.
+  Example: the Vendor Queries In Key Details story in [`content-editor-workspace.stories.tsx`](apps/hyperlocalise-web/src/components/content-editor/workspace/content-editor-workspace.stories.tsx).
+  <!-- 2026-12-24: "Very confusing to see something isn't default" and "Context ai isnt the thing most people will see at first", approved with "write all" -->
+
 ## Typography
 
 - **A title and the text under it come as a pair. Pick one row of this table, and don't mix two.**
@@ -90,11 +103,22 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`view-toolbar.tsx`](apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx).
   <!-- 2026-12-19: "i prefer the linear crisp but it's too much alike Linear, any suggestions to make it with our flavor, what about our design system and icon", then "approve editorial quiet" -->
 
-- **Lists and long text that scroll inside a panel, dialog or card use `ScrollArea`, or `maxHeight` on `List`. Content blurs and fades at the bottom while there is more to read, and at the top once scrolled down. `DialogBody`, `SheetBody`, `scroll="content"` on a dialog or sheet, menus and pickers already do this. Don't write `overflow-y-auto` with a gradient or `backdrop-blur` by hand.**
+- **Every list or long text that scrolls inside a panel, menu, dialog or card uses `ScrollArea`, or `maxHeight` on `List`, in mock-ups and prototypes too. Never a height limit with `overflow-y-auto`, and never a gradient or `backdrop-blur` by hand.** Content blurs and fades at the bottom while there is more to read, and at the top once scrolled down. `DialogBody`, `SheetBody`, `scroll="content"` on a dialog or sheet, menus and pickers already do this.
   Why: scrollbars stay hidden until people scroll, so without the blur a cut-off list looks finished. One component keeps the effect cheap, right on every surface colour, and off for people who ask for less transparency or more contrast.
   Not for: the page itself, code and text fields (the cursor would sit in the blur), tables with a sticky header, or collapsed text with a "Show more" button.
+  Lint: `hyperlocalise/no-hand-made-scroll-list`, a warning until older lists have moved.
   Example: [`scroll-area.tsx`](apps/hyperlocalise-web/src/components/ui/scroll-area.tsx) and the Long Text story in [`scroll-area.stories.tsx`](apps/hyperlocalise-web/src/components/ui/scroll-area.stories.tsx).
-  <!-- 2026-12-22: "we also want the design pattern for scrolling list with blur bottom (When there are things to scroll) and blur top when scrolled down. Very good for long text" (HL-1867) -->
+  <!-- 2026-12-22: "we also want the design pattern for scrolling list with blur bottom (When there are things to scroll) and blur top when scrolled down. Very good for long text" (HL-1867), then 2026-12-24 about a prototype: "why we don't have blur with scroll", approved with "write all" -->
+
+- **In a list that mixes kinds of updates, such as the Inbox or an activity feed, each kind has its own icon on a tinted circle. Never rows of plain text.**
+  Why: people see what happened before they read it.
+  Example: [`inbox-update-row.tsx`](apps/hyperlocalise-web/src/components/app-shell/inbox-bell/inbox-update-row.tsx).
+  <!-- 2026-12-24: "The design has no icon nor color", approved with "write all" -->
+
+- **Something that waits for an answer, such as a query, is a card with its status icon, its number and a status badge ("Waiting for an answer", "Answered"). It never looks like a comment.**
+  Why: a comment can be skipped, and a query can't.
+  Example: [`content-editor-string-questions.tsx`](apps/hyperlocalise-web/src/components/content-editor/intelligence/content-editor-string-questions.tsx).
+  <!-- 2026-12-24: "The ui look good but a bit like comments, we need some visual clarity", approved with "write all" -->
 
 - **AI features carry the unicorn, never a sparkle. Use [`UnicornIcon`](apps/hyperlocalise-web/src/components/unicorn-icon/unicorn-icon.tsx), or an icon for the action itself when AI is not the point. The unicorn keeps its own colours, so when colour also carries meaning, such as severity, put it next to the coloured icon instead of replacing it.**
   Why: a sparkle says "AI" the way every other product does, and the unicorn is ours in both the web app and Iris.
@@ -157,6 +181,15 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Lint: `hyperlocalise/require-icon-button-name`.
   Example: [`storyblok-connection-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/storyblok-connection-panel.tsx).
   <!-- 2026-12-23: "any other strict lint rules, ... i'm talking more toward i18n, a11y and codebase hygene", then "Yes" to this rule -->
+
+- **A list that gathers updates or work from several projects for one person puts what needs them first and the rest after, as "Needs you" and "Other" do in the Inbox. Never by time alone. Tables that people sort themselves stay as they are.**
+  Why: people open these lists to find out what to do next.
+  Example: `notificationNeedsReader` in [`inbox-updates.ts`](apps/hyperlocalise-web/src/components/app-shell/inbox-bell/inbox-updates.ts).
+  <!-- 2026-12-24: picked the "Urgency" version of the Inbox, "urgency is good - similar to linear concept", approved with "write all" -->
+
+- **A feature has one name everywhere, including its buttons and panel titles: "New query", never "Ask a question".**
+  Why: two names look like two features.
+  <!-- 2026-12-24: "The design is great but the labels don't match our features" and "Ask a question is Query right?", approved with "write all" -->
 
 - **A button that repeats something that failed says "Try again". "Retry" is only for a button that names what runs again, such as "Retry job".** Why: two words for one action look like two actions.
 

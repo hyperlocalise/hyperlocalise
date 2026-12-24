@@ -56,7 +56,7 @@ export function createImportIterableTemplatesTool(session: WorkspaceOrchestrator
 
       if (result.failed > 0 && result.imported === 0) {
         session.terminalStatus = "failed";
-        session.terminalError = "iterable_import_failed";
+        session.terminalError = result.warnings[0] ?? "iterable_import_failed";
       }
 
       session.stepResults.import_iterable_templates = output;
