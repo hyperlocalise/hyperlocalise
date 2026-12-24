@@ -161,7 +161,7 @@ describe("GlossaryFindTermsTab", () => {
     renderTab();
     await userEvent.click(await screen.findByRole("checkbox", { name: "Select dashboard" }));
     await userEvent.click(screen.getByRole("checkbox", { name: "Select workspace" }));
-    await userEvent.click(screen.getByRole("button", { name: "Add selected" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add" }));
 
     expect(await screen.findByText("1 term found")).toBeTruthy();
     expect(mocks.accept).toHaveBeenCalledWith("acme", "glossary-1", ["dashboard", "workspace"]);
@@ -177,10 +177,10 @@ describe("GlossaryFindTermsTab", () => {
     );
     renderTab();
     await userEvent.click(await screen.findByRole("checkbox", { name: "Select all terms" }));
-    await userEvent.click(screen.getByRole("button", { name: "Add selected" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add" }));
 
     await waitFor(() => expect(mocks.error).toHaveBeenCalledWith("Try later"));
-    expect(screen.getByText("2 terms selected")).toBeTruthy();
+    expect(screen.getByText("2 selected")).toBeTruthy();
   });
 
   it("offers to undo an ignored term", async () => {
