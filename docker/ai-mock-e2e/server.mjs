@@ -2,6 +2,8 @@
 // knows what to expect:
 //
 // - a translation is the source text after its target language: "[fr-FR] Welcome back"
+// - a JSON list of strings, which is how the texts of a rich text field are sent, gets it in each
+//   string
 // - a block of a document, or a selected passage, keeps its Markdown. Each line gets the language
 //   after its heading, list or quote marks, and each table cell its own: "- [fr-FR] First item"
 // - "Use glossary" on a passage puts each glossary term's translation in place of the term
@@ -118,6 +120,19 @@ function textOf(message) {
 
 const translate = (locale, source) =>
   source.includes("MOCK_AI_KEEP") ? source : `[${locale}] ${source}`;
+/** Translates a string, or each string of a JSON list: the texts of a rich text field from a CMS. */
+function translateTexts(locale, source) {
+  try {
+    const texts = JSON.parse(source);
+    if (Array.isArray(texts) && texts.every((text) => typeof text === "string")) {
+      return JSON.stringify(texts.map((text) => translate(locale, text)));
+    }
+  } catch {
+    // Not a list.
+  }
+  return translate(locale, source);
+}
+
 /** The heading, list and quote marks that a line of Markdown starts with, and its text. */
 const MARKDOWN_LINE = /^(\s*(?:(?:#{1,6}|[-*+]|\d+[.)]|>)\s+)*)(.*)$/;
 
@@ -684,7 +699,7 @@ function reply(request) {
   if (source && targetLocales) {
     const translations = targetLocales
       .split(", ")
-      .map((locale) => ({ locale, text: translate(locale, source) }));
+      .map((locale) => ({ locale, text: translateTexts(locale, source) }));
     return json({ translations });
   }
   const targetLocale = line(prompt, "Target locale");
@@ -724,6 +739,12 @@ function reply(request) {
   const automationName = /^Execute automation "(.+)" using the planned tools/.exec(prompt)?.[1];
   if (automationName) {
     return automationToolCall(automationName, request);
+  }
+  // The agent of a Contentful run: `runContentfulAgent` in the web app. Its one tool does the work.
+  if (prompt.startsWith("Translate Contentful entry ")) {
+    return request.messages.at(-1).role === "tool"
+      ? { content: "The entry is translated." }
+      : automationToolCall("Contentful", request);
   }
   const workflowEdit = workflowEditCall(prompt, request);
   if (workflowEdit) {
