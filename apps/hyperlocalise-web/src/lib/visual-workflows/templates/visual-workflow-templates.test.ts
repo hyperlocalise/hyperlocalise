@@ -108,6 +108,11 @@ const PERSON_CHOICES: Record<VisualWorkflowTemplateId, string[]> = {
     "create_task_3.assignTo",
     "notify_slack.channelId",
   ],
+  "two-step-review-on-upload": [
+    "create_task.assignTo",
+    "create_task_2.assignTo",
+    "notify_slack.channelId",
+  ],
   "review-done-qa": ["notify_slack.channelId", "notify_slack_2.channelId"],
   "ai-translate-qa-gate": [
     "notify_slack.channelId",
@@ -225,7 +230,7 @@ describe("visual workflow templates", () => {
     ],
   });
 
-  it.each(["mtpe-on-upload", "tep-on-upload"] as const)(
+  it.each(["mtpe-on-upload", "tep-on-upload", "two-step-review-on-upload"] as const)(
     "%s is a straight line: one run for a sync, no loops and no branches",
     (id) => {
       const definition = buildVisualWorkflowTemplate(id);
@@ -313,6 +318,51 @@ describe("visual workflow templates", () => {
       assignmentMode: "claim",
       differentReviewer: "all_earlier",
     });
+  });
+
+  it("two-step review has a second person review after the first, once AI has translated", async () => {
+    const { result, executed } = await runTemplate("two-step-review-on-upload", {
+      triggerInput: sourceBatch,
+      mockOutputs: {
+        machine_translate: {
+          work,
+          jobId: "job_mt",
+          status: "queued",
+          targetLocales: ["fr-FR", "de-DE"],
+          jobIds: ["job_mt"],
+          count: 1,
+        },
+        create_task: tasksOf(["job_a1", "job_a2"]),
+        create_task_2: tasksOf(["job_b1", "job_b2"]),
+      },
+    });
+
+    expect(result).toMatchObject({ ok: true });
+    expect(executed.map((node) => node.id)).toEqual([
+      "trigger",
+      "machine_translate",
+      "create_task",
+      "create_task_2",
+      "notify_slack",
+    ]);
+    const review = { step: "proofread", split: "language", assignmentMode: "claim" };
+    expect(executed[2]?.config).toMatchObject({
+      ...review,
+      title: "First review",
+      dueInHours: 72,
+      afterJobId: JSON.stringify(["job_mt"]),
+    });
+    expect(executed[2]?.config.differentReviewer).toBeUndefined();
+    expect(executed[3]?.config).toMatchObject({
+      ...review,
+      title: "Second review",
+      dueInHours: 144,
+      afterJobId: JSON.stringify(["job_a1", "job_a2"]),
+      differentReviewer: "all_earlier",
+    });
+    expect(executed[4]?.config.message).toBe(
+      "2 files are being translated with AI. Two people then review each language, one after the other:\n• fr-FR: 2 files\n• de-DE: 2 files",
+    );
   });
 
   const reviewDone = {

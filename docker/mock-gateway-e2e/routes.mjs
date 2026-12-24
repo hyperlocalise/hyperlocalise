@@ -16,6 +16,12 @@ export const ROUTES = {
   "e2e.turbopuffer.com": "http://turbopuffer-mock:4040",
   "api.linear.app": "http://linear-mock:4081",
   "api.laratranslate.com": "http://lara-mock:4161",
+  // Lokalise's API, and its OAuth server.
+  "api.lokalise.com": "http://lokalise-mock:4211",
+  "app.lokalise.com": "http://lokalise-mock:4211",
+  "api.smartling.com": "http://smartling-mock:4181",
+  // Phrase TMS, with its OAuth server.
+  "cloud.memsource.com": "http://phrase-mock:4201",
   "slack.com": "http://slack-mock:4120",
   "api.github.com": "http://github-mock:4140",
   // Where the `git` in a sandbox clones and pushes.

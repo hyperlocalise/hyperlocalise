@@ -1877,7 +1877,28 @@ export function useContentEditorMutations(input: {
           catOptions,
         );
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
+        if (!(error instanceof GoSvcClientError) || error.code !== "stale_base") {
+          throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
+        }
+        // Read the newer text, so the reviewer decides with it in front of them and the next try is
+        // about that text. A failed read still leaves the message saying why.
+        await Promise.allSettled([
+          queueSync.refreshRows([mutationInput.externalStringId]),
+          invalidateSegmentTarget(
+            {
+              organizationSlug: input.organizationSlug,
+              projectId: input.projectId,
+              ...identity,
+              targetLocale: input.targetLocale,
+              externalStringId: mutationInput.externalStringId,
+            },
+            { evenIfLive: true },
+          ),
+        ]);
+        throw new Error(
+          intl.formatMessage(contentEditorSegmentSendBackMessages.changedSinceLoaded),
+          { cause: error },
+        );
       }
     },
     // The row's status changed and a comment was added: read the row, its target and comments.

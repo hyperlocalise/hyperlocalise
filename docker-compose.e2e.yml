@@ -7,7 +7,7 @@
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock contentful-mock crowdin-mock github-mock gitlab-mock hubspot-mock lara-mock linear-mock resend-mock slack-mock turbopuffer-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
+#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock contentful-mock crowdin-mock github-mock gitlab-mock hubspot-mock lara-mock linear-mock lokalise-mock phrase-mock resend-mock slack-mock smartling-mock turbopuffer-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -137,6 +137,12 @@ x-app: &app
     lara-mock:
       condition: service_healthy
     linear-mock:
+      condition: service_healthy
+    lokalise-mock:
+      condition: service_healthy
+    phrase-mock:
+      condition: service_healthy
+    smartling-mock:
       condition: service_healthy
     resend-mock:
       condition: service_healthy
@@ -340,6 +346,55 @@ services:
       timeout: 5s
       retries: 30
 
+  # Stands in for Lokalise's sign-in and API v2, behind mock-gateway. docker/lokalise-mock-e2e/server.mjs
+  # keeps each account's projects in memory. Tests load them, make Lokalise fail or take the app's
+  # access away, and read the requests it received on the published control port.
+  lokalise-mock:
+    build:
+      context: .
+      dockerfile: docker/lokalise-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4210:4210"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4210/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for Smartling's REST APIs, behind mock-gateway. docker/smartling-mock-e2e/server.mjs keeps
+  # each account's projects, glossaries and translation memories in memory. Tests load them, make
+  # Smartling fail or refuse the credentials, and read the requests it received on the published
+  # control port.
+  smartling-mock:
+    build:
+      context: .
+      dockerfile: docker/smartling-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4180:4180"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4180/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for Phrase TMS's sign-in and API, behind mock-gateway. docker/phrase-mock-e2e/server.mjs
+  # keeps each account's term bases and translation memories in memory. Tests load them, make Phrase
+  # fail or take the app's access away, and read the requests it received on the published control port.
+  phrase-mock:
+    build:
+      context: .
+      dockerfile: docker/phrase-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4200:4200"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4200/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   # Stands in for the HubSpot API, behind mock-gateway. docker/hubspot-mock-e2e/server.mjs holds one
   # marketing email, the same for every account.
   hubspot-mock:
@@ -520,6 +575,10 @@ services:
           - e2e.turbopuffer.com
           - api.linear.app
           - api.laratranslate.com
+          - api.lokalise.com
+          - app.lokalise.com
+          - api.smartling.com
+          - cloud.memsource.com
           - slack.com
           - api.github.com
           - github.com

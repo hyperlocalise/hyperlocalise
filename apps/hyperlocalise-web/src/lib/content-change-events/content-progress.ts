@@ -37,6 +37,17 @@ export function contentProgressScopeKey(scope: ContentProgressScope): string {
   return [scope.projectId, scope.branchName, scope.fileId ?? "", scope.locale].join("\u001f");
 }
 
+/** The strings `k` that count towards the scope's progress. */
+function countsInScope(scope: ContentProgressScope) {
+  return sql`k.organization_id = ${scope.organizationId}
+      AND k.project_id = ${scope.projectId}
+      AND k.branch_name = ${scope.branchName}
+      AND (${scope.fileId}::uuid IS NULL OR k.repository_source_file_id = ${scope.fileId}::uuid)
+      AND k.is_hidden = false
+      AND trim(k.source_text) <> ':::' AND trim(k.source_text) NOT LIKE ':::callout%'
+      AND (NOT k.plural_target_only OR plural_category_used(k.plural_category, ${scope.locale}))`;
+}
+
 /**
  * Counts the strings of the scope as go-svc's locale progress does: visible strings only (not
  * hidden, not markdown callout fences, plural forms the locale uses), translated when the text is
@@ -57,13 +68,7 @@ export async function countContentProgress(
     FROM project_translation_keys k
     LEFT JOIN project_translations t
       ON t.translation_key_id = k.id AND t.target_locale = ${scope.locale}
-    WHERE k.organization_id = ${scope.organizationId}
-      AND k.project_id = ${scope.projectId}
-      AND k.branch_name = ${scope.branchName}
-      AND (${scope.fileId}::uuid IS NULL OR k.repository_source_file_id = ${scope.fileId}::uuid)
-      AND k.is_hidden = false
-      AND trim(k.source_text) <> ':::' AND trim(k.source_text) NOT LIKE ':::callout%'
-      AND (NOT k.plural_target_only OR plural_category_used(k.plural_category, ${scope.locale}))`);
+    WHERE ${countsInScope(scope)}`);
   const row = result.rows[0];
   return {
     total: Number(row?.total ?? 0),
@@ -93,6 +98,40 @@ export function reachedContentProgress(input: {
     events.push(input.fileScope ? "file.approved" : "project.approved");
   }
   return { translated, approved, events };
+}
+
+/**
+ * Whether the scope fell below 100% since it was last counted. A string added and translated
+ * between two counts is complete at both, so only the logged changes show that it fell. Changes of
+ * strings that do not count now, such as hidden ones, are left out.
+ */
+async function findProgressDrops(
+  scope: ContentProgressScope,
+  stateId: string,
+  database: Pick<typeof db, "execute">,
+): Promise<{ translated: boolean; approved: boolean }> {
+  const result = await database.execute<{ translated: boolean; approved: boolean }>(sql`
+    SELECT
+      -- A new string and one whose translation was deleted had no translation.
+      coalesce(bool_or(e.type IN ('string.added', 'translation.deleted')), false) AS translated,
+      -- A translation that became approved was not approved before.
+      count(*) > 0 AS approved
+    FROM content_progress_states s
+    JOIN content_change_events e
+      ON e.organization_id = s.organization_id
+      AND e.occurred_at > s.updated_at
+      AND e.project_id = s.project_id
+      AND coalesce(e.branch_name, 'main') = s.branch_name
+      AND e.type IN ('string.added', 'translation.deleted', 'translation.approved')
+      AND (e.target_locale IS NULL OR e.target_locale = s.target_locale)
+    WHERE s.id = ${stateId}
+      AND EXISTS (
+        SELECT 1 FROM project_translation_keys k
+        WHERE k.id = ANY(CASE WHEN e.type = 'string.added' THEN e.entity_ids ELSE e.translation_key_ids END)
+          AND ${countsInScope(scope)}
+      )`);
+  const row = result.rows[0];
+  return { translated: row?.translated ?? false, approved: row?.approved ?? false };
 }
 
 /**
@@ -132,18 +171,20 @@ export async function checkContentProgress(
     }
 
     const counts = await countContentProgress(scope, tx);
+    const dropped = await findProgressDrops(scope, row.id, tx);
     const reached = reachedContentProgress({
       fileScope: scope.fileId !== null,
       counts,
-      wasTranslated: row.translated_at !== null,
-      wasApproved: row.approved_at !== null,
+      wasTranslated: row.translated_at !== null && !dropped.translated,
+      wasApproved: row.approved_at !== null && !dropped.approved,
     });
 
+    // `updated_at` is the database's clock, as `occurred_at` is: the next count compares the two.
     await tx.execute(sql`
       UPDATE content_progress_states SET
-        translated_at = CASE WHEN ${reached.translated}::boolean THEN coalesce(translated_at, ${now}::timestamptz) END,
-        approved_at = CASE WHEN ${reached.approved}::boolean THEN coalesce(approved_at, ${now}::timestamptz) END,
-        updated_at = ${now}::timestamptz
+        translated_at = CASE WHEN ${reached.translated}::boolean THEN coalesce(CASE WHEN ${!dropped.translated}::boolean THEN translated_at END, ${now}::timestamptz) END,
+        approved_at = CASE WHEN ${reached.approved}::boolean THEN coalesce(CASE WHEN ${!dropped.approved}::boolean THEN approved_at END, ${now}::timestamptz) END,
+        updated_at = clock_timestamp()
       WHERE id = ${row.id}`);
 
     if (reached.events.length > 0) {

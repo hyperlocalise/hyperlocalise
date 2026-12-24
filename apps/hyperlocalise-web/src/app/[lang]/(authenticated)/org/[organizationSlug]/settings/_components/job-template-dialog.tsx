@@ -92,12 +92,18 @@ const TEMPLATE_ASSIGNMENT_MODES: readonly JobTemplateAssignmentMode[] = [
 const PRESETS: { value: JobTemplatePreset; label: MessageDescriptor; hint: MessageDescriptor }[] = [
   { value: "mtpe", label: messages.presetMtpe, hint: messages.presetMtpeHint },
   { value: "tep", label: messages.presetTep, hint: messages.presetTepHint },
+  {
+    value: "two_step_review",
+    label: messages.presetTwoStepReview,
+    hint: messages.presetTwoStepReviewHint,
+  },
   { value: "blank", label: messages.presetBlank, hint: messages.presetBlankHint },
 ];
 
 const PRESET_NAMES: Record<JobTemplatePreset, MessageDescriptor | null> = {
   mtpe: messages.presetMtpeName,
   tep: messages.presetTepName,
+  two_step_review: messages.presetTwoStepReviewName,
   blank: null,
 };
 
@@ -138,7 +144,10 @@ export function JobTemplateDialog({
   const disabled = isSaving || readOnly;
   const presetFor = (preset: JobTemplatePreset) => {
     const name = PRESET_NAMES[preset];
-    return createJobTemplatePreset(preset, name ? intl.formatMessage(name) : "");
+    return createJobTemplatePreset(preset, name ? intl.formatMessage(name) : "", {
+      first: intl.formatMessage(messages.presetFirstReviewTitle),
+      second: intl.formatMessage(messages.presetSecondReviewTitle),
+    });
   };
   const [preset, setPreset] = useState<JobTemplatePreset>("mtpe");
   const [values, setValues] = useState<JobTemplateFormValues>(initialValues);
@@ -239,7 +248,7 @@ export function JobTemplateDialog({
                   <legend className="mb-1 text-sm font-medium">
                     <FormattedMessage {...messages.presetLabel} />
                   </legend>
-                  <Grid columns={{ small: 3, base: 1 }} spacing="1u">
+                  <Grid columns={{ small: 2, base: 1 }} spacing="1u">
                     {PRESETS.map((choice) => (
                       <button
                         key={choice.value}

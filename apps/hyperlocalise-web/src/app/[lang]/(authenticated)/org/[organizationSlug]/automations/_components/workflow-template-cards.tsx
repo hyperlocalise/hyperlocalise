@@ -56,6 +56,8 @@ const STEP = {
   postEdit: { icon: PencilSimpleLineIcon, label: messages.stepPostEdit },
   edit: { icon: PencilSimpleLineIcon, label: messages.stepEdit },
   proofread: { icon: UserCheckIcon, label: messages.stepProofread },
+  firstReview: { icon: UserCheckIcon, label: messages.stepFirstReview },
+  secondReview: { icon: UserCheckIcon, label: messages.stepSecondReview },
   taskDone: { icon: CheckCircleIcon, label: messages.stepTaskDone },
   qa: { icon: SealCheckIcon, label: messages.stepQa },
   fixOrShip: { icon: ArrowsClockwiseIcon, label: messages.stepFixOrShip },
@@ -83,6 +85,11 @@ const WORKFLOW_TEMPLATES: Record<
     title: messages.workflowTemplateTepTitle,
     description: messages.workflowTemplateTepDescription,
     steps: [STEP.upload, STEP.translate, STEP.edit, STEP.proofread],
+  },
+  "two-step-review-on-upload": {
+    title: messages.workflowTemplateTwoStepReviewTitle,
+    description: messages.workflowTemplateTwoStepReviewDescription,
+    steps: [STEP.upload, STEP.aiTranslate, STEP.firstReview, STEP.secondReview],
   },
   "review-done-qa": {
     title: messages.workflowTemplateReviewDoneTitle,

@@ -110,11 +110,63 @@
           ]
         },
         {
-          "id": "connect.others",
-          "title": "Work on Phrase, Lokalise or Smartling projects",
+          "id": "connect.lokalise",
+          "title": "Work on a Lokalise project",
           "who": "Translator",
-          "missing": "No test.",
-          "ticket": "HL-2024"
+          "bugs": [
+            {
+              "ticket": "HL-2158",
+              "title": "Saving a string silently overwrites a change made in the TMS meanwhile"
+            }
+          ],
+          "steps": [
+            {
+              "id": "connect.lokalise.connect",
+              "title": "Connect Lokalise, and disconnect it",
+              "who": "Admin"
+            },
+            {
+              "id": "connect.lokalise.refused",
+              "title": "Lokalise is down, or access is refused",
+              "who": "Translator"
+            }
+          ]
+        },
+        {
+          "id": "connect.smartling",
+          "title": "Connect Smartling and see its projects",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "connect.smartling.refused",
+              "title": "Smartling is down, or refuses the credentials",
+              "who": "Admin"
+            }
+          ],
+          "bugs": [
+            {
+              "ticket": "HL-2162",
+              "title": "Projects page says the connection is active when Smartling refuses the credentials"
+            }
+          ]
+        },
+        {
+          "id": "connect.phrase",
+          "title": "Connect Phrase, and disconnect it",
+          "who": "Admin",
+          "bugs": [
+            {
+              "ticket": "HL-2159",
+              "title": "A Phrase connection can't show projects, though the Integrations page promises it"
+            }
+          ],
+          "steps": [
+            {
+              "id": "connect.phrase.refused",
+              "title": "Phrase is down, or access is refused",
+              "who": "Admin"
+            }
+          ]
         }
       ]
     },

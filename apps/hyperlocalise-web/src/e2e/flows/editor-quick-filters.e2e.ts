@@ -55,6 +55,7 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
+import { captureClipboard, readCapturedClipboard } from "../helpers/clipboard";
 import { plainStrings, seedManyPlainStrings } from "../helpers/advanced-filter-fixture";
 import {
   chooseStringAction,
@@ -406,29 +407,6 @@ async function switchFile(page: Page, sourcePath: string) {
 /** The row the editor has open. */
 function focusedRow(page: Page) {
   return page.locator("[data-segment-row][data-focused]");
-}
-
-/** Replaces the clipboard with a box the test can read, so no permission is needed. */
-async function captureClipboard(page: Page) {
-  await page.evaluate(() => {
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: {
-        writeText: async (text: string) => {
-          (window as unknown as { copiedText?: string }).copiedText = text;
-        },
-      },
-    });
-  });
-}
-
-async function readCapturedClipboard(page: Page) {
-  let text: string | undefined;
-  await vi.waitFor(async () => {
-    text = await page.evaluate(() => (window as unknown as { copiedText?: string }).copiedText);
-    expect(text).toBeTruthy();
-  }, SAVED);
-  return text!;
 }
 
 /** Records every queue read the page makes, to check what it never asked for. */

@@ -29,7 +29,7 @@ import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
 import { jobsPageContentMessages } from "../../jobs/_components/jobs-page-content.messages";
 import {
   fetchTmsWorkspaceJobs,
-  fetchUnfinishedAssignments,
+  fetchUnfinishedJobs,
   nativeJobsQueryKey,
   tmsJobsQueryKey,
   toJobRows,
@@ -169,7 +169,7 @@ export function useOverviewAdaptiveState({
     ],
     enabled: viewer.isContributor,
     refetchInterval: REFRESH_INTERVAL_MS,
-    queryFn: () => fetchUnfinishedAssignments(goSvcClient.job, organizationSlug),
+    queryFn: () => fetchUnfinishedJobs(goSvcClient.job, organizationSlug, "assigned"),
   });
   const assignedConnectedQuery = useQuery({
     queryKey: tmsJobsQueryKey(organizationSlug, { scope: "personal" }),
