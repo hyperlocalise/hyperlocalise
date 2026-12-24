@@ -67,15 +67,15 @@ describe("MemoryRowActions", () => {
     expect(labels).toEqual(["Open", "Export", "Import history"]);
   });
 
-  it("only opens a memory that is read live from a TMS, in the TMS", async () => {
+  it("only opens a memory that is read live from a TMS, here or in the TMS", async () => {
     const { labels } = await openMenu({
       id: "phrase:tm:42",
       source: "external_tms",
       externalUrl: "https://phrase.example/tm/42",
       capabilities: memoryCapabilities({ write: false }),
     });
-    expect(labels).toEqual(["Open"]);
-    expect(screen.getByRole("menuitem", { name: "Open" })).toHaveAttribute(
+    expect(labels).toEqual(["Open", "Open in provider"]);
+    expect(screen.getByRole("menuitem", { name: "Open in provider" })).toHaveAttribute(
       "href",
       "https://phrase.example/tm/42",
     );

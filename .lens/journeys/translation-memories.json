@@ -88,6 +88,28 @@
           ]
         },
         {
+          "id": "tm.provider",
+          "title": "Refresh a memory that stays in a provider",
+          "who": "Admin",
+          "steps": [
+            {
+              "id": "tm.provider.failed",
+              "title": "The provider refuses, and works again later",
+              "who": "Admin"
+            },
+            {
+              "id": "tm.provider.roles",
+              "title": "Someone who may not reconnect it",
+              "who": "Translator"
+            },
+            {
+              "id": "tm.provider.stored",
+              "title": "A stored copy shows its recorded sync",
+              "who": "Admin"
+            }
+          ]
+        },
+        {
           "id": "tm.align",
           "title": "Make entries from an old file and its translation",
           "who": "Manager"

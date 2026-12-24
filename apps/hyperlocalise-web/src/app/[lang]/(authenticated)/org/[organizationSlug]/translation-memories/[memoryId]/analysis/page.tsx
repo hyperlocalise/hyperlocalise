@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { decodeMemoryRouteId } from "@/lib/memory/translation-memory-query";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
@@ -35,5 +36,10 @@ async function TranslationMemoryAnalysisPageLoader({
   const { organizationSlug, memoryId } = await params;
   await requireAppAuthContext({ organizationSlug });
 
-  return <TmAnalysisPageContent organizationSlug={organizationSlug} memoryId={memoryId} />;
+  return (
+    <TmAnalysisPageContent
+      organizationSlug={organizationSlug}
+      memoryId={decodeMemoryRouteId(memoryId)}
+    />
+  );
 }
