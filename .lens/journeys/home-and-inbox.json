@@ -13,12 +13,6 @@
           "id": "home.overview",
           "title": "Open the workspace overview",
           "who": "Anyone",
-          "bugs": [
-            {
-              "ticket": "HL-2128",
-              "title": "The sidebar's buttons lost their layout, and labels are cut off"
-            }
-          ],
           "steps": [
             {
               "id": "home.overview.new",
