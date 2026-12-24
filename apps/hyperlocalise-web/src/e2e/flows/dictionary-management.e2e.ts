@@ -16,10 +16,12 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { dictionaryActivityMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-activity-sheet.messages";
 import { dictionaryDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-detail-page-content.messages";
 import { dictionaryImportMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-import.messages";
+import { dictionaryProjectsPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-projects-panel.messages";
 import { dictionaryWordsPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-words-panel.messages";
 import { dictionaryStatusMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/_components/dictionary-status.messages";
 import { contentEditorAddToDictionaryMessages } from "@/components/content-editor/editor/content-editor-add-to-dictionary.messages";
 import { spellcheckDictionaryContextMessages } from "@/components/content-editor/project-file/spellcheck-dictionary-context.messages";
+import { loadErrorMessages } from "@/components/ui/load-error.messages";
 
 import { getE2ePage, loginAsAdmin, openDialog, useE2eBrowser } from "../fixtures/browser";
 import { fullName, uniqueName, waitForActivityEvents } from "../helpers/activity-log-fixture";
@@ -36,6 +38,7 @@ import {
 } from "../helpers/content-editor-fixture";
 import {
   addDictionaryWord,
+  assignDictionaryProject,
   chooseDictionaryLocale,
   countDictionaryWords,
   editorChecks,
@@ -50,6 +53,7 @@ import {
   waitForDictionary,
   waitForFlaggedWords,
 } from "../helpers/dictionary-fixture";
+import { failRequests } from "../helpers/failing-requests";
 import { callGoSvc, captureGoSvcAuth, goSvcOrgUrl } from "../helpers/glossary-access-fixture";
 import { downloadWith, UI_WAIT } from "../helpers/glossary-interchange-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
@@ -570,6 +574,87 @@ describe("Managing a spellcheck dictionary", () => {
         "fr-FR,Quuxify",
         `fr-FR,${PRODUCT}`,
       ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.dictionary
+  it(
+    "says when its projects failed to load, and offers only projects that do not use it",
+    async () => {
+      const { page, identity, project, slug, organizationId } = await provisionWorld([
+        { key: KEY, sourceText: SOURCE_TEXT },
+      ]);
+      const other = await provisionNativeProjectFixture(identity, "Not assigned yet");
+      const dictionary = await seedDictionary(organizationId, {
+        words: [{ locale: "fr-FR", word: PRODUCT }],
+        projects: [project],
+      });
+      const failure = (message: "loadFailed" | "assignableLoadFailed") =>
+        page
+          .getByRole("alert")
+          .filter({ hasText: uiText(dictionaryProjectsPanelMessages[message]) });
+      const retry = (alert: Locator) => button(alert, uiText(loadErrorMessages.retry));
+      const assign = button(page, uiText(dictionaryProjectsPanelMessages.assign));
+      const remove = (name: string) =>
+        button(page, uiText(dictionaryProjectsPanelMessages.remove, { name }));
+
+      const brokenAssigned = await failRequests(page, "GET", (url) =>
+        url.pathname.endsWith(`/dictionaries/${dictionary.id}/projects`),
+      );
+      try {
+        await openDictionary(page, slug, dictionary.id);
+        await failure("loadFailed").waitFor({ state: "visible", ...UI_WAIT });
+        expect(await page.getByText(uiText(dictionaryProjectsPanelMessages.empty)).count()).toBe(0);
+        expect(await assign.count()).toBe(0);
+        // The words do not depend on the projects.
+        await addDictionaryWord(page, "Quuxify");
+        await button(page, "Quuxify").waitFor({ state: "visible", ...UI_WAIT });
+
+        // Adding a word loads the projects again, which fails too.
+        await failure("loadFailed").waitFor({ state: "visible", ...UI_WAIT });
+        brokenAssigned.recover();
+        await retry(failure("loadFailed")).click();
+        await remove(project.projectName).waitFor({ state: "visible", ...UI_WAIT });
+        expect(await failure("loadFailed").count()).toBe(0);
+      } finally {
+        await brokenAssigned.stop();
+      }
+
+      const brokenWorkspace = await failRequests(page, "GET", (url) =>
+        /\/orgs\/[^/]+\/projects$/.test(url.pathname),
+      );
+      try {
+        await openDictionary(page, slug, dictionary.id);
+        await failure("assignableLoadFailed").waitFor({ state: "visible", ...UI_WAIT });
+        await remove(project.projectName).waitFor({ state: "visible", ...UI_WAIT });
+        expect(await assign.count()).toBe(0);
+        brokenWorkspace.recover();
+        await retry(failure("assignableLoadFailed")).click();
+        await assign.waitFor({ state: "visible", ...UI_WAIT });
+      } finally {
+        await brokenWorkspace.stop();
+      }
+
+      await assign.click();
+      await page
+        .getByRole("option")
+        .filter({ hasText: other.projectName })
+        .waitFor({ state: "visible", ...UI_WAIT });
+      expect(await page.getByRole("option").filter({ hasText: project.projectName }).count()).toBe(
+        0,
+      );
+      await page.keyboard.press("Escape");
+      await assignDictionaryProject(page, other.projectName);
+      await remove(other.projectName).waitFor({ state: "visible", ...UI_WAIT });
+      await waitForDictionary(organizationId, {
+        projectIds: expect.arrayContaining([project.projectId, other.projectId]),
+      });
+
+      await assign.click();
+      await page
+        .getByText(uiText(dictionaryProjectsPanelMessages.noOtherProjectsHelp))
+        .waitFor({ state: "visible", ...UI_WAIT });
     },
     TEST_TIMEOUT_MS,
   );

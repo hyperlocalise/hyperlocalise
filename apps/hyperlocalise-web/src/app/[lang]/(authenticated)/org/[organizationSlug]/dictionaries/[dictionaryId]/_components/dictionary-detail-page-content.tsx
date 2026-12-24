@@ -686,7 +686,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
       {dictionary && status !== "active" ? (
         <DictionaryStatusBanner
           status={status}
-          projectNames={projects.map((project) => project.projectName)}
+          projectNames={projectsQuery.data?.map((project) => project.projectName) ?? null}
           wordCount={dictionary.wordCount}
           canChange={canWriteDictionaries}
           pending={updateDictionary.isPending}
@@ -884,7 +884,24 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
               ]).size,
             }))}
           workspaceHasProjects={workspaceProjects.length > 0}
-          loading={projectsQuery.isLoading}
+          loading={projectsQuery.isPending}
+          loadError={
+            projectsQuery.isError
+              ? {
+                  retrying: projectsQuery.isFetching,
+                  onRetry: () => void projectsQuery.refetch(),
+                }
+              : null
+          }
+          assignableLoading={workspaceProjectsQuery.isPending}
+          assignableLoadError={
+            workspaceProjectsQuery.isLoadingError
+              ? {
+                  retrying: workspaceProjectsQuery.isFetching,
+                  onRetry: () => void workspaceProjectsQuery.refetch(),
+                }
+              : null
+          }
           canManage={canWriteDictionaries}
           assigning={attachProject.isPending}
           removing={detachProject.isPending}

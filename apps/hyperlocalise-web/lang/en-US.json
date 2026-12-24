@@ -9631,6 +9631,10 @@
     "defaultMessage": "Check a new locale is indexed",
     "description": "Google Search Console workflow example title"
   },
+  "5RQFoH2exR": {
+    "defaultMessage": "Couldn't load assigned projects.",
+    "description": "Shown instead of the projects a dictionary is assigned to when they failed to load"
+  },
   "5RYXpxJmvr": {
     "defaultMessage": "Workspace",
     "description": "Sidebar group label for workspace navigation items"
@@ -67135,6 +67139,10 @@
     "defaultMessage": "Content briefs created per locale",
     "description": "Semrush workflow step label"
   },
+  "pOZnb11dIj": {
+    "defaultMessage": "No projects yet",
+    "description": "Assign menu title when the workspace has no projects"
+  },
   "pOc5aVf8Xb": {
     "defaultMessage": "Give to",
     "description": "Part of a Pick assignee rule before the people it gives work to, and the label of that people picker"
@@ -71110,6 +71118,10 @@
   "sS4BY2Ed4d": {
     "defaultMessage": "We couldn't import this glossary. Check the file and try again.",
     "description": "Error when importing a glossary file during workspace setup fails"
+  },
+  "sSLj6mw+AL": {
+    "defaultMessage": "Loading projects…",
+    "description": "Shown in the assign menu while the projects load"
   },
   "sSY+d6FNII": {
     "defaultMessage": "{count, plural, one {# object} other {# objects}}",
@@ -76250,6 +76262,10 @@
   "wcIfg0QreP": {
     "defaultMessage": "Can agents use our Lokalise glossary?",
     "description": "Lokalise integration FAQ about glossary"
+  },
+  "wcQy9m9wkp": {
+    "defaultMessage": "Couldn't load the projects you can assign.",
+    "description": "Shown instead of the Assign project button when the workspace's projects failed to load"
   },
   "wcbeQ6Ps3U": {
     "defaultMessage": "Add",
