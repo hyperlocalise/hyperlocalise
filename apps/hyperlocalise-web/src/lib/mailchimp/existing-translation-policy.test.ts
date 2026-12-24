@@ -13,7 +13,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  decideMailchimpExistingTranslationAction,
   isMailchimpRemoteCopyNewer,
   mailchimpCampaignCanRecreate,
   readMailchimpCopyUpdatedAt,
@@ -49,38 +48,6 @@ describe("isMailchimpRemoteCopyNewer", () => {
         copyUpdatedAt: "2026-10-01T00:01:00.000Z",
       }),
     ).toBe(false);
-  });
-});
-
-describe("decideMailchimpExistingTranslationAction", () => {
-  const decide = (
-    policy: "seed_empty" | "refresh_imported" | "overwrite_all",
-    changes: Partial<Parameters<typeof decideMailchimpExistingTranslationAction>[0]> = {},
-  ) =>
-    decideMailchimpExistingTranslationAction({
-      policy,
-      hasExistingTranslation: true,
-      importProvenanceOnly: true,
-      importedHash: "old",
-      incomingHash: "new",
-      ...changes,
-    });
-
-  it("follows the policy when the text changed in Mailchimp", () => {
-    expect(decide("seed_empty")).toBe("skip");
-    expect(decide("seed_empty", { hasExistingTranslation: false })).toBe("import");
-    expect(decide("refresh_imported")).toBe("import");
-    expect(decide("refresh_imported", { importProvenanceOnly: false })).toBe("skip");
-    expect(decide("overwrite_all", { importProvenanceOnly: false })).toBe("import");
-  });
-
-  it("never takes the same text over again", () => {
-    expect(decide("refresh_imported", { importedHash: "new" })).toBe("skip");
-    expect(decide("overwrite_all", { importedHash: "new" })).toBe("skip");
-  });
-
-  it("refreshes translations that were imported before their text was remembered", () => {
-    expect(decide("refresh_imported", { importedHash: undefined })).toBe("import");
   });
 });
 

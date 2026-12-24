@@ -698,10 +698,40 @@
         },
         {
           "id": "connect.email.iterable",
-          "title": "Translate Iterable emails and send them back",
+          "title": "Translate Iterable messages and send them back",
           "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2022"
+          "steps": [
+            {
+              "id": "connect.email.iterable.publish",
+              "title": "Connect with an API key, import an email, approve its translation and push it",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.iterable.kinds",
+              "title": "Translate in-app, push and text messages, snippets and drag-and-drop emails",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.iterable.existing",
+              "title": "Emails already have translations in Iterable",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.iterable.again",
+              "title": "The email changes, and only that is translated again",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.iterable.trouble",
+              "title": "Iterable is busy, fails half way, or lacks a language",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.iterable.disconnect",
+              "title": "Disconnect, and keep the translations",
+              "who": "Admin"
+            }
+          ]
         },
         {
           "id": "connect.email.customerio",

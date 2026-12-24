@@ -64,6 +64,9 @@ export const ROUTES = {
   "harbour-e2e.zendesk.com": "http://zendesk-mock:4361",
   "harbour-shop-e2e.zendesk.com": "http://zendesk-mock:4361",
   "vacant-e2e.zendesk.com": "http://zendesk-mock:4361",
+  // One for each of Iterable's data centers.
+  "api.iterable.com": "http://iterable-mock:4321",
+  "api.eu.iterable.com": "http://iterable-mock:4321",
   "zernio.com": null,
   // Vercel BotID, which decides whether a visitor is a bot. Nothing else of Vercel's API has a mock.
   "api.vercel.com": "http://botid-mock:4280",
