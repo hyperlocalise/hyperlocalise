@@ -206,9 +206,7 @@
             {
               "id": "editor.merged.setting",
               "title": "The project merges them for everyone",
-              "who": "Manager",
-              "missing": "Tests check the list and each person's own view. None uploads a file with repeats and follows them to the download, or adds one more repeat later.",
-              "ticket": "HL-2051"
+              "who": "Manager"
             },
             {
               "id": "editor.merged.differ",

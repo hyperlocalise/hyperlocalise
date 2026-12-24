@@ -111,6 +111,8 @@ export type CrowdinMockData = {
   projects: CrowdinMockProject[];
   glossaries: CrowdinMockGlossary[];
   memories?: CrowdinMockMemory[];
+  /** The member whose token it is. Only their own list of tasks needs it. */
+  userId?: number;
 };
 
 /** An API request the mock received with a connection's token. */

@@ -225,6 +225,9 @@ func (api *qaReportAPI) annotateTranslationHandler(r *http.Request, actor qaRepo
 	if err != nil {
 		return nil, 0, err
 	}
+	if !project.canReadLocale(body.TargetLocale) {
+		return nil, 0, notFound
+	}
 
 	var runID uuid.UUID
 	var runCreatedAt time.Time

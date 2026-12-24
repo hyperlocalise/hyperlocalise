@@ -201,6 +201,9 @@ func (api *qaReportAPI) segmentQaHistoryHandler(r *http.Request, actor qaReportA
 	if err != nil {
 		return nil, 0, err
 	}
+	if !project.canReadLocale(query.locale) {
+		return nil, 0, qaReportFailure(404, "translation_key_not_found", "Translation key not found")
+	}
 	return api.segmentQaHistory(r.Context(), actor, project.ID, query)
 }
 

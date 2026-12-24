@@ -29,7 +29,7 @@ import {
 
 import { e2eUrl, organizationPath } from "../constants";
 import { openPage } from "../fixtures/browser";
-import { seedSourceFile } from "./content-editor-fixture";
+import { seedSourceFile, type SeededFile } from "./content-editor-fixture";
 import { runCron } from "./cron";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { confirmInDialog, jobButton, jobPath, readJob } from "./job-page-fixture";
@@ -155,6 +155,27 @@ export async function requestAs(
   return orgRequest(`Bearer ${token}`, person.identity.organizationSlug, method, path, body);
 }
 
+/** Saves a translation through go-svc, as this person's editor would. */
+export async function saveTranslationAs(
+  person: Teammate,
+  project: NativeProjectFixture,
+  file: SeededFile,
+  input: { key: string; targetLocale: string; text: string },
+) {
+  const saved = await requestAs(
+    person,
+    "POST",
+    `/projects/${project.projectId}/files/detail/cat/translations`,
+    {
+      sourcePath: file.sourcePath,
+      targetLocale: input.targetLocale,
+      externalStringId: file.keyIds[input.key],
+      text: input.text,
+    },
+  );
+  expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+}
+
 /**
  * Runs the scheduled job that opens waiting tasks and tells people about job changes, until every
  * change of these tasks has been handled. One run may leave some for the next.
@@ -254,6 +275,27 @@ export async function openTaskFromInbox(
     .getByText(task.title)
     .first()
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+}
+
+/** Opens a string from the notice in the signed-in person's Inbox that quotes this comment. */
+export async function openStringFromInbox(
+  page: Page,
+  project: NativeProjectFixture,
+  notice: { key: string; quote: string },
+) {
+  await page.goto(e2eUrl(organizationPath(project.organizationSlug, "/inbox")), {
+    waitUntil: "domcontentloaded",
+    timeout: PAGE_TIMEOUT_MS,
+  });
+  await page.getByRole("link").filter({ hasText: notice.key }).click({ timeout: UI_TIMEOUT_MS });
+  const panel = page.getByRole("region", {
+    name: uiText(inboxNotificationsMessages.stringPanelLabel),
+  });
+  await panel.getByText(notice.quote, { exact: true }).first().waitFor({ state: "visible" });
+  await panel.getByRole("link", { name: uiText(inboxNotificationsMessages.openString) }).click();
+  await page.waitForURL((url) => url.pathname.includes(`/projects/${project.projectId}/`), {
+    timeout: PAGE_TIMEOUT_MS,
+  });
 }
 
 /** Opens My jobs and returns the person's link to this task under Available to claim. */

@@ -114,6 +114,7 @@ async function openProjectsPage(
 describe("MCP tools for projects, files and branches", () => {
   useE2eBrowser();
 
+  // @journey dev.assistant-project
   it(
     "creates a project from a template, changes it, archives it and restores it",
     async () => {
@@ -219,6 +220,7 @@ describe("MCP tools for projects, files and branches", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-project
   it(
     "turns an editor rule on",
     async () => {
@@ -247,6 +249,7 @@ describe("MCP tools for projects, files and branches", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-file
   it(
     "changes file settings, translates a file, imports another language and sends it on",
     async () => {
@@ -369,6 +372,7 @@ describe("MCP tools for projects, files and branches", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-branch
   it(
     "takes a change from a branch to main, and deletes another branch without touching main",
     async () => {
@@ -462,6 +466,7 @@ describe("MCP tools for projects, files and branches", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-branch
   it.each([
     { strategy: "use_base", kept: "Pay at once" },
     { strategy: "use_branch", kept: "Pay today" },
@@ -492,6 +497,7 @@ describe("MCP tools for projects, files and branches", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-access
   it(
     "gives a translator, a reviewer and a developer what the app gives them",
     async () => {
@@ -594,6 +600,7 @@ describe("MCP tools for projects, files and branches", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-access
   it(
     "answers that another team's or another workspace's project is not there",
     async () => {
@@ -645,6 +652,7 @@ describe("MCP tools for projects, files and branches", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-access
   it(
     "keeps a person who works in French out of German",
     async () => {
