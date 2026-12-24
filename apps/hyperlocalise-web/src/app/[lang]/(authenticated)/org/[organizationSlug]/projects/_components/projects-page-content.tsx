@@ -14,6 +14,7 @@
  */
 import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { PlusIcon } from "@phosphor-icons/react";
@@ -171,7 +172,9 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
     queryFn: () => fetchTmsLiveProjects(goSvcClient.tms, organizationSlug),
     select: (projects) => projects.map((project) => mapProjectToListRow(project, intl)),
   });
+  const projectFailure = useFailureNotice();
   const createProject = useMutation({
+    onMutate: projectFailure.clear,
     mutationFn: async (values: ProjectFormValues) => {
       try {
         return await goSvcClient.project.create(
@@ -204,8 +207,15 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
         ),
       );
     },
-    onError: (error) => {
-      toast.error(error.message);
+    onError: (error, values) => {
+      projectFailure.show(
+        intl.formatMessage(
+          values.copyFromProjectId
+            ? projectsPageContentMessages.copyProjectFailed
+            : projectsPageContentMessages.createProjectFailed,
+        ),
+        error,
+      );
     },
   });
   // Templates for the New project dialog; every member may list them.
@@ -242,6 +252,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
     },
   });
   const updateProject = useMutation({
+    onMutate: projectFailure.clear,
     mutationFn: async ({ projectId, values }: { projectId: string; values: ProjectFormValues }) => {
       try {
         return await goSvcClient.project.update(
@@ -270,7 +281,10 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
       toast.success(intl.formatMessage(projectsPageContentMessages.projectUpdated));
     },
     onError: (error) => {
-      toast.error(error.message);
+      projectFailure.show(
+        intl.formatMessage(projectsPageContentMessages.updateProjectFailed),
+        error,
+      );
     },
   });
   const deleteProjectMutation = useMutation({
@@ -645,7 +659,11 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
         templates={projectTemplatesQuery.data ?? []}
         canCopyAccess={canManageTemplates}
         isSaving={isSavingProject}
-        onOpenChange={(open) => pageStore.closeProjectDialog(open)}
+        failure={projectFailure.notice}
+        onOpenChange={(open) => {
+          projectFailure.clear();
+          pageStore.closeProjectDialog(open);
+        }}
         onSubmit={saveProject}
       />
       <SaveAsTemplateDialog
