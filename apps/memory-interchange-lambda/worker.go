@@ -11,11 +11,8 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 	"io"
 	"log/slog"
-<<<<<<< HEAD
-	"slices"
-=======
 	"net/url"
->>>>>>> origin/main
+	"slices"
 	"strings"
 	"time"
 
