@@ -77,6 +77,11 @@ import type {
   SanitySourcePullPage,
   StartSanityLocalizationResult,
 } from "./types";
+import {
+  keepDeliverableTranslations,
+  loadProjectDeliveryRequirement,
+  requiresApproval,
+} from "@/lib/projects/delivery/delivery-requirement";
 
 type PublicJobOutputFile = {
   fileId: string;
@@ -255,6 +260,8 @@ async function loadSanityEditorTranslationsBySourcePaths(input: {
   projectId: string;
   locales: string[];
   sourcePaths: string[];
+  /** Leave out what the project's delivery requirement holds back. */
+  deliverableOnly?: boolean;
 }): Promise<{
   texts: Map<string, Record<string, string>>;
   progressRows: Map<string, Array<{ text: string; status: string }>>;
@@ -267,8 +274,9 @@ async function loadSanityEditorTranslationsBySourcePaths(input: {
     return { texts, progressRows };
   }
 
-  const rows = await db
+  const saved = await db
     .select({
+      id: schema.projectTranslations.id,
       key: schema.projectTranslationKeys.key,
       text: schema.projectTranslations.text,
       status: schema.projectTranslations.status,
@@ -292,6 +300,13 @@ async function loadSanityEditorTranslationsBySourcePaths(input: {
         inArray(schema.repositorySourceFiles.sourcePath, sourcePaths),
       ),
     );
+  const rows = input.deliverableOnly
+    ? await keepDeliverableTranslations({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        rows: saved,
+      })
+    : saved;
 
   for (const row of rows) {
     if (!isSanityStampSegmentKey(row.key)) {
@@ -319,12 +334,14 @@ async function loadSanityEditorTranslationsBySourcePath(input: {
   projectId: string;
   locale: string;
   sourcePath: string;
+  deliverableOnly?: boolean;
 }): Promise<Record<string, string>> {
   const batched = await loadSanityEditorTranslationsBySourcePaths({
     organizationId: input.organizationId,
     projectId: input.projectId,
     locales: [input.locale],
     sourcePaths: [input.sourcePath],
+    deliverableOnly: input.deliverableOnly,
   });
   return batched.texts.get(sanityEditorTranslationLookupKey(input.locale, input.sourcePath)) ?? {};
 }
@@ -336,6 +353,8 @@ async function mergeSanityTranslationsWithEditor(input: {
   jobTranslations: Record<string, Record<string, string>>;
   targetLocales: string[];
   sourceByKey?: Record<string, string>;
+  /** A string's text may fill others with the same source. */
+  shareBySource: boolean;
 }): Promise<Record<string, Record<string, string>>> {
   const localeSet = new Set<string>([
     ...Object.keys(input.jobTranslations),
@@ -350,10 +369,15 @@ async function mergeSanityTranslationsWithEditor(input: {
         projectId: input.projectId,
         locale,
         sourcePath: input.sourcePath,
+        deliverableOnly: true,
       });
       const jobForLocale = input.jobTranslations[locale] ?? {};
       let merged = mergeSanityPullTranslations(editor, jobForLocale, input.sourceByKey);
-      if (input.sourceByKey && countNonEmptyTranslations(input.sourceByKey) > 0) {
+      if (
+        input.shareBySource &&
+        input.sourceByKey &&
+        countNonEmptyTranslations(input.sourceByKey) > 0
+      ) {
         merged = propagateSanityTranslationsBySharedSource(input.sourceByKey, merged);
       }
       if (countNonEmptyTranslations(merged) > 0) {
@@ -594,7 +618,12 @@ async function toSanityDocumentJob(input: {
       }
     }
 
-    const outputFiles = publicJobOutputFiles(input.job) ?? [];
+    // The job's own files hold text no one approved, and a text copied to another string with the
+    // same source would skip that string's reviews.
+    const holdsBack = requiresApproval(
+      await loadProjectDeliveryRequirement({ organizationId: input.organizationId, projectId }),
+    );
+    const outputFiles = holdsBack ? [] : (publicJobOutputFiles(input.job) ?? []);
     const jobTranslations =
       outputFiles.length > 0
         ? await loadTranslationsByLocale({
@@ -611,6 +640,7 @@ async function toSanityDocumentJob(input: {
       jobTranslations,
       targetLocales,
       sourceByKey,
+      shareBySource: !holdsBack,
     });
 
     if (jobSourceLocale && countNonEmptyTranslations(sourceByKey) > 0) {
@@ -1792,11 +1822,15 @@ export async function pullSanityTranslationsForPage(input: {
     projectId: project.id,
     locale: requestedLocale,
     sourcePath: collected.sourcePath,
+    deliverableOnly: true,
   });
-  const merged = propagateSanityTranslationsBySharedSource(
-    sourceByKey,
-    mergeSanityPullTranslations(editor, {}, sourceByKey),
+  const holdsBack = requiresApproval(
+    await loadProjectDeliveryRequirement({ organizationId, projectId: project.id }),
   );
+  const pulled = mergeSanityPullTranslations(editor, {}, sourceByKey);
+  const merged = holdsBack
+    ? pulled
+    : propagateSanityTranslationsBySharedSource(sourceByKey, pulled);
   if (countNonEmptyTranslations(merged) === 0) {
     return { jobId: null, status: "not_found" };
   }

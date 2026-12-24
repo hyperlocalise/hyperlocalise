@@ -433,8 +433,11 @@ type contentEditorBehavior struct {
 	automaticallyGroupIdenticalStrings bool
 	groupingRevision                   int
 	approvedTranslationsOnSourceChange string
-	sourceTextEditable                 bool
-	pretranslation                     nativeproject.Pretranslation
+	// deliveryRequirement is what a translation needs before it leaves the project; see
+	// delivery-requirement.go.
+	deliveryRequirement string
+	sourceTextEditable  bool
+	pretranslation      nativeproject.Pretranslation
 	// grantOnly is true for someone who manages the project only through a grant. The editor
 	// routes hold them to their grants, so the editor offers them no project-wide text changes.
 	grantOnly bool
@@ -451,7 +454,7 @@ func loadContentEditorBehavior(ctx context.Context, db interface {
 	var behavior contentEditorBehavior
 	err := db.QueryRow(ctx, `
 		select p.automatically_group_identical_strings, p.cat_grouping_revision,
-			p.approved_translations_on_source_change, p.source_text_editable,
+			p.approved_translations_on_source_change, p.delivery_requirement, p.source_text_editable,
 			p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
 			p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
 			p.pretranslation_strict_terminology, not `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
@@ -462,7 +465,7 @@ func loadContentEditorBehavior(ctx context.Context, db interface {
 		actor.canReadAllTeams(),
 		actor.userID,
 	).Scan(&behavior.automaticallyGroupIdenticalStrings, &behavior.groupingRevision, &behavior.approvedTranslationsOnSourceChange,
-		&behavior.sourceTextEditable, &behavior.pretranslation.MemoryThreshold,
+		&behavior.deliveryRequirement, &behavior.sourceTextEditable, &behavior.pretranslation.MemoryThreshold,
 		&behavior.pretranslation.ConfirmExactMatches, &behavior.pretranslation.LockExactMatches,
 		&behavior.pretranslation.AIFill, &behavior.pretranslation.StrictTerminology,
 		&behavior.grantOnly)
@@ -475,6 +478,7 @@ func (b contentEditorBehavior) response(actor projectActor) map[string]any {
 			"automaticallyGroupIdenticalStrings": b.automaticallyGroupIdenticalStrings,
 			"groupingRevision":                   b.groupingRevision,
 			"approvedTranslationsOnSourceChange": b.approvedTranslationsOnSourceChange,
+			"deliveryRequirement":                b.deliveryRequirement,
 			"sourceTextEditable":                 b.sourceTextEditable,
 			"pretranslation":                     b.pretranslation,
 			"canManage":                          actor.canManageContentEditorBehavior(),

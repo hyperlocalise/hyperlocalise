@@ -106,6 +106,7 @@ const REMOVAL_REASON_MESSAGES = {
 const EXCLUSION_REASON_MESSAGES = {
   untranslated: messages.reasonUntranslated,
   not_approved: messages.reasonNotApproved,
+  waiting_for_reviews: messages.reasonWaitingForReviews,
   source_outdated: messages.reasonSourceOutdated,
 } as const satisfies Record<ReleaseReviewExclusion["reason"], MessageDescriptor>;
 

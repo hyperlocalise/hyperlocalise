@@ -58,6 +58,10 @@ import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/transl
 import { isErr } from "@/lib/primitives/result/results";
 import { generateContentEditorAiRecommendation } from "@/lib/translation/content-editor-core";
 import type { ContentEditorAiRecommendationError } from "@/lib/translation/domain";
+import {
+  loadProjectDeliveryRequirement,
+  requiresApproval,
+} from "@/lib/projects/delivery/delivery-requirement";
 
 type ActionResult = { status: number; body: Record<string, unknown> };
 
@@ -342,11 +346,15 @@ async function download(
   const locale = asString(payload.locale);
   if (!sourcePath || !locale)
     return fail(400, "invalid_request_body", "source path and locale are required");
+  const approvedTranslationsOnly = requiresApproval(
+    await loadProjectDeliveryRequirement({ organizationId, projectId }),
+  );
   const office = await loadProjectOfficeTranslationDownload({
     organizationId,
     projectId,
     sourcePath,
     targetLocale: locale,
+    approvedTranslationsOnly,
   });
   if (!isErr(office) && office.value) {
     return ok({
@@ -359,6 +367,7 @@ async function download(
     projectId,
     sourcePath,
     targetLocale: locale,
+    approvedTranslationsOnly,
   });
   if (!isErr(pdf) && pdf.value) {
     return ok({
@@ -371,6 +380,7 @@ async function download(
     projectId,
     sourcePath,
     targetLocale: locale,
+    approvedTranslationsOnly,
   });
   if (source?.kind === "file") {
     return ok({
@@ -383,6 +393,7 @@ async function download(
     projectId,
     sourcePath,
     targetLocale: locale,
+    approvedTranslationsOnly,
     includeAllSourceKeys: true,
   });
   if (result.loadedKeyCount === 0) {

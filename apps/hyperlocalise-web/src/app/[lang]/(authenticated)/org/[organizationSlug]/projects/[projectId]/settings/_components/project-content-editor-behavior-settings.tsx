@@ -30,7 +30,10 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { TypographyP } from "@/components/ui/typography";
-import type { ApprovedTranslationsOnSourceChange } from "@/lib/go-svc/go-svc-client.types";
+import type {
+  ApprovedTranslationsOnSourceChange,
+  ProjectDeliveryRequirement,
+} from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -41,6 +44,7 @@ type ContentEditorBehavior = {
   automaticallyGroupIdenticalStrings: boolean;
   groupingRevision: number;
   approvedTranslationsOnSourceChange: ApprovedTranslationsOnSourceChange;
+  deliveryRequirement?: ProjectDeliveryRequirement;
   sourceTextEditable: boolean;
   canManage: boolean;
 };
@@ -48,6 +52,7 @@ type ContentEditorBehavior = {
 type BehaviorChange =
   | { automaticallyGroupIdenticalStrings: boolean }
   | { approvedTranslationsOnSourceChange: ApprovedTranslationsOnSourceChange }
+  | { deliveryRequirement: ProjectDeliveryRequirement }
   | { sourceTextEditable: boolean };
 
 type Preview = { affectedOccurrences: number; groups: number };
@@ -158,6 +163,26 @@ export function ProjectContentEditorBehaviorSettings({
   ] satisfies { value: ApprovedTranslationsOnSourceChange; label: string }[];
   // No value until loaded, so a failed load does not show the default as the saved choice.
   const sourceChange = behavior?.approvedTranslationsOnSourceChange ?? null;
+
+  const deliveryOptions = [
+    {
+      value: "any",
+      label: intl.formatMessage(projectContentEditorBehaviorMessages.deliveryAny),
+    },
+    {
+      value: "approved",
+      label: intl.formatMessage(projectContentEditorBehaviorMessages.deliveryApproved),
+    },
+    {
+      value: "one_review",
+      label: intl.formatMessage(projectContentEditorBehaviorMessages.deliveryOneReview),
+    },
+    {
+      value: "two_reviews",
+      label: intl.formatMessage(projectContentEditorBehaviorMessages.deliveryTwoReviews),
+    },
+  ] satisfies { value: ProjectDeliveryRequirement; label: string }[];
+  const delivery = behavior ? (behavior.deliveryRequirement ?? "any") : null;
 
   function requestChange(nextValue: boolean) {
     if (nextValue) previewMutation.mutate();
@@ -282,6 +307,53 @@ export function ProjectContentEditorBehaviorSettings({
             </SelectTrigger>
             <SelectContent>
               {sourceChangeOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value} label={option.label}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </Box>
+      <Box
+        display="flex"
+        alignX="spaceBetween"
+        alignY="start"
+        spacing="2u"
+        collapseBelow="small"
+        borderRadius="standard"
+        border="standard"
+        background="canvas"
+        padding="2u"
+      >
+        <Box minWidth="0">
+          <label htmlFor="delivery-requirement" className="text-sm font-medium">
+            <FormattedMessage {...projectContentEditorBehaviorMessages.deliveryLabel} />
+          </label>
+          <TypographyP className="mt-1 max-w-2xl" size="small" tone="subtle">
+            <FormattedMessage {...projectContentEditorBehaviorMessages.deliveryDescription} />
+          </TypographyP>
+        </Box>
+        {behaviorQuery.isLoading ? (
+          <Spinner />
+        ) : (
+          <Select
+            value={delivery}
+            items={deliveryOptions}
+            disabled={!canManage || pending || behaviorQuery.isError}
+            onValueChange={(next) => {
+              if (next && next !== delivery) {
+                updateMutation.mutate({ deliveryRequirement: next });
+              }
+            }}
+          >
+            <SelectTrigger id="delivery-requirement" width="sm">
+              <SelectValue>
+                {deliveryOptions.find((option) => option.value === delivery)?.label}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {deliveryOptions.map((option) => (
                 <SelectItem key={option.value} value={option.value} label={option.label}>
                   {option.label}
                 </SelectItem>

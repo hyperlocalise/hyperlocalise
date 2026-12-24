@@ -31,6 +31,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { readApiResponseError } from "@/lib/api-error";
+import type { ProjectDeliveryRequirement } from "@/lib/go-svc/go-svc-client.types";
 import { cn } from "@/lib/primitives/cn";
 import {
   startTranslationBuild,
@@ -52,7 +53,18 @@ type DownloadTranslationsDialogProps = {
   targetLocales: readonly string[];
   /** The files page's branch; the default branch when left out. */
   branch?: string | null;
+  /**
+   * The project's delivery requirement, once loaded. Above `any` the server leaves out what is
+   * not ready whatever is asked, so the dialog says so instead of offering the choice.
+   */
+  deliveryRequirement?: ProjectDeliveryRequirement;
 };
+
+const DELIVERY_HINTS = {
+  approved: messages.deliveryApprovedHint,
+  one_review: messages.deliveryOneReviewHint,
+  two_reviews: messages.deliveryTwoReviewsHint,
+} as const;
 
 /** The radio value that downloads every target locale. */
 const ALL_LOCALES = "__all__";
@@ -181,14 +193,17 @@ export function DownloadTranslationsDialog({
   initialSourcePath,
   targetLocales,
   branch,
+  deliveryRequirement = "any",
 }: DownloadTranslationsDialogProps) {
   const intl = useIntl();
+  const deliveryHint = deliveryRequirement === "any" ? null : DELIVERY_HINTS[deliveryRequirement];
   // What the person picked, or null for the default. The lists can load or refresh while the
   // dialog is open, which must not undo a choice.
   const [chosenLocale, setLocale] = useState<string | null>(null);
   const [chosenSourcePaths, setChosenSourcePaths] = useState<string[] | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
-  const [approvedOnly, setApprovedOnly] = useState(false);
+  const [chosenApprovedOnly, setApprovedOnly] = useState(false);
+  const approvedOnly = deliveryHint !== null || chosenApprovedOnly;
   const [skipUntranslatedStrings, setSkipUntranslatedStrings] = useState(false);
   const [skipUntranslatedFiles, setSkipUntranslatedFiles] = useState(false);
 
@@ -397,6 +412,7 @@ export function DownloadTranslationsDialog({
                     type="checkbox"
                     className="size-4 shrink-0 border border-input accent-primary"
                     checked={checked}
+                    disabled={message === messages.approvedOnly && deliveryHint !== null}
                     onChange={(event) => setChecked(event.target.checked)}
                   />
                   <Text tagName="span" size="inherit">
@@ -404,6 +420,11 @@ export function DownloadTranslationsDialog({
                   </Text>
                 </label>
               ))}
+              {deliveryHint ? (
+                <Text size="xsmall" tone="subtle">
+                  <FormattedMessage {...deliveryHint} />
+                </Text>
+              ) : null}
               <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.zipHint} />
               </Text>

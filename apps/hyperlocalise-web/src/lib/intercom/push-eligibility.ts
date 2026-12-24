@@ -43,6 +43,12 @@ import {
 } from "./intercom-locale";
 import { intercomMappingMatchesTarget } from "./intercom-sync-scope";
 import { composeIntercomArticleFromApprovedKeyedUnits } from "./keyed-article-compose";
+import {
+  findDeliverableFileVariantIds,
+  findDeliverableTranslationIds,
+  loadProjectDeliveryRequirement,
+  type DeliveryRequirement,
+} from "@/lib/projects/delivery/delivery-requirement";
 
 export function shouldPreferKeyedIntercomArticleOverVariant(input: {
   variantApprovedAt: Date | null | undefined;
@@ -275,8 +281,11 @@ export async function loadApprovedIntercomArticleValuesByPath(input: {
     return valuesByPathAndLocale;
   }
 
-  const variants = await db
+  const requirement = await loadProjectDeliveryRequirement(input);
+  const approvedVariants = await db
     .select({
+      id: schema.projectImageVariants.id,
+      status: schema.projectImageVariants.status,
       sourcePath: schema.projectImageVariants.sourcePath,
       targetLocale: schema.projectImageVariants.targetLocale,
       storedFileId: schema.projectImageVariants.storedFileId,
@@ -294,9 +303,18 @@ export async function loadApprovedIntercomArticleValuesByPath(input: {
       ),
     );
 
-  const readableVariants = variants.filter(
+  const deliverableVariantIds = await findDeliverableFileVariantIds({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    requirement,
+    kind: "image",
+    variants: approvedVariants,
+  });
+  const readableVariants = approvedVariants.filter(
     (variant): variant is typeof variant & { storedFileId: string } =>
-      typeof variant.storedFileId === "string" && variant.storedFileId.length > 0,
+      deliverableVariantIds.has(variant.id) &&
+      typeof variant.storedFileId === "string" &&
+      variant.storedFileId.length > 0,
   );
 
   await mapWithConcurrency(readableVariants, APPROVED_VARIANT_READ_CONCURRENCY, async (variant) => {
@@ -343,6 +361,7 @@ export async function loadApprovedIntercomArticleValuesByPath(input: {
   await mergeApprovedKeyedIntercomArticleValues({
     organizationId: input.organizationId,
     projectId: input.projectId,
+    requirement,
     sourcePaths: input.sourcePaths,
     targetLocales: input.targetLocales,
     valuesByPathAndLocale,
@@ -355,6 +374,7 @@ export async function loadApprovedIntercomArticleValuesByPath(input: {
 async function mergeApprovedKeyedIntercomArticleValues(input: {
   organizationId: string;
   projectId: string;
+  requirement: DeliveryRequirement;
   sourcePaths: string[];
   targetLocales: string[];
   valuesByPathAndLocale: Map<string, Map<string, IntercomArticleFields>>;
@@ -440,6 +460,12 @@ async function mergeApprovedKeyedIntercomArticleValues(input: {
     const translationByKeyId = new Map(
       translations.map((translation) => [translation.translationKeyId, translation]),
     );
+    const deliverableIds = await findDeliverableTranslationIds({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      requirement: input.requirement,
+      translations,
+    });
 
     for (const [sourcePath, pathKeys] of keysByPath) {
       const sourceMarkdown = sourceMarkdownByPath.get(sourcePath);
@@ -461,7 +487,9 @@ async function mergeApprovedKeyedIntercomArticleValues(input: {
         }
         const translation = translationByKeyId.get(key.id);
         const approvedText =
-          translation?.status === "approved" && translation.text.trim().length > 0
+          translation?.status === "approved" &&
+          deliverableIds.has(translation.id) &&
+          translation.text.trim().length > 0
             ? translation.text
             : null;
         if (!key.isHidden && !approvedText) {

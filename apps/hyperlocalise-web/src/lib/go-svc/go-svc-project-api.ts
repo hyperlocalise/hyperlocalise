@@ -17,6 +17,7 @@ import type {
   GoSvcRecord,
   GoSvcRequestOptions,
   ApprovedTranslationsOnSourceChange,
+  ProjectDeliveryRequirement,
   ProjectContentEditorBehavior,
   ProjectContentEditorBehaviorPreview,
   ProjectFileRecord,
@@ -171,6 +172,7 @@ export class GoSvcProjectApi {
     body: {
       automaticallyGroupIdenticalStrings?: boolean;
       approvedTranslationsOnSourceChange?: ApprovedTranslationsOnSourceChange;
+      deliveryRequirement?: ProjectDeliveryRequirement;
       sourceTextEditable?: boolean;
       /** Sets the fields given; turning confirmation off also turns locking off. */
       pretranslation?: Partial<PretranslationPolicy>;

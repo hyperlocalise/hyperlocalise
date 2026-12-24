@@ -22,8 +22,8 @@ export const projectContentEditorBehaviorMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "Control how source strings are organized in the Content Editor, and what source text changes do to approved translations.",
-    id: "A7wtt7iAbG",
+      "Control how source strings are organized in the Content Editor, what source text changes do to approved translations, and when translations may leave the project.",
+    id: "q0tAzDof2Z",
     description: "Content Editor settings section description",
   },
   settingLabel: {
@@ -57,6 +57,38 @@ export const projectContentEditorBehaviorMessages = defineMessages({
     defaultMessage: "Needs review",
     id: "Rss3gdu7jV",
     description: "Option: approved translations go back to review when source text changes",
+  },
+  deliveryLabel: {
+    defaultMessage: "Deliver translations",
+    id: "/b5ELHnn+A",
+    description: "Label of the setting for what a translation needs before it leaves the project",
+  },
+  deliveryDescription: {
+    defaultMessage:
+      "What a string needs before downloads, the CLI, syncs, integrations and releases send its translation. A review counts when a person finishes a proofread task that covers the string.",
+    id: "Pf3FhlFU4D",
+    description: "Description of the setting for what a translation needs before it is delivered",
+  },
+  deliveryAny: {
+    defaultMessage: "Any time",
+    id: "R/mbwL9S8T",
+    description: "Option: the project does not hold translations back from delivery",
+  },
+  deliveryApproved: {
+    defaultMessage: "Once approved",
+    id: "pmQ+aBCLGJ",
+    description: "Option: only approved translations are delivered",
+  },
+  deliveryOneReview: {
+    defaultMessage: "Approved, after one review",
+    id: "PzQpeKo9Hf",
+    description: "Option: a translation is delivered once approved and one review task is finished",
+  },
+  deliveryTwoReviews: {
+    defaultMessage: "Approved, after two reviews by different people",
+    id: "sp2aaXPtOC",
+    description:
+      "Option: a translation is delivered once approved and two people have each finished a review task",
   },
   managerOnly: {
     defaultMessage: "Only admins and localization managers can change these settings.",

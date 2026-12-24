@@ -2190,8 +2190,9 @@ paths:
         `sourceFile.fileId` (the original upload) or an `outputFiles[].fileId` (a translated file
         a finished file job wrote). A file in a project needs access to that project. A file in no
         project needs an admin or localization manager, or the person who uploaded it. Always an
-        attachment, never cached. Returns `503 file_storage_unavailable` when this service has no
-        Vercel Blob token.
+        attachment, never cached. Returns `409 translations_need_review` for an output file of a
+        project that delivers translations only after review: download the translated file instead.
+        Returns `503 file_storage_unavailable` when this service has no Vercel Blob token.
       responses:
         "200":
           description: The file's bytes.
@@ -2205,6 +2206,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/string-metadata-keys:
     get:

@@ -56,6 +56,10 @@ import type {
   ContentfulTranslatableFieldUnit,
   ContentfulTranslatableUnit,
 } from "./types";
+import {
+  loadProjectDeliveryRequirement,
+  requiresApproval,
+} from "@/lib/projects/delivery/delivery-requirement";
 
 const logger = createLogger("contentful-automation-executor");
 
@@ -873,6 +877,16 @@ export async function executeContentfulAutomation(
     }
     if (!loaded.connection.enabled) {
       throw new Error("contentful_connection_disabled");
+    }
+    // A run writes new AI text straight into Contentful, where no review task can cover it.
+    if (run.writeDrafts !== false && run.projectId) {
+      const requirement = await loadProjectDeliveryRequirement({
+        organizationId: input.organizationId,
+        projectId: run.projectId,
+      });
+      if (requiresApproval(requirement)) {
+        throw new Error("contentful_project_delivers_after_review");
+      }
     }
 
     const generator = await loadOrganizationTranslationGenerator(run.projectId);

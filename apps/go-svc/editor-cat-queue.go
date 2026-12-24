@@ -743,14 +743,14 @@ func (api *editorCatAPI) generatedFileDocumentView(r *http.Request, actor editor
 // editorCatGeneratedDownloadPath matches projectOfficeTranslationDownloadPath in the web app.
 // editorCatGeneratedDownloadPath is the web route that writes the file in a language. A
 // version branch other than the default goes in the query, or the route would write the
-// default branch's file.
+// default branch's file. A preview shows text in review whatever the project's delivery requirement.
 func editorCatGeneratedDownloadPath(organizationSlug, projectID, sourcePath, targetLocale, branch string) string {
 	path := "/api/orgs/" + url.PathEscape(organizationSlug) + "/projects/" + url.PathEscape(projectID) +
 		"/files/translations/download?sourcePath=" + url.QueryEscape(sourcePath) + "&locale=" + url.QueryEscape(targetLocale)
 	if branch = nativeproject.ResolveBranchName(branch); branch != nativeproject.DefaultBranchName {
 		path += "&branch=" + url.QueryEscape(branch)
 	}
-	return path
+	return path + "&preview=true"
 }
 
 func (api *editorCatAPI) sourceFileID(r *http.Request, actor editorCatActor, project editorCatProject, sourcePath string) (string, error) {
