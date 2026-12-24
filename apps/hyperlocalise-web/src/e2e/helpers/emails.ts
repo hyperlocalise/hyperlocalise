@@ -15,7 +15,17 @@ import { expect } from "vite-plus/test";
 /** The Resend emulator of docker/resend-mock-e2e, published on the host. */
 const RESEND_URL = process.env.RESEND_BASE_URL ?? "http://localhost:4080";
 
-export type SentEmail = { to: string[]; subject: string; html: string; text: string };
+export type SentEmail = {
+  from: string;
+  to: string[];
+  subject: string;
+  html: string;
+  text: string;
+  reply_to: string[] | string | null;
+  headers: Record<string, string> | null;
+  /** Their contents are base64. */
+  attachments: { filename: string; content: string }[];
+};
 
 /** Every email the app sent to this address, oldest first. */
 export async function emailsTo(address: string): Promise<SentEmail[]> {

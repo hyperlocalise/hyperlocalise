@@ -2420,8 +2420,9 @@ paths:
       description: >-
         Requires `strings:write`. Native projects only. Call after the PUT to the upload URL
         succeeds. Verifies the object is a PNG, JPEG, or WebP of the declared size and marks
-        the screenshot `ready`. Missing uploads return `409 screenshot_upload_missing`. Invalid
-        images are discarded and return `415 screenshot_invalid_image`. Send `{}` when there is
+        the screenshot `ready`. Missing uploads return `409 screenshot_upload_missing`, and a
+        screenshot that is ready already returns `409 screenshot_not_pending`. Invalid images are
+        discarded and return `415 screenshot_invalid_image`. Send `{}` when there is
         nothing to change.
       requestBody:
         required: true
@@ -5281,7 +5282,7 @@ components:
           description: A relocation run did not find this string's text on the screenshot's current image.
     Screenshot:
       type: object
-      required: [id, name, filename, contentType, status, width, height, imageUrl, figmaUrl, branch, source, markers, createdAt, updatedAt]
+      required: [id, name, filename, contentType, status, width, height, imageUrl, sha256, figmaUrl, branch, source, markers, createdAt, updatedAt]
       properties:
         id: { type: string, format: uuid }
         name: { type: [string, "null"] }
@@ -5297,6 +5298,11 @@ components:
           type: [string, "null"]
           format: uri
           description: Time-limited download URL for `ready` screenshots.
+        sha256:
+          type: [string, "null"]
+          description: >-
+            SHA-256 of the image, in lowercase hex. Compare it with your file's to skip an upload that
+            changes nothing. Null until the image is uploaded.
         figmaUrl:
           type: [string, "null"]
           format: uri

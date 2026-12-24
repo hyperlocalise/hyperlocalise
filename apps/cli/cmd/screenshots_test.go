@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -185,7 +186,7 @@ func TestScreenshotsUploadCreatesThenReplaces(t *testing.T) {
 	// One at a time, so api.shots keeps the plans' order.
 	out, err := runScreenshotsCmd(t, "screenshots", "upload", "shots/**/*", "--api-url", api.server.URL, "--match", "keys:footer.legal", "--concurrency", "1")
 	require.NoError(t, err, out)
-	require.Contains(t, out, "action=upload complete=true planned=2 created=2 replaced=0 failed=0")
+	require.Contains(t, out, "action=upload complete=true planned=2 created=2 replaced=0 unchanged=0 failed=0")
 	require.Len(t, api.shots, 2)
 	require.Equal(t, "checkout", *api.shots[0].Name)
 	require.Equal(t, "home", *api.shots[1].Name)
@@ -216,6 +217,46 @@ func TestScreenshotsUploadCreatesThenReplaces(t *testing.T) {
 	require.Equal(t, []bool{false}, api.relocate, "exact boxes turn relocation off")
 	require.Equal(t, []screenshotMarker{{Key: "checkout.pay", Marker: &screenshotMarkerBox{Left: 10, Top: 20, Width: 30, Height: 5}}},
 		api.markers[api.shots[0].ID])
+}
+
+func TestScreenshotsUploadLeavesUnchangedImagesAlone(t *testing.T) {
+	api := newFakeScreenshotsAPI(t)
+	t.Chdir(t.TempDir())
+	t.Setenv("HYPERLOCALISE_API_KEY", "key-1")
+	t.Setenv("HYPERLOCALISE_PROJECT_ID", "project-1")
+	name, sum := "home", fmt.Sprintf("%x", sha256.Sum256([]byte("png-1")))
+	api.shots = []remoteScreenshot{{ID: "00000000-0000-4000-8000-000000000001", Name: &name, Status: "ready", SHA256: &sum}}
+	writeTestFile(t, "shots/home.png", "png-1")
+	writeTestFile(t, "shots/home.markers.json", `{"markers":[{"key":"home.title"}]}`)
+
+	out, err := runScreenshotsCmd(t, "screenshots", "upload", "shots/home.png", "--api-url", api.server.URL)
+	require.NoError(t, err, out)
+	require.Contains(t, out, "complete=true planned=1 created=0 replaced=0 unchanged=1 failed=0")
+	require.Empty(t, api.puts)
+	require.Equal(t, []screenshotMarker{{Key: "home.title"}}, api.markers[api.shots[0].ID], "its markers are still sent")
+
+	writeTestFile(t, "shots/home.png", "png-2")
+	out, err = runScreenshotsCmd(t, "screenshots", "upload", "shots/home.png", "--api-url", api.server.URL)
+	require.NoError(t, err, out)
+	require.Contains(t, out, "replaced=1 unchanged=0")
+}
+
+func TestScreenshotsUploadNamesBadImagesAndSendsTheRest(t *testing.T) {
+	api := newFakeScreenshotsAPI(t)
+	t.Chdir(t.TempDir())
+	t.Setenv("HYPERLOCALISE_API_KEY", "key-1")
+	t.Setenv("HYPERLOCALISE_PROJECT_ID", "project-1")
+	writeTestFile(t, "shots/empty.png", "")
+	writeTestFile(t, "shots/home.png", "png")
+	writeTestFile(t, "shots/large.png", "")
+	require.NoError(t, os.Truncate("shots/large.png", screenshotMaxBytes+1))
+
+	out, err := runScreenshotsCmd(t, "screenshots", "upload", "shots/*.png", "--api-url", api.server.URL)
+	require.ErrorContains(t, err, "failed for 2 image(s): shots/empty.png: screenshots must be between 1 byte and 10 MB; shots/large.png")
+	require.Contains(t, out, "failed path=shots/empty.png")
+	require.Contains(t, out, "created path=shots/home.png")
+	require.Contains(t, out, "complete=false planned=3 created=1 replaced=0 unchanged=0 failed=2")
+	require.Len(t, api.shots, 1)
 }
 
 func TestScreenshotsUploadRunsConcurrentlyInPlanOrder(t *testing.T) {

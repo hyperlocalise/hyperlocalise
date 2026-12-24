@@ -17,6 +17,7 @@
  */
 import { command, Sandbox as MockSandbox, setupSandbox } from "@vercel/sandbox-mock";
 
+import { download } from "./download";
 import { cloneRepository, runGit } from "./git";
 import { runHyperlocaliseCli, runInContainer, shellQuote } from "./hyperlocalise-cli";
 
@@ -41,6 +42,8 @@ setupSandbox(
   command("hl", runHyperlocaliseCli),
   command("hyperlocalise", runHyperlocaliseCli),
   command("git", runGit),
+  // The mock has no network. The email agent gets the files people send with it.
+  command("curl", download),
   // The mock's own `bash` takes `-lc` for a file name.
   command("bash", ([flag = "", ...rest], { exec }) => {
     if (flag !== "-lc" && flag !== "-c") {
