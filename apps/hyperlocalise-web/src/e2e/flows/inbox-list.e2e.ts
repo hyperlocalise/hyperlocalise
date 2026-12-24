@@ -19,6 +19,7 @@
  */
 import { randomUUID } from "node:crypto";
 
+import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -28,6 +29,8 @@ import { inboxListMessages as listMessages } from "@/app/[lang]/(authenticated)/
 import { inboxNotificationsMessages as noticeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
 import { replyComposerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/reply-composer.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
+import { db, schema } from "@/lib/database/client";
+import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { issueNotificationService } from "@/lib/projects/issue-sheet/issue-notification-service";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -44,6 +47,7 @@ import {
   readInbox,
   readNotice,
   seedNotices,
+  showInboxView,
 } from "../helpers/inbox-fixture";
 import {
   provisionNativeProjectFixture,
@@ -105,7 +109,7 @@ async function giveTaskDueSoon(project: NativeProjectFixture, person: Teammate, 
   }
 }
 
-/** Waits until the list has exactly these sections, each with a row for each title, in order. */
+/** Waits until the view Other has exactly these sections, each with a row for each title, in order. */
 async function expectSections(
   page: Page,
   sections: readonly (readonly [heading: MessageDescriptor, titles: readonly string[]])[],
@@ -187,36 +191,41 @@ describe("inbox list", () => {
 
       await switchTo(page, reader);
       await openInbox(page, organizationSlug);
-      // Four notifications in three rows: both about the task share one.
-      await expectInboxRows(page, [task!, second!, first!]);
-      await expectUnreadRows(page, [task!, second!, first!]);
+      // Four notifications in three rows: both about the task, which is due soon, share one.
+      await expectInboxRows(page, [task!]);
+      await expectUnreadRows(page, [task!]);
       await expectUnreadBadge(page, organizationSlug, 4);
       await inboxRow(page, task!)
         .getByText(uiText(listMessages.earlierUpdates, { count: 1 }))
         .waitFor({ state: "visible" });
+      await showInboxView(page, "other");
+      await expectInboxRows(page, [second!, first!]);
+      await expectUnreadRows(page, [second!, first!]);
       // Looking at the list reads nothing.
       await expectReadTitles(reader, []);
 
       await openRow(page, first!);
       await expectReadTitles(reader, [first!]);
-      await expectUnreadRows(page, [task!, second!]);
+      await expectUnreadRows(page, [second!]);
       await expectUnreadBadge(page, organizationSlug, 3);
 
       await openInbox(page, organizationSlug);
-      await expectInboxRows(page, [task!, second!, first!]);
-      await expectUnreadRows(page, [task!, second!]);
+      await expectInboxRows(page, [task!]);
+      await showInboxView(page, "other");
+      await expectInboxRows(page, [second!, first!]);
+      await expectUnreadRows(page, [second!]);
       await expectUnreadBadge(page, organizationSlug, 3);
 
       await chooseReadFilter(page, listMessages.filterReadUnread);
-      await expectInboxRows(page, [task!, second!]);
+      await expectInboxRows(page, [second!]);
       await chooseReadFilter(page, listMessages.filterReadRead);
       await expectInboxRows(page, [first!]);
       await chooseReadFilter(page, listMessages.filterReadAll);
-      await chooseTypeFilter(page, noticeMessages.assignedType);
+      await chooseTypeFilter(page, listMessages.filterTypeQueries);
       await expectInboxRows(page, [second!, first!]);
       await chooseReadFilter(page, listMessages.filterReadUnread);
       await expectInboxRows(page, [second!]);
-      await chooseTypeFilter(page, noticeMessages.commentType);
+      await chooseTypeFilter(page, listMessages.filterTypeGlossary);
       await expectInboxRows(page, []);
       await page
         .getByText(uiText(listMessages.filterEmpty), { exact: true })
@@ -224,11 +233,15 @@ describe("inbox list", () => {
       await page
         .getByRole("button", { name: uiText(listMessages.clearFilters), exact: true })
         .click();
-      await expectInboxRows(page, [task!, second!, first!]);
+      await expectInboxRows(page, [second!, first!]);
 
-      // The task's row stands for both of its notifications.
+      // The task's row stands for both of its notifications. It is still due, so it stays.
+      await showInboxView(page, "needsYou");
       await openRow(page, task!);
       await expectReadTitles(reader, [first!, task!, task!]);
+      await expectInboxRows(page, [task!]);
+      await expectUnreadRows(page, []);
+      await showInboxView(page, "other");
       await expectUnreadRows(page, [second!]);
       await expectUnreadBadge(page, organizationSlug, 1);
 
@@ -242,7 +255,10 @@ describe("inbox list", () => {
       await expectUnreadBadge(page, organizationSlug, 0);
       await markAllRead.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       await openInbox(page, organizationSlug);
-      await expectInboxRows(page, [task!, second!, first!]);
+      await expectInboxRows(page, [task!]);
+      await expectUnreadRows(page, []);
+      await showInboxView(page, "other");
+      await expectInboxRows(page, [second!, first!]);
       await expectUnreadRows(page, []);
       await expectUnreadBadge(page, organizationSlug, 0);
 
@@ -313,12 +329,16 @@ describe("inbox list", () => {
 
   // @journey home.inbox.order
   it(
-    "puts overdue work first and the rest under its day, until the overdue task was opened",
+    "shows overdue work first until it is done, and the rest under its day",
     async () => {
       const { page, project, reader } = await signInWithReaders();
       const { organizationSlug } = project;
       const [task] = (await seedPersonTasks(project, project.userId, [
-        { title: "Late proofread", ownerUserId: reader.userId },
+        {
+          title: "Late proofread",
+          ownerUserId: reader.userId,
+          dueAt: new Date(Date.now() - 5 * DAY_MS),
+        },
       ])) as [PersonTask];
       await seedNotices(project, reader, [
         { title: task.title, jobId: task.id, type: "job_assigned", ageMs: 9 * DAY_MS },
@@ -333,20 +353,19 @@ describe("inbox list", () => {
 
       await switchTo(page, reader);
       await openInbox(page, organizationSlug);
+      await expectInboxRows(page, [task.title]);
+      await showInboxView(page, "other");
       await expectSections(page, [
-        [listMessages.sectionAttention, [task.title]],
         [listMessages.sectionToday, ["Asked just now"]],
         [listMessages.sectionYesterday, ["Asked yesterday"]],
         [listMessages.sectionEarlier, ["Asked last week"]],
       ]);
 
+      // Reading about it does not finish it.
+      await showInboxView(page, "needsYou");
       await openRow(page, task.title);
       await expectReadTitles(reader, [task.title, task.title]);
-      await expectSections(page, [
-        [listMessages.sectionToday, ["Asked just now"]],
-        [listMessages.sectionYesterday, ["Asked yesterday"]],
-        [listMessages.sectionEarlier, ["Asked last week", task.title]],
-      ]);
+      await expectInboxRows(page, [task.title]);
 
       // The panel tells what happened, newest first, and leads to the task.
       const panel = page.getByRole("region", { name: uiText(noticeMessages.jobPanelLabel) });
@@ -360,6 +379,18 @@ describe("inbox list", () => {
       await page.waitForURL((url) => url.pathname.includes(`/jobs/${task.id}`), {
         timeout: UI_TIMEOUT_MS,
       });
+
+      // Once it is done, nothing waits for them, and it goes under the day of its last news.
+      await updateJobs(db, {
+        set: { status: "succeeded", completedAt: new Date() },
+        where: eq(schema.jobs.id, task.id),
+      });
+      await openInbox(page, organizationSlug);
+      await expectSections(page, [
+        [listMessages.sectionToday, ["Asked just now"]],
+        [listMessages.sectionYesterday, ["Asked yesterday"]],
+        [listMessages.sectionEarlier, ["Asked last week", task.title]],
+      ]);
     },
     TEST_TIMEOUT_MS,
   );
@@ -379,7 +410,7 @@ describe("inbox list", () => {
         titles.map((title, index) => ({
           title,
           issueId: query.id,
-          type: index === 52 ? "mentioned" : "comment",
+          type: index === 52 ? "mentioned" : "assigned",
           ageMs: (index + 1) * 60_000,
         })),
       );
@@ -394,7 +425,7 @@ describe("inbox list", () => {
       await expectUnreadBadge(page, organizationSlug, 53);
 
       // The only mention is on the second page: the filter finds it without a click.
-      await chooseTypeFilter(page, noticeMessages.mentionedType);
+      await chooseTypeFilter(page, listMessages.filterTypeMentions);
       await expectInboxRows(page, [titles[52]!]);
 
       await openInbox(page, organizationSlug);
@@ -408,8 +439,11 @@ describe("inbox list", () => {
       await vi.waitFor(async () => {
         const rows = await page.locator('a[data-inbox-row^="notification:"]').allTextContents();
         const shown = titles.map((title) => rows.filter((row) => row.includes(title)).length);
-        expect(shown).toEqual(titles.map(() => 1));
+        expect(shown).toEqual(titles.map((_, index) => (index === 52 ? 0 : 1)));
       }, SAVED);
+      // The unread mention waits for an answer.
+      await showInboxView(page, "needsYou");
+      await expectInboxRows(page, [titles[52]!]);
       await openInbox(page, organizationSlug);
       await expectInboxRows(page, ["Just arrived", ...titles.slice(0, 49)]);
     },

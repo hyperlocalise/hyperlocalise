@@ -19,6 +19,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { db, schema } from "@/lib/database/client";
+import { updateJobs } from "@/lib/job-change-events/job-writes";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { signInMember } from "../helpers/content-editor-fixture";
@@ -156,10 +157,10 @@ describe("WordPress plugin", () => {
       const { site } = await newSite();
       const sent = await site.send(POST);
       await waitForFileJob(sent.jobId);
-      await db
-        .update(schema.jobs)
-        .set({ status: "waiting_for_review", completedAt: null })
-        .where(eq(schema.jobs.id, sent.jobId));
+      await updateJobs(db, {
+        set: { status: "waiting_for_review", completedAt: null },
+        where: eq(schema.jobs.id, sent.jobId),
+      });
 
       // WP-Cron saves by itself only when it reads "succeeded". An editor may still save.
       expect((await site.checkStatus(sent)).status).toBe("waiting_for_review");
