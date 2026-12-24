@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { QaIcon } from "@/components/ui/app-icons";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
@@ -34,7 +35,7 @@ import { QaFindingFilterBar } from "@/components/qa/qa-filter";
 import { QaRunStatus } from "@/components/qa/qa-status";
 import { qaMessages as m } from "@/components/qa/qa.messages";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
-import { GearIcon, SealCheckIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { GearIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -241,7 +242,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
     <PageShell data-testid="page-qa">
       <PageHeader
         titleVisibility="visible"
-        icon={SealCheckIcon}
+        icon={QaIcon}
         title={intl.formatMessage(messages.title)}
         description={intl.formatMessage(messages.pageDescription)}
         actions={

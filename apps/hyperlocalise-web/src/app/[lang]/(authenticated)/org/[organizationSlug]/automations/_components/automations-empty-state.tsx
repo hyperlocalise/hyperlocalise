@@ -12,7 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CheckIcon, LightningIcon, ListChecksIcon, PlugIcon } from "@phosphor-icons/react";
+import { IntegrationsIcon } from "@/components/ui/app-icons";
+import { CheckIcon, LightningIcon, ListChecksIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
@@ -80,7 +81,7 @@ export function AutomationsEmptyState({
           description: <FormattedMessage {...messages.conceptDoExample} />,
         },
         {
-          icon: PlugIcon,
+          icon: IntegrationsIcon,
           title: <FormattedMessage {...messages.conceptUsing} />,
           description: <FormattedMessage {...messages.conceptUsingExample} />,
         },

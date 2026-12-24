@@ -12,8 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DictionariesIcon } from "@/components/ui/app-icons";
 import { useId, useState } from "react";
-import { BookOpenTextIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Row } from "@/components/ui/layout/row";
@@ -62,7 +62,7 @@ export function ContentEditorAddToDictionary({ word }: { word: string }) {
         disabled={dictionary.isAdding}
         render={<Button type="button" variant="outline" size="sm" className="mt-2" />}
       >
-        <BookOpenTextIcon data-icon="inline-start" />
+        <DictionariesIcon data-icon="inline-start" />
         <FormattedMessage {...messages.trigger} />
       </PopoverTrigger>
       <PopoverContent align="start" width="lg" spacing="1.5u">

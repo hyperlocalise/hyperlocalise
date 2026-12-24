@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { CommentIcon } from "@/components/ui/app-icons";
 import { List } from "@/components/ui/list";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Badge } from "@/components/ui/badge";
@@ -19,7 +20,6 @@ import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
 import { createElement, useMemo } from "react";
 import {
   ArrowUUpLeftIcon,
-  ChatCircleIcon,
   CheckCircleIcon,
   EyeSlashIcon,
   LockSimpleIcon,
@@ -116,7 +116,7 @@ function kindVisual(kind: SegmentActivityKind): KindVisual {
       };
     case "comment":
       return {
-        icon: ChatCircleIcon,
+        icon: CommentIcon,
         iconTone: "info",
         badgeIntent: "info",
         label: messages.kindComment,

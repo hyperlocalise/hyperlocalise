@@ -12,7 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FailedIcon } from "@/components/ui/app-icons";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import { FailedIcon, NeedsReviewIcon, QaIcon, QueuedIcon } from "@/components/ui/app-icons";
 import { IconTile } from "@/components/ui/icon-tile";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -21,12 +22,9 @@ import {
   ArrowSquareOutIcon,
   CheckCircleIcon,
   DownloadSimpleIcon,
+  TranslateIcon,
   FileTextIcon,
   GitBranchIcon,
-  LightningIcon,
-  NotePencilIcon,
-  SealCheckIcon,
-  TextAaIcon,
   UploadSimpleIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
@@ -213,9 +211,9 @@ function ActionsRow({ children }: { children: ReactNode }) {
 
 const ATTENTION_ICON = {
   failed: { Icon: FailedIcon, tone: "destructive" },
-  "retry-queued": { Icon: LightningIcon, tone: "primary" },
-  review: { Icon: NotePencilIcon, tone: "primary" },
-  qa: { Icon: SealCheckIcon, tone: "warning" },
+  "retry-queued": { Icon: QueuedIcon, tone: "primary" },
+  review: { Icon: NeedsReviewIcon, tone: "primary" },
+  qa: { Icon: QaIcon, tone: "warning" },
 } as const;
 
 export type AttentionAction =
@@ -528,13 +526,13 @@ function WorkActions({
         ) : null
       ) : selectingLanguages ? (
         <Button type="button" variant="outline" onClick={onTranslateAll}>
-          <LightningIcon data-icon="inline-start" />
+          <UnicornIcon data-icon="inline-start" />
           <FormattedMessage {...messages.translateAllLanguages} values={{ count: languageCount }} />
         </Button>
       ) : (
         <>
           <Button type="button" onClick={onTranslateAll} disabled={aiAccess === "loading"}>
-            <LightningIcon data-icon="inline-start" />
+            <UnicornIcon data-icon="inline-start" />
             <FormattedMessage {...messages.translateChanges} />
           </Button>
           {canChooseLanguages ? (
@@ -1094,7 +1092,7 @@ export function ProjectOverviewSetup({
           />
           <SetupStep
             done={steps[1]!}
-            icon={<TextAaIcon />}
+            icon={<TranslateIcon />}
             title={<FormattedMessage {...messages.setupTargetsTitle} />}
             description={<FormattedMessage {...messages.setupTargetsDescription} />}
             action={

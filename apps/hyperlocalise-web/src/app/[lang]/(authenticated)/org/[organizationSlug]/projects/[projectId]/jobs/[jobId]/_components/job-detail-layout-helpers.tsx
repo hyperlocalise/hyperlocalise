@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IntegrationsIcon, ProjectsIcon } from "@/components/ui/app-icons";
 import {
   ArrowClockwiseIcon,
   CalendarBlankIcon,
@@ -19,10 +20,8 @@ import {
   CheckCircleIcon,
   ClockIcon,
   FileIcon,
-  FolderIcon,
   GlobeIcon,
   HashIcon,
-  PuzzlePieceIcon,
   TagIcon,
   TextTIcon,
   TranslateIcon,
@@ -261,7 +260,7 @@ export function jobDetailTaskProperties(
         ]
       : []),
     {
-      icon: PuzzlePieceIcon,
+      icon: IntegrationsIcon,
       label: intl.formatMessage(messages.labelProvider),
       value: providerName,
     },
@@ -299,7 +298,7 @@ export function jobDetailTaskProperties(
 
   const secondaryProperties: JobDetailViewProperty[] = [
     {
-      icon: FolderIcon,
+      icon: ProjectsIcon,
       label: intl.formatMessage(messages.labelProject),
       value: input.projectName ?? input.projectId ?? emptyValue,
     },

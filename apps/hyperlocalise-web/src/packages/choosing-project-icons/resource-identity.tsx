@@ -12,8 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  DictionariesIcon,
+  GlossariesIcon,
+  GuidelineIcon,
+  TranslationMemoriesIcon,
+} from "@/components/ui/app-icons";
 import type { ReactNode } from "react";
-import { BookOpenIcon, DatabaseIcon, FileTextIcon, TextTIcon } from "@phosphor-icons/react";
 
 import { PROJECT_ICON_TILE_CLASS, projectIconSwatchStyle } from "./project-icon-tile";
 import { Box } from "@/components/ui/layout/box";
@@ -25,10 +30,10 @@ import { cn } from "@/lib/primitives/cn";
 import { defaultProjectIcon } from "./project-icon";
 
 const RESOURCE_IDENTITY_ICONS = {
-  glossary: BookOpenIcon,
-  memory: DatabaseIcon,
-  guideline: FileTextIcon,
-  dictionary: TextTIcon,
+  glossary: GlossariesIcon,
+  memory: TranslationMemoriesIcon,
+  guideline: GuidelineIcon,
+  dictionary: DictionariesIcon,
 } as const;
 
 /** The icon tile, name and description of a glossary, memory, guideline or dictionary in a list. */

@@ -12,8 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ProblemIcon } from "@/components/ui/app-icons";
 import { useState, type ReactNode } from "react";
-import { WarningIcon, XCircleIcon } from "@phosphor-icons/react";
+import { WarningIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -186,7 +187,7 @@ function BreakdownRowContent({ row, max }: { row: QaBreakdownRow; max: number })
             {row.severity.errors > 0 ? (
               <Text tagName="span" size="small" weight="medium" tone="critical" numeric="tabular">
                 <VisuallyHidden>{intl.formatMessage(m.errorsFilter)} </VisuallyHidden>
-                <XCircleIcon aria-hidden weight="fill" className="me-1 inline size-3.5" />
+                <ProblemIcon aria-hidden weight="fill" className="me-1 inline size-3.5" />
                 {intl.formatNumber(row.severity.errors)}
               </Text>
             ) : null}

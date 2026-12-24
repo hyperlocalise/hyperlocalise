@@ -10,14 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { GlossariesIcon, ProjectsIcon, TranslationMemoriesIcon } from "@/components/ui/app-icons";
 import { autoUpdate, computePosition, flip, offset, shift, size } from "@floating-ui/dom";
-import {
-  BookOpenTextIcon,
-  BracketsCurlyIcon,
-  DatabaseIcon,
-  FolderIcon,
-  type Icon,
-} from "@phosphor-icons/react";
+import { BracketsCurlyIcon, type Icon } from "@phosphor-icons/react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { useLayoutEffect, useRef } from "react";
@@ -45,11 +40,11 @@ import {
 import { wordCompletionMessages as messages } from "./word-completion.messages";
 
 const ORIGINS: Record<WordOrigin, { Icon: Icon; label: MessageDescriptor }> = {
-  glossary: { Icon: BookOpenTextIcon, label: messages.originGlossary },
+  glossary: { Icon: GlossariesIcon, label: messages.originGlossary },
   ai: { Icon: UnicornIcon, label: messages.originAi },
-  memory: { Icon: DatabaseIcon, label: messages.originMemory },
+  memory: { Icon: TranslationMemoriesIcon, label: messages.originMemory },
   placeholder: { Icon: BracketsCurlyIcon, label: messages.originPlaceholder },
-  project: { Icon: FolderIcon, label: messages.originProject },
+  project: { Icon: ProjectsIcon, label: messages.originProject },
 };
 
 /** The list's own padding and its row's, so its words line up with the word being typed. */
