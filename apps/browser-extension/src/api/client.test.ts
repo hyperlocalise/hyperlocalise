@@ -39,9 +39,14 @@ test("asks for a file's strings without sending the page's text", async () => {
   const calls = serve({
     "POST /v1/projects/p/strings/search": [200, { strings: [row], pagination: { total: 1 } }],
   });
-  const { strings } = await client().strings("p", { filePath: "en.json", tag: "" });
+  const { strings } = await client().strings("p", "main", { filePath: "en.json", tag: "" });
   expect(strings).toEqual([{ id: "1", key: "pay", text: "Pay", filePath: "en.json" }]);
-  expect(calls[0]!.body).toEqual({ limit: 1000, offset: 0, filePath: "en.json" });
+  expect(calls[0]!.body).toEqual({
+    limit: 1000,
+    offset: 0,
+    branch: "main",
+    filePath: "en.json",
+  });
 });
 
 test("sends a bundle to the branch and passes on why one was refused", async () => {
@@ -106,4 +111,35 @@ test("adds a screenshot when none has the name", async () => {
 test("says what a refused key needs", async () => {
   serve({ "GET /v1/projects": [403, { error: "forbidden" }] });
   await expect(client().projects()).rejects.toThrow(/read and write strings/);
+});
+
+test("loads the translations of the strings on the page, and no other copy of them", async () => {
+  const translation = { stringId: "1", text: "Payer", status: "approved", updatedAt: "now" };
+  const calls = serve({
+    "GET /v1/projects/p/translations": [
+      200,
+      {
+        translations: [translation, { ...translation, stringId: "copy-on-a-branch" }],
+        pagination: { total: 2 },
+      },
+    ],
+  });
+  const strings = [
+    { id: "1", key: "pay", text: "Pay", filePath: null },
+    { id: "2", key: "long".repeat(1_500), text: "Long", filePath: null },
+  ];
+  const found = await client().translations("p", "fr-FR", strings);
+  expect([...found.keys()]).toEqual(["1"]);
+  // A long key gets an address of its own.
+  expect(calls).toHaveLength(2);
+  expect(calls[0]!.path).toBe(
+    "/v1/projects/p/translations?locale=fr-FR&key=pay&limit=100&offset=0",
+  );
+});
+
+test("tells a missing translation from a failure", async () => {
+  serve({ "GET /v1/projects/p/strings/1": [404, { error: "not_found" }] });
+  expect(await client().translation("p", "1", "fr-FR")).toBeNull();
+  serve({ "GET /v1/projects/p/strings/1": [503, { error: "service_unavailable" }] });
+  await expect(client().translation("p", "1", "fr-FR")).rejects.toMatchObject({ status: 503 });
 });

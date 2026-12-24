@@ -23,6 +23,7 @@ type stringSearchBody struct {
 	KeyPrefix     string   `json:"keyPrefix"`
 	Search        string   `json:"search"`
 	FilePath      string   `json:"filePath"`
+	Branch        string   `json:"branch"`
 	Tags          []string `json:"tags"`
 	IncludeHidden bool     `json:"includeHidden"`
 	Limit         *int     `json:"limit"`
@@ -55,6 +56,7 @@ func (s apiServer) projectStringsSearch(w http.ResponseWriter, r *http.Request) 
 		Tags:          body.Tags,
 		Search:        strings.TrimSpace(body.Search),
 		FilePath:      strings.TrimSpace(body.FilePath),
+		Branch:        strings.TrimSpace(body.Branch),
 		IncludeHidden: body.IncludeHidden,
 		Limit:         limit,
 		Offset:        body.Offset,

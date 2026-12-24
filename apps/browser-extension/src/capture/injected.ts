@@ -8,13 +8,18 @@ import { capturePage } from "./page-capture";
 import { fetchInPage, type FetchedFile } from "./fetch-in-page";
 import { ElementIds, measurePage } from "./measure";
 import { pageInfoOf } from "./names";
+import { listenForPanel } from "../live/page";
 import { pickOnPage } from "./picker";
 import { covered, prepareTile, restoreTiles } from "./tiles";
 import type { PageMeasure } from "./types";
 
 export const CAPTURE_ID_ATTRIBUTE = "data-hl-capture-id";
 
-type Host = { __hyperlocaliseCapture?: InjectedApi; __hyperlocaliseIds?: ElementIds };
+type Host = {
+  __hyperlocaliseCapture?: InjectedApi;
+  __hyperlocaliseIds?: ElementIds;
+  __hyperlocaliseListening?: boolean;
+};
 
 /** Kept between captures, so what someone hid stays hidden when they capture the tab again. */
 const ids = ((globalThis as Host).__hyperlocaliseIds ??= new ElementIds());
@@ -38,3 +43,8 @@ const api = {
 export type InjectedApi = typeof api;
 
 (globalThis as Host).__hyperlocaliseCapture = api;
+
+if (!(globalThis as Host).__hyperlocaliseListening) {
+  (globalThis as Host).__hyperlocaliseListening = true;
+  listenForPanel(ids);
+}

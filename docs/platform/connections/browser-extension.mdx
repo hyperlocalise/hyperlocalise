@@ -1,10 +1,12 @@
 ---
-title: "Capture private pages with the browser extension"
+title: "Capture and translate pages with the browser extension"
 sidebarTitle: "Browser extension"
-description: "Capture a signed-in page in Chrome, hide private details, and send it to Hyperlocalise as context for your strings."
+description: "Capture a signed-in page in Chrome as context for your strings, or translate the strings right on the page."
 ---
 
 Some pages only exist after someone signs in, opens a menu or fills in a form. The Hyperlocalise browser extension captures the page in front of you, as it looks at that moment. You review the capture first, and then send it to a project or save it as a file.
+
+You can also [translate on the live page](#translate-on-the-live-page): see translations in place, and change them where they are used.
 
 You can take two kinds of capture:
 
@@ -70,6 +72,26 @@ The extension finds your strings by their text. It uses `data-i18n-key` first wh
 
 A capture with the same name updates the earlier one, on the same branch. The extension suggests a name from the page's title, so capturing a page again updates it. A preview also needs the same window size and language. To keep both, clear **Update the earlier capture with this name**.
 
+## Translate on the live page
+
+1. Open the page in your project's source language.
+2. Choose the extension's button, then **Translate this page**. A panel opens beside the page.
+3. Choose the project and the **Language** to translate into. Your strings on the page are underlined, and show their translation when they have one.
+4. Click a string on the page, or choose it from the list.
+5. Type the translation. The page shows it as you type.
+6. Choose **Save**, which stores it as **Needs review**, or **Save and approve**.
+
+Only you see the changes on the page. They are gone when you close the panel, and the page is as it was. Saved translations are in Hyperlocalise, and reach your website as your other translations do.
+
+- To use the page's buttons and links, clear **Click a string on the page to translate it**.
+- To see the original texts, clear **Show translations on the page**.
+- When the page changes, such as when you open a dialog, its new strings are found too.
+- When someone else changed the translation since you opened it, the panel shows their text before you replace it.
+
+Approving, and changing an approved translation, needs an API key of an admin, localization manager or reviewer.
+
+The panel finds strings whose text is on the page as it is. It doesn't find strings with variables or plurals, or strings split by formatting, such as a bold word. Translate those in the Content Editor.
+
 ## What cannot be captured
 
 The review lists what is missing:
@@ -80,4 +102,4 @@ The review lists what is missing:
 
 A preview comes with a screenshot of the window, which the Content Editor shows when the page cannot. Chrome does not let extensions read its own pages or the Chrome Web Store.
 
-The extension reads a page only when you capture it.
+The extension reads a page only when you capture it or translate on it.

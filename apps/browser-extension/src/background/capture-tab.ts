@@ -1,4 +1,5 @@
 import { base64ToText } from "../bytes";
+import { canCapture } from "../capture/can-capture";
 import { fetchAll, fetchFile, type FetchedFile } from "../capture/fetch-in-page";
 import type { InjectedApi } from "../capture/injected";
 import type {
@@ -40,11 +41,6 @@ async function inTab<Name extends keyof InjectedApi>(
     args: [name, args],
   });
   return result?.result as Awaited<ReturnType<InjectedApi[Name]>>;
-}
-
-/** True for a page Chrome lets extensions read. */
-export function canCapture(url: string | undefined): boolean {
-  return /^(https?|file):/i.test(url ?? "");
 }
 
 export async function captureTab(tab: chrome.tabs.Tab, mode: CaptureMode): Promise<Capture | null> {

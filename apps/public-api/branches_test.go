@@ -168,6 +168,23 @@ func TestProjectBranchStore(t *testing.T) {
 	f.exec(t, `UPDATE project_translation_keys SET source_text = 'Hello there'
 		WHERE project_id = $1 AND branch_name = 'release/2026-12' AND key = 'greeting'`, f.project)
 
+	for name, want := range map[string][]string{
+		"":                              {"Hello", "Hello there"},
+		nativeproject.DefaultBranchName: {"Hello"},
+		"release/2026-12":               {"Hello there"},
+	} {
+		items, total, err := f.store.listStrings(ctx, f.actor, f.project, stringFilters{Branch: name, Limit: 10})
+		require.NoError(t, err)
+		require.Equal(t, len(want), total)
+		texts := make([]string, 0, len(items))
+		for _, item := range items {
+			texts = append(texts, item.SourceText)
+		}
+		require.ElementsMatch(t, want, texts, "strings of branch %q", name)
+	}
+	_, _, err = f.store.listStrings(ctx, f.actor, f.project, stringFilters{Branch: "missing", Limit: 10})
+	require.ErrorIs(t, err, errScreenshotBranchNotFound)
+
 	branch, err := f.store.getProjectBranch(ctx, f.actor, f.project, "release/2026-12")
 	require.NoError(t, err)
 	require.Equal(t, "active", branch.Status)

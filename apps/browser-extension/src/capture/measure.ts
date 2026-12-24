@@ -167,6 +167,15 @@ export function measurePage(doc: Document, ids: ElementIds): PageMeasure {
   };
 }
 
+/** Each visible element whose text is one run, which is what a translation can take the place of. */
+export function* textRuns(doc: Document): Generator<{ element: Element; node: Text }> {
+  for (const element of elementsUnder(doc)) {
+    const own = ownTextNodes(element);
+    if (singleRun(element, own) === null || !isShown(element) || holdsValue(element)) continue;
+    yield { element, node: own[0]! };
+  }
+}
+
 /** The element's text, when no element inside it holds more text. */
 function singleRun(element: Element, own: Text[]): string | null {
   const [only] = own;

@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 import { chromium } from "playwright";
 
-import { SECRETS, startPrivateSite, startPublicApi } from "./private-site.mjs";
+import { SECRETS, STRINGS, startPrivateSite, startPublicApi } from "./private-site.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const extension = path.join(root, "dist");
@@ -40,7 +40,8 @@ function step(message) {
 async function shot(page, name) {
   if (!output) return;
   await mkdir(output, { recursive: true });
-  await page.screenshot({ path: path.join(output, `${name}.png`) });
+  // Playwright hides the text cursor with a style that it leaves on the fields.
+  await page.screenshot({ path: path.join(output, `${name}.png`), caret: "initial" });
 }
 
 context.setDefaultTimeout(10_000);
@@ -63,52 +64,80 @@ function typeOf(route) {
   return types[route.request().resourceType()] ?? "application/octet-stream";
 }
 
-/** Playwright does not treat an open popup as a page, so its button is pressed over CDP. */
-async function pressInPopup(browser, label) {
-  let popup;
-  for (let tries = 0; !popup && tries < 50; tries += 1) {
+/** Playwright does not treat a popup or side panel as a page, so these are driven over CDP. */
+async function attachTo(browser, file) {
+  let target;
+  for (let tries = 0; !target && tries < 50; tries += 1) {
     await new Promise((done) => setTimeout(done, 100));
     const { targetInfos } = await browser.send("Target.getTargets");
-    popup = targetInfos.find(({ type, url }) => type === "page" && url.includes("popup.html"));
+    target = targetInfos.find(({ type, url }) => type === "page" && url.includes(file));
   }
-  assert.ok(popup, "the popup did not open");
+  assert.ok(target, `${file} did not open`);
   const { sessionId } = await browser.send("Target.attachToTarget", {
-    targetId: popup.targetId,
+    targetId: target.targetId,
     flatten: false,
   });
-  const answered = new Promise((resolve) => {
-    browser.on("Target.receivedMessageFromTarget", (event) => {
-      if (event.sessionId === sessionId) resolve(JSON.parse(event.message));
-    });
+  const waiting = new Map();
+  browser.on("Target.receivedMessageFromTarget", (event) => {
+    if (event.sessionId !== sessionId) return;
+    const { id, result, error } = JSON.parse(event.message);
+    waiting.get(id)?.(result ?? { error });
+    waiting.delete(id);
   });
+  const answerAll = () => {
+    for (const answer of waiting.values()) answer(null);
+    waiting.clear();
+  };
   // Choosing an area closes the popup at once, which can come before the answer.
-  const closed = new Promise((resolve) => {
-    browser.on("Target.targetDestroyed", ({ targetId }) => {
-      if (targetId === popup.targetId) resolve(null);
+  browser.on(
+    "Target.targetDestroyed",
+    ({ targetId }) => targetId === target.targetId && answerAll(),
+  );
+  browser.on("Target.detachedFromTarget", (event) => event.sessionId === sessionId && answerAll());
+
+  let id = 0;
+  const send = async (method, params) => {
+    id += 1;
+    const answered = new Promise((resolve) => waiting.set(id, resolve));
+    await browser.send("Target.sendMessageToTarget", {
+      sessionId,
+      message: JSON.stringify({ id, method, params }),
     });
-    browser.on("Target.detachedFromTarget", (event) => {
-      if (event.sessionId === sessionId) resolve(null);
-    });
-  });
-  const press = `(async () => {
-    for (let tries = 0; tries < 50; tries += 1) {
-      const button = [...document.querySelectorAll("button")]
-        .find((button) => button.textContent === ${JSON.stringify(label)});
-      if (button) return button.click(), true;
-      await new Promise((done) => setTimeout(done, 50));
-    }
-    return false;
-  })()`;
-  await browser.send("Target.sendMessageToTarget", {
-    sessionId,
-    message: JSON.stringify({
-      id: 1,
-      method: "Runtime.evaluate",
-      params: { expression: press, awaitPromise: true, returnByValue: true, userGesture: true },
-    }),
-  });
-  const answer = await Promise.race([answered, closed]);
-  assert.notEqual(answer?.result?.result?.value, false, `the popup has no “${label}” button`);
+    return answered;
+  };
+  return {
+    close: () => browser.send("Target.closeTarget", { targetId: target.targetId }),
+    screenshot: async () =>
+      Buffer.from((await send("Page.captureScreenshot", { format: "png" })).data, "base64"),
+    /** Runs `act` on the first element that `find` returns, once there is one. */
+    async act(find, act, what) {
+      const expression = `(async () => {
+        for (let tries = 0; tries < 100; tries += 1) {
+          const found = (${find})();
+          if (found) return (${act})(found) ?? true;
+          await new Promise((done) => setTimeout(done, 50));
+        }
+        return false;
+      })()`;
+      const answer = await send("Runtime.evaluate", {
+        expression,
+        awaitPromise: true,
+        returnByValue: true,
+        userGesture: true,
+      });
+      assert.notEqual(answer?.result?.value, false, `${file} has no ${what}`);
+      return answer?.result?.value;
+    },
+    press(label) {
+      const find = `() => [...document.querySelectorAll("button")]
+        .find((button) => button.textContent === ${JSON.stringify(label)} && !button.disabled)`;
+      return this.act(find, "(button) => button.click()", `“${label}” button`);
+    },
+    waitForText(text) {
+      const find = `() => document.body.innerText.includes(${JSON.stringify(text)})`;
+      return this.act(find, "() => true", `“${text}”`);
+    },
+  };
 }
 
 try {
@@ -119,13 +148,16 @@ try {
   const browser = await context.browser().newBrowserCDPSession();
 
   /** Presses the toolbar button on the website's tab and then a button of the popup. */
-  const captureWith = async (button, act = async () => {}) => {
+  const pressInPopup = async (button) => {
     await page.bringToFront();
     const { targetInfos } = await browser.send("Target.getTargets", { filter: [{ type: "tab" }] });
     const tab = targetInfos.find(({ url }) => url === page.url());
     await browser.send("Extensions.triggerAction", { id: extensionId, targetId: tab.targetId });
+    await (await attachTo(browser, "popup.html")).press(button);
+  };
+  const captureWith = async (button, act = async () => {}) => {
     const reviewed = context.waitForEvent("page", (next) => next.url().includes("review.html"));
-    await pressInPopup(browser, button);
+    await pressInPopup(button);
     await act();
     const review = await reviewed;
     await review.getByRole("heading", { name: "Review before you send" }).waitFor();
@@ -214,6 +246,50 @@ try {
   await settings.goto(`chrome-extension://${extensionId}/review.html`);
   await settings.getByText("4 strings · Web app").first().waitFor();
   step("listed what was sent");
+
+  await pressInPopup("Translate this page");
+  const panel = await attachTo(browser, "live.html");
+  await panel.waitForText("5 strings on this page");
+  await page.getByText("Payer maintenant").waitFor();
+  step("showed translations on the page, beside the side panel");
+
+  // Links do nothing while strings are chosen by clicking.
+  await page.getByText("Payer maintenant").click();
+  assert.equal(page.url(), `${site.url}/account`);
+  await panel.act(
+    `() => document.querySelector("textarea")`,
+    `(field) => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(field, "Régler");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    }`,
+    "translation field",
+  );
+  await page.getByRole("link", { name: "Régler" }).waitFor();
+  await shot(page, "live-page");
+  if (output) await writeFile(path.join(output, "live-panel.png"), await panel.screenshot());
+  await panel.press("Save");
+  await panel.waitForText("Saved.");
+  assert.deepEqual(api.received.translations, [
+    {
+      path: `/project_1/strings/${STRINGS[1].id}/translations/fr-FR`,
+      text: "Régler",
+      status: "needs_review",
+    },
+  ]);
+  step("saved a translation someone typed for the text they clicked");
+
+  // The page adds text on its own, as an app does.
+  await page.evaluate(() =>
+    document.body.insertAdjacentHTML("beforeend", "<p id=more>Pay now</p>"),
+  );
+  await page.locator("#more").getByText("Régler").waitFor();
+  await page.evaluate(() => document.querySelector("#more").remove());
+  step("translated text that the page added later");
+
+  await panel.close();
+  await page.getByRole("link", { name: "Pay now" }).waitFor();
+  assert.equal(await page.content(), before);
+  step("put the page back when the side panel closed");
 
   site.close();
   cdn.close();

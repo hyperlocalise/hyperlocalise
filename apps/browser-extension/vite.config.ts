@@ -37,6 +37,7 @@ export default defineConfig(({ mode }) => ({
     rollupOptions: {
       input: {
         popup: path.join(srcDir, "popup.html"),
+        live: path.join(srcDir, "live.html"),
         review: path.join(srcDir, "review.html"),
         background: path.join(srcDir, "background/index.ts"),
       },

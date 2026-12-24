@@ -3,6 +3,7 @@
 Chrome extension that captures the page in front of you, signed in or not, as context for
 translators. A capture is an HTML preview bundle (`.hlpreview.zip`, the same format as CI) or a
 screenshot with its strings marked. People review it and hide private details before it is sent.
+It also shows translations in place on the live page, and saves the ones people change there.
 
 How people use it: [Capture private pages](../../docs/platform/connections/browser-extension.mdx).
 
@@ -34,6 +35,15 @@ Then open `chrome://extensions`, turn on **Developer mode**, choose **Load unpac
    (`src/page/`) and shows the result. It builds the bundle from the same result.
 5. `src/api/client.ts` sends it through the public API.
 
+## How translating on a page works
+
+The popup opens Chrome's side panel (`src/live/live-panel.tsx`) for the tab. The panel injects the
+same script and talks to it through a port. `src/live/page.ts` reads the page's texts, puts
+translations in their place and reports clicks. It changes text nodes only, and puts them back when
+the port closes. Highlights use the CSS Custom Highlight API, so elements stay as they are. The
+page's texts go to the panel and no further: only the keys of strings that matched are sent, to load
+their translations.
+
 ## Privacy rules
 
 Keep these when you change the extension:
@@ -62,7 +72,7 @@ private values on the page were sent, and opens the bundle with the website gone
 
 `vp run build`, zip the content of `dist` and upload it to the Chrome Web Store. Raise `version` in
 `public/manifest.json` first. The store asks why each permission is needed: `activeTab` and
-`scripting` read the page someone captures, `storage` keeps settings and the list of captures, and
+`scripting` read the page someone captures, `storage` keeps settings and the list of captures, `sidePanel` shows the translations beside a page, and
 the optional site access reads styles, fonts and pictures of other sites.
 
 ## License
