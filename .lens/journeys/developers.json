@@ -175,7 +175,13 @@
               "title": "Hear about new strings and approved translations",
               "who": "Developer",
               "missing": "Only job events are tested. None of the content events is.",
-              "ticket": "HL-2105"
+              "ticket": "HL-2105",
+              "bugs": [
+                {
+                  "ticket": "HL-2114",
+                  "title": "file.translated and file.approved webhooks are not sent when a new string is finished within a minute"
+                }
+              ]
             },
             {
               "id": "dev.hook.off",
@@ -193,49 +199,44 @@
       "title": "AI assistants",
       "steps": [
         { "id": "dev.assistant", "title": "Sign an assistant in", "who": "Developer" },
+        { "id": "dev.assistant-project", "title": "Set up and change a project", "who": "Admin" },
         {
           "id": "dev.assistant-file",
           "title": "Translate a file from upload to download",
-          "who": "Developer",
-          "missing": "No test makes a project, a branch or a merge through MCP.",
-          "ticket": "HL-2014",
-          "bugs": [
-            {
-              "ticket": "HL-2084",
-              "title": "An MCP call that is sent twice creates two projects or two translation jobs"
-            }
-          ]
+          "who": "Developer"
         },
+        { "id": "dev.assistant-branch", "title": "Merge or delete a branch", "who": "Developer" },
         {
           "id": "dev.assistant-strings",
           "title": "Translate strings within your role and task",
-          "who": "Translator",
-          "missing": "Hiding, locking, reviewing in bulk, restoring and undoing are never called.",
-          "ticket": "HL-2015",
-          "bugs": [
-            {
-              "ticket": "HL-2082",
-              "title": "AI agents (MCP) can save and approve a translation that fails a must-fix QA check"
-            },
-            {
-              "ticket": "HL-2083",
-              "title": "The MCP tool find_string_context never finds anything new"
-            }
-          ]
+          "who": "Translator"
+        },
+        {
+          "id": "dev.assistant-review",
+          "title": "Approve many strings, or bring back an earlier translation",
+          "who": "Reviewer"
+        },
+        {
+          "id": "dev.assistant-qa",
+          "title": "Scan a project and decide on findings",
+          "who": "Admin"
         },
         {
           "id": "dev.assistant-library",
-          "title": "Look up terms and memory entries",
-          "who": "Translator",
-          "missing": "QA tools, and changing glossaries, memories, dictionaries and guidelines, are never called.",
-          "ticket": "HL-2016"
+          "title": "Look up and change terms, memory entries, words and guidelines",
+          "who": "Manager"
         },
         { "id": "dev.assistant-query", "title": "Raise and answer a query", "who": "Translator" },
         { "id": "dev.assistant-task", "title": "Claim and release a task", "who": "Translator" },
         { "id": "dev.assistant-workflow", "title": "Run a workflow once", "who": "Developer" },
         {
+          "id": "dev.assistant-automation",
+          "title": "Make and change an automation",
+          "who": "Admin"
+        },
+        {
           "id": "dev.assistant-access",
-          "title": "Projects and costs stay closed to those without access",
+          "title": "An assistant can do only what its person can",
           "who": "Developer"
         }
       ]

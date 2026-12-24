@@ -13,6 +13,12 @@
           "id": "home.overview",
           "title": "Open the workspace overview",
           "who": "Anyone",
+          "bugs": [
+            {
+              "ticket": "HL-2128",
+              "title": "The sidebar's buttons lost their layout, and labels are cut off"
+            }
+          ],
           "steps": [
             {
               "id": "home.overview.new",
@@ -75,7 +81,17 @@
           "title": "Find a page or a project with the command menu",
           "who": "Anyone",
           "missing": "No test opens the command menu.",
-          "ticket": "HL-2033"
+          "ticket": "HL-2033",
+          "bugs": [
+            {
+              "ticket": "HL-2115",
+              "title": "Search reads % and _ as wildcards in glossaries, queries, mentions and file lists"
+            },
+            {
+              "ticket": "HL-2116",
+              "title": "The command menu and mentions refuse a search of more than 33 Japanese characters"
+            }
+          ]
         }
       ]
     },
