@@ -64,9 +64,7 @@ import {
   type ContentEditorCatLabel,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { TRANSLATED_BY_AGENT_QUALIFIER } from "@/lib/projects/translations/translated-by-qualifier";
-import {
-  isTranslationOrigin,
-} from "@/lib/projects/translations/translation-origin-rule";
+import { isTranslationOrigin } from "@/lib/projects/translations/translation-origin-rule";
 import { translationQaScanCheckTypes, type TranslationQaCheckType } from "@/lib/qa/types";
 
 import {
