@@ -66,6 +66,9 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/visual-workflow-events.e2e.ts",
   // Runs the same jobs, which also start the runs of every workspace's syncs.
   "src/e2e/flows/visual-workflow-reviews.e2e.ts",
+  // Run the same jobs: runs that wait for a translation job, and runs on a schedule.
+  "src/e2e/flows/visual-workflow-jobs.e2e.ts",
+  "src/e2e/flows/visual-workflow-starts.e2e.ts",
   // Runs the global job-change-events job, which sends every workspace's webhooks.
   "src/e2e/flows/webhooks.e2e.ts",
   // Runs the global reporting-capture job, which records every workspace's work for Reports.

@@ -199,6 +199,8 @@ The AI mock works out each reply from the request:
 | A string in a file that contains `MOCK_AI_DROP_TAGS_ONCE` | The translation without its inline tags, until `hl` asks again because its checks failed |
 | A run of an automation | A call of each tool the automation plans, in order, with only the input the tool needs. **Create issue** files one issue, `Filed by <automation name>`. `MOCK_AI_FAIL` in the automation's name makes the run fail. |
 | Message "hello" in the public chat of an automation | `<automation name> replies to: hello`. With knowledge files, the mock looks the message up in them first, and names the files that had something at the end: `(from returns.md)`. The page itself does not work here yet: its bot check has no mock. |
+| A message to the workflow assistant that contains `MOCK_AI_EDIT_WORKFLOW` and a JSON list | The changes in the list, in the format of the assistant's tool, are made to the workflow |
+| **Find string context** in a workflow | `What it is: the string checkout.pay` for the string with that key. Nothing is found for a string that contains `MOCK_AI_NO_CONTEXT`. |
 | A guideline check, in the editor or a QA scan | A guideline whose text contains `MOCK_AI_FORBID_Vexqil` is broken by every checked string that contains `Vexqil`, in the same case. The word may have letters and digits only. Any other guideline is never broken. `MOCK_AI_FAIL` in a checked string fails the check. |
 | **Explain** on a broken guideline | `The guideline forbids "Vexqil".`, with the word marked in the string |
 | A quality estimate in a QA scan | 97 out of 100. A translation that contains `MOCK_AI_MQM_minor` gets 75, `MOCK_AI_MQM_major` 55 and `MOCK_AI_MQM_critical` 25, with one mistranslation marked on that word. `MOCK_AI_FAIL` in a translation fails the estimate of every translation asked about with it. |
@@ -595,6 +597,7 @@ Start from these helpers:
 | `helpers/automation-fixture.ts` | Add an automation that runs when a source file is uploaded, open an automation, turn it on or off, choose from the menus of its form, open a run in its history, read or wait for its runs, and wait until an upload has started everything it starts. |
 | `helpers/pipes-fixture.ts` | Find a provider's row on the Integrations page, allow access in a sign-in window, connect HubSpot, read a person's HubSpot token, and add an automation that imports the HubSpot mock's email. |
 | `helpers/visual-workflow-fixture.ts` | Describe, add, change and publish a visual workflow, send its webhook, open it in the editor, and read or wait for its runs and what each step did. |
+| `helpers/workflow-editor.ts` | Build a visual workflow on the canvas: start one from a template, add, connect and set up steps, save it, and read what keeps it from being published. |
 | `helpers/billing.ts` | Put a workspace on another plan. |
 | `helpers/workspace-settings.ts` | Change a workspace's name or slug on General or through go-svc, and read what the database and WorkOS hold. |
 | `helpers/public-api.ts` | Create an API key in the UI, choose its scopes, edit or revoke it, and call public-api. |
