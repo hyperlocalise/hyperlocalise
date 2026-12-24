@@ -3,6 +3,7 @@
   "order": 10,
   "about": "Finding mistakes by machine, deciding about them, and scoring the work.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
   "stages": [
     {
       "id": "check",
@@ -12,6 +13,12 @@
           "id": "qa.check",
           "title": "Each check finds its mistake, in the editor and in a scan",
           "who": "Translator",
+          "bugs": [
+            {
+              "ticket": "HL-1979",
+              "title": "QA reports one empty or only-spaces translation as two or three problems"
+            }
+          ],
           "steps": [
             {
               "id": "qa.check.language",
@@ -137,8 +144,28 @@
           "title": "Accept a word in a dictionary",
           "who": "Manager",
           "steps": [
-            { "id": "qa.dictionary.case", "title": "Only as written", "who": "Manager" },
-            { "id": "qa.dictionary.phrase", "title": "A phrase as a whole", "who": "Manager" },
+            {
+              "id": "qa.dictionary.case",
+              "title": "Only as written",
+              "who": "Manager",
+              "bugs": [
+                {
+                  "ticket": "HL-1897",
+                  "title": "QA scans check one string at a time when a glossary or dictionary uses a newer option"
+                }
+              ]
+            },
+            {
+              "id": "qa.dictionary.phrase",
+              "title": "A phrase as a whole",
+              "who": "Manager",
+              "bugs": [
+                {
+                  "ticket": "HL-1900",
+                  "title": "QA scans flag words of a phrase that is in the project's dictionary"
+                }
+              ]
+            },
             {
               "id": "qa.dictionary.variants",
               "title": "American, British and Australian English share words",

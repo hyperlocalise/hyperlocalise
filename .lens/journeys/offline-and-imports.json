@@ -3,6 +3,7 @@
   "order": 14,
   "about": "Sending work out as files, and bringing translations in.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
   "stages": [
     {
       "id": "out",

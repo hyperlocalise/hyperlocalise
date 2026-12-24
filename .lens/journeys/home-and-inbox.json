@@ -3,6 +3,7 @@
   "order": 2,
   "about": "What a person sees first, how they hear about work, and their own settings.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
   "stages": [
     {
       "id": "overview",

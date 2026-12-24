@@ -3,6 +3,7 @@
   "order": 18,
   "about": "Repositories, other translation systems, chat and design tools.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
   "stages": [
     {
       "id": "git",
@@ -36,6 +37,12 @@
           "id": "connect.gitlab",
           "title": "Sync with GitLab",
           "who": "Developer",
+          "bugs": [
+            {
+              "ticket": "HL-1194",
+              "title": "GitLab and Bitbucket delivery reopens an empty pull request every run for .xls files"
+            }
+          ],
           "steps": [
             {
               "id": "connect.gitlab.changes",
@@ -161,6 +168,7 @@
           "id": "connect.slack",
           "title": "Ask the bot in Slack",
           "who": "Anyone",
+          "bugs": [{ "ticket": "HL-1762", "title": "The Slack bot cannot show its reactions" }],
           "steps": [
             {
               "id": "connect.slack.channel",

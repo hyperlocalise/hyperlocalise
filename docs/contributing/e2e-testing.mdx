@@ -630,7 +630,7 @@ it("opens the edit when the AI ends", async () => {
 - A test of a step also counts for the steps above it.
 - Never write in the tree that a step is tested. Lens, our internal tool, works that out from the tags.
 - When you find a step that no test takes, add it to the tree with a `missing` note. When you add its test, delete the note.
-- `.lens/bugs.json` lists the open bugs and the steps where people meet them. When you fix a bug, take it off the list. This repository is public, so leave out security problems.
+- An open bug is in `bugs` on the step where people meet it, and gives the step the status bug. When you fix a bug, delete it from its step. This repository is public, so leave out security problems.
 - `model` in `translation-jobs.json` lists what every action does to every job status. When you add a status or an action, decide there what it does.
 
 If you have Lens, run `lens journeys` to check the tags and `lens journeys --gaps` to see what is not tested. A test without a tag still runs as before.

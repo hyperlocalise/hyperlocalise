@@ -3,6 +3,7 @@
   "order": 3,
   "about": "From a new project to one more language, and how a project is set up.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
   "stages": [
     {
       "id": "create",
@@ -229,7 +230,13 @@
         {
           "id": "project.archive",
           "title": "Archive a project, and restore it",
-          "who": "Developer"
+          "who": "Developer",
+          "bugs": [
+            {
+              "ticket": "HL-2081",
+              "title": "An archived project still accepts uploads and new jobs through the public API"
+            }
+          ]
         }
       ]
     }

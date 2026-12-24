@@ -3,6 +3,7 @@
   "order": 15,
   "about": "Getting finished translations to the product: files, over the air, and experiments.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
   "stages": [
     {
       "id": "file",

@@ -3,6 +3,7 @@
   "order": 17,
   "about": "Letting the product do the routine work, and the AI agent.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
   "stages": [
     {
       "id": "build",
@@ -79,7 +80,13 @@
         {
           "id": "flow.qa",
           "title": "Check the quality, and take the right path",
-          "who": "System"
+          "who": "System",
+          "bugs": [
+            {
+              "ticket": "HL-1237",
+              "title": "A workflow's QA step lets a release through when some checks did not finish"
+            }
+          ]
         },
         { "id": "flow.master", "title": "Promote to a master memory", "who": "System" },
         { "id": "flow.deliver", "title": "Open a pull or merge request", "who": "System" },

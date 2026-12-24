@@ -3,6 +3,7 @@
   "order": 11,
   "about": "The company's terms: making them, agreeing on them and using them.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
   "stages": [
     {
       "id": "make",

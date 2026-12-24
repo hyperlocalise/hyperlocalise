@@ -3,6 +3,7 @@
   "order": 1,
   "about": "How people get in, what their role allows, and how they lose access again.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
   "stages": [
     {
       "id": "start",

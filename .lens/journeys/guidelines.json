@@ -3,6 +3,7 @@
   "order": 13,
   "about": "Style guides that AI follows and checks.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
   "stages": [
     {
       "id": "make",
@@ -17,7 +18,13 @@
             {
               "id": "guide.upload.refused",
               "title": "It can't be read, or the type is wrong",
-              "who": "Manager"
+              "who": "Manager",
+              "bugs": [
+                {
+                  "ticket": "HL-2091",
+                  "title": "An agent that uploads an unreadable guideline gets \"failed\" without the reason"
+                }
+              ]
             },
             {
               "id": "guide.upload.long",

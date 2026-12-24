@@ -3,6 +3,7 @@
   "order": 12,
   "about": "What was translated before: building it up, cleaning it and reusing it.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
   "stages": [
     {
       "id": "make",

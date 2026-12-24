@@ -3,6 +3,7 @@
   "order": 19,
   "about": "The command line, the public API, webhooks and AI assistants (MCP).",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
   "stages": [
     {
       "id": "key",
@@ -197,14 +198,30 @@
           "title": "Translate a file from upload to download",
           "who": "Developer",
           "missing": "No test makes a project, a branch or a merge through MCP.",
-          "ticket": "HL-2014"
+          "ticket": "HL-2014",
+          "bugs": [
+            {
+              "ticket": "HL-2084",
+              "title": "An MCP call that is sent twice creates two projects or two translation jobs"
+            }
+          ]
         },
         {
           "id": "dev.assistant-strings",
           "title": "Translate strings within your role and task",
           "who": "Translator",
           "missing": "Hiding, locking, reviewing in bulk, restoring and undoing are never called.",
-          "ticket": "HL-2015"
+          "ticket": "HL-2015",
+          "bugs": [
+            {
+              "ticket": "HL-2082",
+              "title": "AI agents (MCP) can save and approve a translation that fails a must-fix QA check"
+            },
+            {
+              "ticket": "HL-2083",
+              "title": "The MCP tool find_string_context never finds anything new"
+            }
+          ]
         },
         {
           "id": "dev.assistant-library",

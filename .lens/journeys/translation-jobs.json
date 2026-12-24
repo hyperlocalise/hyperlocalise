@@ -3,6 +3,7 @@
   "order": 5,
   "about": "From handing out the work to an approved translation. The stages follow a job, because one job passes through several people.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
   "stages": [
     {
       "id": "start",

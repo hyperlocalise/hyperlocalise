@@ -3,6 +3,7 @@
   "order": 4,
   "about": "Getting source text in, reading it the right way, and what happens when it changes.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
   "stages": [
     {
       "id": "upload",
