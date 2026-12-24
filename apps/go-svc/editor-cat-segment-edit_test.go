@@ -308,6 +308,10 @@ func TestEditorCatSplitPreservesIDsTranslationsCommentsAndHistory(t *testing.T) 
 	// Joining the SRX spans back concatenates translations without join markers and keeps ID.
 	mustEditorCatTranslation(t, scope, secondID, "de", " Zweiter Teil.", "draft")
 	mustEditorCatComment(t, scope, secondID, "de", "comment", "open", "Second part comment")
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into project_translation_alternatives (organization_id, project_id, translation_key_id, target_locale, text)
+        values ($1, $2, $3, 'de', 'Zweiter Abschnitt.')`, scope.OrganizationID, scope.ProjectID, secondID)
+	require.NoError(t, err)
 	status, body = postSegmentEdit(api, scope, "join-next", firstID, nil, false)
 	require.Equal(t, http.StatusOK, status, body)
 	require.Equal(t, []any{secondID}, body["removedExternalStringIds"])
@@ -319,6 +323,10 @@ func TestEditorCatSplitPreservesIDsTranslationsCommentsAndHistory(t *testing.T) 
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
         select count(*)::int from project_translation_comments where translation_key_id=$1`, firstID).Scan(&commentCount))
 	require.Equal(t, 2, commentCount)
+	var alternative string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        select text from project_translation_alternatives where translation_key_id=$1 and target_locale='de'`, firstID).Scan(&alternative))
+	require.Equal(t, "Zweiter Abschnitt.", alternative)
 }
 
 func TestEditorCatUnjoinSplitsTranslationsAtJoinMarkerAndShiftsMarkers(t *testing.T) {

@@ -71,6 +71,7 @@ import { RejectReason } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
 import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 import { useContentEditorMutationsMessages } from "./use-content-editor-mutations.messages";
 import { contentEditorSegmentSendBackMessages } from "../segment/content-editor-segment-send-back.messages";
+import { segmentRevisionsQueryKeyRoot } from "../activity-log/content-editor-segment-revisions-query-key";
 import { catGroupVariantsQueryKeyRoot } from "../groups/use-content-editor-group-variants";
 import {
   qaHistoryQueryKey,
@@ -453,6 +454,14 @@ export function useContentEditorMutations(input: {
   // Without live sync, an edit made offline waits for the network.
   const editOptions = liveSync ? LIVE_EDIT_OPTIONS : undefined;
 
+  /** A save adds a version, to the string's history and to what its translation is compared with. */
+  const refreshRevisions = () =>
+    void queryClient
+      .invalidateQueries({
+        queryKey: segmentRevisionsQueryKeyRoot(input.organizationSlug, input.projectId),
+      })
+      .catch(() => undefined);
+
   /** Finishes an edit once the server has answered, however long ago the editor sent it. */
   const settleLiveEdit = useEffectEvent((settled: ContentEditorSettledEdit) => {
     const { edit, segmentId, sourcePath, targetLocale } = settled;
@@ -504,6 +513,7 @@ export function useContentEditorMutations(input: {
         .invalidateQueries({ queryKey: catGroupVariantsQueryKeyRoot(organizationSlug, projectId) })
         .catch(() => undefined);
     }
+    refreshRevisions();
     queueSync.dropInactiveLists();
     if (approve) input.onApprovalSynced?.();
   });
@@ -763,6 +773,7 @@ export function useContentEditorMutations(input: {
       const groupSave = resolveGroupSave(input.groupScope, segment, variables.variant);
       // The save is in the cache already, and `settleLiveEdit` does the rest once it is confirmed.
       if (isLive && !groupSave) return;
+      refreshRevisions();
       // The new revision and its save check belong in the QA history; a group save writes
       // several strings, so it refreshes every history in the project.
       void queryClient

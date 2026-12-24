@@ -1634,7 +1634,7 @@ func rebaseBranch(ctx context.Context, db DB, projectID, branchName string, pare
 	return nil
 }
 
-// moveBranchHistory moves a merged branch's revisions, comments, issue links and activity onto the
+// moveBranchHistory moves a merged branch's revisions, comments, alternatives, issue links and activity onto the
 // matching strings of the target, and its localized images and videos onto the matching files,
 // before the branch's content is deleted, so they stay with the target.
 func moveBranchHistory(ctx context.Context, db DB, projectID, branchName, targetName string, pairs branchKeyPairs) error {
@@ -1655,6 +1655,18 @@ func moveBranchHistory(ctx context.Context, db DB, projectID, branchName, target
 		from pairs p
 		where c.translation_key_id = p.from_key_id`, pairs.from, pairs.to); err != nil {
 		return fmt.Errorf("move branch comments: %w", err)
+	}
+	// Copied, not moved: the target may already hold the same text. The branch's rows go with it.
+	if _, err := db.Exec(ctx, `
+		with pairs as (`+branchKeyPairsSQL+`)
+		insert into project_translation_alternatives (
+			organization_id, project_id, translation_key_id, target_locale, text, created_by_user_id, created_at
+		)
+		select a.organization_id, a.project_id, p.to_key_id, a.target_locale, a.text, a.created_by_user_id, a.created_at
+		from pairs p
+		join project_translation_alternatives a on a.translation_key_id = p.from_key_id
+		on conflict do nothing`, pairs.from, pairs.to); err != nil {
+		return fmt.Errorf("move branch alternatives: %w", err)
 	}
 	if err := moveBranchQueries(ctx, db, projectID, pairs); err != nil {
 		return fmt.Errorf("move branch issues: %w", err)

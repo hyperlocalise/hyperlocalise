@@ -26,14 +26,17 @@ import { Button } from "@/components/ui/button";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { CatSegmentRevision } from "@/lib/go-svc/go-svc-cat-revisions.types";
-import { cn } from "@/lib/primitives/cn";
 import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-import { diffRevisionText } from "./content-editor-revision-diff";
+import { RevisionDiffText } from "./content-editor-revision-diff-text";
+import {
+  segmentRevisionsQueryKey,
+  segmentRevisionsQueryKeyRoot,
+} from "./content-editor-segment-revisions-query-key";
 import { contentEditorSegmentRevisionsMessages as messages } from "./content-editor-segment-revisions.messages";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 
@@ -45,23 +48,6 @@ type RevisionsScope = {
   organizationSlug: string;
   projectId: string;
 };
-
-export function segmentRevisionsQueryKey(input: {
-  organizationSlug: string;
-  projectId: string;
-  segmentId: string;
-  sourcePath: string;
-  targetLocale: string;
-}) {
-  return [
-    "content-editor-segment-revisions",
-    input.organizationSlug,
-    input.projectId,
-    input.segmentId,
-    input.sourcePath,
-    input.targetLocale,
-  ] as const;
-}
 
 /** Who wrote a version, as shown on its badge. */
 export function revisionAuthorMessage(revision: {
@@ -122,9 +108,9 @@ export function SegmentRevisions({
    * update those rows in place instead of reading every loaded page again.
    */
   const refreshEditor = async (changed: { segmentIds?: string[] }) => {
-    const project = [scope.organizationSlug, scope.projectId];
+    const project = [scope.organizationSlug, scope.projectId] as const;
     await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["content-editor-segment-revisions", ...project] }),
+      queryClient.invalidateQueries({ queryKey: segmentRevisionsQueryKeyRoot(...project) }),
       queryClient.invalidateQueries({ queryKey: ["content-editor-activity-logs", ...project] }),
       syncContentEditorQueuesAfterChange(
         queryClient,
@@ -260,7 +246,11 @@ export function SegmentRevisions({
                     <FormattedMessage {...messages.undoneLabel} />
                   </Box>
                 ) : null}
-                <RevisionText text={revision.text} previousText={previous?.text} />
+                <RevisionText
+                  text={revision.text}
+                  previousText={previous?.text}
+                  locale={targetLocale}
+                />
                 <Box display="flex" flexWrap="wrap" spacing="1u" paddingTop="1u">
                   {!revision.isCurrent ? (
                     <Button
@@ -322,7 +312,15 @@ export function SegmentRevisions({
 }
 
 /** A version's text, marked against the version before it when that one is loaded. */
-function RevisionText({ text, previousText }: { text: string; previousText?: string }) {
+function RevisionText({
+  text,
+  previousText,
+  locale,
+}: {
+  text: string;
+  previousText?: string;
+  locale: string;
+}) {
   if (!text) {
     return (
       <Box paddingTop="1u">
@@ -344,17 +342,7 @@ function RevisionText({ text, previousText }: { text: string; previousText?: str
   return (
     <Box paddingTop="1u">
       <Text size="small" breakBehavior="word" preserveWhitespace>
-        {diffRevisionText(previousText, text).map((part, index) => (
-          <span
-            key={index}
-            className={cn(
-              part.kind === "added" && "bg-success-muted",
-              part.kind === "removed" && "bg-destructive-muted text-destructive line-through",
-            )}
-          >
-            {part.text}
-          </span>
-        ))}
+        <RevisionDiffText before={previousText} after={text} locale={locale} />
       </Text>
     </Box>
   );

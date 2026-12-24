@@ -24,15 +24,20 @@ import {
   writeCatFileViewSourcePaneVisible,
 } from "@/components/content-editor/file-view/content-editor-file-view-source-pane";
 import {
+  readContentEditorChangesBaseline,
   readContentEditorDensity,
   readContentEditorOneLine,
   readContentEditorSegmentNumbers,
   readContentEditorTmMatchColumn,
+  readContentEditorTrackChanges,
   showsContentEditorSegmentNumbers,
+  writeContentEditorChangesBaseline,
   writeContentEditorDensity,
   writeContentEditorOneLine,
   writeContentEditorSegmentNumbers,
   writeContentEditorTmMatchColumn,
+  writeContentEditorTrackChanges,
+  type ContentEditorChangesBaseline,
   type ContentEditorDensity,
 } from "@/components/content-editor/workspace/content-editor-density";
 import {
@@ -104,6 +109,10 @@ export class ContentEditorWorkspaceUiStore {
   segmentNumbersChoice: boolean | null = readContentEditorSegmentNumbers();
   /** Show each string's best translation memory match % in a column after Status. */
   showTmMatchColumn = readContentEditorTmMatchColumn();
+  /** Show what changed in the open string's translation, kept while moving between strings. */
+  trackChanges = readContentEditorTrackChanges();
+  /** Which earlier text the open string's translation is compared with. */
+  changesBaseline: ContentEditorChangesBaseline = readContentEditorChangesBaseline();
   /** Keyboard shortcut strip under the editor is turned off. */
   shortcutHintsHidden = readCatShortcutHintsHidden();
   /**
@@ -217,6 +226,24 @@ export class ContentEditorWorkspaceUiStore {
 
     this.showTmMatchColumn = show;
     writeContentEditorTmMatchColumn(show);
+  }
+
+  setTrackChanges(track: boolean) {
+    if (this.trackChanges === track) {
+      return;
+    }
+
+    this.trackChanges = track;
+    writeContentEditorTrackChanges(track);
+  }
+
+  setChangesBaseline(baseline: ContentEditorChangesBaseline) {
+    if (this.changesBaseline === baseline) {
+      return;
+    }
+
+    this.changesBaseline = baseline;
+    writeContentEditorChangesBaseline(baseline);
   }
 
   setShortcutHintsHidden(hidden: boolean) {

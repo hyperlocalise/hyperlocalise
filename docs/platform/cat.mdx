@@ -57,6 +57,26 @@ On native projects, the context panel also shows a string's **Tags** and its des
 
 When a string's source text changes, from a new file upload, a repository sync, an integration import or the API, its approved translations stay approved unless the project's **When source text changes** setting is **Needs review**. Then they go back to **Needs review** with their text kept, so a reviewer can update it to the new source and approve it again. See [Update source content safely](/platform/guides/update-source-content#recheck-approved-wording).
 
+### See what changed in a translation
+
+On a native project, open a string and choose **⋯** → **Show changes**. Under the translation, the editor marks what was removed and what was added, and updates the marks while you type. Pick what to compare with:
+
+| Option | Marks what changed since |
+| --- | --- |
+| **Changes in last edits** | The text as it was before the last person started to edit it. |
+| **Changes since approval** | The text that was last approved. |
+| **Changes since machine translation** | The text that AI or machine translation last wrote. |
+
+Changes stay on as you move between strings, and this browser remembers your choice. Choose **Hide changes** to turn them off. To go back to an older version, open the string's history instead.
+
+### Keep several translations of a string
+
+On a native project, you can keep other translations of a string and pick the best one later. Choose **⋯** → **Keep as alternative** to keep the current text, then write another. The string's **Alternatives** are listed under the translation for everyone who works on it.
+
+**Use** puts an alternative in the editor, and keeps the text it replaces as an alternative. Nothing changes for others until you save or approve it. Alternatives are never delivered in downloads, syncs or releases.
+
+A string holds up to 20 alternatives in each language. You can delete your own, and people who can approve the language can delete any. To compare translations with real users instead, run an [experiment](/platform/hyperlab).
+
 ### When someone else saved first
 
 If someone saves a file after you open it in **File view**, your next save does not replace theirs. Your edits stay on screen, unsaved, and a notice asks which version you want:

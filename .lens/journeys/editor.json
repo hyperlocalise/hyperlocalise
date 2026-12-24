@@ -125,6 +125,11 @@
               "who": "Translator"
             },
             {
+              "id": "editor.alternatives",
+              "title": "Keep several translations of a string and pick one",
+              "who": "Translator"
+            },
+            {
               "id": "editor.type.table",
               "title": "Type every language in one table",
               "who": "Manager"
@@ -298,6 +303,11 @@
               "who": "Translator"
             }
           ]
+        },
+        {
+          "id": "editor.changes",
+          "title": "See what changed in a translation since its earlier text",
+          "who": "Reviewer"
         },
         { "id": "editor.undo", "title": "Undo, or go back to an older version", "who": "Manager" },
         { "id": "editor.history", "title": "See who changed what in the file", "who": "Reviewer" }

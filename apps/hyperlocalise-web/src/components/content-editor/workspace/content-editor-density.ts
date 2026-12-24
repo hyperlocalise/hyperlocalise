@@ -139,3 +139,39 @@ export function readContentEditorTmMatchColumn(): boolean {
 export function writeContentEditorTmMatchColumn(show: boolean) {
   writeBrowserLocalStorageItem(CONTENT_EDITOR_TM_MATCH_COLUMN_STORAGE_KEY, String(show));
 }
+
+/** This browser's choice to show what changed in the open string's translation. Off by default. */
+export const CONTENT_EDITOR_TRACK_CHANGES_STORAGE_KEY = "content-editor-track-changes:v1";
+
+/** This browser's choice of which earlier text the open string is compared with. */
+export const CONTENT_EDITOR_CHANGES_BASELINE_STORAGE_KEY = "content-editor-changes-baseline:v1";
+
+/**
+ * The earlier text a translation is compared with: what it was before the last person's edits, the
+ * last approved text, or what the machine wrote.
+ */
+export const CONTENT_EDITOR_CHANGES_BASELINES = ["before_edits", "approved", "machine"] as const;
+export type ContentEditorChangesBaseline = (typeof CONTENT_EDITOR_CHANGES_BASELINES)[number];
+
+export function isContentEditorChangesBaseline(
+  value: string | null | undefined,
+): value is ContentEditorChangesBaseline {
+  return CONTENT_EDITOR_CHANGES_BASELINES.some((baseline) => baseline === value);
+}
+
+export function readContentEditorTrackChanges(): boolean {
+  return readBrowserLocalStorageItem(CONTENT_EDITOR_TRACK_CHANGES_STORAGE_KEY) === "true";
+}
+
+export function writeContentEditorTrackChanges(track: boolean) {
+  writeBrowserLocalStorageItem(CONTENT_EDITOR_TRACK_CHANGES_STORAGE_KEY, String(track));
+}
+
+export function readContentEditorChangesBaseline(): ContentEditorChangesBaseline {
+  const stored = readBrowserLocalStorageItem(CONTENT_EDITOR_CHANGES_BASELINE_STORAGE_KEY);
+  return isContentEditorChangesBaseline(stored) ? stored : "before_edits";
+}
+
+export function writeContentEditorChangesBaseline(baseline: ContentEditorChangesBaseline) {
+  writeBrowserLocalStorageItem(CONTENT_EDITOR_CHANGES_BASELINE_STORAGE_KEY, baseline);
+}

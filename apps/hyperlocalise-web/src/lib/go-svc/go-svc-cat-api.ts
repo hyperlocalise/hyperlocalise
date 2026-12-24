@@ -11,6 +11,11 @@
  * Version 2.0 or later.
  */
 import type {
+  CatAlternativeResponse,
+  CatAlternativesQuery,
+  CatAlternativesResponse,
+} from "./go-svc-cat-alternatives.types";
+import type {
   EditorExportBody,
   GoSvcRecord,
   GoSvcRequestOptions,
@@ -302,6 +307,55 @@ export class GoSvcCatApi {
     return this.request.json<CatUndoOperationResponse>(
       catPath(organizationSlug, projectId, "operations", operationId, "undo"),
       { method: "POST", ...options },
+    );
+  }
+
+  /** Other translations kept beside the string's own, oldest first. */
+  alternatives(
+    organizationSlug: string,
+    projectId: string,
+    externalStringId: string,
+    query: CatAlternativesQuery,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatAlternativesResponse>(
+      catPath(organizationSlug, projectId, "segments", externalStringId, "alternatives"),
+      { ...options, query: { ...options.query, ...query } },
+    );
+  }
+
+  /** Keeps a text as an alternative. A text that is already kept returns the one there is. */
+  addAlternative(
+    organizationSlug: string,
+    projectId: string,
+    externalStringId: string,
+    body: CatAlternativesQuery & { text: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatAlternativeResponse>(
+      catPath(organizationSlug, projectId, "segments", externalStringId, "alternatives"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  deleteAlternative(
+    organizationSlug: string,
+    projectId: string,
+    externalStringId: string,
+    alternativeId: string,
+    query: CatAlternativesQuery,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ deleted: true }>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "segments",
+        externalStringId,
+        "alternatives",
+        alternativeId,
+      ),
+      { method: "DELETE", ...options, query: { ...options.query, ...query } },
     );
   }
 

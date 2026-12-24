@@ -150,6 +150,9 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	taskRoute("POST "+cat+"/segments/{externalStringId}/questions", editorScopeBody, api.askSegmentQuestion)
 	taskRoute("GET "+cat+"/segments/{externalStringId}/revisions", editorScopeQuery, api.listSegmentRevisions)
 	taskRoute("POST "+cat+"/segments/{externalStringId}/revisions/{revisionId}/restore", editorScopeBody, api.restoreSegmentRevision)
+	taskRoute("GET "+cat+"/segments/{externalStringId}/alternatives", editorScopeQuery, api.listAlternatives)
+	taskRoute("POST "+cat+"/segments/{externalStringId}/alternatives", editorScopeBody, api.addAlternative)
+	taskRoute("DELETE "+cat+"/segments/{externalStringId}/alternatives/{alternativeId}", editorScopeQuery, api.deleteAlternative)
 	// Undo names the replace's file and language in the query; the handler also holds every
 	// string the operation wrote to the task.
 	taskRoute("POST "+cat+"/operations/{operationId}/undo", editorScopeQuery, api.undoOperation)

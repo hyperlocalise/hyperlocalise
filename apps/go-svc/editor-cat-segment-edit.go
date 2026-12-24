@@ -998,6 +998,15 @@ func mergeJoinedSegmentData(ctx context.Context, tx pgx.Tx, actor editorCatActor
 	if _, err := tx.Exec(ctx, `update project_translation_comments set translation_key_id=$1 where translation_key_id=$2`, keptID, absorbedID); err != nil {
 		return err
 	}
+	if _, err := tx.Exec(ctx, `
+        insert into project_translation_alternatives (
+            organization_id, project_id, translation_key_id, target_locale, text, created_by_user_id, created_at
+        )
+        select organization_id, project_id, $1::uuid, target_locale, text, created_by_user_id, created_at
+        from project_translation_alternatives where translation_key_id=$2
+        on conflict do nothing`, keptID, absorbedID); err != nil {
+		return err
+	}
 	rows, err := tx.Query(ctx, `update issue_sheet_issues set translation_key_id=$1 where translation_key_id=$2
         returning id::text, organization_id::text, project_id`, keptID, absorbedID)
 	if err != nil {
