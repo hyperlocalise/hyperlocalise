@@ -23,6 +23,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, type IntlShape, useIntl } from "react-intl";
 import {
@@ -1267,7 +1268,7 @@ export function CreateJobDialog({
   }
 
   function handleFormKeyDown(event: KeyboardEvent<HTMLFormElement>) {
-    if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+    if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && !isComposing(event)) {
       event.preventDefault();
       if (canSubmit) {
         createJob.mutate();

@@ -122,7 +122,8 @@ fi
 
 cd "$web_dir"
 echo "==> Installing the Playwright browser"
-vp run e2e:install
+# Another browser than Chromium is installed next to it.
+vp run e2e:install ${E2E_BROWSER:+"$E2E_BROWSER"}
 
 echo "==> Running the e2e tests"
 vp run test:e2e "${tests[@]+"${tests[@]}"}"

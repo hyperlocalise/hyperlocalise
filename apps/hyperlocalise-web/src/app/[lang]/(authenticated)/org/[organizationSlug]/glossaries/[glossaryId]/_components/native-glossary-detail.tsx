@@ -19,6 +19,7 @@ import { OperationProgress } from "@/components/ui/operation-progress";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { isComposing } from "@ui-sdk/core";
 import Link from "next/link";
 import { observer } from "mobx-react-lite";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -787,6 +788,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                     void saveGlossaryName();
                   }}
                   onKeyDown={(event) => {
+                    if (isComposing(event)) return;
                     if (event.key === "Enter" && !event.shiftKey) {
                       event.preventDefault();
                       event.currentTarget.blur();

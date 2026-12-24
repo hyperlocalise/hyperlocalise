@@ -162,14 +162,31 @@ vp run test:e2e
 vp run test:e2e src/e2e/flows/public-api.e2e.ts
 ```
 
-Isolated flows run in parallel across 4 workers by default, sharing one Chromium server with a fresh browser context per file. Flows that pause Floci workers or invoke global cron jobs run afterwards, one file at a time.
+Isolated flows run in parallel across 4 workers by default, sharing one browser server with a fresh browser context per file. Flows that pause Floci workers or invoke global cron jobs run afterwards, one file at a time.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
+| `E2E_BROWSER` | `chromium` | The browser the tests run in: `chromium`, `firefox` or `webkit`. See [Other browsers](#other-browsers). |
 | `E2E_WORKERS` | `4` | Number of parallel workers for isolated flows. Set `1` to run everything serially. |
 | `E2E_RETRY` | `0` | Number of retries per failed test. |
 | `E2E_TRACE` | `1` | Records a Playwright trace per test and saves `trace.zip`, `failure.png` and `diagnostics.txt` under `apps/hyperlocalise-web/test-results/e2e/` on failure. Set `0` to turn tracing off. |
 | `E2E_LOGIN` | `cookie` | How `loginAsAdmin`, `loginWithRole` and `loginAsIdentity` sign in. `cookie` signs in with the emulator's API and puts the AuthKit session cookie in the browser, which skips the login form. `form` fills in the emulator's login page instead, as a person does. `auth.e2e.ts` always uses the form. |
+
+### Other browsers
+
+The tests run in Chromium unless `E2E_BROWSER` names another browser. WebKit is the engine of Safari, so it finds most Safari problems, but it is not Safari itself.
+
+Install the browser once, then run the main flow and the clipboard and dialog tests in it:
+
+```bash
+vp run e2e:install firefox webkit
+E2E_BROWSER=firefox vp run test:e2e src/e2e/flows/main-flow.e2e.ts src/e2e/flows/browser-support.e2e.ts
+E2E_BROWSER=webkit vp run test:e2e src/e2e/flows/main-flow.e2e.ts src/e2e/flows/browser-support.e2e.ts
+```
+
+`make e2e` and `scripts/e2e.sh` read `E2E_BROWSER` too, and install that browser. Other flows are written for Chromium and may not pass elsewhere.
+
+`input-methods.e2e.ts` types Japanese and Chinese as an input method does, through Chromium's DevTools. It is skipped in other browsers.
 
 ## Emulated services
 

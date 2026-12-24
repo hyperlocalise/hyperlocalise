@@ -10,18 +10,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { chromium } from "playwright";
+import { e2eBrowserType } from "./fixtures/browser-type";
 
 type ProvideContext = {
   provide(key: "e2eBrowserWsEndpoint", value: string): void;
 };
 
 /**
- * Launches one Chromium server for the entire e2e run so test files connect and isolate with
+ * Launches one browser server for the entire e2e run so test files connect and isolate with
  * BrowserContexts instead of cold-starting a browser process per file.
  */
 export default async function setupE2eBrowserServer(project: ProvideContext) {
-  const browserServer = await chromium.launchServer({ headless: true });
+  const browserServer = await e2eBrowserType().launchServer({ headless: true });
   project.provide("e2eBrowserWsEndpoint", browserServer.wsEndpoint());
 
   return async () => {

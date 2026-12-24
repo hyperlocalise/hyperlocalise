@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { isComposing } from "@ui-sdk/core";
 import * as SDK from "@ui-sdk/react/input";
 import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
@@ -240,7 +241,7 @@ export function ExpandingSearchField({
       }}
       onKeyDown={(event) => {
         onKeyDown?.(event);
-        if (event.key !== "Escape" || event.defaultPrevented || event.nativeEvent.isComposing) {
+        if (event.key !== "Escape" || event.defaultPrevented || isComposing(event)) {
           return;
         }
         event.preventDefault();
