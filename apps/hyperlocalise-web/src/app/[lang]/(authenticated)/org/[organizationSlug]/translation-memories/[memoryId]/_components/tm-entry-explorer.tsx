@@ -77,6 +77,7 @@ import { tmEntryExplorerMessages as messages } from "./tm-entry-explorer.message
 import { TM_ENTRY_DETAIL_QUERY_KEY } from "./tm-entry-detail";
 import { TmEntryDetailSheet } from "./tm-entry-detail-sheet";
 import { TmEntryListToolbar } from "./tm-entry-list-toolbar";
+import { TmEntrySavedViews } from "./tm-entry-saved-views";
 import {
   buildTmEntryLocaleOptions,
   canGoToPreviousTmEntryPage,
@@ -223,7 +224,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
-  const { state, searchDraft, setSearchDraft, updateState, clearFilters } =
+  const { state, searchDraft, setSearchDraft, updateState, clearFilters, openView } =
     useTmEntryListUrlState();
   const pageStore = useOptionalTranslationMemoryDetailStore();
   const bulkFailure = useFailureNotice();
@@ -659,6 +660,13 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
           </TypographyP>
         </Box>
       </Row>
+
+      <TmEntrySavedViews
+        organizationSlug={organizationSlug}
+        memoryId={memoryId}
+        state={state}
+        onOpen={openView}
+      />
 
       <TmEntryListToolbar
         organizationSlug={organizationSlug}

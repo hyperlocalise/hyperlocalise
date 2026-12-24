@@ -22,6 +22,8 @@ import type {
   MemoryRecord,
 } from "@/api/routes/memory/memory.schema";
 
+import type { SavedViewRecord } from "@/lib/go-svc/go-svc-saved-view-api";
+
 import { createTranslationMemoryDetailMswHandlers } from "./translation-memory-detail-page-content-msw-handlers";
 import { TranslationMemoryDetailPageContent } from "./translation-memory-detail-page-content";
 
@@ -198,6 +200,7 @@ function createDetailStoryParameters(input: {
   search?: Record<string, string>;
   usage?: MemoryEntryUsageInfo;
   history?: MemoryEntryAuditEventRecord[];
+  savedViews?: SavedViewRecord[];
 }) {
   return {
     msw: {
@@ -211,6 +214,7 @@ function createDetailStoryParameters(input: {
         memoryLoading: input.memoryLoading,
         memoryMissing: input.memoryMissing,
         entriesLoading: input.entriesLoading,
+        savedViews: input.savedViews,
       }),
     },
     nextjs: {
@@ -282,6 +286,48 @@ export const FilteredEntries: Story = {
     await expect(
       await screen.findByRole("menuitemradio", { name: "Ada Lovelace" }),
     ).toBeInTheDocument();
+  },
+};
+
+const savedView = {
+  list: "translation-memory-entries",
+  projectId: null,
+  description: "",
+  createdAt: fixedNow,
+  updatedAt: fixedNow,
+};
+
+/** The person's views sit above the review states, and hold one, the search and the filters. */
+export const SavedViews: Story = {
+  parameters: createDetailStoryParameters({
+    memory: memoryFixture,
+    savedViews: [
+      {
+        ...savedView,
+        id: "view_french",
+        name: "French drafts",
+        icon: { type: "icon", name: "translate", color: "periwinkle" },
+        state: { reviewStatus: "pending", targetLocale: "fr-FR" },
+      },
+      {
+        ...savedView,
+        id: "view_import",
+        name: "Import of another memory",
+        icon: null,
+        state: {
+          importBatchId: "22222222-2222-4222-8222-222222222222",
+          memoryId: "99999999-9999-4999-8999-999999999999",
+        },
+      },
+    ],
+  }),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "French drafts" }));
+    await expect(
+      await canvas.findByRole("button", { name: "French drafts", pressed: true }),
+    ).toBeInTheDocument();
+    await expect(canvas.getByRole("radio", { name: /^Drafts/ })).toBeChecked();
+    await expect(canvas.queryByRole("button", { name: "Import of another memory" })).toBeNull();
   },
 };
 
@@ -470,7 +516,8 @@ export const FindAndReplace: Story = {
     await userEvent.type(dialog.getByLabelText("Replace with"), "Nova");
     await userEvent.click(dialog.getByRole("button", { name: "Both" }));
     await userEvent.click(dialog.getByRole("button", { name: "Find" }));
-    await expect(await dialog.findByText("Votre compte Nova est vide")).toBeInTheDocument();
+    // The new name is marked in both texts of the first entry, and in the second translation.
+    await expect(await dialog.findAllByRole("insertion")).toHaveLength(3);
     await expect(dialog.getByRole("button", { name: "Replace in 2 entries" })).toBeEnabled();
   },
 };

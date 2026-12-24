@@ -315,6 +315,11 @@
               "id": "tm.tidy.unused",
               "title": "Find entries nobody was offered for six months",
               "who": "Manager"
+            },
+            {
+              "id": "tm.tidy.save",
+              "title": "Save the filters as a view, and open it in another memory",
+              "who": "Manager"
             }
           ]
         },
