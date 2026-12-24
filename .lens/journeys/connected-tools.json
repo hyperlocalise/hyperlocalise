@@ -616,10 +616,50 @@
         },
         {
           "id": "connect.email.customerio",
-          "title": "Translate Customer.io emails and send them back",
+          "title": "Translate Customer.io messages and send them back",
           "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2022"
+          "steps": [
+            {
+              "id": "connect.email.customerio.publish",
+              "title": "Choose a campaign, approve its translation and push it back",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.customerio.kinds",
+              "title": "Push notifications, text messages, newsletters and receipts, and an A/B test that stays out",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.customerio.languages",
+              "title": "Regional languages, and a language that the message lacks",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.customerio.studio",
+              "title": "Drag-and-drop emails, also two with the same name",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.customerio.existing",
+              "title": "Keep the translations that Customer.io already has, and later corrections",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.customerio.again",
+              "title": "The message changes, and only that is translated again",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.customerio.trouble",
+              "title": "Customer.io is busy, fails half way or refuses the key",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.customerio.connect",
+              "title": "A key from another region, translators kept out, and translations kept after disconnecting",
+              "who": "Admin"
+            }
+          ]
         },
         {
           "id": "connect.email.loops",
