@@ -88,6 +88,30 @@
           ]
         },
         {
+          "id": "tm.library.find",
+          "title": "Find a memory by language, project, access or drafts",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.library.failed",
+              "title": "The library does not load, and is tried again",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "tm.library.provider",
+          "title": "See the memories of the connected TMS beside your own",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.library.provider.down",
+              "title": "The TMS does not answer",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
           "id": "tm.details",
           "title": "Change a memory's name and description",
           "who": "Manager",

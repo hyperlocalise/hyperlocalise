@@ -572,6 +572,35 @@ export type MemoryRecord = {
   updatedAt: string;
 } & GoSvcRecord;
 
+export type MemorySource = "native" | "external_tms";
+
+export type MemorySourceTotals = Record<MemorySource, number>;
+
+export type MemoryListQuery = GoSvcPageQuery & {
+  search?: string;
+  /** `all` also looks in the languages and projects of a memory. It is `name` when left out. */
+  searchIn?: "name" | "all";
+  /** With `searchIn: "all"`, the languages whose name was typed, at most 50. */
+  searchLocale?: readonly string[];
+  source?: MemorySource;
+  projectId?: string;
+  /** With `projectId`, also the memories synced from the TMS project it is linked to. */
+  linkedProject?: boolean;
+  provider?: string;
+  syncState?: string;
+  access?: "edit" | "view";
+  hasDrafts?: boolean;
+};
+
+export type MemoryLibraryTotals = {
+  memories: MemorySourceTotals;
+  /** Leaves out the memories whose TMS reports no count, which `uncountedMemories` counts. */
+  units: number;
+  uncountedMemories: number;
+  /** The projects that use at least one of the memories, each once. */
+  projects: number;
+};
+
 export type MemoryEntryListQuery = GoSvcPageQuery & {
   cursor?: string;
   search?: string;

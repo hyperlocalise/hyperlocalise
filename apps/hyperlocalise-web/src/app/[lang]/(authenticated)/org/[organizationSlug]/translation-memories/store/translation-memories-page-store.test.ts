@@ -47,56 +47,67 @@ describe("withMemoryImportFile", () => {
 
 describe("TranslationMemoriesPageStore", () => {
   it("starts from the filters it is given, or from none", () => {
-    const filters = { sourceFilter: "native", providerFilter: "crowdin", syncFilter: "stale" };
+    const filters = {
+      sourceFilter: "external_tms",
+      providerFilter: "crowdin",
+      syncFilter: "stale",
+    };
 
-    expect(new TranslationMemoriesPageStore({ filters }).listFilters(false)).toEqual({
+    expect(new TranslationMemoriesPageStore({ filters }).filters).toMatchObject({
       searchQuery: "",
+      projectFilter: "all",
       ...filters,
     });
     expect(new TranslationMemoriesPageStore().hasActiveFilters(false)).toBe(false);
   });
 
-  it("treats live-provider lists as unfiltered by sync and counts only remaining filters", () => {
+  it("ignores the sync filter for lists read live", () => {
     const store = new TranslationMemoriesPageStore();
-    store.setSourceFilter("external_tms");
-    store.setProviderFilter("phrase");
-    store.setSyncFilter("error");
-
-    expect(store.effectiveSyncFilter(true)).toBe("all");
-    expect(store.activeFilterCount(true)).toBe(2);
-    expect(store.activeFilterCount(false)).toBe(3);
-    expect(store.listFilters(true).syncFilter).toBe("all");
+    store.changeFilters({ syncFilter: "error" });
+    expect(store.hasActiveFilters(true)).toBe(false);
+    expect(store.hasActiveFilters(false)).toBe(true);
   });
 
-  it("clears search, source, provider, sync, and project filters together", () => {
+  it("drops the filters that no workspace memory can match when only those are shown", () => {
     const store = new TranslationMemoriesPageStore();
-    store.setSearchQuery("brand");
-    store.setSourceFilter("native");
-    store.setProviderFilter("lokalise");
-    store.setSyncFilter("synced");
-    store.setProjectFilter("project_docs");
-    store.setSelectedExternalProjectId("ext_1");
+    store.changeFilters({ providerFilter: "phrase", syncFilter: "error", accessFilter: "view" });
+    store.changeFilters({ sourceFilter: "native" });
+    expect(store.filters).toMatchObject({
+      providerFilter: "all",
+      syncFilter: "all",
+      accessFilter: "view",
+    });
+  });
 
-    expect(store.hasActiveFilters(false)).toBe(true);
+  it("keeps one project, of the workspace or of the TMS", () => {
+    const store = new TranslationMemoriesPageStore();
+    store.changeFilters({ projectFilter: "project_docs" });
+    store.changeFilters({ tmsProjectFilter: "ext_1" });
+    expect(store.filters).toMatchObject({ projectFilter: "all", tmsProjectFilter: "ext_1" });
 
-    store.clearFilters();
-    expect(store.searchQuery).toBe("");
-    expect(store.sourceFilter).toBe("all");
-    expect(store.providerFilter).toBe("all");
-    expect(store.syncFilter).toBe("all");
-    expect(store.projectFilter).toBe("all");
-    expect(store.selectedExternalProjectId).toBe("ext_1");
+    store.changeFilters({ projectFilter: "project_docs" });
+    expect(store.filters).toMatchObject({ projectFilter: "project_docs", tmsProjectFilter: "" });
+
+    store.resetProjectSelection();
     expect(store.hasActiveFilters(false)).toBe(false);
   });
 
-  it("resets project pickers when the org or live-provider mode changes", () => {
+  it("clears the search and every filter together", () => {
     const store = new TranslationMemoriesPageStore();
-    store.setProjectFilter("project_docs");
-    store.setSelectedExternalProjectId("ext_1");
+    store.changeFilters({
+      searchQuery: "brand",
+      sourceFilter: "external_tms",
+      providerFilter: "lokalise",
+      syncFilter: "synced",
+      projectFilter: "project_docs",
+      accessFilter: "view",
+      draftsOnly: true,
+    });
+    expect(store.hasActiveFilters(false)).toBe(true);
 
-    store.resetProjectSelection();
-    expect(store.projectFilter).toBe("all");
-    expect(store.selectedExternalProjectId).toBe("");
+    store.clearFilters();
+    expect(store.filters).toEqual(new TranslationMemoriesPageStore().filters);
+    expect(store.hasActiveFilters(false)).toBe(false);
   });
 
   it("tracks import-dialog chrome and resets after a successful submit", () => {

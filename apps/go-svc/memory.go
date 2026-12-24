@@ -126,6 +126,7 @@ func (api *memoryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	}
 	route("GET "+m, bindActor(api, (*memoryAPI).listMemories))
 	route("POST "+m, bindActor(api, (*memoryAPI).createMemory))
+	route("GET "+m+"/totals", bindActor(api, (*memoryAPI).memoryLibraryTotalsHandler))
 	getMemory := owned((*memoryAPI).getMemoryHandler)
 	route("GET "+m+"/{memoryId}", func(r *http.Request, actor memoryActor) (any, int, error) {
 		if providerKind, externalID, ok := parseLiveMemoryID(r.PathValue("memoryId")); ok {

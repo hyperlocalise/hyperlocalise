@@ -11,15 +11,14 @@
  * Version 2.0 or later.
  */
 import { createIntl } from "react-intl";
+import { isLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { describe, expect, it } from "vite-plus/test";
 
-import { effectiveWorkspaceSyncFilter } from "../../_components/workspace-filter-params";
 import {
   buildProjectIdByExternalKey,
   externalProjectLookupKey,
-  filterMemoryListRows,
-  mapLiveTmsProviderMemoryToListRow,
   mapMemoryToListRow,
+  mapTmsAccountMemoryToListRow,
 } from "./memory-list";
 
 const intl = createIntl({ locale: "en", messages: {} });
@@ -102,100 +101,22 @@ describe("memory-list", () => {
     expect(externalProjectLookupKey("phrase", "phrase-project-9")).toBe("phrase:phrase-project-9");
   });
 
-  it("keeps live provider memories when sync filters are ignored", () => {
-    const liveMemory = mapLiveTmsProviderMemoryToListRow(
-      {
-        id: "phrase:tm:tm-42",
-        name: "Phrase TM",
-        description: "Marketing",
-        sourceLocale: "en",
-        externalProjectId: "phrase-project-9",
-        projectName: "Marketing",
-        localeCoverage: ["en", "fr"],
-        segmentCount: 50_000,
-        externalUrl: "https://phrase.com/tm/42",
-      },
-      "phrase",
+  it("maps a memory of the TMS account, which comes without its projects", () => {
+    const memory = mapTmsAccountMemoryToListRow(
+      { externalId: "42", name: "Storefront", sourceLocale: "en", targetLocales: ["fr", "en"] },
+      "crowdin",
       intl,
     );
 
-    const syncedFilter = effectiveWorkspaceSyncFilter("synced", true);
-    const filtered = filterMemoryListRows([liveMemory], {
-      searchQuery: "",
-      sourceFilter: "all",
-      providerFilter: "all",
-      syncFilter: syncedFilter,
+    expect(memory).toMatchObject({
+      source: "external_tms",
+      externalMemoryId: "42",
+      localeCoverage: ["en", "fr"],
+      segmentCount: null,
+      externalProjectId: null,
+      projectLinkId: null,
     });
-
-    expect(liveMemory.syncState).toBeNull();
-    expect(syncedFilter).toBe("all");
-    expect(filtered).toEqual([liveMemory]);
-  });
-
-  it("filters materialized memories by sync state when sync filters apply", () => {
-    const projectMap = buildProjectIdByExternalKey([]);
-    const synced = mapMemoryToListRow(
-      {
-        id: "mem-synced",
-        organizationId: "org-1",
-        createdByUserId: null,
-        name: "Synced TM",
-        description: "",
-        status: "active",
-        source: "external_tms",
-        externalProviderKind: "phrase",
-        externalProjectId: "phrase-project-9",
-        externalMemoryId: "tm-1",
-        localeCoverage: ["en"],
-        segmentCount: 10,
-        syncState: "synced",
-        capabilityMode: "live_search",
-        segmentCapabilities: {},
-        externalUrl: null,
-        lastSyncedAt: "2026-05-20T12:00:00.000Z",
-        lastSyncErrorAt: null,
-        lastSyncErrorMessage: null,
-        createdAt: "2026-05-01T00:00:00.000Z",
-        updatedAt: "2026-05-20T12:00:00.000Z",
-      },
-      projectMap,
-      intl,
-    );
-    const stale = mapMemoryToListRow(
-      {
-        id: "mem-stale",
-        organizationId: "org-1",
-        createdByUserId: null,
-        name: "Stale TM",
-        description: "",
-        status: "active",
-        source: "external_tms",
-        externalProviderKind: "phrase",
-        externalProjectId: "phrase-project-9",
-        externalMemoryId: "tm-2",
-        localeCoverage: ["en"],
-        segmentCount: 10,
-        syncState: "stale",
-        capabilityMode: "live_search",
-        segmentCapabilities: {},
-        externalUrl: null,
-        lastSyncedAt: "2026-05-01T12:00:00.000Z",
-        lastSyncErrorAt: null,
-        lastSyncErrorMessage: null,
-        createdAt: "2026-05-01T00:00:00.000Z",
-        updatedAt: "2026-05-01T12:00:00.000Z",
-      },
-      projectMap,
-      intl,
-    );
-
-    expect(
-      filterMemoryListRows([synced, stale], {
-        searchQuery: "",
-        sourceFilter: "all",
-        providerFilter: "all",
-        syncFilter: effectiveWorkspaceSyncFilter("synced", false),
-      }).map((memory) => memory.id),
-    ).toEqual(["mem-synced"]);
+    // The library opens such a memory in the TMS, not on a page of its own.
+    expect(isLiveProviderMemoryId(memory.id)).toBe(true);
   });
 });

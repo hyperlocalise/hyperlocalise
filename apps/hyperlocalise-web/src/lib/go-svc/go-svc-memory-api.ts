@@ -14,7 +14,6 @@ import type { MemoryAlignResponse, MemoryAlignSegmentation } from "@/lib/memory/
 import type { MemoryInterchangeFormat } from "@/lib/memory/interchange-formats";
 import type {
   AssignableMemoryProject,
-  GoSvcPageQuery,
   GoSvcRecord,
   GoSvcRequestOptions,
   MemoryEntry,
@@ -30,6 +29,10 @@ import type {
   MemoryImportQueueRequest,
   MemoryImportQueueResponse,
   MemoryImportUploadSession,
+  MemoryLibraryTotals,
+  MemoryListQuery,
+  MemorySource,
+  MemorySourceTotals,
   MemoryInterchangeAttempt,
   MemoryInterchangeAttemptResponse,
   MemoryInterchangeDownloadUrl,
@@ -54,17 +57,23 @@ export class GoSvcMemoryApi {
     this.importAttempts = new GoSvcMemoryImportAttemptsApi(request);
   }
 
-  list(
+  /** `sourceTotals` counts the matches of each source, whatever `source` asks for. */
+  list(organizationSlug: string, query: MemoryListQuery = {}, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{
+      memories: MemoryRecord[];
+      total: number;
+      sourceTotals?: MemorySourceTotals;
+    }>(orgPath(organizationSlug, "translation-memories"), { query, ...options });
+  }
+
+  /** Sums up every memory the person can open, or only those of one source. */
+  totals(
     organizationSlug: string,
-    query: GoSvcPageQuery & {
-      search?: string;
-      projectId?: string;
-      source?: "native" | "external_tms";
-    } = {},
+    query: { source?: MemorySource } = {},
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<{ memories: MemoryRecord[]; total: number }>(
-      orgPath(organizationSlug, "translation-memories"),
+    return this.request.json<{ totals: MemoryLibraryTotals }>(
+      orgPath(organizationSlug, "translation-memories", "totals"),
       { query, ...options },
     );
   }
