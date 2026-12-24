@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { PlusIcon, XIcon } from "@phosphor-icons/react";
+import { isComposing } from "@ui-sdk/core";
 import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
@@ -550,7 +551,7 @@ function LocaleChecklist({
             setDraft(event.target.value);
           }}
           onKeyDown={(event) => {
-            if (event.key === "Enter") {
+            if (event.key === "Enter" && !isComposing(event)) {
               event.preventDefault();
               add();
             }

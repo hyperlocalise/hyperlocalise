@@ -82,9 +82,7 @@
         {
           "id": "people.archive",
           "title": "Archive the workspace, and everyone is refused",
-          "who": "Admin",
-          "missing": "Tests only check that other roles cannot archive it.",
-          "ticket": "HL-1265"
+          "who": "Admin"
         },
         { "id": "people.pages", "title": "Every settings page opens", "who": "Admin" }
       ]

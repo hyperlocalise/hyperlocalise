@@ -300,6 +300,8 @@ export const memoryProjectRecordSchema = z.object({
   role: z.enum(["working", "master", "reference"]),
   /** A Master TM promotes approved translations when a task chain finishes. */
   autoPromote: z.boolean(),
+  /** Points taken off the memory's match scores in this project. */
+  matchPenalty: z.number().int(),
   sourceLocale: z.string().nullable(),
   targetLocales: z.array(z.string()),
 });

@@ -119,6 +119,7 @@ import {
   PopoverTrigger,
 } from "./popover";
 import { ToggleGroup, ToggleGroupItem } from "./toggle-group";
+import { Switch } from "./switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
 import { Textarea } from "./textarea";
 import {
@@ -317,6 +318,14 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to a switch", () => {
+    // @ts-expect-error A switch takes no className
+    render(<Switch aria-label="Alerts" className="p-9" style={{ color: "red" }} />);
+
+    expect(screen.getByRole("switch")).not.toHaveClass("p-9");
+    expect(screen.getByRole("switch").style.color).toBe("");
   });
 
   it("ignores styling passed to the parts of a button group", () => {

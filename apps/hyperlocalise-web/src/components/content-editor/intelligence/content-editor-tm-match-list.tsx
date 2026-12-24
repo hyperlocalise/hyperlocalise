@@ -194,6 +194,14 @@ function TranslationMemoryRow({
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <ContentEditorTmMatchPercent matchPercent={match.matchPercent} />
               {match.needsReview ? <ContentEditorTmNeedsReviewBadge /> : null}
+              {match.matchPenalty ? (
+                <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
+                  <FormattedMessage
+                    {...messages.matchPenalty}
+                    values={{ penalty: match.matchPenalty }}
+                  />
+                </Text>
+              ) : null}
               {kindLabel ? (
                 <Text tagName="span" size="xsmall" tone="subtle">
                   {intl.formatMessage(kindLabel)}

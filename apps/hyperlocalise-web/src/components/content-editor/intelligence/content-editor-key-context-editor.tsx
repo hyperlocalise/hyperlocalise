@@ -14,6 +14,7 @@
  */
 import { Box } from "@/components/ui/layout/box";
 import { useId, useState, type ReactNode } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { PencilSimpleIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -162,6 +163,7 @@ export function ContentEditorKeyContextEditor({
           onKeyDown={(event) => {
             // Keep the editor's own shortcuts from acting on this field's keys.
             event.stopPropagation();
+            if (isComposing(event)) return;
             if (event.key === "Escape") {
               event.preventDefault();
               cancel();

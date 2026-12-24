@@ -9,7 +9,7 @@ const HYPERLOCALISE_MOCK_JOB_REQUEST = 'hyperlocalise_mock_job_request';
 
 add_filter('pre_http_request', static function ($pre, array $args, string $url) {
     $host = (string) wp_parse_url($url, PHP_URL_HOST);
-    if (!in_array($host, ['hyperlocalise.com', 'api.hyperlocalise.com'], true)) {
+    if (!in_array($host, ['hyperlocalise.com', 'public-api.hyperlocalise.com'], true)) {
         return $pre;
     }
 

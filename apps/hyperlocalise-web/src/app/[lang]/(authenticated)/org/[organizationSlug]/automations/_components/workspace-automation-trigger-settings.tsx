@@ -14,6 +14,7 @@
  */
 import { Column } from "@/components/ui/layout/column";
 import Link from "next/link";
+import { isComposing } from "@ui-sdk/core";
 import type React from "react";
 import { useState, type ComponentType, type ReactNode } from "react";
 import {
@@ -295,7 +296,7 @@ function BranchPatternSelector({
                 setInputError(undefined);
               }}
               onKeyDown={(event) => {
-                if (event.key === "Enter") {
+                if (event.key === "Enter" && !isComposing(event)) {
                   event.preventDefault();
                   handleAdd();
                 }

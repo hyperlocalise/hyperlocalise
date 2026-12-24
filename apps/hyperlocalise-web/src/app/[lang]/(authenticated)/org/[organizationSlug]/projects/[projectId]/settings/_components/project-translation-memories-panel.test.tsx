@@ -53,6 +53,7 @@ async function openPromoteDialog() {
         role: "master",
         autoPromote: false,
         pendingPromotionCount: 2,
+        matchPenalty: 0,
       },
     ],
   });
