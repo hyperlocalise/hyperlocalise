@@ -487,7 +487,10 @@ export class OrganizationModelResolver {
     }
 
     // The engines and models below all send text to a service, so this holds for each of them.
-    const disabledBy = await readAiDisabledBy({ organizationId: project.organizationId, projectId });
+    const disabledBy = await readAiDisabledBy({
+      organizationId: project.organizationId,
+      projectId,
+    });
     if (disabledBy) {
       return {
         ok: false as const,

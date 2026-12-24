@@ -21,6 +21,14 @@ import {
 } from "./inbox.fixture";
 import { InboxList } from "./inbox-list";
 
+async function chooseFilter(canvasElement: HTMLElement, field: string, value: string) {
+  const body = within(canvasElement.ownerDocument.body);
+  await userEvent.click(body.getAllByRole("button", { name: /^Filter( \d+)?$/ })[0]!);
+  await userEvent.click(await body.findByRole("menuitem", { name: new RegExp(`^${field}`) }));
+  await userEvent.click(await body.findByRole("menuitemradio", { name: value }));
+  await userEvent.keyboard("{Escape}{Escape}");
+}
+
 const meta = {
   title: "App/Inbox/List",
   component: InboxList,
@@ -59,7 +67,7 @@ export const Default: Story = {
     await expect(canvas.getByRole("button", { name: "All" })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Unread" })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Read" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: /^Filter by type:/ })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Filter" })).toBeInTheDocument();
     await expect(canvas.getByText("Translate homepage hero copy")).toBeInTheDocument();
     await expect(canvas.getByText("Email: Q3 release notes")).toBeInTheDocument();
   },
@@ -239,9 +247,7 @@ export const FilterTypeEmail: Story = {
     selection: { kind: "conversation", id: conversationsFixture[1].id },
   },
   play: async ({ canvas, canvasElement }) => {
-    const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(canvas.getByRole("button", { name: /^Filter by type:/ }));
-    await userEvent.click(await body.findByRole("menuitemradio", { name: "Email" }));
+    await chooseFilter(canvasElement, "Conversations", "Email");
     await expect(canvas.getByText("Email: Q3 release notes")).toBeInTheDocument();
     await expect(canvas.queryByText("Translate homepage hero copy")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Checkout CTA tone feels off")).not.toBeInTheDocument();
@@ -255,9 +261,7 @@ export const FilterPriorityP0: Story = {
     selection: { kind: "notification", id: issueNotificationsFixture[0].id },
   },
   play: async ({ canvas, canvasElement }) => {
-    const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(canvas.getByRole("button", { name: /^Filter by priority:/ }));
-    await userEvent.click(await body.findByRole("menuitemradio", { name: "P0" }));
+    await chooseFilter(canvasElement, "Priority", "P0");
     await expect(canvas.getByText("Source string needs context")).toBeInTheDocument();
     await expect(canvas.queryByText("Checkout CTA tone feels off")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Translate homepage hero copy")).not.toBeInTheDocument();
@@ -271,9 +275,7 @@ export const FilterNoPriority: Story = {
     selection: { kind: "notification", id: issueNotificationsFixture[0].id },
   },
   play: async ({ canvas, canvasElement }) => {
-    const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(canvas.getByRole("button", { name: /^Filter by priority:/ }));
-    await userEvent.click(await body.findByRole("menuitemradio", { name: "No priority" }));
+    await chooseFilter(canvasElement, "Priority", "No priority");
     await expect(canvas.getByText("Source string needs context")).toBeInTheDocument();
     await expect(canvas.queryByText("Checkout CTA tone feels off")).not.toBeInTheDocument();
   },
@@ -286,14 +288,11 @@ export const FilterEmptyState: Story = {
     selection: { kind: "conversation", id: conversationsFixture[0].id },
   },
   play: async ({ canvas, canvasElement }) => {
-    const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(canvas.getByRole("button", { name: "Unread" }));
-    await userEvent.click(canvas.getByRole("button", { name: /^Filter by type:/ }));
-    await userEvent.click(await body.findByRole("menuitemradio", { name: "Email" }));
-    await userEvent.keyboard("{Escape}");
+    await chooseFilter(canvasElement, "Conversations", "Email");
     await expect(canvas.getByText("No inbox items match these filters.")).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
+    await userEvent.click(canvas.getAllByRole("button", { name: "Clear filters" }).at(-1)!);
     await expect(canvas.getByText("Translate homepage hero copy")).toBeInTheDocument();
   },
 };

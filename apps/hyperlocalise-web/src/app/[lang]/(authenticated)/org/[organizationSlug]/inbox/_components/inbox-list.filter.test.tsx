@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { fireEvent, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -50,6 +50,13 @@ function renderInboxList() {
   );
 }
 
+async function chooseFilter(user: UserEvent, field: string, value: string) {
+  await user.click(screen.getAllByRole("button", { name: /^Filter( \d+)?$/ })[0]!);
+  await user.click(await screen.findByRole("menuitem", { name: new RegExp(`^${field}`) }));
+  await user.click(await screen.findByRole("menuitemradio", { name: value }));
+  await user.keyboard("{Escape}{Escape}");
+}
+
 describe("InboxList filters", () => {
   it("filters unread notifications and hides conversations", async () => {
     const user = userEvent.setup();
@@ -83,8 +90,7 @@ describe("InboxList filters", () => {
     const user = userEvent.setup();
     renderInboxList();
 
-    await user.click(screen.getByRole("button", { name: /^Filter by type:/ }));
-    await user.click(screen.getByRole("menuitemradio", { name: "Email" }));
+    await chooseFilter(user, "Conversations", "Email");
 
     expect(screen.getByText("Email: Q3 release notes")).toBeInTheDocument();
     expect(screen.queryByText("Translate homepage hero copy")).not.toBeInTheDocument();
@@ -96,13 +102,12 @@ describe("InboxList filters", () => {
     renderInboxList();
 
     await user.click(screen.getByRole("button", { name: "Unread" }));
-    await user.click(screen.getByRole("button", { name: /^Filter by type:/ }));
-    await user.click(screen.getByRole("menuitemradio", { name: "Email" }));
-    await user.keyboard("{Escape}");
+    await chooseFilter(user, "Conversations", "Email");
 
     expect(screen.getByText("No inbox items match these filters.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    // The row of active filters has one too, which leaves the read state as it is.
+    await user.click(screen.getAllByRole("button", { name: "Clear filters" }).at(-1)!);
     expect(screen.getByText("Translate homepage hero copy")).toBeInTheDocument();
   });
 

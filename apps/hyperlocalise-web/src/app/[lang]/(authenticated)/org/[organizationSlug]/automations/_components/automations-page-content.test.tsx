@@ -214,7 +214,9 @@ describe("AutomationsPageContent", () => {
     await listLoaded();
 
     expect(mocks.listVisualWorkflows).not.toHaveBeenCalled();
-    expect(screen.queryByRole("combobox", { name: "Type" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+    await screen.findByRole("menuitem", { name: /^Project/ });
+    expect(screen.queryByRole("menuitem", { name: /^Type/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Draft/ })).toBeNull();
   });
 

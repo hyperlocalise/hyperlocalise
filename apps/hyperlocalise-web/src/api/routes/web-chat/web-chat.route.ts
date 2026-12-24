@@ -368,10 +368,10 @@ export function createWebChatRoutes(options: CreateWebChatRoutesOptions = {}) {
       }
 
       const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
-    c,
-    agent.organization.id,
-    agent.automation.projectId,
-  );
+        c,
+        agent.organization.id,
+        agent.automation.projectId,
+      );
       if (aiFeaturesDenied) {
         return aiFeaturesDenied;
       }
