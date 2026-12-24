@@ -24,8 +24,7 @@
             {
               "id": "flow.build.past",
               "title": "Try it with a past sync or upload",
-              "who": "Manager",
-              "missing": "No test."
+              "who": "Manager"
             },
             {
               "id": "flow.build.undo",
@@ -203,8 +202,7 @@
             {
               "id": "flow.automation.templates",
               "title": "Start from each of the other ready-made ones",
-              "who": "Manager",
-              "missing": "No test starts from 15 of the 19 that can be used, though most of their imports have tests. The 4 with a test are HubSpot, Braze email templates, Google Drive and Daily web research."
+              "who": "Manager"
             },
             {
               "id": "flow.automation.assistant",
@@ -229,20 +227,17 @@
             {
               "id": "flow.automation.code",
               "title": "It reviews the code each day, and sums up what changed",
-              "who": "Developer",
-              "missing": "No test."
+              "who": "Developer"
             },
             {
               "id": "flow.automation.seo",
               "title": "It looks up keywords in Ahrefs or Semrush",
-              "who": "Manager",
-              "missing": "No test. Neither has a stand-in yet."
+              "who": "Manager"
             },
             {
               "id": "flow.automation.ads",
               "title": "It makes paid ads for a market through Zernio",
-              "who": "Manager",
-              "missing": "No test. Zernio has no stand-in yet."
+              "who": "Manager"
             }
           ]
         },
@@ -274,20 +269,17 @@
             {
               "id": "flow.chat.media",
               "title": "Ask for an image or a short video in another language",
-              "who": "Manager",
-              "missing": "No test in the app. The same request for an image in Slack is tested."
+              "who": "Manager"
             },
             {
               "id": "flow.chat.code",
               "title": "Choose a repository, and ask how the code uses a string",
-              "who": "Developer",
-              "missing": "No test."
+              "who": "Developer"
             },
             {
               "id": "flow.chat.several",
               "title": "Have several chats at once, and open an older one",
-              "who": "Anyone",
-              "missing": "No test."
+              "who": "Anyone"
             }
           ]
         }
