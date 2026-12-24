@@ -4,9 +4,11 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -173,4 +175,64 @@ func TestMemoryLibraryForAMember(t *testing.T) {
 	require.Zero(t, count("searchIn=all&search=de-DE"))
 	require.Zero(t, count("searchIn=all&search=help"), "the project is closed to them")
 	require.Equal(t, 1, count("searchIn=all&search=fr-FR"))
+}
+
+// Search and totals read each language pair of a memory once, so pairs that share a source or a
+// target language must all be found, and their entries counted.
+func TestMemoryLibraryReadsEveryLanguagePair(t *testing.T) {
+	api, scope := memoryTestAPI(t, "member")
+	open := scope.MustMemory(t, "", "Open")
+	limited := scope.MustMemory(t, "", "Limited")
+	empty := scope.MustMemory(t, "", "Empty")
+	project := scope.MustProject(t, uniqueProjectID("limited"), "Limited project")
+	mustAttachMemory(t, scope, project, limited)
+	mustAttachMemory(t, scope, project, empty)
+	team := scope.MustTeam(t, "web", "Web", "member")
+	_, err := scope.Pool.Exec(t.Context(), `update projects set team_id=$2, owning_team_locales='{fr-FR,ja-JP}' where id=$1`, project, team)
+	require.NoError(t, err)
+	for _, memory := range []string{open, limited} {
+		for _, pair := range [][2]string{{"de-DE", "fr-FR"}, {"en-US", "de-DE"}, {"en-US", "fr-FR"}, {"en-US", "vi-VN"}, {"pt-BR", "ja-JP"}} {
+			mustMemoryEntry(t, scope, memory, pair[0], pair[1], "Save", "1")
+			mustMemoryEntry(t, scope, memory, pair[0], pair[1], "Close", "2")
+		}
+	}
+	f := memoryLibraryFixture{api: api, scope: scope}
+
+	var totals struct {
+		Totals memoryLibraryTotals `json:"totals"`
+	}
+	require.Equal(t, 200, f.get(t, "/totals", &totals))
+	require.Equal(t, memoryLibraryTotals{
+		Memories: memorySourceCounts{Native: 3}, Units: 10 + 6, Projects: 1,
+	}, totals.Totals)
+
+	for search, want := range map[string]int{
+		"fr-FR": 2, "ja-JP": 2, "pt-BR": 2, "de-DE": 2, "en-US": 2,
+		"vi-VN": 1, "es-ES": 0,
+	} {
+		var list struct {
+			Total int `json:"total"`
+		}
+		require.Equal(t, 200, f.get(t, "?searchIn=all&search="+search, &list))
+		require.Equal(t, want, list.Total, search)
+	}
+}
+
+// Without statistics, as right after an import, PostgreSQL takes a memory for a small one. It must
+// still step through the index, not read and sort every entry for each language pair.
+func TestMemoryLibraryStepsThroughLanguagePairs(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	memory := scope.MustMemory(t, "", "")
+	var plan []string
+	require.NoError(t, readMemoryLibrary(t.Context(), api.pool, func(tx pgx.Tx) error {
+		rows, err := tx.Query(t.Context(), `explain select exists(`+memoryLocalePairsSQL("m")+` select 1 from locale_pair) from memories m where m.id=$1`, memory)
+		if err != nil {
+			return err
+		}
+		plan, err = pgx.CollectRows(rows, pgx.RowTo[string])
+		return err
+	}))
+	text := strings.Join(plan, "\n")
+	require.Equal(t, 2, strings.Count(text, "using memory_entries_memory_locale_source_context_key"), text)
+	require.NotContains(t, text, "Sort", text)
 }
