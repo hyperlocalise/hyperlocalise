@@ -116,8 +116,8 @@ export const connectorSettingsMessages = defineMessages({
   },
   connection: {
     defaultMessage: "Connection",
-    id: "1vQsq8Wiyn",
-    description: "Label of the dropdown that picks a saved Webflow or Storyblok connection",
+    id: "5CLzXMtE5+",
+    description: "Label of the dropdown that picks a saved connection to a content system",
   },
   connectWebflowFirst: {
     defaultMessage:
@@ -319,6 +319,104 @@ export const connectorSettingsMessages = defineMessages({
       "Push writes approved translations onto each story as field-level translations. It doesn't publish the story.",
     id: "+QKtgU1ZSn",
     description: "Explains what pushing translations to Storyblok does",
+  },
+  connectZendeskFirst: {
+    defaultMessage: "Connect Zendesk in Integrations first, then pick the help center here.",
+    id: "ttTnO6f3K7",
+    description: "Shown in place of the Zendesk connection dropdown when there is no connection",
+  },
+  selectZendeskConnection: {
+    defaultMessage: "Select a Zendesk connection",
+    id: "V9b1VAA3zm",
+    description: "Placeholder of the Zendesk connection dropdown",
+  },
+  zendeskLoadError: {
+    defaultMessage: "Failed to load the Zendesk help center. Check the connection in Integrations.",
+    id: "VtRYcPffBg",
+    description: "Error in place of the sections and languages of a Zendesk help center",
+  },
+  zendeskSections: {
+    defaultMessage: "Sections",
+    id: "b3KPbP9pOq",
+    description: "Label of the list of Zendesk help center sections to import articles from",
+  },
+  loadingZendeskSections: {
+    defaultMessage: "Loading sections…",
+    id: "3mzIziF/30",
+    description: "Shown while the sections of the Zendesk help center load",
+  },
+  noZendeskSections: {
+    defaultMessage: "This help center has no sections yet.",
+    id: "EsCRjx9HjQ",
+    description: "Shown when the Zendesk help center has no sections",
+  },
+  zendeskSectionsHint: {
+    defaultMessage:
+      "Leave all unticked to import the whole help center. A ticked section includes the sections inside it.",
+    id: "kOWOeTgCNQ",
+    description: "Help text below the list of Zendesk help center sections",
+  },
+  noMatchingZendeskLanguage: {
+    defaultMessage: "Not switched on in the help center, skipped",
+    id: "ORn/IgLcbj",
+    description:
+      "Shown in place of the matching language when a project language has no match in Zendesk",
+  },
+  sharedZendeskLanguage: {
+    defaultMessage: "Another project language already uses the matching language, skipped",
+    id: "Pq/BqUN0Tx",
+    description:
+      "Shown in place of the matching language when two project languages match one Zendesk language",
+  },
+  zendeskSourceMissing: {
+    defaultMessage:
+      "The project's source language is not switched on in this help center, so nothing can be imported.",
+    id: "TNx6A6+u86",
+    description: "Error below the languages of a Zendesk help center",
+  },
+  zendeskLanguagesHint: {
+    defaultMessage:
+      "Articles written in another language than the project's source language are skipped. Switch languages on in Zendesk under the help center's language settings.",
+    id: "aG+bGi8GQd",
+    description: "Help text below the list of Zendesk languages",
+  },
+  zendeskIncludeDrafts: {
+    defaultMessage: "Import draft articles too",
+    id: "j6JsubkSRc",
+    description: "Checkbox in the Zendesk settings of an automation",
+  },
+  existingZendeskTranslations: {
+    defaultMessage: "Existing Zendesk translations",
+    id: "5giqS/03v6",
+    description: "Label of the choice of what to do with translations that Zendesk already has",
+  },
+  existingZendeskTranslationsHint: {
+    defaultMessage:
+      "When an article already has a translation with the same paragraphs, import it into the project. The default never overwrites work already in Hyperlocalise.",
+    id: "fkSPXuoPCz",
+    description: "Help text for the choice about translations that Zendesk already has",
+  },
+  zendeskPublish: {
+    defaultMessage: "Publish pushed translations",
+    id: "eSigiOzwsa",
+    description: "Checkbox in the Zendesk settings of an automation",
+  },
+  zendeskPublishHint: {
+    defaultMessage:
+      "When off, new translations are saved as drafts, and translations that are already published are left as they are. When on, they go live at once. Translations of a draft article always stay drafts.",
+    id: "w/90htfI+C",
+    description: "Help text of the checkbox that publishes translations in Zendesk",
+  },
+  zendeskOverwrite: {
+    defaultMessage: "Replace translations that were changed in Zendesk",
+    id: "tUq+erLn8t",
+    description: "Checkbox in the Zendesk settings of an automation",
+  },
+  zendeskOverwriteHint: {
+    defaultMessage:
+      "When off, a push skips a translation that someone edited in Zendesk since the last import or push.",
+    id: "Bwr8kVYuYE",
+    description: "Help text of the checkbox that lets a push replace changed translations",
   },
   helpCenter: {
     defaultMessage: "Help Center",

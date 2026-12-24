@@ -30,6 +30,7 @@ export * from "./schema/integrations";
 export * from "./schema/contentful";
 export * from "./schema/webflow";
 export * from "./schema/storyblok";
+export * from "./schema/zendesk";
 export * from "./schema/mcp-server-connections";
 export * from "./schema/gitlab";
 export * from "./schema/semrush";

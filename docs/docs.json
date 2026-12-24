@@ -257,6 +257,7 @@
                       "platform/connections/contentful",
                       "integrations/google-drive",
                       "platform/connections/intercom",
+                      "platform/connections/zendesk",
                       "platform/connections/sanity",
                       "platform/connections/sanity-studio-plugin",
                       "platform/connections/webflow",

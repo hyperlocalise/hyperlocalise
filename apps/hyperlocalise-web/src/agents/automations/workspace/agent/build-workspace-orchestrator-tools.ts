@@ -33,6 +33,7 @@ import { createImportIntercomArticlesTool } from "./tools/import_intercom_articl
 import { createImportSanityDocumentsTool } from "./tools/import_sanity_documents";
 import { createImportWebflowItemsTool } from "./tools/import_webflow_items";
 import { createImportStoryblokStoriesTool } from "./tools/import_storyblok_stories";
+import { createImportZendeskArticlesTool } from "./tools/import_zendesk_articles";
 import { createImportGoogleDriveFilesTool } from "./tools/import_google_drive_files";
 import { createPushBrazeCampaignsTool } from "./tools/push_braze_campaigns";
 import { createPushHubspotContentTool } from "./tools/push_hubspot_content";
@@ -45,6 +46,7 @@ import { createPushIntercomTranslationsTool } from "./tools/push_intercom_transl
 import { createPushSanityTranslationsTool } from "./tools/push_sanity_translations";
 import { createPushWebflowTranslationsTool } from "./tools/push_webflow_translations";
 import { createPushStoryblokTranslationsTool } from "./tools/push_storyblok_translations";
+import { createPushZendeskTranslationsTool } from "./tools/push_zendesk_translations";
 import { createPushGoogleDriveTranslationsTool } from "./tools/push_google_drive_translations";
 import { createRunContentfulTranslationTool } from "./tools/run_contentful_translation";
 import { createRunGithubWorkflowsTool } from "./tools/run_github_workflows";
@@ -75,6 +77,8 @@ const TOOL_BUILDERS: Record<
   push_webflow_translations: createPushWebflowTranslationsTool,
   import_storyblok_stories: createImportStoryblokStoriesTool,
   push_storyblok_translations: createPushStoryblokTranslationsTool,
+  import_zendesk_articles: createImportZendeskArticlesTool,
+  push_zendesk_translations: createPushZendeskTranslationsTool,
   import_google_drive_files: createImportGoogleDriveFilesTool,
   push_google_drive_translations: createPushGoogleDriveTranslationsTool,
   import_braze_templates: createImportBrazeTemplatesTool,

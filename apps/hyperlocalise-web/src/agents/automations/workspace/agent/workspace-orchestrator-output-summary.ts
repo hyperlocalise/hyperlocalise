@@ -635,6 +635,62 @@ export function readPushStoryblokTranslations(
   return null;
 }
 
+export function readImportZendeskArticles(
+  outputSummary: Record<string, unknown>,
+  stepResults: Partial<Record<WorkspaceOrchestratorToolName, Record<string, unknown>>>,
+): Record<string, unknown> | null {
+  const fromCurrentStep = stepResults.import_zendesk_articles;
+  if (fromCurrentStep && typeof fromCurrentStep.imported === "number") {
+    return fromCurrentStep;
+  }
+
+  const fromOutput = outputSummary.importZendeskArticles;
+  if (fromOutput && typeof fromOutput === "object" && !Array.isArray(fromOutput)) {
+    const record = fromOutput as Record<string, unknown>;
+    if (typeof record.imported === "number") {
+      return record;
+    }
+  }
+
+  const fromPriorStep = readStepResult(
+    outputSummary.orchestratorStepResults,
+    "import_zendesk_articles",
+  );
+  if (fromPriorStep && typeof fromPriorStep.imported === "number") {
+    return fromPriorStep;
+  }
+
+  return null;
+}
+
+export function readPushZendeskTranslations(
+  outputSummary: Record<string, unknown>,
+  stepResults: Partial<Record<WorkspaceOrchestratorToolName, Record<string, unknown>>>,
+): Record<string, unknown> | null {
+  const fromCurrentStep = stepResults.push_zendesk_translations;
+  if (fromCurrentStep && typeof fromCurrentStep.pushedLocales === "number") {
+    return fromCurrentStep;
+  }
+
+  const fromOutput = outputSummary.pushZendeskTranslations;
+  if (fromOutput && typeof fromOutput === "object" && !Array.isArray(fromOutput)) {
+    const record = fromOutput as Record<string, unknown>;
+    if (typeof record.pushedLocales === "number") {
+      return record;
+    }
+  }
+
+  const fromPriorStep = readStepResult(
+    outputSummary.orchestratorStepResults,
+    "push_zendesk_translations",
+  );
+  if (fromPriorStep && typeof fromPriorStep.pushedLocales === "number") {
+    return fromPriorStep;
+  }
+
+  return null;
+}
+
 export function readPushSanityTranslations(
   outputSummary: Record<string, unknown>,
   stepResults: Partial<Record<WorkspaceOrchestratorToolName, Record<string, unknown>>>,
@@ -827,6 +883,8 @@ export function buildWorkspaceOrchestratorOutputSummary(
   const pushWebflowTranslations = readPushWebflowTranslations(base, stepResults);
   const importStoryblokStories = readImportStoryblokStories(base, stepResults);
   const pushStoryblokTranslations = readPushStoryblokTranslations(base, stepResults);
+  const importZendeskArticles = readImportZendeskArticles(base, stepResults);
+  const pushZendeskTranslations = readPushZendeskTranslations(base, stepResults);
   const importBrazeTemplates = readImportBrazeTemplates(base, stepResults);
   const pushBrazeTemplates = readPushBrazeTemplates(base, stepResults);
   const importBrazeCampaigns = readImportBrazeCampaigns(base, stepResults);
@@ -852,6 +910,8 @@ export function buildWorkspaceOrchestratorOutputSummary(
     ...(pushWebflowTranslations ? { pushWebflowTranslations } : {}),
     ...(importStoryblokStories ? { importStoryblokStories } : {}),
     ...(pushStoryblokTranslations ? { pushStoryblokTranslations } : {}),
+    ...(importZendeskArticles ? { importZendeskArticles } : {}),
+    ...(pushZendeskTranslations ? { pushZendeskTranslations } : {}),
     ...(importBrazeTemplates ? { importBrazeTemplates } : {}),
     ...(pushBrazeTemplates ? { pushBrazeTemplates } : {}),
     ...(importBrazeCampaigns ? { importBrazeCampaigns } : {}),

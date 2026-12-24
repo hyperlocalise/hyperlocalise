@@ -165,6 +165,7 @@ var pushSummaryKeys = []string{
 	"loopsPush",
 	"hubspotPush",
 	"mailchimpPush",
+	"zendeskPush",
 }
 
 var pushToolConfigKeys = []string{
@@ -180,6 +181,7 @@ var pushToolConfigKeys = []string{
 	"loops",
 	"hubspot",
 	"mailchimp",
+	"zendesk",
 }
 
 func automationHasPushTool(toolConfig json.RawMessage) bool {

@@ -199,7 +199,7 @@
       "steps": [
         {
           "id": "connect.cms",
-          "title": "Translate Contentful, Webflow, Storyblok, Sanity or Intercom",
+          "title": "Translate Contentful, Webflow, Storyblok, Sanity, Intercom or Zendesk",
           "who": "Manager",
           "steps": [
             {
@@ -407,6 +407,53 @@
                 },
                 {
                   "id": "connect.cms.intercom.disconnect",
+                  "title": "Disconnect, and keep the translations",
+                  "who": "Admin"
+                }
+              ]
+            },
+            {
+              "id": "connect.cms.zendesk",
+              "title": "Translate Zendesk help center articles",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "connect.cms.zendesk.connect",
+                  "title": "Connect a help center, or another brand's",
+                  "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.zendesk.publish",
+                  "title": "Import a section, approve an article and push it back as a draft",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.zendesk.existing",
+                  "title": "Articles already have translations in Zendesk",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.zendesk.again",
+                  "title": "The article changes, or gets another title",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.zendesk.live",
+                  "title": "The translation is already published, or was changed in Zendesk",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.zendesk.languages",
+                  "title": "A language that the help center does not have",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.zendesk.trouble",
+                  "title": "Zendesk is busy, fails half way or lost the article",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.zendesk.disconnect",
                   "title": "Disconnect, and keep the translations",
                   "who": "Admin"
                 }

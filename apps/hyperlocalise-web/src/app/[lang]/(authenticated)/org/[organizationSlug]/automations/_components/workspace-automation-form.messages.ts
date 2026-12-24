@@ -663,6 +663,11 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "xrLyh3cy4/",
     description: "Name of the Storyblok integration in the hint on a skill that needs it connected",
   },
+  skillIntegrationZendesk: {
+    defaultMessage: "Zendesk",
+    id: "ANt828unlD",
+    description: "Name of the Zendesk integration in the hint on a skill that needs it connected",
+  },
   skillIntegrationGoogleDrive: {
     defaultMessage: "Google Drive",
     id: "mCZ6rjBj9L",
@@ -1532,6 +1537,11 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "N1lsMBT3Cw",
     description: "Name of the automation tool that syncs content with Storyblok",
   },
+  syncZendeskTitle: {
+    defaultMessage: "Zendesk articles",
+    id: "7oO8t63sCP",
+    description: "Name of the automation tool that syncs content with Zendesk",
+  },
   syncBrazeTitle: {
     defaultMessage: "Braze Email Templates",
     id: "alcdxP5j6w",
@@ -1636,6 +1646,18 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "ZEtGZfNjg6",
     description:
       "Screen reader name of the button that takes the Storyblok tool out of an automation",
+  },
+  syncZendeskDescription: {
+    defaultMessage:
+      "Import help center articles on a schedule, translate in Jobs, then push approved translations when you are ready.",
+    id: "JdXevJs2yK",
+    description: "Says what the automation tool named above it does",
+  },
+  removeSyncZendesk: {
+    defaultMessage: "Remove Zendesk",
+    id: "hsg9ZCY6y6",
+    description:
+      "Screen reader name of the button that takes the Zendesk tool out of an automation",
   },
   syncBrazeDescription: {
     defaultMessage:
