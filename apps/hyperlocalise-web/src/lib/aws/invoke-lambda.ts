@@ -28,9 +28,14 @@ export type LambdaInvocationError =
   | { code: "lambda_out_of_memory" }
   /** The request or the response was over the 6 MB limit. */
   | { code: "lambda_payload_too_large" }
+  /** It refused the request itself, so sending the same one again fails the same way. */
+  | { code: "lambda_invalid_request" }
   /** Any other error the function returned or crashed with. */
   | { code: "lambda_function_error"; functionError: string; errorType: string | null }
   | { code: "lambda_invalid_response" };
+
+/** The Go error type our Lambdas return for a request they refuse; the runtime sends its name. */
+const INVALID_REQUEST_ERROR_TYPE = "invalidRequestError";
 
 const functionErrorSchema = z.object({ errorType: z.string().optional() }).passthrough();
 
@@ -100,6 +105,8 @@ export async function invokeLambda(
         return err({ code: "lambda_out_of_memory" });
       case "Function.ResponseSizeTooLarge":
         return err({ code: "lambda_payload_too_large" });
+      case INVALID_REQUEST_ERROR_TYPE:
+        return err({ code: "lambda_invalid_request" });
       default:
         return err({
           code: "lambda_function_error",
