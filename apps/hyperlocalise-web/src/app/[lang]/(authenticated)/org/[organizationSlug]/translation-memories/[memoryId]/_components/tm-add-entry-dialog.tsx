@@ -27,7 +27,7 @@ import { FormDialog, FormDialogTextFrame } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { OptionInput, OptionRow, OptionSelect } from "@/components/ui/option-row";
-import { StatusIcon } from "@/components/ui/status-panel";
+import { StatusMark } from "@/components/ui/status-badge";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { localeDirection } from "@/lib/i18n/locales";
@@ -189,9 +189,7 @@ export const TmAddEntryDialog = observer(function TmAddEntryDialog({
             options={(canReview ? APPROVER_STATUSES : DRAFT_ONLY).map((status) => ({
               value: status,
               label: intl.formatMessage(TM_ENTRY_STATUS_MESSAGES[status]),
-              icon: (
-                <StatusIcon size="small" status={status === "approved" ? "passed" : "waiting"} />
-              ),
+              icon: <StatusMark size="small" status={status === "approved" ? "done" : "waiting"} />,
             }))}
             disabled={!canReview || saveEntry.isPending}
             onValueChange={(status) => store.patchEntryForm({ reviewStatus: status })}
