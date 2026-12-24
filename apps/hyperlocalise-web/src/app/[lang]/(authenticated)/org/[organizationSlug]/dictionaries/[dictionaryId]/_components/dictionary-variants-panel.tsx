@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { List } from "@/components/ui/list";
@@ -28,11 +28,14 @@ export function DictionaryVariantsPanel({
   groups,
   canEdit,
   pending,
+  failure,
   onChange,
 }: {
   groups: readonly DictionaryVariantGroup[];
   canEdit: boolean;
   pending: boolean;
+  /** The `notice` of `useFailureNotice`, shown under the switches. */
+  failure?: ReactNode;
   onChange: (base: string, shared: boolean) => void;
 }) {
   const intl = useIntl();
@@ -78,6 +81,7 @@ export function DictionaryVariantsPanel({
           </Box>
         ))}
       </List>
+      {failure}
     </section>
   );
 }

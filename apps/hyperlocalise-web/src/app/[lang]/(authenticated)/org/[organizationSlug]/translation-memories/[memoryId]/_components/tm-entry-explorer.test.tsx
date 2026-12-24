@@ -673,6 +673,75 @@ describe("TmEntryExplorer", () => {
     });
   });
 
+  it("says in the bar why a review failed, and keeps the selection", async () => {
+    const user = userEvent.setup();
+    apiMocks.listEntries.mockResolvedValue(
+      jsonResponse(createPage([createEntry({ reviewStatus: "pending", sourceText: "Save" })])),
+    );
+    apiMocks.bulkReview.mockRejectedValue(new Error("Only reviewers can approve"));
+    renderExplorer({ canReview: true });
+
+    await user.click(await screen.findByRole("checkbox", { name: "Select entry Save" }));
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+
+    const failure = await screen.findByRole("alert");
+    expect(failure).toHaveTextContent("Couldn't update the selected entries");
+    expect(failure).toHaveTextContent("Only reviewers can approve");
+    expect(screen.getByText("1 selected")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Clear selection" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("keeps the delete dialog open and says why nothing was deleted", async () => {
+    const user = userEvent.setup();
+    apiMocks.listEntries.mockResolvedValue(
+      jsonResponse(createPage([createEntry({ sourceText: "Save" })])),
+    );
+    apiMocks.bulkDelete.mockRejectedValue(new Error("This memory is locked"));
+    renderExplorer({ canBulkDelete: true });
+
+    await user.click(await screen.findByRole("checkbox", { name: "Select entry Save" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Delete 1 entry?" });
+    await user.click(within(dialog).getByRole("button", { name: "Delete 1 entry" }));
+
+    const failure = await within(dialog).findByRole("alert");
+    expect(failure).toHaveTextContent("Couldn't delete the selected entries");
+    expect(failure).toHaveTextContent("This memory is locked");
+    expect(within(dialog).getByRole("button", { name: "Delete 1 entry" })).toBeEnabled();
+  });
+
+  it("says above the list how far a review got before it failed", async () => {
+    const user = userEvent.setup();
+    navigation.search = "reviewStatus=pending";
+    apiMocks.listEntries.mockResolvedValue(
+      jsonResponse(
+        createPage([createEntry({ reviewStatus: "pending" })], {
+          total: 5000,
+          nextCursor: "cursor-2",
+          pagination: { limit: 50, returned: 1, hasMore: true },
+        }),
+      ),
+    );
+    apiMocks.bulkReview
+      .mockResolvedValueOnce({ bulkReview: { updated: 2000, hasMore: true } })
+      .mockRejectedValueOnce(new Error("Connection lost"));
+    renderExplorer({ canReview: true });
+    await screen.findByText("Checkout");
+    await user.click(screen.getAllByRole("checkbox", { name: "Select all visible entries" })[0]!);
+    await user.click(screen.getByRole("button", { name: "Select all 5,000" }));
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+
+    const failure = await screen.findByRole("alert");
+    expect(failure).toHaveTextContent("Couldn't update the selected entries");
+    expect(failure).toHaveTextContent(
+      "2,000 entries were updated before this failed: Connection lost",
+    );
+    // The selection is gone, and the notice stays.
+    expect(screen.queryByText("5,000 selected")).not.toBeInTheDocument();
+  });
+
   it("applies a bulk action to every matching entry after Select all matching", async () => {
     const user = userEvent.setup();
     navigation.search = "reviewStatus=pending&targetLocale=vi-VN";

@@ -18,6 +18,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -63,6 +64,7 @@ export function GlossaryProposeTermPopover({
   targetLocales: readonly string[];
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const id = useId();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
@@ -82,6 +84,7 @@ export function GlossaryProposeTermPopover({
   const canSubmit = Boolean(sourceTerm.trim() && translation.trim() && locale);
 
   const propose = useMutation({
+    onMutate: failure.clear,
     mutationFn: () =>
       goSvcClient.glossary.proposals.create(organizationSlug, glossaryId, {
         sourceTerm: sourceTerm.trim(),
@@ -98,8 +101,10 @@ export function GlossaryProposeTermPopover({
       toast.success(intl.formatMessage(messages.sent));
       await invalidateGlossaryContents(queryClient, organizationSlug, glossaryId);
     },
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.sendFailed))),
+    onError: (error) => {
+      const title = intl.formatMessage(messages.sendFailed);
+      failure.show(title, goSvcErrorMessage(error, title));
+    },
   });
 
   const submit = (event: FormEvent) => {
@@ -184,6 +189,7 @@ export function GlossaryProposeTermPopover({
               onChange={(event) => setReason(event.currentTarget.value)}
             />
           </Field>
+          {failure.notice}
           <Row spacing="1u" alignX="end" width="auto">
             <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
               <FormattedMessage {...messages.cancel} />

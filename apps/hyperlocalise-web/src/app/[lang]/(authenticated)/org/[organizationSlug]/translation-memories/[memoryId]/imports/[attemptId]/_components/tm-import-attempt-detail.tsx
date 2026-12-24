@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
 import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
@@ -20,7 +21,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import type {
   MemoryInterchangeAttemptResponse,
@@ -278,10 +278,15 @@ export function TmImportAttemptDetail({
   canWriteMemories: boolean;
 }) {
   const intl = useIntl();
+  /** For the buttons in the header. */
+  const headerFailure = useFailureNotice();
+  /** For the buttons of the step or the result below it. */
+  const stepFailure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const [downloadPending, setDownloadPending] = useState(false);
   const confirmImport = useMutation({
+    onMutate: stepFailure.clear,
     mutationFn: async () => {
       try {
         return await goSvcClient.memory.entries.queueImport(organizationSlug, memoryId, {
@@ -300,7 +305,7 @@ export function TmImportAttemptDetail({
         queryKey: ["translation-memory-import-attempt", organizationSlug, memoryId, attemptId],
       });
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => stepFailure.show(intl.formatMessage(messages.importEntriesFailed), error),
   });
   const attemptQuery = useQuery({
     queryKey: ["translation-memory-import-attempt", organizationSlug, memoryId, attemptId],
@@ -398,8 +403,12 @@ export function TmImportAttemptDetail({
   const memoryLabel = memoryQuery.data?.name ?? attempt.memoryId;
   const affectedEntriesUrl = `/org/${organizationSlug}/translation-memories/${memoryId}?origin=import&importBatchId=${encodeURIComponent(attempt.importBatchId)}`;
   // A completed export's file, or the list of every change an import makes.
-  const downloadExport = async (query: { report?: "skipped" } = {}) => {
+  const downloadExport = async (
+    failure: FailureNoticeState,
+    query: { report?: "skipped" } = {},
+  ) => {
     setDownloadPending(true);
+    failure.clear();
     try {
       const signed = await goSvcClient.memory.importAttempts.downloadUrl(
         organizationSlug,
@@ -409,16 +418,18 @@ export function TmImportAttemptDetail({
         query,
       );
       const response = await fetch(signed.url);
-      if (!response.ok) throw new Error("download failed");
+      if (!response.ok) throw new Error(intl.formatMessage(messages.downloadFailed));
       saveBlob(await response.blob(), signed.filename ?? `translation-memory.${attempt.format}`);
     } catch (error) {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.downloadFailed)));
+      const title = intl.formatMessage(messages.downloadFailed);
+      failure.show(title, goSvcErrorMessage(error, title));
     } finally {
       setDownloadPending(false);
     }
   };
   const downloadReport = async () => {
     setDownloadPending(true);
+    headerFailure.clear();
     try {
       const report = await goSvcClient.memory.importAttempts.report(
         organizationSlug,
@@ -427,7 +438,7 @@ export function TmImportAttemptDetail({
       );
       saveBlob(report.blob, report.filename ?? `translation-memory-import-${attemptId}.json`);
     } catch {
-      toast.error(intl.formatMessage(messages.downloadFailed));
+      headerFailure.show(intl.formatMessage(messages.downloadFailed));
     } finally {
       setDownloadPending(false);
     }
@@ -521,12 +532,17 @@ export function TmImportAttemptDetail({
               ) : null}
             </>
           ) : attempt.status === "completed" && attempt.resultReady ? (
-            <Button type="button" disabled={downloadPending} onClick={() => void downloadExport()}>
+            <Button
+              type="button"
+              disabled={downloadPending}
+              onClick={() => void downloadExport(headerFailure)}
+            >
               <FormattedMessage {...messages.downloadExport} />
             </Button>
           ) : null
         }
       />
+      {headerFailure.notice}
 
       {outcome ? (
         <TmImportOutcome
@@ -537,7 +553,8 @@ export function TmImportAttemptDetail({
           issues={issues}
           canImport={canImport}
           downloading={downloadPending}
-          onDownloadSkipped={() => void downloadExport({ report: "skipped" })}
+          onDownloadSkipped={() => void downloadExport(stepFailure, { report: "skipped" })}
+          failure={stepFailure}
         />
       ) : null}
 
@@ -570,7 +587,8 @@ export function TmImportAttemptDetail({
           review={importReview}
           localeCoverage={memoryQuery.data?.localeCoverage ?? []}
           downloading={downloadPending}
-          onDownloadReport={() => void downloadExport()}
+          onDownloadReport={() => void downloadExport(stepFailure)}
+          failure={stepFailure}
           onChanged={() => attemptQuery.refetch()}
         />
       ) : null}
@@ -597,6 +615,7 @@ export function TmImportAttemptDetail({
           </AlertDescription>
         </Alert>
       ) : null}
+      {importReview || outcome ? null : stepFailure.notice}
 
       {importReview ? null : (
         <>

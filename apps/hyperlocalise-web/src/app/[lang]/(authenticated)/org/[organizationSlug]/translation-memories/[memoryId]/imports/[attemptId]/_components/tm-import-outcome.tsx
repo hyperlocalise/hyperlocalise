@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 import { DownloadSimpleIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import type { FailureNoticeState } from "@/components/ui/failure-notice";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -58,6 +59,7 @@ export function TmImportOutcome({
   canImport,
   downloading,
   onDownloadSkipped,
+  failure,
 }: {
   organizationSlug: string;
   memoryId: string;
@@ -68,9 +70,11 @@ export function TmImportOutcome({
   canImport: boolean;
   downloading: boolean;
   onDownloadSkipped: () => void;
+  /** Holds what failed here, the download included. */
+  failure: FailureNoticeState;
 }) {
   const intl = useIntl();
-  const startImport = useTmImport({ organizationSlug, memoryId });
+  const startImport = useTmImport({ organizationSlug, memoryId, failure });
   const review = attempt.status === "failed" ? null : readMemoryImportReview(attempt.counts);
   const summary = review?.summary;
   const saved = readMemoryImportSaved(attempt.counts);
@@ -149,6 +153,7 @@ export function TmImportOutcome({
         </Rows>
       ) : null}
       {outcome === "cancelled" ? null : <TmImportIssues issues={issues} format={attempt.format} />}
+      {failure.notice}
       <Row spacing="1u" wrap="wrap" constrainChildren={false}>
         {canCorrect ? (
           <FilePickerButton

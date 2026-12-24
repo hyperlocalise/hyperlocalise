@@ -73,6 +73,7 @@ export function DictionaryProjectsPanel({
   canManage,
   assigning,
   removing,
+  assignFailure,
   onAssign,
   onRemove,
   children,
@@ -92,13 +93,17 @@ export function DictionaryProjectsPanel({
   canManage: boolean;
   assigning: boolean;
   removing: boolean;
+  /** The `notice` of `useFailureNotice`, shown under the button that assigns a project. */
+  assignFailure?: ReactNode;
   onAssign: (projectId: string) => void;
+  /** Rejects with the reason, which the confirmation then shows. */
   onRemove: (projectId: string) => Promise<void>;
   /** More settings below the project list. */
   children?: ReactNode;
 }) {
   const intl = useIntl();
   const [confirming, setConfirming] = useState<DictionaryPanelProject | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
   const showPriority = projects.some((project) => (project.dictionaryCount ?? 0) > 1);
 
   return (
@@ -214,13 +219,16 @@ export function DictionaryProjectsPanel({
           onAssign={onAssign}
         />
       )}
+      {assignFailure}
 
       {children}
 
       <ConfirmDialog
         open={confirming !== null}
         onOpenChange={(open) => {
-          if (!open) setConfirming(null);
+          if (open) return;
+          setConfirming(null);
+          setRemoveError(null);
         }}
         title={<FormattedMessage {...messages.confirmTitle} values={{ name: confirming?.name }} />}
         description={
@@ -233,9 +241,14 @@ export function DictionaryProjectsPanel({
         confirmLabel={<FormattedMessage {...messages.confirm} />}
         destructive
         pending={removing}
+        error={removeError}
         onConfirm={() => {
           if (!confirming) return;
-          void onRemove(confirming.id).then(() => setConfirming(null));
+          setRemoveError(null);
+          onRemove(confirming.id).then(
+            () => setConfirming(null),
+            (error: Error) => setRemoveError(error.message),
+          );
         }}
       />
     </aside>

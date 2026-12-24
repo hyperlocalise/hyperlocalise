@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { http, HttpResponse } from "msw";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import type {
@@ -880,6 +881,55 @@ export const Settings: Story = {
   },
 };
 
+const refused = () =>
+  HttpResponse.json(
+    { error: "forbidden", message: "Only the Product team can change this glossary." },
+    { status: 403 },
+  );
+
+function withRefusal(
+  parameters: ReturnType<typeof createListStoryParameters>,
+  handler: ReturnType<typeof http.patch>,
+) {
+  return { ...parameters, msw: { handlers: [handler, ...parameters.msw.handlers] } };
+}
+
+/** The switch goes back, and the notice says so under that setting. */
+export const SettingNotSaved: Story = {
+  parameters: withRefusal(
+    createListStoryParameters(
+      { ...glossaryFixture, requiredLocales: ["vi-VN", "fr-FR"] },
+      { missingRequiredLocaleCount: 38 },
+      "settings",
+    ),
+    http.patch("*/v1/orgs/:organizationSlug/glossaries/:glossaryId", refused),
+  ),
+  play: async ({ canvas }) => {
+    const caseSensitive = await canvas.findByRole("switch", { name: "Case-sensitive" });
+    await userEvent.click(caseSensitive);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't save the settings");
+    await waitFor(() => expect(caseSensitive).not.toBeChecked());
+  },
+};
+
+/** The typed name stays, so people can copy it or try again. */
+export const NameNotSaved: Story = {
+  parameters: withRefusal(
+    createListStoryParameters(glossaryFixture),
+    http.patch("*/v1/orgs/:organizationSlug/glossaries/:glossaryId", refused),
+  ),
+  play: async ({ canvas }) => {
+    const name = await canvas.findByRole("textbox", { name: "Edit glossary name" });
+    await userEvent.clear(name);
+    await userEvent.type(name, "Product and support terms");
+    await userEvent.keyboard("{Enter}");
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Couldn't update the glossary name",
+    );
+    await expect(name).toHaveValue("Product and support terms");
+  },
+};
+
 function historyEvent(
   id: string,
   overrides: Partial<GlossaryHistoryEventRecord>,
@@ -989,5 +1039,24 @@ export const ConceptHistory: Story = {
     const dialog = await within(document.body).findByRole("dialog", { name: "Compare versions" });
     const status = await within(dialog).findByRole("rowheader", { name: /status.*Changed/i });
     await expect(status.closest("tr")).toHaveTextContent(/Draft.*Preferred/);
+  },
+};
+
+export const VersionNotRestored: Story = {
+  render: (args) => <GlossaryConceptHistoryPage {...args} conceptId={conceptId} />,
+  parameters: withRefusal(
+    createListStoryParameters(glossaryFixture, {
+      historyEvents: historyFixture.filter((event) => event.conceptId === conceptId),
+    }),
+    http.post(
+      "*/v1/orgs/:organizationSlug/glossaries/:glossaryId/concepts/:conceptId/history/:eventId/restore",
+      refused,
+    ),
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click((await canvas.findAllByRole("button", { name: /^Restore/ }))[0]!);
+    const failure = await canvas.findByRole("alert");
+    await expect(failure).toHaveTextContent("Couldn't restore this version");
+    await expect(canvas.getAllByRole("article")[0]).toContainElement(failure);
   },
 };

@@ -170,7 +170,6 @@ const TranslationMemoryDetailPageContentView = observer(
         await invalidateEntries();
         toast.success(intl.formatMessage(messages.entryDeleted));
       },
-      onError: (error) => toast.error(error.message),
     });
 
     const memory = memoryQuery.data;
@@ -436,7 +435,7 @@ const TranslationMemoryDetailPageContentView = observer(
           canBulkDelete={canEdit}
           canExport={canExport}
           isDeleting={deleteEntry.isPending}
-          onDeleteEntry={(entryId) => deleteEntry.mutate(entryId)}
+          onDeleteEntry={(entryId) => deleteEntry.mutateAsync(entryId)}
           emptyActions={
             canEdit ? (
               <>

@@ -17,6 +17,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import type { FailureNoticeState } from "@/components/ui/failure-notice";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
@@ -40,10 +41,13 @@ export function useTmImport({
   organizationSlug,
   memoryId,
   onQueued,
+  failure,
 }: {
   organizationSlug: string;
   memoryId: string;
   onQueued?: () => void;
+  /** Shows a failure next to the button. Without it, a toast says it. */
+  failure?: FailureNoticeState;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -51,6 +55,7 @@ export function useTmImport({
   const { client: goSvcClient } = useGoSvcClient();
 
   return useMutation({
+    onMutate: failure?.clear,
     mutationFn: async ({
       file,
       options,
@@ -149,6 +154,9 @@ export function useTmImport({
         `/org/${organizationSlug}/translation-memories/${memoryId}/imports/${queued.attemptId}`,
       );
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => {
+      if (failure) failure.show(intl.formatMessage(messages.importFailed), error);
+      else toast.error(error.message);
+    },
   });
 }

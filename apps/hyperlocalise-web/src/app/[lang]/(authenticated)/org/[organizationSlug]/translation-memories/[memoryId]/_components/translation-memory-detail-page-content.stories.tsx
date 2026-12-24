@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { http, HttpResponse } from "msw";
 import { expect, screen, userEvent, within } from "storybook/test";
 
 import type {
@@ -368,6 +369,65 @@ export const DeleteSelected: Story = {
       dialog.getByText("2 selected · from 2 matching · en-US → fr-FR"),
     ).toBeInTheDocument();
     await expect(dialog.getByRole("button", { name: "Export selected" })).toBeEnabled();
+  },
+};
+
+const selectedFailureParameters = createDetailStoryParameters({ memory: memoryFixture });
+
+/** The entries stay selected, so people can try again from the same bar. */
+export const SelectedNotApproved: Story = {
+  parameters: {
+    ...selectedFailureParameters,
+    msw: {
+      handlers: [
+        http.post("*/entries/bulk-review", () =>
+          HttpResponse.json(
+            { error: "forbidden", message: "Ask a reviewer of this memory to approve them." },
+            { status: 403 },
+          ),
+        ),
+        ...selectedFailureParameters.msw.handlers,
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      (await canvas.findAllByRole("checkbox", { name: "Select all visible entries" }))[0]!,
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Approve" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Couldn't update the selected entries",
+    );
+    await expect(canvas.getByText("2 selected")).toBeInTheDocument();
+  },
+};
+
+/** The dialog stays open with the reason. */
+export const SelectedNotDeleted: Story = {
+  parameters: {
+    ...selectedFailureParameters,
+    msw: {
+      handlers: [
+        http.post("*/entries/bulk-delete", () =>
+          HttpResponse.json(
+            { error: "conflict", message: "An import into this memory is still running." },
+            { status: 409 },
+          ),
+        ),
+        ...selectedFailureParameters.msw.handlers,
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      (await canvas.findAllByRole("checkbox", { name: "Select all visible entries" }))[0]!,
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Delete" }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: "Delete 2 entries?" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Delete 2 entries" }));
+    await expect(await dialog.findByRole("alert")).toHaveTextContent(
+      "Couldn't delete the selected entries",
+    );
   },
 };
 

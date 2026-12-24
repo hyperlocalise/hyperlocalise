@@ -12,9 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Row } from "@/components/ui/layout/row";
 import { PageHeader } from "@/components/ui/page-header";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { ArrowCounterClockwiseIcon, ColumnsIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -82,6 +83,7 @@ export function GlossaryConceptHistoryPage({
   canManageGlossaries: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const { glossary, canContribute } = useGlossary({
@@ -153,6 +155,7 @@ export function GlossaryConceptHistoryPage({
   });
 
   const restore = useMutation({
+    onMutate: failure.clear,
     mutationFn: (eventId: string) =>
       goSvcClient.glossary.concepts.historyRestore(
         organizationSlug,
@@ -161,8 +164,10 @@ export function GlossaryConceptHistoryPage({
         eventId,
       ),
     onSuccess: () => toast.success(intl.formatMessage(messages.restored)),
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.restoreFailed))),
+    onError: (error) => {
+      const title = intl.formatMessage(messages.restoreFailed);
+      failure.show(title, goSvcErrorMessage(error, title));
+    },
     onSettled: () => invalidateGlossaryContents(queryClient, organizationSlug, glossaryId),
   });
 
@@ -281,6 +286,8 @@ export function GlossaryConceptHistoryPage({
               canRestore={canContribute}
               restoring={restore.isPending}
               onRestore={(eventId) => restore.mutate(eventId)}
+              failedEventId={restore.variables}
+              failure={failure.notice}
             />
           ))}
           {historyQuery.hasNextPage ? (
@@ -318,6 +325,9 @@ function HistoryRun({
   canRestore: boolean;
   restoring: boolean;
   onRestore: (eventId: string) => void;
+  /** The entry whose restore failed, and the notice that says so. */
+  failedEventId?: string;
+  failure?: ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false);
   return (
@@ -347,11 +357,16 @@ function HistoryEntry({
   canRestore,
   restoring,
   onRestore,
+  failedEventId,
+  failure,
 }: {
   event: GlossaryHistoryEventRecord;
   canRestore: boolean;
   restoring: boolean;
   onRestore: (eventId: string) => void;
+  /** The entry whose restore failed, and the notice that says so. */
+  failedEventId?: string;
+  failure?: ReactNode;
 }) {
   const intl = useIntl();
   const summary = describeGlossaryEvent(event, intl);
@@ -410,6 +425,7 @@ function HistoryEntry({
           </Text>
         ) : null}
         <GlossaryChangeList changes={event.changes} />
+        {failedEventId === event.id ? failure : null}
       </Box>
     </Row>
   );
