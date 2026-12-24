@@ -173,10 +173,12 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
   });
 
   const conversations = useMemo(() => conversationsQuery.data ?? [], [conversationsQuery.data]);
-  const notifications = useMemo(
-    () => notificationsQuery.data?.pages.flatMap((page) => page.notifications) ?? [],
-    [notificationsQuery.data?.pages],
-  );
+  // Pages go by offset, so a notification that arrives between two of them moves the last row of
+  // one page to the start of the next. Each is listed once.
+  const notifications = useMemo(() => {
+    const loaded = notificationsQuery.data?.pages.flatMap((page) => page.notifications) ?? [];
+    return [...new Map(loaded.map((notification) => [notification.id, notification])).values()];
+  }, [notificationsQuery.data?.pages]);
   const notificationsTotal = notificationsQuery.data?.pages[0]?.total ?? notifications.length;
 
   const urlSelection: InboxSelection = useMemo(

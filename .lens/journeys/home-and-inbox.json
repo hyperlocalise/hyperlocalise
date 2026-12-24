@@ -39,6 +39,21 @@
               "id": "home.overview.clear",
               "title": "Everything is reviewed, or the numbers did not load",
               "who": "Manager"
+            },
+            {
+              "id": "home.overview.deliveries",
+              "title": "A content sync or a release failed",
+              "who": "Manager"
+            },
+            {
+              "id": "home.overview.feeds",
+              "title": "Go on from the latest jobs, projects, queries and automation runs",
+              "who": "Manager"
+            },
+            {
+              "id": "home.overview.waiting",
+              "title": "See which of your questions wait for an answer",
+              "who": "Reviewer"
             }
           ]
         },
@@ -111,6 +126,43 @@
               "id": "home.inbox.panel",
               "title": "Work through notices with the item beside the list",
               "who": "Anyone"
+            },
+            {
+              "id": "home.inbox.order",
+              "title": "Overdue work comes first, the rest by day",
+              "who": "Translator"
+            },
+            {
+              "id": "home.inbox.more",
+              "title": "Load older notices, also when a new one arrives",
+              "who": "Anyone"
+            },
+            {
+              "id": "home.inbox.keys",
+              "title": "Filter by priority and move with the keyboard",
+              "who": "Anyone"
+            },
+            {
+              "id": "home.inbox.chat",
+              "title": "Go on with a request to the assistant",
+              "who": "Anyone"
+            }
+          ]
+        },
+        {
+          "id": "home.vendor",
+          "title": "Follow task updates without an Inbox",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "home.vendor.closed",
+              "title": "A task was cancelled",
+              "who": "Translator"
+            },
+            {
+              "id": "home.vendor.email",
+              "title": "Open the task from an email, and stop the emails",
+              "who": "Translator"
             }
           ]
         },
@@ -128,6 +180,16 @@
               "id": "home.settings.now",
               "title": "An email for each notice at once",
               "who": "Anyone"
+            },
+            {
+              "id": "home.settings.off",
+              "title": "Come from an email and turn emails off",
+              "who": "Anyone"
+            },
+            {
+              "id": "home.settings.unsaved",
+              "title": "The settings did not load or were not saved",
+              "who": "Anyone"
             }
           ]
         }
@@ -144,7 +206,13 @@
           "who": "Anyone"
         },
         { "id": "home.theme", "title": "Use the dark theme", "who": "Anyone" },
+        { "id": "home.rows", "title": "Choose the size of the editor's rows", "who": "Translator" },
         { "id": "home.name", "title": "Change your name", "who": "Anyone" },
+        {
+          "id": "home.unsaved",
+          "title": "Preferences did not load or were not saved",
+          "who": "Anyone"
+        },
         {
           "id": "home.devices",
           "title": "Work on a phone, with the keyboard or in the dark theme",
