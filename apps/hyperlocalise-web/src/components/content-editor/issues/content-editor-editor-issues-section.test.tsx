@@ -227,6 +227,28 @@ describe("ContentEditorEditorIssuesSection", () => {
     expect(onOpenChange).toHaveBeenCalledWith(true);
   });
 
+  it("opens the New query dialog while the panel is closed, for people who may create", async () => {
+    const stringLink = {
+      segmentId: TRANSLATION_KEY_ID,
+      translationKeyId: TRANSLATION_KEY_ID,
+      sourcePath: "en.json",
+      targetLocale: "fr-FR",
+      defaultTitle: "Social:",
+    };
+    const { unmount } = renderSection({
+      open: false,
+      createOpen: true,
+      canCreate: true,
+      stringLink,
+    });
+    expect(await screen.findByRole("dialog", { name: "New query" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Queries" })).toBeNull();
+    unmount();
+
+    renderSection({ open: false, createOpen: true, canCreate: false, stringLink });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("stops after one request when the segment fits on a single page", async () => {
     renderSection();
 
