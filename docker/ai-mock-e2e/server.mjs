@@ -24,13 +24,23 @@
 //   MOCK_AI_MQM_major 55 and MOCK_AI_MQM_critical 25, with one mistranslation on that marker
 // - a translated image is the source PNG with other text in it. No pixels change: the text is in a
 //   MockText chunk of the file. "Sign out" becomes "[fr-FR] Sign out", which is also what the mock
-//   reads in the image when it is asked for its text. An image without that chunk has no text
+//   reads in the image when it is asked for its text. An image without that chunk has no text. Where
+//   a reviewer wrote the wording for a line, the image gets that wording instead
+// - an edited image says in its text what was asked for, on one line after the text it had:
+//   "Changed: <instruction>", "Noted: 1. <note>; 2. <note>", "Erased: <instruction>" or "Background
+//   removed". Reference images are counted: "(reference images: 1)". The editor redraws the
+//   image before it sends it, so the text it had is gone. MOCK_AI_FAIL in an instruction or a note
+//   fails the edit
+// - text recognition finds the lines of the same MockText chunk, from top to bottom. A line that
+//   ends with "@ 10,20,30,5" is found there: left, top, width and height in percent of the image.
+//   MOCK_AI_FAIL in the text makes the image one that cannot be read
 // - a request that matches nothing here gets an error, so a new kind of call does not pass unnoticed
 //
 // It answers at two kinds of address and records which one each request used, and with which key:
 //
 // - 4010, plain HTTP: the managed gateway (AI_GATEWAY_BASE_URL), and its decision models
-//   (AI_GATEWAY_EVALUATE_BASE_URL)
+//   (AI_GATEWAY_EVALUATE_BASE_URL). Also AWS Textract, which matches screenshots to strings:
+//   setup-aws.sh points visual-context-match-lambda here
 // - 443, HTTPS: the AI providers in PROVIDER_HOSTS, which the web app calls with a workspace's own
 //   key. docker-compose.e2e.yml points those names here, so such a key never leaves the stack.
 //
@@ -46,6 +56,7 @@ import { createServer as createHttpServer, request as httpRequest } from "node:h
 import { createServer as createHttpsServer } from "node:https";
 import { crc32 } from "node:zlib";
 
+import { decodeCbor, encodeCbor } from "./cbor.mjs";
 import { LLMock } from "./dist/index.js";
 
 const GATEWAY_PORT = 4010;
@@ -70,6 +81,10 @@ const RERANK_PATH = "/v1/rerank";
 const FORBID_MARKER = /MOCK_AI_FORBID_([\p{L}\p{N}]+)/gu;
 /** Where images are translated: `generateImage` in the web app sends the source image along. */
 const IMAGE_EDIT_PATH = "/v1/images/edits";
+/** Where AWS Textract reads text: `DetectLines` in textract.go of visual-context-match-lambda. */
+const TEXT_DETECTION_PATH = "/service/Textract/operation/DetectDocumentText";
+/** Where a line of an image's text is, in percent: left, top, width and height. */
+const LINE_POSITION = / @ ([\d.]+),([\d.]+),([\d.]+),([\d.]+)$/;
 const PNG_SIGNATURE = Buffer.from("89504e470d0a1a0a", "hex");
 /** The keyword of the PNG chunk that holds an image's text: `pngWithText` in the e2e helpers. */
 const IMAGE_TEXT_KEYWORD = "MockText";
@@ -323,31 +338,116 @@ function imageWithText(image, text) {
   return Buffer.concat([PNG_SIGNATURE, ...kept.slice(0, -1), length, body, checksum, kept.at(-1)]);
 }
 
-/** Translates the text in an image: `buildImageLocalizationPrompt` in the web app. */
+/**
+ * What an edit of a translated image asks for, or undefined for any other prompt: `imageEditPrompt`
+ * in the web app.
+ */
+function askedImageEdit(prompt, hasMask) {
+  const change = /brush strokes drawn over the image[^\n]*\nChange: ([\s\S]+?)\nApply the change/;
+  if (change.test(prompt)) {
+    return `Changed: ${change.exec(prompt)[1]}`;
+  }
+  if (/^Numbered \S+ markers are pinned to /.test(prompt)) {
+    return `Noted: ${prompt.match(/^\d+\. .+$/gm).join("; ")}`;
+  }
+  if (hasMask && prompt.startsWith("Remove what is in the transparent area of the mask")) {
+    return `Erased: ${prompt.split("\n").slice(1).join(" ")}`.trim();
+  }
+  return prompt.startsWith("Remove the background completely") ? "Background removed" : undefined;
+}
+
+/** The wording reviewers wrote for the texts of an image: `imageTextLayerPrompt` in the web app. */
+function reviewedWording(prompt) {
+  const regions = JSON.parse(/^\[\{"id":.*\}\]$/m.exec(prompt)?.[0] ?? "[]");
+  return new Map(
+    regions
+      .filter(({ replacementText }) => replacementText)
+      .map(({ sourceText, replacementText }) => [sourceText, replacementText]),
+  );
+}
+
+const imageReply = (image) => ({
+  created: 0,
+  output_format: "png",
+  data: [{ b64_json: image.toString("base64") }],
+  usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 },
+});
+
+/** Translates the text in an image: `buildImageLocalizationPrompt` in the web app. Or edits it. */
 async function editImage(form) {
   const prompt = String(form.get("prompt") ?? "");
-  const locale = line(prompt, "Target locale");
-  const file = form.get("image") ?? form.get("image[]");
-  if (!locale || !file) {
-    return refuse("The AI mock only translates images");
+  // The image to work on, then the reference images of an edit.
+  const files = [...form.getAll("image"), ...form.getAll("image[]")];
+  const references = files.length - 1;
+  const [file] = files;
+  if (!file) {
+    return refuse("The AI mock only works on an image");
   }
   const image = Buffer.from(await file.arrayBuffer());
   const source = textInImage(image);
+
+  const edit = askedImageEdit(prompt, form.has("mask"));
+  if (edit) {
+    const counted = references === 0 ? "" : ` (reference images: ${references})`;
+    return (
+      trouble(prompt, prompt) ??
+      imageReply(imageWithText(image, `${source}\n${edit}${counted}`.trim()))
+    );
+  }
+
+  const locale = line(prompt, "Target locale");
+  if (!locale) {
+    return refuse("The AI mock only translates and edits images");
+  }
   // The prompt has the file's name, so a marker works there as well.
   const error = trouble(`${source}\n${prompt}`, `${source}\n${prompt}`, locale);
   if (error) {
     return error;
   }
+  const wording = reviewedWording(prompt);
   const translated = source
     .split("\n")
-    .map((text) => translate(locale, text))
+    .map((text) => wording.get(text) ?? translate(locale, text))
     .join("\n")
     .trim();
+  return imageReply(imageWithText(image, translated));
+}
+
+/** Finds the lines of text in an image, as AWS Textract does: `DetectDocumentText`. */
+function detectText({ Document: document }) {
+  const text = textInImage(document.Bytes);
+  if (FAIL_MARKER.test(text)) {
+    return {
+      __type: "com.amazonaws.textract#UnsupportedDocumentException",
+      message: "The AI mock was asked to fail",
+    };
+  }
+  const lines = text.split("\n").filter(Boolean);
   return {
-    created: 0,
-    output_format: "png",
-    data: [{ b64_json: imageWithText(image, translated).toString("base64") }],
-    usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 },
+    Blocks: lines.map((found, index) => {
+      // Without a position, each line has its own row, with space around it.
+      const row = 100 / lines.length;
+      const [left, top, width, height] = LINE_POSITION.exec(found)?.slice(1).map(Number) ?? [
+        10,
+        (index + 0.25) * row,
+        80,
+        row / 4,
+      ];
+      return {
+        BlockType: "LINE",
+        Id: `line-${index}`,
+        Text: found.replace(LINE_POSITION, ""),
+        Confidence: 99,
+        Geometry: {
+          BoundingBox: {
+            Left: left / 100,
+            Top: top / 100,
+            Width: width / 100,
+            Height: height / 100,
+          },
+        },
+      };
+    }),
   };
 }
 
@@ -588,6 +688,16 @@ async function answer(service, req, res) {
   // aimock does not rank by the words of the request.
   if (service === "gateway" && req.method === "POST" && req.url === RERANK_PATH) {
     sendReply(res, entry, rerank(JSON.parse(entry.body)));
+    return;
+  }
+  if (service === "gateway" && req.method === "POST" && req.url === TEXT_DETECTION_PATH) {
+    const found = detectText(decodeCbor(body));
+    entry.status = found.__type ? 400 : 200;
+    res.writeHead(entry.status, {
+      "content-type": "application/cbor",
+      "smithy-protocol": "rpc-v2-cbor",
+    });
+    res.end(encodeCbor(found));
     return;
   }
   if (req.method === "POST" && req.url === IMAGE_EDIT_PATH) {

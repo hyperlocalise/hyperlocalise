@@ -13,68 +13,19 @@
  * AI jobs on images. The AI mock changes no pixels: an image's text is in the file, and a translated
  * image is the same file with the translated text (helpers/image-file.ts).
  */
-import { randomUUID } from "node:crypto";
-
-import { and, asc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
 import { db, schema } from "@/lib/database/client";
 
-import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import { useE2eBrowser } from "../fixtures/browser";
 import { downloadJobOutput, startFileJob, waitForFileJob } from "../helpers/file-job-fixture";
 import { attachGlossary } from "../helpers/glossary-access-fixture";
-import { pngWithText, textInPng } from "../helpers/image-file";
-import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
+import { textInPng } from "../helpers/image-file";
+import { provisionImage, readVariants } from "../helpers/image-fixture";
 import { seedGlossary } from "../helpers/library-fixture";
-import { createApiKey, uploadSourceFile } from "../helpers/public-api";
 
 const TEST_TIMEOUT_MS = 300_000;
-const SOURCE_LOCALE = "en-US";
-
-/** Signs in as a new admin with a project that holds one image with this text. */
-async function provisionImage(text: string, targetLocales: string[]) {
-  const page = getE2ePage();
-  await page.context().clearCookies();
-  const identity = await loginAsAdmin(page);
-  const { secret } = await createApiKey(page, identity);
-  const { organizationId, projectId } = await provisionNativeProjectFixture(
-    identity,
-    "Image jobs E2E",
-    { sourceLocale: SOURCE_LOCALE, targetLocales },
-  );
-  const sourcePath = `images/${randomUUID().slice(0, 8)}/banner.png`;
-  const file = await uploadSourceFile(
-    secret,
-    projectId,
-    sourcePath,
-    pngWithText(text),
-    "banner.png",
-  );
-  return {
-    secret,
-    organizationId,
-    projectId,
-    sourcePath,
-    fileId: file.id,
-    fileFormat: "png",
-    sourceLocale: SOURCE_LOCALE,
-    targetLocales,
-  };
-}
-
-/** The translated images of a project, by language. */
-function readVariants(projectId: string) {
-  return db
-    .select({
-      locale: schema.projectImageVariants.targetLocale,
-      status: schema.projectImageVariants.status,
-      fileId: schema.projectImageVariants.storedFileId,
-      jobId: schema.projectImageVariants.sourceJobId,
-    })
-    .from(schema.projectImageVariants)
-    .where(eq(schema.projectImageVariants.projectId, projectId))
-    .orderBy(asc(schema.projectImageVariants.targetLocale));
-}
 
 describe("image jobs", () => {
   useE2eBrowser();

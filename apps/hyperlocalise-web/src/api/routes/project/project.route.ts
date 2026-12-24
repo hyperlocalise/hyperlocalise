@@ -281,6 +281,7 @@ import {
   isProjectContentEditorBehaviorMutationAllowed,
 } from "@/api/auth/capability-guards";
 import {
+  canEditProjectLocale,
   projectForbiddenResponse,
   getOwnedProject,
   getOwnedProjectRecord,
@@ -2486,9 +2487,14 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           );
         }
 
-        const project = await getOwnedProjectRecord(c.var.auth, params.projectId);
+        const project = await getOwnedProjectRecord(c.var.auth, params.projectId, {
+          includeGrants: true,
+        });
         if (!project) {
           return projectNotFoundResponse(c);
+        }
+        if (!(await canEditProjectLocale(c.var.auth, project.id, body.targetLocale))) {
+          return projectForbiddenResponse(c);
         }
 
         const organizationSlug =
@@ -2904,6 +2910,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         const externalStringId = asString(form.externalStringId);
         const forceRaw = asString(form.force);
         const force = forceRaw === "true" || forceRaw === "1";
+        const baseStoredFileId = baseStoredFileIdFromForm(form.baseFileId);
         const image = asFile(form.image);
         const mask = asFile(form.mask);
         const rawNotes = form.notes;
@@ -2948,9 +2955,14 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           );
         }
 
-        const project = await getOwnedProjectRecord(c.var.auth, params.projectId);
+        const project = await getOwnedProjectRecord(c.var.auth, params.projectId, {
+          includeGrants: true,
+        });
         if (!project) {
           return projectNotFoundResponse(c);
+        }
+        if (!(await canEditProjectLocale(c.var.auth, project.id, targetLocale))) {
+          return projectForbiddenResponse(c);
         }
 
         const organizationSlug =
@@ -2995,10 +3007,24 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           repositorySourceFileId: sourceFile.id,
           createdByUserId: c.var.auth.user.localUserId,
           force,
+          baseStoredFileId,
           signal: c.req.raw.signal,
         });
 
         if (!result.ok) {
+          if (result.error.code === "stale_base") {
+            const { currentStoredFileId } = result.error;
+            return staleFileVariantResponse(
+              c,
+              currentStoredFileId
+                ? projectImageAssetPath({
+                    organizationSlug,
+                    projectId: params.projectId,
+                    fileId: currentStoredFileId,
+                  })
+                : null,
+            );
+          }
           if (result.error.code === "ai_credit_insufficient") {
             return apiErrorResponse(
               c,
@@ -3070,6 +3096,19 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
 
         if (!sourcePath || !targetLocale || !file) {
           return invalidProjectPayloadResponse(c);
+        }
+
+        // A provider checks its own project below, with the caller's credentials.
+        if (target.kind === "native") {
+          const project = await getOwnedProject(c.var.auth, params.projectId, {
+            includeGrants: true,
+          });
+          if (!project) {
+            return projectNotFoundResponse(c);
+          }
+          if (!(await canEditProjectLocale(c.var.auth, project.id, targetLocale))) {
+            return projectForbiddenResponse(c);
+          }
         }
 
         const organizationSlug =
@@ -3228,11 +3267,6 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           );
         }
 
-        const project = await getOwnedProject(c.var.auth, params.projectId);
-        if (!project) {
-          return projectNotFoundResponse(c);
-        }
-
         if (inferSupportedVideoTranslationFileFormat(sourcePath)) {
           const sourceFile = fileBackedUploadSourceFile;
           if (!sourceFile) {
@@ -3302,6 +3336,16 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
               c,
               "source_file_not_found",
               "Source file not found for the given path",
+            );
+          }
+          if (
+            inferSupportedImageTranslationFileFormat(sourcePath) &&
+            !contentType.startsWith("image/")
+          ) {
+            return badRequestResponse(
+              c,
+              "unsupported_image_response",
+              "The translation of an image must be an image",
             );
           }
 

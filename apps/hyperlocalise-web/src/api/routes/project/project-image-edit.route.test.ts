@@ -12,6 +12,7 @@
  */
 import "dotenv/config";
 
+import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { app } from "@/api/app";
@@ -88,6 +89,30 @@ async function nativeImageFixture(sourcePath = "assets/hero.png") {
   };
 }
 
+/** Someone the project is shared with: they are not in the team that owns it. */
+async function shareWith(
+  fixture: Awaited<ReturnType<typeof nativeImageFixture>>,
+  share: Pick<typeof schema.projectAccessGrants.$inferInsert, "role" | "locales">,
+) {
+  const person = createWorkosIdentityForOrganization(fixture.identity.organization, "translator");
+  const headers = await authHeadersFor(person);
+  await db.insert(schema.projectAccessGrants).values({
+    ...share,
+    organizationId: fixture.organization.id,
+    projectId: fixture.project.id,
+    userId: globalThis.__testApiAuthContext!.user.localUserId,
+  });
+  return headers;
+}
+
+function uploadForm(sourcePath: string, targetLocale: string, file: File) {
+  const form = new FormData();
+  form.set("sourcePath", sourcePath);
+  form.set("targetLocale", targetLocale);
+  form.set("file", file);
+  return form;
+}
+
 function editForm(input: {
   sourcePath: string;
   kind?: string;
@@ -97,6 +122,7 @@ function editForm(input: {
   mask?: File;
   force?: string;
   targetLocale?: string;
+  baseFileId?: string;
 }) {
   const form = new FormData();
   form.set("sourcePath", input.sourcePath);
@@ -107,6 +133,7 @@ function editForm(input: {
   if (input.image !== null) form.set("image", input.image ?? pngFile());
   if (input.mask) form.set("mask", input.mask);
   if (input.force) form.set("force", input.force);
+  if (input.baseFileId !== undefined) form.set("baseFileId", input.baseFileId);
   return form;
 }
 
@@ -310,5 +337,97 @@ describe("POST CAT image edit", () => {
         image: Buffer.from(pngBytes),
       }),
     );
+  });
+
+  it("sends the image the person drew on, and names the newer one when it is refused", async () => {
+    const { path, headers, sourcePath } = await nativeImageFixture();
+    vi.mocked(editAndStoreImageVariant).mockResolvedValueOnce(
+      err({ code: "stale_base", currentStoredFileId: "file_newer" }),
+    );
+
+    const response = await postEdit(
+      path,
+      headers,
+      editForm({ sourcePath, baseFileId: "file_seen" }),
+    );
+
+    expect(editAndStoreImageVariant).toHaveBeenCalledWith(
+      expect.objectContaining({ baseStoredFileId: "file_seen" }),
+    );
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({
+      error: "stale_base",
+      details: { targetAssetUrl: expect.stringMatching(/\/assets\/file_newer$/) },
+    });
+  });
+});
+
+describe("translated images of a shared project", () => {
+  it("lets a translator change their own languages only", async () => {
+    const fixture = await nativeImageFixture();
+    const { path, sourcePath } = fixture;
+    const headers = await shareWith(fixture, { role: "translator", locales: ["fr-FR"] });
+    const regenerate = (targetLocale: string) =>
+      app.request(path.replace(/edit$/, "regenerate"), {
+        method: "POST",
+        headers: { ...headers, "content-type": "application/json" },
+        body: JSON.stringify({ sourcePath, targetLocale }),
+      });
+    const upload = (targetLocale: string) =>
+      postEdit(
+        path.replace(/edit$/, "upload"),
+        headers,
+        uploadForm(sourcePath, targetLocale, pngFile()),
+      );
+
+    expect((await postEdit(path, headers, editForm({ sourcePath }))).status).toBe(200);
+    expect((await upload("fr-FR")).status).toBe(200);
+
+    vi.mocked(editAndStoreImageVariant).mockClear();
+    for (const response of [
+      await postEdit(path, headers, editForm({ sourcePath, targetLocale: "de-DE" })),
+      await upload("de-DE"),
+      await regenerate("de-DE"),
+    ]) {
+      expect(response.status).toBe(403);
+      expect(await response.json()).toMatchObject({ error: "forbidden" });
+    }
+    expect(editAndStoreImageVariant).not.toHaveBeenCalled();
+    const variants = await db
+      .select({ targetLocale: schema.projectImageVariants.targetLocale })
+      .from(schema.projectImageVariants)
+      .where(eq(schema.projectImageVariants.projectId, fixture.project.id));
+    expect(variants).toEqual([{ targetLocale: "fr-FR" }]);
+  });
+
+  it("refuses someone who may only look", async () => {
+    const fixture = await nativeImageFixture();
+    const headers = await shareWith(fixture, { role: "viewer", locales: [] });
+
+    const response = await postEdit(
+      fixture.path,
+      headers,
+      editForm({ sourcePath: fixture.sourcePath }),
+    );
+
+    expect(response.status).toBe(403);
+    expect(editAndStoreImageVariant).not.toHaveBeenCalled();
+  });
+
+  it("refuses a file that is not an image as the translation of an image", async () => {
+    const { path, headers, sourcePath } = await nativeImageFixture();
+
+    const response = await postEdit(
+      path.replace(/edit$/, "upload"),
+      headers,
+      uploadForm(
+        sourcePath,
+        "fr-FR",
+        new File(["%PDF-1.7"], "hero.pdf", { type: "application/pdf" }),
+      ),
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: "unsupported_image_response" });
   });
 });

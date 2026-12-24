@@ -1176,6 +1176,8 @@ export function useContentEditorMutations(input: {
       mask: Blob | null;
       references?: Blob[];
       force?: boolean;
+      /** The image the person drew on. See `storedFileIdFromAssetSrc`. */
+      baseFileId?: string;
       signal?: AbortSignal;
     }) => {
       const { sourcePath } = resolveCatMutationFileIdentity(
@@ -1218,11 +1220,31 @@ export function useContentEditorMutations(input: {
                 }
               : {}),
             ...(mutationInput.force ? { force: "true" } : {}),
+            ...(mutationInput.baseFileId !== undefined
+              ? { baseFileId: mutationInput.baseFileId }
+              : {}),
           },
         } as never,
         { init: { signal: mutationInput.signal } },
       );
 
+      if (response.status === 409) {
+        const theirsSrc = await readStaleFileSrc(response);
+        if (theirsSrc !== undefined) {
+          try {
+            await invalidateAfterImageChange(
+              mutationInput.externalStringId,
+              mutationInput.targetLocale,
+            );
+          } catch {
+            // The refusal below matters more than a failed refresh.
+          }
+          throw new ContentEditorStaleFileError(
+            intl.formatMessage(contentEditorStaleFileNoticeMessages.imageEditRefused),
+            { theirsSrc },
+          );
+        }
+      }
       if (response.status !== 200) {
         throw await readApiResponseError(
           response,
