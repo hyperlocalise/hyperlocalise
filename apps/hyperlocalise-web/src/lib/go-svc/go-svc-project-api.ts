@@ -19,6 +19,7 @@ import type {
   ApprovedTranslationsOnSourceChange,
   ProjectDeliveryRequirement,
   ProjectSourceReview,
+  LivePreviewSession,
   ProjectContentEditorBehavior,
   ProjectContentEditorBehaviorPreview,
   ProjectFileRecord,
@@ -180,12 +181,27 @@ export class GoSvcProjectApi {
       /** Sets the fields given; turning confirmation off also turns locking off. */
       pretranslation?: Partial<PretranslationPolicy>;
       aiDisabled?: boolean;
+      /** Replaces the list. */
+      livePreviewUrls?: string[];
     },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ contentEditorBehavior: ProjectContentEditorBehavior }>(
       orgPath(organizationSlug, "projects", projectId, "content-editor-behavior"),
       { method: "PATCH", body, ...options },
+    );
+  }
+
+  /** Starts or renews a live preview on a website that the project's settings list. */
+  createLivePreviewSession(
+    organizationSlug: string,
+    projectId: string,
+    origin: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ livePreviewSession: LivePreviewSession }>(
+      orgPath(organizationSlug, "projects", projectId, "live-preview", "sessions"),
+      { method: "POST", body: { origin }, ...options },
     );
   }
 

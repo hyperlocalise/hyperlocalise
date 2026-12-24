@@ -1,0 +1,136 @@
+---
+title: "Live preview SDK"
+sidebarTitle: "Live preview SDK"
+description: "Show unsaved translations on your staging website while translators type, with warnings when the text does not fit."
+---
+
+`@hyperlocalise/live-preview` connects your staging website to the Content Editor. A translator opens the website from the editor, and the page shows their draft as they type. The page also measures whether the draft fits, and the editor shows a warning when it does not.
+
+The SDK is optional. [HTML previews](/platform/developers/html-preview-bundles) and screenshots work without it, and they keep working when the website is offline or disconnected.
+
+## Install
+
+<Note>
+The package is not on npm yet. Until it is, build it from [`apps/live-preview-js`](https://github.com/hyperlocalise/hyperlocalise/tree/main/apps/live-preview-js).
+</Note>
+
+```bash
+npm install @hyperlocalise/live-preview
+```
+
+## Set it up
+
+<Steps>
+<Step title="Name your strings">
+Add the string's key to each element that shows it:
+
+```html
+<button data-i18n-key="checkout.cta">Buy now</button>
+```
+
+If the same key exists in several files of the project, name the file on the element or on one around it:
+
+```html
+<main data-i18n-source-path="locales/en/shop.json">
+  <button data-i18n-key="checkout.cta">Buy now</button>
+</main>
+```
+</Step>
+<Step title="Start the SDK on staging">
+Start it after the page has rendered, and only on staging. A dynamic import keeps it out of your production bundle:
+
+```tsx
+"use client";
+
+import { useEffect } from "react";
+
+export function LivePreview() {
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_APP_ENV !== "staging") return;
+    let preview: { stop: () => void } | undefined;
+    let stopped = false;
+    void import("@hyperlocalise/live-preview").then(({ startLivePreview }) => {
+      if (!stopped) preview = startLivePreview({ projectId: "your-project-id" });
+    });
+    return () => {
+      stopped = true;
+      preview?.stop();
+    };
+  }, []);
+  return null;
+}
+```
+
+Find the project ID under **Connect CLI & CI** in the project.
+</Step>
+<Step title="Allow the website">
+In the project's settings, open **Content editor** and add the address under **Live website previews**. Use `https`, or `http` on `localhost`. Put `{locale}` where the language goes, such as `https://staging.example.com/{locale}`.
+</Step>
+<Step title="Open it">
+Open a string in the Content Editor. Under **Visual Context**, select **Open live preview**. Sign in to the website if it asks. The page connects by itself, also after you follow a link to another page.
+</Step>
+</Steps>
+
+## What the page shows
+
+- Every string on the page that the editor has loaded shows its current translation. The string you edit is outlined and scrolled into view.
+- The SDK follows single-page navigation and re-renders. It never adds or removes your elements. It only changes the text inside them.
+- A string split by formatting, such as `Save <b>50%</b> now`, keeps the page's own text. The editor says so.
+- Drafts are inserted as text, never as HTML.
+- When you disconnect, close the editor, or the session ends, the page shows its own text again. Nothing is saved on the website.
+
+## Options
+
+| Option | Purpose |
+| --- | --- |
+| `projectId` | The project whose drafts the page may show. Required. |
+| `keyAttribute` | The attribute that holds the key. Defaults to `data-i18n-key`. |
+| `sourcePathAttribute` | The attribute that holds the file. Defaults to `data-i18n-source-path`. |
+| `format` | Turns a draft into the text the page shows. |
+| `onStatusChange` | Called with `idle`, `connecting`, `connected` or `stopped`. |
+
+Drafts show as they are written, so `{name}` stays `{name}`. To fill in values, pass `format`:
+
+```ts
+import { IntlMessageFormat } from "intl-messageformat";
+
+startLivePreview({
+  projectId: "your-project-id",
+  format: (text, { locale }) =>
+    String(new IntlMessageFormat(text, locale).format({ name: "Ana", count: 2 })),
+});
+```
+
+While a draft does not parse, the page shows it as written.
+
+For an element that can't carry an attribute, name its string in code. Call the function you get back when the element goes away:
+
+```ts
+const forget = preview.register(element, { key: "checkout.cta" });
+```
+
+## Security
+
+- The page accepts drafts only from the window that opened it, on `https://www.hyperlocalise.com`.
+- The project's settings must list the website. Drafts are never sent to another one.
+- Each session is signed for one project and one website, and lasts 10 minutes. The editor renews it while you work. The page checks it with Hyperlocalise before it shows anything.
+- On a page that the editor did not open, the SDK sends no request and changes nothing.
+
+Anyone who can open the project in the Content Editor can open a live preview. Don't run the SDK on your production website.
+
+## Fix problems
+
+<AccordionGroup>
+<Accordion title="The editor keeps waiting for the website">
+Check that the page runs the SDK and that you started it with the right project ID. If your website has a content security policy, allow `connect-src https://api.hyperlocalise.com`.
+</Accordion>
+<Accordion title="The editor lost contact with the window">
+A page with the header `Cross-Origin-Opener-Policy: same-origin` cuts itself off from the window that opened it. Leave that header out on staging.
+</Accordion>
+<Accordion title="This website may not show the project's drafts">
+Add the exact website to the project's settings. `https://staging.example.com` and `https://www.staging.example.com` are two websites, and so are two ports.
+</Accordion>
+<Accordion title="The string isn't on the page">
+Check the element's key. If the key exists in several files, name the file with `data-i18n-source-path`.
+</Accordion>
+</AccordionGroup>

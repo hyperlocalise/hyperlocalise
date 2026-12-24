@@ -315,6 +315,12 @@
               ]
             },
             {
+              "id": "query.screenshot.live",
+              "title": "See a draft on the staging website while typing it",
+              "who": "Translator",
+              "missing": "No journey test. Only its parts are tested on their own."
+            },
+            {
               "id": "query.screenshot.cli",
               "title": "The CLI sends a folder of screenshots",
               "who": "Developer"

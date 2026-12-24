@@ -147,6 +147,11 @@ export const projects = pgTable(
      * translation. The rule is in `lib/projects/source-review/source-review.ts`.
      */
     sourceReviewRequired: boolean("source_review_required").notNull().default(false),
+    /**
+     * The staging pages that may show this project's drafts in a live preview, one address each.
+     * go-svc checks them and signs the sessions (`apps/go-svc/live-preview.go`).
+     */
+    livePreviewUrls: jsonb("live_preview_urls").$type<string[]>().notNull().default([]),
     // Changes whenever grouping policy changes so open CAT workspaces can defer a safe refresh.
     contentEditorGroupingRevision: integer("cat_grouping_revision").notNull().default(0),
     /**

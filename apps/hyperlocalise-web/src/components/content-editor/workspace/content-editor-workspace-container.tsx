@@ -60,6 +60,11 @@ import {
 import type { ContentEditorWorkspaceOrchestrator } from "./content-editor-workspace-orchestrator";
 import type { ContentEditorPageNavigationGuardRef } from "./content-editor-page-navigation-guard";
 import { ContentEditorRowPreferencesSync } from "./content-editor-row-preferences";
+import {
+  LivePreviewContext,
+  type LivePreview,
+} from "@/components/content-editor/live-preview/live-preview-context";
+import { ContentEditorLivePreviewSync } from "@/components/content-editor/live-preview/live-preview-sync";
 import { ContentEditorTipsSync } from "./content-editor-tips-sync";
 import {
   useContentEditorWorkspaceRuntime,
@@ -70,6 +75,8 @@ import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 
 export interface ContentEditorWorkspaceContainerProps {
   multilingual?: ContentEditorMultilingualConfig;
+  /** The project's staging pages that show drafts, where it has any. */
+  livePreview?: LivePreview | null;
   initialState: ContentEditorWorkspaceState;
   /**
    * Opens every file on this starting layout and leaves this browser's saved layouts alone,
@@ -333,6 +340,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
         <ContentEditorChatDockPageContextBridge projectId={lazySegment?.projectId} />
         <ContentEditorRowPreferencesSync />
         <ContentEditorTipsSync />
+        <ContentEditorLivePreviewSync />
         {onPageLimitChange ? (
           <ContentEditorPageLimitSync store={store} onPageLimitChange={onPageLimitChange} />
         ) : null}
@@ -546,18 +554,21 @@ export function ContentEditorWorkspaceContainer({
   queueFilter,
   queueSearch,
   queueSort,
+  livePreview = null,
   ...props
 }: ContentEditorWorkspaceContainerProps) {
   const existingStore = useOptionalCatWorkspace();
   const inner = (
-    <ContentEditorWorkspaceContainerInner
-      initialState={initialState}
-      initialSegmentKeyOrId={initialSegmentKeyOrId}
-      queueFilter={queueFilter}
-      queueSearch={queueSearch}
-      queueSort={queueSort}
-      {...props}
-    />
+    <LivePreviewContext.Provider value={livePreview}>
+      <ContentEditorWorkspaceContainerInner
+        initialState={initialState}
+        initialSegmentKeyOrId={initialSegmentKeyOrId}
+        queueFilter={queueFilter}
+        queueSearch={queueSearch}
+        queueSort={queueSort}
+        {...props}
+      />
+    </LivePreviewContext.Provider>
   );
 
   if (existingStore) {

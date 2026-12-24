@@ -22,6 +22,15 @@ func corsMiddleware(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
+		if r.URL.Path == livePreviewVerifyPath {
+			setLivePreviewCORS(w.Header(), origin)
+			if r.Method == http.MethodOptions {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+			next.ServeHTTP(w, r)
+			return
+		}
 		if browserorigin.Allowed(origin, r.Host) {
 			header := w.Header()
 			header.Set("Access-Control-Allow-Origin", origin)
@@ -40,6 +49,19 @@ func corsMiddleware(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// setLivePreviewCORS lets any website ask whether a live preview session is for it. The route takes
+// no cookie or sign-in, and answers only about a signed token that names the asking origin.
+func setLivePreviewCORS(header http.Header, origin string) {
+	header.Add("Vary", "Origin")
+	if _, ok := browserorigin.Parse(origin); !ok {
+		return
+	}
+	header.Set("Access-Control-Allow-Origin", origin)
+	header.Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+	header.Set("Access-Control-Allow-Headers", "Content-Type")
+	header.Set("Access-Control-Max-Age", corsMaxAgeSeconds)
 }
 
 // figmaPluginOrigins are where the plugin window runs. A published plugin is an iframe with an

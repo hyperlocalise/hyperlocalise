@@ -81,7 +81,7 @@ func TestProjectRoutes(t *testing.T) {
 		require.NoError(t, err)
 		rec := projectRequest(api, scope, scope.OrgPath("/projects/"+scope.ProjectID+"/content-editor-behavior"))
 		require.Equal(t, http.StatusOK, rec.Code)
-		require.JSONEq(t, `{"contentEditorBehavior":{"canReviewSource":false,"sourceReviewRequired":false,"aiDisabled":false,"aiDisabledBy":null,"automaticallyGroupIdenticalStrings":true,"groupingRevision":4,"approvedTranslationsOnSourceChange":"needs_review","deliveryRequirement":"any","sourceTextEditable":false,"canManage":true,"canEditSourceText":false,"canEditKeyDetails":true,"canFindReplace":true,"pretranslation":{"memoryThreshold":100,"confirmExactMatches":false,"lockExactMatches":false,"aiFill":true,"strictTerminology":false}}}`, rec.Body.String())
+		require.JSONEq(t, `{"contentEditorBehavior":{"canReviewSource":false,"sourceReviewRequired":false,"aiDisabled":false,"aiDisabledBy":null,"automaticallyGroupIdenticalStrings":true,"groupingRevision":4,"approvedTranslationsOnSourceChange":"needs_review","deliveryRequirement":"any","livePreviewUrls":[],"sourceTextEditable":false,"canManage":true,"canEditSourceText":false,"canEditKeyDetails":true,"canFindReplace":true,"pretranslation":{"memoryThreshold":100,"confirmExactMatches":false,"lockExactMatches":false,"aiFill":true,"strictTerminology":false}}}`, rec.Body.String())
 	})
 
 	t.Run("lists the latest native repository files", func(t *testing.T) {

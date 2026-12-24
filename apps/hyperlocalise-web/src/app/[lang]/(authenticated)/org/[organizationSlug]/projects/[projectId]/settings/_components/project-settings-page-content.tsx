@@ -80,6 +80,7 @@ import { ProjectNativeConnectCliPanel } from "./project-native-connect-cli-panel
 import { ProjectIssueColumnsSettings } from "./project-issue-columns-settings";
 import { ProjectContentEditorBehaviorSettings } from "./project-content-editor-behavior-settings";
 import { ProjectPretranslationSettings } from "./project-pretranslation-settings";
+import { ProjectLivePreviewSettings } from "./project-live-preview-settings";
 import { ProjectPlaceholderPatternsSettings } from "./project-placeholder-patterns-settings";
 import { ProjectContentSyncPanel } from "./project-content-sync-panel";
 import { ProjectDefaultJobTemplateSettings } from "./project-default-job-template-settings";
@@ -886,6 +887,11 @@ export function ProjectSettingsPageContent({
                 canManage={canManageCatBehavior}
               />
               <ProjectPretranslationSettings
+                organizationSlug={organizationSlug}
+                projectId={projectId}
+                canManage={canManageCatBehavior}
+              />
+              <ProjectLivePreviewSettings
                 organizationSlug={organizationSlug}
                 projectId={projectId}
                 canManage={canManageCatBehavior}

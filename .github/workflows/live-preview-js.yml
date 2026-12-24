@@ -1,0 +1,60 @@
+name: Live Preview SDK CI
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - apps/live-preview-js/**
+      - .github/workflows/live-preview-js.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-preview-js-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: "true"
+
+jobs:
+  live-preview-js-check:
+    name: Live Preview SDK Check
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    defaults:
+      run:
+        working-directory: apps/live-preview-js
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
+        with:
+          node-version: "24.24.0"
+          working-directory: apps/live-preview-js
+          cache: true
+          run-install: false
+
+      - name: Install live-preview-js dependencies
+        run: vp install --frozen-lockfile
+
+      - name: Check live-preview-js
+        run: vp check
+
+      - name: Type-check live-preview-js
+        run: vp exec tsc -p .
+
+      - name: Test live-preview-js
+        run: vp test run
+
+      - name: Build live-preview-js
+        run: vp pack
+
+      - name: Install Chromium
+        run: vp exec playwright install --with-deps chromium
+
+      - name: Verify live-preview-js in a browser
+        run: pnpm run verify:browser
