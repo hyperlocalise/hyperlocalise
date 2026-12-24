@@ -13,6 +13,7 @@
 import type { JobEventRecord } from "@/lib/job-events/job-events-contract";
 
 import type { GoSvcRequestOptions } from "./go-svc-client.types";
+import type { GoSvcStoredFileDownload } from "./go-svc-stored-file-api";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
 
 export type GoSvcJobListQuery = {
@@ -107,6 +108,18 @@ export type GoSvcSplitJobsBody = {
 
 /** One job of a split: a person's part, or the review after it. */
 export type GoSvcSplitJob = { id: string; title: string; stringCount: number; wordCount: number };
+
+/** A file for the people who do a job to read. It is not translated. */
+export type GoSvcJobReferenceFile = {
+  id: string;
+  filename: string;
+  contentType: string;
+  byteSize: number;
+  addedAt: string;
+  /** Null for a vendor, and when the person has left. */
+  addedBy: { userId: string; name: string; avatarUrl: string | null } | null;
+  canRemove: boolean;
+};
 
 export class GoSvcJobApi {
   constructor(private readonly request: GoSvcRequest) {}
@@ -220,6 +233,42 @@ export class GoSvcJobApi {
       orgPath(organizationSlug, "jobs", jobId, "reopen"),
       { method: "POST", ...options },
     );
+  }
+
+  /** A job's reference files, for anyone who may open its page. */
+  listReferenceFiles(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ files: GoSvcJobReferenceFile[] }>(
+      orgPath(organizationSlug, "jobs", jobId, "reference-files"),
+      options,
+    );
+  }
+
+  /** A short-lived link to one of a job's reference files. */
+  referenceFileDownloadUrl(organizationSlug: string, jobId: string, fileId: string) {
+    return this.request.json<GoSvcStoredFileDownload>(
+      orgPath(organizationSlug, "jobs", jobId, "reference-files", fileId, "download-url"),
+    );
+  }
+
+  /** Puts one uploaded file on jobs of a native project, and on the steps linked to them. */
+  addReferenceFile(
+    organizationSlug: string,
+    projectId: string,
+    body: { uploadId: string; jobIds: readonly string[] },
+  ) {
+    return this.request.json<{
+      file: Pick<GoSvcJobReferenceFile, "id" | "filename" | "contentType" | "byteSize">;
+    }>(orgPath(organizationSlug, "projects", projectId, "job-reference-files"), {
+      method: "POST",
+      body,
+    });
+  }
+
+  /** Takes a reference file off a job and the steps linked to it. */
+  async removeReferenceFile(organizationSlug: string, jobId: string, fileId: string) {
+    await this.request.empty(orgPath(organizationSlug, "jobs", jobId, "reference-files", fileId), {
+      method: "DELETE",
+    });
   }
 
   /** Who the job can be given to: any active member for a task on a file (`job-owner.ts`). */

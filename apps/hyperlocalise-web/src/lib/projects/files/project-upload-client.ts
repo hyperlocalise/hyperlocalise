@@ -27,7 +27,7 @@ export async function uploadProjectFile(
     projectId: string;
     purpose: Extract<
       GoSvcUploadPurpose,
-      "project_source" | "translation_import" | "bilingual_import"
+      "project_source" | "translation_import" | "bilingual_import" | "job_reference"
     >;
     file: File;
     /** Shown instead of the storage client's own error text, which is not user copy. */
