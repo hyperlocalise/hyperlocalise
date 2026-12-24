@@ -536,8 +536,38 @@
           "id": "connect.email.mailchimp",
           "title": "Translate Mailchimp emails and send them back",
           "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2022"
+          "steps": [
+            {
+              "id": "connect.email.mailchimp.publish",
+              "title": "Connect, import a campaign, approve its translation and push a draft",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.mailchimp.templates",
+              "title": "Translate an HTML template, and update its copies",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.mailchimp.existing",
+              "title": "Campaigns already have translations in Mailchimp",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.mailchimp.again",
+              "title": "The campaign changes, and only that is translated again",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.mailchimp.trouble",
+              "title": "Mailchimp is busy, fails half way or lost a draft",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.mailchimp.disconnect",
+              "title": "Disconnect, and keep the translations",
+              "who": "Admin"
+            }
+          ]
         },
         {
           "id": "connect.email.iterable",

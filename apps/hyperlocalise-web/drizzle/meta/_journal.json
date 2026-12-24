@@ -2185,6 +2185,13 @@
       "when": 1798099052327,
       "tag": "0311_content_sync_push_waiting",
       "breakpoints": true
+    },
+    {
+      "idx": 312,
+      "version": "7",
+      "when": 1798101397175,
+      "tag": "0312_mailchimp_imported_translation_hashes",
+      "breakpoints": true
     }
   ]
 }

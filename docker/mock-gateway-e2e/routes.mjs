@@ -51,5 +51,8 @@ export const ROUTES = {
   "api.intercom.io": "http://intercom-mock:4271",
   "api.eu.intercom.io": "http://intercom-mock:4271",
   "api.au.intercom.io": "http://intercom-mock:4271",
+  // Where Mailchimp says which data center an account is in, and the one that tests have.
+  "login.mailchimp.com": "http://mailchimp-mock:4291",
+  "us21.api.mailchimp.com": "http://mailchimp-mock:4291",
   "zernio.com": null,
 };
