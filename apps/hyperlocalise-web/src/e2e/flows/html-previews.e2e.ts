@@ -252,7 +252,7 @@ describe("HTML previews", () => {
 
       await openScreenshotsPage(page, project);
       await chooseCardAction(page, card, messages.delete);
-      const dialog = page.getByRole("alertdialog", { name: uiText(messages.deleteTitle) });
+      const dialog = page.getByRole("alertdialog", { name: uiPattern(messages.deleteTitle) });
       await button(dialog, messages.deleteConfirm).click({ timeout: UI_TIMEOUT_MS });
       await toast(page, uiPattern(messages.deleted)).waitFor({ timeout: UI_TIMEOUT_MS });
       await card.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });

@@ -246,10 +246,9 @@ export const BulkDelete: Story = {
     const dialog = within(canvasElement.ownerDocument.body);
     await expect(await dialog.findByText("Delete 2 screenshots?")).toBeInTheDocument();
     await expect(
-      dialog.getByText("19 string bindings will be removed with them. This can't be undone."),
+      dialog.getByText("19 links to strings go with them. The strings themselves stay."),
     ).toBeInTheDocument();
-    const deleteButtons = dialog.getAllByRole("button", { name: "Delete" });
-    await userEvent.click(deleteButtons[deleteButtons.length - 1] as HTMLElement);
+    await userEvent.click(dialog.getByRole("button", { name: "Delete 2 screenshots" }));
     await expect(args.onDelete).toHaveBeenCalledWith(["shot-checkout", "shot-settings"]);
   },
 };

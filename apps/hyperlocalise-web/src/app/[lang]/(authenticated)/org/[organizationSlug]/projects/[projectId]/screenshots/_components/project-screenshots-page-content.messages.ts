@@ -389,14 +389,20 @@ export const projectScreenshotsPageContentMessages = defineMessages({
   },
   deleteDescription: {
     defaultMessage:
-      "{bindings, plural, =0 {No strings are bound to them. This can't be undone.} one {# string binding will be removed with them. This can't be undone.} other {# string bindings will be removed with them. This can't be undone.}}",
-    id: "ITSHdzCuy2",
+      "{bindings, plural, =0 {No strings are linked to them.} one {# string loses its link to them. The string itself stays.} other {# links to strings go with them. The strings themselves stay.}}",
+    id: "d2f8m0iNsJ",
     description:
       "Body of the delete screenshots confirmation, saying how many string bindings go with them",
   },
+  deleteList: {
+    defaultMessage:
+      "{count, plural, one {This screenshot is deleted} other {These screenshots are deleted}}",
+    id: "tIKVvCPrLj",
+    description: "Above the names of the screenshots, in the question before deleting them",
+  },
   deleteConfirm: {
-    defaultMessage: "Delete",
-    id: "ozbZNHi2Qb",
+    defaultMessage: "{count, plural, one {Delete # screenshot} other {Delete # screenshots}}",
+    id: "R7PxL8dFFn",
     description: "Button that confirms deleting screenshots",
   },
   deleteFinished: {
@@ -602,8 +608,9 @@ export const projectScreenshotsPageContentMessages = defineMessages({
     description: "Heading for screenshot upload status",
   },
   bindingCount: {
-    defaultMessage: "{count, plural, one {# binding} other {# bindings}}",
-    id: "jd0atZzJaL",
-    description: "Number of bindings removed with one screenshot",
+    defaultMessage:
+      "{count, plural, =0 {No linked strings} one {# linked string} other {# linked strings}}",
+    id: "Yd8HffUtY6",
+    description: "Under the name of a screenshot to delete: how many strings are linked to it",
   },
 });

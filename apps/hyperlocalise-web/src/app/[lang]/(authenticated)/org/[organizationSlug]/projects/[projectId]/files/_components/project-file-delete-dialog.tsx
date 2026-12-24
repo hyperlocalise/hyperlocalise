@@ -12,7 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -26,7 +27,6 @@ import {
 } from "@/lib/projects/branches/project-branch-name";
 
 import { projectFileDeleteDialogMessages as messages } from "./project-file-delete-dialog.messages";
-import { TrashIcon } from "@phosphor-icons/react";
 
 export function ProjectFileDeleteDialog({
   open,
@@ -74,19 +74,15 @@ export function ProjectFileDeleteDialog({
         queryKey: ["project-files", organizationSlug, projectId],
       });
     },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(messages.deleteFailed, { filename }),
-      );
-    },
   });
 
   return (
-    <ConfirmDialog
+    <DeleteDialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={(next) => {
+        onOpenChange(next);
+        if (!next) deleteFile.reset();
+      }}
       title={<FormattedMessage {...messages.title} values={{ filename }} />}
       description={
         branchName === DEFAULT_PROJECT_BRANCH_NAME ? (
@@ -95,11 +91,16 @@ export function ProjectFileDeleteDialog({
           <FormattedMessage {...messages.branchDescription} values={{ branch: branchName }} />
         )
       }
-      cancelLabel={<FormattedMessage {...messages.cancel} />}
       confirmLabel={<FormattedMessage {...messages.confirm} />}
-      icon={TrashIcon}
-      destructive
       pending={deleteFile.isPending}
+      failure={
+        deleteFile.error ? (
+          <FailureNotice
+            title={intl.formatMessage(messages.deleteFailed, { filename })}
+            reason={deleteFile.error.message}
+          />
+        ) : null
+      }
       onConfirm={() => deleteFile.mutate()}
     />
   );
