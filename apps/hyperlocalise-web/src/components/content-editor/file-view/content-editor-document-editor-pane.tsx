@@ -22,7 +22,15 @@ import {
 } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { Editor } from "@tiptap/core";
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -693,49 +701,48 @@ export function ContentEditorDocumentEditorPane({
                 </Box>
               ) : null}
               {target?.hasFrontmatter && fields.length > 0 ? (
-                <Collapsible
-                  open={propertiesOpen}
-                  onOpenChange={setPropertiesOpen}
-                  className="mx-auto mb-6 max-w-[46rem] ps-14 pe-6"
-                >
-                  <CollapsibleTrigger
-                    render={<Button variant="quiet" size="xs" className="-ms-2" />}
-                  >
-                    <CaretDownIcon
-                      data-icon="inline-start"
-                      className={cn("transition-transform", !propertiesOpen && "-rotate-90")}
-                    />
-                    {intl.formatMessage(contentEditorFileViewMessages.documentDetails)}
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <dl className="mt-2 grid grid-cols-[minmax(6rem,10rem)_1fr] gap-x-4 gap-y-1 text-sm">
-                      {fields.map((field, index) => (
-                        <div key={`${field.key}-${index}`} className="contents">
-                          <dt className="truncate py-1.5 font-mono text-xs text-muted-foreground">
-                            <label htmlFor={`document-property-${index}`}>{field.key}</label>
-                          </dt>
-                          <dd>
-                            <Input
-                              id={`document-property-${index}`}
-                              value={field.value}
-                              disabled={!editable}
-                              size="sm"
-                              variant="inline"
-                              onChange={(event) => {
-                                const value = event.currentTarget.value;
-                                setFields((current) =>
-                                  current.map((entry, entryIndex) =>
-                                    entryIndex === index ? { ...entry, value } : entry,
-                                  ),
-                                );
-                              }}
-                            />
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </CollapsibleContent>
-                </Collapsible>
+                <div className="mx-auto mb-6 max-w-[46rem] ps-14 pe-6">
+                  {" "}
+                  <Collapsible open={propertiesOpen} onOpenChange={setPropertiesOpen}>
+                    <CollapsibleTrigger
+                      render={<Button variant="quiet" size="xs" className="-ms-2" />}
+                    >
+                      <CaretDownIcon
+                        data-icon="inline-start"
+                        className={cn("transition-transform", !propertiesOpen && "-rotate-90")}
+                      />
+                      {intl.formatMessage(contentEditorFileViewMessages.documentDetails)}
+                    </CollapsibleTrigger>
+                    <CollapsibleContent paddingTop="1u">
+                      <dl className="grid grid-cols-[minmax(6rem,10rem)_1fr] gap-x-4 gap-y-1 text-sm">
+                        {fields.map((field, index) => (
+                          <Fragment key={`${field.key}-${index}`}>
+                            <dt className="truncate py-1.5 font-mono text-xs text-muted-foreground">
+                              <label htmlFor={`document-property-${index}`}>{field.key}</label>
+                            </dt>
+                            <dd>
+                              <Input
+                                id={`document-property-${index}`}
+                                value={field.value}
+                                disabled={!editable}
+                                size="sm"
+                                variant="inline"
+                                onChange={(event) => {
+                                  const value = event.currentTarget.value;
+                                  setFields((current) =>
+                                    current.map((entry, entryIndex) =>
+                                      entryIndex === index ? { ...entry, value } : entry,
+                                    ),
+                                  );
+                                }}
+                              />
+                            </dd>
+                          </Fragment>
+                        ))}
+                      </dl>
+                    </CollapsibleContent>
+                  </Collapsible>
+                </div>
               ) : null}
             </div>
           ) : null}

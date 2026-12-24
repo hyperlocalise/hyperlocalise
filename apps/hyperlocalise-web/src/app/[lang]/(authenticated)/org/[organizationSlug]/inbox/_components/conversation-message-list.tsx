@@ -619,7 +619,7 @@ function AssistantMessageParts({
             scope="reasoning"
             resetKeys={[part.text, part.state]}
           >
-            <Reasoning isStreaming={isStreaming || part.state === "streaming"} className="mb-3">
+            <Reasoning isStreaming={isStreaming || part.state === "streaming"}>
               <ReasoningTrigger />
               <ReasoningContent>{part.text}</ReasoningContent>
             </Reasoning>
@@ -863,9 +863,9 @@ function AssistantSources({ parts }: { parts: SourcePart[] }) {
   const documentFallback = intl.formatMessage(conversationMessageListMessages.documentFallback);
 
   return (
-    <Sources className="mb-3 text-muted-foreground">
+    <Sources>
       <SourcesTrigger count={parts.length} />
-      <SourcesContent className="w-full">
+      <SourcesContent>
         {parts.map((part) =>
           part.type === "source-url" ? (
             <Source key={part.sourceId} href={part.url} title={getSourceTitle(part)} />

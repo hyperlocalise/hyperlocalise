@@ -199,7 +199,7 @@ export function ContentEditorUnicodePanel({
         border="standard"
         background="canvas"
       >
-        <CollapsibleTrigger className="flex w-full items-center gap-2 px-3.5 py-(--editor-item-py) text-start outline-hidden transition-colors hover:bg-accent-muted focus-visible:bg-accent-muted">
+        <CollapsibleTrigger variant="panel">
           <TextAaIcon className="size-3.5 shrink-0 text-muted-foreground" />
           <Title
             tagName="h3"

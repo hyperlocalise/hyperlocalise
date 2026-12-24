@@ -136,10 +136,10 @@ export function Disclosure({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="grid gap-3">
+    <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger
         render={
-          <Button type="button" variant="quiet" size="sm" className="-ms-2 justify-self-start">
+          <Button type="button" variant="quiet" size="sm" className="-ms-2">
             <CaretDownIcon
               data-icon="inline-start"
               className={open ? "transition-transform" : "-rotate-90 transition-transform"}
@@ -148,7 +148,9 @@ export function Disclosure({
           </Button>
         }
       />
-      <CollapsibleContent className="grid gap-4">{children}</CollapsibleContent>
+      <CollapsibleContent paddingTop="1.5u" spacing="2u">
+        {children}
+      </CollapsibleContent>
     </Collapsible>
   );
 }
