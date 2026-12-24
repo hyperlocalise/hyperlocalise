@@ -23,6 +23,7 @@ import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[o
 import { createJobHumanStepsSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-human-steps-section.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { taskAnswerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/task-answer.messages";
+import { taskAudienceListMessages } from "@/components/task-audience/task-audience-list.messages";
 import { taskAudienceDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/task-audience-dialog.messages";
 import { jobTemplateAssignmentFieldsMessages } from "@/components/job-templates/job-template-assignment-fields.messages";
 import { db, schema } from "@/lib/database/client";
@@ -67,6 +68,7 @@ import {
   type PersonTask,
   type PersonTaskStep,
 } from "../helpers/person-task-fixture";
+import { propertyField, toggleProperties } from "../helpers/property-menu";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { emulatorAccessToken } from "../helpers/session-cookie";
 import { uiText } from "../helpers/ui-text";
@@ -475,23 +477,18 @@ describe("who a task is offered to", () => {
       );
       await chooseOption(
         page,
-        dialog.getByLabel(uiText(taskAudienceDialogMessages.modeLabel), { exact: true }),
+        dialog.getByRole("combobox", { name: uiText(taskAudienceDialogMessages.modeLabel) }),
         uiText(taskAudienceDialogMessages.modeClaim),
       );
-      await dialog
-        .getByRole("button", { name: uiText(taskAudienceDialogMessages.addRow), exact: true })
+      await toggleProperties(dialog, uiText(taskAudienceListMessages.name), ["French team"]);
+      await propertyField(
+        dialog,
+        uiText(taskAudienceListMessages.roles, { name: "French team" }),
+      ).click();
+      await page
+        .getByRole("menuitemcheckbox", { name: uiText(taskAudienceListMessages.roleReviewer) })
         .click();
-      await chooseOption(
-        page,
-        dialog.getByLabel(uiText(taskAudienceDialogMessages.chooseTeam), { exact: true }),
-        "French team",
-      );
-      await dialog
-        .getByRole("checkbox", {
-          name: uiText(taskAudienceDialogMessages.roleReviewer),
-          exact: true,
-        })
-        .check();
+      await page.keyboard.press("Escape");
       await dialog
         .getByRole("button", { name: uiText(taskAudienceDialogMessages.save), exact: true })
         .click();

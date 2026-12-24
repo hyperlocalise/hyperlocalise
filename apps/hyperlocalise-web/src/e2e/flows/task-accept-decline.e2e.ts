@@ -109,7 +109,7 @@ describe("answering a task", () => {
       await switchTo(page, ana);
       await openTask(page, project, task);
       await jobButton(page, messages.decline).click({ timeout: UI_TIMEOUT_MS });
-      await page.getByRole("alertdialog").getByLabel(uiText(messages.reasonLabel)).fill(REASON);
+      await page.getByRole("dialog").getByLabel(uiText(messages.reasonLabel)).fill(REASON);
       await confirmInDialog(page, messages.decline);
       await waitForDoneOrToast(page, messages.declined);
       await expectOwner(task, null);

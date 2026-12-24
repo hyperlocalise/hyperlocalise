@@ -20,8 +20,10 @@ import {
 } from "@phosphor-icons/react";
 import { expect, screen, userEvent } from "storybook/test";
 
+import { PersonAvatar } from "./person-avatar";
 import {
   OptionCheckbox,
+  OptionEntry,
   OptionInput,
   OptionMultiSelect,
   OptionRow,
@@ -127,4 +129,31 @@ export const Default: Story = {
     await expect(include).toHaveAccessibleName("Include: Text only");
     await userEvent.keyboard("{Escape}");
   },
+};
+
+/** A row that holds several things, each with a value of its own. A long name goes above it. */
+export const Entries: Story = {
+  render: () => (
+    <div className="max-w-lg">
+      <OptionRow label="People">
+        {["Ana Ruiz", "Aleksandra Wiśniewska-Kowalczyk, North Wind Industries"].map((name) => (
+          <OptionEntry
+            key={name}
+            icon={<PersonAvatar name={name} size="xs" />}
+            name={name}
+            removeLabel={`Remove ${name}`}
+            onRemove={() => {}}
+          >
+            <OptionMultiSelect
+              label={`Roles for ${name}`}
+              value={new Set(["reviewer"])}
+              empty="Any role"
+              options={[{ value: "reviewer", label: "Reviewer" }]}
+              onValueChange={() => {}}
+            />
+          </OptionEntry>
+        ))}
+      </OptionRow>
+    </div>
+  ),
 };
