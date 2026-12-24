@@ -319,7 +319,7 @@ function ComparisonChanges({
   return (
     <Rows spacing="1.5u">
       <Box>
-        <ViewToolbar className="bg-transparent px-0">
+        <ViewToolbar variant="page">
           <ToggleGroup<ChangeFilter>
             size="sm"
             value={[filters.change]}
@@ -374,7 +374,7 @@ function ComparisonChanges({
           </ViewToolbarControls>
         </ViewToolbar>
         <ViewToolbarActiveFilters
-          className="px-0"
+          variant="page"
           filters={activeFilters}
           onRemove={(field) => updateFilters({ [field]: null })}
           onClearAll={() => updateFilters({ locale: null, exportPath: null })}

@@ -213,7 +213,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
   return (
     <Rows spacing="2u">
       <Box>
-        <ViewToolbar className="bg-transparent px-0">
+        <ViewToolbar variant="page">
           <ToggleGroup<ReleaseActivityFilters["category"]>
             size="sm"
             value={[filters.category]}
@@ -265,7 +265,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
           </ViewToolbarControls>
         </ViewToolbar>
         <ViewToolbarActiveFilters
-          className="px-0"
+          variant="page"
           filters={activeFilters}
           onRemove={(field) => updateFilters({ [field]: EMPTY_FILTERS[field] })}
           onClearAll={() => updateFilters({ ...EMPTY_FILTERS, category: filters.category })}

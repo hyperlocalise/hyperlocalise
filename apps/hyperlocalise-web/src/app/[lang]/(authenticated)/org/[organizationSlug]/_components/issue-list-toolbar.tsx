@@ -314,7 +314,7 @@ export function IssueListToolbar({
 
   return (
     <Rows spacing="0">
-      <ViewToolbar className="bg-transparent px-0">
+      <ViewToolbar variant="page">
         <ViewToolbarViews
           views={views}
           selectedViewId={state.view}
@@ -374,7 +374,7 @@ export function IssueListToolbar({
           onStateChange({ [field]: undefined });
         }}
         onClearAll={onClearFilters}
-        className="bg-transparent px-0"
+        variant="page"
       />
     </Rows>
   );

@@ -204,7 +204,7 @@ export function GlossaryConceptHistoryPage({
           }
         />
         <Box>
-          <ViewToolbar className="bg-transparent px-0">
+          <ViewToolbar variant="page">
             <ViewToolbarViews
               views={KIND_FILTERS.map((filter) => ({
                 id: filter.value,
@@ -249,7 +249,7 @@ export function GlossaryConceptHistoryPage({
             }
             onRemove={() => setLocale(null)}
             onClearAll={() => setLocale(null)}
-            className="px-0"
+            variant="page"
           />
         </Box>
       </Rows>
