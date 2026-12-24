@@ -109,7 +109,8 @@ export function resolveChatDockMessageProjectId(input: {
   return input.pageContext?.projectId;
 }
 
-const STREAM_ERROR_MESSAGE = "Sorry, I encountered an error while generating a response.";
+/** Kept in `lastError` when a reply failed. The panel shows it in the person's language. */
+export const CHAT_REPLY_FAILED = "Sorry, I encountered an error while generating a response.";
 
 /** Mirror a live stream snapshot onto tab fields, including error banner state. */
 function applyStreamSnapshotToTab(tab: ChatDockTab, snapshot: ChatDockStreamSnapshot | null) {
@@ -119,7 +120,7 @@ function applyStreamSnapshotToTab(tab: ChatDockTab, snapshot: ChatDockStreamSnap
     // The refusal is shown in the conversation, where the reply would have been.
     tab.lastError = null;
   } else if (snapshot?.status === "error") {
-    tab.lastError = STREAM_ERROR_MESSAGE;
+    tab.lastError = CHAT_REPLY_FAILED;
   } else if (snapshot?.status === "complete") {
     tab.lastError = null;
   }

@@ -892,6 +892,11 @@ export function ContentEditorDocumentEditorPane({
             </div>
           </Box>
         </div>
+        {translation.failure ? (
+          <Box flexSize="fixed" padding="1.5u">
+            {translation.failure}
+          </Box>
+        ) : null}
         {editor && !codeMode ? (
           <DocumentSuggestionBar
             editor={editor}

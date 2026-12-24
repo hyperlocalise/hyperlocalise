@@ -11,9 +11,9 @@
  * Version 2.0 or later.
  */
 // @vitest-environment happy-dom
+import { toast } from "sonner";
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
@@ -112,15 +112,14 @@ describe("a string's history for someone here through a task", () => {
 
 describe("a string whose source text waits for review", () => {
   it("says why a version can't be restored", async () => {
-    const error = vi.spyOn(toast, "error");
     renderHistory(null);
 
     const [restore] = await screen.findAllByRole("button", { name: "Restore this version" });
     await userEvent.click(restore!);
-    await vi.waitFor(() =>
-      expect(error).toHaveBeenCalledWith(
-        "The source text waits for review. You can restore a version once it's approved.",
-      ),
+    const notice = await screen.findByRole("alert");
+    expect(notice.closest("li")).toContainElement(restore!);
+    expect(notice).toHaveTextContent(
+      "Couldn't restore the versionThe source text waits for review. You can restore a version once it's approved.",
     );
   });
 
