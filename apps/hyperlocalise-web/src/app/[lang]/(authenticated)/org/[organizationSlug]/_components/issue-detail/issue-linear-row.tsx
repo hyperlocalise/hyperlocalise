@@ -27,6 +27,7 @@ export function IssueLinearRow(props: IssueTrackerRowProps) {
   return (
     <IssueTrackerRow
       {...props}
+      tracker="linear"
       trackerIssue={issue.linearIssue}
       messages={messages}
       menu={({ trigger, onCreated }) => (

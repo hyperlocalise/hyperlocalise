@@ -27,6 +27,7 @@ export function IssueJiraRow(props: IssueTrackerRowProps) {
   return (
     <IssueTrackerRow
       {...props}
+      tracker="jira"
       trackerIssue={issue.jiraIssue}
       messages={messages}
       menu={({ trigger, onCreated }) => (

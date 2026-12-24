@@ -27,6 +27,7 @@ import {
   WarningIcon,
 } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import { IssueTrackerIcon } from "@/components/issue-tracker/issue-tracker-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -730,6 +731,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
               ) : null}
               {finding.linearIssue ? (
                 <Badge variant="outline">
+                  <IssueTrackerIcon tracker="linear" size="small" />
                   {intl.formatMessage(originalMessages.linearIssueBadge, {
                     identifier: finding.linearIssue.identifier,
                   })}
@@ -737,6 +739,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
               ) : null}
               {finding.jiraIssue ? (
                 <Badge variant="outline">
+                  <IssueTrackerIcon tracker="jira" size="small" />
                   {intl.formatMessage(originalMessages.jiraIssueBadge, {
                     identifier: finding.jiraIssue.identifier,
                   })}

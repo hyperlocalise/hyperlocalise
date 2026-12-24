@@ -11,11 +11,14 @@
  * Version 2.0 or later.
  */
 import type { ReactElement } from "react";
-import { KanbanIcon, PlusIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import {
+  IssueTrackerIcon,
+  type IssueTrackerName,
+} from "@/components/issue-tracker/issue-tracker-icon";
 import { PropertyPill } from "@/components/ui/property-menu";
 import { StatusPanelControl, StatusPanelRow } from "@/components/ui/status-panel";
 import type { GoSvcIssueSheetIssue } from "@/lib/go-svc/go-svc-client.types";
@@ -36,10 +39,12 @@ export function IssueTrackerRow({
   disabled,
   organizationSlug,
   projectId,
+  tracker,
   trackerIssue,
   messages,
   menu,
 }: IssueTrackerRowProps & {
+  tracker: IssueTrackerName;
   trackerIssue: TrackerIssue | null | undefined;
   messages: Record<"trigger" | "link" | "sent" | "alreadySent" | "openIssue", MessageDescriptor>;
   menu: (parts: {
@@ -54,7 +59,7 @@ export function IssueTrackerRow({
   if (trackerIssue) {
     return (
       <StatusPanelRow
-        icon={<KanbanIcon aria-hidden className="text-subtle-foreground" />}
+        icon={<IssueTrackerIcon tracker={tracker} />}
         label={
           <IssuePanelLink href={trackerIssue.url} newTab>
             <FormattedMessage {...messages.link} values={{ identifier: trackerIssue.identifier }} />
@@ -90,7 +95,11 @@ export function IssueTrackerRow({
       {menu({
         onCreated,
         trigger: ({ sending }) => (
-          <PropertyPill icon={<PlusIcon aria-hidden />} empty disabled={disabled || sending}>
+          <PropertyPill
+            icon={<IssueTrackerIcon tracker={tracker} />}
+            empty
+            disabled={disabled || sending}
+          >
             <FormattedMessage {...messages.trigger} />
           </PropertyPill>
         ),

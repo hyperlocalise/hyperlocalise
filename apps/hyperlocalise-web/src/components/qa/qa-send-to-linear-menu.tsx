@@ -17,6 +17,7 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { LinearTeamMenu } from "@/components/linear/linear-team-menu";
 import { linearTeamMenuMessages } from "@/components/linear/linear-team-menu.messages";
+import { IssueTrackerIcon } from "@/components/issue-tracker/issue-tracker-icon";
 import { Button } from "@/components/ui/button";
 import type { LinearTeamOption } from "@/lib/go-svc/go-svc-dev-tools-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -67,6 +68,7 @@ export function QaSendToLinearMenu({
           size="sm"
           disabled={disabled || sending || findingIds.length === 0}
         >
+          <IssueTrackerIcon tracker="linear" />
           {intl.formatMessage(messages.trigger)}
           <CaretDownIcon data-icon="inline-end" />
         </Button>
