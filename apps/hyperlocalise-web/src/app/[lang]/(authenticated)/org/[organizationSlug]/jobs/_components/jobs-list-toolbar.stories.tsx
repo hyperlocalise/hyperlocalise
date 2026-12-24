@@ -22,7 +22,7 @@ import {
 } from "@/packages/saving-views/saved-views.fixture";
 import { useSavedViews } from "@/packages/saving-views/use-saved-views";
 
-import { JobsListToolbar } from "./jobs-list-toolbar";
+import { JobToolbar } from "@/packages/tracking-jobs/job-toolbar";
 import { jobsListViewFormat, type JobsListKind } from "./jobs-list-url-state";
 import { JobsPageStore } from "./jobs-page-store";
 
@@ -55,7 +55,7 @@ const StoryToolbar = observer(function StoryToolbar({
     onOpen: (state) => store.openView(state),
   });
   return (
-    <JobsListToolbar
+    <JobToolbar
       searchDraft={store.searchDraft}
       onSearchDraftChange={(value) => store.setSearchDraft(value)}
       statusFilter={store.statusFilter}

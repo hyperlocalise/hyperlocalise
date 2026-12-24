@@ -49,14 +49,6 @@ function contentEditorHref(
   return buildJobContentEditorHref(organizationSlug, projectId, job);
 }
 
-export function useJobContentEditorHref(
-  organizationSlug: string,
-  projectId: string | null | undefined,
-  job: JobRow,
-) {
-  return contentEditorHref(useOptionalAppShellSession(), organizationSlug, projectId, job);
-}
-
 /** The jobs as the list and the board show them: names, labels and links worked out. */
 export function useTrackedJobs(
   jobs: JobRow[],

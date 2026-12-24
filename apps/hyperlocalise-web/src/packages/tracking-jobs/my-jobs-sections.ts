@@ -10,17 +10,32 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { getJobInputPayloadString } from "@/lib/projects/jobs/native-job-source-file-display";
-import { isWaitingTask, taskStepOfJob } from "@/lib/projects/jobs/person-task";
 import {
+  compareDueSoonestFirst,
   compareRecentFirst,
   compareUrgentFirst,
   isUrgentJob,
-} from "@/packages/tracking-jobs/job-order";
+} from "./job-order";
+import { isClosedJobStatus } from "./job-status";
 
-import { getJobName, getJobTargetLocaleIds, type JobRow } from "./job-row";
-import type { MyJobsTab } from "./jobs-list-url-state";
-import { compareJobsDueSoonestFirst, jobDueDate } from "./jobs-view-helpers";
+export type MyJobsTab = "assigned" | "created";
+
+/** What sorting My jobs needs to know about a job. */
+export type SortableJob = {
+  id: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  completedAt: string | null;
+  dueDate: string | null;
+  urgent?: boolean;
+  urgentFileCount?: number;
+  locales: string[];
+  /** A task that can't start until the step before it is done. */
+  isWaiting: boolean;
+  /** The same for jobs that are one request in several languages, or null for a job on its own. */
+  requestKey: string | null;
+};
 
 /** What a job asks of the person looking at My Jobs, in the order the page shows it. */
 export const MY_JOBS_INTENTS = ["attention", "in_progress", "stale", "completed"] as const;
@@ -33,21 +48,20 @@ export const STALE_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 /** Jobs for one source file made within this window are one request across locales. */
 const RELATED_JOBS_WINDOW_MS = 10 * 60 * 1000;
 
-const CLOSED_STATUSES = new Set<string>(["succeeded", "cancelled"]);
 const ATTENTION_STATUSES = new Set<string>(["failed", "waiting_for_review"]);
 
 /**
  * One row on My Jobs: a single job, or several jobs started together for one source file in
  * different locales.
  */
-export type MyJobsItem = {
+export type MyJobsItem<T extends SortableJob> = {
   key: string;
-  jobs: JobRow[];
+  jobs: T[];
 };
 
-export type MyJobsSection = {
+export type MyJobsSection<T extends SortableJob> = {
   intent: MyJobsIntent;
-  items: MyJobsItem[];
+  items: MyJobsItem<T>[];
   jobCount: number;
 };
 
@@ -57,17 +71,13 @@ function timestamp(value: string | null | undefined) {
   return Number.isNaN(time) ? null : time;
 }
 
-export function isClosedJob(job: Pick<JobRow, "status">) {
-  return CLOSED_STATUSES.has(job.status);
-}
-
 /** Open work with no update for a month and no due date: a dated job is still on someone's plan. */
 export function isStaleJob(
-  job: Pick<JobRow, "status" | "updatedAt" | "externalDueDate" | "dueAt">,
+  job: Pick<SortableJob, "status" | "updatedAt" | "dueDate">,
   now: number,
 ) {
-  if (isClosedJob(job) || ATTENTION_STATUSES.has(job.status)) return false;
-  if (jobDueDate(job)) return false;
+  if (isClosedJobStatus(job.status) || ATTENTION_STATUSES.has(job.status)) return false;
+  if (job.dueDate) return false;
   const updatedAt = timestamp(job.updatedAt);
   return updatedAt !== null && now - updatedAt > STALE_AFTER_MS;
 }
@@ -77,35 +87,30 @@ export function isStaleJob(
  * attention, unless it still waits for the step before it. A queued job you created is just waiting
  * its turn.
  */
-export function classifyMyJob(job: JobRow, tab: MyJobsTab, now: number): MyJobsIntent {
-  if (isClosedJob(job)) return "completed";
+export function classifyMyJob(job: SortableJob, tab: MyJobsTab, now: number): MyJobsIntent {
+  if (isClosedJobStatus(job.status)) return "completed";
   if (ATTENTION_STATUSES.has(job.status)) return "attention";
   if (isStaleJob(job, now)) return "stale";
-  if (tab === "assigned" && job.status === "queued" && !isWaitingTask(job)) return "attention";
+  if (tab === "assigned" && job.status === "queued" && !job.isWaiting) return "attention";
   return "in_progress";
 }
 
-function relatedJobsKey(job: JobRow) {
-  if (job.externalProviderKind) return null;
-  const sourceFileId = getJobInputPayloadString(job.inputPayload, "sourceFileId");
-  if (!sourceFileId) return null;
-  // Tasks handed to different people stay apart even when they share a file, and so do the steps of
-  // one chain: a row has one title.
-  return [
-    job.projectId ?? "workspace",
-    job.kind,
-    taskStepOfJob(job) ?? "",
-    job.status,
-    job.ownerUserId ?? "",
-    isUrgentJob(job) ? "urgent" : "",
-    sourceFileId,
-    stripDefaultTitleTimestamp(getJobName(job)),
-  ].join("|");
+function relatedJobsKey(job: SortableJob) {
+  if (job.requestKey === null) return null;
+  return [job.requestKey, job.status, isUrgentJob(job) ? "urgent" : ""].join("|");
 }
 
-type OpenItem = { item: MyJobsItem; createdAt: number; locales: Set<string> };
+type OpenItem<T extends SortableJob> = {
+  item: MyJobsItem<T>;
+  createdAt: number;
+  locales: Set<string>;
+};
 
-function belongsTo(open: OpenItem, createdAt: number, locales: readonly string[]) {
+function belongsTo<T extends SortableJob>(
+  open: OpenItem<T>,
+  createdAt: number,
+  locales: readonly string[],
+) {
   return (
     Math.abs(open.createdAt - createdAt) <= RELATED_JOBS_WINDOW_MS &&
     !locales.some((locale) => open.locales.has(locale))
@@ -114,13 +119,13 @@ function belongsTo(open: OpenItem, createdAt: number, locales: readonly string[]
 
 /**
  * Folds jobs started together for one source file (one per target locale) into a single item.
- * Only jobs with the same step, title, status and owner are folded, so each item reads as one state
+ * Only jobs with the same `requestKey`, status and urgency are folded, so each item reads as one state
  * and one person's work. A second job in a locale the item has is another piece of work, such as a
  * second proofread, and gets an item of its own. Input order is kept.
  */
-export function groupRelatedJobs(jobs: JobRow[]): MyJobsItem[] {
-  const items: MyJobsItem[] = [];
-  const openByKey = new Map<string, OpenItem[]>();
+export function groupRelatedJobs<T extends SortableJob>(jobs: T[]): MyJobsItem<T>[] {
+  const items: MyJobsItem<T>[] = [];
+  const openByKey = new Map<string, OpenItem<T>[]>();
 
   for (const job of jobs) {
     const key = relatedJobsKey(job);
@@ -129,7 +134,7 @@ export function groupRelatedJobs(jobs: JobRow[]): MyJobsItem[] {
       items.push({ key: job.id, jobs: [job] });
       continue;
     }
-    const locales = getJobTargetLocaleIds(job);
+    const { locales } = job;
     const openItems = openByKey.get(key) ?? [];
     const open = openItems.find((candidate) => belongsTo(candidate, createdAt, locales));
     if (open) {
@@ -145,25 +150,29 @@ export function groupRelatedJobs(jobs: JobRow[]): MyJobsItem[] {
   return items;
 }
 
-function sortForIntent(intent: MyJobsIntent, jobs: JobRow[]) {
+function sortForIntent<T extends SortableJob>(intent: MyJobsIntent, jobs: T[]) {
   if (intent === "attention") {
     // What a manager marked as urgent, then failures: they block delivery and nothing else will
     // move them.
     return jobs.toSorted((a, b) => {
       const aFailed = a.status === "failed" ? 0 : 1;
       const bFailed = b.status === "failed" ? 0 : 1;
-      return compareUrgentFirst(a, b) || aFailed - bFailed || compareJobsDueSoonestFirst(a, b);
+      return compareUrgentFirst(a, b) || aFailed - bFailed || compareDueSoonestFirst(a, b);
     });
   }
   if (intent === "in_progress") {
-    return jobs.toSorted((a, b) => compareUrgentFirst(a, b) || compareJobsDueSoonestFirst(a, b));
+    return jobs.toSorted((a, b) => compareUrgentFirst(a, b) || compareDueSoonestFirst(a, b));
   }
   return jobs.toSorted(compareRecentFirst);
 }
 
 /** The non-empty sections of one My Jobs tab, in page order. */
-export function buildMyJobsSections(jobs: JobRow[], tab: MyJobsTab, now: number): MyJobsSection[] {
-  const byIntent = new Map<MyJobsIntent, JobRow[]>(MY_JOBS_INTENTS.map((intent) => [intent, []]));
+export function buildMyJobsSections<T extends SortableJob>(
+  jobs: T[],
+  tab: MyJobsTab,
+  now: number,
+): MyJobsSection<T>[] {
+  const byIntent = new Map<MyJobsIntent, T[]>(MY_JOBS_INTENTS.map((intent) => [intent, []]));
   for (const job of jobs) {
     byIntent.get(classifyMyJob(job, tab, now))?.push(job);
   }
@@ -182,11 +191,11 @@ export function buildMyJobsSections(jobs: JobRow[], tab: MyJobsTab, now: number)
 }
 
 /** Open jobs that are moving or waiting on someone; idle and finished jobs do not count. */
-export function countActiveJobs(jobs: JobRow[], now: number) {
-  return jobs.filter((job) => !isClosedJob(job) && !isStaleJob(job, now)).length;
+export function countActiveJobs(jobs: SortableJob[], now: number) {
+  return jobs.filter((job) => !isClosedJobStatus(job.status) && !isStaleJob(job, now)).length;
 }
 
-export function countAttentionJobs(jobs: JobRow[], tab: MyJobsTab, now: number) {
+export function countAttentionJobs(jobs: SortableJob[], tab: MyJobsTab, now: number) {
   return jobs.filter((job) => classifyMyJob(job, tab, now) === "attention").length;
 }
 
@@ -195,20 +204,13 @@ export function countAttentionJobs(jobs: JobRow[], tab: MyJobsTab, now: number) 
  * that does; otherwise whichever has any jobs at all.
  */
 export function pickDefaultMyJobsTab(
-  assigned: JobRow[],
-  created: JobRow[],
+  assigned: SortableJob[],
+  created: SortableJob[],
   now: number,
 ): MyJobsTab {
   if (countActiveJobs(assigned, now) > 0) return "assigned";
   if (countActiveJobs(created, now) > 0) return "created";
   return assigned.length === 0 && created.length > 0 ? "created" : "assigned";
-}
-
-const DEFAULT_FILE_TITLE_TIMESTAMP = / · \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/;
-
-/** Drops the creation time from a default file job title; the row shows its own time. */
-export function stripDefaultTitleTimestamp(title: string) {
-  return title.replace(DEFAULT_FILE_TITLE_TIMESTAMP, "");
 }
 
 export type MyJobAction = {
@@ -222,7 +224,7 @@ export type MyJobAction = {
  * the job's details.
  */
 export function myJobRowAction(
-  job: JobRow,
+  job: Pick<SortableJob, "status">,
   input: { tab: MyJobsTab; intent: MyJobsIntent; canOpenEditor: boolean },
 ): MyJobAction | null {
   if (job.status === "failed") return { kind: "view_error", emphasis: "outline" };

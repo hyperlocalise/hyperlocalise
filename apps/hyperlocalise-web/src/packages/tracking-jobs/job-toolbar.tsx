@@ -29,14 +29,12 @@ import { SavedViewEditor } from "@/packages/saving-views/saved-view-editor";
 import type { SavedViews } from "@/packages/saving-views/saved-views-store";
 import { ViewToolbarSavedViews } from "@/packages/saving-views/view-toolbar-saved-views";
 import { cn } from "@/lib/primitives/cn";
-import { JOB_STATUS_STYLES } from "@/packages/tracking-jobs/job-status";
 
-import { JOB_STATUS_FILTERS } from "../../_components/workspace-filter-params";
-import { jobsListToolbarMessages as messages } from "./jobs-list-toolbar.messages";
-import type { JobsListStatusFilter } from "./jobs-list-url-state";
-import { getJobsStatusFilterMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
+import { JOB_STATUS_FILTERS, JOB_STATUS_STYLES, type JobStatusFilter } from "./job-status";
+import { getJobStatusMessage } from "./job-status.messages";
+import { jobToolbarMessages as messages } from "./job-toolbar.messages";
 
-type JobsFilterField = "status" | "availability";
+type JobFilterField = "status" | "availability";
 
 const AVAILABLE_TO_ME = "me";
 
@@ -47,15 +45,15 @@ const VISIBLE_SAVED_VIEWS = 3;
 function filterCategories(
   intl: IntlShape,
   { offersStatus, offersAvailability }: { offersStatus: boolean; offersAvailability: boolean },
-): ViewToolbarFilterCategory<JobsFilterField>[] {
-  const status: ViewToolbarFilterCategory<JobsFilterField> = {
+): ViewToolbarFilterCategory<JobFilterField>[] {
+  const status: ViewToolbarFilterCategory<JobFilterField> = {
     id: "status",
     label: intl.formatMessage(messages.statusLabel),
     icon: <CircleDashedIcon className="size-4" aria-hidden />,
     choice: "one",
     options: JOB_STATUS_FILTERS.map((status) => ({
       value: status,
-      label: intl.formatMessage(getJobsStatusFilterMessage(status)),
+      label: intl.formatMessage(getJobStatusMessage(status)),
       icon: createElement(JOB_STATUS_STYLES[status].icon, {
         "aria-hidden": true,
         className: cn("size-4", JOB_STATUS_STYLES[status].iconClassName),
@@ -82,7 +80,7 @@ function filterCategories(
 }
 
 /** The search and filters above a list of jobs. */
-export function JobsListToolbar({
+export function JobToolbar({
   searchDraft,
   onSearchDraftChange,
   statusFilter,
@@ -96,8 +94,8 @@ export function JobsListToolbar({
 }: {
   searchDraft: string;
   onSearchDraftChange: (value: string) => void;
-  statusFilter: JobsListStatusFilter;
-  onStatusFilterChange: (status: JobsListStatusFilter) => void;
+  statusFilter: JobStatusFilter;
+  onStatusFilterChange: (status: JobStatusFilter) => void;
   onClearFilters: () => void;
   /** Not on the board, which has a column for each status. */
   showStatusFilter?: boolean;
@@ -118,9 +116,9 @@ export function JobsListToolbar({
     availability: onAvailableOnlyChange && availableOnly ? [AVAILABLE_TO_ME] : [],
   };
   const activeFilters = activeFiltersOf(categories, selected);
-  const onToggleValue = (field: JobsFilterField, value: string) => {
+  const onToggleValue = (field: JobFilterField, value: string) => {
     if (field === "availability") onAvailableOnlyChange?.(!availableOnly);
-    else onStatusFilterChange(value === statusFilter ? "all" : (value as JobsListStatusFilter));
+    else onStatusFilterChange(value === statusFilter ? "all" : (value as JobStatusFilter));
   };
 
   return (
@@ -137,13 +135,13 @@ export function JobsListToolbar({
             pageSearch
             value={searchDraft}
             onValueChange={onSearchDraftChange}
-            placeholder={intl.formatMessage(jobsPageViewMessages.filterSearchPlaceholder)}
+            placeholder={intl.formatMessage(messages.searchPlaceholder)}
             label={intl.formatMessage(messages.searchLabel)}
           />
         </div>
         <Row spacing="1u" pushToEnd alignY="center" width="auto">
           {categories.length > 0 ? (
-            <ViewToolbarFilterMenu<JobsFilterField>
+            <ViewToolbarFilterMenu<JobFilterField>
               categories={categories}
               selectedValues={selected}
               onToggleValue={onToggleValue}
@@ -154,7 +152,7 @@ export function JobsListToolbar({
         </Row>
       </Row>
       {savedViews ? <SavedViewEditor savedViews={savedViews} /> : null}
-      <ViewToolbarActiveFilters<JobsFilterField>
+      <ViewToolbarActiveFilters<JobFilterField>
         filters={activeFilters}
         categories={categories}
         selectedValues={selected}

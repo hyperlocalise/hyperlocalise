@@ -12,7 +12,6 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import type { JobRow } from "./job-row";
 import {
   buildMyJobsSections,
   classifyMyJob,
@@ -20,8 +19,8 @@ import {
   myJobRowAction,
   pickDefaultMyJobsTab,
   STALE_AFTER_MS,
-  stripDefaultTitleTimestamp,
-} from "./my-jobs-model";
+  type SortableJob,
+} from "./my-jobs-sections";
 
 const NOW = Date.parse("2026-12-02T12:00:00.000Z");
 
@@ -29,46 +28,22 @@ function iso(offsetMs: number) {
   return new Date(NOW + offsetMs).toISOString();
 }
 
-function job(overrides: Partial<JobRow> & { id: string }): JobRow {
+function job(overrides: Partial<SortableJob> & { id: string }): SortableJob {
   return {
-    projectId: "project_1",
-    projectName: "Website",
-    createdByUserId: "user_1",
-    kind: "translation",
-    type: "file",
     status: "queued",
     createdAt: iso(-60_000),
     updatedAt: iso(-60_000),
     completedAt: null,
-    workflowRunId: null,
-    lastError: null,
-    inputPayload: {},
-    outcomeKind: null,
-    outcomePayload: null,
-    reviewCriteria: null,
-    reviewTargetLocale: null,
-    syncConnectorKind: null,
-    syncDirection: null,
-    assetType: null,
-    assetOperation: null,
-    externalProviderKind: null,
-    externalTaskId: null,
-    externalStatus: null,
-    externalTitle: null,
-    externalDueDate: null,
-    externalTargetLocales: null,
-    externalAssignedUsers: null,
-    externalSyncState: null,
+    dueDate: null,
+    locales: [],
+    isWaiting: false,
+    requestKey: null,
     ...overrides,
   };
 }
 
-function fileJob(id: string, locale: string, overrides: Partial<JobRow> = {}) {
-  return job({
-    id,
-    inputPayload: { sourceFileId: "file_1", targetLocales: [locale] },
-    ...overrides,
-  });
+function fileJob(id: string, locale: string, overrides: Partial<SortableJob> = {}) {
+  return job({ id, requestKey: "file_1", locales: [locale], ...overrides });
 }
 
 describe("classifyMyJob", () => {
@@ -88,9 +63,9 @@ describe("classifyMyJob", () => {
   });
 
   it("does not ask for a task that waits for the step before it", () => {
-    const waiting = { ...job({ id: "w", status: "queued" }), afterJobId: "job_before" };
+    const waiting = job({ id: "w", status: "queued", isWaiting: true });
     expect(classifyMyJob(waiting, "assigned", NOW)).toBe("in_progress");
-    const opened = { ...job({ id: "o", status: "waiting_for_review" }), afterJobId: "job_before" };
+    const opened = job({ id: "o", status: "waiting_for_review", isWaiting: true });
     expect(classifyMyJob(opened, "assigned", NOW)).toBe("attention");
   });
 
@@ -98,11 +73,7 @@ describe("classifyMyJob", () => {
     const old = iso(-STALE_AFTER_MS - 1);
     expect(classifyMyJob(job({ id: "q", updatedAt: old }), "assigned", NOW)).toBe("stale");
     expect(
-      classifyMyJob(
-        job({ id: "d", updatedAt: old, externalDueDate: iso(86_400_000) }),
-        "assigned",
-        NOW,
-      ),
+      classifyMyJob(job({ id: "d", updatedAt: old, dueDate: iso(86_400_000) }), "assigned", NOW),
     ).toBe("attention");
     expect(classifyMyJob(job({ id: "f", status: "failed", updatedAt: old }), "created", NOW)).toBe(
       "attention",
@@ -132,72 +103,23 @@ describe("groupRelatedJobs", () => {
     expect(items).toHaveLength(2);
   });
 
-  it("does not fold jobs in different states, owned by different people, or from a provider", () => {
-    expect(
-      groupRelatedJobs([fileJob("a", "it-IT"), fileJob("b", "es-ES", { status: "running" })]),
-    ).toHaveLength(2);
-    expect(
-      groupRelatedJobs([
-        fileJob("a", "it-IT", { ownerUserId: "user_a" }),
-        fileJob("b", "es-ES", { ownerUserId: "user_b" }),
-      ]),
-    ).toHaveLength(2);
-    expect(
-      groupRelatedJobs([
-        fileJob("a", "it-IT", { externalProviderKind: "crowdin" }),
-        fileJob("b", "es-ES", { externalProviderKind: "crowdin" }),
-      ]),
-    ).toHaveLength(2);
-  });
-});
-
-describe("groupRelatedJobs with the steps of a chain", () => {
-  const task = (id: string, locale: string, title: string, step: "edit" | "proofread") =>
-    job({
-      id,
-      kind: "proofread",
-      status: "succeeded",
-      inputPayload: {
-        sourceFileId: "file_1",
-        targetLocales: [locale],
-        metadata: { title, workflowTaskStep: step },
-      },
-    });
-  const rows = (jobs: JobRow[]) =>
-    groupRelatedJobs(jobs).map((item) => item.jobs.map(({ id }) => id));
-
-  it("keeps a post-edit and a proofread of one file apart", () => {
-    expect(
-      rows([
-        task("edit-it", "it-IT", "Post-edit: home.json · 2026-12-02 11:58", "edit"),
-        task("proof-it", "it-IT", "Proofread: home.json · 2026-12-02 11:58", "proofread"),
-        task("edit-es", "es-ES", "Post-edit: home.json · 2026-12-02 11:59", "edit"),
-        task("proof-es", "es-ES", "Proofread: home.json · 2026-12-02 11:59", "proofread"),
-      ]),
-    ).toEqual([
-      ["edit-it", "edit-es"],
-      ["proof-it", "proof-es"],
-    ]);
-  });
-
-  it("keeps steps of the same kind with other titles apart", () => {
-    expect(
-      rows([
-        task("first", "it-IT", "Proofread: home.json", "proofread"),
-        task("second", "es-ES", "Final check: home.json", "proofread"),
-      ]),
-    ).toEqual([["first"], ["second"]]);
+  it("does not fold jobs in different states, from different requests, or with no request", () => {
+    const rows = (overrides: Partial<SortableJob>) =>
+      groupRelatedJobs([fileJob("a", "it-IT"), fileJob("b", "es-ES", overrides)]);
+    expect(rows({})).toHaveLength(1);
+    expect(rows({ status: "running" })).toHaveLength(2);
+    expect(rows({ requestKey: "file_2" })).toHaveLength(2);
+    expect(rows({ requestKey: null })).toHaveLength(2);
   });
 
   it("never lists one language twice in a row", () => {
-    expect(
-      rows([
-        task("first-it", "it-IT", "Proofread: home.json", "proofread"),
-        task("second-it", "it-IT", "Proofread: home.json", "proofread"),
-        task("first-es", "es-ES", "Proofread: home.json", "proofread"),
-        task("second-es", "es-ES", "Proofread: home.json", "proofread"),
-      ]),
-    ).toEqual([
+    const items = groupRelatedJobs([
+      fileJob("first-it", "it-IT"),
+      fileJob("second-it", "it-IT"),
+      fileJob("first-es", "es-ES"),
+      fileJob("second-es", "es-ES"),
+    ]);
+    expect(items.map((item) => item.jobs.map(({ id }) => id))).toEqual([
       ["first-it", "first-es"],
       ["second-it", "second-es"],
     ]);
@@ -223,24 +145,11 @@ describe("buildMyJobsSections", () => {
   });
 
   it("lists what a manager marked as urgent first, apart from the same file's other tasks", () => {
-    const task = {
-      status: "waiting_for_review",
-      inputPayload: { sourceFileId: "file-1" },
-    } as const;
     const [attention] = buildMyJobsSections(
       [
-        job({
-          ...task,
-          id: "fr",
-          inputPayload: { ...task.inputPayload, targetLocales: ["fr-FR"] },
-        }),
+        fileJob("fr", "fr-FR", { status: "waiting_for_review" }),
         job({ id: "failed", status: "failed" }),
-        job({
-          ...task,
-          id: "de",
-          inputPayload: { ...task.inputPayload, targetLocales: ["de-DE"] },
-          urgent: true,
-        }),
+        fileJob("de", "de-DE", { status: "waiting_for_review", urgent: true }),
       ],
       "assigned",
       NOW,
@@ -292,13 +201,6 @@ describe("pickDefaultMyJobsTab", () => {
   it("does not let an idle task pull you onto its tab", () => {
     const idle = job({ id: "idle", updatedAt: iso(-STALE_AFTER_MS - 1) });
     expect(pickDefaultMyJobsTab([idle], [job({ id: "open" })], NOW)).toBe("created");
-  });
-});
-
-describe("stripDefaultTitleTimestamp", () => {
-  it("drops the generated time and keeps other titles", () => {
-    expect(stripDefaultTitleTimestamp("en-US.json · 2026-11-28 11:03")).toBe("en-US.json");
-    expect(stripDefaultTitleTimestamp("Homepage launch")).toBe("Homepage launch");
   });
 });
 

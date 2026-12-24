@@ -17,7 +17,7 @@ import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
 import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
-import { myJobsViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/my-jobs-view.messages";
+import { myJobsMessages } from "@/packages/tracking-jobs/my-jobs.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
@@ -348,7 +348,7 @@ async function openAvailable(page: Page, organizationSlug: string, task: PersonT
   ]);
   const { jobs } = (await answer.json()) as { jobs: { id: string }[] };
   const link = page
-    .getByRole("region", { name: uiText(myJobsViewMessages.availableTitle), exact: true })
+    .getByRole("region", { name: uiText(myJobsMessages.availableTitle), exact: true })
     .getByRole("listitem")
     .filter({ hasText: task.title });
   return { listed: jobs.some(({ id }) => id === task.id), link };
