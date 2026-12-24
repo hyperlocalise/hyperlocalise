@@ -319,7 +319,7 @@ describe("ProjectFileContentEditorWorkspace bulk hide and lock", () => {
     await waitFor(() =>
       expect(told).toHaveBeenCalledWith(
         "Stopped part way: 200 of 202 strings were saved. They are all still selected.",
-        { description: "Failed to update hidden strings" },
+        { description: "Couldn't update hidden strings" },
       ),
     );
     expect(store.queue.checkedSegmentIds.size).toBe(202);

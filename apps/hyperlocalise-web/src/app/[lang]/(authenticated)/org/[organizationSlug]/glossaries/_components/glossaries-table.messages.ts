@@ -26,8 +26,8 @@ export const glossariesTableMessages = defineMessages({
     description: "Loading state for the glossaries list",
   },
   loadFailed: {
-    defaultMessage: "Glossaries failed to load.",
-    id: "ZdLG4i9xoR",
+    defaultMessage: "Couldn't load glossaries.",
+    id: "Og6ngjg3wN",
     description: "Error heading when glossaries fail to load",
   },
   loadFailedFallback: {

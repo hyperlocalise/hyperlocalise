@@ -46,8 +46,8 @@ export const contentEditorGuidelineSheetMessages = defineMessages({
     description: "Loading state for guideline sheet content",
   },
   loadError: {
-    defaultMessage: "Unable to load this guideline.",
-    id: "OECd5uDK9/",
+    defaultMessage: "Couldn't load this guideline.",
+    id: "ocmU1lgA1Z",
     description: "Error when guideline content fails to load",
   },
   emptyStyleGuide: {

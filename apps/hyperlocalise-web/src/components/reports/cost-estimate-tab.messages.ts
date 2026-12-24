@@ -273,9 +273,9 @@ export const costEstimateTabMessages = defineMessages({
     description: "Note on which rate prices each task",
   },
   uncountedNote: {
-    id: "O485JMLkNO",
+    id: "nkP88FjStD",
     defaultMessage:
-      "{count, plural, one {# string could not be counted, so it is priced at nothing.} other {# strings could not be counted, so they are priced at nothing.}}",
+      "{count, plural, one {# string couldn't be counted, so it is priced at nothing.} other {# strings couldn't be counted, so they are priced at nothing.}}",
     description:
       "Note under the estimate when some strings' words or characters could not be counted",
   },

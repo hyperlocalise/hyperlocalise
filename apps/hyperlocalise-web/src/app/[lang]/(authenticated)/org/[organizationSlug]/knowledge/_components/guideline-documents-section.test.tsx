@@ -245,7 +245,7 @@ describe("GuidelineDocumentsSection", () => {
       );
 
       expect(
-        await screen.findByText("This file could not be processed. Upload it again to retry."),
+        await screen.findByText("Couldn't process this file. Upload it again to try again."),
       ).toBeTruthy();
     },
   );
@@ -508,7 +508,7 @@ describe("useGuidelineDocumentUpload", () => {
 
     await user.click(screen.getByRole("button", { name: "upload" }));
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Unable to upload style.md.", {
+      expect(mocks.toastError).toHaveBeenCalledWith("Couldn't upload style.md.", {
         description: "Unsupported guideline format",
       }),
     );

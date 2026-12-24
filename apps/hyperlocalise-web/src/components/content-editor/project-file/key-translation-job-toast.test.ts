@@ -87,7 +87,7 @@ describe("toastKeyTranslationJobProblem", () => {
     });
 
     expect(toast.warning).toHaveBeenCalledExactlyOnceWith(
-      "AI could not finish 4 translations",
+      "AI couldn't finish 4 translations",
       expect.objectContaining({
         description: jobFailureCodeMessages.modelRequestRejected.defaultMessage,
         action: { label: "Open job", onClick: onOpenJob },

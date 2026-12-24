@@ -98,7 +98,7 @@ describe("Agent timeline", () => {
       .mockRejectedValueOnce(new Error("denied"));
     await user.click(details.getByRole("button", { name: "Copy diagnostics" }));
     await vi.waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/^Couldn’t copy/)),
+      expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/^Couldn't copy/)),
     );
     write.mockRestore();
     await user.click(screen.getByRole("button", { name: /Run timeline/ }));

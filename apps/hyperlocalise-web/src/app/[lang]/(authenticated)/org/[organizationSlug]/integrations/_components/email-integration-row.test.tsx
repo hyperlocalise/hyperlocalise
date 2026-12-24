@@ -123,7 +123,7 @@ describe("EmailIntegrationRow", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Connect" }));
 
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Unable to update email agent right now"),
+      expect(mocks.toastError).toHaveBeenCalledWith("Couldn't update the email agent"),
     );
   });
 

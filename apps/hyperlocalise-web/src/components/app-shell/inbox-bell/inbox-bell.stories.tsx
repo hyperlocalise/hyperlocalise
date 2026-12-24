@@ -316,6 +316,6 @@ export const LoadFailed: Story = {
   },
   play: async ({ canvas }) => {
     const inbox = await openInbox(canvas, "Inbox");
-    await expect(await inbox.findByText("Could not load your updates.")).toBeInTheDocument();
+    await expect(await inbox.findByText("Couldn't load your updates.")).toBeInTheDocument();
   },
 };

@@ -61,9 +61,8 @@ export const jobCatPageContentMessages = defineMessages({
     description: "Error when the project has no configured source locale for CAT",
   },
   repositoriesLoadFailed: {
-    defaultMessage:
-      "GitHub repositories could not be loaded. Repository context lookup is unavailable.",
-    id: "9c0o1d89j+",
+    defaultMessage: "Couldn't load GitHub repositories. Repository context lookup is unavailable.",
+    id: "tH8iQbQPzw",
     description: "Banner when GitHub repositories fail to load on the job CAT page",
   },
   listTruncated: {

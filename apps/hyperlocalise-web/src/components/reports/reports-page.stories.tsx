@@ -184,7 +184,7 @@ export const TaskSearchFailed: Story = {
     await expect(
       await canvas.findAllByRole("button", { name: "Remove Unknown task" }),
     ).toHaveLength(2);
-    await expect(await canvas.findByText("Tasks could not be loaded.")).toBeInTheDocument();
+    await expect(await canvas.findByText("Couldn't load tasks.")).toBeInTheDocument();
     // The button can be reached from the box, and gives focus back to it.
     const box = canvas.getByRole("combobox", { name: "Tasks" });
     await userEvent.click(box);
@@ -192,7 +192,7 @@ export const TaskSearchFailed: Story = {
     await expect(canvas.getByRole("button", { name: "Try again" })).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     await expect(box).toHaveFocus();
-    await expect(await canvas.findByText("Tasks could not be loaded.")).toBeInTheDocument();
+    await expect(await canvas.findByText("Couldn't load tasks.")).toBeInTheDocument();
   },
 };
 

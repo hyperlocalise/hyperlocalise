@@ -146,7 +146,7 @@ export function WorkspaceAutomationIntercomSettings({
           helpCenters: body.helpCenters,
         };
       } catch {
-        throw new Error("Failed to load Intercom help centers");
+        throw new Error("Couldn't load Intercom help centers");
       }
     },
   });

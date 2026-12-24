@@ -41,8 +41,8 @@ export const visualWorkflowsPageMessages = defineMessages({
     description: "Toast when a visual workflow is deleted successfully",
   },
   deleteFailed: {
-    defaultMessage: "Could not delete this workflow.",
-    id: "it5kPOtvZj",
+    defaultMessage: "Couldn't delete this workflow.",
+    id: "jhFSSOtiuC",
     description: "Toast when visual workflow deletion fails",
   },
 });

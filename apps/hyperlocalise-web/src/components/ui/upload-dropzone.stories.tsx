@@ -61,7 +61,7 @@ export const VisualContext: Story = {
     hint: "PNG, JPEG, or WebP · up to 10 MB",
     tooBigTitle: "Screenshots must be 10 MB or smaller.",
     invalidTitle: "Screenshots must be PNG, JPEG, or WebP.",
-    failedTitle: "Failed to upload screenshot.",
+    failedTitle: "Couldn't upload the screenshot.",
   },
   decorators: [
     (Story) => (

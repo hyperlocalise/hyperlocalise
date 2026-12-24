@@ -1057,15 +1057,15 @@ describe("ContentEditorReviewController", () => {
     it("stores comment post errors and rethrows", async () => {
       const { controller, workspace } = createController(undefined, {
         review: {
-          onAddComment: vi.fn().mockRejectedValue(new Error("Failed to post comment.")),
+          onAddComment: vi.fn().mockRejectedValue(new Error("Couldn't post the comment.")),
         },
       });
 
       await expect(
         controller.addComment("seg-02", { text: "Needs context", type: "comment" }),
-      ).rejects.toThrow("Failed to post comment.");
+      ).rejects.toThrow("Couldn't post the comment.");
 
-      expect(workspace.segments.commentPostError).toBe("Failed to post comment.");
+      expect(workspace.segments.commentPostError).toBe("Couldn't post the comment.");
       expect(workspace.segments.isPostingComment).toBe(false);
     });
 

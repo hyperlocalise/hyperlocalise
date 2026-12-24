@@ -71,8 +71,8 @@ export const domainOverviewViewMessages = defineMessages({
     description: "Overview has no cached provider snapshot",
   },
   loadError: {
-    defaultMessage: "We couldn’t load the Overview snapshot.",
-    id: "sucqiW0wUM",
+    defaultMessage: "Couldn't load the Overview snapshot.",
+    id: "pZxnm3kzHw",
     description: "Overview load error",
   },
   providerDisclosure: {

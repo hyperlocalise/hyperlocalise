@@ -31,8 +31,8 @@ export const translationMemoriesTableMessages = defineMessages({
     description: "Loading state for the translation memories list",
   },
   loadFailed: {
-    defaultMessage: "Translation memories failed to load.",
-    id: "Ww6hf/sreW",
+    defaultMessage: "Couldn't load translation memories.",
+    id: "XO9yb14bmo",
     description: "Error heading when translation memories fail to load",
   },
   loadFailedFallback: {

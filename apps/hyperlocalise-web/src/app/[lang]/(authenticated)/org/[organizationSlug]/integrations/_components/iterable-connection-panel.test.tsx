@@ -94,9 +94,7 @@ describe("IterableConnectionPanel", () => {
     mocks.status = undefined;
     mocks.statusError = true;
     renderPanel();
-    expect(
-      screen.getByText("Unable to load the Iterable connection right now."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load the Iterable connection.")).toBeInTheDocument();
   });
 
   it("connects with a key and region", async () => {
@@ -164,7 +162,7 @@ describe("IterableConnectionPanel", () => {
 
   it.each([
     ["iterable_credentials_invalid", "Iterable rejected this key.", "Iterable rejected this key."],
-    ["network_error", "Unable to reach go-svc", "Failed to save the Iterable connection."],
+    ["network_error", "Unable to reach go-svc", "Couldn't save the Iterable connection."],
   ])("explains a failed save (%s)", async (code, message, shown) => {
     mocks.saveSettings.mockRejectedValue(new GoSvcClientError({ code, message }));
     renderPanel();
@@ -199,7 +197,7 @@ describe("IterableConnectionPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Manage" }));
     fireEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
     await waitFor(() => {
-      expect(mocks.toastError).toHaveBeenCalledWith("Failed to disconnect Iterable.");
+      expect(mocks.toastError).toHaveBeenCalledWith("Couldn't disconnect Iterable.");
     });
   });
 

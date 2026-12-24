@@ -51,8 +51,8 @@ export const webChatPageMessages = defineMessages({
     description: "Send button label while a public web chat message is in flight",
   },
   sendError: {
-    defaultMessage: "Unable to send that message right now.",
-    id: "rtddkKvMUV",
+    defaultMessage: "Couldn't send that message.",
+    id: "OIiaGfBG/r",
     description: "Toast when a public web chat message fails",
   },
   botBlocked: {
@@ -61,8 +61,8 @@ export const webChatPageMessages = defineMessages({
     description: "Toast when BotID blocks a public web chat request",
   },
   loadError: {
-    defaultMessage: "Unable to load this conversation.",
-    id: "wIrSruFXTp",
+    defaultMessage: "Couldn't load this conversation.",
+    id: "66wDu6ZAp+",
     description: "Error when the public web chat conversation fails to load",
   },
   imageOnlyFallback: {

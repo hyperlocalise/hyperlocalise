@@ -50,7 +50,7 @@ export function useIssueSubscriptionMutations({
       try {
         await goSvcClient.issueSheet.watch(organizationSlug, projectId, issueId);
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to watch issue"), { cause: error });
+        throw new Error(goSvcErrorMessage(error, "Couldn't watch the issue"), { cause: error });
       }
     },
     onMutate: () => {
@@ -71,7 +71,7 @@ export function useIssueSubscriptionMutations({
       try {
         await goSvcClient.issueSheet.unwatch(organizationSlug, projectId, issueId);
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to unwatch issue"), { cause: error });
+        throw new Error(goSvcErrorMessage(error, "Couldn't unwatch the issue"), { cause: error });
       }
     },
     onMutate: () => {

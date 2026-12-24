@@ -27,8 +27,8 @@ export const brazePushUiMessages = defineMessages({
     description: "Toast after a Braze push automation run is queued",
   },
   pushFailed: {
-    id: "5jzwdCgA6N",
-    defaultMessage: "Could not queue Braze push",
+    id: "5hISfFboGu",
+    defaultMessage: "Couldn't start the Braze push",
     description: "Toast when queuing a Braze push automation run fails",
   },
   selectItemsTitle: {
@@ -88,8 +88,8 @@ export const brazePushUiMessages = defineMessages({
     description: "Shown while mapped Braze templates load",
   },
   loadItemsError: {
-    id: "7uzrd7Mdbz",
-    defaultMessage: "Could not load templates",
+    id: "KgnCf/E2fs",
+    defaultMessage: "Couldn't load templates",
     description: "Error when mapped Braze templates fail to load",
   },
   noItems: {

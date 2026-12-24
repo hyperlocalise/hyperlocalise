@@ -70,7 +70,7 @@ export function WorkspaceAutomationKnowledgeFilesPanel({
         param: { organizationSlug, automationId },
       });
       if (!response.ok) {
-        throw await readApiResponseError(response, "Failed to load knowledge files");
+        throw await readApiResponseError(response, "Couldn't load knowledge files");
       }
       const body = (await response.json()) as {
         knowledgeFiles: WorkspaceAutomationKnowledgeFileSummary[];
@@ -98,7 +98,7 @@ export function WorkspaceAutomationKnowledgeFilesPanel({
         },
       );
       if (!response.ok) {
-        throw await readApiResponseError(response, "Failed to upload knowledge file");
+        throw await readApiResponseError(response, "Couldn't upload knowledge file");
       }
       return response.json() as Promise<{
         knowledgeFile: WorkspaceAutomationKnowledgeFileSummary;
@@ -140,7 +140,7 @@ export function WorkspaceAutomationKnowledgeFilesPanel({
         param: { organizationSlug, automationId, knowledgeFileId },
       });
       if (!response.ok) {
-        throw await readApiResponseError(response, "Failed to delete knowledge file");
+        throw await readApiResponseError(response, "Couldn't delete knowledge file");
       }
     },
     onSuccess: () => {

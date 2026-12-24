@@ -26,8 +26,8 @@ export const contentEditorIngestButtonMessages = defineMessages({
     description: "Toast after an automation ingest run is queued",
   },
   ingestFailed: {
-    id: "Kbq8fI6g+r",
-    defaultMessage: "Could not queue ingest",
+    id: "pRXF743Bhd",
+    defaultMessage: "Couldn't start the import",
     description: "Toast when queuing an automation ingest run fails",
   },
   chooseAutomationTitle: {

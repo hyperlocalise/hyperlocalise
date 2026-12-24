@@ -42,8 +42,8 @@ export const tmImportExportPanelMessages = defineMessages({
     description: "Status while a translation memory import file uploads and queues processing",
   },
   uploadFailed: {
-    defaultMessage: "Unable to upload the import file",
-    id: "YzjNdEvRAt",
+    defaultMessage: "Couldn't upload the import file",
+    id: "J59h4ha0CO",
     description: "Fallback error when a translation memory import file upload fails",
   },
   exportTmx: {
@@ -126,13 +126,13 @@ export const tmImportExportPanelMessages = defineMessages({
     description: "Error when a translation memory import file is not a supported format",
   },
   importFailed: {
-    defaultMessage: "Unable to import entries",
-    id: "VxRWiDyH8o",
+    defaultMessage: "Couldn't import entries",
+    id: "d92RWjt0M1",
     description: "Fallback error when translation memory import fails",
   },
   exportFailed: {
-    defaultMessage: "Unable to export translation memory",
-    id: "wqZ58St0W3",
+    defaultMessage: "Couldn't export the translation memory",
+    id: "wEgzPUTkQH",
     description: "Fallback error when translation memory export fails",
   },
   importReviewStatusLabel: {

@@ -169,18 +169,18 @@ export const guidelineDocumentsSectionMessages = defineMessages({
     description: "Toast after a guideline document upload is accepted",
   },
   uploadFailed: {
-    defaultMessage: "Unable to upload {filename}.",
-    id: "+wsFK+FHmB",
+    defaultMessage: "Couldn't upload {filename}.",
+    id: "jJTL+p5p16",
     description: "Toast when a guideline document upload fails",
   },
   updateFailed: {
-    defaultMessage: "Unable to update the guideline.",
-    id: "ec1GED0x/h",
+    defaultMessage: "Couldn't update the guideline.",
+    id: "sR4KbzsjF5",
     description: "Toast when changing a guideline document setting fails",
   },
   deleteFailed: {
-    defaultMessage: "Unable to delete the guideline.",
-    id: "/sWML9CPu/",
+    defaultMessage: "Couldn't delete the guideline.",
+    id: "X1dX91Kp11",
     description: "Toast when deleting a guideline document fails",
   },
   unassignFromProject: {
@@ -189,8 +189,8 @@ export const guidelineDocumentsSectionMessages = defineMessages({
     description: "Remove a guideline from the current project without deleting the org document",
   },
   unassignFailed: {
-    defaultMessage: "Unable to unassign this guideline.",
-    id: "2E9iZZZkgn",
+    defaultMessage: "Couldn't unassign this guideline.",
+    id: "iEdZfPgL/j",
     description: "Toast when detaching a guideline from a project fails",
   },
   errorNoText: {
@@ -232,8 +232,8 @@ export const guidelineDocumentsSectionMessages = defineMessages({
       "Reason shown when guideline ingest enqueue failed but the server will retry via sweep",
   },
   errorGeneric: {
-    defaultMessage: "This file could not be processed. Upload it again to retry.",
-    id: "5PnVdIytmB",
+    defaultMessage: "Couldn't process this file. Upload it again to try again.",
+    id: "+wXVfHfXQ1",
     description: "Reason a guideline document failed for an unknown or transient reason",
   },
 });

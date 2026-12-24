@@ -26,8 +26,8 @@ export const contentEditorSegmentRevisionsMessages = defineMessages({
     description: "Shown while the saved versions of a translation load",
   },
   loadError: {
-    defaultMessage: "Versions could not be loaded.",
-    id: "KCT9updWm9",
+    defaultMessage: "Couldn't load versions.",
+    id: "jWH7q7ejQg",
     description: "Shown when the saved versions of a translation fail to load",
   },
   retry: {
@@ -122,8 +122,8 @@ export const contentEditorSegmentRevisionsMessages = defineMessages({
     description: "Toast when a restore is refused because the string is locked",
   },
   restoreFailed: {
-    defaultMessage: "The version could not be restored.",
-    id: "4Jz0LdypFu",
+    defaultMessage: "Couldn't restore the version.",
+    id: "5EcTuIhv68",
     description: "Toast when restoring a version fails",
   },
   undo: {
@@ -169,8 +169,8 @@ export const contentEditorSegmentRevisionsMessages = defineMessages({
     description: "Toast when an operation is too large to undo",
   },
   undoFailed: {
-    defaultMessage: "The change could not be undone.",
-    id: "Z6yIjKdK2x",
+    defaultMessage: "Couldn't undo the change.",
+    id: "mc+bq1Rw5i",
     description: "Toast when undoing an operation fails",
   },
   originHint: {

@@ -26,8 +26,8 @@ export const webflowPushUiMessages = defineMessages({
     description: "Toast after a Webflow push automation run is queued",
   },
   pushFailed: {
-    id: "8oiNLPy05p",
-    defaultMessage: "Could not queue Webflow push",
+    id: "ffg+VmECXV",
+    defaultMessage: "Couldn't start the Webflow push",
     description: "Toast when queuing a Webflow push automation run fails",
   },
   selectDocumentsTitle: {
@@ -72,8 +72,8 @@ export const webflowPushUiMessages = defineMessages({
     description: "Shown while mapped Webflow items load",
   },
   loadDocumentsError: {
-    id: "s3/7UeDIEK",
-    defaultMessage: "Could not load items",
+    id: "2+DJN9wJCN",
+    defaultMessage: "Couldn't load items",
     description: "Error when mapped Webflow items fail to load",
   },
   noDocuments: {

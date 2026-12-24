@@ -96,13 +96,13 @@ export const aiSwitchMessages = defineMessages({
     description: "Toast after AI was switched off",
   },
   saveFailed: {
-    defaultMessage: "Could not change the AI setting. Try again.",
-    id: "39uwq96O+9",
+    defaultMessage: "Couldn't change the AI setting. Try again.",
+    id: "2UXkhRHwUV",
     description: "Toast when switching AI on or off failed",
   },
   loadFailed: {
-    defaultMessage: "Could not load the AI setting. Refresh the page to try again.",
-    id: "DjVS9y6II9",
+    defaultMessage: "Couldn't load the AI setting. Refresh the page to try again.",
+    id: "zdEKbqtzAb",
     description: "Shown in place of the AI switch when its value could not be loaded",
   },
   sectionTitle: {

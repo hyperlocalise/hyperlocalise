@@ -232,8 +232,8 @@ export const projectOverviewLanguagesMessages = defineMessages({
     description: "Opens project files for a language managed in another TMS",
   },
   loadErrorTitle: {
-    defaultMessage: "Couldn’t load language progress",
-    id: "Ye++jGC8St",
+    defaultMessage: "Couldn't load the language progress",
+    id: "LQ/33YGDIA",
     description: "Title when language progress fails to load",
   },
   loadErrorDescription: {

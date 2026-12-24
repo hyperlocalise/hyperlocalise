@@ -110,7 +110,7 @@ describe("QaSendToLinearMenu", () => {
       "Connect your Linear account to send findings there.",
     ],
     ["linear_credentials_invalid", 400, "Connect your Linear account to send findings there."],
-    ["linear_request_failed", 503, "Could not load Linear teams."],
+    ["linear_request_failed", 503, "Couldn't load Linear teams."],
   ])("explains %s", async (code, status, text) => {
     mocks.listLinearTeams.mockRejectedValue(goSvcError(code, status));
     await openMenu();
@@ -161,7 +161,7 @@ describe("QaSendToLinearMenu", () => {
       mocks.authorizeUrl.mockRejectedValue(goSvcError("pipes_unavailable", 503));
       await clickConnect();
       await waitFor(() =>
-        expect(mocks.toastError).toHaveBeenCalledWith("Could not start connecting Linear."),
+        expect(mocks.toastError).toHaveBeenCalledWith("Couldn't start connecting Linear."),
       );
       expect(signInWindow.close).toHaveBeenCalled();
     });
@@ -274,7 +274,7 @@ describe("QaSendToLinearMenu", () => {
   it.each([
     ["linear_not_connected", "Connect your Linear account to send findings there."],
     ["linear_credentials_invalid", "Connect your Linear account to send findings there."],
-    ["linear_request_failed", "Could not create Linear issues."],
+    ["linear_request_failed", "Couldn't create Linear issues."],
   ])("reports %s when nothing was filed", async (code, text) => {
     mocks.createLinearQaFindingIssues.mockRejectedValue(goSvcError(code, 400));
     const onSent = await openMenu();

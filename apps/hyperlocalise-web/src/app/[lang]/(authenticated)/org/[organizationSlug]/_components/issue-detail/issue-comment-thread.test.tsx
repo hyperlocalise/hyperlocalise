@@ -167,7 +167,7 @@ describe("the agent in a query's comments", () => {
     );
     renderThread();
 
-    expect(await screen.findByText("The context couldn't be found this time.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't find the context this time.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Repository settings" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
 

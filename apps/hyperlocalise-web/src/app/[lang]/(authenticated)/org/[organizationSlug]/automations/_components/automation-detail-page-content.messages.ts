@@ -21,8 +21,8 @@ export const automationDetailPageContentMessages = defineMessages({
     description: "Toast when a workspace automation is saved successfully",
   },
   updateError: {
-    defaultMessage: "Unable to save automation right now",
-    id: "YzNLnailQi",
+    defaultMessage: "Couldn't save the automation",
+    id: "m8dT+WkANJ",
     description: "Toast when saving a workspace automation fails",
   },
   updateConflictTitle: {
@@ -44,8 +44,8 @@ export const automationDetailPageContentMessages = defineMessages({
     description: "Toast when a manual automation run is queued successfully",
   },
   runError: {
-    defaultMessage: "Unable to queue a manual run right now",
-    id: "6zAmu9E3FT",
+    defaultMessage: "Couldn't queue a manual run",
+    id: "gKBw3/A59v",
     description: "Toast when queueing a manual automation run fails",
   },
   sourceFilesQueued: {
@@ -55,8 +55,8 @@ export const automationDetailPageContentMessages = defineMessages({
     description: "Toast after existing source files are selected for automation runs",
   },
   sourceFilesRunError: {
-    defaultMessage: "Unable to run the automation for the selected files",
-    id: "AM12LbMoJG",
+    defaultMessage: "Couldn't run the automation for the selected files",
+    id: "TEuBdFrmvu",
     description: "Toast when the automation cannot run for selected source files",
   },
   loading: {
@@ -65,8 +65,8 @@ export const automationDetailPageContentMessages = defineMessages({
     description: "Loading state while an automation detail page is fetching",
   },
   loadFailed: {
-    defaultMessage: "Could not load this automation.",
-    id: "Vnwufq/GzB",
+    defaultMessage: "Couldn't load this automation.",
+    id: "GIe2I6AVoV",
     description: "Shown on an automation detail page when the automation fails to load",
   },
   loadFailedNotFound: {
@@ -140,8 +140,8 @@ export const automationDetailPageContentMessages = defineMessages({
     description: "Loading message in the source-file selection dialog",
   },
   loadSourceFilesError: {
-    defaultMessage: "Unable to load source files",
-    id: "wLreqnuDf7",
+    defaultMessage: "Couldn't load source files",
+    id: "maMQQzbaqE",
     description: "Error in the source-file selection dialog",
   },
   noSourceFiles: {
@@ -251,8 +251,8 @@ export const automationDetailPageContentMessages = defineMessages({
     description: "Toast when a workspace automation is deleted successfully",
   },
   deleteError: {
-    defaultMessage: "Unable to delete automation right now",
-    id: "jqb6LSQ7FV",
+    defaultMessage: "Couldn't delete the automation",
+    id: "9cf7p713Af",
     description: "Toast when deleting a workspace automation fails",
   },
 });

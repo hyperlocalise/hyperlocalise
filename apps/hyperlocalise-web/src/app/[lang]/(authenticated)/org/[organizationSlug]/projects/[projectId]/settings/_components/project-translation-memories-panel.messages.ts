@@ -28,8 +28,8 @@ export const projectTranslationMemoriesMessages = defineMessages({
     description: "Description of the project translation memories settings section",
   },
   loadError: {
-    defaultMessage: "Could not load this project's translation memories.",
-    id: "PXqNC9JMyl",
+    defaultMessage: "Couldn't load this project's translation memories.",
+    id: "OrWNMeQzBH",
     description: "Error when the project's translation memories fail to load",
   },
   empty: {
@@ -89,8 +89,8 @@ export const projectTranslationMemoriesMessages = defineMessages({
     description: "Toast after promoting approved translations into a Master translation memory",
   },
   promoteFailed: {
-    defaultMessage: "Could not promote the approved translations.",
-    id: "weEWpfAqCU",
+    defaultMessage: "Couldn't promote the approved translations.",
+    id: "FO+A5wVcoc",
     description: "Error when promoting approved translations fails",
   },
   updated: {
@@ -99,13 +99,13 @@ export const projectTranslationMemoriesMessages = defineMessages({
     description: "Toast after changing how a project uses a translation memory",
   },
   updateFailed: {
-    defaultMessage: "Could not update the translation memory.",
-    id: "KDe8go4MqA",
+    defaultMessage: "Couldn't update the translation memory.",
+    id: "2Bz4NB4fbY",
     description: "Error when changing how a project uses a translation memory fails",
   },
   sharedProjectsError: {
-    defaultMessage: "Could not check which other projects use this memory.",
-    id: "SFhhFl1X3Z",
+    defaultMessage: "Couldn't check which other projects use this memory.",
+    id: "030LCB+u0+",
     description: "Error in the promote confirmation when the memory's projects fail to load",
   },
 });

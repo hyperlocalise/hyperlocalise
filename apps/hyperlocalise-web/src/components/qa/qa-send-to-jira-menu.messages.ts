@@ -54,8 +54,8 @@ export const qaSendToJiraMenuMessages = defineMessages({
     description: "Toast when every QA finding to send had been filed in Jira before",
   },
   sendError: {
-    defaultMessage: "Could not create Jira issues.",
-    id: "3T7P6gCKa0",
+    defaultMessage: "Couldn't create Jira issues.",
+    id: "e1bfxRsp3q",
     description: "Toast when no QA findings could be filed as Jira issues",
   },
 });

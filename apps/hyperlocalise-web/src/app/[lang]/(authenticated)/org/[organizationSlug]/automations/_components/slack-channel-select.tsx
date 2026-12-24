@@ -43,10 +43,10 @@ async function fetchVerifiedSlackChannel(input: {
     if ("error" in body && body.error === "slack_channel_not_found") {
       return null;
     }
-    throw new Error("Failed to verify Slack channel");
+    throw new Error("Couldn't verify Slack channel");
   }
   if (response.status !== 200) {
-    throw new Error("Failed to verify Slack channel");
+    throw new Error("Couldn't verify Slack channel");
   }
   const body = await response.json();
   return body.channel as VerifiedSlackChannel;

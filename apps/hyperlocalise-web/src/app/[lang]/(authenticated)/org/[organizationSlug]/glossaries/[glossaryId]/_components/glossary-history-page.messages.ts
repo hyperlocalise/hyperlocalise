@@ -86,8 +86,8 @@ export const glossaryHistoryPageMessages = defineMessages({
     description: "Glossary history empty state description",
   },
   errorTitle: {
-    defaultMessage: "Glossary history could not be loaded",
-    id: "CcfrzXT5ah",
+    defaultMessage: "Couldn't load the glossary history",
+    id: "I1omfNR3es",
     description: "Glossary history error state title",
   },
   errorDescription: {

@@ -29,8 +29,8 @@ export const issueLinearRowMessages = defineMessages({
     description: "Shown on a query when the person has not connected their Linear account",
   },
   sendError: {
-    defaultMessage: "Could not create the Linear issue.",
-    id: "uxcjVXeMct",
+    defaultMessage: "Couldn't create the Linear issue.",
+    id: "ZSut00/9VR",
     description: "Toast when a query could not be sent to Linear",
   },
   sent: {

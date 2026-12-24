@@ -64,8 +64,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "Shown while a list of marketing content loads",
   },
   iterableLibraryLoadError: {
-    defaultMessage: "Failed to load Iterable library.",
-    id: "HMVIBBsuKg",
+    defaultMessage: "Couldn't load the Iterable library.",
+    id: "mgH0r6x3NE",
     description: "Error in place of the pickers of Iterable content",
   },
   search: {
@@ -110,8 +110,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "In place of the HubSpot content tree when the connection expired",
   },
   hubspotContentLoadError: {
-    defaultMessage: "Could not load HubSpot content.",
-    id: "ZhAwU7laKE",
+    defaultMessage: "Couldn't load HubSpot content.",
+    id: "p/P6WSpRV4",
     description: "Error in place of the HubSpot content tree",
   },
   connection: {
@@ -146,8 +146,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "Shown while the collections of the connected site or help center load",
   },
   webflowCollectionsLoadError: {
-    defaultMessage: "Failed to load Webflow collections.",
-    id: "XgIf3hbGuJ",
+    defaultMessage: "Couldn't load Webflow collections.",
+    id: "OYdDw4oU9h",
     description: "Error in place of the list of Webflow collections",
   },
   noWebflowCollections: {
@@ -173,8 +173,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "Shown while the languages of the Webflow site load",
   },
   siteLocaleLoadError: {
-    defaultMessage: "Failed to load the site primary locale.",
-    id: "kkskX7anEe",
+    defaultMessage: "Couldn't load the site primary locale.",
+    id: "iG4VP4ULbf",
     description: "Error in place of the primary language of the Webflow site",
   },
   webflowSourceLocaleHint: {
@@ -254,8 +254,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "Shown while the folders of the Storyblok space load",
   },
   storyblokSpaceLoadError: {
-    defaultMessage: "Failed to load the Storyblok space.",
-    id: "ELYupbOo1C",
+    defaultMessage: "Couldn't load the Storyblok space.",
+    id: "qQRVqrk+2/",
     description: "Error in place of the list of Storyblok folders",
   },
   noFolders: {
@@ -331,8 +331,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "Placeholder of the Zendesk connection dropdown",
   },
   zendeskLoadError: {
-    defaultMessage: "Failed to load the Zendesk help center. Check the connection in Integrations.",
-    id: "VtRYcPffBg",
+    defaultMessage: "Couldn't load the Zendesk help center. Check the connection in Integrations.",
+    id: "e/9ReOPLxH",
     description: "Error in place of the sections and languages of a Zendesk help center",
   },
   zendeskSections: {
@@ -429,8 +429,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "Shown while the Intercom help centers load",
   },
   helpCentersLoadError: {
-    defaultMessage: "Failed to load Intercom help centers.",
-    id: "d+L//aomjk",
+    defaultMessage: "Couldn't load Intercom help centers.",
+    id: "XiEtzqd5Ts",
     description: "Error in place of the Intercom Help Center dropdown",
   },
   selectHelpCenter: {
@@ -465,8 +465,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "Shown in place of settings that need a Help Center to be picked",
   },
   intercomCollectionsLoadError: {
-    defaultMessage: "Failed to load Intercom collections.",
-    id: "r+NBEs0dk/",
+    defaultMessage: "Couldn't load Intercom collections.",
+    id: "cdUlrOR0kw",
     description: "Error in place of the picker of Intercom collections",
   },
   allCollections: {
@@ -586,8 +586,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "Shown while the Sanity document types load",
   },
   documentTypesLoadError: {
-    defaultMessage: "Failed to load document types.",
-    id: "JQPZ+F3wvC",
+    defaultMessage: "Couldn't load document types.",
+    id: "PL6f55wrS+",
     description: "Error in place of the picker of Sanity document types",
   },
   noDocumentTypes: {
@@ -734,8 +734,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "Checkbox in the Braze template settings of an automation",
   },
   brazeLibraryLoadError: {
-    defaultMessage: "Failed to load Braze library.",
-    id: "dOLMhrG51C",
+    defaultMessage: "Couldn't load the Braze library.",
+    id: "VZBQn595Nb",
     description: "Error in place of the pickers of Braze content",
   },
   loadingActions: {
@@ -744,8 +744,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "Shown while the messages inside a Customer.io campaign load",
   },
   actionsLoadError: {
-    defaultMessage: "Could not load message actions.",
-    id: "wiMtUoub6P",
+    defaultMessage: "Couldn't load message actions.",
+    id: "+2QS2BeGrU",
     description: "Error in place of the messages inside a Customer.io campaign",
   },
   noActions: {
@@ -766,8 +766,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "Shown in place of the Mailchimp content tree when Mailchimp is not connected",
   },
   mailchimpContentLoadError: {
-    defaultMessage: "Could not load Mailchimp content.",
-    id: "DZaBB5wTXx",
+    defaultMessage: "Couldn't load Mailchimp content.",
+    id: "8zWKoxQZ/R",
     description: "Error in place of the Mailchimp content tree",
   },
   brazeCampaignPermissions: {
@@ -809,8 +809,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "Checkbox in the Braze campaign settings of an automation",
   },
   brazeCampaignsLoadError: {
-    defaultMessage: "Failed to load Braze campaigns.",
-    id: "yXp07ippqa",
+    defaultMessage: "Couldn't load Braze campaigns.",
+    id: "ev7szxQm0k",
     description: "Error in place of the pickers of Braze campaigns",
   },
   mailchimpExistingHint: {
@@ -908,23 +908,23 @@ export const connectorSettingsMessages = defineMessages({
     description: "Says how many translations of Customer.io messages are not listed",
   },
   broadcastsLoadError: {
-    defaultMessage: "Could not load broadcasts.",
-    id: "uBIFceGZhW",
+    defaultMessage: "Couldn't load broadcasts.",
+    id: "MtijHDtT4W",
     description: "Error in place of the Customer.io broadcasts",
   },
   campaignsLoadError: {
-    defaultMessage: "Could not load campaigns.",
-    id: "ddhH+e2AKg",
+    defaultMessage: "Couldn't load campaigns.",
+    id: "n19++o+ewt",
     description: "Error in place of the Customer.io campaigns",
   },
   newslettersLoadError: {
-    defaultMessage: "Could not load newsletters.",
-    id: "C8UDV2DRl7",
+    defaultMessage: "Couldn't load newsletters.",
+    id: "b8qprUcmpU",
     description: "Error in place of the Customer.io newsletters",
   },
   transactionalLoadError: {
-    defaultMessage: "Could not load transactional messages.",
-    id: "9ZVN4wDScp",
+    defaultMessage: "Couldn't load transactional messages.",
+    id: "exWjHiTTIu",
     description: "Error in place of the Customer.io transactional messages",
   },
   noMailchimpCampaigns: {

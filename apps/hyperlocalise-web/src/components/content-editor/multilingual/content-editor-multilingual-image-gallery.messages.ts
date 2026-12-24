@@ -56,8 +56,8 @@ export const multilingualImageGalleryMessages = defineMessages({
     description: "Accessible label for the per-language regenerate button in the gallery",
   },
   generationError: {
-    defaultMessage: "Could not localise this image. Try again.",
-    id: "cBFV4P0+Px",
+    defaultMessage: "Couldn't localise this image. Try again.",
+    id: "wu++gz/2Ex",
     description: "Error on a gallery card when generating that language's image failed",
   },
   imageAlt: {

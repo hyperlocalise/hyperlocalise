@@ -186,6 +186,6 @@ describe("ContextCoverageCardView", () => {
 
   it("says when coverage could not be loaded", () => {
     renderCard(null, true);
-    expect(screen.getByText("Context coverage could not be loaded.")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load context coverage.")).toBeInTheDocument();
   });
 });

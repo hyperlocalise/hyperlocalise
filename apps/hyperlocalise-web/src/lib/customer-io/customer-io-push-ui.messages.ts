@@ -27,8 +27,8 @@ export const customerIoPushUiMessages = defineMessages({
     description: "Toast after a Customer.io push automation run is queued",
   },
   pushFailed: {
-    id: "iggux3qGee",
-    defaultMessage: "Could not queue Customer.io push",
+    id: "yeKs7ikdNk",
+    defaultMessage: "Couldn't start the Customer.io push",
     description: "Toast when queuing a Customer.io push automation run fails",
   },
   selectItemsTitle: {
@@ -88,8 +88,8 @@ export const customerIoPushUiMessages = defineMessages({
     description: "Shown while mapped Customer.io messages load",
   },
   loadItemsError: {
-    id: "k9j7R6aLei",
-    defaultMessage: "Could not load messages",
+    id: "Peh5VkGftf",
+    defaultMessage: "Couldn't load messages",
     description: "Error when mapped Customer.io messages fail to load",
   },
   noItems: {

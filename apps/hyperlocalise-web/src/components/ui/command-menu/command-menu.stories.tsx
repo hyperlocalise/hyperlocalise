@@ -298,7 +298,7 @@ export const FailedSearch: Story = {
     const input = await openWithKeyboard();
     await userEvent.keyboard("offline");
     const retry = await screen.findByRole("button", { name: "Try again" });
-    await waitFor(() => expect(screen.getByText("Some results couldn’t load.")).toBeVisible());
+    await waitFor(() => expect(screen.getByText("Couldn't load some results.")).toBeVisible());
     await userEvent.click(retry);
     await waitFor(() => expect(retry).not.toBeInTheDocument());
     await expect(input).toHaveFocus();

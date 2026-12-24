@@ -103,13 +103,13 @@ export const githubAutoReviewCardMessages = defineMessages({
     description: "Toast after Auto-review settings save successfully",
   },
   saveError: {
-    defaultMessage: "Could not save Auto-review settings.",
-    id: "2TU1e5TxSn",
+    defaultMessage: "Couldn't save the Auto-review settings.",
+    id: "JMubSXU7b9",
     description: "Toast when Auto-review settings fail to save",
   },
   loadError: {
-    defaultMessage: "Auto-review settings failed to load.",
-    id: "BObFUJ/lEj",
+    defaultMessage: "Couldn't load the auto-review settings.",
+    id: "/MyFVYTDt/",
     description: "Error title when Auto-review settings fail to load",
   },
   configure: {

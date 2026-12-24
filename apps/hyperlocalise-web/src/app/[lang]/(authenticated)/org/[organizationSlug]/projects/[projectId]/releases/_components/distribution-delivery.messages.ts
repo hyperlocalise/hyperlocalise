@@ -143,8 +143,8 @@ export const distributionDeliveryMessages = defineMessages({
     description: "Title after turning a language on failed",
   },
   unconfirmedTitle: {
-    defaultMessage: "Could not confirm the change to {language}",
-    id: "eUCgsNgRVQ",
+    defaultMessage: "Couldn't confirm the change to {language}",
+    id: "d1x8UfqLHf",
     description: "Title when no answer came back for an availability change",
   },
   unconfirmedDescription: {
@@ -159,8 +159,8 @@ export const distributionDeliveryMessages = defineMessages({
     description: "Button that repeats a failed action",
   },
   loadFailed: {
-    defaultMessage: "Could not load delivery settings.",
-    id: "GGPPosHH4e",
+    defaultMessage: "Couldn't load the delivery settings.",
+    id: "hZ982XP7u7",
     description: "Error on the Delivery tab",
   },
   turnedOff: {
@@ -261,8 +261,8 @@ export const distributionDeliveryMessages = defineMessages({
     description: "Button label while saving",
   },
   saveFailed: {
-    defaultMessage: "Could not save. Nothing was changed.",
-    id: "DfzMBFFe9z",
+    defaultMessage: "Couldn't save. Nothing was changed.",
+    id: "64cOAYLKnJ",
     description: "Error when saving delivery settings fails",
   },
   nameSaved: {

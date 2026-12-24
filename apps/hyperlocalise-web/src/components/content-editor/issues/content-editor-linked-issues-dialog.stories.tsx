@@ -159,7 +159,7 @@ export const Error: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     await waitFor(() =>
-      expect(body.getByText("Linked queries could not be loaded.")).toBeInTheDocument(),
+      expect(body.getByText("Couldn't load linked queries.")).toBeInTheDocument(),
     );
   },
 };

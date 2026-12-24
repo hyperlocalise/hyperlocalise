@@ -94,7 +94,7 @@ export const RepositoriesUnavailable: Story = {
     // It opens once the project's own repositories have loaded.
     await waitFor(() => expect(add).toBeEnabled());
     await userEvent.click(add);
-    const message = await screen.findByText(/Repositories couldn't be loaded/);
+    const message = await screen.findByText(/Couldn't load repositories/);
     await waitFor(() => expect(message).toBeVisible());
   },
 };

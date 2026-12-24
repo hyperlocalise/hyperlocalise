@@ -37,13 +37,13 @@ export const inboxBellMessages = defineMessages({
     description: "Switch in the vendor's Inbox that turns emails about their tasks on or off",
   },
   emailLoadError: {
-    defaultMessage: "Could not load your email setting.",
-    id: "ZmVC10035X",
+    defaultMessage: "Couldn't load your email setting.",
+    id: "iSGocpFovq",
     description: "Shown in the vendor's Inbox when the email setting fails to load",
   },
   emailSaveError: {
-    defaultMessage: "Could not save your email setting.",
-    id: "j3YcN9yWH/",
+    defaultMessage: "Couldn't save your email setting.",
+    id: "PQp+4/zSIO",
     description: "Toast when the email setting in the vendor's Inbox fails to save",
   },
   assigned: {
@@ -101,8 +101,8 @@ export const inboxBellMessages = defineMessages({
     description: "Says to screen readers that the vendor's Inbox is loading",
   },
   loadError: {
-    defaultMessage: "Could not load your updates.",
-    id: "XyVMAjevI3",
+    defaultMessage: "Couldn't load your updates.",
+    id: "dhkqdkKanf",
     description: "Shown in the vendor's Inbox when the updates fail to load",
   },
   markRead: {

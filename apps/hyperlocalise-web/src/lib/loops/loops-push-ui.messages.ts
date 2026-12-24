@@ -26,8 +26,8 @@ export const loopsPushUiMessages = defineMessages({
     description: "Toast after a Loops push automation run is queued",
   },
   pushFailed: {
-    id: "lT66MLzS6u",
-    defaultMessage: "Could not queue Loops push",
+    id: "K9Xdcpsv8x",
+    defaultMessage: "Couldn't start the Loops push",
     description: "Toast when queuing a Loops push automation run fails",
   },
   selectItemsTitle: {
@@ -87,8 +87,8 @@ export const loopsPushUiMessages = defineMessages({
     description: "Shown while mapped Loops emails load",
   },
   loadItemsError: {
-    id: "TBaptqCzza",
-    defaultMessage: "Could not load emails",
+    id: "XXdQsLO6+0",
+    defaultMessage: "Couldn't load emails",
     description: "Error when mapped Loops emails fail to load",
   },
   noItems: {

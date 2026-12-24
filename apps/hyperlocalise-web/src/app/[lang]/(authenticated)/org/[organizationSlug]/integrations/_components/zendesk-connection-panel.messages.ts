@@ -16,13 +16,13 @@ import { defineMessages } from "react-intl";
 
 export const zendeskConnectionPanelMessages = defineMessages({
   fetchFailed: {
-    defaultMessage: "Could not load Zendesk connections.",
-    id: "WuC5iAqfhG",
+    defaultMessage: "Couldn't load Zendesk connections.",
+    id: "r2Aqo0AVfk",
     description: "Error when the list of Zendesk connections fails to load",
   },
   saveFailed: {
-    defaultMessage: "Could not save the Zendesk connection.",
-    id: "BQ1qsxw/Iv",
+    defaultMessage: "Couldn't save the Zendesk connection.",
+    id: "MdIhFExRO4",
     description: "Error when saving a Zendesk connection fails",
   },
   saveSucceeded: {
@@ -57,8 +57,8 @@ export const zendeskConnectionPanelMessages = defineMessages({
     description: "Error when a workspace connects the same Zendesk help center twice",
   },
   deleteFailed: {
-    defaultMessage: "Could not disconnect Zendesk.",
-    id: "BU6BIZzOA7",
+    defaultMessage: "Couldn't disconnect Zendesk.",
+    id: "o5DYghyHGu",
     description: "Error when removing a Zendesk connection fails",
   },
   deleteSucceeded: {

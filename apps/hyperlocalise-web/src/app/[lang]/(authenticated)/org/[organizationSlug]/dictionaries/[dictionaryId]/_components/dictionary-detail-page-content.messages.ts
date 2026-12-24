@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const dictionaryDetailMessages = defineMessages({
   loadFailed: {
-    defaultMessage: "Failed to load this dictionary.",
-    id: "uKarjEkmmM",
+    defaultMessage: "Couldn't load this dictionary.",
+    id: "DKK7hY7xly",
     description: "Error when a dictionary detail page cannot load",
   },
   backToDictionaries: {
@@ -62,18 +62,18 @@ export const dictionaryDetailMessages = defineMessages({
     description: "Button to export dictionary words for a locale",
   },
   addFailed: {
-    defaultMessage: "Could not add that word.",
-    id: "yMNDubivS/",
+    defaultMessage: "Couldn't add that word.",
+    id: "RqsgZCBSyB",
     description: "Error when adding a dictionary word fails",
   },
   exportFailed: {
-    defaultMessage: "Could not export words for this locale.",
-    id: "V21lzZzbHn",
+    defaultMessage: "Couldn't export words for this locale.",
+    id: "eYObgv3p1A",
     description: "Error when exporting dictionary words fails",
   },
   attachFailed: {
-    defaultMessage: "Could not attach that project.",
-    id: "uFYNRK7fNC",
+    defaultMessage: "Couldn't attach that project.",
+    id: "AC0sYEPIur",
     description: "Error when attaching a dictionary to a project fails",
   },
   moreActions: {
@@ -87,8 +87,8 @@ export const dictionaryDetailMessages = defineMessages({
     description: "Button to delete the current dictionary",
   },
   deleteDictionaryFailed: {
-    defaultMessage: "Unable to delete dictionary",
-    id: "46YLTYWLk2",
+    defaultMessage: "Couldn't delete the dictionary",
+    id: "bSAbhodrxD",
     description: "Fallback error when deleting a dictionary fails",
   },
   dictionaryDeleted: {
@@ -157,13 +157,13 @@ export const dictionaryDetailMessages = defineMessages({
     description: "More menu: make an archived dictionary active again",
   },
   updateFailed: {
-    defaultMessage: "Could not save the dictionary.",
-    id: "VOAaPvNe3G",
+    defaultMessage: "Couldn't save the dictionary.",
+    id: "isBr9hdO0c",
     description: "Error when saving dictionary details or status fails",
   },
   matchCaseFailed: {
-    defaultMessage: "Could not change Match case for this word.",
-    id: "CxtqqEukM+",
+    defaultMessage: "Couldn't change Match case for this word.",
+    id: "u4nq8+XBRS",
     description: "Error when turning Match case on or off for a dictionary word fails",
   },
   statusChanged: {
@@ -177,8 +177,8 @@ export const dictionaryDetailMessages = defineMessages({
     description: "Toast after the dictionary is duplicated",
   },
   duplicateFailed: {
-    defaultMessage: "Could not duplicate the dictionary.",
-    id: "LXnT632z97",
+    defaultMessage: "Couldn't duplicate the dictionary.",
+    id: "nAWIrjot3r",
     description: "Error when duplicating fails",
   },
   copyName: {
@@ -234,18 +234,18 @@ export const dictionaryDetailMessages = defineMessages({
     description: "Toast action that undoes the last change",
   },
   removeFailed: {
-    defaultMessage: "Could not remove that word.",
-    id: "MIFc3hvFhc",
+    defaultMessage: "Couldn't remove that word.",
+    id: "9cBw3DFLKv",
     description: "Error when removing a word fails",
   },
   bulkFailed: {
-    defaultMessage: "Could not change those words.",
-    id: "P+bc2T+Hvr",
+    defaultMessage: "Couldn't change those words.",
+    id: "kbIeuDVMCC",
     description: "Error when a bulk word action fails",
   },
   detachFailed: {
-    defaultMessage: "Could not remove that project.",
-    id: "DkmpbsdgBe",
+    defaultMessage: "Couldn't remove that project.",
+    id: "Xj5V1m4m+M",
     description: "Error when removing the dictionary from a project fails",
   },
   archivedReadOnly: {

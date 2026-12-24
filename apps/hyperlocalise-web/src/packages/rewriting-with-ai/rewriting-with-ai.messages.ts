@@ -72,8 +72,8 @@ export const markdownSelectionAiMessages = defineMessages({
     description: "Retry AI recommendation",
   },
   failed: {
-    defaultMessage: "Could not get a suggestion. Try again.",
-    id: "dks4P6TTYa",
+    defaultMessage: "Couldn't get a suggestion. Try again.",
+    id: "dJWhALGfBk",
     description: "Document selection AI: failed",
   },
   stale: {

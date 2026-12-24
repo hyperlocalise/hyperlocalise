@@ -21,8 +21,8 @@ export const slackIntegrationRowMessages = defineMessages({
     description: "Slack integration name on the integrations page",
   },
   loadErrorDescription: {
-    defaultMessage: "Unable to load Slack settings right now.",
-    id: "5bWs0pTrNJ",
+    defaultMessage: "Couldn't load Slack settings.",
+    id: "uwTqDhNbJK",
     description: "Slack integration row description when settings fail to load",
   },
   disconnectedDescription: {
@@ -61,8 +61,8 @@ export const slackIntegrationRowMessages = defineMessages({
     description: "Button label to disable the Slack agent",
   },
   installUrlFailedToast: {
-    defaultMessage: "Failed to generate Slack install URL",
-    id: "b1jBVJ44Vr",
+    defaultMessage: "Couldn't create the Slack install link",
+    id: "IbjsEUkMYX",
     description: "Toast when Slack OAuth install URL generation fails",
   },
   connectedToast: {

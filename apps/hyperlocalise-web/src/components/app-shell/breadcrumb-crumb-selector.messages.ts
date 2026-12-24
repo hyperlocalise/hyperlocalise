@@ -21,8 +21,8 @@ export const breadcrumbCrumbSelectorMessages = defineMessages({
     description: "Empty state when a breadcrumb selector has no items",
   },
   loadError: {
-    defaultMessage: "Unable to load options",
-    id: "XLYekd9yOT",
+    defaultMessage: "Couldn't load options",
+    id: "q4QMBVaQc8",
     description: "Error state when a breadcrumb selector fails to load items",
   },
   selected: {
@@ -36,8 +36,8 @@ export const breadcrumbCrumbSelectorMessages = defineMessages({
     description: "Menu label for the domain switcher in the breadcrumb",
   },
   domainsLoadError: {
-    defaultMessage: "Unable to load domains",
-    id: "moPVcf3ylY",
+    defaultMessage: "Couldn't load domains",
+    id: "DIYxROPlzC",
     description: "Error state when the domain breadcrumb selector fails to load domains",
   },
   switchTeam: {
@@ -46,8 +46,8 @@ export const breadcrumbCrumbSelectorMessages = defineMessages({
     description: "Menu label for the team switcher in the breadcrumb",
   },
   teamsLoadError: {
-    defaultMessage: "Unable to load teams",
-    id: "GpJgVP/u6k",
+    defaultMessage: "Couldn't load teams",
+    id: "Tp05PrkPlw",
     description: "Error state when the team breadcrumb selector fails to load teams",
   },
   switchProject: {
@@ -56,8 +56,8 @@ export const breadcrumbCrumbSelectorMessages = defineMessages({
     description: "Menu label for the project switcher in the breadcrumb",
   },
   projectsLoadError: {
-    defaultMessage: "Unable to load projects",
-    id: "Nf77AX5l7/",
+    defaultMessage: "Couldn't load projects",
+    id: "j4h4IzDI7D",
     description: "Error state when the project breadcrumb selector fails to load projects",
   },
   noProjects: {

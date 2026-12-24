@@ -26,8 +26,8 @@ export const iterablePushUiMessages = defineMessages({
     description: "Toast after an Iterable push automation run is queued",
   },
   pushFailed: {
-    id: "old2jVGL0x",
-    defaultMessage: "Could not queue Iterable push",
+    id: "XSh9qV+CgE",
+    defaultMessage: "Couldn't start the Iterable push",
     description: "Toast when queuing an Iterable push automation run fails",
   },
   selectItemsTitle: {
@@ -87,8 +87,8 @@ export const iterablePushUiMessages = defineMessages({
     description: "Shown while mapped Iterable items load",
   },
   loadItemsError: {
-    id: "5grheSIGTQ",
-    defaultMessage: "Could not load items",
+    id: "CdhAnSWG1E",
+    defaultMessage: "Couldn't load items",
     description: "Error when mapped Iterable items fail to load",
   },
   noItems: {

@@ -16,13 +16,13 @@ import { defineMessages } from "react-intl";
 
 export const membersPageContentMessages = defineMessages({
   loadFailed: {
-    defaultMessage: "Failed to load members",
-    id: "XJe/aHS1LC",
+    defaultMessage: "Couldn't load members",
+    id: "rgP3OHBUzx",
     description: "Error when the workspace members list request fails",
   },
   inviteFailed: {
-    defaultMessage: "Failed to invite member",
-    id: "qWkW//wsRc",
+    defaultMessage: "Couldn't invite the member",
+    id: "A9XWTLMYaY",
     description: "Error when inviting a workspace member fails",
   },
   invitationSentToast: {
@@ -31,8 +31,8 @@ export const membersPageContentMessages = defineMessages({
     description: "Success toast after inviting a workspace member",
   },
   updateRoleFailed: {
-    defaultMessage: "Failed to update role",
-    id: "EjuRj4Zd6r",
+    defaultMessage: "Couldn't update the role",
+    id: "UlPKHypwNb",
     description: "Error when updating a member’s role fails",
   },
   roleUpdatedToast: {
@@ -41,8 +41,8 @@ export const membersPageContentMessages = defineMessages({
     description: "Success toast after updating a member’s role",
   },
   removeFailed: {
-    defaultMessage: "Failed to remove member",
-    id: "nXG6iEdVXv",
+    defaultMessage: "Couldn't remove the member",
+    id: "TOqIl6FTDg",
     description: "Error when removing a workspace member fails",
   },
   invitationRevokedToast: {
@@ -81,8 +81,8 @@ export const membersPageContentMessages = defineMessages({
     description: "Loading state while fetching workspace members",
   },
   loadErrorTitle: {
-    defaultMessage: "Members failed to load.",
-    id: "3RQjQSebWm",
+    defaultMessage: "Couldn't load members.",
+    id: "6Zm+CuaGbZ",
     description: "Error title when the members list fails to load",
   },
   loadErrorFallback: {
@@ -297,8 +297,8 @@ export const membersPageContentMessages = defineMessages({
     description: "Help text when the workspace has no teams to select during invite",
   },
   teamsLoadFailed: {
-    defaultMessage: "Failed to load teams",
-    id: "q+KBl5AglO",
+    defaultMessage: "Couldn't load teams",
+    id: "TkmH68xdjx",
     description: "Error when the teams list request fails for the invite dialog",
   },
   cancel: {

@@ -192,6 +192,7 @@ export default defineConfig({
         "error",
         { counts: process.env.RAW_HTML_REPORT_ALL ? {} : rawHtmlCounts, root: rootDir },
       ],
+      "hyperlocalise/failure-message-opening": "error",
       "hyperlocalise/no-em-dash-copy": "error",
       "hyperlocalise/no-name-without-role": "error",
       "hyperlocalise/no-native-title-tooltip": "error",

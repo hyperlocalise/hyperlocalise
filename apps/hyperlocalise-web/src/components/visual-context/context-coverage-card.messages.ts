@@ -82,8 +82,8 @@ export const contextCoverageCardMessages = defineMessages({
     description: "Button that collapses the per-file context coverage list",
   },
   loadError: {
-    defaultMessage: "Context coverage could not be loaded.",
-    id: "viOp0T2LyU",
+    defaultMessage: "Couldn't load context coverage.",
+    id: "EekwGBF4dK",
     description: "Shown when the context coverage request fails",
   },
   screenshotTitle: {

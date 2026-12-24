@@ -852,7 +852,7 @@ describe("ProjectContentSyncPanel", () => {
 
       expect(
         await screen.findByText(
-          "Unable to list the GitLab repositories. Check the connection in Integrations.",
+          "Couldn't list the GitLab repositories. Check the connection in Integrations.",
         ),
       ).toBeInTheDocument();
       expect(

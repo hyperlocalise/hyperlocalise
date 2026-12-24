@@ -361,7 +361,7 @@ export const AppShellBreadcrumb = observer(function AppShellBreadcrumb({
         organizationSlug: resolvedOrganizationSlug,
         memoryId: translationMemoryRoute!.memoryId,
         signal,
-        fallbackMessage: "Failed to load translation memory",
+        fallbackMessage: "Couldn't load the translation memory",
       }),
   });
 

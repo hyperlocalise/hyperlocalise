@@ -139,6 +139,6 @@ describe("ContentEditorStyleGuideSheet", () => {
       throw new Error("failed");
     });
 
-    expect(await screen.findByText("Unable to load the style guide.")).toBeTruthy();
+    expect(await screen.findByText("Couldn't load the style guide.")).toBeTruthy();
   });
 });

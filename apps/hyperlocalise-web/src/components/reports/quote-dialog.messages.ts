@@ -150,9 +150,9 @@ export const quoteDialogMessages = defineMessages({
     description: "Printed quote note when some units have no rate",
   },
   unavailableNote: {
-    id: "JFNOg3Hoo5",
+    id: "NH7cOnTtqd",
     defaultMessage:
-      "{count, plural, one {# unit could not be matched against translation memory and is priced as new work.} other {# units could not be matched against translation memory and are priced as new work.}}",
+      "{count, plural, one {# unit couldn't be matched against translation memory and is priced as new work.} other {# units couldn't be matched against translation memory and are priced as new work.}}",
     description: "Printed quote note when some units had no memory match",
   },
   unestimatedNote: {

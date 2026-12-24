@@ -133,13 +133,13 @@ export const projectContentEditorBehaviorMessages = defineMessages({
     description: "Content Editor behavior save success",
   },
   loadError: {
-    defaultMessage: "Unable to load Content Editor behavior",
-    id: "DOYogzInHA",
+    defaultMessage: "Couldn't load the Content Editor behavior",
+    id: "oEAkPAoRan",
     description: "Content Editor behavior load failure",
   },
   updateError: {
-    defaultMessage: "Unable to update Content Editor behavior",
-    id: "NzYmU9Xvq7",
+    defaultMessage: "Couldn't update the Content Editor behavior",
+    id: "rL/jfdS4Yp",
     description: "Content Editor behavior update failure",
   },
   sourceTextEditableLabel: {

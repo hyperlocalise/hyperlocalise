@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const loopsConnectionPanelMessages = defineMessages({
   loadErrorDescription: {
-    defaultMessage: "Unable to load the Loops connection right now.",
-    id: "Db6c2KbVq+",
+    defaultMessage: "Couldn't load the Loops connection.",
+    id: "c/imZ+XcwP",
     description: "Loops integration row description when connection status fails to load",
   },
   connectIntro: {
@@ -71,8 +71,8 @@ export const loopsConnectionPanelMessages = defineMessages({
     description: "Toast after the Loops API key is saved",
   },
   saveFailed: {
-    defaultMessage: "Failed to save the Loops connection.",
-    id: "+cpm06UYba",
+    defaultMessage: "Couldn't save the Loops connection.",
+    id: "kkeCmWW17u",
     description: "Error when the Loops connection cannot be saved",
   },
   disconnect: {
@@ -91,8 +91,8 @@ export const loopsConnectionPanelMessages = defineMessages({
     description: "Toast after Loops is disconnected",
   },
   disconnectFailed: {
-    defaultMessage: "Failed to disconnect Loops.",
-    id: "qVud/nlb01",
+    defaultMessage: "Couldn't disconnect Loops.",
+    id: "xryY/V9LuN",
     description: "Toast when Loops disconnect fails",
   },
 });

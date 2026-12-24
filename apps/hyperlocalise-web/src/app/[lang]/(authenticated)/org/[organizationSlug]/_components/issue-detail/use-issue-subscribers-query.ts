@@ -56,7 +56,7 @@ export function useIssueSubscribersQuery({
         )) as { subscribers: IssueSubscriber[] };
         return body.subscribers;
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to load issue subscribers"), {
+        throw new Error(goSvcErrorMessage(error, "Couldn't load issue subscribers"), {
           cause: error,
         });
       }

@@ -67,8 +67,8 @@ export const contentEditorStringQuestionsMessages = defineMessages({
     description: "Read aloud while the translator's earlier queries about the string load",
   },
   loadFailed: {
-    defaultMessage: "Your queries could not be loaded.",
-    id: "tH2nDajU4y",
+    defaultMessage: "Couldn't load your queries.",
+    id: "Tz96sqRa4E",
     description: "Error in Key details when the translator's earlier queries did not load",
   },
   tryAgain: {

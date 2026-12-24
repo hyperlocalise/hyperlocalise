@@ -48,8 +48,8 @@ export const contentEditorEditorIssuesSectionMessages = defineMessages({
     description: "Empty-state description when the CAT segment has no linked issues",
   },
   loadError: {
-    defaultMessage: "Could not load queries.",
-    id: "rc4I8K6NR7",
+    defaultMessage: "Couldn't load queries.",
+    id: "cv163v7yb/",
     description: "Error message when CAT segment Queries issues fail to load",
   },
   unavailable: {

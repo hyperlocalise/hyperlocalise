@@ -101,6 +101,6 @@ export const LoadError: Story = {
   args: { isError: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Could not load relationships")).toBeInTheDocument();
+    await expect(canvas.getByText("Couldn't load relationships")).toBeInTheDocument();
   },
 };

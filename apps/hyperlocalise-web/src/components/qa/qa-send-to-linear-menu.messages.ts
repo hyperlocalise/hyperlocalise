@@ -54,8 +54,8 @@ export const qaSendToLinearMenuMessages = defineMessages({
     description: "Toast when every QA finding to send had been filed in Linear before",
   },
   sendError: {
-    defaultMessage: "Could not create Linear issues.",
-    id: "GgaVU1Vn/i",
+    defaultMessage: "Couldn't create Linear issues.",
+    id: "PVss/EH/xK",
     description: "Toast when no QA findings could be filed as Linear issues",
   },
 });

@@ -57,18 +57,18 @@ export const guidelineDocumentAssignmentsMessages = defineMessages({
     description: "Unassign a project from this guideline",
   },
   loadFailed: {
-    defaultMessage: "Could not load assignments.",
-    id: "+Hg4XksdX1",
+    defaultMessage: "Couldn't load assignments.",
+    id: "JTrsfrJzbI",
     description: "Error when assignment data fails to load",
   },
   assignFailed: {
-    defaultMessage: "Could not assign the project.",
-    id: "PGszZ1zTVn",
+    defaultMessage: "Couldn't assign the project.",
+    id: "er0AUB/4sa",
     description: "Error when attaching a project fails",
   },
   removeFailed: {
-    defaultMessage: "Could not remove the project.",
-    id: "OgnnBKgUgj",
+    defaultMessage: "Couldn't remove the project.",
+    id: "hmlnSU/cqb",
     description: "Error when detaching a project fails",
   },
 });

@@ -90,7 +90,7 @@ describe("GoogleDriveConnectionPanel", () => {
     renderPanel();
 
     expect(
-      await screen.findByText("Could not load Google Drive connection status."),
+      await screen.findByText("Couldn't load Google Drive connection status."),
     ).toBeInTheDocument();
   });
 
@@ -113,7 +113,7 @@ describe("GoogleDriveConnectionPanel", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Connect" }));
 
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Could not start Google Drive authorization."),
+      expect(mocks.toastError).toHaveBeenCalledWith("Couldn't start Google Drive authorization."),
     );
   });
 
@@ -128,7 +128,7 @@ describe("GoogleDriveConnectionPanel", () => {
 
   it.each([
     [true, "toastSuccess", "Google Drive disconnected."],
-    [false, "toastError", "Could not disconnect Google Drive."],
+    [false, "toastError", "Couldn't disconnect Google Drive."],
   ] as const)("reports a disconnect (worked: %s)", async (worked, toast, text) => {
     answer({ connected: true });
     if (worked) {

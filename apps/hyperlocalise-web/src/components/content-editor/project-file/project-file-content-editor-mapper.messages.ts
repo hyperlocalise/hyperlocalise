@@ -81,8 +81,8 @@ export const projectFileCatMapperMessages = defineMessages({
     description: "Primary CAT action label when saving translations back to a TMS provider",
   },
   missingProviderFileId: {
-    defaultMessage: "Cannot save translation because the provider file identifier is missing.",
-    id: "xMon4OObQB",
+    defaultMessage: "Couldn't save the translation. The provider's file identifier is missing.",
+    id: "45LRImI5U7",
     description: "Error when a CAT save cannot resolve the TMS provider file identifier",
   },
 });

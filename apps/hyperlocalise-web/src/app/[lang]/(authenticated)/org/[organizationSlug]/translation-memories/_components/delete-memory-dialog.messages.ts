@@ -96,8 +96,8 @@ export const deleteMemoryDialogMessages = defineMessages({
     description: "Toast after a translation memory is deleted",
   },
   deleteFailed: {
-    defaultMessage: "Unable to delete translation memory",
-    id: "NgR2pR+0+a",
+    defaultMessage: "Couldn't delete the translation memory",
+    id: "LWBhGR/1Oj",
     description: "Fallback error when deleting a translation memory fails",
   },
 });

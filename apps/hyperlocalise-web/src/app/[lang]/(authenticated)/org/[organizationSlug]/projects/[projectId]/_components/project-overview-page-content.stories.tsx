@@ -172,6 +172,6 @@ export const Loading: Story = {
 export const LanguageProgressUnavailable: Story = {
   args: { isLocaleProgressError: true, locales: [] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Couldn’t load language progress")).toBeInTheDocument();
+    await expect(canvas.getByText("Couldn't load the language progress")).toBeInTheDocument();
   },
 };

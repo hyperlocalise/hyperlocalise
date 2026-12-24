@@ -16,28 +16,28 @@ import { defineMessages } from "react-intl";
 
 export const teamDetailPageContentMessages = defineMessages({
   loadFailed: {
-    defaultMessage: "Unable to load team details.",
-    id: "7aLZ0dWTTK",
+    defaultMessage: "Couldn't load the team details.",
+    id: "/n6GDfdLKy",
     description: "Error loading team details",
   },
   updateFailed: {
-    defaultMessage: "Unable to update team.",
-    id: "RYlIDTbR9C",
+    defaultMessage: "Couldn't update the team.",
+    id: "/4y8uVHblV",
     description: "Error updating team details",
   },
   addMemberFailed: {
-    defaultMessage: "Unable to add member to team.",
-    id: "XaU9VG5iR6",
+    defaultMessage: "Couldn't add the member to the team.",
+    id: "SJt9OSjEQI",
     description: "Error adding a member to a team",
   },
   roleUpdateFailed: {
-    defaultMessage: "Unable to update team role.",
-    id: "DZQygr4PBW",
+    defaultMessage: "Couldn't update the team role.",
+    id: "YNxGiqmP81",
     description: "Error updating a team member role",
   },
   removeMemberFailed: {
-    defaultMessage: "Unable to remove member from team.",
-    id: "nMNoXhRMk/",
+    defaultMessage: "Couldn't remove the member from the team.",
+    id: "+HrKhMkGVe",
     description: "Error removing a member from a team",
   },
   teamUpdated: {

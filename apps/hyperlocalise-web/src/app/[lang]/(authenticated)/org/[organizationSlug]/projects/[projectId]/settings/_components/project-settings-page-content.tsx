@@ -381,7 +381,7 @@ export function ProjectSettingsPageContent({
         try {
           return await goSvcClient.project.update(organizationSlug, projectId, payload);
         } catch (error) {
-          throw new Error(goSvcErrorMessage(error, "Unable to update project settings"), {
+          throw new Error(goSvcErrorMessage(error, "Couldn't update the project settings"), {
             cause: error,
           });
         }
@@ -393,7 +393,7 @@ export function ProjectSettingsPageContent({
       });
 
       if (!response.ok) {
-        throw new Error(await readProjectError(response, "Unable to update project settings"));
+        throw new Error(await readProjectError(response, "Couldn't update the project settings"));
       }
 
       return response.json();
@@ -427,7 +427,7 @@ export function ProjectSettingsPageContent({
         ),
       );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to update project settings");
+      toast.error(error instanceof Error ? error.message : "Couldn't update the project settings");
     } finally {
       setSectionPending(section, false);
     }

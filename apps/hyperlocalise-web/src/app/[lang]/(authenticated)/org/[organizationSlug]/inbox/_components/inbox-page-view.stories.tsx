@@ -210,7 +210,7 @@ export const ConversationsLoadError: Story = {
     conversationsIsError: true,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Unable to load inbox.")).toBeInTheDocument();
+    await expect(canvas.getByText("Couldn't load the inbox.")).toBeInTheDocument();
   },
 };
 

@@ -87,8 +87,8 @@ export const hyperlabMessages = defineMessages({
     description: "Empty count on a Hyperlab home card",
   },
   homeFailedCount: {
-    defaultMessage: "Could not load",
-    id: "JJS6v4yMLE",
+    defaultMessage: "Couldn't load",
+    id: "XvTChSNeAf",
     description: "Home card count when that resource failed to load",
   },
   howItWorksTitle: {
@@ -214,8 +214,8 @@ export const hyperlabMessages = defineMessages({
     description: "Cancel button in Hyperlab dialogs",
   },
   loadError: {
-    defaultMessage: "We could not load this page. Try again.",
-    id: "Y/N3J2JfQ8",
+    defaultMessage: "Couldn't load this page. Try again.",
+    id: "BDWVQ1fL6R",
     description: "Generic load error for Hyperlab pages",
   },
   loading: {

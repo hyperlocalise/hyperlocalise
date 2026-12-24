@@ -406,7 +406,7 @@ describe("GuidelineDocumentDetailContent", () => {
       { wrapper },
     );
 
-    expect(await screen.findByText("Could not load this guideline document.")).toBeTruthy();
+    expect(await screen.findByText("Couldn't load this guideline document.")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("heading", { name: "Brand voice" })).toBeTruthy();
   });

@@ -116,13 +116,13 @@ export const domainRanksViewMessages = defineMessages({
     description: "Toast after a successful rank refresh",
   },
   refreshError: {
-    defaultMessage: "Could not refresh rank positions.",
-    id: "5UWcZIwCwa",
+    defaultMessage: "Couldn't refresh rank positions.",
+    id: "HvBdCQuH0R",
     description: "Error toast when rank refresh fails",
   },
   addError: {
-    defaultMessage: "Could not add keywords to rank tracking.",
-    id: "HaCrxeRi6N",
+    defaultMessage: "Couldn't add keywords to rank tracking.",
+    id: "oNzu2aTPLV",
     description: "Error toast when adding tracked keywords fails",
   },
   market: {

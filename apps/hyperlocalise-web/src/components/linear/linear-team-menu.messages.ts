@@ -35,13 +35,13 @@ export const linearTeamMenuMessages = defineMessages({
     description: "Toast when the browser blocks the window that connects a Linear account",
   },
   connectError: {
-    defaultMessage: "Could not start connecting Linear.",
-    id: "Xv8yrFNyc7",
+    defaultMessage: "Couldn't start connecting Linear.",
+    id: "fEuqT/MSvi",
     description: "Toast when the window that connects a Linear account cannot load",
   },
   loadError: {
-    defaultMessage: "Could not load Linear teams.",
-    id: "EFdSAgjqjW",
+    defaultMessage: "Couldn't load Linear teams.",
+    id: "9OyhSrPteT",
     description: "Shown when the Linear teams list fails to load",
   },
   openIssue: {

@@ -80,7 +80,9 @@ export const overviewSectionQueryKey = (organizationSlug: string, section: strin
   ["workspace-overview", organizationSlug, section] as const;
 
 export function overviewQueryError(error: unknown): Error {
-  return new Error(goSvcErrorMessage(error, "Failed to load workspace overview"), { cause: error });
+  return new Error(goSvcErrorMessage(error, "Couldn't load the workspace overview"), {
+    cause: error,
+  });
 }
 
 async function loadOverviewSection<T>(load: () => Promise<T>): Promise<T> {

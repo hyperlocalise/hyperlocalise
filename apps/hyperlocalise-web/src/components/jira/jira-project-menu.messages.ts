@@ -47,13 +47,13 @@ export const jiraProjectMenuMessages = defineMessages({
     description: "Toast when the browser blocks the window that connects a Jira account",
   },
   connectError: {
-    defaultMessage: "Could not start connecting Jira.",
-    id: "5xZUMvpHF3",
+    defaultMessage: "Couldn't start connecting Jira.",
+    id: "f9vs1jM+Zl",
     description: "Toast when the window that connects a Jira account cannot load",
   },
   loadError: {
-    defaultMessage: "Could not load Jira projects.",
-    id: "1p2GbWEMwK",
+    defaultMessage: "Couldn't load Jira projects.",
+    id: "qnAoUIUuAK",
     description: "Shown when the Jira projects list fails to load",
   },
   requiredFields: {

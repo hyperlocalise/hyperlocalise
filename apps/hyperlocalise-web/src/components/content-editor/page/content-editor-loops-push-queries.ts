@@ -192,7 +192,7 @@ export async function fetchContentEditorLoopsPushItems(input: {
     },
   });
   if (!response.ok) {
-    throw new Error("Failed to load Loops push items");
+    throw new Error("Couldn't load Loops push items");
   }
   const body = await response.json();
   return ("loopsPush" in body ? body.loopsPush?.items : undefined) ?? [];

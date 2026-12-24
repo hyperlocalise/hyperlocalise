@@ -57,13 +57,13 @@ export const notificationPreferencesFormMessages = defineMessages({
     description: "Status text while notification preferences are saving",
   },
   saveError: {
-    defaultMessage: "Could not save notification preferences.",
-    id: "WTS9c0ZlMB",
+    defaultMessage: "Couldn't save the notification preferences.",
+    id: "6ji9/KPP7j",
     description: "Toast when notification preferences fail to save",
   },
   loadError: {
-    defaultMessage: "Could not load notification preferences.",
-    id: "THoRXiMHfa",
+    defaultMessage: "Couldn't load the notification preferences.",
+    id: "iNOibKsuM8",
     description: "Error when notification preferences fail to load",
   },
   availableTasksLabel: {

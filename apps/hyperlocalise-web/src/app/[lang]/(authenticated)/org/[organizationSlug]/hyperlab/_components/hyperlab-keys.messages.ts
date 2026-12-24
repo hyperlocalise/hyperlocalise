@@ -254,8 +254,8 @@ export const hyperlabKeysMessages = defineMessages({
     description: "Empty state description for Hyperlab API keys for members who cannot create one",
   },
   loadFailed: {
-    defaultMessage: "Hyperlab keys could not be loaded.",
-    id: "8K/fCwgaec",
+    defaultMessage: "Couldn't load Hyperlab keys.",
+    id: "X+oVLgjIpK",
     description: "Error when the list of Hyperlab API keys failed to load",
   },
 });

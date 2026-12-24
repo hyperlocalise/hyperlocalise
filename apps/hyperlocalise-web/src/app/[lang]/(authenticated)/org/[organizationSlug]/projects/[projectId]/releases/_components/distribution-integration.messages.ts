@@ -299,8 +299,8 @@ export const distributionIntegrationMessages = defineMessages({
     description: "Result of the access test when a browser may not read the files",
   },
   accessFailed: {
-    defaultMessage: "The test could not run. Try again.",
-    id: "W/0esQbXrv",
+    defaultMessage: "Couldn't run the test. Try again.",
+    id: "gGZd7xB7g8",
     description: "Error when the access test failed",
   },
   statusDenied: {
@@ -351,8 +351,8 @@ export const distributionIntegrationMessages = defineMessages({
     description: "Link to the workspace's storage settings",
   },
   loadFailed: {
-    defaultMessage: "The setup details could not be loaded.",
-    id: "t58UbtQNin",
+    defaultMessage: "Couldn't load the setup details.",
+    id: "8dqFNoTKaA",
     description: "Error when the integration tab failed to load",
   },
   unreleasedTitle: {

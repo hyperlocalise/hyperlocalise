@@ -159,8 +159,8 @@ describe("WorkspaceAutomationIntercomSettings", () => {
     mocks.helpCenters.mockRejectedValue(new Error("boom"));
     mocks.collections.mockRejectedValue(new Error("boom"));
     renderSettings({ form: { intercomHelpCenterId: "123" } });
-    expect(await screen.findByText("Failed to load Intercom help centers.")).toBeInTheDocument();
-    expect(await screen.findByText("Failed to load Intercom collections.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load Intercom help centers.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load Intercom collections.")).toBeInTheDocument();
   });
 
   it("loads nothing without a connection, and shows field errors", () => {

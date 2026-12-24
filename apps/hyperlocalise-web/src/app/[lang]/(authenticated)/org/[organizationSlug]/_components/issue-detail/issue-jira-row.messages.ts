@@ -31,8 +31,8 @@ export const issueJiraRowMessages = defineMessages({
     description: "Shown on a query when the person has not connected their Jira account",
   },
   sendError: {
-    defaultMessage: "Could not create the Jira issue.",
-    id: "6pIgAg7qAY",
+    defaultMessage: "Couldn't create the Jira issue.",
+    id: "ag719qKuyx",
     description: "Toast when a query could not be sent to Jira",
   },
   sent: {

@@ -16,28 +16,28 @@ import { defineMessages } from "react-intl";
 
 export const translationMemoriesPageContentMessages = defineMessages({
   loadProjectsFailed: {
-    defaultMessage: "Failed to load projects",
-    id: "bWH4AOzvwJ",
+    defaultMessage: "Couldn't load projects",
+    id: "pkXmmpquj/",
     description: "Fallback error when projects fail to load on the translation memories page",
   },
   loadCredentialsFailed: {
-    defaultMessage: "Failed to load provider credentials ({status})",
-    id: "3BQQgDQPHy",
+    defaultMessage: "Couldn't load provider credentials ({status})",
+    id: "dYF7V5YhzE",
     description: "Error when TMS provider credentials fail to load",
   },
   loadProviderMemoriesFailed: {
-    defaultMessage: "Failed to load provider translation memories ({status})",
-    id: "ej+FsoZqXe",
+    defaultMessage: "Couldn't load provider translation memories ({status})",
+    id: "qHWFdC1D0a",
     description: "Error when live provider translation memories fail to load",
   },
   loadMemoriesFailed: {
-    defaultMessage: "Failed to load translation memories ({status})",
-    id: "QIfhx7Pg8A",
+    defaultMessage: "Couldn't load translation memories ({status})",
+    id: "FhDseOCdlz",
     description: "Error when workspace translation memories fail to load",
   },
   createMemoryFailed: {
-    defaultMessage: "Unable to create translation memory",
-    id: "2AHzit242a",
+    defaultMessage: "Couldn't create the translation memory",
+    id: "7ksFiguPFG",
     description: "Fallback error when creating a translation memory fails",
   },
   memoryCreatedAndImported: {
@@ -46,13 +46,13 @@ export const translationMemoriesPageContentMessages = defineMessages({
     description: "Toast after a translation memory is created and a TMX or CSV import starts",
   },
   importAfterCreateFailed: {
-    defaultMessage: "Translation memory created, but the file could not be imported.",
-    id: "ht4R+ZpGJt",
+    defaultMessage: "Translation memory created, but the file couldn't be imported.",
+    id: "Ko/TtvHKzl",
     description: "Toast when memory creation succeeds but the follow-up TMX or CSV import fails",
   },
   importUploadFailed: {
-    defaultMessage: "The file could not be uploaded, so no memory was created. Try again.",
-    id: "rru3WOfFnM",
+    defaultMessage: "Couldn't upload the file, so no memory was created. Try again.",
+    id: "a+kG6/ezvV",
     description: "Toast when a new memory is removed again because its file could not be uploaded",
   },
   nameRequired: {

@@ -83,8 +83,8 @@ export const automationsCreatePageViewMessages = defineMessages({
     description: "Shown on the workflow card while a new workflow is being created",
   },
   workflowCreateFailed: {
-    defaultMessage: "Could not create a workflow.",
-    id: "7hw+ESYrhQ",
+    defaultMessage: "Couldn't create a workflow.",
+    id: "8WSUooxD9U",
     description: "Toast when creating a new workflow from the new automation page fails",
   },
   workflowUpgrade: {

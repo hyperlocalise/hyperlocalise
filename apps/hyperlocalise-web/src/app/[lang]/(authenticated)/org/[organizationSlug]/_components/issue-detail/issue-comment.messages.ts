@@ -126,8 +126,8 @@ export const issueCommentMessages = defineMessages({
     description: "Activity line when the inverse duplicate relationship is removed",
   },
   loadError: {
-    defaultMessage: "Could not load comments.",
-    id: "f8cyzFEbV0",
+    defaultMessage: "Couldn't load comments.",
+    id: "T9CP/LDMGQ",
     description: "Error when issue comments fail to load",
   },
   loadMore: {

@@ -21,8 +21,8 @@ export const guidelineDocumentDetailMessages = defineMessages({
     description: "Link back to the Guideline page",
   },
   loadFailed: {
-    defaultMessage: "Could not load this guideline document.",
-    id: "588dodLUt/",
+    defaultMessage: "Couldn't load this guideline document.",
+    id: "6d60a2Dz4m",
     description: "Error when a guideline document fails to load",
   },
   allLocales: {
@@ -41,8 +41,8 @@ export const guidelineDocumentDetailMessages = defineMessages({
     description: "Label for the switch that makes a guideline document mandatory",
   },
   updateFailed: {
-    defaultMessage: "Could not update this document.",
-    id: "Eht1NQ/XrA",
+    defaultMessage: "Couldn't update this document.",
+    id: "vqTN2vHJyc",
     description: "Error when updating a guideline document fails",
   },
   edit: {
@@ -56,8 +56,8 @@ export const guidelineDocumentDetailMessages = defineMessages({
     description: "Download the original uploaded guideline file",
   },
   downloadFailed: {
-    defaultMessage: "Could not download this document.",
-    id: "ISb4bfoGkh",
+    defaultMessage: "Couldn't download this document.",
+    id: "5h2ZtSAarw",
     description: "Error when downloading a guideline document fails",
   },
   contentTitle: {

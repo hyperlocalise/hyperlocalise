@@ -83,7 +83,7 @@ export function DomainsPageContent({
         const body = await goSvcClient.project.list(organizationSlug);
         return body.projects.map((project) => ({ id: project.id, name: project.name }));
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to load projects"), { cause: error });
+        throw new Error(goSvcErrorMessage(error, "Couldn't load projects"), { cause: error });
       }
     },
   });

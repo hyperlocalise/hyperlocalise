@@ -192,7 +192,7 @@ export async function fetchContentEditorHubspotPushItems(input: {
     },
   });
   if (!response.ok) {
-    throw new Error("Failed to load HubSpot push items");
+    throw new Error("Couldn't load HubSpot push items");
   }
   const body = await response.json();
   return ("hubspotPush" in body ? body.hubspotPush?.items : undefined) ?? [];

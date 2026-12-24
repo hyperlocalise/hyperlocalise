@@ -26,8 +26,8 @@ export const inboxListMessages = defineMessages({
     description: "Keyboard shortcut that opens the previous row of the inbox",
   },
   loadError: {
-    defaultMessage: "Unable to load conversations.",
-    id: "O3w0wyu0VQ",
+    defaultMessage: "Couldn't load conversations.",
+    id: "tPxSCfKylh",
     description: "Error message when the inbox conversation list fails to load",
   },
   empty: {

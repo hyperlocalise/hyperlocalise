@@ -36,8 +36,8 @@ export const jobSourceFilesPanelMessages = defineMessages({
     description: "Heading for the job source files panel",
   },
   unableToLoadSourceFiles: {
-    defaultMessage: "Unable to load source files.",
-    id: "1+8q1G++3Q",
+    defaultMessage: "Couldn't load source files.",
+    id: "TEq2I50sMG",
     description: "Fallback error when source files fail to load",
   },
   contentEditorWorkspaceHintWithLocale: {

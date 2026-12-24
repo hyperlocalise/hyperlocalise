@@ -84,9 +84,7 @@ describe("HubspotConnectionPanel", () => {
     mocks.get.mockRejectedValue(new Error("down"));
     renderPanel();
 
-    expect(
-      await screen.findByText("Unable to load the HubSpot connection right now."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load the HubSpot connection.")).toBeInTheDocument();
   });
 
   it("sends the sign-in window to the address go-svc gives", async () => {
@@ -108,7 +106,7 @@ describe("HubspotConnectionPanel", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Connect" }));
 
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Could not start HubSpot authorization."),
+      expect(mocks.toastError).toHaveBeenCalledWith("Couldn't start HubSpot authorization."),
     );
   });
 
@@ -123,7 +121,7 @@ describe("HubspotConnectionPanel", () => {
 
   it.each([
     [true, "toastSuccess", "HubSpot disconnected"],
-    [false, "toastError", "Could not disconnect HubSpot"],
+    [false, "toastError", "Couldn't disconnect HubSpot"],
   ] as const)("reports a disconnect (worked: %s)", async (worked, toast, text) => {
     answer({ connected: true });
     if (worked) {

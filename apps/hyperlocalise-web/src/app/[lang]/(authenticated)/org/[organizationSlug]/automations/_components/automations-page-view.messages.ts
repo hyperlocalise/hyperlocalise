@@ -186,8 +186,8 @@ export const automationsPageViewMessages = defineMessages({
       "Link from the empty automations page to the page with templates and build options",
   },
   loadError: {
-    defaultMessage: "Automations failed to load.",
-    id: "qfAtSAXlkS",
+    defaultMessage: "Couldn't load automations.",
+    id: "Ad4lOJLzxj",
     description: "Error title when the automations list request fails",
   },
   loadErrorFallback: {
