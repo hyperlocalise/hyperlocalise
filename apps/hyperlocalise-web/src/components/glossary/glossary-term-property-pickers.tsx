@@ -221,16 +221,9 @@ export function TermTypeDisplay({ value }: { value: string | null | undefined })
   }
 
   return (
-    <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
-      <Column tagName="span" width="2.5rem" alignY="center">
-        <Row tagName="span" spacing="0" alignY="center">
-          <TermMark mark={termTypeMark(value)} />
-        </Row>
-      </Column>
-      <Text tagName="span" lineClamp={1} size="inherit">
-        {readableEnumLabel(value)}
-      </Text>
-    </Row>
+    <Text tagName="span" lineClamp={1} size="inherit">
+      {readableEnumLabel(value)}
+    </Text>
   );
 }
 
@@ -363,14 +356,16 @@ export function PartOfSpeechPicker({
             }`}
             className={cn(
               termPropertyTriggerClassName,
-              "w-[80px] max-w-[80px] shrink-0 justify-start gap-2 text-start",
+              "w-auto max-w-44 justify-start gap-2 text-start",
               className,
             )}
           />
         }
       >
         {value ? (
-          <PartOfSpeechMark value={value} />
+          <Text tagName="span" lineClamp={1} size="inherit">
+            {readableEnumLabel(value)}
+          </Text>
         ) : (
           <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
             —
@@ -433,7 +428,9 @@ export function GenderPicker({
         size="sm"
       >
         {value ? (
-          <GenderMark value={value} />
+          <Text tagName="span" lineClamp={1} size="inherit">
+            {readableEnumLabel(value)}
+          </Text>
         ) : (
           <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
             —
@@ -474,7 +471,9 @@ export function TermTypePicker({
         size="sm"
       >
         {value ? (
-          <TermMark mark={termTypeMark(value)} />
+          <Text tagName="span" lineClamp={1} size="inherit">
+            {readableEnumLabel(value)}
+          </Text>
         ) : (
           <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
             —
