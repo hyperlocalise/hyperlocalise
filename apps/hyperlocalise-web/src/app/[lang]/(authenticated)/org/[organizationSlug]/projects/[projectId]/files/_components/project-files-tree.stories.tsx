@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, waitFor, fireEvent } from "storybook/test";
+import { expect, fn, userEvent, waitFor } from "storybook/test";
 
 import { ProjectFilesTree } from "./project-files-tree";
 import { projectFilesFixture } from "./project-files.fixture";
@@ -48,7 +48,7 @@ export const SelectFile: Story = {
 
     const treeContainer = canvasElement.querySelector("file-tree-container");
     const pricingRow = treeContainer?.shadowRoot?.querySelector(
-      '[data-item-path="marketing/pricing.json"]',
+      '[data-source-path="marketing/pricing.json"]',
     );
     if (!pricingRow) {
       throw new Error("Expected pricing.json row in file tree");
@@ -60,53 +60,25 @@ export const SelectFile: Story = {
 };
 
 export const SearchFiles: Story = {
-  play: async ({ canvasElement }) => {
-    await waitFor(() => {
-      void expect(canvasElement.querySelector("file-tree-container")).toBeTruthy();
-    });
-
-    const treeContainer = canvasElement.querySelector("file-tree-container");
-    const searchInput = treeContainer?.shadowRoot?.querySelector("[data-file-tree-search-input]");
-    if (!(searchInput instanceof HTMLInputElement)) {
-      throw new Error("Expected built-in file tree search input");
-    }
-    await expect(searchInput.getAttribute("aria-label")).toBe("Search files");
-
-    // Simulated keys lose their place in this field, which the tree draws in its own shadow root.
-    await fireEvent.input(searchInput, { target: { value: "pricing" } });
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.type(canvas.getByRole("searchbox", { name: "Search files" }), "pricing");
 
     await waitFor(() => {
-      const pricingRow = treeContainer?.shadowRoot?.querySelector(
-        '[data-item-path="marketing/pricing.json"]',
-      );
-      const homeRow = treeContainer?.shadowRoot?.querySelector(
-        '[data-item-path="marketing/home.json"]',
-      );
-      void expect(pricingRow).toBeTruthy();
-      void expect(homeRow).toBeFalsy();
+      const root = canvasElement.querySelector("file-tree-container")?.shadowRoot;
+      void expect(root?.querySelector('[data-source-path="marketing/pricing.json"]')).toBeTruthy();
+      void expect(root?.querySelector('[data-source-path="marketing/home.json"]')).toBeFalsy();
     });
   },
 };
 
 export const SearchWithNoMatch: Story = {
   play: async ({ canvas, canvasElement }) => {
-    await waitFor(() => {
-      void expect(canvasElement.querySelector("file-tree-container")).toBeTruthy();
-    });
+    const search = canvas.getByRole("searchbox", { name: "Search files" });
+    await userEvent.type(search, "nothing-like-this");
 
-    const root = canvasElement.querySelector("file-tree-container")?.shadowRoot;
-    const searchInput = root?.querySelector("[data-file-tree-search-input]");
-    if (!(searchInput instanceof HTMLInputElement)) {
-      throw new Error("Expected built-in file tree search input");
-    }
-    await userEvent.type(searchInput, "nothing-like-this");
-
-    await waitFor(async () =>
-      expect(await canvas.findByText("No files match this search.")).toBeVisible(),
-    );
-    // The tree library keeps the folders in the DOM when nothing matches.
-    await expect(root?.querySelector('[data-item-path="marketing/"]')).not.toBeVisible();
-    await waitFor(() => expect(searchInput).toBeVisible());
+    await expect(await canvas.findByText("No files match this search.")).toBeVisible();
+    await expect(canvasElement.querySelector("file-tree-container")).not.toBeVisible();
+    await expect(search).toBeVisible();
   },
 };
 
@@ -119,9 +91,9 @@ export const FileJustSaved: Story = {
     await waitFor(() => {
       const row = canvasElement
         .querySelector("file-tree-container")
-        ?.shadowRoot?.querySelector('[data-item-path="marketing/pricing.json"]');
+        ?.shadowRoot?.querySelector('[data-source-path="marketing/pricing.json"]');
       void expect(row).toHaveTextContent("Saved");
-      void expect(row?.querySelector('use[href$="file-tree-custom-done"]')).toBeTruthy();
+      void expect(row?.querySelector('use[href$="project-files-mark-done"]')).toBeTruthy();
     });
   },
 };

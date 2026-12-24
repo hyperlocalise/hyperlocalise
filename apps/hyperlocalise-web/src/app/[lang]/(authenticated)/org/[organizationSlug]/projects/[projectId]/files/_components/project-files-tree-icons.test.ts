@@ -10,27 +10,26 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-
 import { createFileTreeIconResolver } from "@pierre/trees";
 import { describe, expect, it } from "vite-plus/test";
 
-import { PROJECT_FILES_TREE_ICONS } from "./project-files-tree-icons";
+import { projectFilesTreeIcons } from "./project-files-tree-icons";
 
-describe("PROJECT_FILES_TREE_ICONS", () => {
-  it("keeps Pierre built-in icons while remapping Word and PowerPoint", () => {
-    const { resolveIcon } = createFileTreeIconResolver(PROJECT_FILES_TREE_ICONS);
+describe("projectFilesTreeIcons", () => {
+  it("gives each row the tile of its kind, which the sprite holds", () => {
+    const icons = projectFilesTreeIcons([
+      ["Recipe.docx", "document"],
+      ["web/page.json", "text"],
+    ]);
+    const { resolveIcon } = createFileTreeIconResolver(icons);
 
-    expect(resolveIcon("file-tree-icon-file", "Recipe.docx").name).toBe("file-tree-custom-word");
-    expect(resolveIcon("file-tree-icon-file", "Wedding.pptx").name).toBe(
-      "file-tree-custom-powerpoint",
-    );
-    expect(resolveIcon("file-tree-icon-file", "report.xlsx")).toMatchObject({
-      name: "file-tree-builtin-table",
-      token: "table",
-    });
-    expect(resolveIcon("file-tree-icon-file", "sanity-plugin/page.json")).toMatchObject({
-      name: "file-tree-builtin-json",
-      token: "json",
-    });
+    for (const [path, kind] of [
+      ["Recipe.docx", "document"],
+      ["web/page.json", "text"],
+    ] as const) {
+      const { name } = resolveIcon("file-tree-icon-file", path);
+      expect(name).toBe(`project-files-kind-${kind}`);
+      expect(icons.spriteSheet).toContain(`id="${name}"`);
+    }
   });
 });

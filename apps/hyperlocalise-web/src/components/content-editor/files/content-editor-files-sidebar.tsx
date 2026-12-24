@@ -30,6 +30,7 @@ import { projectFilesTreeCollapsedFoldersStorageKey } from "@/app/[lang]/(authen
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { SearchField } from "@/components/ui/search-field";
@@ -211,7 +212,7 @@ export function ContentEditorFilesSidebar({
             className={cn(
               "flex h-7 w-full shrink-0 items-center gap-2 rounded-md px-2 text-start text-sm outline-none transition-colors focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",
               allFilesSelected
-                ? "bg-muted font-medium text-foreground"
+                ? "bg-primary-muted font-medium text-foreground"
                 : "text-muted-foreground hover:bg-accent-muted hover:text-foreground",
             )}
             onClick={handleSelectAllFiles}
@@ -221,6 +222,13 @@ export function ContentEditorFilesSidebar({
           </button>
         ) : null}
         <Box minHeight="0" flexSize="grow">
+          {files.length === 0 ? (
+            <Box paddingX="1u" paddingY="2u">
+              <Text tagName="p" size="small" tone="subtle" alignment="center">
+                <FormattedMessage {...contentEditorFilesSidebarMessages.noFiles} />
+              </Text>
+            </Box>
+          ) : null}
           <ProjectFilesTree
             files={files}
             selectedSourcePath={allFilesSelected ? "" : (selectedSourcePath ?? "")}
@@ -254,7 +262,7 @@ export const CAT_FILES_LAYOUT_ID = "content-editor-page-files";
 
 const FILES_PANEL_IDS = ["files", "workspace"] as const;
 const FILES_DEFAULT_SIZE = "17.5rem";
-const FILES_MIN_SIZE = "12rem";
+const FILES_MIN_SIZE = "14rem";
 const FILES_MAX_SIZE = "30rem";
 const WORKSPACE_MIN_SIZE = "28rem";
 /** Complement of the compact workspace breakpoint in `content-editor-workspace.tsx`. */

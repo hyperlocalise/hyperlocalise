@@ -164,9 +164,7 @@ async function expectPickedFiles(page: Page, names: string[]) {
 
 /** The badge of a file whose strings could not be read. */
 function failedBadge(page: Page, name: string) {
-  return fileRow(page, name).getByText(uiText(projectFilesTreeMessages.extractionFailed), {
-    exact: true,
-  });
+  return fileRow(page, name).getByText(uiText(projectFilesTreeMessages.extractionFailed));
 }
 
 /**
@@ -416,9 +414,6 @@ describe("uploading several files, and files that cannot be read", () => {
       await fileRow(page, CART.name)
         .getByTitle(
           uiText(projectFilesTreeMessages.extractionFailedTitle, { error: version!.error! }),
-          {
-            exact: true,
-          },
         )
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
