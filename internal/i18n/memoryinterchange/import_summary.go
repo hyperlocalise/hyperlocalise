@@ -129,7 +129,12 @@ type SkippedUnits struct {
 	// Locale is the file language, for SkipReasonLocaleSkipped.
 	Locale string `json:"locale,omitempty"`
 	Units  int    `json:"units"`
+	// Rows are the first rows, or units of an XML file, in the file's order.
+	Rows []int `json:"rows,omitempty"`
 }
+
+// maxSkippedRows bounds the row numbers of one reason. The skipped-row report has every row.
+const maxSkippedRows = 50
 
 // ImportSummary counts what an import does, or did, with every unit of its file.
 type ImportSummary struct {
@@ -140,19 +145,27 @@ type ImportSummary struct {
 	SkippedReasons []SkippedUnits `json:"skippedReasons"`
 }
 
-// Skip adds units that were left out for a reason.
-func (s *ImportSummary) Skip(reason, locale string, units int) {
+// Skip adds units that were left out for a reason, with their rows when they are known.
+func (s *ImportSummary) Skip(reason, locale string, units int, rows ...int) {
 	if units <= 0 {
 		return
 	}
 	s.Skipped += units
-	for i := range s.SkippedReasons {
-		if s.SkippedReasons[i].Reason == reason && s.SkippedReasons[i].Locale == locale {
-			s.SkippedReasons[i].Units += units
-			return
+	i := slices.IndexFunc(s.SkippedReasons, func(skipped SkippedUnits) bool {
+		return skipped.Reason == reason && skipped.Locale == locale
+	})
+	if i < 0 {
+		i = len(s.SkippedReasons)
+		s.SkippedReasons = append(s.SkippedReasons, SkippedUnits{Reason: reason, Locale: locale})
+	}
+	skipped := &s.SkippedReasons[i]
+	skipped.Units += units
+	for _, row := range rows {
+		// A TMX unit with several languages can be skipped more than once.
+		if len(skipped.Rows) < maxSkippedRows && !slices.Contains(skipped.Rows, row) {
+			skipped.Rows = append(skipped.Rows, row)
 		}
 	}
-	s.SkippedReasons = append(s.SkippedReasons, SkippedUnits{Reason: reason, Locale: locale, Units: units})
 }
 
 // skippedUnitCodes are the diagnostics a parser writes for a unit it leaves out. Its other
@@ -175,12 +188,16 @@ func SummarizeImport(planned []PlannedImport, parserIssues []Issue, options Impo
 		case ImportChangeUnchanged:
 			summary.Unchanged++
 		case ImportChangeSkipped:
-			summary.Skip(string(item.SkipReason), item.SkipLocale, 1)
+			summary.Skip(string(item.SkipReason), item.SkipLocale, 1, item.Candidate.UnitIndex)
 		}
 	}
 	for _, issue := range parserIssues {
 		if issue.SkipsUnit() {
-			summary.Skip(issue.Code, "", max(issue.Units, 1))
+			var rows []int
+			if issue.UnitIndex != nil {
+				rows = []int{*issue.UnitIndex}
+			}
+			summary.Skip(issue.Code, "", max(issue.Units, 1), rows...)
 		}
 	}
 	slices.SortStableFunc(summary.SkippedReasons, func(a, b SkippedUnits) int { return cmp.Compare(b.Units, a.Units) })
@@ -248,8 +265,8 @@ var skipReasonText = map[ImportSkipReason]string{
 }
 
 // WriteImportReport writes a CSV with one line for each unit of the file and what the import does
-// with it, in the file's order.
-func WriteImportReport(w io.Writer, planned []PlannedImport, parserIssues []Issue, options ImportOptions) error {
+// with it, in the file's order. With skippedOnly it leaves out the units that need no correction.
+func WriteImportReport(w io.Writer, planned []PlannedImport, parserIssues []Issue, options ImportOptions, skippedOnly bool) error {
 	type line struct {
 		unit  int
 		plan  *PlannedImport
@@ -257,6 +274,9 @@ func WriteImportReport(w io.Writer, planned []PlannedImport, parserIssues []Issu
 	}
 	lines := make([]line, 0, len(planned)+len(parserIssues))
 	for i := range planned {
+		if skippedOnly && planned[i].Change(options) != ImportChangeSkipped {
+			continue
+		}
 		lines = append(lines, line{unit: planned[i].Candidate.UnitIndex, plan: &planned[i]})
 	}
 	for i := range parserIssues {
@@ -308,4 +328,10 @@ func WriteImportReport(w io.Writer, planned []PlannedImport, parserIssues []Issu
 // the uploaded file. counts.reportReady tells whether it is there.
 func ImportReportKey(memoryID, attemptID string) string {
 	return "memory-interchange/reports/" + memoryID + "/" + attemptID + ".csv"
+}
+
+// ImportSkippedReportKey is where the worker stores the lines of the skipped units alone, once the
+// import has run. counts.skippedReportReady tells whether it is there.
+func ImportSkippedReportKey(memoryID, attemptID string) string {
+	return "memory-interchange/reports/" + memoryID + "/" + attemptID + "-skipped.csv"
 }

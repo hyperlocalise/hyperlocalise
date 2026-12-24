@@ -51,7 +51,16 @@ export function useTmImport({
   const { client: goSvcClient } = useGoSvcClient();
 
   return useMutation({
-    mutationFn: async ({ file, options }: { file: File; options?: TmImportOptions }) => {
+    mutationFn: async ({
+      file,
+      options,
+      newMemory,
+    }: {
+      file: File;
+      options?: TmImportOptions;
+      /** The memory was made for an earlier import, so cancelling this one may delete it too. */
+      newMemory?: boolean;
+    }) => {
       const format = memoryImportFormatFromFilename(file.name);
       if (!format) {
         throw new Error(intl.formatMessage(messages.unsupportedImportFormat));
@@ -84,6 +93,7 @@ export function useTmImport({
           sourceFilename: file.name,
           contentType: file.type || "application/octet-stream",
           byteSize: uploadBytes.byteLength,
+          ...(newMemory ? { newMemory } : {}),
         });
       } catch (error) {
         throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.importFailed)), {

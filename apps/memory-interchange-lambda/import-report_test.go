@@ -21,6 +21,7 @@ type importReportCounts struct {
 	SampleChanges []memoryinterchange.SampleChange `json:"sampleChanges"`
 	Saved         map[string]int                   `json:"saved"`
 	ReportReady   bool                             `json:"reportReady"`
+	SkippedReady  bool                             `json:"skippedReportReady"`
 }
 
 func (f memoryFixture) reportCounts(t *testing.T, attemptID string) importReportCounts {
@@ -34,7 +35,12 @@ func (f memoryFixture) reportCounts(t *testing.T, attemptID string) importReport
 
 func (f memoryFixture) report(t *testing.T, attemptID string) string {
 	t.Helper()
-	body, _, err := f.store.Get(t.Context(), memoryinterchange.ImportReportKey(f.memoryID, attemptID))
+	return f.stored(t, memoryinterchange.ImportReportKey(f.memoryID, attemptID))
+}
+
+func (f memoryFixture) stored(t *testing.T, key string) string {
+	t.Helper()
+	body, _, err := f.store.Get(t.Context(), key)
 	require.NoError(t, err)
 	defer func() { _ = body.Close() }()
 	content, err := io.ReadAll(body)
@@ -73,9 +79,10 @@ func TestMemoryImportMapsAndSkipsLanguages(t *testing.T) {
 	require.Equal(t, 1, preview.Summary.Updated)
 	require.Equal(t, 2, preview.Summary.Skipped)
 	require.ElementsMatch(t, []memoryinterchange.SkippedUnits{
-		{Reason: "locale_skipped", Locale: "ja", Units: 1}, {Reason: "missing_text", Units: 1},
+		{Reason: "locale_skipped", Locale: "ja", Units: 1, Rows: []int{4}}, {Reason: "missing_text", Units: 1, Rows: []int{5}},
 	}, preview.Summary.SkippedReasons)
 	require.True(t, preview.ReportReady)
+	require.False(t, preview.SkippedReady)
 	require.Nil(t, preview.Saved)
 	require.Contains(t, f.report(t, attemptID), "2,updated,,en-US,fr-CA,Save,Enregistrer,Sauvegarder\r\n")
 	require.Equal(t, 1, f.entryCount(t))
@@ -88,6 +95,11 @@ func TestMemoryImportMapsAndSkipsLanguages(t *testing.T) {
 	require.Equal(t, "completed", f.state(t, attemptID).Status)
 	require.Equal(t, preview.Summary, applied.Summary)
 	require.Equal(t, map[string]int{"approved": 2}, applied.Saved)
+	require.True(t, applied.SkippedReady)
+	skipped := f.stored(t, memoryinterchange.ImportSkippedReportKey(f.memoryID, attemptID))
+	require.Contains(t, skipped, "4,skipped,You chose to skip this language.,en,ja,Save,保存,\r\n")
+	require.Contains(t, skipped, "5,skipped,")
+	require.NotContains(t, skipped, "Enregistrer")
 	var locales []string
 	require.NoError(t, f.pool.QueryRow(t.Context(), `select array_agg(distinct source_locale || ' ' || target_locale) from memory_entries where memory_id=$1`, f.memoryID).Scan(&locales))
 	require.Equal(t, []string{"en-US fr-CA"}, locales)

@@ -577,6 +577,8 @@ export class GoSvcMemoryImportAttemptsApi {
     memoryId: string,
     attemptId: string,
     options: GoSvcRequestOptions = {},
+    /** `skipped` asks for the units an import left out. */
+    query: { report?: "skipped" } = {},
   ) {
     return this.request.json<MemoryInterchangeDownloadUrl>(
       orgPath(
@@ -587,7 +589,7 @@ export class GoSvcMemoryImportAttemptsApi {
         attemptId,
         "download",
       ),
-      options,
+      { query, ...options },
     );
   }
 

@@ -12,7 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -47,6 +48,13 @@ import {
 } from "./tm-import-history-summary";
 
 const PAGE_SIZE = 20;
+
+const HISTORY_PARAM = "history";
+
+/** The address of a memory with its import and export history open. */
+export function tmImportHistoryHref(organizationSlug: string, memoryId: string) {
+  return `/org/${organizationSlug}/translation-memories/${memoryId}?${HISTORY_PARAM}=1`;
+}
 
 export const tmImportAttemptsQueryKey = (organizationSlug: string, memoryId: string) =>
   ["translation-memory-import-attempts", organizationSlug, memoryId] as const;
@@ -104,6 +112,16 @@ export function TmImportHistory({
     }
     onOpenChange?.(nextOpen);
   };
+  const requested = useSearchParams()?.get(HISTORY_PARAM) === "1";
+  const openRequested = useEffectEvent(() => handleOpenChange(true));
+  useEffect(() => {
+    if (!requested) return;
+    // Taken out of the address, so a reload or Back does not open the history again.
+    const url = new URL(window.location.href);
+    url.searchParams.delete(HISTORY_PARAM);
+    window.history.replaceState(null, "", url.toString());
+    openRequested();
+  }, [requested]);
   const attemptsQuery = useInfiniteQuery({
     queryKey: tmImportAttemptsQueryKey(organizationSlug, memoryId),
     enabled: dialogOpen && !loading,

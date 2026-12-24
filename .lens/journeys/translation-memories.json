@@ -196,6 +196,16 @@
               "who": "Manager"
             },
             {
+              "id": "tm.import.partial",
+              "title": "Some rows are skipped: see why, and import a corrected file",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.import.nothing",
+              "title": "Every row is skipped, so nothing is imported",
+              "who": "Manager"
+            },
+            {
               "id": "tm.import.review",
               "title": "Imported entries wait for review",
               "who": "Manager"
