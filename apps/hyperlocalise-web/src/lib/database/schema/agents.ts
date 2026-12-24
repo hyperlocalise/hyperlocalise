@@ -310,10 +310,7 @@ export const inboxItems = pgTable(
       .defaultNow()
       .$onUpdateFn(() => new Date()),
   },
-  (table) => [
-    index("idx_inbox_items_org_status").on(table.organizationId, table.status),
-    index("idx_inbox_items_org_updated").on(table.organizationId, table.updatedAt),
-  ],
+  (table) => [index("idx_inbox_items_org_status").on(table.organizationId, table.status)],
 );
 
 /**
