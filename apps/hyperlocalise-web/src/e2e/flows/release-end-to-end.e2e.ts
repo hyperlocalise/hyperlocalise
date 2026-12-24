@@ -735,6 +735,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     }, SAVED);
   });
 
+  // @journey start.strings > ai.done > assign.person
   step("3. the manager has the AI translate plain strings and hands out the rest", async () => {
     const { project, manager, keyIds, reviewer, fr, de } = w();
     const { page } = manager;
@@ -842,6 +843,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     }, SAVED);
   });
 
+  // @journey edit.work
   step("4. translator FR works the task with the keyboard, memory and glossary", async () => {
     const { project, manager, fr, de, keyIds } = w();
 
@@ -1043,6 +1045,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     }
   });
 
+  // @journey edit.work.source
   step(
     "5. the manager answers, fixes the source typo, and FR's row shows source changed",
     async () => {
@@ -1087,6 +1090,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     },
   );
 
+  // @journey edit.work.source > edit.done
   step("6. FR fixes the string and marks the task done; the reviewer is told", async () => {
     const { project, fr, reviewer, manager } = w();
     await openTask(fr, FRENCH);
@@ -1134,6 +1138,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     );
   });
 
+  // @journey edit.done
   step("7. translator DE worked the same file at the same time, with no clash", async () => {
     const { de, fr, keyIds } = w();
     const error = await germanWork;
@@ -1157,6 +1162,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     }
   });
 
+  // @journey review.approve.edit > review.back > review.bulk
   step("8. the reviewer edits one, sends one back, and bulk-approves the rest", async () => {
     const { project, reviewer, fr, keyIds } = w();
     const { page } = reviewer;
@@ -1398,6 +1404,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     },
   );
 
+  // @journey after.download
   step("10. downloads both files in both languages with approved strings intact", async () => {
     const { project, manager, keyIds } = w();
     const { page } = manager;

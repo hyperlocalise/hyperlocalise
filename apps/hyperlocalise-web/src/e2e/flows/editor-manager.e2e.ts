@@ -294,6 +294,7 @@ describe("localisation manager in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey start.strings
   it(
     "creates a task with exactly three strings and two languages, then adds two more",
     async () => {

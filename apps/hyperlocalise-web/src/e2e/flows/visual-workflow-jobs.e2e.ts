@@ -65,6 +65,7 @@ async function readSourceStrings(projectId: string) {
 describe("a visual workflow that depends on a job", () => {
   useE2eBrowser();
 
+  // @journey start.workflow > ai.done
   it(
     "makes a translation job, waits until it is finished, and then goes on",
     async () => {
@@ -160,6 +161,7 @@ describe("a visual workflow that depends on a job", () => {
     TEST_TIMEOUT_MS + FILE_JOB_WORK.timeout,
   );
 
+  // @journey edit.done > after.next-project
   it(
     "sends the approved translation of a finished task to a second project as its source file",
     async () => {

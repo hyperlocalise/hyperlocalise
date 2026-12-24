@@ -142,6 +142,7 @@ function dayFromNow(days: number) {
 describe("creating jobs for part of a project's strings", () => {
   useE2eBrowser();
 
+  // @journey start.part.missing > assign.person > edit.work
   it(
     "holds only the strings missing in the picked language, and shows their translator no others",
     async () => {
@@ -227,6 +228,7 @@ describe("creating jobs for part of a project's strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.part.unapproved
   it(
     "holds drafts, rejected and untranslated strings when asked for what is not approved yet",
     async () => {
@@ -273,6 +275,7 @@ describe("creating jobs for part of a project's strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.part.nothing
   it(
     "says when nothing is left to do, and creates nothing",
     async () => {
@@ -304,6 +307,7 @@ describe("creating jobs for part of a project's strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.part.locked
   it(
     "puts locked strings in the job and leaves hidden ones out",
     async () => {
@@ -357,6 +361,8 @@ describe("creating jobs for part of a project's strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.part.missing > ai.done
+  // @journey start.part.unapproved > ai.done
   it(
     "has the agent fill what is missing, or replace all that is not approved",
     async () => {
@@ -436,6 +442,7 @@ describe("creating jobs for part of a project's strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.part.later
   it(
     "leaves a string added later out of the job, and gives it alone to the next one",
     async () => {
@@ -491,6 +498,7 @@ describe("creating jobs for part of a project's strings", () => {
 describe("sharing a project's files between people", () => {
   useE2eBrowser();
 
+  // @journey start.files.shared > assign.person
   it(
     "gives each file to one person, evenly by strings, with the due date on every job",
     async () => {
@@ -603,6 +611,7 @@ describe("sharing a project's files between people", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.taken
   it(
     "marks files that an open job already covers, whole or in part, and leaves them out",
     async () => {
@@ -677,6 +686,7 @@ describe("sharing a project's files between people", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.partly
   it(
     "says which jobs were not created, and makes only those when tried again",
     async () => {
