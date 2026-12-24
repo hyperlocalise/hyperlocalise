@@ -75,7 +75,13 @@
           "title": "Wait until a person approves",
           "who": "Reviewer",
           "missing": "No test has a run that waits for an approval and then goes on.",
-          "ticket": "HL-1278"
+          "ticket": "HL-1278",
+          "bugs": [
+            {
+              "ticket": "HL-2130",
+              "title": "A human approval step times out at once in a workflow that runs again after its deadline"
+            }
+          ]
         },
         {
           "id": "flow.qa",
