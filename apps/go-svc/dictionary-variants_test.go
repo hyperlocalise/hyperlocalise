@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/acceptedwords"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
@@ -43,12 +44,12 @@ func TestDictionaryLocaleGroup(t *testing.T) {
 		{"sr-Latn", "sr-Cyrl", false},
 		{"en-US", "fr-FR", false},
 	} {
-		a, okA := dictionaryLocaleGroup(tc.a)
-		b, okB := dictionaryLocaleGroup(tc.b)
+		a, okA := acceptedwords.LocaleGroup(tc.a)
+		b, okB := acceptedwords.LocaleGroup(tc.b)
 		require.True(t, okA && okB)
 		require.Equal(t, tc.same, a == b, "%s and %s", tc.a, tc.b)
 	}
-	_, ok := dictionaryLocaleGroup("not a locale")
+	_, ok := acceptedwords.LocaleGroup("not a locale")
 	require.False(t, ok)
 }
 
@@ -92,7 +93,7 @@ func TestSharedLocaleWordsApplyToVariants(t *testing.T) {
 	// The editor's batch check reads the same words.
 	editor, err := loadProjectSpellcheckAcceptedWords(t.Context(), scope.Pool, scope.OrganizationID, projectID, "en-GB")
 	require.NoError(t, err)
-	require.Equal(t, []string{"AuthKit", "Lorry"}, editor.words)
+	require.Equal(t, []string{"AuthKit", "Lorry"}, editor.Words)
 
 	// Sending the same list again changes nothing.
 	require.Contains(t, patchDictionaryOK(t, api, scope, "/dictionaries/"+id, `{"sharedLocales":["fr-FR","en-US"]}`), `"wordsVersion":2`)
@@ -189,36 +190,4 @@ func TestMatchCaseAndSharedLocalesSurviveAddImportAndDuplicate(t *testing.T) {
 	var count int
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from spellcheck_word_library_words where library_id=$1 and match_case`, body.Dictionary.ID).Scan(&count))
 	require.Equal(t, 2, count)
-}
-
-func TestDictionaryRowsForLocalePrefersTheVariantsOwnEntry(t *testing.T) {
-	rows := []dictionaryResolvedWord{
-		{dictionaryID: "a", locale: "en-US", word: "iPhone", folded: "iphone"},
-		{dictionaryID: "a", locale: "en-GB", word: "IPhone", folded: "iphone", matchCase: true},
-		{dictionaryID: "a", locale: "zh-TW", word: "AuthKit", folded: "authkit"},
-	}
-	require.Equal(t, rows[1:2], dictionaryRowsForLocale(rows, "en-GB"))
-	// Another dictionary's shared word is still added.
-	rows[0].dictionaryID = "b"
-	require.Equal(t, rows[:2], dictionaryRowsForLocale(rows, "en-GB"))
-}
-
-func TestMergeDictionaryWordsMatchCase(t *testing.T) {
-	t.Run("any casing in one dictionary wins over match case in another", func(t *testing.T) {
-		words := mergeDictionaryWords([]dictionaryResolvedWord{
-			{dictionaryID: "a", word: "iPhone", folded: "iphone", matchCase: true},
-			{dictionaryID: "b", word: "iphone", folded: "iphone", priority: 1},
-		})
-		require.Equal(t, []string{"iphone"}, words.words)
-		require.Empty(t, words.caseSensitive)
-	})
-	t.Run("different casings are separate words", func(t *testing.T) {
-		words := mergeDictionaryWords([]dictionaryResolvedWord{
-			{dictionaryID: "a", word: "iPhone", folded: "iphone", matchCase: true},
-			{dictionaryID: "b", word: "IPHONE", folded: "iphone", matchCase: true, priority: 1},
-			{dictionaryID: "c", word: "iPhone", folded: "iphone", matchCase: true, priority: 2},
-		})
-		require.ElementsMatch(t, []string{"iPhone", "IPHONE"}, words.words)
-		require.ElementsMatch(t, []string{"iPhone", "IPHONE"}, words.caseSensitive)
-	})
 }

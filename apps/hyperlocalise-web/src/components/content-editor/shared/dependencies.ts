@@ -233,6 +233,12 @@ export interface ContentEditorWorkspaceServices {
   lookupSegmentConcordance?: (
     segment: ContentEditorSegment,
   ) => Promise<ContentEditorSegmentConcordanceResult>;
+  /**
+   * The glossary terms of a string from live sync, for when the server cannot be reached. They leave
+   * out what only `lookupSegmentConcordance` knows, such as a term's status, and are null for a
+   * string that is not synced. A new function means that a term changed on the server.
+   */
+  lookupSyncedGlossaryTerms?: (segment: ContentEditorSegment) => ContentEditorGlossaryTerm[] | null;
   lookupSegmentVisualContext?: (
     segment: ContentEditorSegment,
   ) => Promise<ContentEditorSegmentVisualContextResult>;

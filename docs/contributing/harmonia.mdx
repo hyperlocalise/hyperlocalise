@@ -103,6 +103,10 @@ A connection's `reason` is one of `client_closed`, `connection_lost`, `idle`, `s
 
 A project's queries sync only when the workspace's plan includes them. Harmonia asks Autumn, with the same `AUTUMN_API_KEY` as go-svc, and keeps each answer for a minute. Without the key nobody can sync queries, and the web app reads and saves them over REST.
 
+## Glossaries and dictionaries
+
+A project's approved terms and accepted words sync one language at a time, for people who may read that language in the project. Vendors, and people who only own a task, look them up over REST. A project with more than 5000 concepts syncs its accepted words but no terms. An import or a change of a project's glossaries makes clients load the language again.
+
 ## Metrics
 
 | Metric | Type | Meaning |

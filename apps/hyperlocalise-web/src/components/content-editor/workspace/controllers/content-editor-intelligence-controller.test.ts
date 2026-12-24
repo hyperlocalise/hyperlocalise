@@ -12,7 +12,7 @@
  */
 import JSZip from "jszip";
 import type { IntlShape } from "react-intl";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
 import type { ContentEditorSegmentConcordanceResult } from "@/components/content-editor/shared/dependencies";
@@ -23,6 +23,7 @@ import { createCatWorkspace } from "../content-editor-workspace-orchestrator";
 import {
   CONTENT_EDITOR_PREVIEW_BUNDLE_CACHE_SIZE,
   ContentEditorIntelligenceController,
+  GLOSSARY_REFRESH_DELAY_MS,
 } from "./content-editor-intelligence-controller";
 
 const intl = {
@@ -420,6 +421,107 @@ describe("ContentEditorIntelligenceController", () => {
 
       expect(firstLookup).toHaveBeenCalledTimes(1);
       expect(secondLookup).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("synced glossary terms", () => {
+    const term = (target: string) => ({
+      id: "term",
+      source: "Second",
+      target,
+      approved: true,
+      forbidden: false,
+    });
+    const answer = (target: string): ContentEditorSegmentConcordanceResult => ({
+      glossaryTerms: [term(target)],
+      translationMemoryMatches: [],
+    });
+    const synced = (target: string) => () => [term(target)];
+    const shown = (workspace: ReturnType<typeof createTestWorkspace>, id = "seg-02") =>
+      workspace.intelligenceState.bySegment[id]?.glossaryTerms;
+    const selected = () => createTestWorkspace().queue.selectedSegmentId;
+
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+
+    it("shows them when the server cannot be reached", async () => {
+      const { controller, workspace } = createController(undefined, {
+        intl,
+        services: {
+          lookupSegmentConcordance: vi.fn().mockRejectedValue(new Error("offline")),
+          lookupSyncedGlossaryTerms: synced("Deuxième"),
+        },
+      });
+      await controller.loadConcordance("seg-02");
+      expect(shown(workspace)).toEqual([term("Deuxième")]);
+    });
+
+    it("leaves the server's answer in place", async () => {
+      const { controller, workspace } = createController(undefined, {
+        intl,
+        services: {
+          lookupSegmentConcordance: vi.fn().mockResolvedValue(answer("server")),
+          lookupSyncedGlossaryTerms: synced("synced"),
+        },
+      });
+      await controller.loadConcordance("seg-02");
+      expect(shown(workspace)).toEqual([term("server")]);
+    });
+
+    it("asks once for the open string after terms changed, and later for the others", async () => {
+      const lookupSegmentConcordance = vi.fn().mockResolvedValue(answer("old"));
+      const configure = (target?: string) =>
+        controller.configure({
+          intl,
+          services: {
+            lookupSegmentConcordance,
+            lookupSyncedGlossaryTerms: target ? synced(target) : undefined,
+          },
+        });
+      const { controller, workspace } = createController(undefined, {
+        intl,
+        services: { lookupSegmentConcordance },
+      });
+      const open = selected();
+      const other = open === "seg-03" ? "seg-02" : "seg-03";
+      await controller.loadConcordance(open);
+      await controller.loadConcordance(other);
+      configure("first");
+      await vi.advanceTimersByTimeAsync(GLOSSARY_REFRESH_DELAY_MS);
+      expect(lookupSegmentConcordance).toHaveBeenCalledTimes(2);
+
+      lookupSegmentConcordance.mockResolvedValue(answer("new"));
+      configure("second");
+      configure("third");
+      await vi.advanceTimersByTimeAsync(GLOSSARY_REFRESH_DELAY_MS);
+      expect(lookupSegmentConcordance).toHaveBeenCalledTimes(3);
+      expect(shown(workspace, open)).toEqual([term("new")]);
+      expect(shown(workspace, other)).toEqual([term("old")]);
+      await controller.loadConcordance(other);
+      expect(shown(workspace, other)).toEqual([term("new")]);
+
+      // Sync was down for a while, and something may have changed.
+      configure();
+      configure("fourth");
+      await vi.advanceTimersByTimeAsync(GLOSSARY_REFRESH_DELAY_MS);
+      expect(lookupSegmentConcordance).toHaveBeenCalledTimes(5);
+    });
+
+    it("keeps what is shown when it cannot ask again", async () => {
+      const lookupSegmentConcordance = vi.fn().mockResolvedValue(answer("old"));
+      const { controller, workspace } = createController(undefined, {
+        intl,
+        services: { lookupSegmentConcordance, lookupSyncedGlossaryTerms: synced("old") },
+      });
+      const open = selected();
+      await controller.loadConcordance(open);
+      lookupSegmentConcordance.mockRejectedValue(new Error("down"));
+      controller.configure({
+        intl,
+        services: { lookupSegmentConcordance, lookupSyncedGlossaryTerms: synced("new") },
+      });
+      await vi.advanceTimersByTimeAsync(GLOSSARY_REFRESH_DELAY_MS);
+      expect(shown(workspace, open)).toEqual([term("old")]);
     });
   });
 

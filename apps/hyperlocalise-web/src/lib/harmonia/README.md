@@ -186,6 +186,12 @@ what the person may change, and which rows belong in a filtered list. Send a rep
 `sendQueryEdit` when `reads.canEditQueries(projectId)`. Other edits, and a reply that asks the agent,
 go over REST.
 
+`LANGUAGE_RESOURCES` holds the approved glossary terms and accepted words that apply to a project in one
+locale. It is read-only. Read it with `useSyncedLanguage`, which is null while REST has to answer. The
+accepted words are complete. The terms leave out what only the REST lookup knows, such as a term's
+status, so the editor shows them only offline: online, a changed term makes it look the open string up
+again.
+
 To store another kind of row, add it to `CacheRows` and `ROW_ID` in
 `replica.ts`, and handle it in `applyRecord` and `applyTombstone`. Never change a file's `scopeKey`:
 browsers hold rows under it.

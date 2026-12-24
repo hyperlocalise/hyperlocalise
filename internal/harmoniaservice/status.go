@@ -24,6 +24,7 @@ const (
 
 // Scopes serves the kinds of scope besides files.
 func Scopes(files Authorizer, statuses *StatusWatcher, queriesAllowed PlanCheck) map[harmoniav1.ScopeKind]harmoniagateway.ScopeSource {
+	language := LanguageStore{Pool: files.Pool}
 	return map[harmoniav1.ScopeKind]harmoniagateway.ScopeSource{
 		harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_STATUS: {
 			Authorizer: StatusAuthorizer{Files: files},
@@ -36,6 +37,13 @@ func Scopes(files Authorizer, statuses *StatusWatcher, queriesAllowed PlanCheck)
 			Store:      QueryStore{Pool: files.Pool},
 			Kinds:      []harmoniafeed.EntityKind{harmoniafeed.KindQuery, harmoniafeed.KindQueryReply},
 			Family:     harmoniafeed.FamilyQueries,
+		},
+		harmoniav1.ScopeKind_SCOPE_KIND_LANGUAGE_RESOURCES: {
+			Authorizer: LanguageAuthorizer{Files: files},
+			Store:      language,
+			Kinds:      []harmoniafeed.EntityKind{harmoniafeed.KindGlossaryConcept, harmoniafeed.KindDictionary},
+			Family:     harmoniafeed.FamilyLanguage,
+			Topics:     language.Topics,
 		},
 	}
 }

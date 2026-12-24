@@ -134,16 +134,22 @@ describe("Harmonia sync", () => {
 
   // @journey editor.live > editor.live.none
   it(
-    "refuses a kind of scope it has no source for, so that the page reads it over REST",
+    "refuses a project's terms to someone without that language, so that the page reads REST",
     async () => {
       const owner = await loginAsAdmin(getE2ePage());
-      const { project } = await provisionEditorFixture(owner, STRINGS);
+      const { project, file } = await provisionEditorFixture(owner, STRINGS);
+      const translator = await provisionFileTranslator(owner, project, file);
       const { organizationId, projectId, userId } = project;
       const kind = ScopeKind.LANGUAGE_RESOURCES;
       const scope = create(ScopeSchema, { organizationId, projectId, locale: FRENCH, kind });
-      const reader = await openHarmoniaFile(owner, userId, scope);
-      editors.push(reader);
-      await vi.waitFor(() => expect(reader.status()).toBe("unavailable"), SAVED);
+      const mine = await openHarmoniaFile(owner, userId, scope);
+      editors.push(mine);
+      await vi.waitFor(() => expect(mine.status()).toBe("live"), SAVED);
+
+      const german = create(ScopeSchema, { organizationId, projectId, locale: "de-DE", kind });
+      const theirs = await openHarmoniaFile(translator.identity, translator.userId, german);
+      editors.push(theirs);
+      await vi.waitFor(() => expect(["denied", "unavailable"]).toContain(theirs.status()), SAVED);
     },
     TEST_TIMEOUT_MS,
   );

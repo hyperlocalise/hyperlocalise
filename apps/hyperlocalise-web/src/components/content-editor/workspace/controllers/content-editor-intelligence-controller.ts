@@ -67,6 +67,9 @@ export function isContentEditorIntelligenceFetchVisible(
  */
 export const CONTENT_EDITOR_PREVIEW_BUNDLE_CACHE_SIZE = 6;
 
+/** Terms that change closer together than this are answered with one lookup. */
+export const GLOSSARY_REFRESH_DELAY_MS = 1000;
+
 type PreviewBundleResult = Result<HtmlPreviewBundle, ContentEditorVisualContextPreviewError>;
 
 export interface ContentEditorIntelligenceControllerPorts {
@@ -108,12 +111,15 @@ export class ContentEditorIntelligenceController {
   private previewBundles = new Map<string, Promise<PreviewBundleResult>>();
   private disposed = false;
   private visibleViewsDisposer?: IReactionDisposer;
+  private syncedGlossary?: ContentEditorWorkspaceServices["lookupSyncedGlossaryTerms"];
+  private glossaryRefresh?: ReturnType<typeof setTimeout>;
 
   constructor(
     private readonly workspace: ContentEditorIntelligenceWorkspace,
     ports: ContentEditorIntelligenceControllerPorts,
   ) {
     this.ports = ports;
+    this.syncedGlossary = ports.services?.lookupSyncedGlossaryTerms;
   }
 
   configure(ports: ContentEditorIntelligenceControllerPorts) {
@@ -128,6 +134,7 @@ export class ContentEditorIntelligenceController {
       }
       this.inFlight.clear();
     }
+    this.followSyncedGlossary();
     if (previousServices?.lookupSegmentContext !== ports.services?.lookupSegmentContext) {
       this.invalidateContextLookupGeneration();
       if (this.visibleViewsDisposer) {
@@ -178,6 +185,8 @@ export class ContentEditorIntelligenceController {
     this.disposed = true;
     this.visibleViewsDisposer?.();
     this.visibleViewsDisposer = undefined;
+    clearTimeout(this.glossaryRefresh);
+    this.glossaryRefresh = undefined;
     this.inFlight.clear();
     this.previewBundles.clear();
   }
@@ -252,6 +261,10 @@ export class ContentEditorIntelligenceController {
         return concordance;
       } catch (error) {
         if (!this.disposed && this.isCurrentConcordanceGeneration(segmentId, generation)) {
+          const glossaryTerms = this.ports.services?.lookupSyncedGlossaryTerms?.(segment);
+          const shown = this.workspace.intelligenceState.bySegment[segmentId]?.glossaryTerms;
+          if (glossaryTerms && !shown?.length)
+            this.workspace.mergeSegmentIntelligence(segmentId, { glossaryTerms });
           this.workspace.upsertFormatCheck(segmentId, {
             id: concordanceFailedCheckId(segmentId),
             label: this.ports.intl.formatMessage(
@@ -493,6 +506,42 @@ export class ContentEditorIntelligenceController {
         this.workspace.endContextLookup(segmentId);
       }
     }
+  }
+
+  /** Looks strings up again after a term changed on the server. */
+  private followSyncedGlossary() {
+    const lookup = this.ports.services?.lookupSyncedGlossaryTerms;
+    // Without one, sync is down. The next one is new too, for what changed in the meantime.
+    if (!lookup || lookup === this.syncedGlossary) return;
+    const isFirst = this.syncedGlossary === undefined;
+    this.syncedGlossary = lookup;
+    if (isFirst || this.disposed) return;
+    this.glossaryRefresh ??= setTimeout(() => {
+      this.glossaryRefresh = undefined;
+      const { selectedSegmentId } = this.workspace.queue;
+      const isSelectedLoaded = this.loadedSegmentIds.has(selectedSegmentId);
+      // The other strings are looked up again when they are next selected.
+      this.loadedSegmentIds.clear();
+      this.concordanceAttempts.clear();
+      if (isSelectedLoaded) void this.refreshConcordance(selectedSegmentId);
+    }, GLOSSARY_REFRESH_DELAY_MS);
+  }
+
+  /** Reads a string's matches again without showing that it does, and keeps the old ones on failure. */
+  private async refreshConcordance(segmentId: string) {
+    const lookup = this.ports.services?.lookupSegmentConcordance;
+    const segment = this.workspace.getSegmentView(segmentId);
+    if (!lookup || !segment) return;
+    this.concordanceAttempts.add(segmentId);
+    const generation = this.nextConcordanceGeneration(segmentId);
+    const concordance = await lookup(segment).catch(() => undefined);
+    if (this.disposed || !this.isCurrentConcordanceGeneration(segmentId, generation)) return;
+    if (!concordance) {
+      this.concordanceAttempts.delete(segmentId);
+      return;
+    }
+    this.loadedSegmentIds.add(segmentId);
+    this.workspace.mergeSegmentIntelligence(segmentId, concordance);
   }
 
   private nextConcordanceGeneration(segmentId: string) {
