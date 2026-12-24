@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { FileIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -91,6 +92,7 @@ export function ProjectIssueTemplatesPanel({
   onDirtyChange?: (dirty: boolean) => void;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const configQuery = useIssueSheetTemplateConfigQuery({ organizationSlug, projectId });
@@ -129,6 +131,7 @@ export function ProjectIssueTemplatesPanel({
   );
 
   const saveMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (): Promise<IssueSheetTemplateConfig> => {
       // Never re-send a binding that's still exactly the stale (no-longer-assignable) value the
       // picker displays as "unassigned" — the draft state keeps it around only so isStale can
@@ -162,9 +165,7 @@ export function ProjectIssueTemplatesPanel({
       );
       toast.success(intl.formatMessage(messages.saveSuccess));
     },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.saveError));
-    },
+    onError: (error) => failure.show(intl.formatMessage(messages.saveError), error),
   });
 
   const heading = (
@@ -321,6 +322,7 @@ export function ProjectIssueTemplatesPanel({
           <FormattedMessage {...messages.saveButton} />
         </Button>
       </Box>
+      {failure.notice}
     </Box>
   );
 }

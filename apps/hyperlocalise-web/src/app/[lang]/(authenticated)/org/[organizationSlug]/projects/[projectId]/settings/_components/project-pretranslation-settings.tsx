@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { TranslationMemoriesIcon } from "@/components/ui/app-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -40,6 +41,7 @@ export function ProjectPretranslationSettings({
   canManage: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   // The same key as the Content Editor behavior section, so the page loads the settings once.
@@ -62,6 +64,7 @@ export function ProjectPretranslationSettings({
     },
   });
   const updateMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (change: Partial<PretranslationPolicy>) => {
       try {
         const body = await goSvcClient.project.updateContentEditorBehavior(
@@ -85,11 +88,7 @@ export function ProjectPretranslationSettings({
       toast.success(intl.formatMessage(projectContentEditorBehaviorMessages.saved));
     },
     onError: (error) =>
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(projectContentEditorBehaviorMessages.updateError),
-      ),
+      failure.show(intl.formatMessage(projectContentEditorBehaviorMessages.updateError), error),
   });
   const pretranslation = behaviorQuery.data?.pretranslation;
 
@@ -121,6 +120,7 @@ export function ProjectPretranslationSettings({
           onChange={(change) => updateMutation.mutate(change)}
         />
       )}
+      {failure.notice}
     </Box>
   );
 }

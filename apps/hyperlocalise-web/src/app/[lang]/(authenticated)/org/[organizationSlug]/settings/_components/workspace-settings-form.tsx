@@ -18,6 +18,7 @@ import { useIntl, type IntlShape } from "react-intl";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -55,6 +56,7 @@ export function WorkspaceSettingsForm({
   organizationSlug: string;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const router = useRouter();
   const { client } = useGoSvcClient();
   const [name, setName] = useState(organizationName);
@@ -62,6 +64,7 @@ export function WorkspaceSettingsForm({
   const [editing, setEditing] = useState<"name" | "slug" | null>(null);
 
   const updateWorkspace = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       const trimmedName = name.trim();
       const trimmedSlug = slug.trim().toLowerCase();
@@ -83,7 +86,10 @@ export function WorkspaceSettingsForm({
       setSlug(nextSlug);
     },
     onError: (error) => {
-      toast.error(updateErrorMessage(error, intl));
+      failure.show(
+        intl.formatMessage(workspaceSettingsFormMessages.updateFailed),
+        updateErrorMessage(error, intl),
+      );
     },
   });
 
@@ -94,6 +100,7 @@ export function WorkspaceSettingsForm({
     setName(organizationName);
     setSlug(organizationSlug);
     setEditing(null);
+    failure.clear();
   }
 
   return (
@@ -104,6 +111,7 @@ export function WorkspaceSettingsForm({
       editing={editing}
       isPending={updateWorkspace.isPending}
       hasChanges={hasChanges}
+      failure={failure.notice}
       onEdit={setEditing}
       onCancel={cancelEdit}
       onSave={() => updateWorkspace.mutate()}

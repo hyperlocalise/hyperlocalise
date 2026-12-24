@@ -17,6 +17,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { aiSwitchMessages } from "@/components/ai-switch/ai-switch.messages";
 import { useOptionalAppShellStore } from "@/components/app-shell/store/app-shell-store-context";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -49,6 +50,7 @@ export function TeamDetailPageContent({
   teamsApi?: TeamsApi;
 }) {
   const intl = useIntl();
+  const aiSwitchFailure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const appShell = useOptionalAppShellStore();
@@ -117,6 +119,7 @@ export function TeamDetailPageContent({
   });
 
   const updateAiDisabled = useMutation({
+    onMutate: aiSwitchFailure.clear,
     mutationFn: (aiDisabled: boolean) =>
       activeTeamsApi.updateTeam(organizationSlug, teamId, { aiDisabled }),
     onSuccess: async (team) => {
@@ -133,8 +136,10 @@ export function TeamDetailPageContent({
         ),
       );
     },
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(aiSwitchMessages.saveFailed))),
+    onError: (error) => {
+      const title = intl.formatMessage(aiSwitchMessages.saveFailed);
+      aiSwitchFailure.show(title, goSvcErrorMessage(error, title));
+    },
   });
 
   const addMember = useMutation({
@@ -215,6 +220,7 @@ export function TeamDetailPageContent({
       onRemovingMemberChange={setRemovingMember}
       workspaceAiDisabled={appShell?.workspaceFeatureFlags.aiDisabled ?? false}
       isSavingAiSwitch={updateAiDisabled.isPending}
+      aiSwitchFailure={aiSwitchFailure.notice}
       onAiDisabledChange={(aiDisabled) => updateAiDisabled.mutate(aiDisabled)}
       sharedProjects={sharedProjectsQuery.data ?? []}
     />
