@@ -12,11 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
 import { Grid } from "@/components/ui/layout/grid";
 import { PlugsConnectedIcon, BookOpenIcon, RobotIcon, type Icon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { cn } from "@/lib/primitives/cn";
 import { Text, Title } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 
@@ -58,14 +58,11 @@ const DEVELOPER_RESOURCE_ITEMS: readonly DeveloperResourceItem[] = [
   },
 ];
 
-export function OverviewDeveloperResources({ className }: { className?: string }) {
+export function OverviewDeveloperResources() {
   const intl = useIntl();
 
   return (
-    <section
-      aria-labelledby="overview-developer-resources-title"
-      className={cn("flex flex-col gap-4", className)}
-    >
+    <Rows tagName="section" aria-labelledby="overview-developer-resources-title" spacing="2u">
       <Title
         tagName="h2"
         size="xsmall"
@@ -100,6 +97,6 @@ export function OverviewDeveloperResources({ className }: { className?: string }
           </Box>
         ))}
       </Grid>
-    </section>
+    </Rows>
   );
 }

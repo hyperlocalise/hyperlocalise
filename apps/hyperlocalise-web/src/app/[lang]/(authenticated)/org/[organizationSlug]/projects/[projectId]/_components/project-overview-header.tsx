@@ -200,15 +200,17 @@ function BranchSwitcher({
             ) : null}
           </List>
         </ScrollArea>
-        <div className="mt-1 border-t border-border-faint pt-1">
-          <Link
-            href={buildProjectPath(organizationSlug, projectId, "branches")}
-            className="inline-flex w-full items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-medium text-primary hover:bg-accent"
-          >
-            <FormattedMessage {...messages.manageBranches} />
-            <ArrowRightIcon className="size-3.5" />
-          </Link>
-        </div>
+        <Box paddingTop="0.5u">
+          <Box border="top" borderTone="faint" paddingTop="0.5u">
+            <Link
+              href={buildProjectPath(organizationSlug, projectId, "branches")}
+              className="inline-flex w-full items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-medium text-primary hover:bg-accent"
+            >
+              <FormattedMessage {...messages.manageBranches} />
+              <ArrowRightIcon className="size-3.5" />
+            </Link>
+          </Box>
+        </Box>
       </PopoverContent>
     </Popover>
   );

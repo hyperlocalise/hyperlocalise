@@ -203,31 +203,44 @@ const KeywordScreen = observer(function KeywordScreen({
       >
         <Rows spacing="2u" minWidth="0">
           {active ? (
-            <section
-              className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border border-border px-4 py-3"
+            <Box
+              tagName="section"
               aria-label={active.keyword}
+              border="standard"
+              borderRadius="medium"
+              paddingX="2u"
+              paddingY="1.5u"
             >
-              <Box minWidth="0">
-                <Rows spacing="0.5u" align="start">
-                  <Title tagName="h2" breakBehavior="word" typographyRole="card-title">
-                    {active.keyword}
-                  </Title>
-                  <Badge variant="outline">{formatKeywordIntent(intl, active.intent)}</Badge>
-                </Rows>
-              </Box>
-              <dl className="flex flex-wrap gap-4">
-                {columns
-                  .filter((col) => col.field !== "keyword")
-                  .map((col) => (
-                    <Box key={col.field}>
-                      <dt className="text-xs text-muted-foreground">{t(col.label)}</dt>
-                      <dd className="mt-1 text-sm font-medium tabular-nums">
-                        {metric(active, col.field as "volume" | "kd" | "cpc" | "competition")}
-                      </dd>
-                    </Box>
-                  ))}
-              </dl>
-            </section>
+              <Row
+                spacing="3u"
+                spacingY="1.5u"
+                alignY="center"
+                wrap="wrap"
+                constrainChildren={false}
+                width="auto"
+              >
+                <Box minWidth="0">
+                  <Rows spacing="0.5u" align="start">
+                    <Title tagName="h2" breakBehavior="word" typographyRole="card-title">
+                      {active.keyword}
+                    </Title>
+                    <Badge variant="outline">{formatKeywordIntent(intl, active.intent)}</Badge>
+                  </Rows>
+                </Box>
+                <dl className="flex flex-wrap gap-4">
+                  {columns
+                    .filter((col) => col.field !== "keyword")
+                    .map((col) => (
+                      <Box key={col.field}>
+                        <dt className="text-xs text-muted-foreground">{t(col.label)}</dt>
+                        <dd className="mt-1 text-sm font-medium tabular-nums">
+                          {metric(active, col.field as "volume" | "kd" | "cpc" | "competition")}
+                        </dd>
+                      </Box>
+                    ))}
+                </dl>
+              </Row>
+            </Box>
           ) : null}
           <Box
             tagName="section"
@@ -268,77 +281,81 @@ const KeywordScreen = observer(function KeywordScreen({
               </Button>
             </Box>
             {store.showFilters ? (
-              <div
-                id="keyword-filters"
-                className="grid gap-3 border-b border-border bg-muted-faint p-4 sm:grid-cols-2"
-              >
-                {(
-                  [
-                    "include",
-                    "exclude",
-                    "minVolume",
-                    "maxVolume",
-                    "minKd",
-                    "maxKd",
-                    "minCpc",
-                    "maxCpc",
-                  ] as const
-                ).map((name) => (
-                  <Field key={name}>
-                    <FieldLabel htmlFor={`keyword-${name}`}>{t(messages[name])}</FieldLabel>
-                    <Input
-                      id={`keyword-${name}`}
-                      type={name === "include" || name === "exclude" ? "text" : "number"}
-                      min={0}
-                      step={name.endsWith("Cpc") ? "0.01" : "1"}
-                      value={store.filters[name]}
-                      onChange={(event) => store.patchFilter(name, event.target.value)}
-                    />
-                  </Field>
-                ))}
-                <Field>
-                  <FieldLabel htmlFor="keyword-intent">{t(shared.columnIntent)}</FieldLabel>
-                  <Select
-                    value={store.filters.intent}
-                    items={[
-                      { value: "all", label: t(messages.allIntents) },
-                      ...(
-                        ["informational", "commercial", "transactional", "navigational"] as const
-                      ).map((intent) => ({
-                        value: intent,
-                        label: formatKeywordIntent(intl, intent),
-                      })),
-                    ]}
-                    onValueChange={(value) => {
-                      if (value) store.patchFilter("intent", value);
-                    }}
-                  >
-                    <SelectTrigger id="keyword-intent">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectGroup>
-                        <SelectItem value="all">{t(messages.allIntents)}</SelectItem>
-                        {(
+              <Box id="keyword-filters" border="bottom" background="faint" padding="2u">
+                <Grid columns={{ base: 1, small: 2 }} spacing="1.5u">
+                  {(
+                    [
+                      "include",
+                      "exclude",
+                      "minVolume",
+                      "maxVolume",
+                      "minKd",
+                      "maxKd",
+                      "minCpc",
+                      "maxCpc",
+                    ] as const
+                  ).map((name) => (
+                    <Field key={name}>
+                      <FieldLabel htmlFor={`keyword-${name}`}>{t(messages[name])}</FieldLabel>
+                      <Input
+                        id={`keyword-${name}`}
+                        type={name === "include" || name === "exclude" ? "text" : "number"}
+                        min={0}
+                        step={name.endsWith("Cpc") ? "0.01" : "1"}
+                        value={store.filters[name]}
+                        onChange={(event) => store.patchFilter(name, event.target.value)}
+                      />
+                    </Field>
+                  ))}
+                  <Field>
+                    <FieldLabel htmlFor="keyword-intent">{t(shared.columnIntent)}</FieldLabel>
+                    <Select
+                      value={store.filters.intent}
+                      items={[
+                        { value: "all", label: t(messages.allIntents) },
+                        ...(
                           ["informational", "commercial", "transactional", "navigational"] as const
-                        ).map((intent) => (
-                          <SelectItem key={intent} value={intent}>
-                            {formatKeywordIntent(intl, intent)}
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-                </Field>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="self-end"
-                  onClick={() => store.clearFilters()}
-                >
-                  {t(messages.clear)}
-                </Button>
-              </div>
+                        ).map((intent) => ({
+                          value: intent,
+                          label: formatKeywordIntent(intl, intent),
+                        })),
+                      ]}
+                      onValueChange={(value) => {
+                        if (value) store.patchFilter("intent", value);
+                      }}
+                    >
+                      <SelectTrigger id="keyword-intent">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value="all">{t(messages.allIntents)}</SelectItem>
+                          {(
+                            [
+                              "informational",
+                              "commercial",
+                              "transactional",
+                              "navigational",
+                            ] as const
+                          ).map((intent) => (
+                            <SelectItem key={intent} value={intent}>
+                              {formatKeywordIntent(intl, intent)}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="self-end"
+                    onClick={() => store.clearFilters()}
+                  >
+                    {t(messages.clear)}
+                  </Button>
+                </Grid>
+              </Box>
             ) : null}
             {selectedRows.length ? (
               <Box

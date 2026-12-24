@@ -10,38 +10,38 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Text, Title } from "@/components/ui/typography";
+import { Rows } from "@/components/ui/layout/rows";
 import type { ReactNode } from "react";
 
-import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 
 export function SettingsSection({
   title,
   description,
   children,
-  className,
 }: {
   title: string;
   description?: string;
   children: ReactNode;
-  className?: string;
 }) {
   return (
-    <section className={cn("flex w-full flex-col", className)}>
-      <h2
-        className={cn(
-          "text-base leading-5 font-semibold text-foreground",
-          !description && "pb-3.5",
-        )}
-      >
-        {title}
-      </h2>
-      {description ? (
-        <p className="pt-1 pb-3.5 text-sm leading-5 text-muted-foreground">{description}</p>
-      ) : null}
+    <Box tagName="section" width="full" display="flex" flexDirection="column">
+      <Box paddingBottom="1.5u">
+        <Rows spacing="0.5u">
+          <Title tagName="h2" typographyRole="card-title" lineHeight="snug" tone="content">
+            {title}
+          </Title>
+          {description ? (
+            <Text size="small" tone="subtle">
+              {description}
+            </Text>
+          ) : null}
+        </Rows>
+      </Box>
       <Box display="flex" width="full" flexDirection="column">
         {children}
       </Box>
-    </section>
+    </Box>
   );
 }
