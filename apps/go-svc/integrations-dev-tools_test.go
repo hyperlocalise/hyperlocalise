@@ -763,6 +763,113 @@ func TestLinearQaFindingIssueReuse(t *testing.T) {
 	require.Len(t, send(http.StatusCreated, stuck).Issues, 1)
 }
 
+func TestLinearQueryIssue(t *testing.T) {
+	t.Setenv("HYPERLOCALISE_PUBLIC_APP_URL", "https://app.test")
+	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+	fixture := linearFindingFixture{t: t, scope: scope}
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        insert into project_translation_keys (organization_id, project_id, key, source_text, normalized_source_text)
+        values ($1, $2, 'pay', 'Pay', 'pay') returning id`, scope.OrganizationID, scope.ProjectID).Scan(&fixture.keyID))
+	number := 0
+	query := func(status, metadata string) string {
+		t.Helper()
+		number++
+		var id string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+            insert into issue_sheet_issues (organization_id, project_id, number, identifier, title, description, status, target_locale, translation_key_id, metadata)
+            values ($1, $2, $3, 'WEB-' || $3::int, 'Which pay?', 'Verb or noun?', $4, 'fr', $5, $6::jsonb) returning id`,
+			scope.OrganizationID, scope.ProjectID, number, status, fixture.keyID, metadata).Scan(&id))
+		return id
+	}
+	var made atomic.Int64
+	down := false
+	provider := &devToolsProvider{answer: func(devToolsCall) (int, string, error) {
+		if down {
+			return 500, ``, nil
+		}
+		issue := made.Add(1)
+		return 200, fmt.Sprintf(`{"data":{"issueCreate":{"success":true,"issue":{"identifier":"ENG-%d","url":"https://linear.app/i/ENG-%d"}}}}`, issue, issue), nil
+	}}
+	send := func(role, id string) *httptest.ResponseRecorder {
+		scope.SetRole(t, role)
+		h, _ := devToolsHandler(scope, role, &stubPipesAccounts{}, provider)
+		return pipesRequest(t, h, scope, http.MethodPost, scope.OrgPath("/linear/query-issues"),
+			devToolsJSON(t, map[string]any{"teamId": "t1", "projectId": scope.ProjectID, "queryId": id}))
+	}
+	shown := func(role, id string) (linearIssue, canSend any) {
+		t.Helper()
+		issue, err := (&issueSheetAPI{pool: scope.Pool}).loadIssue(t.Context(),
+			issueSheetActor{userID: scope.UserID, organizationID: scope.OrganizationID, role: role}, issueSheetProject{ID: scope.ProjectID}, id)
+		require.NoError(t, err)
+		return issue["linearIssue"], issue["canSendToLinear"]
+	}
+	eng := func(number int) map[string]any {
+		return map[string]any{"identifier": fmt.Sprintf("ENG-%d", number), "url": fmt.Sprintf("https://linear.app/i/ENG-%d", number)}
+	}
+
+	plain := query("open", `{}`)
+	issue, canSend := shown("reviewer", plain)
+	require.Nil(t, issue)
+	require.Equal(t, true, canSend)
+	_, canSend = shown("translator", plain)
+	require.Equal(t, false, canSend)
+
+	// Linear fails, so the query can be sent again.
+	down = true
+	requirePipesError(t, send("admin", plain), http.StatusServiceUnavailable, "linear_request_failed")
+	down = false
+	rec := send("admin", plain)
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	require.JSONEq(t, `{"issue":{"identifier":"ENG-1","url":"https://linear.app/i/ENG-1"},"alreadySent":false}`, rec.Body.String())
+	sent := provider.calls[len(provider.calls)-1].body
+	require.Contains(t, sent, "Which pay?")
+	require.Contains(t, sent, "Verb or noun?")
+	require.Contains(t, sent, "/projects/"+scope.ProjectID+"/issue-sheet/WEB-1")
+	issue, _ = shown("admin", plain)
+	require.Equal(t, eng(1), issue)
+	rec = send("admin", plain)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.JSONEq(t, `{"issue":{"identifier":"ENG-1","url":"https://linear.app/i/ENG-1"},"alreadySent":true}`, rec.Body.String())
+
+	// A finding and the query made from it share one issue, whichever is sent first.
+	run := fixture.scan()
+	finding := fixture.finding(run, "fr", "length", "Too long", nil)
+	fromFinding := query("in_progress", `{"qaFinding":{"findingId":"`+finding+`"}}`)
+	require.Equal(t, http.StatusCreated, send("admin", fromFinding).Code)
+	enriched := map[string]any{"id": finding}
+	require.NoError(t, (&qaReportAPI{pool: scope.Pool}).enrichQaFindings(t.Context(), scope.OrganizationID, []map[string]any{enriched}))
+	require.Equal(t, eng(2), enriched["linearIssue"])
+
+	other := fixture.finding(run, "de", "length", "Too long", nil)
+	h, _ := devToolsHandler(scope, "admin", &stubPipesAccounts{}, provider)
+	rec = pipesRequest(t, h, scope, http.MethodPost, scope.OrgPath("/linear/qa-finding-issues"),
+		devToolsJSON(t, map[string]any{"teamId": "t1", "findingIds": []string{other}}))
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	fromOther := query("open", `{"qaFinding":{"findingId":"`+other+`"}}`)
+	issue, _ = shown("admin", fromOther)
+	require.Equal(t, eng(3), issue)
+	require.Equal(t, http.StatusOK, send("admin", fromOther).Code)
+	require.EqualValues(t, 3, made.Load())
+
+	requirePipesError(t, send("admin", query("resolved", `{}`)), http.StatusBadRequest, "linear_query_unavailable")
+	requirePipesError(t, send("admin", "not-a-query"), http.StatusBadRequest, "invalid_linear_issue_payload")
+	open := query("open", `{}`)
+	requirePipesError(t, send("translator", open), http.StatusForbidden, "forbidden")
+	// A reviewer outside the project's team cannot reach its queries.
+	requirePipesError(t, send("reviewer", open), http.StatusBadRequest, "linear_query_unavailable")
+}
+
+func TestBuildLinearQueryIssue(t *testing.T) {
+	path, key, locale, source := "app.json", "pay", "fr", "Pay"
+	require.Equal(t, linearIssueInput{
+		Title:       "Which pay?",
+		Description: "Verb or noun?\n\n**Project:** Web\n**String:** `app.json` · `pay`\n**Language:** fr\n\n**Source**\n```\nPay\n```\n\n[Open WEB-1 in Hyperlocalise](https://app.test/q)",
+		Priority:    1,
+	}, buildLinearQueryIssue(linearQuery{identifier: "WEB-1", projectName: "Web", title: "Which pay?", description: " Verb or noun?\n", priority: "P0",
+		sourcePath: &path, key: &key, targetLocale: &locale, sourceText: &source}, "https://app.test/q"))
+	require.Equal(t, linearIssueInput{Title: "Tone", Description: "**Project:** Web"}, buildLinearQueryIssue(linearQuery{projectName: "Web", title: "Tone"}, ""))
+}
+
 func TestIntegrationLimit(t *testing.T) {
 	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
 	api := &pipesAPI{pool: scope.Pool}

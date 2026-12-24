@@ -102,6 +102,17 @@ export class GoSvcDevToolsApi {
     );
   }
 
+  /** Files a query in Linear. A query that has an issue keeps it, and that one comes back. */
+  createLinearQueryIssue(
+    organizationSlug: string,
+    body: { teamId: string; projectId: string; queryId: string },
+  ) {
+    return this.request.json<{
+      issue: { identifier: string; url: string };
+      alreadySent: boolean;
+    }>(orgPath(organizationSlug, "linear", "query-issues"), { method: "POST", body });
+  }
+
   listFigmaConnections(organizationSlug: string) {
     return this.request.json<{ figmaConnections: FigmaConnectionSummary[] }>(
       orgPath(organizationSlug, "figma-connections"),

@@ -1,5 +1,5 @@
 {
-  "id": "70ee8132-b954-475c-987c-4a94dbb56ce3",
+  "id": "04851d72-48f3-4b3d-a9cc-4885b326a23b",
   "prevId": "82b8855e-b032-4d09-8e00-43afcc6524ee",
   "version": "7",
   "dialect": "postgresql",
@@ -4459,12 +4459,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "due_at": {
-          "name": "due_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         },
         "qa_scan_last_run_at": {
           "name": "qa_scan_last_run_at",
@@ -31384,7 +31378,13 @@
           "name": "finding_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "query_id": {
+          "name": "query_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         },
         "translation_key_id": {
           "name": "translation_key_id",
@@ -31396,13 +31396,13 @@
           "name": "target_locale",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "check_type": {
           "name": "check_type",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "identifier": {
           "name": "identifier",
@@ -31436,6 +31436,27 @@
           "columns": [
             {
               "expression": "finding_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tracker",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "issue_tracker_links_query": {
+          "name": "issue_tracker_links_query",
+          "columns": [
+            {
+              "expression": "query_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -31539,6 +31560,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "issue_tracker_links_query_id_issue_sheet_issues_id_fk": {
+          "name": "issue_tracker_links_query_id_issue_sheet_issues_id_fk",
+          "tableFrom": "issue_tracker_links",
+          "tableTo": "issue_sheet_issues",
+          "columnsFrom": [
+            "query_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "issue_tracker_links_translation_key_id_project_translation_keys_id_fk": {

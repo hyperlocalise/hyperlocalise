@@ -229,8 +229,8 @@ export const integrationFaqCopy = {
       }),
       answer: defineMessage({
         defaultMessage:
-          "It turns the QA findings you select into Linear issues, in the team you choose. Each issue has the source text, the translation and a link back to the project.",
-        id: "lvRpgKPGtR",
+          "It turns the QA findings you select, and any query, into Linear issues in the team you choose. Each issue has the text it is about and a link back to Hyperlocalise.",
+        id: "E9ofvynFxq",
         description: "Linear integration FAQ answer about what it does",
       }),
     },
