@@ -17,6 +17,7 @@ import * as XLSX from "xlsx";
 
 import { tmEntryExplorerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.messages";
 import { tmImportExportPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-export-panel.messages";
+import { tmAlignPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/align/_components/tm-align-page.messages";
 import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
 import { tmImportAttemptDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-attempt-detail.messages";
 import { db, schema } from "@/lib/database/client";
@@ -516,6 +517,47 @@ export function importEntriesButton(page: Page) {
 }
 
 /**
+ * Aligns two files on the memory's page, changes the pairs with `review`, imports the ones left
+ * selected, and returns the finished import.
+ */
+export async function alignMemoryFiles(
+  page: Page,
+  organizationSlug: string,
+  memoryId: string,
+  input: {
+    source: UploadFile;
+    target: UploadFile;
+    sourceLocale: string;
+    targetLocale: string;
+    review: () => Promise<void>;
+    /** How many pairs are selected after `review`. */
+    selected: number;
+  },
+) {
+  const before = await snapshotEntries(memoryId);
+  await openMemoryPage(page, organizationSlug, memoryId);
+  await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.alignAction));
+  await page.getByTestId("page-translation-memory-align").waitFor({ timeout: 60_000 });
+  // A chosen file replaces its input, so the first input left is always the next file's.
+  for (const file of [input.source, input.target]) {
+    await page.locator('input[type="file"]').first().setInputFiles(file);
+    await page.getByText(file.name, { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
+  }
+  await chooseLocale(page, uiText(tmAlignPageMessages.sourceLocale), input.sourceLocale);
+  await chooseLocale(page, uiText(tmAlignPageMessages.targetLocale), input.targetLocale);
+  await page.getByRole("button", { name: uiText(tmAlignPageMessages.align), exact: true }).click();
+  await page.getByRole("table").waitFor({ timeout: 60_000 });
+  await input.review();
+  await page
+    .getByRole("button", {
+      name: uiText(tmAlignPageMessages.import, { count: input.selected }),
+      exact: true,
+    })
+    .click();
+  return confirmMemoryImport(page, memoryId, await waitForReport(page), before);
+}
+
+/**
  * Imports a file from the memory's page. It checks that the preview wrote nothing, presses
  * **Import entries**, and returns the finished import.
  */
@@ -528,6 +570,16 @@ export async function importMemoryFile(
 ) {
   const before = await snapshotEntries(memoryId);
   const attemptId = await startMemoryImport(page, organizationSlug, memoryId, file, options);
+  return confirmMemoryImport(page, memoryId, attemptId, before);
+}
+
+/** Presses **Import entries** once the preview is done. `before` is the memory before it began. */
+async function confirmMemoryImport(
+  page: Page,
+  memoryId: string,
+  attemptId: string,
+  before: Awaited<ReturnType<typeof snapshotEntries>>,
+) {
   expect(await waitForMemoryImport(attemptId, ["preview_completed", "failed"])).toEqual({
     status: "preview_completed",
     failureCode: null,

@@ -115,6 +115,12 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     id: "5XGfxQ1JbC",
     description: "Menu item that opens translation memory import",
   },
+  alignAction: {
+    defaultMessage: "Align files",
+    id: "7AZ1lXBot7",
+    description:
+      "Menu item and button that open the page that makes memory entries from a file and its translation",
+  },
   importTmxAction: {
     defaultMessage: "Import file",
     id: "mKYgAL4IBI",
