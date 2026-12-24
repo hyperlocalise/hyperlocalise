@@ -128,7 +128,8 @@ describe("DownloadTranslationsDialog", () => {
     const approvedOnly = screen.getByRole("checkbox", { name: "Approved translations only" });
     expect(approvedOnly).toBeChecked();
     expect(approvedOnly).toBeDisabled();
-    expect(screen.getByText(/two people have finished a review task/)).toBeInTheDocument();
+    expect(screen.getByText("2 reviewers")).toBeInTheDocument();
+    expect(approvedOnly).toHaveAccessibleDescription(/2 reviewers.*Set by this project/);
   });
 
   it("keeps the chosen language and files when the lists refresh while it is open", () => {
