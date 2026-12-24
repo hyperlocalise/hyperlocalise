@@ -18,6 +18,7 @@ import { jobsListToolbarMessages } from "@/app/[lang]/(authenticated)/org/[organ
 import { getJobsStatusFilterMessage } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
 
 import type { JobsListStatus } from "./jobs-list-fixture";
+import { toggleFilter } from "./filter-menu";
 import { uiText } from "./ui-text";
 
 /** Time for a filter change to reach the URL: the search waits 250 ms before it is written. */
@@ -25,15 +26,6 @@ const URL_UPDATE = { timeout: 10_000, interval: 100 };
 
 export function searchBox(page: Page) {
   return page.getByRole("searchbox", { name: uiText(jobsListToolbarMessages.searchLabel) });
-}
-
-/** Picks a value in the Filter menu, or takes it off when it is on. */
-export async function toggleFilter(page: Page, field: string, value: string) {
-  await page.getByRole("button", { name: /^Filter( \d+)?$/ }).click();
-  await page.getByRole("menuitem", { name: field }).click();
-  await page.getByRole("menuitemradio", { name: value, exact: true }).click();
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("Escape");
 }
 
 export async function chooseStatus(page: Page, status: JobsListStatus) {

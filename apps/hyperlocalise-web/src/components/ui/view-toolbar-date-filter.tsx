@@ -16,14 +16,13 @@ import type { IntlShape } from "react-intl";
 import { DateRangeInput } from "@/components/ui/date-input";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
+import { datePeriods, firstDayOf, type DatePeriod } from "@/lib/time-zone/date-periods";
 
 import type { ViewToolbarFilterCategory } from "./view-toolbar";
 import {
   CUSTOM_DATES_VALUE,
-  datePeriods,
   selectedDatePeriod,
   type DateFilterRange,
-  type DatePeriod,
 } from "./view-toolbar-filter-values";
 import { viewToolbarMessages as messages } from "./view-toolbar.messages";
 
@@ -34,7 +33,9 @@ const PERIOD_MESSAGES = {
 };
 
 /** The chosen days as text, such as "1 – 20 Nov 2026". The days have no time zone of their own. */
-function dateRangeLabel(intl: IntlShape, { from, to }: DateFilterRange) {
+function dateRangeLabel(intl: IntlShape, range: DateFilterRange) {
+  const { to } = range;
+  const from = firstDayOf(range.from);
   const format = { dateStyle: "medium", timeZone: "UTC" } as const;
   if (from && to) return intl.formatDateTimeRange(new Date(from), new Date(to), format);
   return from
@@ -86,7 +87,7 @@ export function dateFilterCategory<TField extends string>({
           labels="visible"
           fromLabel={intl.formatMessage(messages.dateFrom)}
           toLabel={intl.formatMessage(messages.dateTo)}
-          value={{ from: range.from ?? "", to: range.to ?? "" }}
+          value={{ from: firstDayOf(range.from) ?? "", to: range.to ?? "" }}
           onValueChange={(next) =>
             onRangeChange({ from: next.from || undefined, to: next.to || undefined })
           }

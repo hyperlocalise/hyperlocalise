@@ -40,7 +40,8 @@ import { ManageRatesSheet } from "./manage-rates-sheet";
 import { ReportEmailsButton } from "./report-emails-dialog";
 import { isReportEmailReport } from "./report-email-view";
 import { ReportLoadFailed } from "./report-section";
-import { chosenRateCard, ReportsFilterBar } from "./reports-filter-bar";
+import { ReportsFilterBar } from "./reports-filter-bar";
+import { chosenRateCard } from "./use-reports-filters";
 import { reportsPageMessages as messages } from "./reports-page.messages";
 import { isRefusedRead, useReportSettings, type ReportSettings } from "./reports-queries";
 import {

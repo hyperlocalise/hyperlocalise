@@ -29,6 +29,7 @@ import {
   reportsCostEstimate,
   reportsCosts,
   reportsResponseBodies,
+  reportsMembers,
   reportsTasks,
   reportsWordCountSeries,
   type ReportsApiCall,
@@ -152,6 +153,26 @@ beforeEach(() => {
 /** Finds a filter's chip, which shows the filter's name and its value as two parts. */
 const filterChip = (label: string, value: string) => (_: string, element: Element | null) =>
   element?.tagName === "SPAN" && element.textContent === `${label}${value}`;
+
+/** The button of an active filter, which holds its field and value. */
+const activeFilter = (label: string, value: string) => ({
+  name: `${label}: ${value}. Change`,
+});
+
+/** Opens a field of the Filter menu. */
+async function openFilterField(name: string) {
+  if (screen.queryAllByRole("menuitem").length === 0) {
+    // The first is the toolbar's own; the row of active filters has one too.
+    const [button] = await screen.findAllByRole("button", { name: /^Filter( \d+)?$/ });
+    await userEvent.click(button!);
+  }
+  await userEvent.click(await screen.findByRole("menuitem", { name: new RegExp(`^${name}`) }));
+}
+
+async function chooseFilter(field: string, value: string) {
+  await openFilterField(field);
+  await userEvent.click(await screen.findByRole("menuitemradio", { name: value }));
+}
 
 describe("Reports page", () => {
   it("offers the open report by email, except an estimate or to roles that see no costs", async () => {
@@ -288,10 +309,11 @@ describe("Reports page", () => {
     renderPage();
     const table = await screen.findByRole("table", { name: "Work by person" });
     const rows = within(table).getAllByRole("row");
+    // Initials stand in for the pictures nobody has here.
     expect(rows.map((row) => row.textContent)).toEqual([
       "PersonLanguagesFinishedKept unchangedHeavily editedTime loggedPaid",
-      "Mina Parkde-DE, ja-JP6,2002,1001,1004 h 00 m$512.40",
-      "Tom Weberde-DE1,40004001 h 30 m$168.00",
+      "MPMina Parkde-DE, ja-JP6,2002,1001,1004 h 00 m$512.40",
+      "TWTom Weberde-DE1,40004001 h 30 m$168.00",
     ]);
     expect(screen.getByText("Paid for people's work")).toBeInTheDocument();
     expect(screen.getByText("3 strings have no rate")).toBeInTheDocument();
@@ -362,17 +384,30 @@ describe("Reports page", () => {
       expect(callsTo(endpoint)).toEqual([]);
   });
 
+  it("filters Contributors by a member, shown by name", async () => {
+    mocks.search = "tab=contributors";
+    renderPage();
+    await chooseFilter("Person", "Mina Park");
+    expect(
+      await screen.findByRole("button", activeFilter("Person", "Mina Park")),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(currentHref()).toContain(`person=${reportsMembers[0]!.userId}`));
+    await userEvent.click(screen.getByRole("button", { name: "Remove Person filter" }));
+    await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=contributors`));
+  });
+
   it("shows only the filters the open tab uses", async () => {
     mocks.search = "tab=estimate";
     const { unmount } = renderPage();
     expect(await screen.findByText("Choose tasks to estimate")).toBeInTheDocument();
     expect(filterLabels()).toEqual(["Tasks"]);
     expect(screen.getByRole("button", { name: "Manage rates" })).toBeInTheDocument();
-    // Project, language and rate card are behind the Filters button.
-    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
-    expect(await screen.findByRole("combobox", { name: "Project" })).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Language" })).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Rate card" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+    expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual([
+      "Project",
+      "Language",
+      expect.stringContaining("Rate card"),
+    ]);
     // No tasks chosen, so nothing is estimated.
     expect(callsTo("cost-estimate")).toEqual([]);
     unmount();
@@ -381,7 +416,7 @@ describe("Reports page", () => {
     renderPage();
     expect(await screen.findByText("Web app")).toBeInTheDocument();
     expect(filterLabels()).toEqual([]);
-    expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filter" })).toBeInTheDocument();
   });
 
   it("reads the tab and filters from the URL and writes changes back", async () => {
@@ -654,7 +689,7 @@ describe("Reports page", () => {
     renderPage();
     // The card and the table's total.
     expect(await screen.findAllByText("$41.25")).toHaveLength(2);
-    // The filter bar's dates (project, task, area, channel and key are behind Filters), then the
+    // The filter bar's dates (project, task, area, channel and key are in the Filter menu), then the
     // table's two groupings.
     expect(filterLabels()).toEqual(["Dates", "Group by", "Then by"]);
     expect(callsTo("ai-usage")[0]?.args.query).toMatchObject({
@@ -858,9 +893,7 @@ describe("Reports page", () => {
     }
     renderPage();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Filters" }));
-    await userEvent.click(await screen.findByRole("combobox", { name: "Key" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Your own key" }));
+    await chooseFilter("Key", "Your own key");
     await waitFor(() => expect(currentHref()).toBe("/en/org/acme/reports?tab=ai&key=own_key"));
     // The chosen filter shows as a chip that clears it.
     await userEvent.click(await screen.findByRole("button", { name: "Remove Key filter" }));
@@ -1209,11 +1242,7 @@ describe("Quotes from an estimate that is read again", () => {
 });
 
 describe("A language chosen before the project", () => {
-  async function chooseProject(name: string) {
-    await userEvent.click(await screen.findByRole("button", { name: /^Filters/ }));
-    await userEvent.click(await screen.findByRole("combobox", { name: "Project" }));
-    await userEvent.click(await screen.findByRole("option", { name }));
-  }
+  const chooseProject = (name: string) => chooseFilter("Project", name);
 
   beforeEach(() => {
     const settings = createReportsSettings();
@@ -1227,10 +1256,14 @@ describe("A language chosen before the project", () => {
   it("is dropped with the switch when the new project does not have it", async () => {
     mocks.search = "tab=words&project=project_web&language=de-DE";
     renderPage();
-    expect(await screen.findByText(filterChip("Language", "de-DE"))).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", activeFilter("Language", "German (Germany) (de-DE)")),
+    ).toBeInTheDocument();
     await chooseProject("Help centre");
     await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=words&project=project_help`));
-    expect(screen.queryByText(filterChip("Language", "de-DE"))).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", activeFilter("Language", "German (Germany) (de-DE)")),
+    ).not.toBeInTheDocument();
     await waitFor(() =>
       expect(callsTo("words").at(-1)?.args.query).toMatchObject({ projectId: "project_help" }),
     );
@@ -1289,18 +1322,19 @@ describe("A language chosen before the project", () => {
   });
 });
 
-/** The estimate's task box, which is on the page, and Word counts', behind the Filters button. */
+/** The estimate's task box, which is on the page, and Word counts', in the Filter menu. */
 describe.each([
-  { picker: "estimate", search: "tab=estimate", box: "Tasks" },
-  { picker: "filter", search: "tab=words", box: "Task" },
-])("Searching tasks in the $picker picker", ({ picker, search, box }) => {
+  { picker: "estimate", search: "tab=estimate", option: "option", loading: "Loading tasks…" },
+  { picker: "filter", search: "tab=words", option: "menuitemradio", loading: "Loading…" },
+])("Searching tasks in the $picker picker", ({ picker, search, option, loading }) => {
   const NO_MATCH = "No tasks with Reports data match.";
   const FAILED = "Tasks could not be loaded.";
 
   async function openPicker() {
-    if (picker === "filter")
-      await userEvent.click(await screen.findByRole("button", { name: /^Filters/ }));
-    const input = await screen.findByRole("combobox", { name: box });
+    if (picker === "filter") await openFilterField("Task");
+    const input = await (picker === "filter"
+      ? screen.findByRole("textbox", { name: /task/ })
+      : screen.findByRole("combobox", { name: "Tasks" }));
     await userEvent.click(input);
     return input;
   }
@@ -1311,11 +1345,11 @@ describe.each([
     mocks.holds["get jobs"] = new Promise((resolve) => (answer = resolve));
     renderPage();
     await openPicker();
-    expect(await screen.findByText("Loading tasks…")).toBeInTheDocument();
+    expect(await screen.findByText(loading)).toBeInTheDocument();
     expect(screen.queryByText(NO_MATCH)).not.toBeInTheDocument();
     answer();
-    expect(await screen.findByRole("option", { name: /Release 4.2 strings/ })).toBeInTheDocument();
-    expect(screen.queryByText("Loading tasks…")).not.toBeInTheDocument();
+    expect(await screen.findByRole(option, { name: /Release 4.2 strings/ })).toBeInTheDocument();
+    expect(screen.queryByText(loading)).not.toBeInTheDocument();
   });
 
   it("says nothing matches only when the search answered with nothing", async () => {
@@ -1345,18 +1379,18 @@ describe.each([
     // Back in the search box, not lost with the button.
     expect(input).toHaveFocus();
     await userEvent.click(input);
-    expect(await screen.findByRole("option", { name: /Release 4.2 strings/ })).toBeInTheDocument();
+    expect(await screen.findByRole(option, { name: /Release 4.2 strings/ })).toBeInTheDocument();
   });
 
   it("searches once when typing pauses, and offers no earlier results meanwhile", async () => {
     mocks.search = search;
     renderPage();
     const input = await openPicker();
-    await screen.findByRole("option", { name: /Release 4.2 strings/ });
+    await screen.findByRole(option, { name: /Release 4.2 strings/ });
     mocks.bodies.jobs = { jobs: [reportsTasks[1]] };
     await userEvent.type(input, "bill");
-    expect(screen.queryByRole("option", { name: /Release 4.2 strings/ })).not.toBeInTheDocument();
-    expect(await screen.findByRole("option", { name: /billing articles/ })).toBeInTheDocument();
+    expect(screen.queryByRole(option, { name: /Release 4.2 strings/ })).not.toBeInTheDocument();
+    expect(await screen.findByRole(option, { name: /billing articles/ })).toBeInTheDocument();
     expect(callsTo("jobs").flatMap(({ args }) => args.query?.q ?? [])).toEqual(["bill"]);
   });
 
@@ -1364,18 +1398,15 @@ describe.each([
     mocks.search = search;
     renderPage();
     await openPicker();
-    await screen.findByRole("option", { name: /Release 4.2 strings/ });
+    await screen.findByRole(option, { name: /Release 4.2 strings/ });
     await userEvent.keyboard("{Escape}");
 
     mocks.holds["get jobs"] = new Promise(() => {});
-    if (!screen.queryByRole("combobox", { name: "Project" }))
-      await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
-    await userEvent.click(await screen.findByRole("combobox", { name: "Project" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Help centre" }));
-    if (picker === "estimate") await userEvent.keyboard("{Escape}");
-    await userEvent.click(screen.getByRole("combobox", { name: box }));
-    expect(await screen.findByText("Loading tasks…")).toBeInTheDocument();
-    expect(screen.queryByRole("option", { name: /Release 4.2 strings/ })).not.toBeInTheDocument();
+    await chooseFilter("Project", "Help centre");
+    await userEvent.keyboard("{Escape}{Escape}");
+    await openPicker();
+    expect(await screen.findByText(loading)).toBeInTheDocument();
+    expect(screen.queryByRole(option, { name: /Release 4.2 strings/ })).not.toBeInTheDocument();
   });
 });
 
@@ -1390,12 +1421,14 @@ describe("Tasks chosen in a shared link", () => {
     renderPage();
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("The chosen task could not be loaded.");
-    expect(screen.getByText(filterChip("Task", "Unknown task"))).toBeInTheDocument();
+    expect(screen.getByRole("button", activeFilter("Task", "Unknown task"))).toBeInTheDocument();
 
     mocks.statuses = {};
     mocks.bodies.jobs = jobs;
     await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText(filterChip("Task", "Release 4.2 strings"))).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", activeFilter("Task", "Release 4.2 strings")),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
@@ -1404,7 +1437,7 @@ describe("Tasks chosen in a shared link", () => {
     mocks.statuses.jobs = 503;
     mocks.bodies.jobs = busy;
     renderPage();
-    await screen.findByText(filterChip("Task", "Unknown task"));
+    await screen.findByRole("button", activeFilter("Task", "Unknown task"));
     await userEvent.click(screen.getByRole("button", { name: "Remove Task filter" }));
     await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=words`));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();

@@ -254,6 +254,7 @@ async function localizeSlackImageSource(input: LocalizeSlackImageSourceInput) {
     contextLines: [input.message.text ? `Slack request: ${input.message.text}` : null],
     billing: {
       organizationId: input.storage.organizationId,
+      projectId: input.storage.projectId ?? null,
       operationKey: `image-localization:slack:${input.source.sourceFileId}:${input.targetLocale}`,
       source: "slack_image_localization",
       interactionId: input.storage.interactionId,

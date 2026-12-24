@@ -32,7 +32,11 @@ export const createTeamBodySchema = teamNameAndSlugSchema.extend({
 
 export const updateTeamBodySchema = teamNameAndSlugSchema
   .partial()
-  .refine((value) => value.name !== undefined || value.slug !== undefined);
+  .extend({ aiDisabled: z.boolean().optional() })
+  .refine(
+    (value) =>
+      value.name !== undefined || value.slug !== undefined || value.aiDisabled !== undefined,
+  );
 
 export const addTeamMemberBodySchema = z
   .object({
@@ -59,6 +63,8 @@ export const teamRecordSchema = z.object({
   slug: z.string(),
   name: z.string(),
   isVendor: z.boolean(),
+  /** AI is off for every project the team owns. Never set for a vendor team, which owns none. */
+  aiDisabled: z.boolean(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -69,6 +75,7 @@ export const teamSummarySchema = teamRecordSchema
     slug: true,
     name: true,
     isVendor: true,
+    aiDisabled: true,
     createdAt: true,
     updatedAt: true,
   })

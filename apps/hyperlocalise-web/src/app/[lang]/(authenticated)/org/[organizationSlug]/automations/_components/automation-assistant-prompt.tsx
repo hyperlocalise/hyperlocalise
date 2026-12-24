@@ -24,6 +24,7 @@ import {
   PromptInputSubmit,
   PromptInputTextarea,
 } from "@/packages/chatting-with-ai/prompt-input";
+import { AiSwitchedOffNotice } from "@/components/ai-switch/ai-switched-off-notice";
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import type { AiFeaturesAccessStatus } from "@/lib/billing/use-ai-features-access";
 import { Box } from "@/components/ui/layout/box";
@@ -64,6 +65,14 @@ export function AutomationAssistantPrompt({
   const submitText =
     submitLabel ?? intl.formatMessage(automationAssistantPromptMessages.submitPrompt);
   const disabled = aiFeaturesStatus !== "allowed" || pending;
+
+  if (aiFeaturesStatus === "switched_off") {
+    return (
+      <Box borderRadius="panel" border="standard" background="muted" paddingX="2u" paddingY="2u">
+        <AiSwitchedOffNotice disabledBy="workspace" />
+      </Box>
+    );
+  }
 
   if (aiFeaturesStatus === "denied") {
     return (

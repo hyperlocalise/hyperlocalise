@@ -571,6 +571,7 @@ export async function generateContentEditorAiRecommendation(
   // a workspace on its own DeepL key still gets the managed model for what DeepL can't answer.
   const aiFeatures = await ensureAiFeaturesAllowed({
     organizationId: input.organizationId,
+    projectId: input.projectId,
     capability: "translation",
     ...(modelResult.ok
       ? {

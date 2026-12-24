@@ -336,6 +336,7 @@
                       "platform/workspace/teams",
                       "platform/workspace/roles",
                       "platform/workspace/ai-engine",
+                      "platform/workspace/turn-off-ai",
                       "platform/workspace/notifications",
                       "platform/workspace/activity-logs",
                       "platform/workspace/reports",

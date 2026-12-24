@@ -52,6 +52,7 @@ const meta = {
     onEditingMemberChange: fn(),
     onRemoveMember: fn(),
     onRemovingMemberChange: fn(),
+    onAiDisabledChange: fn(),
   },
 } satisfies Meta<typeof TeamDetailPageView>;
 

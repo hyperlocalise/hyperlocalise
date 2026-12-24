@@ -212,6 +212,7 @@ export async function localizeImageUrlTranslation(input: {
       prompt,
       {
         organizationId: input.organizationId,
+        projectId: input.projectId,
         operationKey: mediaLocalizationOperationKey(
           `image-localization:url:${input.projectId}:${input.translationKeyId}:${input.targetLocale}`,
         ),

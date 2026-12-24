@@ -129,7 +129,7 @@ export function createProjectImageTextLayerRoutes(
         return projectForbiddenResponse(c);
       const existing = readImageTextLayers(file.metadata, file.sha256);
       if (existing) return c.json({ textLayers: existing });
-      const denied = await rejectIfAiFeaturesUnavailable(c, file.organizationId);
+      const denied = await rejectIfAiFeaturesUnavailable(c, file.organizationId, file.projectId);
       if (denied) return denied;
       if (file.byteSize > MAX_IMAGE_BYTES)
         return badRequestResponse(

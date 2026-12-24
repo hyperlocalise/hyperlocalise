@@ -14,6 +14,7 @@ import { redirect } from "next/navigation";
 import { flag, type Flag } from "flags/next";
 import { and, eq } from "drizzle-orm";
 
+import { readAiDisabledBy } from "@/lib/ai/ai-policy";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import {
   isAutumnBooleanFeatureEnabled,
@@ -159,6 +160,7 @@ export async function evaluateWorkspaceFeatureFlags(
     hyperlab,
     visualWorkflows,
     queriesBoard,
+    aiDisabledBy,
   ] = await Promise.all([
     isAutumnBooleanFeatureEnabled({
       organizationId,
@@ -184,10 +186,12 @@ export async function evaluateWorkspaceFeatureFlags(
       organizationId,
       featureId: autumnFeatureIds.queriesBoard,
     }),
+    readAiDisabledBy({ organizationId, projectId: null }),
   ]);
 
   return {
     aiFeatures,
+    aiDisabled: aiDisabledBy !== null,
     automations,
     knowledge,
     visualMock,

@@ -44,11 +44,18 @@ export const CHANGE_ONCE_TOOL = {
   idempotentHint: false,
 } as const satisfies ToolAnnotations;
 
+/** The IDs of what AI is switched off for, read when a tool asks. */
+export type HiddenFromAi = Record<
+  "projects" | "glossaries" | "memories" | "dictionaries" | "guidelines",
+  () => Promise<ReadonlySet<string>>
+>;
+
 export type WorkspaceToolContext = {
   /** The workspace's slug, which every go-svc path starts with. */
   org: string;
   /** Acts as the signed-in person: go-svc applies their role, team, project and language access. */
   client: GoSvcClient;
+  hiddenFromAi: HiddenFromAi;
   signal: AbortSignal;
 };
 
@@ -90,6 +97,7 @@ export type WorkspaceToolRegistry = {
   organizationSlug: string | null;
   /** Called only when a tool runs, so listing tools never needs go-svc to be configured. */
   createClient: (organizationSlug: string) => GoSvcClient;
+  hiddenFromAi: HiddenFromAi;
   findFreshStringContext: FindFreshStringContext;
   repeatedCalls: RepeatedCalls;
 };
@@ -148,6 +156,7 @@ export function registerWorkspaceTool<Shape extends z.ZodRawShape>(
         const output = await handler(args as z.output<z.ZodObject<Shape>>, {
           org,
           client,
+          hiddenFromAi: registry.hiddenFromAi,
           signal: extra.signal,
         });
         return mcpToolJson(output);

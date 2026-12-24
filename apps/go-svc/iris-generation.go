@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/background"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
@@ -188,7 +189,12 @@ func (api *irisGenerationAPI) autumnEstimate(ctx context.Context, orgID string, 
 // ensureAIAllowed gates iris generate, localise, and chat on Autumn ai_features
 // and the USD ai_tokens wallet. Platform Fal and ElevenLabs keys always consume AI credit.
 // Org LLM BYOK is not consulted: those credentials do not pay Fal or ElevenLabs.
-func (api *irisGenerationAPI) ensureAIAllowed(ctx context.Context, orgID string) (int, string, string, bool) {
+// AI switched off for the workspace or the project is refused first; projectID is
+// empty for work on no project.
+func (api *irisGenerationAPI) ensureAIAllowed(ctx context.Context, orgID, projectID string) (int, string, string, bool) {
+	if status, code, message, ok := api.ensureAISwitchedOn(ctx, orgID, projectID); !ok {
+		return status, code, message, false
+	}
 	if api.meter == nil {
 		return 0, "", "", true
 	}
@@ -206,6 +212,23 @@ func (api *irisGenerationAPI) ensureAIAllowed(ctx context.Context, orgID string)
 	}
 	if !credit.Allowed {
 		return http.StatusPaymentRequired, "ai_credit_exhausted", "Your workspace has used all of its AI credit. Change your plan on the Billing page, or wait for your AI credit to renew.", false
+	}
+	return 0, "", "", true
+}
+
+// ensureAISwitchedOn refuses when AI is switched off for the workspace, the project's team or the
+// project, and when that cannot be read.
+func (api *irisGenerationAPI) ensureAISwitchedOn(ctx context.Context, orgID, projectID string) (int, string, string, bool) {
+	if api.pool == nil {
+		return 0, "", "", true
+	}
+	disabledBy, err := aipolicy.Read(ctx, api.pool, orgID, projectID)
+	if err != nil {
+		slog.WarnContext(ctx, "iris_ai_policy_read_failed", "organization_id", orgID, "error", err)
+		return http.StatusServiceUnavailable, "ai_features_check_failed", "Unable to verify AI feature access", false
+	}
+	if disabledBy != aipolicy.On {
+		return http.StatusForbidden, aipolicy.CodeDisabled, disabledBy.Message(), false
 	}
 	return 0, "", "", true
 }
@@ -657,7 +680,7 @@ func (api *irisGenerationAPI) generate(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid_input", "message": err.Error()})
 		return
 	}
-	if status, code, message, ok := api.ensureAIAllowed(r.Context(), scope.OrganizationID); !ok {
+	if status, code, message, ok := api.ensureAIAllowed(r.Context(), scope.OrganizationID, ""); !ok {
 		writeJSON(w, status, map[string]string{"error": code, "message": message})
 		return
 	}
@@ -893,6 +916,11 @@ func (api *irisGenerationAPI) runJob(ctx context.Context, job irisJobRecord) {
 	}
 	if api.provider == nil {
 		api.failJob(ctx, job, "PROVIDER_ERROR", "Generation provider is not configured (set AI_GATEWAY_API_KEY, OPENAI_API_KEY, ELEVENLABS_API_KEY, or FAL_KEY)")
+		return
+	}
+	// The switch can go off while the job waits, or before a restarted service picks it up again.
+	if _, _, message, ok := api.ensureAISwitchedOn(ctx, job.OrgID, ""); !ok {
+		api.failJob(ctx, job, "AI_DISABLED", message)
 		return
 	}
 	model, ok := irisModelByID(job.Model)
