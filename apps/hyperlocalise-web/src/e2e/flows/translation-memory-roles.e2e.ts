@@ -17,6 +17,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { projectTranslationMemoriesMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-translation-memories-panel.messages";
 import { projectTemplateDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/project-template-dialog.messages";
 import { projectTemplatesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/project-templates-page-content.messages";
+import { tmProjectsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-projects-dialog.messages";
 import { translationMemoryDetailPageContentMessages as memoryPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
 import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { db, schema } from "@/lib/database/client";
@@ -73,6 +74,7 @@ import {
   seedRoleMemory,
   storedRole,
 } from "../helpers/memory-role-fixture";
+import { memoryProjectRow, saveMemoryProjects } from "../helpers/memory-projects-dialog";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -123,7 +125,7 @@ function noWorkingWarning(page: Page) {
   return page.getByText(uiText(panelMessages.noWorkingWarning), { exact: true });
 }
 
-/** Opens a memory's Assigned projects dialog, from its page's menu, and returns the project's row. */
+/** Opens a memory's projects dialog, from its page's menu, and returns it with the project's row. */
 async function openMemoryProjectRow(page: Page, project: NativeProjectFixture, memory: Memory) {
   await openPage(
     page,
@@ -137,14 +139,9 @@ async function openMemoryProjectRow(page: Page, project: NativeProjectFixture, m
     uiText(memoryPageMessages.manageProjects),
   );
   const dialog = page.getByRole("dialog", {
-    name: uiText(memoryPageMessages.assignedProjectsTitle),
+    name: uiText(tmProjectsDialogMessages.title, { memoryName: memory.name }),
   });
-  // The project's row holds its name and the role picker.
-  return dialog
-    .locator("div")
-    .filter({ hasText: project.projectName })
-    .filter({ has: roleSelect(page) })
-    .last();
+  return { dialog, row: memoryProjectRow(dialog, project) };
 }
 
 /** The memories of a project as `name: state`, in priority order. */
@@ -300,9 +297,10 @@ describe("translation memory roles", () => {
       });
 
       // The memory's own page changes the same attachment, and project settings follows.
-      let projectRow = await openMemoryProjectRow(page, project, memories.second);
-      await expectRowRole(projectRow, "master");
-      await chooseRole(page, projectRow, "reference");
+      const memoryPage = await openMemoryProjectRow(page, project, memories.second);
+      await expectRowRole(memoryPage.row, "master");
+      await chooseRole(page, memoryPage.row, "reference");
+      await saveMemoryProjects(memoryPage.dialog);
       await expectStoredRole(project, memories.second, "reference");
       await openProjectMemories(page, project);
       await expectRowRole(memoryRow(page, memories.second.name), "reference");
@@ -310,8 +308,8 @@ describe("translation memory roles", () => {
       // And the reverse.
       await chooseRole(page, memoryRow(page, memories.second.name), "master");
       await expectStoredRole(project, memories.second, "master");
-      projectRow = await openMemoryProjectRow(page, project, memories.second);
-      await expectRowRole(projectRow, "master");
+      const reopened = await openMemoryProjectRow(page, project, memories.second);
+      await expectRowRole(reopened.row, "master");
     },
     TEST_TIMEOUT_MS,
   );

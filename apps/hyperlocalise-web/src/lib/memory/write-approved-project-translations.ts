@@ -43,7 +43,10 @@ function chunk<T>(items: readonly T[], size: number): T[][] {
   return chunks;
 }
 
-/** The project's writable attachments to active native memories of its workspace. */
+/**
+ * The project's writable attachments to active native memories of its workspace that take
+ * translations from projects by themselves.
+ */
 async function writableMemoryIds(
   database: DatabaseClient,
   input: { organizationId: string; projectId: string },
@@ -65,6 +68,7 @@ async function writableMemoryIds(
         eq(schema.projectMemories.writable, true),
         eq(schema.memories.source, "native"),
         eq(schema.memories.status, "active"),
+        eq(schema.memories.autoAddFromProjects, true),
       ),
     )
     .orderBy(asc(schema.projectMemories.priority), asc(schema.projectMemories.createdAt));

@@ -63,6 +63,10 @@ describe("bestInlineTmMatch", () => {
     expect(bestInlineTmMatch(undefined)).toBeUndefined();
   });
 
+  it("leaves out a match borrowed from another language", () => {
+    expect(bestInlineTmMatch([{ matchPercent: 100, matchLocale: "fr-FR" }])).toBeUndefined();
+  });
+
   it("leaves out a match the Details panel would ask to confirm", () => {
     expect(
       bestInlineTmMatch([{ matchPercent: 60, matchKind: "context" as const }]),

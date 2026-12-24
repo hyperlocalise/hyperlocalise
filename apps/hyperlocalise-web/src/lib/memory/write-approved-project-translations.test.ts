@@ -136,6 +136,29 @@ describe("approved translations in project memories", () => {
     expect(await memoryUnits(archived!)).toEqual([]);
   });
 
+  it("writes nothing into a memory that takes no translations from projects", async () => {
+    const { organizationId, projectId, memoryIds } = await seedProject([
+      { writable: true },
+      { writable: true },
+    ]);
+    const [off, on] = memoryIds;
+    await db
+      .update(schema.memories)
+      .set({ autoAddFromProjects: false })
+      .where(eq(schema.memories.id, off!));
+
+    await new ProjectTranslationService().importApprovedTranslationsFromEntries({
+      organizationId,
+      projectId,
+      sourcePath: "en.json",
+      targetLocale: "fr",
+      entries: { open: "Ouvrir" },
+    });
+
+    expect(await memoryUnits(off!)).toEqual([]);
+    expect(await memoryUnits(on!)).toHaveLength(1);
+  });
+
   it("writes a content editor approval, but not a draft save", async () => {
     const { organizationId, projectId, memoryIds } = await seedProject([{ writable: true }]);
     const [key] = await db

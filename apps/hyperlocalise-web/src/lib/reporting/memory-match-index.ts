@@ -17,7 +17,7 @@ const CANDIDATE_LIMIT = 64;
 /** A candidate must be at least this fraction of the query's length to reach a 50% score. */
 const MIN_LENGTH_RATIO = 0.5;
 /** The lowest score Reports puts in a match band rather than "new". */
-const LOWEST_BAND_SCORE = 50;
+export const LOWEST_BAND_SCORE = 50;
 /**
  * Queries up to this many characters can reach the lowest band without sharing a bigram with the
  * entry ("Yes" and "Yas"), so below that band they are also compared by shared characters.
