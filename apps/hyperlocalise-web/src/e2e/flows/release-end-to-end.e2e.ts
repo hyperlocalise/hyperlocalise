@@ -67,7 +67,6 @@ import { markdownDocument, showView } from "../helpers/document-fixture";
 import {
   addScreenshot,
   addTagsToSelected,
-  applyAdvancedFilter,
   bulkApprove,
   chooseBulkAction,
   createTask,
@@ -84,7 +83,6 @@ import {
   readNotifications,
   readStringEvents,
   replyAndResolve,
-  resetAdvancedFilter,
   saveAndExpectMustFix,
   saveOpenRow,
   sendBackString,
@@ -97,6 +95,7 @@ import {
   waitForBlockingFinding,
   writeContextNote,
 } from "../helpers/editor-actions";
+import { chooseFilters, clearFilters } from "../helpers/editor-filters";
 import {
   openEditorTool,
   conceptCard,
@@ -684,7 +683,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     await openRelease(page);
 
     // Untranslated + Plural finds the release's plurals, which get the release tag.
-    await applyAdvancedFilter(page, { stringType: "plural", translationStatus: "untranslated" });
+    await chooseFilters(page, { stringType: "plural", translationStatus: "untranslated" });
     await vi.waitFor(
       async () => expect(await page.locator("[data-segment-row]").count()).toBe(TAGGED_KEYS.length),
       SAVED,
@@ -692,7 +691,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     await tickAllLoaded(page);
     await addTagsToSelected(page, [TAG]);
     await leaveSelection(page);
-    await resetAdvancedFilter(page);
+    await clearFilters(page);
     await vi.waitFor(async () => {
       const rows = await readKeys(project.projectId);
       const tagged = rows.filter((row) => row.tags?.includes(TAG)).map((row) => row.key);

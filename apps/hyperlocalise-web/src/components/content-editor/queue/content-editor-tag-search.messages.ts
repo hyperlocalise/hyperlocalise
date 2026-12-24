@@ -31,16 +31,6 @@ export const contentEditorTagSearchMessages = defineMessages({
     id: "JDTNGclSHY",
     description: "Shown under the search box after tag: until a valid tag is typed",
   },
-  chipsLabel: {
-    defaultMessage: "Filtered by tags",
-    id: "w7Pf6lfSKh",
-    description: "Accessible name of the row of tag filters beside the search box",
-  },
-  removeTag: {
-    defaultMessage: "Remove tag filter {tag}",
-    id: "y/TdSTzZZC",
-    description: "Removes one tag from the search filter",
-  },
   searchPlaceholder: {
     defaultMessage: "Search text, or tag:name…",
     id: "S0jhrnZyoj",
