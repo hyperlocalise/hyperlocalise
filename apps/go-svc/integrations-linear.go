@@ -237,7 +237,7 @@ func (api *pipesAPI) createLinearQaFindingIssues(r *http.Request, actor pipesAct
 			issue := buildLinearQaFindingIssue(finding, linearQaPageURL(r.PathValue("organizationSlug"), finding.projectID))
 			issue.TeamID = teamID
 			results[i], failures[i] = api.createLinearIssue(ctx, token, finding.id, issue)
-			api.settleLinearClaim(ctx, finding.id, results[i])
+			api.settleLinearClaim(ctx, linearClaimOfFinding, finding.id, results[i])
 			return nil
 		})
 	}
@@ -318,11 +318,16 @@ func (api *pipesAPI) createLinearIssue(ctx context.Context, token, findingID str
 }
 
 func linearQaPageURL(organizationSlug, projectID string) string {
+	return linearProjectPageURL(organizationSlug, projectID, "/qa")
+}
+
+// linearProjectPageURL is empty when the app's address is unknown.
+func linearProjectPageURL(organizationSlug, projectID, page string) string {
 	origin := strings.TrimRight(strings.TrimSpace(os.Getenv("HYPERLOCALISE_PUBLIC_APP_URL")), "/")
 	if origin == "" || organizationSlug == "" {
 		return ""
 	}
-	return origin + "/org/" + url.PathEscape(organizationSlug) + "/projects/" + url.PathEscape(projectID) + "/qa"
+	return origin + "/org/" + url.PathEscape(organizationSlug) + "/projects/" + url.PathEscape(projectID) + page
 }
 
 // buildLinearQaFindingIssue writes the issue. qaPageURL is empty when the app's address is unknown.

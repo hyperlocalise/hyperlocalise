@@ -20,7 +20,8 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { qaMessages } from "@/components/qa/qa.messages";
-import { qaSendToLinearMenuMessages as messages } from "@/components/qa/qa-send-to-linear-menu.messages";
+import { linearTeamMenuMessages } from "@/components/linear/linear-team-menu.messages";
+import { qaSendToLinearMenuMessages } from "@/components/qa/qa-send-to-linear-menu.messages";
 import { LINEAR_QA_FINDING_ISSUES_MAX } from "@/lib/linear/qa-finding-issues-limits";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -58,6 +59,7 @@ import {
 } from "../helpers/qa-findings-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
+const messages = { ...linearTeamMenuMessages, ...qaSendToLinearMenuMessages };
 const UI_TIMEOUT_MS = 30_000;
 const TEST_TIMEOUT_MS = 300_000;
 const CREATE_PATH = "/linear/qa-finding-issues";

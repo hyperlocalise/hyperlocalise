@@ -18,9 +18,10 @@ func (api *pipesAPI) registerDevTools(mux *http.ServeMux, verifier SessionVerifi
 	register(http.MethodGet, "/bitbucket/connection/authorize-url", "integrations:write", (*pipesAPI).getBitbucketAuthorizeURL)
 	register(http.MethodGet, "/bitbucket/repositories", "integrations:read", (*pipesAPI).listBitbucketRepositories)
 
-	// Filing QA findings is part of reviewing, so it does not need access to integrations.
+	// Filing QA findings and queries is part of reviewing, so it does not need access to integrations.
 	register(http.MethodGet, "/linear/teams", "reviews:approve", (*pipesAPI).listLinearTeams)
 	register(http.MethodPost, "/linear/qa-finding-issues", "reviews:approve", (*pipesAPI).createLinearQaFindingIssues)
+	register(http.MethodPost, "/linear/query-issues", "reviews:approve", (*pipesAPI).createLinearQueryIssue)
 
 	register(http.MethodGet, "/figma-connections", "integrations:read", (*pipesAPI).listFigmaConnections)
 	register(http.MethodPost, "/figma-connections", "provider_credentials:write", (*pipesAPI).createFigmaConnection)
