@@ -31,6 +31,7 @@ import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
@@ -184,15 +185,15 @@ function GuidelineStatusBadge({ status }: { status: GuidelineDocument["status"] 
   }
   if (status === "failed") {
     return (
-      <Badge variant="destructive">
+      <StatusBadge status="failed">
         <FormattedMessage {...messages.failed} />
-      </Badge>
+      </StatusBadge>
     );
   }
   return (
-    <Badge variant="secondary">
+    <StatusBadge status="running">
       <FormattedMessage {...messages.processing} />
-    </Badge>
+    </StatusBadge>
   );
 }
 

@@ -17,6 +17,7 @@ import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -199,9 +200,9 @@ function FindingItem({ finding }: { finding: LocalisationDeepAuditFindingRow }) 
             </Badge>
           ) : null}
           {finding.diffState === "fixed" ? (
-            <Badge variant="success">
+            <StatusBadge status="done">
               <FormattedMessage {...messages.diffFixed} />
-            </Badge>
+            </StatusBadge>
           ) : null}
           <TypographyP size="small" weight="medium">
             {finding.title}

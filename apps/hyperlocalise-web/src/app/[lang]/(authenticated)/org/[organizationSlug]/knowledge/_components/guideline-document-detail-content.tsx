@@ -23,8 +23,7 @@ import { toast } from "sonner";
 
 import { LoadError } from "@/components/ui/load-error";
 import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
-
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -57,25 +56,25 @@ import {
 } from "./guideline-documents";
 import { GuidelineTextDocumentDialog } from "./guideline-text-document-dialog";
 
-function StatusBadge({ status }: { status: GuidelineDocument["status"] }) {
+function GuidelineStatusBadge({ status }: { status: GuidelineDocument["status"] }) {
   if (status === "ready") {
     return (
-      <Badge variant="outline">
+      <StatusBadge status="done">
         <FormattedMessage {...messages.ready} />
-      </Badge>
+      </StatusBadge>
     );
   }
   if (status === "failed") {
     return (
-      <Badge variant="destructive">
+      <StatusBadge status="failed">
         <FormattedMessage {...messages.failed} />
-      </Badge>
+      </StatusBadge>
     );
   }
   return (
-    <Badge variant="secondary">
+    <StatusBadge status="running">
       <FormattedMessage {...messages.processing} />
-    </Badge>
+    </StatusBadge>
   );
 }
 
@@ -199,7 +198,7 @@ export function GuidelineDocumentDetailContent({
           link: <Link href={backHref} />,
         }}
         title={document.title}
-        badge={<StatusBadge status={guidelineDocumentDisplayStatus(document)} />}
+        badge={<GuidelineStatusBadge status={guidelineDocumentDisplayStatus(document)} />}
         description={
           <>
             {" "}

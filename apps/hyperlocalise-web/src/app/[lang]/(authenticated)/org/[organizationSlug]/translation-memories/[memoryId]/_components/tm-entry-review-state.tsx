@@ -17,7 +17,7 @@
 import { useId } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Rows } from "@/components/ui/layout/rows";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Text } from "@/components/ui/typography";
@@ -33,11 +33,11 @@ const STATUS_MESSAGES = {
   rejected: tmEntryExplorerMessages.reviewRejected,
 };
 
-const BADGE_INTENT = {
-  approved: "success",
-  pending: "neutral",
-  rejected: "destructive",
-} as const;
+const STATUS_KINDS = {
+  approved: "done",
+  pending: "waiting",
+  rejected: "failed",
+} as const satisfies Record<TmEntryReviewStatus, StatusKind>;
 
 export function parseTmEntryReviewStatus(status: string): TmEntryReviewStatus {
   return status === "approved" || status === "rejected" ? status : "pending";
@@ -46,9 +46,9 @@ export function parseTmEntryReviewStatus(status: string): TmEntryReviewStatus {
 export function TmEntryReviewBadge({ status }: { status: string }) {
   const reviewStatus = parseTmEntryReviewStatus(status);
   return (
-    <Badge intent={BADGE_INTENT[reviewStatus]} appearance="muted">
+    <StatusBadge status={STATUS_KINDS[reviewStatus]}>
       <FormattedMessage {...STATUS_MESSAGES[reviewStatus]} />
-    </Badge>
+    </StatusBadge>
   );
 }
 

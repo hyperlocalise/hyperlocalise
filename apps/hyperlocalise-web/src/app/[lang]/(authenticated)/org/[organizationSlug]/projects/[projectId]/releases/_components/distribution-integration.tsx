@@ -22,7 +22,7 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { LoadError } from "@/components/ui/load-error";
 import { buildHyperlabKeysPath, buildHyperlabPath } from "@/components/app-shell/navigation-config";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton, CopyField } from "@/components/ui/copy-button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -425,9 +425,9 @@ function LiveRelease({
         <Title tagName="h3" typographyRole="group-title">
           <FormattedMessage {...messages.release} values={{ sequence: integration.sequence }} />
         </Title>
-        <Badge intent="success">
+        <StatusBadge status="done">
           <FormattedMessage {...messages.live} />
-        </Badge>
+        </StatusBadge>
       </Row>
       <Field>
         <FieldLabel htmlFor="integration-locale">

@@ -205,16 +205,6 @@ export function sanityDocumentTitleFromSourcePath(sourcePath: string): string {
   return filename.replace(/\.json$/i, "") || sourcePath;
 }
 
-export function defaultSelectedSanityPushSourcePaths(
-  documents: readonly ContentEditorSanityPushDocument[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !documents.some((document) => document.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
-}
-
 export async function fetchContentEditorSanityPushDocuments(input: {
   organizationSlug: string;
   automationId: string;

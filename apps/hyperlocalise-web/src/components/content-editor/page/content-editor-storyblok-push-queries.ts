@@ -193,16 +193,6 @@ export function storyblokItemTitleFromSourcePath(sourcePath: string): string {
   return filename.replace(/\.json$/i, "") || sourcePath;
 }
 
-export function defaultSelectedStoryblokPushSourcePaths(
-  items: readonly StoryblokPushItem[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !items.some((item) => item.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
-}
-
 export async function fetchContentEditorStoryblokPushItems(input: {
   organizationSlug: string;
   automationId: string;

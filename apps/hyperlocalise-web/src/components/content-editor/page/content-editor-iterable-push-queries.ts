@@ -198,16 +198,6 @@ export async function fetchContentEditorIterableIngestCandidates(input: {
   );
 }
 
-export function defaultSelectedIterablePushSourcePaths(
-  items: readonly ContentEditorIterablePushItem[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !items.some((item) => item.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
-}
-
 export async function fetchContentEditorIterablePushItems(input: {
   organizationSlug: string;
   automationId: string;

@@ -135,13 +135,6 @@ export function AutomationsPageContent({
       queryClient.setQueryData(githubAutoReviewQueryKey(organizationSlug), autoReview);
       toast.success(intl.formatMessage(githubAutoReviewCardMessages.saveSuccess));
     },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(githubAutoReviewCardMessages.saveError),
-      );
-    },
   });
 
   return (

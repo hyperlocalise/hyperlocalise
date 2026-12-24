@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import type { ProjectFileRecord, ProjectFilesQuery } from "@/api/routes/project/project.schema";
 import { Row } from "@/components/ui/layout/row";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Rows } from "@/components/ui/layout/rows";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
@@ -30,7 +31,6 @@ import {
 import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/primitives/cn";
 
-import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Language } from "@/components/ui/language";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import {
@@ -140,17 +140,15 @@ export function providerLabel(kind: string) {
   return PROVIDER_LABELS[kind] ?? kind;
 }
 
-function syncTone(syncState: string): SemanticIntent {
+function syncStatusKind(syncState: string): StatusKind {
   switch (syncState) {
     case "synced":
-      return "success";
+      return "done";
     case "stale":
     case "changed":
-      return "warning";
-    case "pending":
-      return "info";
+      return "problem";
     default:
-      return "info";
+      return "queued";
   }
 }
 
@@ -193,9 +191,9 @@ export function SyncStateBadge({ syncState }: { syncState: string }) {
   const label = message ? intl.formatMessage(message) : syncState;
 
   return (
-    <Badge intent={syncTone(syncState)} appearance="muted" size="sm">
+    <StatusBadge status={syncStatusKind(syncState)} size="sm">
       {label}
-    </Badge>
+    </StatusBadge>
   );
 }
 

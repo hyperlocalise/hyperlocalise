@@ -41,11 +41,6 @@ export const sanityPushUiMessages = defineMessages({
       "Choose which mapped documents to write as Sanity drafts. This does not publish.",
     description: "Description of the Sanity document picker dialog",
   },
-  pushPolicyLabel: {
-    id: "gzPrVIj8XL",
-    defaultMessage: "Push policy",
-    description: "Label for the selected automation Sanity push overwrite rule",
-  },
   pushPolicyOverwrite: {
     id: "L+YqXrfYaG",
     defaultMessage: "Overwrite Sanity drafts when the remote target is newer.",
@@ -58,30 +53,10 @@ export const sanityPushUiMessages = defineMessages({
     description:
       "Explains the selected automation keeps newer Sanity drafts and skips unchanged locales",
   },
-  automationLabel: {
-    id: "t2J9JYDAdD",
-    defaultMessage: "Automation",
-    description: "Label for choosing which Sanity automation to push with",
-  },
-  searchDocumentsPlaceholder: {
-    id: "PYRZ6kqxOc",
-    defaultMessage: "Search documents",
-    description: "Placeholder for filtering mapped Sanity documents",
-  },
   searchDocumentsLabel: {
     id: "3Fwkb+iT9m",
     defaultMessage: "Search documents",
     description: "Accessible label for the Sanity document search field",
-  },
-  selectAllDocuments: {
-    id: "d9nNGb3zA6",
-    defaultMessage: "Select all",
-    description: "Select every mapped Sanity document in the push dialog",
-  },
-  clearDocumentSelection: {
-    id: "0Xwa8SHaHR",
-    defaultMessage: "Clear",
-    description: "Clear the Sanity document selection",
   },
   loadingDocuments: {
     id: "L9/oqyP9pk",
@@ -102,16 +77,6 @@ export const sanityPushUiMessages = defineMessages({
     id: "uxSSj1bXpa",
     defaultMessage: "No matching documents",
     description: "Empty state when document search matches nothing",
-  },
-  lastPushFailed: {
-    id: "+Xor30vD6J",
-    defaultMessage: "Last push failed",
-    description: "Hint that the previous Sanity push for this document failed",
-  },
-  cancelDocumentSelection: {
-    id: "0eh0U1m44o",
-    defaultMessage: "Cancel",
-    description: "Cancel the Sanity document picker",
   },
   pushSelectedDocuments: {
     id: "MsvsV+2oWf",

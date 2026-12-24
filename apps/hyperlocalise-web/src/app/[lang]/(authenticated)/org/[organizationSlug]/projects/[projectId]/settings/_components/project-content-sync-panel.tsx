@@ -24,7 +24,7 @@ import { announce } from "@ui-sdk/core";
 import { FormattedMessage, type IntlShape, type MessageDescriptor, useIntl } from "react-intl";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -1190,10 +1190,10 @@ const runStatusMessages = {
   failed: messages.runFailed,
 } as const;
 
-const runStatusBadges = {
-  running: "secondary",
-  succeeded: "success",
-  failed: "destructive",
+const runStatusKinds = {
+  running: "running",
+  succeeded: "done",
+  failed: "failed",
 } as const;
 
 function ProjectContentSyncRuns({ runs }: { runs: SyncRun[] }) {
@@ -1237,10 +1237,9 @@ function ProjectContentSyncRuns({ runs }: { runs: SyncRun[] }) {
                     constrainChildren={false}
                     width="auto"
                   >
-                    <Badge variant={runStatusBadges[run.status]}>
-                      {run.status === "running" ? <Spinner /> : null}
+                    <StatusBadge status={runStatusKinds[run.status]}>
                       <FormattedMessage {...runStatusMessages[run.status]} />
-                    </Badge>
+                    </StatusBadge>
                     <TypographyP size="small">
                       {intl.formatDate(run.startedAt, { dateStyle: "medium", timeStyle: "short" })}
                     </TypographyP>

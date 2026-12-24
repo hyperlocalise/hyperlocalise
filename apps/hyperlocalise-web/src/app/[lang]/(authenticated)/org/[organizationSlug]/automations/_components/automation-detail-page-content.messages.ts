@@ -25,12 +25,6 @@ export const automationDetailPageContentMessages = defineMessages({
     id: "m8dT+WkANJ",
     description: "Toast when saving a workspace automation fails",
   },
-  updateConflictTitle: {
-    defaultMessage: "Your changes were not saved",
-    id: "oaZs73E6ud",
-    description:
-      "Toast title when saving an automation that another person changed after it was opened",
-  },
   updateConflictDescription: {
     defaultMessage:
       "Someone else changed this automation while you were editing it. The form now shows their version. Undo brings your changes back.",

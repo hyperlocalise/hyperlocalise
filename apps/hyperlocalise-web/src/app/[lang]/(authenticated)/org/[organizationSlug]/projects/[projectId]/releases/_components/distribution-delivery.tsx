@@ -217,7 +217,7 @@ export function DistributionDelivery({
           <Title tagName="h3" typographyRole="group-title">
             <FormattedMessage {...messages.availabilityTitle} />
           </Title>
-          <Badge intent="info">
+          <Badge intent="info" appearance="muted">
             <FormattedMessage
               {...messages.enabledCount}
               values={{ enabled: enabled.length, total: delivery.locales.length }}
@@ -301,11 +301,11 @@ export function DistributionDelivery({
                   >
                     <Language locale={locale.locale} />
                     {!locale.isInNextRelease ? (
-                      <Badge intent="warning">
+                      <Badge intent="warning" appearance="muted">
                         <FormattedMessage {...messages.dropped} />
                       </Badge>
                     ) : delivery.live && !locale.isInLiveRelease ? (
-                      <Badge intent="info">
+                      <Badge intent="info" appearance="muted">
                         <FormattedMessage {...messages.nextRelease} />
                       </Badge>
                     ) : null}
@@ -366,7 +366,7 @@ export function DistributionDelivery({
                       />
                     </Text>
                     {isLast ? (
-                      <Badge intent="warning">
+                      <Badge intent="warning" appearance="muted">
                         <FormattedMessage {...messages.required} />
                       </Badge>
                     ) : null}

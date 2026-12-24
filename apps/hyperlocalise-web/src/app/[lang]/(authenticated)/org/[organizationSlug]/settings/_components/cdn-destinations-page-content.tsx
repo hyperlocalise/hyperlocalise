@@ -27,6 +27,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { LoadError } from "@/components/ui/load-error";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -55,11 +56,9 @@ import {
 import { cdnDestinationsPageContentMessages as messages } from "./cdn-destinations-page-content.messages";
 import { SettingsPageBody } from "./settings-page-chrome";
 
-const STATUSES: Partial<
-  Record<string, { label: MessageDescriptor; variant: "success" | "warning" }>
-> = {
-  valid: { label: messages.statusValid, variant: "success" },
-  invalid: { label: messages.statusInvalid, variant: "warning" },
+const STATUSES: Partial<Record<string, { label: MessageDescriptor; kind: StatusKind }>> = {
+  valid: { label: messages.statusValid, kind: "done" },
+  invalid: { label: messages.statusInvalid, kind: "problem" },
 };
 
 function providerMessage(destination: CdnDestination) {
@@ -318,9 +317,9 @@ function DestinationStatus({ destination }: { destination: CdnDestination }) {
   const status = STATUSES[destination.validationStatus];
   return (
     <>
-      <Badge variant={status?.variant ?? "outline"}>
+      <StatusBadge status={status?.kind ?? "queued"}>
         <FormattedMessage {...(status?.label ?? messages.statusUnvalidated)} />
-      </Badge>
+      </StatusBadge>
       {destination.lastValidatedAt ? (
         <Text tagName="span" size="xsmall" tone="subtle">
           <FormattedMessage

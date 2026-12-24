@@ -38,6 +38,7 @@ import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { GearIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -486,7 +487,11 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                         {project.state === "failed" ? (
                           <QaRunStatus report={row.report ?? undefined} compact />
                         ) : (
-                          <Badge variant={scanned ? "success" : "secondary"}>
+                          <StatusBadge
+                            status={
+                              scanned ? "done" : project.state === "running" ? "running" : "queued"
+                            }
+                          >
                             {intl.formatMessage(
                               scanned
                                 ? messages.statusScanned
@@ -494,7 +499,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                                   ? messages.statusRunning
                                   : messages.statusNotScanned,
                             )}
-                          </Badge>
+                          </StatusBadge>
                         )}
                       </TableCell>
                       <TableCell label={intl.formatMessage(messages.lastScanColumn)}>

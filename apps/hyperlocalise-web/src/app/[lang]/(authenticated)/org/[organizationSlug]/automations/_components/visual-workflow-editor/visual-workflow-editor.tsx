@@ -18,10 +18,11 @@ import {
   type Connection,
   type OnSelectionChangeParams,
 } from "@xyflow/react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { runPlaygroundWorkflow } from "@/lib/visual-workflows/preview/playground-run";
 import {
   createDefaultConfig,
@@ -163,6 +164,7 @@ export function VisualWorkflowEditor({
   initialTestSetup,
   initialRunId,
   onSave,
+  actionsFailure,
   isSaving = false,
   savedDefinition,
   savedTestSetup,
@@ -192,6 +194,8 @@ export function VisualWorkflowEditor({
   initialTestSetup?: VisualWorkflowTestSetup;
   /** The run to start on, in place of the canvas. */
   initialRunId?: string;
+  /** Says that saving, publishing or pausing failed, under the header. */
+  actionsFailure?: ReactNode;
   onSave?: (
     definition: VisualWorkflowV3Definition,
     testSetup: VisualWorkflowTestSetup,
@@ -1133,8 +1137,13 @@ export function VisualWorkflowEditor({
     [nodes],
   );
 
+  // Shown above the Test workflow button.
+  const testFailure = useFailureNotice();
+  const { show: showTestFailure, clear: clearTestFailure } = testFailure;
+
   /** Starts a test run with the steps' test data and choices as they are. */
   const startTestRun = useCallback(async () => {
+    clearTestFailure();
     const testRun = buildTestRunData({ nodes, setup: effectiveTestSetup });
     runAbortRef.current?.abort();
     const controller = new AbortController();
@@ -1204,7 +1213,7 @@ export function VisualWorkflowEditor({
 
         applyNodeRunStatuses(latestRun.nodeRuns ?? []);
         if (latestRun.status === "failed") {
-          toast.error(intl.formatMessage(messages.testRunFailed));
+          showTestFailure(intl.formatMessage(messages.testRunFailed));
         } else if (latestRun.status === "needs_attention") {
           toast.warning(intl.formatMessage(messages.testRunNeedsAttention));
         } else if (latestRun.status === "cancelled") {
@@ -1223,14 +1232,12 @@ export function VisualWorkflowEditor({
           onOutput: setNodeOutputSnapshot,
         });
         if (result === "failed") {
-          toast.error(intl.formatMessage(messages.testRunFailed));
+          showTestFailure(intl.formatMessage(messages.testRunFailed));
         }
       }
     } catch (error) {
       if (!controller.signal.aborted) {
-        toast.error(intl.formatMessage(messages.testRunCouldNotStart), {
-          description: error instanceof Error ? error.message : undefined,
-        });
+        showTestFailure(intl.formatMessage(messages.testRunCouldNotStart), error);
       }
     } finally {
       if (!controller.signal.aborted) {
@@ -1239,6 +1246,8 @@ export function VisualWorkflowEditor({
     }
   }, [
     applyNodeRunStatuses,
+    clearTestFailure,
+    showTestFailure,
     effectiveTestSetup,
     definition,
     edges,
@@ -1261,21 +1270,19 @@ export function VisualWorkflowEditor({
     const firstMissing = missingTestValues[0];
     if (firstMissing) {
       const step = nodes.find((node) => node.id === firstMissing.nodeId);
-      toast.error(
+      showTestFailure(
         intl.formatMessage(messages.testRunMissingData, { count: missingTestValues.length }),
+        step
+          ? intl.formatMessage(messages.testRunMissingDataFirst, {
+              path: firstMissing.path,
+              step: intl.formatMessage(visualWorkflowNodeTitleMessage(step.data.catalogType)),
+            })
+          : undefined,
         {
-          description: step
-            ? intl.formatMessage(messages.testRunMissingDataFirst, {
-                path: firstMissing.path,
-                step: intl.formatMessage(visualWorkflowNodeTitleMessage(step.data.catalogType)),
-              })
-            : undefined,
-          action: {
-            label: intl.formatMessage(messages.testRunMissingDataShow),
-            onClick: () => {
-              showNode(firstMissing.nodeId);
-              setRequestedTab({ tab: "test", key: Date.now() });
-            },
+          label: intl.formatMessage(messages.testRunMissingDataShow),
+          onClick: () => {
+            showNode(firstMissing.nodeId);
+            setRequestedTab({ tab: "test", key: Date.now() });
           },
         },
       );
@@ -1310,6 +1317,7 @@ export function VisualWorkflowEditor({
     nodes,
     realNodeIds,
     showNode,
+    showTestFailure,
     startTestRun,
     stepTitle,
   ]);
@@ -1410,6 +1418,17 @@ export function VisualWorkflowEditor({
         onDelete={onDelete}
         isDeleting={isDeleting}
       />
+      {actionsFailure ? (
+        <Box flexSize="fixed" paddingX="2u" paddingY="1u">
+          {actionsFailure}
+        </Box>
+      ) : null}
+      {/* The Test workflow button is on the other tab, so the notice is shown here instead. */}
+      {activeTab === "executions" && testFailure.notice ? (
+        <Box flexSize="fixed" paddingX="2u" paddingY="1u">
+          {testFailure.notice}
+        </Box>
+      ) : null}
       <VisualWorkflowRealTestDialog
         steps={realTestSteps}
         onOpenChange={(open) => {
@@ -1477,6 +1496,7 @@ export function VisualWorkflowEditor({
                 setMobilePanelOpen(false);
               }}
               onTestWorkflow={onTestWorkflowClick}
+              testFailure={testFailure.notice}
               testSettings={
                 organizationSlug ? (
                   <Popover>

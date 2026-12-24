@@ -168,16 +168,6 @@ export async function fetchContentEditorLoopsPushCandidates(input: {
   return details.filter((entry): entry is ContentEditorLoopsPushCandidate => entry != null);
 }
 
-export function defaultSelectedLoopsPushSourcePaths(
-  items: readonly ContentEditorLoopsPushItem[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !items.some((item) => item.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
-}
-
 export async function fetchContentEditorLoopsPushItems(input: {
   organizationSlug: string;
   automationId: string;

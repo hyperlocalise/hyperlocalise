@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { PageHeaderTitle } from "@/components/ui/page-header";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -186,6 +187,8 @@ export function AutomationDetailPageContent({
   const form = history.form;
   const [errors, setErrors] = useAutomationFieldErrors(form);
   const { notifyUndo, notifyRedo } = useAutomationUndoNotice();
+  // Its Undo brings back the edits a conflict took out, so it goes away with the next change.
+  const conflict = useFailureNotice();
   // The notice's action runs after later renders, so it reads the history as it is then.
   const historyRef = useRef(history);
   historyRef.current = history;
@@ -214,6 +217,7 @@ export function AutomationDetailPageContent({
       return;
     }
     historyRef.current.undo();
+    conflict.clear();
     setErrors({});
     notifyUndo(step, runRedo);
   };
@@ -221,6 +225,8 @@ export function AutomationDetailPageContent({
     historyRef,
     performUndo,
   );
+  const failure = useFailureNotice();
+  const sourceFilesFailure = useFailureNotice();
   const [assistantWorking, setAssistantWorking] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
@@ -326,7 +332,13 @@ export function AutomationDetailPageContent({
     [automationId],
   );
 
+  const clearFailures = () => {
+    failure.clear();
+    conflict.clear();
+  };
+
   const saveMutation = useMutation({
+    onMutate: clearFailures,
     mutationFn: async () => {
       if (!form) {
         throw new Error("missing_form");
@@ -406,20 +418,20 @@ export function AutomationDetailPageContent({
         // Brings the other person's version into the form, with this person's edits one undo away.
         const latest = await automationQuery.refetch();
         if (!latest.isError) {
-          toast.error(intl.formatMessage(automationDetailPageContentMessages.updateConflictTitle), {
-            description: intl.formatMessage(
-              automationDetailPageContentMessages.updateConflictDescription,
-            ),
-            action: { label: intl.formatMessage(automationUndoMessages.undo), onClick: runUndo },
-          });
+          conflict.show(
+            intl.formatMessage(automationDetailPageContentMessages.updateError),
+            intl.formatMessage(automationDetailPageContentMessages.updateConflictDescription),
+            { label: <FormattedMessage {...automationUndoMessages.undo} />, onClick: runUndo },
+          );
           return;
         }
       }
-      toast.error(intl.formatMessage(automationDetailPageContentMessages.updateError));
+      failure.show(intl.formatMessage(automationDetailPageContentMessages.updateError));
     },
   });
 
   const runMutation = useMutation({
+    onMutate: clearFailures,
     mutationFn: async () => {
       const response = await apiClient.api.orgs[":organizationSlug"].automations[
         ":automationId"
@@ -430,7 +442,10 @@ export function AutomationDetailPageContent({
         },
       });
       if (!response.ok) {
-        throw new Error("Couldn't queue automation run");
+        throw await readApiResponseError(
+          response,
+          intl.formatMessage(automationDetailPageContentMessages.runError),
+        );
       }
       return response.json();
     },
@@ -440,12 +455,13 @@ export function AutomationDetailPageContent({
         queryKey: ["workspace-automation", organizationSlug, automationId],
       });
     },
-    onError: () => {
-      toast.error(intl.formatMessage(automationDetailPageContentMessages.runError));
+    onError: (error) => {
+      failure.show(intl.formatMessage(automationDetailPageContentMessages.runError), error);
     },
   });
 
   const sourceFileRunMutation = useMutation({
+    onMutate: sourceFilesFailure.clear,
     mutationFn: async (sourcePaths: string[]) => {
       const response = await apiClient.api.orgs[":organizationSlug"].automations[":automationId"][
         "source-files"
@@ -454,7 +470,10 @@ export function AutomationDetailPageContent({
         json: { sourcePaths },
       });
       if (response.status !== 202) {
-        throw await readApiResponseError(response, "Couldn't run automation for source files");
+        throw await readApiResponseError(
+          response,
+          intl.formatMessage(automationDetailPageContentMessages.sourceFilesRunError),
+        );
       }
       return response.json();
     },
@@ -472,8 +491,11 @@ export function AutomationDetailPageContent({
         queryKey: ["workspace-automation", organizationSlug, automationId],
       });
     },
-    onError: () => {
-      toast.error(intl.formatMessage(automationDetailPageContentMessages.sourceFilesRunError));
+    onError: (error) => {
+      sourceFilesFailure.show(
+        intl.formatMessage(automationDetailPageContentMessages.sourceFilesRunError),
+        error,
+      );
     },
   });
 
@@ -505,12 +527,6 @@ export function AutomationDetailPageContent({
       });
       setDeleteDialogOpen(false);
       leaveTo(automationsBasePath);
-    },
-    onError: (error) => {
-      if (error.message === "save_in_progress") {
-        return;
-      }
-      toast.error(intl.formatMessage(automationDetailPageContentMessages.deleteError));
     },
   });
 
@@ -769,7 +785,10 @@ export function AutomationDetailPageContent({
         }
         onAssistantChange={applyAssistantChange}
         onAssistantWorkingChange={setAssistantWorking}
-        onChange={history.change}
+        onChange={(...change) => {
+          conflict.clear();
+          history.change(...change);
+        }}
         runHistory={recentRuns}
         openRunId={openRunId}
         runHistoryRefreshing={automationQuery.isFetching && !automationQuery.isLoading}
@@ -778,6 +797,7 @@ export function AutomationDetailPageContent({
         }}
         initialEditorTab={initialEditorTab}
         actions={editorActions}
+        actionsFailure={conflict.notice ?? failure.notice}
       />
 
       <Dialog
@@ -790,6 +810,7 @@ export function AutomationDetailPageContent({
           if (!open) {
             setSelectedSourcePaths([]);
             setSourceFileSearch("");
+            sourceFilesFailure.clear();
           }
         }}
       >
@@ -886,6 +907,7 @@ export function AutomationDetailPageContent({
               </Rows>
             )}
           </ScrollArea>
+          {sourceFilesFailure.notice}
           <DialogFooter>
             <Button
               variant="outline"
@@ -918,6 +940,9 @@ export function AutomationDetailPageContent({
             return;
           }
           setDeleteDialogOpen(open);
+          if (!open) {
+            deleteMutation.reset();
+          }
         }}
         title={<FormattedMessage {...automationDetailPageContentMessages.deleteTitle} />}
         description={intl.formatMessage(automationDetailPageContentMessages.deleteDescription, {
@@ -928,6 +953,11 @@ export function AutomationDetailPageContent({
         icon={TrashIcon}
         destructive
         pending={deleteInFlight}
+        error={
+          deleteMutation.isError && deleteMutation.error.message !== "save_in_progress" ? (
+            <FormattedMessage {...automationDetailPageContentMessages.deleteError} />
+          ) : null
+        }
         confirmDisabled={writeInFlight}
         onConfirm={() => {
           if (saveInFlight) {

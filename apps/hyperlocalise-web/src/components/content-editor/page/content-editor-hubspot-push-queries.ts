@@ -168,16 +168,6 @@ export async function fetchContentEditorHubspotPushCandidates(input: {
   return details.filter((entry): entry is ContentEditorHubspotPushCandidate => entry != null);
 }
 
-export function defaultSelectedHubspotPushSourcePaths(
-  items: readonly ContentEditorHubspotPushItem[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !items.some((item) => item.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
-}
-
 export async function fetchContentEditorHubspotPushItems(input: {
   organizationSlug: string;
   automationId: string;

@@ -22,6 +22,7 @@ import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.mes
 import { AiSwitchedOffNotice } from "@/components/ai-switch/ai-switched-off-notice";
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -37,7 +38,7 @@ import { InboxPanelErrorBoundary } from "./inbox-panel-error-boundary";
 import {
   getSourceLabel,
   getStatusLabel,
-  conversationStatusIntents,
+  CONVERSATION_STATUS_KINDS,
   type Conversation,
   type ConversationMessage,
   type InboxCurrentUser,
@@ -429,9 +430,9 @@ function ConversationHeader({
             </Title>
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <Badge variant="secondary">{getSourceLabel(conversation.source, intl)}</Badge>
-              <Badge intent={conversationStatusIntents[conversation.status]} appearance="muted">
+              <StatusBadge status={CONVERSATION_STATUS_KINDS[conversation.status]}>
                 {getStatusLabel(conversation.status, intl)}
-              </Badge>
+              </StatusBadge>
               <Text tagName="span" size="xsmall" tone="subtle">
                 <FormattedMessage
                   {...conversationPanelMessages.createdAt}

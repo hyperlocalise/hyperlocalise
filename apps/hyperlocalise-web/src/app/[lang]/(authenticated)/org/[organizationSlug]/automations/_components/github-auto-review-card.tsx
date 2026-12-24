@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { GithubLogoIcon } from "@phosphor-icons/react";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -60,6 +61,7 @@ function GithubAutoReviewSettingsForm({
   onSave?: (input: GithubAutoReviewSettingsWrite) => Promise<void>;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const [enabled, setEnabled] = useState(false);
   const [additionalPrompt, setAdditionalPrompt] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -97,11 +99,16 @@ function GithubAutoReviewSettingsForm({
     if (!onSave) {
       return;
     }
-    await onSave({
-      enabled,
-      additionalPrompt,
-      githubInstallationRepositoryIds: selectedIds,
-    });
+    failure.clear();
+    try {
+      await onSave({
+        enabled,
+        additionalPrompt,
+        githubInstallationRepositoryIds: selectedIds,
+      });
+    } catch (error) {
+      failure.show(intl.formatMessage(messages.saveError), error);
+    }
   }
 
   if (isLoading) {
@@ -211,6 +218,7 @@ function GithubAutoReviewSettingsForm({
           <FormattedMessage {...messages.save} />
         </Button>
       ) : null}
+      {failure.notice}
     </Rows>
   );
 }

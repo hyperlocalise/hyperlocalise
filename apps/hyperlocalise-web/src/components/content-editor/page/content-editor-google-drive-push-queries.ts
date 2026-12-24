@@ -204,16 +204,6 @@ export function googleDriveFileTitleFromSourcePath(sourcePath: string): string {
   return sourcePath.split("/").pop() || sourcePath;
 }
 
-export function defaultSelectedGoogleDrivePushSourcePaths(
-  files: readonly ContentEditorGoogleDrivePushFile[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !files.some((file) => file.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
-}
-
 export async function fetchContentEditorGoogleDrivePushFiles(input: {
   organizationSlug: string;
   automationId: string;

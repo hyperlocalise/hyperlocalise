@@ -14,8 +14,7 @@
  */
 import { FormattedMessage, type MessageDescriptor } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
-import type { SemanticIntent } from "@/components/ui/semantic-intent";
+import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 
 import type { HyperlabExperiment } from "./hyperlab-api";
 import { hyperlabMessages as sharedMessages } from "./hyperlab.messages";
@@ -30,13 +29,13 @@ export const EXPERIMENT_STATE_MESSAGES: Record<ExperimentState, MessageDescripto
   archived: sharedMessages.statusArchived,
 };
 
-const STATE_INTENTS = {
-  draft: "neutral",
-  scheduled: "primary",
-  running: "success",
-  ended: "neutral",
-  archived: "neutral",
-} as const satisfies Record<ExperimentState, SemanticIntent>;
+const STATE_KINDS = {
+  draft: "queued",
+  scheduled: "queued",
+  running: "running",
+  ended: "stopped",
+  archived: "stopped",
+} as const satisfies Record<ExperimentState, StatusKind>;
 
 /** What visitors get now, not the saved status: an "active" experiment may not have started. */
 export function HyperlabStatusBadge({
@@ -46,8 +45,8 @@ export function HyperlabStatusBadge({
 }) {
   const state = experimentState(experiment);
   return (
-    <Badge intent={STATE_INTENTS[state]} appearance="muted">
+    <StatusBadge status={STATE_KINDS[state]}>
       <FormattedMessage {...EXPERIMENT_STATE_MESSAGES[state]} />
-    </Badge>
+    </StatusBadge>
   );
 }

@@ -25,6 +25,7 @@ import { toast } from "sonner";
 import { buildHyperlabPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import {} from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { CopyField } from "@/components/ui/copy-button";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
@@ -540,14 +541,17 @@ function TranslationReadiness({
                   constrainChildren={false}
                   width="auto"
                 >
-                  <Badge intent={locale.publishedEntries > 0 ? "success" : "neutral"}>
+                  <Badge
+                    intent={locale.publishedEntries > 0 ? "success" : "neutral"}
+                    appearance="muted"
+                  >
                     <FormattedMessage
                       {...messages.approvedCount}
                       values={{ count: locale.publishedEntries }}
                     />
                   </Badge>
                   {needReview > 0 ? (
-                    <Badge intent="warning">
+                    <Badge intent="warning" appearance="muted">
                       <FormattedMessage
                         {...messages.needReviewCount}
                         values={{ count: needReview }}
@@ -555,7 +559,7 @@ function TranslationReadiness({
                     </Badge>
                   ) : null}
                   {missing > 0 ? (
-                    <Badge intent="warning">
+                    <Badge intent="warning" appearance="muted">
                       <FormattedMessage {...messages.missingCount} values={{ count: missing }} />
                     </Badge>
                   ) : null}
@@ -705,7 +709,7 @@ function PreviousAddresses({
                     />
                   </Badge>
                 ) : (
-                  <Badge intent="warning">
+                  <Badge intent="warning" appearance="muted">
                     <FormattedMessage
                       {...(location.reason === "moved" ? messages.stillServed : messages.leftOver)}
                     />

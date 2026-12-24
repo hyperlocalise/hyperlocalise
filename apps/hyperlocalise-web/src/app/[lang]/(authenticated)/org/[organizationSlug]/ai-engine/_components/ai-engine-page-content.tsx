@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { Rows } from "@/components/ui/layout/rows";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { IconTile } from "@/components/ui/icon-tile";
 import { engineNote } from "@/components/model-picker/engine-note";
 import { PageHeader } from "@/components/ui/page-header";
@@ -194,9 +194,9 @@ export function AiEnginePageContent({
                         </Text>
                       </Text>
                       <Box hideBelow="small">
-                        <Badge intent={connection ? "success" : "neutral"} appearance="muted">
+                        <StatusBadge status={connection ? "done" : "queued"}>
                           {t(connection ? m.connected : m.notConnected)}
-                        </Badge>
+                        </StatusBadge>
                       </Box>
                       {settings.canManage && (
                         <Button
