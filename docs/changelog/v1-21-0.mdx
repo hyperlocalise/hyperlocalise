@@ -27,6 +27,9 @@ The [`crowdin`](/cli/commands/crowdin), [`phrase`](/cli/commands/phrase), [`loka
 - A YAML mapping whose only keys are plural categories, `other` and at least one more, is read as a plural ([#4503](https://github.com/hyperlocalise/hyperlocalise/pull/4503)).
 - [`hl run`](/cli/commands/run) copies HTML strings that hold only a token, such as `${name}`, instead of translating them ([#4202](https://github.com/hyperlocalise/hyperlocalise/pull/4202)).
 - An Excel workbook with more than 5 million blank cells before its values is refused with an error ([#4363](https://github.com/hyperlocalise/hyperlocalise/pull/4363)).
+- `hl validate` reports a blank translation once. Only spaces is a `whitespace_only` warning, and no longer also a `not_localized` error ([#4706](https://github.com/hyperlocalise/hyperlocalise/pull/4706)).
+- `hl validate` accepts a Markdown link in the translation that points to another address, such as the page in that language ([#4688](https://github.com/hyperlocalise/hyperlocalise/pull/4688)).
+- [`hl screenshots upload`](/cli/commands/screenshots) leaves an image that did not change alone, and still uploads the others when one is too large ([#4674](https://github.com/hyperlocalise/hyperlocalise/pull/4674)).
 
 ## Fixes
 
