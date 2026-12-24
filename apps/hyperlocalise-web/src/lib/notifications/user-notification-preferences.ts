@@ -19,8 +19,15 @@ export type UserNotificationPreferences = {
   availableTasks?: boolean;
 };
 
+/** For someone who has no saved settings: accounts made before new ones started with email on. */
 export const DEFAULT_USER_NOTIFICATION_PREFERENCES: UserNotificationPreferences = {
   emailEnabled: false,
   emailFormat: "digest",
   availableTasks: true,
 };
+
+/** Saved for every new account. Keep the same as `syncSessionUser` in go-svc. */
+export const NEW_ACCOUNT_EMAIL_PREFERENCES = {
+  emailEnabled: true,
+  emailFormat: "digest",
+} as const satisfies Partial<UserNotificationPreferences>;
