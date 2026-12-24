@@ -15,7 +15,7 @@ import type { IntlShape } from "react-intl";
 import type { GlossaryConceptSnapshot } from "@/lib/go-svc/go-svc-client.types";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
-import { glossaryFieldLabel, glossaryFieldValue } from "./glossary-activity";
+import { glossaryFieldLabel, glossaryFieldValue, isGlossaryTextField } from "./glossary-activity";
 
 const CONCEPT_FIELDS = [
   "primaryTerm",
@@ -51,6 +51,8 @@ export type GlossaryVersionRow = {
   before: string | null;
   after: string | null;
   changed: boolean;
+  /** Text people write, where a change is shown word by word. */
+  isText: boolean;
 };
 
 /**
@@ -64,6 +66,7 @@ export function compareGlossaryVersions(
 ): GlossaryVersionRow[] {
   const rows = CONCEPT_FIELDS.map((field) =>
     row(
+      field,
       field,
       glossaryFieldLabel(field, intl),
       before.concept ? glossaryFieldValue(field, before.concept[field], intl) : null,
@@ -83,6 +86,7 @@ export function compareGlossaryVersions(
     for (const field of TERM_FIELDS) {
       const next = row(
         `${id}-${field}`,
+        field,
         field === "term" ? language : `${language} · ${glossaryFieldLabel(field, intl)}`,
         old ? glossaryFieldValue(field, old[field], intl) : null,
         current ? glossaryFieldValue(field, current[field], intl) : null,
@@ -95,9 +99,17 @@ export function compareGlossaryVersions(
 
 function row(
   key: string,
+  field: string,
   label: string,
   before: string | null,
   after: string | null,
 ): GlossaryVersionRow {
-  return { key, label, before, after, changed: before !== after };
+  return {
+    key,
+    label,
+    before,
+    after,
+    changed: before !== after,
+    isText: isGlossaryTextField(field),
+  };
 }

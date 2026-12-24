@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 
-export type RevisionDiffPart = { kind: "same" | "added" | "removed"; text: string };
+export type WordDiffPart = { kind: "same" | "added" | "removed"; text: string };
 
 /** Above this many token pairs the texts are shown as one removal and one addition. */
 const MAX_DIFF_CELLS = 250_000;
@@ -34,7 +34,7 @@ function tokenize(text: string, locale?: string): string[] {
   return text.match(TOKEN_PATTERN) ?? [];
 }
 
-function pushPart(parts: RevisionDiffPart[], kind: RevisionDiffPart["kind"], text: string) {
+function pushPart(parts: WordDiffPart[], kind: WordDiffPart["kind"], text: string) {
   const last = parts.at(-1);
   if (last?.kind === kind) {
     last.text += text;
@@ -47,8 +47,8 @@ function pushPart(parts: RevisionDiffPart[], kind: RevisionDiffPart["kind"], tex
  * Joins changes that only a space separates, so a rewritten phrase reads as one removal and one
  * addition instead of alternating word by word.
  */
-function joinAcrossSpaces(parts: readonly RevisionDiffPart[]): RevisionDiffPart[] {
-  const joined: RevisionDiffPart[] = [];
+function joinAcrossSpaces(parts: readonly WordDiffPart[]): WordDiffPart[] {
+  const joined: WordDiffPart[] = [];
   let removed = "";
   let added = "";
   const flush = () => {
@@ -76,16 +76,12 @@ function joinAcrossSpaces(parts: readonly RevisionDiffPart[]): RevisionDiffPart[
 }
 
 /** Word-level diff from `before` to `after`, keeping whitespace as its own tokens. */
-export function diffRevisionText(
-  before: string,
-  after: string,
-  locale?: string,
-): RevisionDiffPart[] {
+export function diffWords(before: string, after: string, locale?: string): WordDiffPart[] {
   if (before === after) return before ? [{ kind: "same", text: before }] : [];
   const left = tokenize(before, locale);
   const right = tokenize(after, locale);
   if (left.length * right.length > MAX_DIFF_CELLS) {
-    const parts: RevisionDiffPart[] = [];
+    const parts: WordDiffPart[] = [];
     if (before) parts.push({ kind: "removed", text: before });
     if (after) parts.push({ kind: "added", text: after });
     return parts;
@@ -102,7 +98,7 @@ export function diffRevisionText(
     }
   }
 
-  const parts: RevisionDiffPart[] = [];
+  const parts: WordDiffPart[] = [];
   let i = 0;
   let j = 0;
   while (i < left.length && j < right.length) {

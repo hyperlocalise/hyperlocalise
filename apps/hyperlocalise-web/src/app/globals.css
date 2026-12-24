@@ -1222,16 +1222,6 @@ html {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.document-suggestion-diff ins {
-  text-decoration: none;
-  border-radius: 0.25rem;
-  background: color-mix(in oklab, var(--color-success) 18%, transparent);
-}
-.document-suggestion-diff del {
-  border-radius: 0.25rem;
-  color: var(--muted-foreground);
-  background: color-mix(in oklab, var(--color-destructive) 12%, transparent);
-}
 .document-suggestion-actions {
   display: flex;
   justify-content: flex-end;

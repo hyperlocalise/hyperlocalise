@@ -422,16 +422,6 @@ export const glossaryImportMessages = defineMessages({
     id: "13uYvvRX+q",
     description: "Badge on a concept the import deletes",
   },
-  changeBefore: {
-    defaultMessage: "Before: {value}",
-    id: "1E6CeSJ+t3",
-    description: "Screen reader label for the value a field had before the import",
-  },
-  changeAfter: {
-    defaultMessage: "After: {value}",
-    id: "83rJGzwzD1",
-    description: "Screen reader label for the value a field has after the import",
-  },
   moreChanges: {
     defaultMessage: "{count, plural, one {# more change} other {# more changes}}",
     id: "7XC59D9pNN",

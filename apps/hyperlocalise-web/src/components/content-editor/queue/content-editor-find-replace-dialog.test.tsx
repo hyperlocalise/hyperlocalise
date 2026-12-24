@@ -100,7 +100,7 @@ describe("ContentEditorFindReplaceDialog", () => {
 
     expect(await screen.findByText(/3 strings match/)).toBeInTheDocument();
     expect(screen.getByText(/2 strings can be replaced/)).toBeInTheDocument();
-    expect(screen.getByText("Appli Nova")).toBeInTheDocument();
+    expect(screen.getByText("Nova", { selector: "ins" })).toBeInTheDocument();
     expect(handlers.preview).toHaveBeenCalledWith(
       expect.objectContaining({ find: "Acme", replace: "Nova", findIn: "target", scope: "file" }),
     );
@@ -110,7 +110,7 @@ describe("ContentEditorFindReplaceDialog", () => {
     const user = userEvent.setup();
     const handlers = renderDialog();
     await find(user);
-    await screen.findByText("Appli Nova");
+    await screen.findByText("Nova", { selector: "ins" });
 
     await user.click(screen.getByRole("button", { name: "Replace" }));
     await waitFor(() => expect(handlers.apply).toHaveBeenCalledWith(expect.anything(), ["first"]));
@@ -118,7 +118,7 @@ describe("ContentEditorFindReplaceDialog", () => {
     expect(await screen.findByText("Locked")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Replace" })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Skip" }));
-    expect(screen.getByText("Par Nova")).toBeInTheDocument();
+    expect(screen.getByText("Nova", { selector: "ins" })).toBeInTheDocument();
   });
 
   it("asks before Replace all and sends every replaceable string", async () => {

@@ -24,7 +24,7 @@ import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ContentEditorTmNeedsReviewBadge } from "@/components/content-editor/intelligence/content-editor-tm-needs-review-badge";
-import { diffRevisionText } from "@/components/content-editor/activity-log/content-editor-revision-diff";
+import { diffWords } from "@/lib/primitives/diff-words";
 import type { ContentEditorShortcutId } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
 import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
 import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
@@ -96,9 +96,7 @@ export function highlightTmSourceDifferences(
   matchSource: string,
   currentSource: string,
 ): ReactNode {
-  const parts = diffRevisionText(currentSource, matchSource).filter(
-    (part) => part.kind !== "removed",
-  );
+  const parts = diffWords(currentSource, matchSource).filter((part) => part.kind !== "removed");
   const changedLength = parts
     .filter((part) => part.kind === "added")
     .reduce((total, part) => total + part.text.trim().length, 0);

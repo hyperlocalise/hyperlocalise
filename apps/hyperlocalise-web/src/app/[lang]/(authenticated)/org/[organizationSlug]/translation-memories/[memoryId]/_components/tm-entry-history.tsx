@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ChangedText } from "@/components/ui/changed-text";
 import type { ReactNode } from "react";
 import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
 
@@ -95,7 +96,7 @@ function VersionTexts({ event }: { event: MemoryEntryAuditEventRecord }) {
     <>
       {before && pair(before) !== pair(after) ? (
         <TypographyP size="small">
-          <RevisionDiffText before={pair(before)} after={pair(after)} />
+          <ChangedText whole before={pair(before)} after={pair(after)} />
         </TypographyP>
       ) : null}
       {before?.sourceText !== after.sourceText ? (

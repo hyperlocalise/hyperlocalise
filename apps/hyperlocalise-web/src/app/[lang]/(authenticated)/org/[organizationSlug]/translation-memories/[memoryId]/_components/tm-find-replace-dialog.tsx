@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { RevisionDiffText } from "@/components/content-editor/activity-log/content-editor-revision-diff-text";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
@@ -47,7 +48,6 @@ import {
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Text } from "@/components/ui/typography";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import type {
   MemoryEntryReplacePreview,
   MemoryEntryReplaceRequest,
@@ -395,25 +395,25 @@ export function TmFindReplaceDialog({
                               </Text>
                               {changesOf(sample, found.request.field).map(
                                 ({ text, before, after }) => (
-                                  <Rows key={text} spacing="0.25u">
-                                    <Text
-                                      size="small"
-                                      tone="subtle"
-                                      decoration="line-through"
-                                      breakBehavior="anywhere"
-                                    >
-                                      <VisuallyHidden>
-                                        <FormattedMessage {...messages.before} />{" "}
-                                      </VisuallyHidden>
-                                      {before}
-                                    </Text>
-                                    <Text size="small" breakBehavior="anywhere">
-                                      <VisuallyHidden>
-                                        <FormattedMessage {...messages.after} />{" "}
-                                      </VisuallyHidden>
-                                      {after}
-                                    </Text>
-                                  </Rows>
+                                  <Text
+                                    key={text}
+                                    size="small"
+                                    dir="auto"
+                                    lang={
+                                      text === "source" ? sample.sourceLocale : sample.targetLocale
+                                    }
+                                    breakBehavior="anywhere"
+                                  >
+                                    <RevisionDiffText
+                                      before={before}
+                                      after={after}
+                                      locale={
+                                        text === "source"
+                                          ? sample.sourceLocale
+                                          : sample.targetLocale
+                                      }
+                                    />
+                                  </Text>
                                 ),
                               )}
                             </Rows>

@@ -303,16 +303,6 @@ export const releaseHistoryMessages = defineMessages({
     description:
       "Comparison table column header for the previous value when there is no previous release",
   },
-  valueRemoved: {
-    defaultMessage: "Previous value:",
-    id: "VfiHwikzAX",
-    description: "Screen-reader text before the old value of a string in a release comparison",
-  },
-  valueAdded: {
-    defaultMessage: "New value:",
-    id: "eZwtgRMTvx",
-    description: "Screen-reader text before the new value of a string in a release comparison",
-  },
   notPublished: {
     defaultMessage: "Not published",
     id: "hxKw5eLDF0",

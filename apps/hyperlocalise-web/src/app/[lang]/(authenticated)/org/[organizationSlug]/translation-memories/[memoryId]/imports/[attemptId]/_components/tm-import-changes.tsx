@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { RevisionDiffText } from "@/components/content-editor/activity-log/content-editor-revision-diff-text";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -30,7 +31,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import type {
   MemoryImportSampleChange,
   MemoryImportSummary,
@@ -91,16 +91,25 @@ export function TmImportSkippedReasons({ summary }: { summary: MemoryImportSumma
 
 function SampleTranslation({ sample }: { sample: MemoryImportSampleChange }) {
   if (!sample.previousTargetText) return sample.targetText;
+  if (sample.change === "updated") {
+    return (
+      <Text
+        tagName="span"
+        size="small"
+        dir="auto"
+        lang={sample.targetLocale}
+        breakBehavior="anywhere"
+      >
+        <RevisionDiffText
+          before={sample.previousTargetText}
+          after={sample.targetText}
+          locale={sample.targetLocale}
+        />
+      </Text>
+    );
+  }
   return (
     <Rows spacing="0.5u">
-      {sample.change === "updated" ? (
-        <Text tagName="span" size="small" tone="subtle">
-          <VisuallyHidden>
-            <FormattedMessage {...messages.previousTranslation} />
-          </VisuallyHidden>{" "}
-          <del>{sample.previousTargetText}</del>
-        </Text>
-      ) : null}
       <Text tagName="span" size="small">
         {sample.targetText}
       </Text>
