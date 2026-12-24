@@ -41,7 +41,7 @@ func (api *issueSheetAPI) createComment(ctx context.Context, actor issueSheetAct
 		return nil, 0, err
 	}
 
-	agentReply := api.planAgentReply(ctx, actor, body.Body)
+	agentReply := api.planAgentReply(ctx, actor, project.ID, body.Body)
 	reply := queries.NewReply{
 		Body: body.Body, ParentID: stringFromPtr(body.ParentID),
 		MentionedUserIDs: body.MentionedUserIDs, MentionedQueryIDs: body.MentionedIssueIDs,

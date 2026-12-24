@@ -12,6 +12,12 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+vi.mock("@/lib/ai/ai-policy", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/ai/ai-policy")>()),
+  readAiDisabledBy: vi.fn(async () => null),
+  assertAiSwitchedOn: vi.fn(async () => undefined),
+}));
+
 vi.mock("@/lib/job-change-events/job-writes", () => import("@/test/mocks/job-writes-passthrough"));
 import { emoji } from "chat";
 import type { Message, Thread } from "chat";

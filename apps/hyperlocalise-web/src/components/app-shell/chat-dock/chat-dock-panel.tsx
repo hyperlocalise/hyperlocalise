@@ -29,6 +29,7 @@ import type {
   StreamedAssistantMessage,
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types";
 import { ReplyComposer } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/reply-composer";
+import { AiSwitchedOffNotice } from "@/components/ai-switch/ai-switched-off-notice";
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -438,7 +439,13 @@ export const ChatDockPanel = observer(function ChatDockPanel({
           />
         )}
 
-        {aiFeaturesAccess.status === "denied" ? (
+        {aiFeaturesAccess.disabledBy ? (
+          <Box border="top">
+            <Box paddingX="1.5u" paddingY="1u">
+              <AiSwitchedOffNotice disabledBy={aiFeaturesAccess.disabledBy} />
+            </Box>
+          </Box>
+        ) : aiFeaturesAccess.status === "denied" ? (
           <Box border="top">
             <Box paddingX="1.5u" paddingY="1u">
               <UpgradePlanButton organizationSlug={organizationSlug} size="sm" />

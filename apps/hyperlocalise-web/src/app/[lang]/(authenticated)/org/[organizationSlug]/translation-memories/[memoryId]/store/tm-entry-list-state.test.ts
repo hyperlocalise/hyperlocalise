@@ -158,8 +158,8 @@ describe("tm-entry-list-state", () => {
       origin: "import",
       provider: "crowdin",
       createdByUserId: "11111111-1111-4111-8111-111111111111",
-      modifiedFrom: "2026-01-01T00:00:00.000Z",
-      modifiedTo: "2026-01-31T23:59:59.999Z",
+      modifiedFrom: new Date(2026, 0, 1).toISOString(),
+      modifiedTo: new Date(2026, 0, 31, 23, 59, 59, 999).toISOString(),
       importBatchId: "22222222-2222-4222-8222-222222222222",
       sort: "updated_at",
       sortDir: "asc",
@@ -174,8 +174,8 @@ describe("tm-entry-list-state", () => {
       origin: "import",
       provider: "crowdin",
       createdByUserId: "11111111-1111-4111-8111-111111111111",
-      modifiedFrom: "2026-01-01T00:00:00.000Z",
-      modifiedTo: "2026-01-31T23:59:59.999Z",
+      modifiedFrom: new Date(2026, 0, 1).toISOString(),
+      modifiedTo: new Date(2026, 0, 31, 23, 59, 59, 999).toISOString(),
       importBatchId: "22222222-2222-4222-8222-222222222222",
       sort: "updated_at",
       sortDir: "asc",
@@ -191,8 +191,8 @@ describe("tm-entry-list-state", () => {
       origin: "import",
       provider: "crowdin",
       createdByUserId: "11111111-1111-4111-8111-111111111111",
-      modifiedFrom: "2026-01-01T00:00:00.000Z",
-      modifiedTo: "2026-01-31T23:59:59.999Z",
+      modifiedFrom: new Date(2026, 0, 1).toISOString(),
+      modifiedTo: new Date(2026, 0, 31, 23, 59, 59, 999).toISOString(),
       importBatchId: "22222222-2222-4222-8222-222222222222",
     });
     expect(
@@ -236,9 +236,23 @@ describe("tm-entry-list-state", () => {
     expect(canGoToPreviousTmEntryPage({ cursor: "cursor-2", cursorStack: [""] })).toBe(true);
   });
 
-  it("converts date-only bounds to inclusive ISO datetimes", () => {
-    expect(modifiedDateToApiDateTime("2026-08-01", "start")).toBe("2026-08-01T00:00:00.000Z");
-    expect(modifiedDateToApiDateTime("2026-08-01", "end")).toBe("2026-08-01T23:59:59.999Z");
+  it("keeps a period in the link and asks for the day it starts on", () => {
+    const state = parseTmEntryListSearchParams(new URLSearchParams("modifiedFrom=last_7_days"));
+    expect(state.modifiedFrom).toBe("last_7_days");
+    expect(buildTmEntryListSearchParams(state).get("modifiedFrom")).toBe("last_7_days");
+
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+    expect(tmEntryListStateToApiQuery(state).modifiedFrom).toBe(start.toISOString());
+  });
+
+  it("converts date-only bounds to the start and end of the person's own day", () => {
+    expect(modifiedDateToApiDateTime("2026-08-01", "start")).toBe(
+      new Date(2026, 7, 1).toISOString(),
+    );
+    expect(modifiedDateToApiDateTime("2026-08-01", "end")).toBe(
+      new Date(2026, 7, 1, 23, 59, 59, 999).toISOString(),
+    );
     expect(modifiedDateToApiDateTime("2026-08-01T12:00:00.000Z", "start")).toBe(
       "2026-08-01T12:00:00.000Z",
     );

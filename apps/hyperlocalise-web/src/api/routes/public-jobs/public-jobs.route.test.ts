@@ -135,6 +135,7 @@ describe("publicJobRoutes", () => {
     expect(enqueueJob).not.toHaveBeenCalled();
     expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({
       organizationId: project.organizationId,
+      projectId: project.id,
       modelSource: undefined,
       capability: "translation",
     });

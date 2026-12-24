@@ -143,6 +143,7 @@ export async function enqueueStringTranslationJob(
 
   const aiFeatures = await ensureTranslationAiFeaturesAllowed({
     organizationId: input.organizationId,
+    projectId: input.projectId,
     metadata: input.metadata,
   });
   if (!aiFeatures.ok) {

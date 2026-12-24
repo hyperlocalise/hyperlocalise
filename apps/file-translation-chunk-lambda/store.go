@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
@@ -36,6 +37,8 @@ type chunkWork struct {
 	ProjectID    string
 	StoredFileID string
 	SourceFileID string
+	// AIDisabledBy is set when AI was switched off after the run started.
+	AIDisabledBy aipolicy.DisabledBy
 }
 
 // pendingString is one string of a chunk that still needs an answer. A string with attempts was
@@ -108,6 +111,8 @@ type chunkStore interface {
 	LoadChunk(ctx context.Context, chunkID string) (chunkWork, bool, error)
 	MarkReceived(ctx context.Context, chunkID string) error
 	PendingStrings(ctx context.Context, work chunkWork) ([]pendingString, error)
+	// AIDisabledBy reads the switches again, before each call to the model.
+	AIDisabledBy(ctx context.Context, work chunkWork) (aipolicy.DisabledBy, error)
 	Settle(ctx context.Context, outcome chunkOutcome) (settleResult, error)
 }
 
@@ -115,14 +120,22 @@ type postgresStore struct {
 	pool *pgxpool.Pool
 }
 
-const loadChunkSQL = `
+func (s *postgresStore) AIDisabledBy(ctx context.Context, work chunkWork) (aipolicy.DisabledBy, error) {
+	return aipolicy.Read(ctx, s.pool, work.OrganizationID, work.ProjectID)
+}
+
+var loadChunkSQL = `
 select c.job_id, c.id::text, c.locale, c.status, c.prompt_input, c.retry_feedback,
        r.workflow_run_id, r.status, coalesce(j.status::text, ''), coalesce(j.workflow_run_id, ''),
        r.organization_id::text, r.model, r.source_locale, r.source_extension, r.strict_terminology,
-       coalesce(j.project_id::text, ''), coalesce(r.plan->>'sourceFileId', ''), coalesce(r.plan->>'repositorySourceFileId', '')
+       coalesce(j.project_id::text, ''), coalesce(r.plan->>'sourceFileId', ''), coalesce(r.plan->>'repositorySourceFileId', ''),
+       coalesce(` + aipolicy.Level("o", "t", "p") + `, '')
 from file_translation_chunks c
 join file_translation_runs r on r.job_id = c.job_id
 left join jobs j on j.id = c.job_id
+left join organizations o on o.id = r.organization_id
+left join projects p on p.id = j.project_id and p.organization_id = o.id
+left join teams t on t.id = p.team_id
 where c.id = $1::uuid`
 
 func (s *postgresStore) LoadChunk(ctx context.Context, chunkID string) (chunkWork, bool, error) {
@@ -134,7 +147,7 @@ func (s *postgresStore) LoadChunk(ctx context.Context, chunkID string) (chunkWor
 		&work.JobID, &work.ChunkID, &work.Locale, &work.Status, &promptRaw, &feedbackRaw,
 		&work.RunID, &work.RunStatus, &work.JobStatus, &work.JobRunID,
 		&work.OrganizationID, &work.Model, &work.SourceLocale, &work.SourceExtension, &work.StrictTerminology,
-		&work.ProjectID, &work.StoredFileID, &work.SourceFileID,
+		&work.ProjectID, &work.StoredFileID, &work.SourceFileID, &work.AIDisabledBy,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return chunkWork{}, false, nil

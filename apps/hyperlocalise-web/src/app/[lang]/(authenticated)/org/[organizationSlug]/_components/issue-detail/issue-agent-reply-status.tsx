@@ -41,6 +41,8 @@ function failureMessage(code: string | null) {
       return messages.creditsExhausted;
     case "ai_features_required":
       return messages.aiNotInPlan;
+    case "ai_disabled":
+      return messages.aiSwitchedOff;
     case "agent_reply_timed_out":
       return messages.timedOut;
     default:

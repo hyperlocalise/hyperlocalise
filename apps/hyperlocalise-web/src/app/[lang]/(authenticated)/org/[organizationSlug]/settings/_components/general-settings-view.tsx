@@ -22,9 +22,11 @@ import { Rows } from "@/components/ui/layout/rows";
 
 export function GeneralSettingsView({
   workspace,
+  ai,
   sampleData,
 }: {
   workspace: ReactNode;
+  ai?: ReactNode;
   sampleData?: ReactNode;
 }) {
   return (
@@ -47,6 +49,7 @@ export function GeneralSettingsView({
         }
       />
       {workspace}
+      {ai}
       {sampleData}
     </Rows>
   );

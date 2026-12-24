@@ -472,6 +472,7 @@ export async function localizeAndStoreImageVariant(input: {
       prompt,
       {
         organizationId: input.organizationId,
+        projectId: input.projectId,
         operationKey: mediaLocalizationOperationKey(
           `image-localization:variant:${input.projectId}:${input.sourcePath}:${input.targetLocale}`,
         ),
@@ -705,6 +706,7 @@ export async function editAndStoreImageVariant(input: {
       imageEditPrompt(input.request),
       {
         organizationId: input.organizationId,
+        projectId: input.projectId,
         operationKey: mediaLocalizationOperationKey(
           `image-edit:${input.request.kind}:${input.projectId}:${input.sourcePath}:${input.targetLocale}`,
         ),

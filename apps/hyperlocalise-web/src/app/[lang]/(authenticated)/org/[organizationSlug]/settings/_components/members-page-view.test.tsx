@@ -76,6 +76,7 @@ function renderMembersPage(overrides: Partial<Parameters<typeof MembersPageView>
         slug: "default",
         name: "Default team",
         isVendor: false,
+        aiDisabled: false,
         memberCount: 1,
         currentUserRole: "manager",
         createdAt: "2026-01-01T00:00:00.000Z",

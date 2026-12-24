@@ -1223,6 +1223,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
   }
   const aiFeatures = await ensureAiFeaturesAllowedStep({
     organizationId,
+    projectId: claim.job.projectId,
     modelSource: translationModelSource(jobModel.value),
   });
   if (!aiFeatures.ok) {

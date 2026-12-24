@@ -34,7 +34,7 @@ func TestCopyProjectTakesSettingsAndLeavesContent(t *testing.T) {
 		_, err := scope.Pool.Exec(ctx, sql, args...)
 		require.NoError(t, err)
 	}
-	exec(`update projects set description = 'Trips', delivery_requirement = 'two_reviews', qa_scan_cadence = 'daily',
+	exec(`update projects set description = 'Trips', ai_disabled = true, delivery_requirement = 'two_reviews', qa_scan_cadence = 'daily',
 		pretranslation_memory_threshold = 85, icon = '{"kind":"emoji","value":"x"}',
 		locale_code_mapping = '{"fr-FR":"fr","de-DE":"de"}', owning_team_locales = '{fr-FR,de-DE}',
 		issue_template_config = '{"defaultTemplateKey":"bug"}' where id = $1`, scope.ProjectID)
@@ -66,7 +66,7 @@ func TestCopyProjectTakesSettingsAndLeavesContent(t *testing.T) {
 	require.Equal(t, []string{"fr-FR", "es-ES"}, created.Project.TargetLocales)
 
 	var settings struct {
-		Active, SameTeam                            bool
+		Active, SameTeam, AIDisabled                bool
 		Delivery, Cadence, Icon, Mapping, Templates string
 		Threshold, Penalty, Strings, Glossaries     int
 		Columns, Dictionaries, Guidelines, Grants   int
@@ -74,7 +74,7 @@ func TestCopyProjectTakesSettingsAndLeavesContent(t *testing.T) {
 		Client                                      string
 	}
 	require.NoError(t, scope.Pool.QueryRow(ctx, `
-		select p.is_active, p.team_id = s.team_id, p.delivery_requirement, p.qa_scan_cadence, p.icon->>'kind',
+		select p.is_active, p.team_id = s.team_id, p.ai_disabled, p.delivery_requirement, p.qa_scan_cadence, p.icon->>'kind',
 			p.locale_code_mapping::text, p.issue_template_config->>'defaultTemplateKey', p.pretranslation_memory_threshold,
 			(select match_penalty from project_memories where project_id = p.id and memory_id = $3 and writable),
 			(select count(*) from project_translation_keys where project_id = p.id),
@@ -87,11 +87,12 @@ func TestCopyProjectTakesSettingsAndLeavesContent(t *testing.T) {
 			(select value #>> '{}' from project_custom_field_values where project_id = p.id)
 		from projects p join projects s on s.id = $2 where p.id = $1`,
 		created.Project.ID, scope.ProjectID, memoryID, glossaryID).Scan(
-		&settings.Active, &settings.SameTeam, &settings.Delivery, &settings.Cadence, &settings.Icon,
+		&settings.Active, &settings.SameTeam, &settings.AIDisabled, &settings.Delivery, &settings.Cadence, &settings.Icon,
 		&settings.Mapping, &settings.Templates, &settings.Threshold, &settings.Penalty, &settings.Strings, &settings.Glossaries,
 		&settings.Columns, &settings.Dictionaries, &settings.Guidelines, &settings.Grants, &settings.OwningLocales, &settings.Client))
 	require.True(t, settings.Active, "a copy of an archived project is active")
 	require.True(t, settings.SameTeam)
+	require.True(t, settings.AIDisabled, "a copy of a project without AI has no AI")
 	require.Equal(t, "two_reviews", settings.Delivery)
 	require.Equal(t, "daily", settings.Cadence)
 	require.Equal(t, "emoji", settings.Icon)

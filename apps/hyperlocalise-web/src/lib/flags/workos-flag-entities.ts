@@ -78,6 +78,8 @@ export type WorkosFlagEntities = {
 export type WorkspaceFeatureFlagState = {
   /** Whether the plan includes AI. Every member gets it, also those who cannot read billing. */
   aiFeatures: boolean;
+  /** Whether an admin has switched AI off for the whole workspace, whatever the plan. */
+  aiDisabled: boolean;
   automations: boolean;
   knowledge: boolean;
   visualMock: boolean;
@@ -90,6 +92,7 @@ export type WorkspaceFeatureFlagState = {
 
 export const DISABLED_WORKSPACE_FEATURE_FLAGS: WorkspaceFeatureFlagState = {
   aiFeatures: false,
+  aiDisabled: false,
   automations: false,
   knowledge: false,
   visualMock: false,

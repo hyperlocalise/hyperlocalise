@@ -14,7 +14,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { ReportsPage } from "./reports-page";
-import { reportsLaraAiUsage, reportsOrganizationSlug } from "./reports.fixture";
+import { reportsLaraAiUsage, reportsMembers, reportsOrganizationSlug } from "./reports.fixture";
 import {
   createReportsMswHandlers,
   reportsActivityErrorMswHandlers,
@@ -83,6 +83,34 @@ export const AiUsageWithLara: Story = {
     const table = await canvas.findByRole("table", { name: "Breakdown" });
     await expect(within(table).getByText("Lara")).toBeInTheDocument();
     await expect(within(table).getByText("Characters")).toBeInTheDocument();
+  },
+};
+
+export const FilteredContributors: Story = {
+  parameters: {
+    nextjs: {
+      appDirectory: true,
+      navigation: {
+        pathname,
+        query: {
+          tab: "contributors",
+          project: "project_web",
+          language: "de-DE",
+          person: reportsMembers[0]!.userId,
+        },
+      },
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await expect(
+      await canvas.findByRole("button", { name: "Person: Mina Park. Change" }),
+    ).toBeInTheDocument();
+    const page = within(document.body);
+    await userEvent.click(canvas.getByRole("button", { name: "Filter 3" }));
+    await userEvent.click(await page.findByRole("menuitem", { name: /^Task/ }));
+    await expect(
+      await page.findByRole("menuitemradio", { name: /Release 4.2 strings/ }),
+    ).toBeInTheDocument();
   },
 };
 

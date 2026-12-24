@@ -3,6 +3,7 @@ package joblifecycle
 import (
 	"context"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 )
 
@@ -11,6 +12,7 @@ const (
 	CodeAIFeaturesRequired    = "ai_features_required"
 	CodeAIFeaturesCheckFailed = "ai_features_check_failed"
 	CodeAICreditExhausted     = "ai_credit_exhausted"
+	CodeAIDisabled            = aipolicy.CodeDisabled
 	MessageAIFeaturesRequired = "AI features are not included in your current plan."
 	MessageAICreditExhausted  = "Your workspace has used all of its AI credit. Change your plan on the Billing page, or wait for your AI credit to renew."
 	// minAICreditUSD is the smallest AI credit balance that still allows a call. Without it Autumn
@@ -60,8 +62,13 @@ func ModelSourceFromMetadata(metadata map[string]string) string {
 // key. modelSource is the job's pinned source (see ModelSourceFromMetadata); when it is empty the
 // workspace's translation preference decides, and a workspace with no saved preferences uses its
 // own key when it has one, as organizationHasOwnModelKey does. It fails closed: no Autumn key
-// refuses. It returns nil or an *AIFeaturesError.
-func CheckAIFeatures(ctx context.Context, db DB, client *autumn.Client, organizationID, modelSource string) error {
+// refuses. It returns nil or an *AIFeaturesError. AI that is switched off for the workspace, the
+// project's team or the project is refused first, whatever the plan or the model key. projectID is
+// empty for work on no project.
+func CheckAIFeatures(ctx context.Context, db DB, client *autumn.Client, organizationID, projectID, modelSource string) error {
+	if err := CheckAIPolicy(ctx, db, organizationID, projectID); err != nil {
+		return err
+	}
 	notIncluded := &AIFeaturesError{Code: CodeAIFeaturesRequired, Message: MessageAIFeaturesRequired}
 	if !client.HasSecretKey() {
 		return notIncluded
@@ -105,4 +112,17 @@ func usesOwnModelKey(ctx context.Context, db DB, organizationID, modelSource str
         exists (select 1 from organization_llm_provider_credentials where organization_id = $1))`,
 		organizationID).Scan(&ownModelKey)
 	return ownModelKey, err
+}
+
+// CheckAIPolicy refuses when AI is switched off for the workspace, the project's team or the
+// project. It returns nil or an *AIFeaturesError.
+func CheckAIPolicy(ctx context.Context, db aipolicy.DB, organizationID, projectID string) error {
+	disabledBy, err := aipolicy.Read(ctx, db, organizationID, projectID)
+	if err != nil {
+		return &AIFeaturesError{Code: CodeAIFeaturesCheckFailed, Message: "Unable to verify AI feature access.", Cause: err}
+	}
+	if disabledBy != aipolicy.On {
+		return &AIFeaturesError{Code: CodeAIDisabled, Message: disabledBy.Message()}
+	}
+	return nil
 }

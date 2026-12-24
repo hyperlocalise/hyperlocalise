@@ -44,6 +44,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import type { ContextMenuOpenContext } from "@pierre/trees";
 import { AiFeatureAction } from "@/components/billing/ai-feature-action";
+import type { AiDisabledBy } from "@/lib/ai/ai-policy";
 import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
@@ -63,6 +64,8 @@ export type ProjectFileTreeActionsConfig = {
   /** Opens the file in the Content Editor. Leave out where the editor is already open. */
   onViewStrings?: (file: ProjectFileRecord) => void;
   onTranslateFile?: (file: ProjectFileRecord) => void;
+  /** The switch that has AI off for the project, which takes translating with AI off the menu. */
+  aiDisabledBy?: AiDisabledBy | null;
   onImportFile?: (file: ProjectFileRecord) => void;
   onDownloadFile?: (file: ProjectFileRecord) => void;
   onSegmentationSettings?: (file: ProjectFileRecord) => void;
@@ -349,6 +352,7 @@ export function ProjectFileTreeContextMenu({
       {capabilities.isNativeFile && showTranslate ? (
         <AiFeatureAction
           organizationSlug={fileActions.organizationSlug}
+          projectAiDisabledBy={fileActions.aiDisabledBy}
           variant="ghost"
           size="sm"
           className="w-full justify-start rounded-xl"

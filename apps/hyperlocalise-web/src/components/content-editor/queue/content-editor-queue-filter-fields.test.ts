@@ -14,8 +14,6 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { calendarDay } from "@/components/ui/view-toolbar-filter-values";
-
 import {
   ANY_VALUE,
   clearQueueFilterField,
@@ -173,7 +171,7 @@ describe("queue filter fields", () => {
 
   it("names a period that ends today, and any other days as chosen ones", () => {
     const week = choose(["added", "last_7_days"]);
-    expect(week.advanced).toEqual({ addedFrom: calendarDay(6) });
+    expect(week.advanced).toEqual({ addedFrom: "last_7_days" });
     expect(on(week)).toEqual({ added: ["last_7_days"] });
     expect(on({ filter: "all", advanced: { addedTo: "2020-01-01" } })).toEqual({
       added: ["custom"],

@@ -75,6 +75,7 @@ export async function runRepositoryLocalisationAgentForCommit(input: {
   const languageModel = await resolveHyperlocaliseAgentLanguageModel({
     capability: "coding",
     organizationId: input.organizationId,
+    projectId: null,
   });
   const agent = new ToolLoopAgent({
     model: languageModel.model,
@@ -106,6 +107,7 @@ export async function runRepositoryLocalisationAgentForCommit(input: {
 
   const result = await withAgentRuntimeUsageMetering({
     organizationId: input.organizationId,
+    projectId: null,
     operationKey: reviewOperationKey(
       `github-commit-review:${input.organizationId}:${input.commitSha}`,
       input.workflowRunId,
@@ -167,6 +169,7 @@ export async function runGithubPullRequestReviewAgent(input: {
   const languageModel = await resolveHyperlocaliseAgentLanguageModel({
     capability: "coding",
     organizationId: input.organizationId,
+    projectId: null,
   });
   const agent = new ToolLoopAgent({
     model: languageModel.model,
@@ -199,6 +202,7 @@ export async function runGithubPullRequestReviewAgent(input: {
 
   const result = await withAgentRuntimeUsageMetering({
     organizationId: input.organizationId,
+    projectId: null,
     operationKey: reviewOperationKey(
       `github-pr-review:${input.organizationId}:${input.pullRequestNumber}:${input.headSha}`,
       input.workflowRunId,
