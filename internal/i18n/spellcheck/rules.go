@@ -371,11 +371,18 @@ func isItalianArticle(locale, part string) bool {
 	return ok
 }
 
-// Siblings returns the other supported locales of the same language, sorted.
+// Siblings returns the other locales of the same language that have a dictionary
+// of their own, sorted. For a locale that borrows one, that leaves out its owner.
 func (r *Registry) Siblings(locale string) []string {
+	if owner, ok := r.borrowed[locale]; ok {
+		locale = owner
+	}
 	language := languageOf(locale)
 	var siblings []string
 	for other := range r.dictionaries {
+		if _, borrows := r.borrowed[other]; borrows {
+			continue
+		}
 		if other != locale && languageOf(other) == language {
 			siblings = append(siblings, other)
 		}

@@ -5,6 +5,10 @@ of that locale lacks. A file named after a language, such as `es.txt`, is for al
 of its locales. Spell check accepts the words in the editor, the QA scan and the
 CLI.
 
+A locale that [uses another region's dictionary](../DICTIONARIES.md#locales-that-use-another-regions-dictionary)
+can have a file for the words of its region, such as `fr-CA.txt`. The other region
+does not accept those.
+
 - Write one word per line, under a `#` heading.
 - Use the standard spelling. Leave out a common misspelling, even when it is
   frequent: Malay "didalam" (correct: "di dalam") must stay flagged.
