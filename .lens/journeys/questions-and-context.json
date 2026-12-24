@@ -313,6 +313,28 @@
                   "who": "Translator"
                 },
                 {
+                  "id": "query.screenshot.html.storybook",
+                  "title": "CI captures Storybook stories and uploads them",
+                  "who": "Developer",
+                  "steps": [
+                    {
+                      "id": "query.screenshot.html.storybook.editor",
+                      "title": "See a story with the translation in place, with Storybook gone",
+                      "who": "Translator"
+                    },
+                    {
+                      "id": "query.screenshot.html.storybook.changed",
+                      "title": "Only changed stories go up, and a broken one keeps its last preview",
+                      "who": "Developer"
+                    },
+                    {
+                      "id": "query.screenshot.html.storybook.branch",
+                      "title": "A version branch has its own previews",
+                      "who": "Developer"
+                    }
+                  ]
+                },
+                {
                   "id": "query.screenshot.html.roles",
                   "title": "Members look, and change nothing",
                   "who": "Anyone"

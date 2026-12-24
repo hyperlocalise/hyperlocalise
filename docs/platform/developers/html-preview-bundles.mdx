@@ -6,7 +6,7 @@ description: "Package one screen as a portable .hlpreview.zip so reviewers can s
 
 An HTML preview bundle is a saved copy of one screen. Hyperlocalise Platform renders it in the reviewer's browser, so reviewers can see whether a translation fits even when your app is private, local or offline.
 
-Storybook captures, the [browser extension](/platform/connections/browser-extension) and hand-written pages use the same format. Each bundle is one screen at one viewport, locale and variant. To configure Storybook captures, see the [Storybook addon](/platform/developers/storybook-addon).
+Storybook captures, the [browser extension](/platform/connections/browser-extension) and hand-written pages use the same format. Each bundle is one screen at one viewport, locale and variant. For Storybook, see [Storybook previews from CI](/cli/guides/storybook-previews-from-ci).
 
 <Note>
 HTML previews are part of a pilot. The format is stable at version 1.
@@ -107,7 +107,18 @@ Paths must use forward slashes and cannot contain `..`, `:`, `?`, `#` or `%`. Sy
 
 ## Upload a bundle
 
-Uploading uses the visual context routes of the content editor API.
+With an API key, send the archive to the [public API](/api) in one request. The key needs `strings:write`:
+
+```bash
+curl -X POST "https://public-api.hyperlocalise.com/v1/projects/$PROJECT_ID/previews" \
+  -H "x-api-key: $HYPERLOCALISE_API_KEY" \
+  -H "content-type: application/zip" \
+  --data-binary @checkout.hlpreview.zip
+```
+
+Add `?branch=` for a version branch, and `?sourceInstance=` to name where the preview comes from. The answer lists the nodes that have no string yet. The [`previews` command](/cli/commands/previews) uses this route.
+
+The web app uploads in three steps, with the visual context routes of the content editor API:
 
 1. Register the revision with `POST …/files/detail/cat/visual-context/captures/revisions`. Use `mediaType: "html"` and `contentType: "application/zip"`, and send the archive's SHA-256 and size. The response includes a signed upload URL.
 2. Upload the archive to that URL.
@@ -207,7 +218,7 @@ Every bundle has a digest that ignores timestamps and zip settings. Before uploa
 }
 ```
 
-Each result is `unchanged`, `changed` or `new`. Upload only the captures that are not `unchanged`.
+Each result is `unchanged`, `changed` or `new`. Upload only the captures that are not `unchanged`. The public API has the same check at `POST /v1/projects/{projectId}/previews/check?branch=`.
 
 The Hyperlocalise CLI computes the digest for you. It hashes the manifest without `capturedAt` and `digest`, the nodes in ID order, and every other file's SHA-256 in path order.
 

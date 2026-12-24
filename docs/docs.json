@@ -596,6 +596,7 @@
                     "pages": [
                       "cli/guides/react-intl",
                       "cli/guides/screenshots-from-ci",
+                      "cli/guides/storybook-previews-from-ci",
                       "cli/workflows/translate-changed-strings",
                       "cli/workflows/local-generation",
                       "cli/workflows/tms-curation-loop",
@@ -690,7 +691,8 @@
                             "pages": [
                               "cli/commands/sync-push",
                               "cli/commands/sync-pull",
-                              "cli/commands/screenshots"
+                              "cli/commands/screenshots",
+                              "cli/commands/previews"
                             ]
                           },
                           {

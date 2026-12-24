@@ -1,0 +1,9 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "previewcapture",
+    srcs = ["previewcapture.go"],
+    embedsrcs = ["page-capture.mjs"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/previewcapture",
+    visibility = ["//:__subpackages__"],
+)
