@@ -25,8 +25,10 @@ import { createPortal } from "react-dom";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Kbd } from "@/components/ui/kbd";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { useTopLayerContainer } from "@/components/ui/popout-document";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
@@ -145,44 +147,48 @@ function OpenList({
       aria-label={intl.formatMessage(messages.listLabel)}
       // No motion: it opens and closes with the typing itself, hundreds of times a day. Unseen until
       // it has its place.
-      className="invisible fixed top-0 left-0 z-popover w-max max-w-[min(28rem,calc(100vw-1rem))] min-w-56 overflow-y-auto overscroll-contain rounded-xl bg-popover/95 p-1 text-popover-foreground shadow-floating ring-1 ring-border backdrop-blur-xl"
+      className="invisible fixed top-0 left-0 z-popover flex w-max max-w-[min(28rem,calc(100vw-1rem))] min-w-56 flex-col rounded-xl bg-popover/95 text-popover-foreground shadow-floating ring-1 ring-border backdrop-blur-xl"
       // The text box keeps the focus.
       onMouseDown={(event) => event.preventDefault()}
     >
-      {state.suggestions.map((suggestion, index) => {
-        const highlighted = index === state.index;
-        return (
-          <button
-            key={suggestion.text}
-            id={wordCompletionOptionId(listId, index)}
-            type="button"
-            role="option"
-            // The text box keeps the focus and names the option with aria-activedescendant.
-            tabIndex={-1}
-            aria-selected={highlighted}
-            className={cn(
-              // The origin never takes the room of the word: a long source term is cut off instead.
-              "grid w-full grid-cols-[minmax(0,1fr)_fit-content(45%)] items-center gap-4 rounded-lg px-2 py-1.5 text-start max-sm:[&_kbd]:hidden [&_kbd]:shrink-0",
-              // Every row keeps the room for the key, so nothing moves with the highlight.
-              highlighted ? "bg-accent" : "hover:bg-accent-muted [&_kbd]:invisible",
-            )}
-            onClick={() => acceptWord(editor.view, index)}
-          >
-            <bdi className="min-w-0 text-sm wrap-anywhere">
-              <Text tagName="span" size="inherit" weight="bold">
-                {suggestion.text.slice(0, typedLength)}
-              </Text>
-              {suggestion.text.slice(typedLength)}
-            </bdi>
-            <Row tagName="span" spacing="0.5u" alignY="center" width="auto" minWidth="0">
-              <OriginLabel suggestion={suggestion} />
-              <Kbd aria-hidden>
-                <FormattedMessage {...messages.takeKey} />
-              </Kbd>
-            </Row>
-          </button>
-        );
-      })}
+      <ScrollArea frame="inherit" overscroll="contain" tabStop={false}>
+        <Box padding="0.5u">
+          {state.suggestions.map((suggestion, index) => {
+            const highlighted = index === state.index;
+            return (
+              <button
+                key={suggestion.text}
+                id={wordCompletionOptionId(listId, index)}
+                type="button"
+                role="option"
+                // The text box keeps the focus and names the option with aria-activedescendant.
+                tabIndex={-1}
+                aria-selected={highlighted}
+                className={cn(
+                  // The origin never takes the room of the word: a long source term is cut off instead.
+                  "grid w-full grid-cols-[minmax(0,1fr)_fit-content(45%)] items-center gap-4 rounded-lg px-2 py-1.5 text-start max-sm:[&_kbd]:hidden [&_kbd]:shrink-0",
+                  // Every row keeps the room for the key, so nothing moves with the highlight.
+                  highlighted ? "bg-accent" : "hover:bg-accent-muted [&_kbd]:invisible",
+                )}
+                onClick={() => acceptWord(editor.view, index)}
+              >
+                <bdi className="min-w-0 text-sm wrap-anywhere">
+                  <Text tagName="span" size="inherit" weight="bold">
+                    {suggestion.text.slice(0, typedLength)}
+                  </Text>
+                  {suggestion.text.slice(typedLength)}
+                </bdi>
+                <Row tagName="span" spacing="0.5u" alignY="center" width="auto" minWidth="0">
+                  <OriginLabel suggestion={suggestion} />
+                  <Kbd aria-hidden>
+                    <FormattedMessage {...messages.takeKey} />
+                  </Kbd>
+                </Row>
+              </button>
+            );
+          })}
+        </Box>
+      </ScrollArea>
     </div>,
     container,
   );
