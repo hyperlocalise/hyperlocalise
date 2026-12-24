@@ -321,6 +321,17 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "No8FGTr9r8",
     description: "Activity log event type label for a person taking a task given to a group",
   },
+  jobAcceptedEventType: {
+    defaultMessage: "Job Accepted",
+    id: "+3Vi07f6DX",
+    description: "Activity log event type label for a person accepting a task given to them",
+  },
+  jobDeclinedEventType: {
+    defaultMessage: "Job Declined",
+    id: "Fc5Zheg7Qc",
+    description:
+      "Activity log event type label for a person declining a task given or offered to them",
+  },
   jobReleasedEventType: {
     defaultMessage: "Job Released",
     id: "CQYkjplCCM",
@@ -1047,6 +1058,16 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "claimed a task",
     id: "XprZH+db2x",
     description: "Action for a person taking a task given to a group they are in",
+  },
+  jobAcceptedAction: {
+    defaultMessage: "accepted a task",
+    id: "AP/XCAGeyj",
+    description: "Action for a person saying they will do a task given to them",
+  },
+  jobDeclinedAction: {
+    defaultMessage: "declined a task",
+    id: "vt/CVWXYux",
+    description: "Action for a person saying no to a task given or offered to them",
   },
   jobReleasedAction: {
     defaultMessage: "gave a task back to its group",

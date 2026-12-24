@@ -311,6 +311,27 @@ export class GoSvcJobApi {
     );
   }
 
+  /** The owner of a task says they will do it. */
+  accept(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ job: GoSvcTaskOwner }>(
+      orgPath(organizationSlug, "jobs", jobId, "accept"),
+      { method: "POST", ...options },
+    );
+  }
+
+  /** Someone says no to a task given to them, or to one they could claim. */
+  decline(
+    organizationSlug: string,
+    jobId: string,
+    body: { reason?: string } = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ job: GoSvcTaskOwner }>(
+      orgPath(organizationSlug, "jobs", jobId, "decline"),
+      { method: "POST", body, ...options },
+    );
+  }
+
   /** Adds chosen strings to an open key job. */
   addKeys(
     organizationSlug: string,
