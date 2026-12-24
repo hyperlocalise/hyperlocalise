@@ -27,30 +27,21 @@ export function searchBox(page: Page) {
   return page.getByRole("searchbox", { name: uiText(jobsListToolbarMessages.searchLabel) });
 }
 
-/** The toolbar's Filter button, with or without its count of active filters. */
-function filterButton(page: Page) {
-  return page.getByRole("button", {
-    name: new RegExp(`^${uiText(jobsListToolbarMessages.filterButton)}`),
-  });
-}
-
-export async function openFilters(page: Page) {
-  await filterButton(page).click();
-  const popover = page
-    .getByRole("dialog")
-    .filter({ hasText: uiText(jobsListToolbarMessages.filterPopoverTitle) });
-  await popover.waitFor({ state: "visible" });
-  return popover;
-}
-
-export async function chooseStatus(page: Page, status: JobsListStatus | "all") {
-  const popover = await openFilters(page);
-  await popover.getByRole("combobox").click();
-  await page
-    .getByRole("option", { name: uiText(getJobsStatusFilterMessage(status)), exact: true })
-    .click();
+/** Picks a value in the Filter menu, or takes it off when it is on. */
+export async function toggleFilter(page: Page, field: string, value: string) {
+  await page.getByRole("button", { name: /^Filter( \d+)?$/ }).click();
+  await page.getByRole("menuitem", { name: field }).click();
+  await page.getByRole("menuitemradio", { name: value, exact: true }).click();
   await page.keyboard.press("Escape");
-  await popover.waitFor({ state: "hidden" });
+  await page.keyboard.press("Escape");
+}
+
+export async function chooseStatus(page: Page, status: JobsListStatus) {
+  await toggleFilter(
+    page,
+    uiText(jobsListToolbarMessages.statusLabel),
+    uiText(getJobsStatusFilterMessage(status)),
+  );
 }
 
 function listQuery(page: Page) {

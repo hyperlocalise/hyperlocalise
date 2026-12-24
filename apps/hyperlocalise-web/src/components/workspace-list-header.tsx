@@ -16,11 +16,9 @@ import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { PageHeader } from "@/components/ui/page-header";
 import { type ReactNode } from "react";
-import { FunnelSimpleIcon } from "@phosphor-icons/react";
 import { defineMessages, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ExpandingSearchField, SearchField } from "@/components/ui/search-field";
 
 import { workspaceListHeaderMessages } from "@/components/workspace-list-header.messages";
@@ -60,8 +58,8 @@ export type WorkspaceListHeaderProps = {
     onChange: (value: string) => void;
     placeholder?: string;
   };
+  /** A `ViewToolbarFilterMenu`. Its active filters go in a row below the header. */
   filters?: ReactNode;
-  activeFilterCount?: number;
   actions?: ReactNode;
   searchAlwaysOpen?: boolean;
 };
@@ -74,7 +72,6 @@ export function WorkspaceListHeader({
   onViewChange,
   search,
   filters,
-  activeFilterCount = 0,
   actions,
   statusLabel,
   searchAlwaysOpen = false,
@@ -100,27 +97,7 @@ export function WorkspaceListHeader({
               <ExpandingSearchField {...searchProps} />
             )
           ) : null}
-          {filters ? (
-            <Popover>
-              <PopoverTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="pill"
-                    size={activeFilterCount ? "compact" : "icon-compact"}
-                    aria-label={intl.formatMessage(workspaceListHeaderMessages.filters)}
-                    data-active={activeFilterCount ? "" : undefined}
-                  />
-                }
-              >
-                <FunnelSimpleIcon />
-                {activeFilterCount || null}
-              </PopoverTrigger>
-              <PopoverContent align="end" width="lg">
-                {filters}
-              </PopoverContent>
-            </Popover>
-          ) : null}
+          {filters}
           {statusLabel ? (
             <Text tagName="span" size="xsmall" tone="subtle">
               {statusLabel}
