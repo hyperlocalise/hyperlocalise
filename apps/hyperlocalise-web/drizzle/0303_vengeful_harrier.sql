@@ -1,0 +1,1 @@
+ALTER TABLE "project_translation_keys" ADD COLUMN "context_edited_at" timestamp with time zone;

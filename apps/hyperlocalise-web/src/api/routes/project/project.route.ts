@@ -4157,6 +4157,10 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return providerProjectUnavailableResponse(c, target);
         }
 
+        if (!(await getOwnedProject(c.var.auth, params.projectId))) {
+          return projectNotFoundResponse(c);
+        }
+
         if (body.cachedOnly) {
           const result = await lookupCachedProjectFileStringRepositoryContext({
             organizationId: c.var.auth.organization.localOrganizationId,
@@ -4212,6 +4216,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           displayName: null,
           email: c.var.auth.user.email,
           forceRefresh: body.forceRefresh ?? false,
+          projectRepositoriesOnly: true,
         });
 
         if (isErr(result)) {

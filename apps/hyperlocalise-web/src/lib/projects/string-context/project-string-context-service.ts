@@ -643,7 +643,9 @@ export class ProjectStringContextService extends ProjectServiceBase {
    * project's linked repositories ranked by path hint, or the workspace's enabled GitHub
    * repositories when the project links none. Named repositories may be on any connected
    * provider: `repositories` carry their provider, and a legacy `repositoryFullName` may be a
-   * `provider:fullName` key or a bare GitHub `owner/repo`.
+   * `provider:fullName` key or a bare GitHub `owner/repo`. With `projectRepositoriesOnly`, a named
+   * repository must be one the project may search: a member who asks could otherwise read the code
+   * of a project they cannot open.
    */
   async resolveCandidates(input: {
     organizationId: string;
@@ -651,6 +653,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
     sourcePath: string;
     repositories?: RepositoryRef[] | null;
     repositoryFullName?: string | null;
+    projectRepositoriesOnly?: boolean;
   }): Promise<Result<StringContextCandidate[], ProjectFileStringContextError>> {
     const scope = await projectRepositoryService.resolveScope({
       organizationId: input.organizationId,
@@ -664,6 +667,15 @@ export class ProjectStringContextService extends ProjectServiceBase {
       ...(input.repositories ?? []),
       ...(input.repositoryFullName ? [repositoryRefFromCacheName(input.repositoryFullName)] : []),
     ]);
+    if (
+      input.projectRepositoriesOnly &&
+      named.some((repository) => !labelByKey.has(repositoryRefKey(repository)))
+    ) {
+      return err({
+        code: "repository_not_enabled",
+        message: "This project does not use that repository.",
+      });
+    }
     if (named.length > 0) {
       return ok(
         named.map((repository) => ({
@@ -842,6 +854,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
     displayName: string | null;
     email: string | null;
     forceRefresh?: boolean;
+    projectRepositoriesOnly?: boolean;
   }): Promise<Result<StringContextLookupValue, ProjectFileStringContextError>> {
     const log = this.log.child({
       organizationId: input.organizationId,
@@ -857,6 +870,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
       sourcePath: input.sourcePath,
       repositories: input.repositories,
       repositoryFullName: input.repositoryFullName,
+      projectRepositoriesOnly: input.projectRepositoriesOnly,
     });
     if (isErr(candidatesResult)) {
       log.warn(
@@ -1012,9 +1026,9 @@ export class ProjectStringContextService extends ProjectServiceBase {
   }
 
   /**
-   * Runs the repository agent for one string in one repository and saves its answer. With
-   * several repositories the agent may answer "not found", which is saved so the repository is
-   * not searched again until the text changes.
+   * Runs the repository agent for one string in one repository and saves its answer. The agent may
+   * answer "not found", which is saved so the repository is not searched again until the text
+   * changes, and is kept out of translation prompts.
    */
   private async lookupInRepository(input: {
     organizationId: string;
@@ -1080,23 +1094,11 @@ export class ProjectStringContextService extends ProjectServiceBase {
       sourceText: input.text,
       contextNote: input.context,
     };
-    const instructions = (
-      input.multiRepository
-        ? [
-            opened.value.instructions,
-            buildFindContextSkillInstructions({ sourcePath: input.sourcePath }),
-            buildBatchFindContextRequest([item]),
-          ]
-        : [
-            opened.value.instructions,
-            buildFindContextSkillInstructions({
-              sourcePath: input.sourcePath,
-              stringKey: input.key,
-              sourceText: input.text,
-              contextNote: input.context,
-            }),
-          ]
-    ).join("\n\n");
+    const instructions = [
+      opened.value.instructions,
+      buildFindContextSkillInstructions({ sourcePath: input.sourcePath }),
+      buildBatchFindContextRequest([item]),
+    ].join("\n\n");
 
     try {
       await reserveAgentRuntimeUsage({
@@ -1124,11 +1126,12 @@ export class ProjectStringContextService extends ProjectServiceBase {
 
       let status: ProjectFileStringContextStatus;
       let summary: string;
-      if (input.multiRepository) {
-        const answer = parseBatchFindContextAnswer(result.text, 1).get(0);
+      const answer = parseBatchFindContextAnswer(result.text, 1).get(0);
+      if (answer || input.multiRepository) {
         status = answer && answer.status === "found" && answer.summary ? "found" : "not_found";
         summary = (answer?.summary ?? "").slice(0, MAX_SUMMARY_LENGTH);
       } else {
+        // An answer outside the format. With one repository there is nothing to tell it apart from.
         summary = result.text.trim().slice(0, MAX_SUMMARY_LENGTH);
         if (!summary) {
           log.warn(

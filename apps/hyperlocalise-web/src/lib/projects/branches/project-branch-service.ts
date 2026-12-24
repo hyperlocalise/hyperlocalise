@@ -485,6 +485,7 @@ async function copyBranchContent(
         normalizedSourceText: key.normalizedSourceText,
         importedSourceText: key.importedSourceText,
         context: key.context,
+        contextEditedAt: key.contextEditedAt,
         type: key.type,
         pluralCategory: key.pluralCategory,
         pluralTargetOnly: key.pluralTargetOnly,

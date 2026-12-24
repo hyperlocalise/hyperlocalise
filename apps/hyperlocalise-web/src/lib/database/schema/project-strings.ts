@@ -72,6 +72,11 @@ export const projectTranslationKeys = pgTable(
      */
     branchBaseSourceText: text("branch_base_source_text"),
     context: text("context"),
+    /**
+     * When a person last set or removed the context note in the editor. Null while the note is the
+     * file's own: an import then writes the file's note, and otherwise leaves the person's alone.
+     */
+    contextEditedAt: timestamp("context_edited_at", { withTimezone: true }),
     type: text("type"),
     /**
      * The CLDR category (`zero`, `one`, `two`, `few`, `many`, `other`) when the key is one form

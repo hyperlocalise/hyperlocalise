@@ -995,13 +995,19 @@ func TestProjectBranchMergeAndSyncKeepStringOrderAndTags(t *testing.T) {
 			addFile("main", "guide.md", "[]", false)
 			addKey("main", "guide.md", "zebra", 1)
 			addKey("main", "guide.md", "apple", 2)
+			// A person's note on the first string, which the copy keeps marked as theirs.
+			_, err := scope.Pool.Exec(ctx, `
+				update project_translation_keys set context = 'By hand', context_edited_at = now()
+				where project_id = $1 and key = 'zebra'`, scope.ProjectID)
+			require.NoError(t, err)
 			created := projectMutationRequest(api, scope, http.MethodPost, branches, map[string]any{"name": "feature"})
 			require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
 
 			// One side adds a string between the two, rewords the last, and adds a file.
-			_, err := scope.Pool.Exec(ctx, `
+			_, err = scope.Pool.Exec(ctx, `
 				update project_translation_keys
-				set position = 3, source_text = 'pear', normalized_source_text = 'pear', inline_tags = '{"PH_0":"<i>"}'
+				set position = 3, source_text = 'pear', normalized_source_text = 'pear', inline_tags = '{"PH_0":"<i>"}',
+					context = 'By hand', context_edited_at = now()
 				where project_id = $1 and branch_name = $2 and key = 'apple'`, scope.ProjectID, tc.from)
 			require.NoError(t, err)
 			addKey(tc.from, "guide.md", "middle", 2)
@@ -1029,6 +1035,13 @@ func TestProjectBranchMergeAndSyncKeepStringOrderAndTags(t *testing.T) {
 				"new.md|1|intro#srx.1|intro#srx.1|intro#srx.1|<b>|https://example.test/design|kept",
 				"new.md|2|intro#srx.2|intro#srx.2|intro#srx.2|<b>|https://example.test/design|kept",
 			}, "\n"), got)
+
+			var notes string
+			require.NoError(t, scope.Pool.QueryRow(ctx, `
+				select string_agg(key, ',' order by position) from project_translation_keys
+				where project_id = $1 and branch_name = $2 and context = 'By hand' and context_edited_at is not null`,
+				scope.ProjectID, tc.to).Scan(&notes))
+			require.Equal(t, "zebra,apple", notes)
 
 			var newFileEdits string
 			var newFileHidden bool

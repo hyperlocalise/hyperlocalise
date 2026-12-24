@@ -2122,6 +2122,13 @@
       "when": 1798029557141,
       "tag": "0302_bumpy_gunslinger",
       "breakpoints": true
+    },
+    {
+      "idx": 303,
+      "version": "7",
+      "when": 1798078191664,
+      "tag": "0303_vengeful_harrier",
+      "breakpoints": true
     }
   ]
 }

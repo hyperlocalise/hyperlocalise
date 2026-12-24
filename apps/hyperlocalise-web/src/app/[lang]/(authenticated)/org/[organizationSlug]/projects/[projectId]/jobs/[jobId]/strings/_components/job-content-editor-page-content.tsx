@@ -843,6 +843,7 @@ export function JobContentEditorPageContent({
           highlightLocale={selectedTargetLocale}
           repositoryScope={repositoryScope.lookupScope}
           canLookupFreshContext={repositoryScope.canLookupFreshContext}
+          isRepositoryMissing={repositoryScope.isRepositoryMissing}
           initialSegmentKey={initialSegmentKey}
           initialQueueFilter={initialQueueFilter}
           initialQueueSort={initialQueueSort}
@@ -1031,6 +1032,7 @@ export function JobContentEditorPageContent({
           highlightLocale={activeTargetLocale}
           repositoryScope={repositoryScope.lookupScope}
           canLookupFreshContext={repositoryScope.canLookupFreshContext}
+          isRepositoryMissing={repositoryScope.isRepositoryMissing}
           initialSegmentKey={initialSegmentKey}
           initialQueueFilter={initialQueueFilter}
           initialQueueSort={initialQueueSort}
@@ -1158,6 +1160,7 @@ export function JobContentEditorPageContent({
         targetLocale={selectedTargetLocale}
         repositoryScope={repositoryScope.lookupScope}
         canLookupFreshContext={repositoryScope.canLookupFreshContext}
+        isRepositoryMissing={repositoryScope.isRepositoryMissing}
         initialSegmentKey={initialSegmentKey}
         initialQueueFilter={initialQueueFilter}
         initialQueueSort={initialQueueSort}

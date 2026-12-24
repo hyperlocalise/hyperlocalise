@@ -177,7 +177,7 @@ func (api *editorCatAPI) setKeyContext(r *http.Request, actor editorCatActor, pr
 	var saved *string
 	err = synctag.InTx(r.Context(), api.Pool, synctag.UserOrSystem(actor.UserID), func(tx pgx.Tx) error {
 		return tx.QueryRow(r.Context(), `
-            update project_translation_keys set context=$2, updated_at=now()
+            update project_translation_keys set context=$2, context_edited_at=now(), updated_at=now()
             where id=$1 returning context`, keyID, note).Scan(&saved)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {

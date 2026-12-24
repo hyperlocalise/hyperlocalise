@@ -74,3 +74,6 @@ featureFlags:
   - slug: workspace-harmonia-reads
     name: Live editor reads (Harmonia)
     default_value: false
+  - slug: workspace-query-agent-replies
+    name: Agent replies in queries
+    default_value: false

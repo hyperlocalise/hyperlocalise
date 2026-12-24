@@ -664,10 +664,10 @@ describe("the localization steps of a visual workflow", () => {
       const owner = await loginAsAdmin(page);
       const { project, file } = await provisionEditorFixture(owner, [
         { key: "checkout.pay", sourceText: "Pay now" },
-        { key: "checkout.old", sourceText: "Pay later MOCK_AI_NO_CONTEXT" },
+        { key: "checkout.old", sourceText: "Pay later" },
       ]);
       const repository = await createGithubRepository({
-        "src/checkout.tsx": "export const pay = t('checkout.pay');",
+        "src/checkout.tsx": 'export const pay = "Pay now";\n',
       });
       await connectGithub(page, owner, repository);
       await enableGithubRepository(page, repository);
@@ -706,7 +706,7 @@ describe("the localization steps of a visual workflow", () => {
       await openRow(editorRow(page, "Pay now"));
       await openPanel(page, "key");
       await page
-        .getByText("the string checkout.pay")
+        .getByText("src/checkout.tsx:1", { exact: true })
         .first()
         .waitFor({ state: "visible", timeout: 30_000 });
     },
