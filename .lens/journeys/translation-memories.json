@@ -133,7 +133,18 @@
       "id": "clean",
       "title": "Keep it clean",
       "steps": [
-        { "id": "tm.add", "title": "Add an entry by hand", "who": "Manager" },
+        {
+          "id": "tm.add",
+          "title": "Add an entry by hand",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.add.draft",
+              "title": "As a draft, with a key and a placeholder check",
+              "who": "Manager"
+            }
+          ]
+        },
         {
           "id": "tm.review",
           "title": "Approve or reject drafts",
@@ -157,6 +168,11 @@
           "title": "Edit an entry, and see its history",
           "who": "Manager",
           "steps": [
+            {
+              "id": "tm.edit.draft",
+              "title": "Send an approved entry back to draft",
+              "who": "Manager"
+            },
             { "id": "tm.edit.editor", "title": "Edit it from the match list", "who": "Manager" }
           ]
         },

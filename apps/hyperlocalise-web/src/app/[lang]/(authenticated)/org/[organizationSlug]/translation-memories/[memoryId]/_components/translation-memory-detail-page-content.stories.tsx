@@ -268,6 +268,48 @@ export const ExportDialog: Story = {
   },
 };
 
+export const AddEntry: Story = {
+  parameters: createDetailStoryParameters({
+    memory: createMemory({ sourceLocale: "en-US" }),
+  }),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Add entry" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Add entry" }));
+    await userEvent.type(
+      dialog.getByRole("textbox", { name: "Source text" }),
+      "<b>Hi {{name}</b>, you have {{count} files",
+    );
+    const target = dialog.getByRole("textbox", { name: "Target text" });
+    await userEvent.type(target, "<b>Bonjour {{name}</b>, vous avez fichiers");
+    await userEvent.type(dialog.getByRole("textbox", { name: "Key (optional)" }), "home.greeting");
+    await userEvent.click(dialog.getByRole("radio", { name: "Draft" }));
+    await expect(dialog.getByRole("button", { name: "Insert {count}" })).toBeEnabled();
+    await expect(dialog.getByRole("button", { name: "Add entry" })).toBeEnabled();
+  },
+};
+
+export const EditApprovedEntry: Story = {
+  parameters: createDetailStoryParameters({
+    memory: memoryFixture,
+    entries: [
+      createEntry({
+        sourceText: "<b>Hi {name}</b>, you have {count} files",
+        targetText: "<b>Bonjour {name}</b>, vous avez {count} fichiers",
+      }),
+    ],
+  }),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByText("<b>Hi {name}</b>, you have {count} files"));
+    const sheet = within(await screen.findByRole("dialog", { name: "Translation memory entry" }));
+    await userEvent.click(await sheet.findByRole("button", { name: "Edit" }));
+    await expect(
+      sheet.getByText("All 4 placeholders and tags match the source"),
+    ).toBeInTheDocument();
+    await userEvent.click(sheet.getByRole("radio", { name: "Draft" }));
+    await expect(sheet.getByText(/Saving sends it back to draft/)).toBeInTheDocument();
+  },
+};
+
 export const FindAndReplace: Story = {
   parameters: createDetailStoryParameters({
     memory: memoryFixture,

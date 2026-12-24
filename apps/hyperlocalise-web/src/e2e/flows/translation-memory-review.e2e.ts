@@ -21,8 +21,11 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { tmAddEntryDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-add-entry-dialog.messages";
 import { tmEntryDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-detail.messages";
 import { tmEntryExplorerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.messages";
+import { tmEntryPlaceholderCheckMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-placeholder-check.messages";
+import { tmEntryReviewStateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-review-state.messages";
 import { tmFindReplaceMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-find-replace.messages";
 import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
 import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
@@ -85,6 +88,8 @@ const pageMessages = translationMemoryDetailPageContentMessages;
 const listMessages = tmEntryExplorerMessages;
 const detailMessages = tmEntryDetailMessages;
 const replaceMessages = tmFindReplaceMessages;
+const placeholderMessages = tmEntryPlaceholderCheckMessages;
+const stateMessages = tmEntryReviewStateMessages;
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -248,6 +253,63 @@ describe("translation memory entries", () => {
       await openEditorTool(page, "tm");
       const match = await waitForTmMatch(page, targetText);
       await matchPercent(match, 100).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey tm.add.draft
+  it(
+    "HL-1635: adds a draft with a key in the memory's own languages, after putting back a placeholder it warned about",
+    async () => {
+      const page = getE2ePage();
+      const { slug, memory, entryIds } = await signInWithMemory(page, [
+        { sourceText: "Abbrechen", targetText: "Annuler", sourceLocale: "de-DE" },
+      ]);
+      const before = await snapshotEntries(memory.id);
+
+      await openMemoryPage(page, slug, memory.id);
+      const addEntry = uiText(pageMessages.addEntry);
+      const dialog = await openDialog(
+        page,
+        page.getByRole("button", { name: addEntry, exact: true }).first(),
+        uiText(pageMessages.addEntryDialogTitle),
+      );
+      await dialog
+        .getByText(uiText(tmAddEntryDialogMessages.sourceLocaleHint), { exact: true })
+        .waitFor({ state: "visible" });
+      await textField(dialog, uiText(pageMessages.sourceTextLabel)).fill("Hallo {name}");
+      const target = textField(dialog, uiText(pageMessages.targetTextLabel));
+      await target.fill("Bonjour ");
+      await dialog
+        .getByRole("button", {
+          name: uiText(placeholderMessages.insert, { token: "{name}" }),
+          exact: true,
+        })
+        .click();
+      await vi.waitFor(async () => expect(await target.inputValue()).toBe("Bonjour {name}"));
+      await dialog
+        .getByText(uiText(placeholderMessages.allMatch, { count: 1 }), { exact: true })
+        .waitFor({ state: "visible" });
+      await textField(dialog, uiText(tmAddEntryDialogMessages.keyLabel)).fill("home.greeting");
+      await dialog
+        .getByRole("radio", { name: uiText(listMessages.reviewPending), exact: true })
+        .click();
+      await dialog.getByRole("button", { name: addEntry, exact: true }).click();
+      await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      await entryRow(page, "Hallo {name}").waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+
+      const after = await snapshotEntries(memory.id);
+      expect(after[entryIds[0]!]).toEqual(before[entryIds[0]!]);
+      expect(Object.values(without(after, entryIds))).toEqual([
+        expect.objectContaining({
+          sourceLocale: "de-DE",
+          targetLocale: "fr-FR",
+          sourceText: "Hallo {name}",
+          targetText: "Bonjour {name}",
+          reviewStatus: "pending",
+          metadata: { segmentKey: "home.greeting" },
+        }),
+      ]);
     },
     TEST_TIMEOUT_MS,
   );
@@ -624,6 +686,70 @@ describe("translation memory entries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.edit.draft
+  it(
+    "HL-1635: sends an approved entry back to draft when it is edited, and refuses an edit made on an old version",
+    async () => {
+      const page = getE2ePage();
+      const { slug, memory, entryIds } = await signInWithMemory(page, [
+        { sourceText: "Save changes", targetText: "Sauver" },
+      ]);
+      const entryId = entryIds[0]!;
+
+      const auth = await openMemoryPage(page, slug, memory.id);
+      const details = await openEntryDetails(page, "Save changes");
+      const button = (name: string) => details.getByRole("button", { name, exact: true });
+      await button(uiText(detailMessages.edit)).click({ timeout: UI_TIMEOUT_MS });
+      await details
+        .getByText(uiText(stateMessages.effectKeepApproved), { exact: true })
+        .waitFor({ state: "visible" });
+      await details
+        .getByRole("radio", { name: uiText(listMessages.reviewPending), exact: true })
+        .click();
+      await details
+        .getByText(uiText(stateMessages.effectBackToDraft), { exact: true })
+        .waitFor({ state: "visible" });
+      const target = textField(details, uiText(detailMessages.targetTextLabel));
+      await target.fill("Enregistrer");
+
+      // Someone else saves first.
+      const other = await callGoSvc(
+        auth,
+        "PATCH",
+        goSvcOrgUrl(auth, slug, "translation-memories", memory.id, "entries", entryId),
+        { expectedVersion: 1, targetText: "Sauvegarder" },
+      );
+      expect(other.status).toBe(200);
+      await button(uiText(detailMessages.save)).click();
+      await details
+        .getByText(uiText(detailMessages.staleConflict), { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect((await snapshotEntries(memory.id))[entryId]).toMatchObject({
+        targetText: "Sauvegarder",
+        reviewStatus: "approved",
+        version: 2,
+      });
+
+      await button(uiText(detailMessages.loadLatest)).click();
+      await details
+        .getByText("Sauvegarder", { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await button(uiText(detailMessages.edit)).click({ timeout: UI_TIMEOUT_MS });
+      await target.fill("Enregistrer");
+      await details
+        .getByRole("radio", { name: uiText(listMessages.reviewPending), exact: true })
+        .click();
+      await button(uiText(detailMessages.save)).click();
+      await waitForToast(page, uiText(detailMessages.saved));
+      expect((await snapshotEntries(memory.id))[entryId]).toMatchObject({
+        targetText: "Enregistrer",
+        reviewStatus: "pending",
+        version: 3,
+      });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey tm.review.roles
   it(
     "HL-1662: lets a reviewer review but not delete, and a translator do neither, in the app and the API",
@@ -686,6 +812,13 @@ describe("translation memory entries", () => {
       await selectionButton(page, uiText(listMessages.approveSelected)).click();
       await waitForToast(page, uiText(listMessages.bulkApproved, { count: 1 }));
       expect((await reviewer.review(logOutId!, 1, "rejected")).status).toBe(200);
+      // A reviewer can change an entry's state in its details, but not its text.
+      await openMemoryPage(page, slug, memory.id);
+      const reviewDetails = await openEntryDetails(page, "Log out");
+      await reviewDetails
+        .getByRole("button", { name: uiText(detailMessages.changeReviewState), exact: true })
+        .click({ timeout: UI_TIMEOUT_MS });
+      expect(await reviewDetails.getByRole("textbox").count()).toBe(0);
       expect((await reviewer.deletions(saveId!)).map(({ status }) => status)).toEqual([
         403, 403, 403,
       ]);
