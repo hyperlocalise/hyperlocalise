@@ -13,7 +13,7 @@
  * @property {string | null} [sourcePath] File of every key that names no other.
  * @property {CaptureBinding[]} [bindings] Strings bound to elements by selector.
  * @property {string[]} [exclude] Selectors of elements to leave out.
- * @property {string[]} [redact] Selectors of elements whose text becomes blocks and whose images are dropped.
+ * @property {string[]} [redact] Selectors of elements whose words become bars and whose images are dropped.
  * @property {boolean} [keepChoices] Keep which boxes are ticked and which options are chosen.
  * @property {Record<string, string>} [stylesheets] Text of stylesheets by URL, from a previous call's `wantedStylesheets`.
  * @property {(original: Element, clone: Element) => void} [onElement] Called for each copied element.
@@ -629,10 +629,35 @@ export function capturePage(options = {}) {
   const isRedacted = (element, parentRedacted) => parentRedacted || (redacted !== null && element.matches(redacted));
   const blocks = (text) => text.replace(/\S/gu, "\u2588");
 
+  /** Puts a bar in place of each word, as wide as the word, so that the layout stays. */
+  const redactText = (node, clone) => {
+    if (clone.namespaceURI === SVG_NAMESPACE || clone.localName === "option") {
+      clone.append(copy.createTextNode(blocks(node.data)));
+      return;
+    }
+    const range = document.createRange();
+    for (const [part] of node.data.matchAll(/\s+|\S+/gu)) {
+      const start = range.endContainer === node ? range.endOffset : 0;
+      range.setStart(node, start);
+      range.setEnd(node, start + part.length);
+      if (part.trim() === "") {
+        clone.append(copy.createTextNode(part));
+        continue;
+      }
+      // A long word can be on several lines.
+      for (const { width } of range.getClientRects()) {
+        const bar = copy.createElement("span");
+        bar.setAttribute("style", `display:inline-block!important;width:${px(width)}!important;height:.7em!important;background:currentColor!important`);
+        clone.append(bar);
+      }
+    }
+  };
+
   const copyChildren = (element, clone, redact) => {
     for (const child of element.childNodes) {
       if (child.nodeType === Node.TEXT_NODE) {
-        clone.append(copy.createTextNode(redact ? blocks(child.data) : child.data));
+        if (redact) redactText(child, clone);
+        else clone.append(copy.createTextNode(child.data));
       } else if (child.nodeType === Node.ELEMENT_NODE) {
         const copied = copyElement(child, redact);
         if (copied) clone.append(copied);
@@ -650,7 +675,13 @@ export function capturePage(options = {}) {
 
   const copyImage = (element, clone, redact) => {
     const url = element.currentSrc || element.src;
-    if (redact || !url) return;
+    if (redact) {
+      const box = element.getBoundingClientRect();
+      clone.style.setProperty("width", px(box.width), "important");
+      clone.style.setProperty("height", px(box.height), "important");
+      return;
+    }
+    if (!url) return;
     if (element.complete && element.naturalWidth === 0) {
       report("asset_missing", `An image did not load (${describe(element)})`);
       return;
@@ -659,6 +690,24 @@ export function capturePage(options = {}) {
     const density = imageDensity(element);
     if (density === 1) clone.setAttribute("src", token);
     else clone.setAttribute("srcset", `${token} ${density}x`);
+  };
+
+  /** Whether fixed content inside the element is placed relative to it, not to the screen. */
+  const movesFixedContent = (style) =>
+    [style.transform, style.translate, style.scale, style.rotate, style.perspective, style.filter, style.backdropFilter].some(
+      (value) => value && value !== "none",
+    ) || /paint|layout|strict|content/.test(style.contain);
+
+  /** The dimmed area behind a dialog, or null when it has none. */
+  const copyBackdrop = (element) => {
+    const style = getComputedStyle(element, "::backdrop");
+    if (style.display === "none" || /^(transparent|rgba\(0, 0, 0, 0\))$/.test(style.backgroundColor)) return null;
+    const backdrop = copy.createElement("div");
+    backdrop.setAttribute(
+      "style",
+      `position:fixed!important;inset:0!important;z-index:2147483647!important;background:${style.backgroundColor}!important;opacity:${style.opacity}!important`,
+    );
+    return backdrop;
   };
 
   const copyElement = (element, parentRedacted) => {
@@ -745,9 +794,11 @@ export function capturePage(options = {}) {
     const isModal = name === "dialog" && element.matches(":modal");
     const isPopover = element.hasAttribute("popover") && element.matches(":popover-open");
     if (isModal || isPopover) {
+      let parent = element.parentElement;
+      while (parent && !movesFixedContent(styles(parent))) parent = parent.parentElement;
       // Toast libraries keep an empty popover open, which shows nothing.
-      if ([element, ...element.querySelectorAll("*")].some((child) => child.getBoundingClientRect().width > 0)) {
-        report("top_layer_unsupported", `${describe(element)} is drawn above the page by the browser; its position is approximate and its backdrop is missing`);
+      if (parent && [element, ...element.querySelectorAll("*")].some((child) => child.getBoundingClientRect().width > 0)) {
+        report("top_layer_unsupported", `${describe(element)} is drawn above the page by the browser, but is inside ${describe(parent)}, which moves it in the copy`);
       }
       const box = element.getBoundingClientRect();
       for (const [property, value] of Object.entries({
@@ -763,7 +814,11 @@ export function capturePage(options = {}) {
     addNode(element, clone);
     options.onElement?.(element, clone);
     if (children) copyChildren(element, clone, redact);
-    return clone;
+    const backdrop = isModal || isPopover ? copyBackdrop(element) : null;
+    if (!backdrop) return clone;
+    const layers = copy.createDocumentFragment();
+    layers.append(backdrop, clone);
+    return layers;
   };
 
   const root = copy.documentElement;

@@ -5574,11 +5574,10 @@ components:
         expiresAt: { type: string, format: date-time }
     PreviewProblem:
       type: object
-      required: [code, path, message]
+      required: [code, message]
       properties:
         code: { type: string }
         path: { type: string, description: The file in the bundle. }
-        line: { type: integer }
         message: { type: string }
     PreviewResponse:
       type: object

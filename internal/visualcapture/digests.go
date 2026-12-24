@@ -34,8 +34,7 @@ type DigestCheckResult struct {
 // CheckDigests tells a client which captures it needs to upload. For each capture on the
 // branch it compares the digest the client computed with the latest ready revision's:
 // `unchanged` needs no upload, `changed` and `new` do. A preview is also `changed` when it
-// shows a string that was not in the project when it was stored and is now, because an upload
-// binds it.
+// shows a string that was added to the project after it, because an upload binds it.
 func (s Store) CheckDigests(ctx context.Context, scope Scope, captures []DigestCheck) ([]DigestCheckResult, error) {
 	if len(captures) == 0 || len(captures) > MaxDigestChecks {
 		return nil, failure(400, "invalid_project_payload", "Send 1 to 500 captures")
@@ -57,7 +56,7 @@ func (s Store) CheckDigests(ctx context.Context, scope Scope, captures []DigestC
             with ordinality as w(source_instance, screen_id, locale, width, height, variant, source_type, fit_height, idx)
         left join lateral (`+matchCaptureSQL+`) m on true
         left join lateral (
-            select r.id, r.revision, r.content_digest, r.preview_manifest
+            select r.id, r.revision, r.content_digest, r.preview_manifest, r.created_at
             from project_visual_context_asset_revisions r
             where r.capture_id = m.id and r.status = 'ready'
             order by r.revision desc
@@ -70,13 +69,13 @@ func (s Store) CheckDigests(ctx context.Context, scope Scope, captures []DigestC
                 select 1 from project_visual_context_occurrences o
                 where o.revision_id = v.id and o.node_id = n.node->>'id'
             ) and (
-                select count(*)
+                select count(*) = 1 and bool_and(k.created_at > v.created_at)
                 from project_translation_keys k
                 left join repository_source_files f on f.id = k.repository_source_file_id
                 where k.organization_id = $1 and k.project_id = $2 and k.branch_name = $4
                   and k.key = n.node->>'key'
                   and (coalesce(n.node->>'sourcePath', '') = '' or f.source_path = n.node->>'sourcePath')
-            ) = 1
+            )
             limit 1
         ) late on true
         order by w.idx`,
