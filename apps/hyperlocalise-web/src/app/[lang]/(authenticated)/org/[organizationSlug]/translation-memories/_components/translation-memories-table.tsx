@@ -22,7 +22,7 @@ import { isLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resour
 
 import type { GroupedTableColumn } from "@/components/ui/grouped-table";
 import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
-import type { MemoryListRow } from "./memory-list";
+import { providerLabel, type MemoryListRow } from "./memory-list";
 import { MemoryRowActions, type MemoryRowActionHandlers } from "./memory-row-actions";
 import { translationMemoriesTableMessages } from "./translation-memories-table.messages";
 
@@ -121,6 +121,17 @@ export function useTranslationMemoriesTableColumns(
       label: intl.formatMessage(translationMemoriesTableMessages.nameColumn),
       primary: true,
       cell: (memory) => <MemoryNameCell memory={memory} organizationSlug={organizationSlug} />,
+    },
+    {
+      id: "source",
+      label: intl.formatMessage(translationMemoriesTableMessages.sourceColumn),
+      width: "compact",
+      cell: (memory) =>
+        memory.source === "native"
+          ? intl.formatMessage(translationMemoriesTableMessages.sourceWorkspace)
+          : memory.externalProviderKind
+            ? providerLabel(memory.externalProviderKind)
+            : intl.formatMessage(translationMemoriesTableMessages.sourceExternalTms),
     },
     {
       id: "segments",

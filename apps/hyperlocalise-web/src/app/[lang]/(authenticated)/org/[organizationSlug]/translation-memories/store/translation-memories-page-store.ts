@@ -54,7 +54,29 @@ export type MemoryAddressFilters = {
   syncFilter: string;
 };
 
-export type MemoryListFilters = MemoryAddressFilters & { searchQuery: string };
+export type MemoryAccessFilter = "all" | "edit" | "view";
+
+/** What narrows the library. A filter is "all" when it is off. */
+export type MemoryLibraryFilters = MemoryAddressFilters & {
+  searchQuery: string;
+  /** The project that uses the memories. */
+  projectFilter: string;
+  /** A project of the TMS that is read live, instead of `projectFilter`. Empty for none. */
+  tmsProjectFilter: string;
+  accessFilter: MemoryAccessFilter;
+  draftsOnly: boolean;
+};
+
+export const NO_MEMORY_FILTERS: MemoryLibraryFilters = {
+  searchQuery: "",
+  sourceFilter: "all",
+  providerFilter: "all",
+  syncFilter: "all",
+  projectFilter: "all",
+  tmsProjectFilter: "",
+  accessFilter: "all",
+  draftsOnly: false,
+};
 
 export function emptyMemoryCreateForm(): MemoryCreateForm {
   return { name: "", description: "", importFile: null };
@@ -73,90 +95,58 @@ export function withMemoryImportFile(form: MemoryCreateForm, file: File | null):
 }
 
 export class TranslationMemoriesPageStore {
-  searchQuery = "";
-  sourceFilter = "all";
-  providerFilter = "all";
-  syncFilter = "all";
-  projectFilter = "all";
-  selectedExternalProjectId = "";
+  filters: MemoryLibraryFilters = NO_MEMORY_FILTERS;
   dialog: MemoriesPageDialog | null = null;
   createForm: MemoryCreateForm = emptyMemoryCreateForm();
   createErrors: MemoryCreateErrors = {};
 
   constructor({ filters }: { filters?: MemoryAddressFilters } = {}) {
-    if (filters) {
-      this.sourceFilter = filters.sourceFilter;
-      this.providerFilter = filters.providerFilter;
-      this.syncFilter = filters.syncFilter;
-    }
-    makeAutoObservable(this, { dialog: observableRef }, { autoBind: true });
+    this.filters = { ...NO_MEMORY_FILTERS, ...filters };
+    makeAutoObservable(this, { dialog: observableRef, filters: observableRef }, { autoBind: true });
   }
 
-  /** Lists read live from a provider have no sync state, so they ignore that filter. */
-  effectiveSyncFilter(ignoreSyncFilter: boolean) {
-    return ignoreSyncFilter ? "all" : this.syncFilter;
-  }
-
-  listFilters(ignoreSyncFilter: boolean): MemoryListFilters {
-    return {
-      searchQuery: this.searchQuery,
-      sourceFilter: this.sourceFilter,
-      providerFilter: this.providerFilter,
-      syncFilter: this.effectiveSyncFilter(ignoreSyncFilter),
-    };
-  }
-
+  /**
+   * How many filters are on, without the search and the source, which the page always shows. Lists
+   * read live from a TMS have no sync state, so they ignore that filter.
+   */
   activeFilterCount(ignoreSyncFilter: boolean) {
+    const { filters } = this;
     return [
-      this.sourceFilter,
-      this.providerFilter,
-      this.effectiveSyncFilter(ignoreSyncFilter),
-    ].filter((filter) => filter !== "all").length;
+      filters.providerFilter !== "all",
+      !ignoreSyncFilter && filters.syncFilter !== "all",
+      filters.projectFilter !== "all" || filters.tmsProjectFilter !== "",
+      filters.accessFilter !== "all",
+      filters.draftsOnly,
+    ].filter(Boolean).length;
   }
 
   hasActiveFilters(ignoreSyncFilter: boolean) {
     return (
-      this.searchQuery.trim().length > 0 ||
-      this.activeFilterCount(ignoreSyncFilter) > 0 ||
-      this.projectFilter !== "all"
+      this.filters.searchQuery.trim().length > 0 ||
+      this.filters.sourceFilter !== "all" ||
+      this.activeFilterCount(ignoreSyncFilter) > 0
     );
   }
 
-  setSearchQuery(searchQuery: string) {
-    this.searchQuery = searchQuery;
-  }
-
-  setSourceFilter(sourceFilter: string) {
-    this.sourceFilter = sourceFilter;
-  }
-
-  setProviderFilter(providerFilter: string) {
-    this.providerFilter = providerFilter;
-  }
-
-  setSyncFilter(syncFilter: string) {
-    this.syncFilter = syncFilter;
-  }
-
-  setProjectFilter(projectFilter: string) {
-    this.projectFilter = projectFilter;
-  }
-
-  setSelectedExternalProjectId(selectedExternalProjectId: string) {
-    this.selectedExternalProjectId = selectedExternalProjectId;
+  changeFilters(changes: Partial<MemoryLibraryFilters>) {
+    const filters = { ...this.filters, ...changes };
+    // Only memories of a TMS have a provider and a sync state.
+    if (changes.sourceFilter === "native") {
+      filters.providerFilter = "all";
+      filters.syncFilter = "all";
+    }
+    // A memory is looked up by one project, of the workspace or of the TMS.
+    if (changes.projectFilter && changes.projectFilter !== "all") filters.tmsProjectFilter = "";
+    if (changes.tmsProjectFilter) filters.projectFilter = "all";
+    this.filters = filters;
   }
 
   resetProjectSelection() {
-    this.selectedExternalProjectId = "";
-    this.projectFilter = "all";
+    this.changeFilters({ projectFilter: "all", tmsProjectFilter: "" });
   }
 
   clearFilters() {
-    this.searchQuery = "";
-    this.sourceFilter = "all";
-    this.providerFilter = "all";
-    this.syncFilter = "all";
-    this.projectFilter = "all";
+    this.filters = NO_MEMORY_FILTERS;
   }
 
   /** The dialog that creates an empty memory. It keeps its own form. */

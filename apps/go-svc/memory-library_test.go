@@ -66,6 +66,8 @@ func TestMemoryLibraryFilters(t *testing.T) {
 		"wildcards":              {url.Values{"searchIn": {"all"}, "search": {"%"}}, nil, 0, 0},
 		"the name only":          {url.Values{"search": {"fr-FR"}}, nil, 0, 0},
 		"synced":                 {url.Values{"syncState": {"synced"}}, []string{"Marketing"}, 0, 1},
+		"a TMS":                  {url.Values{"provider": {"crowdin"}}, []string{"Marketing", "Mobile"}, 0, 2},
+		"another TMS":            {url.Values{"provider": {"phrase"}}, nil, 0, 0},
 		"sync error":             {url.Values{"syncState": {"error"}}, []string{"Mobile"}, 0, 1},
 		"can edit":               {url.Values{"access": {"edit"}}, []string{"Product UI", "Support"}, 2, 0},
 		"view only":              {url.Values{"access": {"view"}}, []string{"Marketing", "Mobile"}, 0, 2},
@@ -119,6 +121,25 @@ func TestMemoryLibraryTotals(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 200, f.get(t, "/totals", &body))
 	require.Equal(t, 2, body.Totals.Projects)
+
+	for query, want := range map[string]int{
+		"projectId=" + f.website:                         2,
+		"projectId=" + f.website + "&linkedProject=true": 4,
+		"searchIn=all&search=website":                    4,
+	} {
+		var list struct {
+			Total int `json:"total"`
+		}
+		require.Equal(t, 200, f.get(t, "?"+query, &list))
+		require.Equal(t, want, list.Total, query)
+	}
+
+	require.Equal(t, 200, f.get(t, "/totals?source=native", &body))
+	require.Equal(t, memoryLibraryTotals{
+		Memories: memorySourceCounts{Native: 2}, Units: 3, Projects: 2,
+	}, body.Totals)
+	var refused map[string]any
+	require.Equal(t, 400, f.get(t, "/totals?source=later", &refused))
 }
 
 func TestMemoryLibraryForAMember(t *testing.T) {

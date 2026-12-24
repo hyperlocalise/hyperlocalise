@@ -11,8 +11,14 @@ import (
 // maxMemorySearchLocales bounds the languages one search can name.
 const maxMemorySearchLocales = 50
 
+// maxMemoryProviderKindLength bounds the name of a TMS in the provider filter.
+const maxMemoryProviderKindLength = 32
+
 // localeWordPattern matches a search word that can be part of a language code, such as fr or fr-FR.
 var localeWordPattern = regexp.MustCompile(`^[A-Za-z]{2,3}([-_][A-Za-z0-9]{1,8})*$`)
+
+// memoryLinkedProjectSQL is true when project p is linked to the TMS project that memory m comes from.
+const memoryLinkedProjectSQL = `p.organization_id=m.organization_id and p.external_provider_kind=m.external_provider_kind and p.external_project_id=m.external_project_id`
 
 // memoryLibraryFilter narrows the translation memory library. It leaves out the source, so that one
 // query can count the matches of each source.
@@ -35,6 +41,17 @@ func newMemoryLibraryFilter(actor memoryActor) *memoryLibraryFilter {
 	}
 }
 
+// addProject keeps the memories a project uses. With linked, that includes those synced from the TMS
+// project it is linked to.
+func (f *memoryLibraryFilter) addProject(projectID string, linked bool) {
+	project := f.arg(projectID)
+	used := `exists(select 1 from project_memories pm where pm.memory_id=m.id and pm.organization_id=$1 and pm.project_id=` + project + `)`
+	if linked {
+		used = `(` + used + ` or exists(select 1 from projects p where p.id=` + project + ` and ` + memoryLinkedProjectSQL + `))`
+	}
+	f.where += ` and ` + used
+}
+
 // addQuery adds the search and the filters of a request, all of which must match.
 func (f *memoryLibraryFilter) addQuery(actor memoryActor, query url.Values) error {
 	invalid := func(name string) error {
@@ -54,6 +71,12 @@ func (f *memoryLibraryFilter) addQuery(actor memoryActor, query url.Values) erro
 		f.addFullSearch(search, locales)
 	default:
 		return invalid("searchIn")
+	}
+	if provider := query.Get("provider"); provider != "" {
+		if len(provider) > maxMemoryProviderKindLength {
+			return invalid("provider")
+		}
+		f.where += ` and m.external_provider_kind::text=` + f.arg(provider)
 	}
 	switch sync := query.Get("syncState"); sync {
 	case "":
@@ -104,6 +127,7 @@ func (f *memoryLibraryFilter) addFullSearch(search string, locales []string) {
 	all, codes := f.arg(patterns), f.arg(localePatterns)
 	word := `m.name ilike word.pattern or m.external_project_id ilike word.pattern or m.external_memory_id ilike word.pattern
       or exists(select 1 from project_memories a join projects p on p.id=a.project_id where a.memory_id=m.id and a.organization_id=$1 and p.name ilike word.pattern and ` + memoryProjectAccessSQL(1, 3, 2) + `)
+      or exists(select 1 from projects p where ` + memoryLinkedProjectSQL + ` and p.name ilike word.pattern and ` + memoryProjectAccessSQL(1, 3, 2) + `)
       or (word.pattern=any(` + codes + `::text[]) and ` + memoryLocaleMatchSQL(func(locale string) string { return locale + ` ilike word.pattern` }) + `)`
 	where := `not exists(select 1 from unnest(` + all + `::text[]) word(pattern) where (` + word + `) is not true)`
 	if len(locales) > 0 {
@@ -157,9 +181,17 @@ type memoryLibraryTotals struct {
 	Projects int `json:"projects"`
 }
 
-// memoryLibraryTotalsHandler serves GET /v1/orgs/{slug}/translation-memories/totals.
+// memoryLibraryTotalsHandler serves GET /v1/orgs/{slug}/translation-memories/totals. With source,
+// it only sums up the memories from there.
 func (api *memoryAPI) memoryLibraryTotalsHandler(r *http.Request, actor memoryActor) (any, int, error) {
 	filter := newMemoryLibraryFilter(actor)
+	switch source := r.URL.Query().Get("source"); source {
+	case "":
+	case "native", "external_tms":
+		filter.where += ` and m.source=` + filter.arg(source)
+	default:
+		return nil, 0, memoryFailure(http.StatusBadRequest, "invalid_query", "source is not valid")
+	}
 	var totals memoryLibraryTotals
 	err := api.pool.QueryRow(r.Context(), fmt.Sprintf(`
 with readable as materialized (
@@ -182,11 +214,11 @@ select
     from readable m
     left join lateral (
       select p.id from projects p
-      where p.organization_id=$1 and p.external_provider_kind=m.external_provider_kind and p.external_project_id=m.external_project_id
+      where %s
       order by p.id limit 1
     ) linked on true
     where m.source='external_tms' and m.external_project_id is not null
-  ) used)`, filter.where, memoryEntryReadPredicate("m", "e", 1, 2, 3), memoryProjectAccessSQL(1, 3, 2)), filter.args...).
+  ) used)`, filter.where, memoryEntryReadPredicate("m", "e", 1, 2, 3), memoryProjectAccessSQL(1, 3, 2), memoryLinkedProjectSQL), filter.args...).
 		Scan(&totals.Memories.Native, &totals.Memories.ExternalTMS, &totals.Units, &totals.UncountedMemories, &totals.Projects)
 	if err != nil {
 		return nil, 0, err

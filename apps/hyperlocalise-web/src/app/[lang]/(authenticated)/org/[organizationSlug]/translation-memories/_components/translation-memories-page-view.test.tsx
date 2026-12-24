@@ -17,7 +17,11 @@ import { render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { createEmptyMemoryFormFixture } from "./translation-memories.fixture";
+import {
+  createEmptyMemoryFormFixture,
+  emptyMemoryLibraryFixture,
+  memoryLibraryFixture,
+} from "./translation-memories.fixture";
 import { TranslationMemoriesPageView } from "./translation-memories-page-view";
 
 vi.mock("next/navigation", () => ({
@@ -30,50 +34,17 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("../../_components/tms-live-project-picker", () => ({
-  TmsLiveProjectPicker: () => <div>Project picker</div>,
-}));
-
 function renderPage(overrides: Partial<Parameters<typeof TranslationMemoriesPageView>[0]> = {}) {
   const ui: ReactElement = (
     <IntlProvider locale="en" messages={{}}>
       <TranslationMemoriesPageView
         organizationSlug="acme"
-        nativeMemories={[]}
-        externalMemories={[]}
-        nativeTotal={0}
-        externalTotal={0}
-        nativeQuery={{ isLoading: false, isError: false, isSuccess: true, error: null }}
-        externalQuery={{ isLoading: false, isError: false, isSuccess: true, error: null }}
+        {...emptyMemoryLibraryFixture}
+        onLoadMore={vi.fn()}
+        onFiltersChange={vi.fn()}
+        onClearFilters={vi.fn()}
         allowCreateMemories={true}
         hasConnectedProvider={false}
-        connectedProviderKinds={[]}
-        useLiveProviderMemories={false}
-        selectedExternalProjectId=""
-        onSelectedExternalProjectIdChange={vi.fn()}
-        searchQuery=""
-        onSearchQueryChange={vi.fn()}
-        sourceFilter="all"
-        onSourceFilterChange={vi.fn()}
-        projectFilter="all"
-        onProjectFilterChange={vi.fn()}
-        projects={[]}
-        providerFilter="all"
-        onProviderFilterChange={vi.fn()}
-        syncFilter="all"
-        onSyncFilterChange={vi.fn()}
-        providerKinds={[]}
-        hasExternalMemories={false}
-        hasMemories={false}
-        showNoFilterMatches={false}
-        hasActiveFilters={false}
-        onClearFilters={vi.fn()}
-        nativeHasMore={false}
-        nativeIsLoadingMore={false}
-        onNativeLoadMore={vi.fn()}
-        externalHasMore={false}
-        externalIsLoadingMore={false}
-        onExternalLoadMore={vi.fn()}
         importDialogOpen={false}
         onImportDialogOpenChange={vi.fn()}
         createForm={createEmptyMemoryFormFixture()}
@@ -114,36 +85,60 @@ describe("TranslationMemoriesPageView", () => {
     expect(screen.getAllByRole("table").length).toBeGreaterThan(0);
   });
 
-  it("keeps the project picker for a live provider with no memories", () => {
-    renderPage({
-      hasConnectedProvider: true,
-      connectedProviderKinds: ["phrase"],
-      useLiveProviderMemories: true,
-    });
+  it("keeps the library for a TMS that is read live and has no memories", () => {
+    renderPage({ hasConnectedProvider: true, liveProviderKind: "phrase" });
 
     expect(screen.queryByText("Translate each sentence once")).not.toBeInTheDocument();
-    expect(screen.getByText("Project picker")).toBeInTheDocument();
+    expect(screen.getByText("No translation memories yet")).toBeInTheDocument();
   });
 
-  it("keeps the Provider view selected when there are no matches", () => {
-    renderPage({
-      sourceFilter: "external_tms",
+  it("does not say that nothing matches while a source still loads or failed", () => {
+    const filtered = {
+      filters: { ...memoryLibraryFixture.filters, searchQuery: "brand" },
       hasActiveFilters: true,
-      showNoFilterMatches: true,
-      nativeQuery: { isLoading: false, isError: false, isSuccess: false, error: null },
+    };
+    const noMatches = "No translation memories match your filters.";
+    const { unmount } = renderPage({ ...filtered, hasMore: true });
+    expect(screen.queryByText(noMatches)).not.toBeInTheDocument();
+    unmount();
+
+    renderPage({
+      ...filtered,
+      query: { isLoading: false, isError: true, isSuccess: false, error: new Error("Down") },
+    });
+    expect(screen.queryByText(noMatches)).not.toBeInTheDocument();
+    expect(screen.getByText("Down")).toBeInTheDocument();
+  });
+
+  it("keeps the chosen source, the filters and the totals when there are no matches", () => {
+    renderPage({
+      filters: { ...memoryLibraryFixture.filters, sourceFilter: "external_tms" },
+      hasActiveFilters: true,
+      totals: memoryLibraryFixture.totals,
     });
 
-    expect(screen.getByRole("button", { name: /Provider/ })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Provider (0)" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
     expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
-    expect(
-      screen.getByText((content) =>
-        content.includes("No translation memories match your filters."),
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Clear filters" }).length).toBeGreaterThan(0);
+    expect(screen.getByText("No translation memories match your filters.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Clear filters" })).toBeInTheDocument();
+    expect(screen.getByText("1 workspace · 2 provider-managed")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("says what the totals leave out", () => {
+    renderPage({
+      ...memoryLibraryFixture,
+      liveProviderKind: "crowdin",
+      totals: {
+        ...memoryLibraryFixture.totals,
+        data: { ...memoryLibraryFixture.totals.data, uncountedMemories: 2 },
+      },
+    });
+
+    expect(screen.getByText("Without 2 memories that report no count")).toBeInTheDocument();
+    expect(screen.getByText("Without the projects in Crowdin")).toBeInTheDocument();
   });
 });

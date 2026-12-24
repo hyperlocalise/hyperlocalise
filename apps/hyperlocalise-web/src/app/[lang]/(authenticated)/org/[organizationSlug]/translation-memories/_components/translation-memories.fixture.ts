@@ -15,6 +15,7 @@ import { createIntl } from "react-intl";
 import type { MemoryRecord } from "@/api/routes/memory/memory.schema";
 import type { MemoryCapabilities } from "@/lib/memory/memory-capabilities";
 
+import { NO_MEMORY_FILTERS } from "../store/translation-memories-page-store";
 import { buildProjectIdByExternalKey, mapMemoryToListRow, type MemoryListRow } from "./memory-list";
 
 const intl = createIntl({ locale: "en", messages: {} });
@@ -132,3 +133,48 @@ export function createEmptyMemoryFormFixture() {
     importFile: null,
   };
 }
+
+/** What the library's page gets for `translationMemoriesFixture`, without filters. */
+export const memoryLibraryFixture = {
+  memories: translationMemoriesFixture,
+  query: { isLoading: false, isError: false, isSuccess: true, error: null },
+  hasMore: false,
+  isLoadingMore: false,
+  sourceCounts: { native: 1, external_tms: 2 },
+  totals: {
+    data: {
+      memories: { native: 1, external_tms: 2 },
+      units: 59_700,
+      uncountedMemories: 0,
+      projects: 4,
+    },
+    isLoading: false,
+    isError: false,
+    leavesOutProvider: false,
+  },
+  filters: NO_MEMORY_FILTERS,
+  hasActiveFilters: false,
+  activeFilterCount: 0,
+  projects: [{ id: "project-1", name: "Product website" }],
+  providerKinds: ["crowdin", "phrase"],
+  liveProviderKind: null,
+  needsTmsProject: false,
+};
+
+/** The library's page while nothing matches, or before there is a memory. */
+export const emptyMemoryLibraryFixture = {
+  ...memoryLibraryFixture,
+  memories: [],
+  sourceCounts: { native: 0, external_tms: 0 },
+  totals: {
+    ...memoryLibraryFixture.totals,
+    data: {
+      memories: { native: 0, external_tms: 0 },
+      units: 0,
+      uncountedMemories: 0,
+      projects: 0,
+    },
+  },
+  projects: [],
+  providerKinds: [],
+};

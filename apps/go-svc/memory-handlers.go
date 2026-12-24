@@ -124,7 +124,7 @@ func (api *memoryAPI) listMemories(r *http.Request, actor memoryActor) (any, int
 	}
 	filter := newMemoryLibraryFilter(actor)
 	if projectID != "" {
-		filter.where += ` and exists(select 1 from project_memories pm where pm.memory_id=m.id and pm.organization_id=$1 and pm.project_id=` + filter.arg(projectID) + `)`
+		filter.addProject(projectID, r.URL.Query().Get("linkedProject") == "true")
 	}
 	if err := filter.addQuery(actor, r.URL.Query()); err != nil {
 		return nil, 0, err
