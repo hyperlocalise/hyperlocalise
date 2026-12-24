@@ -1,0 +1,50 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MAM4Y57FC9QQFJ5ZX77K7613",
+  "strategy": "manual-commit",
+  "branch": "hl-1630-memory-provider-sync",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".pr-screenshots/live-provider-memory.png",
+    ".pr-screenshots/provider-connection-expired.png",
+    ".pr-screenshots/stored-provider-sync-failed.png"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 2,
+    "cache_creation_tokens": 813,
+    "cache_read_tokens": 303475,
+    "output_tokens": 64,
+    "api_call_count": 1,
+    "subagent_tokens": {
+      "input_tokens": 20,
+      "cache_creation_tokens": 19674,
+      "cache_read_tokens": 2135307,
+      "output_tokens": 6751,
+      "api_call_count": 9
+    },
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 385,
+    "layers": {
+      "betterleaks": 159,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 24,
+      "entropy": 246,
+      "key_context": 4,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
