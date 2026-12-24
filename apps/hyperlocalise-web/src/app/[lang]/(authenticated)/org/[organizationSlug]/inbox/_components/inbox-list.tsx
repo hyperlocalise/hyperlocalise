@@ -239,6 +239,8 @@ function inboxTypeFilterLabel(type: InboxTypeFilter, intl: IntlShape): string {
       return intl.formatMessage(inboxNotificationsMessages.jobOverdueType);
     case "sent_back":
       return intl.formatMessage(inboxNotificationsMessages.sentBackType);
+    case "query_answered":
+      return intl.formatMessage(inboxNotificationsMessages.queryAnsweredType);
     case "glossary_proposal_approved":
       return intl.formatMessage(inboxNotificationsMessages.glossaryProposalApprovedType);
     case "glossary_proposal_rejected":
@@ -283,10 +285,10 @@ function InboxListFiltersToolbar({
       display="flex"
       flexSize="fixed"
       flexDirection="column"
-      spacing="0.75u"
+      spacing="1u"
       border="bottom"
       paddingX="1u"
-      paddingY="0.75u"
+      paddingY="0.5u"
     >
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <Row
@@ -470,6 +472,11 @@ export function notificationPreviewText(
           actor: actorName,
           key: notification.payload.issueTitle,
         }),
+      );
+    case "query_answered":
+      return notificationSecondaryText(
+        notification.payload.commentExcerpt,
+        intl.formatMessage(inboxNotificationsMessages.queryAnswered, { actor: actorName }),
       );
     case "glossary_proposal_approved":
     case "glossary_proposal_rejected":
@@ -912,7 +919,7 @@ function InboxListItemContent({
           </span>
         ) : null}
       </Row>
-      <Box display="flex" minWidth="0" alignY="center" spacing="0.75u" paddingTop="0.25u">
+      <Box display="flex" minWidth="0" alignY="center" spacing="1u" paddingTop="0.25u">
         {chips}
         <TypographyMuted className={cn("min-w-0", subtitleClassName)} lineClamp={1}>
           {subtitle}
@@ -925,7 +932,7 @@ function InboxListItemContent({
 
 function InboxListChip({ tone = "neutral", children }: { tone?: InboxTone; children: ReactNode }) {
   return (
-    <Badge intent={INBOX_BADGE_INTENTS[tone]} appearance="muted" size="xs">
+    <Badge intent={INBOX_BADGE_INTENTS[tone]} appearance="muted">
       {children}
     </Badge>
   );
@@ -962,7 +969,7 @@ function ConversationListSkeleton() {
   return (
     <Rows spacing="1u">
       {Array.from({ length: 5 }).map((_, index) => (
-        <Box key={index} display="flex" spacing="1.5u" paddingX="1u" paddingY="1.25u">
+        <Box key={index} display="flex" spacing="1.5u" paddingX="1u" paddingY="1u">
           <Skeleton shape="round" size={8} fixed />
           <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="1u">
             <Row spacing="1u" alignX="spaceBetween" alignY="center">

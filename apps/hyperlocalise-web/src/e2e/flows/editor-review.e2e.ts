@@ -152,6 +152,7 @@ async function readSegmentEvents(keyId: string) {
 describe("reviewer in the editor", () => {
   useE2eBrowser();
 
+  // @journey review.approve
   it(
     "approves each string that is not approved with the keyboard",
     async () => {
@@ -193,6 +194,7 @@ describe("reviewer in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey review.approve.edit
   it(
     "edits a draft and approves it in one step, keeping both authors in its history",
     async () => {
@@ -257,6 +259,7 @@ describe("reviewer in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey review.comment > edit.work
   it(
     "sends a draft back with a comment that the translator finds and fixes",
     async () => {
@@ -316,6 +319,7 @@ describe("reviewer in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey review.bulk
   it(
     "bulk approves exactly the three ticked strings",
     async () => {
@@ -351,6 +355,7 @@ describe("reviewer in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey review.approve.source
   it(
     "approves a string whose source changed and clears its badge",
     async () => {
@@ -438,6 +443,7 @@ describe("reviewer in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.history
   it(
     "lists each change in the file activity with its author and time, and filters it",
     async () => {
@@ -494,6 +500,7 @@ describe("reviewer in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey review.bulk > after.download
   it(
     "approves every string with Select all loaded, and the approved download has them all",
     async () => {
@@ -552,6 +559,7 @@ describe("reviewer in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey review.bulk.skips
   it(
     "skips untranslated and Must fix strings in a bulk approve and counts them",
     async () => {
@@ -619,6 +627,7 @@ describe("reviewer in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey review.bulk.skips
   it(
     "leaves locked strings alone in a bulk approve",
     async () => {
@@ -655,6 +664,7 @@ describe("reviewer in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey review.approve.stale
   it(
     "refuses to approve over text the reviewer never saw, then shows it",
     async () => {
@@ -719,6 +729,7 @@ describe("reviewer in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey review.refused
   it.each(["member", "developer"] as const)(
     "gives a %s no way to approve, and the API refuses",
     async (role) => {

@@ -19,6 +19,7 @@ import { ArrowUpRightIcon, CaretUpIcon } from "@phosphor-icons/react";
 import { useCustomer, useListPlans } from "autumn-js/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { FooterLabel } from "@/components/app-shell/footer-label";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -26,7 +27,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Text, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP, Title } from "@/components/ui/typography";
 import {
   buildAvailablePlansHref,
   buildPlanUsageHref,
@@ -178,19 +179,23 @@ export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: 
         render={
           <Button variant="secondary" size="compact" className="gap-2.25 px-2">
             <Text tagName="span" weight="semibold" tone="content" size="inherit">
-              <FormattedMessage {...planUsageSummaryMessages.aiCreditLabel} />
+              <FooterLabel hideBelow="small">
+                <FormattedMessage {...planUsageSummaryMessages.aiCreditLabel} />
+              </FooterLabel>
             </Text>
             {isLoading ? (
               <Skeleton height={1} width={14} />
             ) : meter && !hasError ? (
-              <Column tagName="span" width="3.5rem" alignY="center">
-                <AiCreditMeterBar meter={meter} size="small" />
-              </Column>
+              <Box tagName="span" display="flex" hideBelow="small">
+                <Column tagName="span" width="3.5rem" alignY="center">
+                  <AiCreditMeterBar meter={meter} size="small" />
+                </Column>
+              </Box>
             ) : null}
             {triggerValue ? (
               <span
                 className={cn(
-                  "max-w-40 truncate font-medium tabular-nums",
+                  "max-w-28 truncate font-medium tabular-nums sm:max-w-40",
                   meterTextToneClassName[tone],
                 )}
               >
@@ -258,8 +263,8 @@ function AiCreditQuickView({
       ) : null}
       {!isLoading && !hasError && meter ? (
         <>
-          <Rows spacing="0.75u">
-            <p className="text-base leading-6 font-semibold text-foreground tabular-nums">
+          <Rows spacing="1u">
+            <Title tagName="p" typographyRole="card-title" tone="content" numeric="tabular">
               {meter.unlimited ? (
                 <FormattedMessage
                   {...planUsageSummaryMessages.creditUsedUnlimited}
@@ -274,7 +279,7 @@ function AiCreditQuickView({
                   }}
                 />
               )}
-            </p>
+            </Title>
             <AiCreditMeterBar meter={meter} size="medium" />
           </Rows>
           <div className="flex justify-between gap-3 text-xs leading-none">

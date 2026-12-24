@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { DefaultChatTransport, readUIMessageStream, type UIMessage } from "ai";
+import { isComposing } from "@ui-sdk/core";
 import { ImageSquareIcon, PaperPlaneTiltIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -216,10 +217,12 @@ export function WebChatPage({
         border="bottom"
         paddingBottom="2u"
       >
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <Text size="xsmall" weight="medium" capitalization="label" tone="subtle">
           {organizationName}
-        </p>
-        <h1 className="text-2xl font-medium tracking-tight">{agentName}</h1>
+        </Text>
+        <Title tagName="h1" typographyRole="page-title">
+          {agentName}
+        </Title>
       </Box>
 
       {!available ? (
@@ -232,12 +235,12 @@ export function WebChatPage({
           spacing="1u"
           textAlign="center"
         >
-          <Title tagName="h2" typographyRole="section-title" weight="medium">
+          <Title tagName="h2" typographyRole="section-title">
             <FormattedMessage {...webChatPageMessages.unavailableTitle} />
           </Title>
-          <p className="max-w-sm text-sm text-muted-foreground">
+          <Text size="small" tone="subtle" maxWidth="24rem">
             <FormattedMessage {...webChatPageMessages.unavailableDescription} />
-          </p>
+          </Text>
         </Box>
       ) : (
         <>
@@ -272,9 +275,11 @@ export function WebChatPage({
                     : "self-start bg-muted text-foreground",
                 )}
               >
-                <p className="whitespace-pre-wrap">{message.text}</p>
+                <Text size="inherit" preserveWhitespace>
+                  {message.text}
+                </Text>
                 {message.attachments?.length ? (
-                  <div className="mt-2 flex flex-wrap gap-2">
+                  <Box display="flex" flexWrap="wrap" spacing="1u" paddingTop="1u">
                     {message.attachments.map((attachment) =>
                       attachment.contentType.startsWith("image/") ? (
                         <img
@@ -284,16 +289,20 @@ export function WebChatPage({
                           className="max-h-48 rounded-lg"
                         />
                       ) : (
-                        <span key={attachment.id}>{attachment.filename}</span>
+                        <Text tagName="span" size="inherit" key={attachment.id}>
+                          {attachment.filename}
+                        </Text>
                       ),
                     )}
-                  </div>
+                  </Box>
                 ) : null}
               </article>
             ))}
             {streamingText ? (
               <article className="max-w-[85%] self-start rounded-2xl bg-muted px-4 py-3 text-sm text-foreground">
-                <p className="whitespace-pre-wrap">{streamingText}</p>
+                <Text size="inherit" preserveWhitespace>
+                  {streamingText}
+                </Text>
               </article>
             ) : null}
           </Box>
@@ -372,7 +381,7 @@ export function WebChatPage({
                 minHeight="line"
                 maxHeight="small"
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
+                  if (event.key === "Enter" && !event.shiftKey && !isComposing(event)) {
                     event.preventDefault();
                     handleSubmit();
                   }

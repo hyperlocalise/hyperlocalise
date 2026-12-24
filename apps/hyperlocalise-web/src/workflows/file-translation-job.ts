@@ -25,7 +25,7 @@ import {
   type LaraCharacters,
 } from "@/lib/billing/lara-characters";
 import type { CliImportSettings } from "@/lib/projects/files/import-settings-cli";
-import { getWorkflowMetadata } from "workflow";
+import { getWorkflowMetadata, sleep } from "workflow";
 
 import {
   glossaryFailureFeedback,
@@ -73,6 +73,7 @@ import {
   partitionPrefillsByCustomPlaceholders,
 } from "@/lib/translation/custom-placeholder-protection";
 import { isSourceEditableSourcePath } from "@/lib/projects/files/source-text-editable-paths";
+import { isWordPressPluginSourcePath } from "@/lib/projects/files/plugin-document-source-path";
 import type { TranslationJobEventData } from "@/lib/workflow/types";
 import { guidelineContextEvents } from "@/lib/job-events/guideline-context-events";
 import { imageGlossaryRetryFeedback } from "@/lib/projects/files/image-translation-context";
@@ -108,6 +109,7 @@ import {
   prepareFileLocaleMemoryStep,
   storeOutputFileStep,
 } from "./steps/translation-job";
+import { getSourceIngestReadinessStep } from "./steps/translation-file-import";
 import { enqueueFileTranslationFollowUpStep } from "./steps/file-translation-follow-up";
 import {
   FileTranslationWorkflowError,
@@ -417,6 +419,14 @@ function jobFailureDetails(counts: FailureCounts, error: unknown) {
     ...(cause ? { cause } : {}),
     ...(main ? { failureCounts: counts } : {}),
   };
+}
+
+/**
+ * Why an image or a video failed. The message of a failed step names its function, so the job page
+ * shows the cause's own text in its place.
+ */
+function mediaFailureCause(code: string, message: string): string {
+  return message.includes("ai_credit_insufficient") ? "ai_credit_exhausted" : code;
 }
 
 /** The recorded reason of a cause, or null when the error's own message is better. */
@@ -1111,6 +1121,18 @@ async function assembleFileTranslationContextStep(input: {
   };
 }
 
+/** How often a job checks whether its source file is read, and how many times: two minutes. */
+const SOURCE_INGEST_POLL_INTERVAL_MS = 2_000;
+const SOURCE_INGEST_MAX_POLLS = 60;
+
+/** Goes on after the last check, so a file that cannot be read does not hold the job for good. */
+async function waitForSourceIngest(scope: Parameters<typeof getSourceIngestReadinessStep>[0]) {
+  for (let poll = 0; poll < SOURCE_INGEST_MAX_POLLS; poll += 1) {
+    if ((await getSourceIngestReadinessStep(scope)) !== "waiting") return;
+    await sleep(SOURCE_INGEST_POLL_INTERVAL_MS);
+  }
+}
+
 export async function fileTranslationJobWorkflow(event: TranslationJobEventData) {
   "use workflow";
 
@@ -1335,6 +1357,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         projectId: claim.job.projectId,
         workflowRunId: claim.job.workflowRunId,
         code: "image_translation_failed",
+        cause: mediaFailureCause("image_translation_failed", message),
         message,
       });
       throw error;
@@ -1406,6 +1429,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         projectId: claim.job.projectId,
         workflowRunId: claim.job.workflowRunId,
         code,
+        cause: mediaFailureCause(code, message),
         message,
       });
       throw error;
@@ -1431,6 +1455,17 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     organizationId,
     parsedInput.branch,
   );
+
+  // The WordPress plugin asks for a job right after it sends the post. Until the post is read, the
+  // project still has the translations of its earlier text at the same keys.
+  if (repositorySourcePath && isWordPressPluginSourcePath(repositorySourcePath)) {
+    await waitForSourceIngest({
+      organizationId,
+      projectId: claim.job.projectId,
+      sourcePath: repositorySourcePath,
+      branchName: parsedInput.branch,
+    });
+  }
 
   let sourceContent: Buffer;
   try {

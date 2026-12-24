@@ -280,6 +280,7 @@ async function readConceptHistory(conceptId: string) {
 describe("glossary settings, priority and restore", () => {
   useE2eBrowser();
 
+  // @journey term.order
   it(
     "HL-1660: uses the higher of two glossaries in the editor and in AI, and the other once their order is saved",
     async () => {
@@ -335,6 +336,7 @@ describe("glossary settings, priority and restore", () => {
     AI_TEST_TIMEOUT_MS,
   );
 
+  // @journey term.order
   it(
     "HL-1660: falls back to the lower glossary where a case-sensitive term of the higher one does not match",
     async () => {
@@ -372,6 +374,7 @@ describe("glossary settings, priority and restore", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.case
   it(
     "HL-1660: gives new terms the default matching case, and leaves existing terms as they are",
     async () => {
@@ -410,6 +413,7 @@ describe("glossary settings, priority and restore", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.required
   it(
     "HL-1660: counts the concepts that miss a required language, and one less once it is added",
     async () => {
@@ -460,6 +464,7 @@ describe("glossary settings, priority and restore", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.history.restore
   it(
     "HL-1660: compares two versions of a concept, and restores its earlier term and definition",
     async () => {
@@ -571,6 +576,7 @@ describe("glossary settings, priority and restore", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.history.export
   it(
     "HL-1660: exports the filtered activity log as CSV",
     async () => {
@@ -654,6 +660,7 @@ describe("glossary settings, priority and restore", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.access
   it(
     "HL-1660: lets a view-only member change no setting and restore nothing, in the app or through the API",
     async () => {

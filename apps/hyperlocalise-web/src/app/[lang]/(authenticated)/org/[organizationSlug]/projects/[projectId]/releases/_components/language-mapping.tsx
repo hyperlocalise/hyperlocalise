@@ -140,7 +140,7 @@ export function LanguageMapping({
             >
               <ArrowLeftIcon className="rtl:rotate-180" />
             </Button>
-            <Title tagName="h3" size="xxsmall" weight="medium">
+            <Title tagName="h3" typographyRole="group-title">
               <FormattedMessage {...messages.openMapping} />
             </Title>
           </Row>
@@ -771,7 +771,7 @@ function LocaleTester({ delivery }: { delivery: OtaDelivery }) {
       aria-label={intl.formatMessage(messages.testTitle)}
     >
       <Box display="grid" spacing="0.5u">
-        <Title tagName="h3" size="xxsmall" weight="medium">
+        <Title tagName="h3" typographyRole="group-title">
           <FormattedMessage {...messages.testTitle} />
         </Title>
         <TypographyP size="small" tone="subtle">

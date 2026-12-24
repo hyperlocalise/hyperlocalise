@@ -13,6 +13,7 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mocks = vi.hoisted(() => ({
+  loadProjectDeliveryRequirement: vi.fn(),
   getRepositorySourceFileByPath: vi.fn(),
   loadProjectTranslationsAsPrefilledEntries: vi.fn(),
   loadProjectLottieTranslationDownload: vi.fn(),
@@ -20,6 +21,12 @@ const mocks = vi.hoisted(() => ({
   loadProjectOfficeTranslationDownload: vi.fn(),
   loadProjectPdfTranslationDownload: vi.fn(),
   loadProjectHtmlTranslationDownload: vi.fn(),
+}));
+
+vi.mock("@/lib/projects/delivery/delivery-requirement", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/projects/delivery/delivery-requirement")>()),
+  loadProjectDeliveryRequirement: (...args: unknown[]) =>
+    mocks.loadProjectDeliveryRequirement(...args),
 }));
 
 vi.mock("@/lib/projects/files/office-translation-download", async (importOriginal) => ({
@@ -63,12 +70,44 @@ import { downloadMcpTranslations } from "./mcp-download-translations";
 describe("downloadMcpTranslations", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.loadProjectDeliveryRequirement.mockResolvedValue("any");
     mocks.getRepositorySourceFileByPath.mockResolvedValue({ id: "file_1" });
     mocks.inferSupportedTranslationFileFormat.mockReturnValue("json");
     mocks.loadProjectLottieTranslationDownload.mockResolvedValue({ ok: true, value: null });
     mocks.loadProjectOfficeTranslationDownload.mockResolvedValue({ ok: true, value: null });
     mocks.loadProjectPdfTranslationDownload.mockResolvedValue({ ok: true, value: null });
     mocks.loadProjectHtmlTranslationDownload.mockResolvedValue({ ok: true, value: null });
+  });
+
+  it.each([
+    ["any", false],
+    ["approved", true],
+    ["two_reviews", true],
+  ])("asks for approved text only when the project delivers %s", async (requirement, approved) => {
+    mocks.loadProjectDeliveryRequirement.mockResolvedValue(requirement);
+    mocks.loadProjectTranslationsAsPrefilledEntries.mockResolvedValue({
+      truncated: false,
+      loadedKeyCount: 0,
+      prefilled: {},
+    });
+
+    await downloadMcpTranslations({
+      organizationId: "org_1",
+      projectId: "project_1",
+      sourcePath: "locales/en.json",
+      locale: "fr-FR",
+    });
+
+    for (const load of [
+      mocks.loadProjectOfficeTranslationDownload,
+      mocks.loadProjectPdfTranslationDownload,
+      mocks.loadProjectHtmlTranslationDownload,
+      mocks.loadProjectTranslationsAsPrefilledEntries,
+    ]) {
+      expect(load).toHaveBeenCalledWith(
+        expect.objectContaining({ approvedTranslationsOnly: approved }),
+      );
+    }
   });
 
   it("returns source_file_too_large with the key limit when prefill is truncated", async () => {
@@ -96,6 +135,7 @@ describe("downloadMcpTranslations", () => {
       projectId: "project_1",
       sourcePath: "locales/en.json",
       targetLocale: "fr-FR",
+      approvedTranslationsOnly: false,
       includeAllSourceKeys: true,
     });
   });
@@ -189,6 +229,7 @@ describe("downloadMcpTranslations", () => {
       projectId: "project_1",
       sourcePath: "copy/strings.xlsx",
       targetLocale: "fr-FR",
+      approvedTranslationsOnly: false,
     });
     expect(mocks.loadProjectTranslationsAsPrefilledEntries).not.toHaveBeenCalled();
   });
@@ -291,6 +332,7 @@ describe("downloadMcpTranslations", () => {
       projectId: "project_1",
       sourcePath: "docs/handbook.pdf",
       targetLocale: "fr-FR",
+      approvedTranslationsOnly: false,
     });
     expect(mocks.loadProjectTranslationsAsPrefilledEntries).not.toHaveBeenCalled();
   });

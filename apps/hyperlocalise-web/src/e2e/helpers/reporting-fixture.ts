@@ -12,14 +12,18 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, sql } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
+import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
+import { budgetsTabMessages } from "@/components/reports/budgets-tab.messages";
 import { contributorsTabMessages } from "@/components/reports/contributors-tab.messages";
+import { costEstimateTabMessages } from "@/components/reports/cost-estimate-tab.messages";
 import { reportsPageMessages } from "@/components/reports/reports-page.messages";
 import { timeTabMessages } from "@/components/reports/time-tab.messages";
 import { wordCountsTabMessages } from "@/components/reports/word-counts-tab.messages";
+import type { PostEditBucket } from "@/lib/go-svc/go-svc-reports-api";
 import { parseCsvRows } from "@/lib/csv/parse-csv-rows";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
@@ -216,6 +220,66 @@ export async function moveWorkBack(
       .set({ createdAt: sql`${revisions.createdAt} - ${back}` })
       .where(and(eq(revisions.organizationId, organizationId), eq(revisions.projectId, projectId)));
   });
+}
+
+/** A day's work is what the workspace did this recently: earlier days were moved back already. */
+const TODAY_HOURS = 12;
+
+/**
+ * Makes everything people did in the workspace just now, tasks included, the work of an earlier
+ * UTC day, so that a flow can span several days: do a day's work, move it back, record it, then do
+ * the next day's. The newest save lands on noon of that day and the rest keeps its order. Go from
+ * the earliest day to the latest. Waits for `approvals` first, the approvals of this day alone,
+ * which reach the activity log through a queue.
+ */
+export async function moveTodayTo(
+  organizationId: string,
+  { daysAgo, approvals }: { daysAgo: number; approvals: number },
+) {
+  const events = schema.organizationActivityEvents;
+  const since = new Date(Date.now() - TODAY_HOURS * 3_600_000);
+  const saves = await vi.waitFor(async () => {
+    const found = await db
+      .select({ eventType: events.eventType, createdAt: events.createdAt })
+      .from(events)
+      .where(
+        and(
+          eq(events.organizationId, organizationId),
+          inArray(events.eventType, [...SAVE_EVENTS]),
+          gt(events.createdAt, since),
+        ),
+      );
+    expect(found.filter(({ eventType }) => eventType === "string_segment_approved")).toHaveLength(
+      approvals,
+    );
+    return found;
+  }, BACKGROUND_WORK);
+  const newest = Math.max(...saves.map(({ createdAt }) => createdAt.getTime()));
+  const secondsBack = (newest - utcTime(utcDay(daysAgo)).getTime()) / 1_000;
+  await db.transaction(async (tx) => {
+    // Reports reads when a string was saved, when a task was made and ended, and by whom.
+    for (const [table, column] of [
+      [events, events.createdAt],
+      [schema.projectTranslationRevisions, schema.projectTranslationRevisions.createdAt],
+      [schema.jobChangeEvents, schema.jobChangeEvents.occurredAt],
+      [schema.jobs, schema.jobs.createdAt],
+      [schema.jobs, schema.jobs.completedAt],
+    ] as const) {
+      await tx.execute(sql`
+        update ${table}
+        set ${sql.identifier(column.name)} = ${column} - make_interval(secs => ${secondsBack}::double precision)
+        where ${table.organizationId} = ${organizationId} and ${column} > ${since}
+      `);
+    }
+  });
+}
+
+/** Makes the next run read the saves dated after noon of this UTC day, and none before. */
+export async function readSavesSince(organizationId: string, daysAgo: number) {
+  await db
+    .update(schema.reportingCaptureCursors)
+    .set({ lastEventCreatedAt: utcTime(utcDay(daysAgo), "12:00:01"), lastEventId: FIRST_EVENT_ID })
+    .where(eq(schema.reportingCaptureCursors.organizationId, organizationId));
 }
 
 /** How a task for people is stored, by what Reports calls its step. */
@@ -450,7 +514,7 @@ function minutesOf(text: string | undefined) {
 export async function openReport(
   page: Page,
   organizationSlug: string,
-  tab: "activity" | "words" | "contributors" | "time" | "estimate",
+  tab: "activity" | "words" | "contributors" | "time" | "estimate" | "budgets",
   query: Record<string, string> = {},
 ) {
   await openPage(
@@ -551,6 +615,173 @@ export async function downloadPeople(page: Page) {
       minutes: count(row["Minutes logged"]),
     })),
   );
+}
+
+/** What a person finished and what it cost, in US dollars. */
+export type PaidLine = { person: string; finished: number; spentUsd: number };
+
+const sortPaid = (lines: readonly PaidLine[]) => [...lines].sort(byText((line) => line.person));
+
+/** An amount in US dollars from the page ("$1,234.50") or a CSV ("1234.50000000"). */
+function usd(text: string | undefined) {
+  return count(text?.replace("$", ""));
+}
+
+/** Each person's finished words and their cost in the open Contributors report. */
+export async function readPaidTable(page: Page): Promise<PaidLine[]> {
+  const table = page.getByRole("table", {
+    name: uiText(contributorsTabMessages.tableLabel),
+    exact: true,
+  });
+  await table.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  const rows = await readTable(table);
+  return sortPaid(
+    rows.map((row) => ({
+      person: row[uiText(contributorsTabMessages.personColumn)]!,
+      finished: count(row[uiText(contributorsTabMessages.finishedColumn)]),
+      spentUsd: usd(row[uiText(contributorsTabMessages.spentColumn)]),
+    })),
+  );
+}
+
+/** Each person's finished words and their cost in the CSV of the open Contributors report. */
+export async function downloadPaid(page: Page): Promise<PaidLine[]> {
+  const rows = await downloadRows(page);
+  return sortPaid(
+    rows.map((row) => ({
+      person: row.Person!,
+      finished: count(row["Finished (words)"]),
+      spentUsd: usd(row["Spent (USD)"]),
+    })),
+  );
+}
+
+/** A line of the cost estimate: the rate card that prices it, its words and their cost. */
+export type EstimateLine = { pricedBy: string; words: number; costUsd: number };
+
+/** The rows of the open cost estimate as shown, without the shares paid and the total. */
+export async function readEstimateRows(page: Page) {
+  const table = page.getByRole("table", {
+    name: uiText(costEstimateTabMessages.tableLabel),
+    exact: true,
+  });
+  await table.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  const cell = (row: Record<string, string>, heading: Parameters<typeof uiText>[0]) =>
+    row[uiText(heading)]!;
+  return (await readTable(table)).map((row) => ({
+    language: cell(row, costEstimateTabMessages.languageColumn),
+    words: cell(row, reportsPageMessages.unitWords),
+    weighted: cell(row, costEstimateTabMessages.weightedColumn),
+    rate: cell(row, costEstimateTabMessages.rateColumn),
+    pricedBy: cell(row, costEstimateTabMessages.pricedByColumn),
+    cost: cell(row, costEstimateTabMessages.costColumn),
+  }));
+}
+
+/** The lines of the open cost estimate, by rate card. Every line must have a cost. */
+export async function readEstimateTable(page: Page): Promise<EstimateLine[]> {
+  const rows = await readEstimateRows(page);
+  return rows
+    .map(({ pricedBy, words, cost }) => ({ pricedBy, words: count(words), costUsd: usd(cost) }))
+    .sort(byText((line) => line.pricedBy));
+}
+
+/** Finished words by post-edit band, as the page names the bands. Bands without words are left out. */
+export type PostEditLines = Partial<Record<PostEditBucket, number>>;
+
+/** The lightest edit first; "" is work with no given text to compare. */
+const POST_EDIT_BUCKETS = ["100", "95-99", "85-94", "75-84", "50-74", "new", ""] as const;
+
+const POST_EDIT_LABELS = Object.fromEntries(
+  POST_EDIT_BUCKETS.map((bucket) => [
+    bucket,
+    uiText(contributorsTabMessages[`postEdit_${bucket || "none"}` as const]),
+  ]),
+) as Record<PostEditBucket, string>;
+
+/** The Post-edit analysis under the open Contributors report. */
+export async function readPostEditTable(page: Page): Promise<PostEditLines> {
+  const table = page.getByRole("table", {
+    name: uiText(contributorsTabMessages.postEditTableLabel),
+    exact: true,
+  });
+  await table.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  const rows = await readTable(table);
+  return Object.fromEntries(
+    rows.map((row) => {
+      const label = row[uiText(contributorsTabMessages.bandColumn)]!;
+      const bucket = POST_EDIT_BUCKETS.find((band) => POST_EDIT_LABELS[band] === label);
+      if (bucket === undefined) throw new Error(`Not a post-edit band: "${label}"`);
+      return [bucket, count(row[uiText(contributorsTabMessages.unitsColumn)])];
+    }),
+  );
+}
+
+/** Each person's words by post-edit band in the CSV of the open Contributors report. */
+export async function downloadPostEdit(page: Page): Promise<Record<string, PostEditLines>> {
+  const rows = await downloadRows(page);
+  return Object.fromEntries(
+    rows.map((row) => [
+      row.Person!,
+      Object.fromEntries(
+        POST_EDIT_BUCKETS.flatMap((bucket) => {
+          const words = row[`Post-edit ${bucket || "none"}`];
+          return words === undefined || count(words) === 0 ? [] : [[bucket, count(words)]];
+        }),
+      ),
+    ]),
+  );
+}
+
+/** A line of the Budgets report, in US dollars. Null for work that is not priced at all. */
+export type BudgetLine = {
+  budget: number;
+  spent: number;
+  toCome: number | null;
+  /** Some unfinished work has no price, so what is to come is not exact. */
+  incomplete: boolean;
+  forecast: number;
+  remaining: number;
+  status: string;
+};
+
+/** The line of one project in the open Budgets report. */
+export async function readBudget(page: Page, projectName: string): Promise<BudgetLine> {
+  const table = page.getByRole("table", {
+    name: uiText(budgetsTabMessages.tableLabel),
+    exact: true,
+  });
+  await table.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  const row = (await readTable(table)).find(
+    (line) => line[uiText(budgetsTabMessages.projectColumn)] === projectName,
+  );
+  if (!row) throw new Error(`No budget of ${projectName}`);
+  const cell = (message: MessageDescriptor) => row[uiText(message)]!.trim();
+  const toCome = cell(budgetsTabMessages.toComeColumn);
+  const amount = toCome.replace(/\*$/, "").trim();
+  return {
+    budget: usd(cell(budgetsTabMessages.budgetColumn)),
+    spent: usd(cell(budgetsTabMessages.spentColumn)),
+    toCome: amount === uiText(budgetsTabMessages.notPriced) ? null : usd(amount),
+    incomplete: toCome.endsWith("*"),
+    forecast: usd(cell(budgetsTabMessages.forecastColumn)),
+    remaining: usd(cell(budgetsTabMessages.remainingColumn)),
+    status: cell(budgetsTabMessages.statusColumn),
+  };
+}
+
+/** Waits until Reports has counted this many strings of each task, which a workflow does. */
+export async function waitForTaskAnalysis(taskIds: readonly string[], strings: number) {
+  await vi.waitFor(async () => {
+    const analyses = schema.reportingAnalyses;
+    const rows = await db
+      .select({ taskId: analyses.jobId })
+      .from(analyses)
+      .where(inArray(analyses.jobId, [...taskIds]));
+    for (const id of taskIds) {
+      expect(rows.filter(({ taskId }) => taskId === id)).toHaveLength(strings);
+    }
+  }, BACKGROUND_WORK);
 }
 
 /** The lines of a `contributors` report from an API. */

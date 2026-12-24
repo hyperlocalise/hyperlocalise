@@ -52,7 +52,7 @@ import {
   StatusPanelTitle,
 } from "@/components/ui/status-panel";
 import { Textarea } from "@/components/ui/textarea";
-import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   IssueColumnIcon,
@@ -149,7 +149,7 @@ function IssueDetailSkeleton() {
         spacing="2u"
         overflow="scrollY"
         paddingX="3u"
-        paddingY="2.5u"
+        paddingY="2u"
       >
         <Skeleton height={8} width="2/3" />
         <Skeleton height={40} width="full" />
@@ -420,7 +420,7 @@ const IssueDetailPanelView = observer(
 
     if (issueQuery.isError) {
       return (
-        <Box paddingX="3u" paddingY="2.5u">
+        <Box paddingX="3u" paddingY="2u">
           <LoadError
             title={<FormattedMessage {...messages.loadError} />}
             onRetry={() => void issueQuery.refetch()}
@@ -431,7 +431,7 @@ const IssueDetailPanelView = observer(
 
     if (!issue) {
       return (
-        <Box paddingX="3u" paddingY="2.5u">
+        <Box paddingX="3u" paddingY="2u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.notFound} />
           </TypographyP>
@@ -506,7 +506,7 @@ const IssueDetailPanelView = observer(
             spacing="1.5u"
             overflow="scrollY"
             paddingX="3u"
-            paddingY="2.5u"
+            paddingY="2u"
           >
             <IssueDuplicateBanner
               organizationSlug={organizationSlug}
@@ -580,9 +580,9 @@ const IssueDetailPanelView = observer(
                 variant="title"
               />
             ) : (
-              <TypographyH2 className="px-2 text-lg font-semibold md:text-xl">
+              <Title tagName="h2" typographyRole="section-title" breakBehavior="word">
                 {issue.title}
-              </TypographyH2>
+              </Title>
             )}
 
             <IssueMarkdownField

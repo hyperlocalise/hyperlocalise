@@ -31,10 +31,6 @@ import {
   createTranslationFileImportQueue,
   createTranslationQaScanQueue,
   createIssueAgentReplyQueue,
-  createProviderAgentCommentQueue,
-  createProviderAgentQaQueue,
-  createProviderAgentTranslationQueue,
-  createProviderAgentWritebackQueue,
 } from "@/workflows/adapters";
 import { createAuthRoutes, createOrgScopedAppRoutes, createPublicApiRoutes } from "./route-groups";
 import { createPublicOtaRoutes } from "./routes/ota-distribution/public-ota.route";
@@ -69,13 +65,6 @@ import { createProjectContentSyncCronRoutes } from "./routes/cron/project-conten
  */
 export function createTypedApp(options: CreateAppOptions = {}) {
   const jobQueue = options.jobQueue ?? createApiTranslationJobQueue();
-  const providerAgentTranslationQueue =
-    options.providerAgentTranslationQueue ?? createProviderAgentTranslationQueue();
-  const providerAgentQaQueue = options.providerAgentQaQueue ?? createProviderAgentQaQueue();
-  const providerAgentCommentQueue =
-    options.providerAgentCommentQueue ?? createProviderAgentCommentQueue();
-  const providerAgentWritebackQueue =
-    options.providerAgentWritebackQueue ?? createProviderAgentWritebackQueue();
 
   return new Hono<EvlogVariables>()
     .use("*", secureHeaders())
@@ -98,10 +87,6 @@ export function createTypedApp(options: CreateAppOptions = {}) {
       createOrgScopedAppRoutes({
         ...options,
         jobQueue,
-        providerAgentTranslationQueue,
-        providerAgentQaQueue,
-        providerAgentCommentQueue,
-        providerAgentWritebackQueue,
       }),
     )
     .route("/v1", createPublicApiRoutes({ ...options, jobQueue }))
@@ -132,13 +117,6 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
         jobQueue: options.jobQueue ?? createApiTranslationJobQueue(),
         qaQueue: options.translationQaScanQueue ?? createTranslationQaScanQueue(),
         importQueue: options.translationFileImportQueue ?? createTranslationFileImportQueue(),
-        providerAgentTranslationQueue:
-          options.providerAgentTranslationQueue ?? createProviderAgentTranslationQueue(),
-        providerAgentQaQueue: options.providerAgentQaQueue ?? createProviderAgentQaQueue(),
-        providerAgentCommentQueue:
-          options.providerAgentCommentQueue ?? createProviderAgentCommentQueue(),
-        providerAgentWritebackQueue:
-          options.providerAgentWritebackQueue ?? createProviderAgentWritebackQueue(),
         issueAgentReplyQueue: createIssueAgentReplyQueue(),
       }),
     )

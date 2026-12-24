@@ -61,24 +61,6 @@ func TestNewTMSImportsFromEnv(t *testing.T) {
 	}
 }
 
-func TestTMSImportContextDetachesFromRequest(t *testing.T) {
-	t.Parallel()
-
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, "/from-tms", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	ctx, cancel := tmsImportContext(req)
-	defer cancel()
-	if ctx.Err() != nil {
-		t.Fatalf("detached context: %v", ctx.Err())
-	}
-	deadline, ok := ctx.Deadline()
-	if !ok || deadline.IsZero() {
-		t.Fatal("expected an export timeout")
-	}
-}
-
 func TestRequireTMSConnectionRejectsMissingIDs(t *testing.T) {
 	t.Parallel()
 
@@ -153,6 +135,13 @@ func TestTMSTokenFailure(t *testing.T) {
 			wantStatus: http.StatusConflict,
 			wantCode:   "tms_not_connected",
 			wantMsg:    "Reconnect Crowdin in Integrations, then try again",
+		},
+		{
+			name:       "refused credentials are not a missing connection",
+			err:        &tmsauth.Error{Status: http.StatusBadRequest, Code: "smartling_auth_invalid", Message: "Smartling refused the saved credentials."},
+			wantStatus: http.StatusConflict,
+			wantCode:   "smartling_auth_invalid",
+			wantMsg:    "Smartling refused the saved credentials.",
 		},
 		{
 			name:       "server mint error is unreachable",
@@ -259,7 +248,7 @@ func TestAsGlossaryAndMemoryFailure(t *testing.T) {
 		t.Fatalf("memory = %#v from %v", memory, wrapped)
 	}
 	plain := errors.New("db down")
-	if asGlossaryFailure(plain) != plain || asMemoryFailure(plain) != plain {
+	if !errors.Is(asGlossaryFailure(plain), plain) || !errors.Is(asMemoryFailure(plain), plain) {
 		t.Fatal("plain errors should pass through")
 	}
 }

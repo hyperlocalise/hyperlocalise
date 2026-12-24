@@ -23,6 +23,10 @@ sign-in. Starting it replays the owner's pending edits even without open views.
 The client reconnects by itself, after a random part of a growing delay, so a
 deploy does not bring everyone back at once. After two failed WebSockets it polls
 over HTTP, and tries a WebSocket again within five minutes.
+The delay starts over once a connection has lasted 10 seconds.
+
+When the browser cannot store rows or a confirmed edit, as when the disk is full, the client reports
+it through `onError` and goes on from memory. It does not reconnect for that.
 
 ## One file and locale
 
@@ -159,6 +163,32 @@ markup is what gets saved.
 not the whole file. Rewriting the file blocked the page, and Safari kept the space of every old copy
 (see [the measurements](../../../scripts/harmonia-replica-bench/README.md)). When two tabs have the
 same file open, the one that saved it last saves it alone until it has been quiet for five minutes.
+
+A scope without a `kind` is a file in one locale. Other kinds cover a project's rows and leave out
+the branch and file; the gateway refuses a kind it has no source for, and the page reads over REST.
+
+`PROJECT_STATUS` says when a project's jobs, QA scans and source file imports change. It is a signal,
+not a replica: it holds the ids and states of what is going on, and nothing of it is stored in the
+browser. Follow it with `useProjectStatusChanges`, which calls back when the page should read again
+over REST, and pass `livePollInterval` to the query, so that it polls only while the feed is not live:
+without the workspace's flag, offline, or for a person who may not read the whole project. A row that
+is missing is not deleted: it may have ended before the page connected. Never start work from it.
+
+These changes do not come from `sync_changes`. Harmonia reads the active jobs, scans and imports of the
+projects that someone follows once a second, in one query, and sends what differs
+(`internal/harmoniaservice/status-watch.go`). A writer has nothing to do. It works over a WebSocket
+only: over HTTP the page polls.
+
+`PROJECT_QUERIES` holds a project's queries and replies, for people who may read the whole project in a
+workspace whose plan has queries. Read them with `useSyncedQuery` and `useSyncedQueryList`. A synced
+change shows at once, and each one also has the page read REST again, for what does not sync: activity,
+what the person may change, and which rows belong in a filtered list. Send a reply or a new status with
+`sendQueryEdit` when `reads.canEditQueries(projectId)`. Other edits, and a reply that asks the agent,
+go over REST.
+
+To store another kind of row, add it to `CacheRows` and `ROW_ID` in
+`replica.ts`, and handle it in `applyRecord` and `applyTombstone`. Never change a file's `scopeKey`:
+browsers hold rows under it.
 
 A replacement `Replica` must persist rows and their opaque cursor together.
 Keep the queue, client ID and consecutive counter separate from evictable rows.

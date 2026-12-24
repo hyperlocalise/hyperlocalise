@@ -109,7 +109,7 @@ function DictionaryEditDetailsForm({
           <FormattedMessage {...messages.description} />
         </DialogDescription>
       </DialogHeader>
-      <Box display="grid" spacing="0.75u">
+      <Box display="grid" spacing="1u">
         <Label htmlFor={nameId}>
           <FormattedMessage {...messages.nameLabel} />
         </Label>
@@ -122,16 +122,11 @@ function DictionaryEditDetailsForm({
           aria-invalid={submitted && nameMissing}
           onChange={(event) => setName(event.target.value)}
         />
-        <p
-          id={nameHelpId}
-          className={
-            submitted && nameMissing ? "text-xs text-destructive" : "text-xs text-muted-foreground"
-          }
-        >
+        <Text id={nameHelpId} size="xsmall" tone={submitted && nameMissing ? "critical" : "subtle"}>
           {intl.formatMessage(submitted && nameMissing ? messages.nameRequired : messages.nameHelp)}
-        </p>
+        </Text>
       </Box>
-      <Box display="grid" spacing="0.75u">
+      <Box display="grid" spacing="1u">
         <Label htmlFor={descriptionId}>
           <FormattedMessage {...messages.descriptionLabel} />
         </Label>

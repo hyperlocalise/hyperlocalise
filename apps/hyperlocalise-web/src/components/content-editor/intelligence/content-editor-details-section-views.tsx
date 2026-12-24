@@ -12,8 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
-import { DatabaseIcon, ImagesIcon, TagIcon, TextAaIcon } from "@phosphor-icons/react";
+import { useMemo, useState } from "react";
+import {
+  ChatCircleDotsIcon,
+  DatabaseIcon,
+  ImagesIcon,
+  RulerIcon,
+  TagIcon,
+  TextAaIcon,
+} from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -24,12 +31,17 @@ import {
   useContentEditorSourceTextEditing,
 } from "@/components/content-editor/segment/content-editor-source-text-editor";
 import { contentEditorSourceTextEditorMessages } from "@/components/content-editor/segment/content-editor-source-text-editor.messages";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StatusPanelTitle } from "@/components/ui/status-panel";
+import {
+  StatusPanelProperties,
+  StatusPanelProperty,
+  StatusPanelTitle,
+} from "@/components/ui/status-panel";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ContentEditorMergedRowContext } from "@/components/content-editor/groups/content-editor-group-copy-notes";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
@@ -56,6 +68,7 @@ import type { ContentEditorDetailsSectionId } from "@/components/content-editor/
 import {
   ContentEditorDetailsCompactRow,
   ContentEditorDetailsSection,
+  useDetailsHeadingTag,
 } from "./content-editor-details-sections";
 import { ContentEditorAgentContext } from "./content-editor-agent-context";
 import { ContentEditorFindContextButton } from "./content-editor-find-context-button";
@@ -64,11 +77,14 @@ import { useContentEditorTmMatchUse } from "./content-editor-tm-match-shortcuts"
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import {
   ContentEditorKeyDetails,
+  hasKeyPlaces,
   useContentEditorKeyDetailsVisible,
 } from "./content-editor-key-details";
 import { contentEditorKeyDetailsMessages } from "./content-editor-key-details.messages";
 import { ContentEditorKeyContextEditor } from "./content-editor-key-context-editor";
+import { ContentEditorStringQuestionsSection } from "./content-editor-string-questions";
 import { ContentEditorExpandableContent } from "./content-editor-show-more-fade";
+import { splitAgentContext } from "./split-agent-context";
 import {
   ContentEditorHtmlPreview,
   hasContentEditorHtmlPreview,
@@ -78,6 +94,14 @@ import {
   ContentEditorVisualContextAddRow,
   ContentEditorVisualContextPanel,
 } from "./content-editor-visual-context-panel";
+
+/** What people have asked the team about a string, and how to ask. */
+export type ContentEditorStringQueries = {
+  openCount: number;
+  onOpen: () => void;
+  /** Left out for people who may not write queries. */
+  onAsk?: () => void;
+};
 
 /** What every Details section reads about the string it describes. */
 export type ContentEditorDetailsSectionProps = {
@@ -100,6 +124,7 @@ export type ContentEditorDetailsSectionProps = {
   isLookingUpContext?: boolean;
   /** Why the last context lookup failed. Unset once one succeeds. */
   contextLookupError?: string;
+  stringQueries?: ContentEditorStringQueries;
   isConcordanceLoading?: boolean;
   /** Looking up the string's TM and glossary matches failed; the matches shown may be missing. */
   isConcordanceFailed?: boolean;
@@ -253,9 +278,32 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
   );
 }
 
-function ContentEditorDetailsContextBody(props: ContentEditorDetailsSectionProps) {
+/**
+ * For a string that nothing explains: asks the team about it, or shows what was already asked, so
+ * that two people don't ask the same thing.
+ */
+function AskAboutString({ openCount, onOpen, onAsk }: ContentEditorStringQueries) {
+  if (openCount > 0) {
+    return (
+      <Button type="button" variant="outline" size="xs" onClick={onOpen}>
+        <ChatCircleDotsIcon />
+        <FormattedMessage {...contentEditorKeyDetailsMessages.openQueries} values={{ openCount }} />
+      </Button>
+    );
+  }
+  return onAsk ? (
+    <Button type="button" variant="outline" size="xs" onClick={onAsk}>
+      <ChatCircleDotsIcon />
+      <FormattedMessage {...contentEditorKeyDetailsMessages.askQuestion} />
+    </Button>
+  ) : null;
+}
+
+/** The note that came with the string's file. */
+function ContentEditorFileNote(props: ContentEditorDetailsSectionProps) {
   const intl = useIntl();
-  const hasFileContext = Boolean(props.intelligence.productMeaning?.trim());
+  const headingTag = useDetailsHeadingTag();
+  const note = props.intelligence.productMeaning?.trim() ?? "";
 
   // The note's editor sits outside the clipped area, so its field and buttons are never cut off.
   return (
@@ -263,8 +311,13 @@ function ContentEditorDetailsContextBody(props: ContentEditorDetailsSectionProps
       key={sectionKey(props)}
       segmentId={props.segmentId}
       context={props.intelligence.productMeaning}
+      emptyAction={
+        !note && !props.intelligence.agentContext?.trim() && props.stringQueries ? (
+          <AskAboutString {...props.stringQueries} />
+        ) : null
+      }
       title={
-        <StatusPanelTitle tagName="h4">
+        <StatusPanelTitle tagName={headingTag} strong>
           <FormattedMessage {...contentEditorIntelligencePanelMessages.fileContextTitle} />
         </StatusPanelTitle>
       }
@@ -275,16 +328,16 @@ function ContentEditorDetailsContextBody(props: ContentEditorDetailsSectionProps
           occurrenceCount={props.occurrenceCount}
           locale={props.targetLocale}
           note={
-            hasFileContext ? (
+            note ? (
               <MarkdownContent
-                value={props.intelligence.productMeaning ?? ""}
-                contentClassName="px-0 py-0 text-sm leading-relaxed text-foreground"
+                value={note}
+                contentClassName="wrap-anywhere px-0 py-0 text-sm leading-relaxed text-foreground"
                 ariaLabel={intl.formatMessage(
                   contentEditorIntelligencePanelMessages.fileContextAria,
                 )}
               />
             ) : (
-              <Text size="small" lineHeight="relaxed" tone="subtlest">
+              <Text size="small" lineHeight="relaxed" tone="subtle">
                 <FormattedMessage {...contentEditorIntelligencePanelMessages.noFileContext} />
               </Text>
             )
@@ -304,9 +357,13 @@ export type ContentEditorDetailsKeySectionProps = ContentEditorDetailsSectionPro
   showFindContextButton?: boolean;
 };
 
-/** The key's file context, the context an agent found, and its tags, design link and limit. */
+/**
+ * What a translator needs to know about the key: the note that came with it, how long it may be,
+ * what an agent found out, then where it is used and its design link and tags.
+ */
 export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySectionProps) {
   const intl = useIntl();
+  const headingTag = useDetailsHeadingTag();
   const {
     intelligence,
     targetText = "",
@@ -327,7 +384,6 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
     designUrl: intelligence.designUrl,
   });
   const showLimit = Boolean(props.showMaxLengthEditor);
-  const showProperties = showKeyDetails || showLimit;
   const canEditMaxLength = canEditTranslations && !isTranslationLocked && Boolean(onSetMaxLength);
   const hasLimit = intelligence.maxLength != null && intelligence.maxLength > 0;
   const limit = showLimit ? (
@@ -345,6 +401,29 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
   ) : undefined;
   const showCodeContext =
     Boolean(props.showAgentContext) || Boolean(showFindContextButton && onFindContext);
+  const places = showCodeContext
+    ? {
+        location: intelligence.locationBreadcrumb,
+        component: intelligence.componentName,
+        filePath: intelligence.filePath,
+      }
+    : {};
+  const showProperties = showKeyDetails || hasKeyPlaces(places);
+  const answer = useMemo(
+    () => (showCodeContext ? splitAgentContext(intelligence.agentContext) : null),
+    [showCodeContext, intelligence.agentContext],
+  );
+
+  const limitRow = limit ? (
+    <StatusPanelProperties labelWidth="fit">
+      <StatusPanelProperty
+        icon={RulerIcon}
+        label={<FormattedMessage {...contentEditorKeyDetailsMessages.limitLabel} />}
+      >
+        {limit}
+      </StatusPanelProperty>
+    </StatusPanelProperties>
+  ) : null;
 
   return (
     <ContentEditorDetailsSection
@@ -353,7 +432,12 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
       icon={TagIcon}
     >
       <Rows spacing="3u">
-        <ContentEditorDetailsContextBody {...props} />
+        <Rows spacing="1u">
+          <ContentEditorFileNote {...props} />
+          {limitRow}
+        </Rows>
+
+        <ContentEditorStringQuestionsSection segmentId={props.segmentId} />
 
         {showCodeContext ? (
           <ContentEditorAgentContext
@@ -361,6 +445,7 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
             intelligence={intelligence}
             isLookingUp={props.isLookingUpContext}
             error={props.contextLookupError}
+            answer={answer}
             action={
               showFindContextButton && onFindContext ? (
                 <ContentEditorFindContextButton
@@ -387,14 +472,14 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
 
         {showProperties ? (
           <Box tagName="section">
-            <StatusPanelTitle tagName="h4">
+            <StatusPanelTitle tagName={headingTag} strong>
               <FormattedMessage {...contentEditorKeyDetailsMessages.propertiesTitle} />
             </StatusPanelTitle>
             <ContentEditorKeyDetails
               segmentId={props.segmentId}
               tags={keyTags}
               designUrl={intelligence.designUrl}
-              limit={limit}
+              places={places}
             />
           </Box>
         ) : null}

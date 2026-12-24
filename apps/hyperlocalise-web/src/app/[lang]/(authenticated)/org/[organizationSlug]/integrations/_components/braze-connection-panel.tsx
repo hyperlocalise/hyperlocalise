@@ -188,7 +188,7 @@ export function BrazeConnectionPanel({
     >
       <Box display="grid" spacing="1.5u">
         {needsReauthorization ? (
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage
               {...pipesConnectionPanelMessages.reconnectHint}
               values={{ providerName }}
@@ -219,7 +219,7 @@ export function BrazeConnectionPanel({
             showLabel={intl.formatMessage(brazeConnectionPanelMessages.showApiKeyAriaLabel)}
             hideLabel={intl.formatMessage(brazeConnectionPanelMessages.hideApiKeyAriaLabel)}
           />
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage
               {...(isConnected
                 ? brazeConnectionPanelMessages.apiKeyRotateHint
@@ -236,7 +236,7 @@ export function BrazeConnectionPanel({
             disabled={!userCanManage || saveConnection.isPending}
             onValueChange={setSelectedEndpoint}
           />
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...brazeConnectionPanelMessages.clusterHint} />
           </Text>
         </Field>

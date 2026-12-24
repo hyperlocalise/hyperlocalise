@@ -68,7 +68,7 @@ export function JobModelField({
   const missing =
     value?.source === "byok" && !settings.connections.some((k) => k.provider === value.provider);
   return (
-    <Box display="flex" flexDirection="column" spacing="1u" paddingX="0.75u">
+    <Box display="flex" flexDirection="column" spacing="1u" paddingX="1u">
       <Row spacing="1u" alignY="center" alignX="spaceBetween" collapseBelow="small">
         <Text tagName="span" size="small" weight="medium">
           {t(m.job)}

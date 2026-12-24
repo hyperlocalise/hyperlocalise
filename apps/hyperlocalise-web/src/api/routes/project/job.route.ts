@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import { modelSettings } from "@/lib/providers/model-preferences";
 import {
   translationModelMetadata,
@@ -102,7 +103,6 @@ import {
   projectNotFoundResponse,
   scheduleProjectNotFoundDiagnostics,
 } from "./project.shared";
-import { getJobProviderActionAvailability } from "@/lib/providers/jobs/job-provider-actions";
 import { resolveProviderSourceFilesForJob } from "@/lib/providers/jobs/job-provider-source-files";
 
 import {
@@ -122,6 +122,7 @@ import {
 } from "@/lib/projects/jobs/task-audience";
 import {
   refuseTaskSharingStrings,
+  skipStringsInOpenTasks,
   StringsInActiveTaskFailure,
 } from "@/lib/projects/jobs/task-overlap";
 import { statusForTaskAfter } from "@/lib/projects/jobs/waiting-task";
@@ -252,24 +253,20 @@ async function enrichProviderBackedJob(
   const providerKind =
     job.externalProviderKind as (typeof schema.externalTmsProviderKindEnum.enumValues)[number];
 
-  const [providerSourceFiles, providerActions] = await Promise.all([
-    resolveProviderSourceFilesForJob({
-      organizationId: job.organizationId as string,
-      projectId: job.projectId as string,
-      providerKind,
-      providerPayload: (job.externalProviderPayload as Record<string, unknown> | null) ?? null,
-      jobId: job.id as string,
-      externalJobId: (job.externalJobId as string | null) ?? null,
-      externalTaskId: (job.externalTaskId as string | null) ?? null,
-      actorUserId: options?.actorUserId,
-    }),
-    Promise.resolve(getJobProviderActionAvailability(providerKind)),
-  ]);
+  const providerSourceFiles = await resolveProviderSourceFilesForJob({
+    organizationId: job.organizationId as string,
+    projectId: job.projectId as string,
+    providerKind,
+    providerPayload: (job.externalProviderPayload as Record<string, unknown> | null) ?? null,
+    jobId: job.id as string,
+    externalJobId: (job.externalJobId as string | null) ?? null,
+    externalTaskId: (job.externalTaskId as string | null) ?? null,
+    actorUserId: options?.actorUserId,
+  });
 
   return {
     ...job,
     providerSourceFiles,
-    providerActions,
   };
 }
 
@@ -324,6 +321,10 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
           route: "project.jobs.create",
         });
         return projectNotFoundResponse(c);
+      }
+
+      if (await projectIsArchived(project.id)) {
+        return conflictResponse(c, PROJECT_ARCHIVED_ERROR.code, PROJECT_ARCHIVED_ERROR.message);
       }
 
       // A model is pinned only from `payload.model` or the workspace preference, below.
@@ -601,6 +602,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
       // A task for people runs no agent: a proofread task, or a translation people do.
       const isPersonTask = isProofreadJob || isTranslateTask;
       let job;
+      let skippedStringCount = 0;
       try {
         [job] = await db.transaction(async (tx) => {
           // A proofread job is a task for people: it runs no AI, so open jobs don't hold it
@@ -694,6 +696,15 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
 
           // One unfinished task per string, step and language (`task-overlap.ts`).
           if (isPersonTask) {
+            if (payload.type === "keys" && payload.keysInput.needing) {
+              skippedStringCount = await skipStringsInOpenTasks(tx, {
+                organizationId: c.var.auth.organization.localOrganizationId,
+                projectId: params.projectId,
+                jobId,
+                targetLocales: payload.keysInput.targetLocales,
+                needing: payload.keysInput.needing,
+              });
+            }
             await refuseTaskSharingStrings(tx, {
               organizationId: c.var.auth.organization.localOrganizationId,
               projectId: params.projectId,
@@ -820,7 +831,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         throw new Error(`created translation job ${job.id} was not found after insert`);
       }
 
-      return c.json({ job: createdJob }, 201);
+      return c.json({ job: createdJob, skippedStringCount }, 201);
     },
   );
 }

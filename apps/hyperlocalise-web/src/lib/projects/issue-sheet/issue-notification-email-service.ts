@@ -14,12 +14,14 @@ import { and, asc, eq, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { render } from "@react-email/render";
 
+import { VENDOR_TASK_UPDATES_HASH, vendorHomePath } from "@/api/auth/vendor-access";
 import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import type { IssueNotificationType } from "@/lib/database/schema/issue-sheet";
 import { env } from "@/lib/env";
 import { createLogger } from "@/lib/log";
 import { userNotificationPreferencesService } from "@/lib/notifications/user-notification-preferences-service";
+import { vendorTeamMemberSql } from "@/lib/workos/vendor-membership";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 import type {
@@ -36,6 +38,7 @@ import {
 import { createIssueNotificationEmailQueue } from "@/workflows/adapters";
 
 import { AGENT_DISPLAY_NAME } from "./issue-comment-agent";
+import { taskNotificationPath } from "./task-notification-path";
 import { userHasIssueProjectAccess } from "./issue-sheet-assignee";
 
 const logger = createLogger("issue-notification-email-service");
@@ -68,11 +71,15 @@ type NotificationEmailRow = {
     glossaryId?: string;
     commentExcerpt?: string;
     actorKind?: "agent";
+    queryId?: string;
+    translationKeyId?: string;
+    targetLocale?: string | null;
     errorsChange?: number;
     threadCommentId?: string;
   };
   recipientUserId: string;
   recipientEmail: string;
+  recipientIsVendor: boolean;
   readAt: Date | null;
   emailedAt: Date | null;
   createdAt: Date;
@@ -96,6 +103,28 @@ function inboxUrl(organizationSlug: string): string {
 
 function notificationUrl(organizationSlug: string, notificationId: string): string {
   return `${inboxUrl(organizationSlug)}/notifications/${encodeURIComponent(notificationId)}`;
+}
+
+/** Where a vendor starts: the Inbox is closed to them (`api/auth/vendor-access.ts`). */
+function vendorHomeUrl(organizationSlug: string): string {
+  return `${publicAppOrigin()}${vendorHomePath(encodeURIComponent(organizationSlug))}`;
+}
+
+/** What a notification opens. A vendor goes to the task or its editor, among the few pages they have. */
+function actionUrl(row: NotificationEmailRow, organizationSlug: string): string {
+  if (!row.recipientIsVendor) {
+    return notificationUrl(organizationSlug, row.id);
+  }
+  if (!row.jobId || !row.projectId) {
+    return vendorHomeUrl(organizationSlug);
+  }
+  return `${publicAppOrigin()}${taskNotificationPath({
+    organizationSlug,
+    projectId: row.projectId,
+    jobId: row.jobId,
+    type: row.type,
+    payload: row.payload,
+  })}`;
 }
 
 function unsubscribeUrl(organizationSlug: string): string {
@@ -132,6 +161,7 @@ function subjectKind(row: NotificationEmailRow): EmailNotificationSubjectKind {
 }
 
 function subjectLabel(row: NotificationEmailRow, kind: EmailNotificationSubjectKind): string {
+  if (row.type === "query_answered") return "Query";
   switch (kind) {
     case "issue":
       return issueLabel(row.issueId!);
@@ -147,6 +177,7 @@ function subjectLabel(row: NotificationEmailRow, kind: EmailNotificationSubjectK
 }
 
 function subjectGroupKey(row: NotificationEmailRow, kind: EmailNotificationSubjectKind): string {
+  if (row.type === "query_answered") return `query:${row.payload.queryId ?? row.id}`;
   switch (kind) {
     case "issue":
       return row.issueId!;
@@ -162,7 +193,9 @@ function subjectGroupKey(row: NotificationEmailRow, kind: EmailNotificationSubje
 }
 
 function toEmailItem(row: NotificationEmailRow, organizationSlug: string): EmailNotificationItem {
-  const actorName = row.payload.actorKind === "agent" ? AGENT_DISPLAY_NAME : formatActorName(row);
+  // A vendor reads the names of the people who write to them, never their email addresses.
+  const actor = row.recipientIsVendor ? { ...row, actorEmail: null } : row;
+  const actorName = row.payload.actorKind === "agent" ? AGENT_DISPLAY_NAME : formatActorName(actor);
   const kind = subjectKind(row);
   return {
     id: row.id,
@@ -175,7 +208,7 @@ function toEmailItem(row: NotificationEmailRow, organizationSlug: string): Email
     actorName,
     actorAvatarUrl: row.actorAvatarUrl,
     actorInitials: actorInitials(actorName),
-    actionHref: notificationUrl(organizationSlug, row.id),
+    actionHref: actionUrl(row, organizationSlug),
     excerpt: row.payload.commentExcerpt ?? null,
     errorsChange: row.payload.errorsChange ?? null,
   };
@@ -475,6 +508,10 @@ export class IssueNotificationEmailService {
         payload: schema.issueNotifications.payload,
         recipientUserId: schema.issueNotifications.recipientUserId,
         recipientEmail: recipientUsers.email,
+        recipientIsVendor: vendorTeamMemberSql(
+          schema.issueNotifications.recipientUserId,
+          schema.issueNotifications.organizationId,
+        ),
         readAt: schema.issueNotifications.readAt,
         emailedAt: schema.issueNotifications.emailedAt,
         createdAt: schema.issueNotifications.createdAt,
@@ -563,11 +600,15 @@ export class IssueNotificationEmailService {
     }
 
     const items = sendable.map((row) => toEmailItem(row, organizationSlug));
+    const isVendor = sendable[0]!.recipientIsVendor;
     const emailProps = {
       unreadCount: items.length,
       notifications: items,
-      inboxUrl: inboxUrl(organizationSlug),
-      unsubscribeUrl: unsubscribeUrl(organizationSlug),
+      inboxUrl: isVendor ? vendorHomeUrl(organizationSlug) : inboxUrl(organizationSlug),
+      inboxLabel: isVendor ? "Open My jobs" : undefined,
+      unsubscribeUrl: isVendor
+        ? `${vendorHomeUrl(organizationSlug)}${VENDOR_TASK_UPDATES_HASH}`
+        : unsubscribeUrl(organizationSlug),
       brandLogoUrl: brandLogoUrl(),
     };
 

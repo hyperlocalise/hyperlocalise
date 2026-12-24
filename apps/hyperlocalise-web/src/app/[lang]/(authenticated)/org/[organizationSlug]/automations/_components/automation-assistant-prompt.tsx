@@ -97,7 +97,6 @@ export function AutomationAssistantPrompt({
           setPrompt("");
         }
       }}
-      className="overflow-hidden rounded-xl border border-border bg-muted-faint text-foreground shadow-resting [&_[data-slot=input-group]]:h-auto [&_[data-slot=input-group]]:rounded-xl [&_[data-slot=input-group]]:border-0 [&_[data-slot=input-group]]:bg-transparent"
     >
       <PromptInputBody>
         <PromptInputTextarea
@@ -114,16 +113,17 @@ export function AutomationAssistantPrompt({
           rows={compact ? 2 : 3}
         />
       </PromptInputBody>
-      <PromptInputFooter className="justify-end border-0 bg-transparent px-2 pb-2">
-        <PromptInputSubmit
-          size="sm"
-          aria-label={submitText}
-          disabled={disabled || !prompt.trim()}
-          className="shrink-0 rounded-full bg-primary-solid text-primary-foreground hover:bg-primary-solid-hover"
-        >
-          <ArrowUpIcon />
-          {submitText}
-        </PromptInputSubmit>
+      <PromptInputFooter>
+        <Box pushToEnd>
+          <PromptInputSubmit
+            size="sm"
+            aria-label={submitText}
+            disabled={disabled || !prompt.trim()}
+          >
+            <ArrowUpIcon />
+            {submitText}
+          </PromptInputSubmit>
+        </Box>
       </PromptInputFooter>
     </PromptInput>
   );

@@ -33,7 +33,7 @@ func (api *notificationsAPI) loadOwnedNotification(ctx context.Context, actor no
 	if !rows.Next() {
 		return nil, missingNotification()
 	}
-	notification, err := scanNotificationRow(rows)
+	notification, err := scanNotificationRow(rows, actor)
 	if err != nil {
 		return nil, err
 	}

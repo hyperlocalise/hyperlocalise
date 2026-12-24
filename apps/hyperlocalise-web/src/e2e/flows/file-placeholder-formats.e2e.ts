@@ -168,6 +168,7 @@ async function saveProjectPatterns(page: Page, field: Locator, patterns: string[
 describe("the placeholder format of a file", () => {
   useE2eBrowser();
 
+  // @journey files.placeholder
   it(
     "checks i18next variables in a file set to i18next, without reading the file again",
     async () => {
@@ -210,6 +211,7 @@ describe("the placeholder format of a file", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.placeholder
   it(
     "checks plurals as ICU in a file set to ICU",
     async () => {
@@ -256,6 +258,7 @@ describe("the placeholder format of a file", () => {
 describe("custom placeholder patterns", () => {
   useE2eBrowser();
 
+  // @journey files.placeholder.patterns
   it(
     "follows the project's patterns until a file has its own, and again once it gives them up",
     async () => {
@@ -322,6 +325,7 @@ describe("custom placeholder patterns", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.placeholder.patterns
   it(
     "keeps special characters as typed, and refuses patterns that are invalid, unsupported or over the limits",
     async () => {
@@ -388,6 +392,7 @@ describe("custom placeholder patterns", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.placeholder.roles
   it(
     "refuses a translator who changes the format or the patterns with 403",
     async () => {

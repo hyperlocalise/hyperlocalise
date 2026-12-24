@@ -2,6 +2,7 @@ package editor_export
 
 import (
 	"encoding/xml"
+	"errors"
 	"io"
 	"regexp"
 	"sort"
@@ -391,7 +392,7 @@ func readXMLElementInner(decoder *xml.Decoder) (string, error) {
 	for depth > 0 {
 		token, err := decoder.Token()
 		if err != nil {
-			if err == io.EOF {
+			if errors.Is(err, io.EOF) {
 				return builder.String(), io.ErrUnexpectedEOF
 			}
 			return "", err
@@ -401,7 +402,7 @@ func readXMLElementInner(decoder *xml.Decoder) (string, error) {
 			if name, ok := inlinePlaceholderElementName(t); ok {
 				// An exported internal marker: restore it and drop the element.
 				if err := decoder.Skip(); err != nil {
-					if err == io.EOF {
+					if errors.Is(err, io.EOF) {
 						return builder.String(), io.ErrUnexpectedEOF
 					}
 					return "", err

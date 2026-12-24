@@ -21,6 +21,7 @@ import { uiText } from "../helpers/ui-text";
 describe("projects", () => {
   useE2eBrowser();
 
+  // @journey project.create
   it("creates a native localization project from the projects page", async () => {
     const page = getE2ePage();
     const projectName = `E2E Project ${Date.now()}`;

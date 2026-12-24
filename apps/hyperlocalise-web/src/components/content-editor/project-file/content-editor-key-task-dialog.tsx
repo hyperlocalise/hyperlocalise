@@ -310,8 +310,8 @@ export function ContentEditorKeyTaskDialog({
           </TabsList>
         </Tabs>
         {mode === "new" ? (
-          <Rows spacing="1.5u">
-            <Rows spacing="0.75u">
+          <Rows spacing="2u">
+            <Rows spacing="1u">
               <Label htmlFor="key-task-type">
                 <FormattedMessage {...messages.taskType} />
               </Label>
@@ -339,7 +339,7 @@ export function ContentEditorKeyTaskDialog({
               </Select>
             </Rows>
             {isAi ? null : (
-              <Rows spacing="0.75u">
+              <Rows spacing="1u">
                 <Label htmlFor="key-task-title">
                   <FormattedMessage {...messages.taskTitle} />
                 </Label>
@@ -385,13 +385,13 @@ export function ContentEditorKeyTaskDialog({
               </Label>
             ) : (
               <>
-                <Rows spacing="0.75u">
+                <Rows spacing="1u">
                   <Label htmlFor="key-task-due">
                     <FormattedMessage {...messages.dueDate} />
                   </Label>
                   <DateInput id="key-task-due" value={dueDate} onValueChange={setDueDate} />
                 </Rows>
-                <Rows spacing="0.75u">
+                <Rows spacing="1u">
                   <Label htmlFor="key-task-description">
                     <FormattedMessage {...messages.taskDescription} />
                   </Label>
@@ -428,7 +428,7 @@ export function ContentEditorKeyTaskDialog({
             <FormattedMessage {...messages.noOpenTasks} />
           </Box>
         ) : (
-          <Rows spacing="0.75u">
+          <Rows spacing="1u">
             <Label htmlFor="key-task-existing">
               <FormattedMessage {...messages.existingTask} />
             </Label>

@@ -71,6 +71,7 @@ async function showWorkspaceExperiments(page: Page) {
 describe("Releases: experiments", () => {
   useE2eBrowser();
 
+  // @journey deliver.experiment
   it(
     "saves a flag-only draft, which belongs to the workspace and to no project",
     { timeout: TEST_TIMEOUT },
@@ -120,6 +121,7 @@ describe("Releases: experiments", () => {
     },
   );
 
+  // @journey deliver.experiment
   it(
     "lists an experiment in every project whose distributions it uses",
     { timeout: TEST_TIMEOUT },
@@ -163,6 +165,7 @@ describe("Releases: experiments", () => {
     },
   );
 
+  // @journey deliver.experiment.release
   it(
     "names the running experiment a release changes, and the experiment gets that release",
     { timeout: TEST_TIMEOUT },
@@ -210,6 +213,7 @@ describe("Releases: experiments", () => {
     },
   );
 
+  // @journey deliver.experiment.release
   it(
     "shows a revoked distribution on the experiment that uses it, until it is removed",
     { timeout: TEST_TIMEOUT },
@@ -271,6 +275,7 @@ describe("Releases: experiments", () => {
 describe("Releases: shared audiences", () => {
   useE2eBrowser();
 
+  // @journey deliver.experiment.release
   it(
     "names the running experiment before a shared audience changes",
     { timeout: TEST_TIMEOUT },
@@ -326,6 +331,7 @@ describe("Releases: shared audiences", () => {
 describe("Releases: who may do what", () => {
   useE2eBrowser();
 
+  // @journey deliver.experiment.roles
   it(
     "lets a translator read everything and change nothing",
     { timeout: TEST_TIMEOUT },
@@ -406,6 +412,7 @@ describe("Releases: who may do what", () => {
     },
   );
 
+  // @journey deliver.experiment.roles
   it(
     "keeps distributions working in a workspace without Hyperlab",
     { timeout: TEST_TIMEOUT },

@@ -13,9 +13,13 @@
  * Version 2.0 or later.
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
+import { sendQueryEdit, whenOnline } from "@/lib/harmonia/query-edits";
+import { AGENT_MENTION_HREF } from "@/packages/editing-markdown/mention-links";
 
 import { issueFeedQueryKey } from "./use-issue-feed";
 
@@ -67,24 +71,39 @@ export function useIssueCommentMutations({
 }) {
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
+  const reads = useHarmoniaReads();
   const feedQueryKey = issueFeedQueryKey(organizationSlug, projectId, issueId);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: feedQueryKey });
 
   const createComment = useMutation({
+    // Without this a reply written offline would wait in the page, and be lost with it.
+    networkMode: reads ? "always" : "online",
     mutationFn: async (input: {
       body: string;
       parentId?: string;
       mentionedUserIds?: string[];
       mentionedIssueIds?: string[];
     }) => {
-      try {
-        return await goSvcClient.issueSheet.comments.create(
-          organizationSlug,
-          projectId,
-          issueId,
-          input,
+      // Only REST asks the agent for an answer.
+      const asksAgent = input.body.includes(`](${AGENT_MENTION_HREF})`);
+      if (reads?.canEditQueries(projectId) && !asksAgent) {
+        const value = {
+          replyId: crypto.randomUUID(),
+          queryId: issueId,
+          parentId: input.parentId,
+          body: input.body,
+          mentionedUserIds: input.mentionedUserIds,
+          mentionedQueryIds: input.mentionedIssueIds,
+        };
+        await sendQueryEdit(reads, projectId, { case: "addQueryReply", value }, (error) =>
+          toast.error(error.message),
         );
+        return;
+      }
+      await whenOnline();
+      try {
+        await goSvcClient.issueSheet.comments.create(organizationSlug, projectId, issueId, input);
       } catch (error) {
         throw new Error(goSvcErrorMessage(error, "Failed to create comment"), { cause: error });
       }

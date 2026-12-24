@@ -1,10 +1,14 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "harmoniaservice",
     srcs = [
         "access.go",
+        "mutate-queries.go",
         "mutator.go",
+        "queries.go",
+        "status.go",
+        "status-watch.go",
         "store.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/harmoniaservice",
@@ -14,12 +18,29 @@ go_library(
         "//internal/harmoniafeed",
         "//internal/harmoniagateway",
         "//internal/publicauth",
+        "//internal/queries",
         "//internal/servicelog",
+        "//internal/synctag",
         "//proto/harmonia/v1:harmonia",
         "@com_github_google_uuid//:uuid",
         "@com_github_jackc_pgx_v5//:pgx",
         "@org_golang_google_protobuf//encoding/protojson",
         "@org_golang_google_protobuf//types/known/timestamppb",
+    ],
+)
+
+go_test(
+    name = "harmoniaservice_test",
+    srcs = [
+        "queries_test.go",
+        "status-watch_test.go",
+    ],
+    embed = [":harmoniaservice"],
+    deps = [
+        "//internal/harmoniafeed",
+        "//internal/harmoniagateway",
+        "//proto/harmonia/v1:harmonia",
+        "@com_github_stretchr_testify//require",
     ],
 )
 

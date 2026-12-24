@@ -28,16 +28,6 @@ export type CellStatus =
   | "error"
   | "missing";
 
-export const STATUS_BAR_CLASS_NAME: Record<CellStatus, string | null> = {
-  approved: "bg-success-solid",
-  needs_review: "bg-warning-solid",
-  draft: "bg-muted-foreground/40",
-  rejected: "bg-destructive-solid",
-  unsaved: "bg-category-3-solid",
-  error: "bg-destructive-solid",
-  missing: null,
-};
-
 /** True when Tab (or Shift+Tab) has another plural form field to go to inside the cell. */
 export function pluralFieldTakesTab(event: ReactKeyboardEvent<HTMLElement>) {
   const target = event.target as HTMLElement;

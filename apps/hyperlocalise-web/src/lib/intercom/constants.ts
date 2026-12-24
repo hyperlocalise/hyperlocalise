@@ -26,6 +26,13 @@ export type IntercomRestEndpoint = (typeof INTERCOM_REST_ENDPOINTS)[number];
  */
 export const INTERCOM_API_VERSION = "2.16";
 
+/**
+ * The only API version that can keep a draft next to a published article. In the numbered versions, a
+ * draft takes the place of the published text.
+ * @see https://developers.intercom.com/docs/references/preview/rest-api/api.intercom.io/articles/stagearticledraft
+ */
+export const INTERCOM_DRAFTS_API_VERSION = "Preview";
+
 const INTERCOM_REST_ENDPOINT_BASE_URLS: Record<IntercomRestEndpoint, string> = {
   us: "https://api.intercom.io",
   eu: "https://api.eu.intercom.io",

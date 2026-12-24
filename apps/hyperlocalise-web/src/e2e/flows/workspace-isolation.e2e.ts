@@ -27,6 +27,7 @@ import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 describe("workspace isolation", () => {
   useE2eBrowser();
 
+  // @journey people.workspaces.apart
   it("does not show another workspace's data to a non-member", async () => {
     const page = getE2ePage();
     const other = await provisionWorkspaceIdentity();
@@ -57,6 +58,7 @@ describe("workspace isolation", () => {
     }
   }, 240_000);
 
+  // @journey people.workspaces
   it("switches to a second workspace with that workspace's role", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();

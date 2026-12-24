@@ -153,6 +153,7 @@ async function expectAllRequests(
 describe("AI provider keys", () => {
   useE2eBrowser();
 
+  // @journey translate.key
   it("translates with the workspace's key until it is disconnected", async () => {
     const page = getE2ePage();
     const workspace = await provisionWorkspace(page);
@@ -213,6 +214,7 @@ describe("AI provider keys", () => {
     expect(await aiRequestsWithKey(key)).toEqual(keyRequests);
   }, 480_000);
 
+  // @journey translate.key.rejected
   it("saves nothing when the provider rejects the key", async () => {
     const page = getE2ePage();
     const { organizationId, organizationSlug } = await provisionWorkspace(page);
@@ -240,6 +242,7 @@ describe("AI provider keys", () => {
     await translationPicker(page, MANAGED_MODEL).waitFor({ state: "visible" });
   }, 180_000);
 
+  // @journey translate.key.secret
   it("keeps the key out of the database, pages, lists and activity log", async () => {
     const page = getE2ePage();
     const { organizationId, organizationSlug } = await provisionWorkspace(page);
@@ -310,6 +313,7 @@ describe("AI provider keys", () => {
     expect(await page.content()).not.toContain(key);
   }, 300_000);
 
+  // @journey translate.key.rejected
   it("fails a job when the key stops working, and uses no other provider", async () => {
     const page = getE2ePage();
     const workspace = await provisionWorkspace(page);
@@ -339,6 +343,7 @@ describe("AI provider keys", () => {
     await expectAllRequests(fileText, refused);
   }, 480_000);
 
+  // @journey translate.key.secret
   it("does not let a translator or a member read, reveal or change the key", async () => {
     const page = getE2ePage();
     const { identity, organizationId, organizationSlug } = await provisionWorkspace(page);
@@ -400,6 +405,7 @@ describe("AI provider keys", () => {
     await translationPicker(page, OPENAI_MODEL).waitFor({ state: "visible" });
   }, 360_000);
 
+  // @journey translate.key.secret
   it("never uses the key for another workspace", async () => {
     const page = getE2ePage();
     const owner = await provisionWorkspace(page);

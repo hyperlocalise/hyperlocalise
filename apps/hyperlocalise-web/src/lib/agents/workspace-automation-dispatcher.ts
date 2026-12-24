@@ -843,6 +843,22 @@ async function dispatchGoogleDriveChangeToAutomation(input: {
     organizationId: automation.organizationId,
     automation,
   });
+  if (isErr(selection) && selection.error.code === "google_drive_access_lost") {
+    // Without a run, nobody would learn that files stopped arriving. One a day fails and says why.
+    return dispatchWorkspaceAutomationViaOrchestrator({
+      organizationId: automation.organizationId,
+      automation,
+      triggerSource: "google_drive",
+      idempotencyKey: buildWorkspaceGoogleDriveChangeAutomationIdempotencyKey({
+        automationId: automation.id,
+        configVersion: automation.configVersion,
+        selectionFingerprint: `access-lost:${new Date().toISOString().slice(0, 10)}`,
+      }),
+      inputSnapshot: {},
+      retryFailedRuns: false,
+      queue: input.queue,
+    });
+  }
   if (isErr(selection)) {
     logger.warn(
       { automationId: automation.id, code: selection.error.code },
@@ -851,7 +867,7 @@ async function dispatchGoogleDriveChangeToAutomation(input: {
     return null;
   }
   // Nothing to import yet; the first file added starts the first run.
-  if (selection.value.fileCount === 0) {
+  if (selection.value.fileCount === 0 && selection.value.missingCount === 0) {
     return null;
   }
 

@@ -151,7 +151,7 @@ function ComparisonBody({
         width="auto"
       >
         <Box display="grid" spacing="0.5u">
-          <Title tagName="h2" size="small" weight="regular">
+          <Title tagName="h2" typographyRole="section-title">
             <ReleaseName release={release} />
           </Title>
           <TypographyP size="small" tone="subtle">
@@ -188,7 +188,7 @@ function ComparisonBody({
         border="top"
         paddingTop="2u"
       >
-        <Title tagName="h3" size="xxsmall" weight="medium">
+        <Title tagName="h3" typographyRole="group-title">
           {previous ? (
             <FormattedMessage {...messages.comparedWith} values={{ sequence: previous.sequence }} />
           ) : (
@@ -319,12 +319,11 @@ function ComparisonChanges({
   return (
     <Rows spacing="1.5u">
       <Box>
-        <ViewToolbar className="bg-transparent px-0">
+        <ViewToolbar variant="page">
           <ToggleGroup<ChangeFilter>
             size="sm"
             value={[filters.change]}
             aria-label={intl.formatMessage(messages.changeFilterLabel)}
-            className="flex-wrap"
             onValueChange={([change]) => {
               if (change) {
                 updateFilters({ change });
@@ -374,7 +373,7 @@ function ComparisonChanges({
           </ViewToolbarControls>
         </ViewToolbar>
         <ViewToolbarActiveFilters
-          className="px-0"
+          variant="page"
           filters={activeFilters}
           onRemove={(field) => updateFilters({ [field]: null })}
           onClearAll={() => updateFilters({ locale: null, exportPath: null })}

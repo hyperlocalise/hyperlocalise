@@ -65,8 +65,10 @@ const heightClassNames = {
 } as const;
 
 const maxWidthClassNames = {
+  step: "max-w-[460px]",
   form: "max-w-xl",
   article: "max-w-3xl",
+  detail: "max-w-4xl",
   wide: "max-w-5xl",
   page: "max-w-7xl",
   workspace: "max-w-[96rem]",
@@ -75,6 +77,7 @@ const maxWidthClassNames = {
 
 const minHeightClassNames = {
   "0": "min-h-0",
+  control: "min-h-8",
   bar: "min-h-10",
   header: "min-h-12",
   section: "min-h-48",
@@ -93,6 +96,18 @@ const overflowClassNames = {
   hidden: "overflow-hidden",
   scrollX: "overflow-x-auto",
   scrollY: "overflow-y-auto",
+} as const;
+
+const positionClassNames = {
+  relative: "relative",
+  // The page area is the window less the app's bars and the page's own padding.
+  sticky: "sticky top-4 max-h-[calc(100dvh-9rem)]",
+} as const;
+
+const entranceClassNames = {
+  fade: "fade-in-on-mount",
+  slide:
+    "transition-[opacity,translate] duration-enter ease-out-quint starting:opacity-0 motion-safe:starting:translate-x-3 motion-safe:rtl:starting:-translate-x-3",
 } as const;
 
 const backgroundClassNames = {
@@ -121,6 +136,7 @@ const borderToneClassNames = {
   standard: "border-border",
   faint: "border-border-faint",
   critical: "border-destructive",
+  primary: "border-primary-border",
 } as const;
 
 const borderRadiusClassNames = {
@@ -247,8 +263,9 @@ export type BoxProps = LayoutProps & {
   scrollbarGutter?: "both";
   centered?: boolean;
   /**
-   * `0` lets a flex or grid child shrink, so its own content can scroll or truncate. `bar` and
-   * `header` are the strips at the edge of a panel, so panels side by side line up. `section`
+   * `0` lets a flex or grid child shrink, so its own content can scroll or truncate.
+   * `control` keeps a row as tall as a button, so it doesn't jump when buttons come and go. `bar`
+   * and `header` are the strips at the edge of a panel, so panels side by side line up. `section`
    * keeps room for a loading, empty or error state, and `frame` for one that stands in for a file
    * or picture.
    */
@@ -256,14 +273,29 @@ export type BoxProps = LayoutProps & {
   minWidth?: "0";
   /** @deprecated Use textTone="content". */
   textColor?: "foreground";
-  /** `relative` anchors an absolutely placed overlay or badge to this box. */
-  position?: "relative";
+  /**
+   * `relative` anchors an absolutely placed overlay or badge to this box. `sticky` keeps a column
+   * or panel in view beside a long list, never taller than the page area, so give it an `overflow`.
+   */
+  position?: keyof typeof positionClassNames;
+  /**
+   * How the box appears when it is added to the page. `fade` is for content that replaces a
+   * skeleton, `slide` for a panel that opens from the end of the page. Leave it out for anything
+   * opened from the keyboard.
+   */
+  entrance?: keyof typeof entranceClassNames;
+  /**
+   * Dims the box while newer content for it loads. A quick answer never dims it. Use it with
+   * `entrance`, which makes the change fade.
+   */
+  pending?: boolean;
   width?: BoxSize;
   height?: BoxSize;
   /** `info`, `positive`, `warn` and `critical` are the tints behind a status, `primary` a selection. */
   background?: BoxBackground;
   border?: BoxBorder;
-  /** `faint` is for dividers and cards inside another bordered area, `critical` for invalid input. */
+  /** `faint` is for dividers and cards inside another bordered area, `critical` for invalid input,
+   * `primary` with the `primary` background for a selection. */
   borderTone?: BoxBorderTone;
   /** `dashed` marks the place where a file or picture will appear. */
   borderStyle?: "dashed";
@@ -309,6 +341,8 @@ function Box({
   minWidth,
   textColor,
   position,
+  entrance,
+  pending,
   width,
   height,
   background,
@@ -332,9 +366,12 @@ function Box({
   return React.createElement(tagName, {
     ...withoutLayoutOverrides(props),
     "data-slot": "box",
+    ...(pending && { "aria-busy": true }),
     ...(paddingStyles.style && { style: paddingStyles.style }),
     className: cn(
-      position === "relative" && "relative",
+      position && positionClassNames[position],
+      entrance && entranceClassNames[entrance],
+      pending && "opacity-60 delay-150",
       display ? displayClassNames[display] : undefined,
       maxWidth && maxWidthClassNames[maxWidth],
       flexSize && flexSizeClassNames[flexSize],

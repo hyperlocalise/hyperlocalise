@@ -122,7 +122,7 @@ function GithubAutoReviewSettingsForm({
   }
 
   return (
-    <Rows spacing="2.5u">
+    <Rows spacing="3u">
       <Row spacing="2u" alignX="spaceBetween" alignY="center">
         <Label htmlFor="github-auto-review-enabled">
           <FormattedMessage {...messages.enabledLabel} />
@@ -284,7 +284,7 @@ export function GithubAutoReviewRow({
         </AutomationIconTile>
         <Box minWidth="0">
           <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-            <Title tagName="h2" id="github-auto-review-title" size="xxsmall" weight="medium">
+            <Title tagName="h2" id="github-auto-review-title" typographyRole="group-title">
               <FormattedMessage {...messages.rowTitle} />
             </Title>
             <Badge variant="secondary">

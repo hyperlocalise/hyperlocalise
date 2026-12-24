@@ -12,7 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { RemovableChip } from "@/components/ui/removable-chip";
 import { observer } from "mobx-react-lite";
+import { isComposing } from "@ui-sdk/core";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowLeftIcon,
@@ -29,6 +31,7 @@ import {
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
@@ -165,10 +168,9 @@ export function ViewToolbarIconButton({
   label,
   shortcut,
   active = false,
-  className,
   children,
   ...props
-}: Omit<React.ComponentProps<typeof Button>, "variant" | "size"> & {
+}: WithoutStyling<Omit<React.ComponentProps<typeof Button>, "variant" | "size">> & {
   label: string;
   shortcut?: string | null;
   active?: boolean;
@@ -183,8 +185,8 @@ export function ViewToolbarIconButton({
             size="icon-sm"
             aria-label={label}
             data-active={active ? "" : undefined}
-            className={cn(VIEW_TOOLBAR_TRIGGER_CLASS, className)}
-            {...props}
+            {...withoutLayoutOverrides(props)}
+            className={cn("touch-manipulation select-none", VIEW_TOOLBAR_TRIGGER_CLASS)}
           />
         }
       >
@@ -202,18 +204,29 @@ export function ViewToolbarIconButton({
 /* -------------------------------------------------------------------------- */
 
 /**
+ * Where a toolbar sits. `bar` is a strip of its own, with a background and side padding, for a
+ * toolbar that runs edge to edge. `page` sits straight on a padded page, so its controls line up
+ * with the content below.
+ */
+export type ViewToolbarVariant = "bar" | "page";
+
+/**
  * The bar above a list or an editor: which view is open, how to filter it and how it looks. Use
  * it for every screen with views or filters, rather than a header bar of your own.
  */
-export function ViewToolbar({ className, children, ...props }: React.ComponentProps<"header">) {
+export function ViewToolbar({
+  variant = "bar",
+  children,
+  ...props
+}: WithoutStyling<React.ComponentProps<"header">> & { variant?: ViewToolbarVariant }) {
   return (
     <header
+      {...withoutLayoutOverrides(props)}
       data-slot="view-toolbar"
       className={cn(
-        "flex min-h-12 w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border bg-background px-4 py-2",
-        className,
+        "flex min-h-12 w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border py-2",
+        variant === "bar" && "bg-background px-4",
       )}
-      {...props}
     >
       {children}
     </header>
@@ -234,7 +247,6 @@ export type ViewToolbarViewsProps = {
   onRenameSavedView?: (viewId: string, name: string) => void;
   savePlaceholder?: string;
   maxSavedViewNameLength?: number;
-  className?: string;
 };
 
 /**
@@ -251,7 +263,6 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
   onRenameSavedView,
   savePlaceholder,
   maxSavedViewNameLength = 60,
-  className,
 }: ViewToolbarViewsProps) {
   const intl = useIntl();
   // useState, not useMemo: the React Compiler treats a value memoised once as constant and caches
@@ -278,10 +289,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
   const savedViews = views.filter((v) => v.kind === "saved");
 
   return (
-    <div
-      data-slot="view-toolbar-views"
-      className={cn("flex min-w-0 flex-wrap items-center gap-2", className)}
-    >
+    <div data-slot="view-toolbar-views" className="flex min-w-0 flex-wrap items-center gap-2">
       {systemViews.length > 0 ? (
         <div
           role="group"
@@ -345,6 +353,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                   onChange={(event) => ui.setRenameDraft(event.target.value)}
                   onBlur={() => commitRename(view)}
                   onKeyDown={(event) => {
+                    if (isComposing(event)) return;
                     if (event.key === "Enter") {
                       event.preventDefault();
                       commitRename(view);
@@ -475,15 +484,14 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
 /* -------------------------------------------------------------------------- */
 
 export function ViewToolbarControls({
-  className,
   children,
   ...props
-}: React.ComponentProps<"div">) {
+}: WithoutStyling<React.ComponentProps<"div">>) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-slot="view-toolbar-controls"
-      className={cn("flex shrink-0 flex-wrap items-center gap-1", className)}
-      {...props}
+      className="flex shrink-0 flex-wrap items-center gap-1"
     >
       {children}
     </div>
@@ -1136,7 +1144,8 @@ export type ViewToolbarActiveFiltersProps<TField extends string = string> = {
   onRemove: (field: TField) => void;
   onClearAll: () => void;
   trailing?: ReactNode;
-  className?: string;
+  /** Match the `ViewToolbar` above. */
+  variant?: ViewToolbarVariant;
 };
 
 /**
@@ -1147,7 +1156,7 @@ export function ViewToolbarActiveFilters<TField extends string = string>({
   onRemove,
   onClearAll,
   trailing,
-  className,
+  variant = "bar",
 }: ViewToolbarActiveFiltersProps<TField>) {
   const intl = useIntl();
   if (filters.length === 0) return null;
@@ -1156,33 +1165,22 @@ export function ViewToolbarActiveFilters<TField extends string = string>({
     <div
       data-slot="view-toolbar-active-filters"
       className={cn(
-        "flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted-faint px-4 py-1.5",
-        className,
+        "flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted-faint py-1.5",
+        variant === "bar" && "px-4",
       )}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         {filters.map((filter) => (
-          <Tooltip whenTruncated key={filter.id}>
-            <TooltipTrigger
-              render={
-                <span className="inline-flex max-w-72 items-center gap-1 rounded-full bg-primary-muted ps-2.5 pe-1 py-0.5 text-xs text-primary" />
-              }
-            >
-              <span className="max-w-28 shrink-0 truncate leading-5">{filter.fieldLabel}</span>
-              <span className="min-w-0 truncate leading-5 font-medium">{filter.valueLabel}</span>
-              <button
-                type="button"
-                aria-label={intl.formatMessage(viewToolbarMessages.removeFilter, {
-                  field: filter.fieldLabel,
-                })}
-                onClick={() => onRemove(filter.field)}
-                className="inline-flex size-4 shrink-0 items-center justify-center rounded-full transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background/60"
-              >
-                <XIcon className="size-3" aria-hidden />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>{`${filter.fieldLabel}: ${filter.valueLabel}`}</TooltipContent>
-          </Tooltip>
+          <RemovableChip
+            key={filter.id}
+            label={filter.fieldLabel}
+            removeLabel={intl.formatMessage(viewToolbarMessages.removeFilter, {
+              field: filter.fieldLabel,
+            })}
+            onRemove={() => onRemove(filter.field)}
+          >
+            {filter.valueLabel}
+          </RemovableChip>
         ))}
         <button
           type="button"

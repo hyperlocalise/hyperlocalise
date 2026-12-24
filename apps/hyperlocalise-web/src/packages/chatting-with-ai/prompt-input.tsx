@@ -13,12 +13,11 @@
  * Version 2.0 or later.
  */
 import { XIcon, ArrowElbowDownLeftIcon, SquareIcon } from "@phosphor-icons/react";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupTextarea,
-} from "@/components/ui/input-group";
+import { isComposing } from "@ui-sdk/core";
+import { Button } from "@/components/ui/button";
+import { InputGroup, InputGroupAddon, InputGroupTextarea } from "@/components/ui/input-group";
+import { Row } from "@/components/ui/layout/row";
+import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import { Kbd } from "@/components/ui/kbd";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -56,9 +55,7 @@ import { promptInputMessages } from "./prompt-input.messages";
 // Helpers
 // ============================================================================
 
-type InputGroupButtonClickEvent = Parameters<
-  NonNullable<ComponentProps<typeof InputGroupButton>["onClick"]>
->[0];
+type ButtonClickEvent = Parameters<NonNullable<ComponentProps<typeof Button>["onClick"]>>[0];
 
 const convertBlobUrlToDataUrl = async (url: string): Promise<string | null> => {
   try {
@@ -277,7 +274,9 @@ export interface PromptInputMessage {
   files: FileUIPart[];
 }
 
-export type PromptInputProps = Omit<HTMLAttributes<HTMLFormElement>, "onSubmit" | "onError"> & {
+export type PromptInputProps = WithoutStyling<
+  Omit<HTMLAttributes<HTMLFormElement>, "onSubmit" | "onError">
+> & {
   // e.g., "image/*" or leave undefined for any
   accept?: string;
   multiple?: boolean;
@@ -292,8 +291,11 @@ export type PromptInputProps = Omit<HTMLAttributes<HTMLFormElement>, "onSubmit" 
   ) => void | Promise<void>;
 };
 
+/**
+ * The box where people write to an agent. It takes text and files, and gives the words back when
+ * sending fails. For other text, use `Textarea`.
+ */
 export const PromptInput = ({
-  className,
   accept,
   multiple,
   maxFiles,
@@ -621,8 +623,13 @@ export const PromptInput = ({
           ref={inputRef}
           type="file"
         />
-        <form className={cn("w-full", className)} onSubmit={handleSubmit} ref={formRef} {...props}>
-          <InputGroup className="overflow-hidden">{children}</InputGroup>
+        <form
+          {...withoutLayoutOverrides(props)}
+          className="w-full overflow-hidden rounded-xl border border-border bg-muted-faint text-foreground shadow-resting"
+          onSubmit={handleSubmit}
+          ref={formRef}
+        >
+          <InputGroup variant="plain">{children}</InputGroup>
         </form>
       </>
     </LocalAttachmentsContext.Provider>
@@ -646,7 +653,6 @@ export const PromptInputTextarea = ({
   const controller = useOptionalPromptInputController();
   const attachments = usePromptInputAttachments();
   const intl = useIntl();
-  const [isComposing, setIsComposing] = useState(false);
   const resolvedPlaceholder = placeholder ?? intl.formatMessage(promptInputMessages.placeholder);
 
   const handleKeyDown: KeyboardEventHandler<HTMLTextAreaElement> = useCallback(
@@ -660,7 +666,7 @@ export const PromptInputTextarea = ({
       }
 
       if (e.key === "Enter") {
-        if (isComposing || e.nativeEvent.isComposing) {
+        if (isComposing(e)) {
           return;
         }
         if (e.shiftKey) {
@@ -689,7 +695,7 @@ export const PromptInputTextarea = ({
         }
       }
     },
-    [onKeyDown, isComposing, attachments],
+    [onKeyDown, attachments],
   );
 
   const handlePaste: ClipboardEventHandler<HTMLTextAreaElement> = useCallback(
@@ -719,9 +725,6 @@ export const PromptInputTextarea = ({
     [attachments],
   );
 
-  const handleCompositionEnd = useCallback(() => setIsComposing(false), []);
-  const handleCompositionStart = useCallback(() => setIsComposing(true), []);
-
   const controlledProps = controller
     ? {
         onChange: (e: ChangeEvent<HTMLTextAreaElement>) => {
@@ -738,8 +741,6 @@ export const PromptInputTextarea = ({
     <InputGroupTextarea
       maxHeight="medium"
       name="message"
-      onCompositionEnd={handleCompositionEnd}
-      onCompositionStart={handleCompositionStart}
       onKeyDown={handleKeyDown}
       onPaste={handlePaste}
       placeholder={resolvedPlaceholder}
@@ -749,14 +750,13 @@ export const PromptInputTextarea = ({
   );
 };
 
-export type PromptInputFooterProps = Omit<ComponentProps<typeof InputGroupAddon>, "align">;
-
-export const PromptInputFooter = ({ className, ...props }: PromptInputFooterProps) => (
-  <InputGroupAddon
-    align="block-end"
-    className={cn("justify-between gap-1", className)}
-    {...props}
-  />
+/** The bar below the text. The first part goes to the start and the last to the end. */
+export const PromptInputFooter = ({ children }: { children?: ReactNode }) => (
+  <InputGroupAddon align="block-end">
+    <Row spacing="1u" align="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
+      {children}
+    </Row>
+  </InputGroupAddon>
 );
 
 export type PromptInputToolsProps = HTMLAttributes<HTMLDivElement>;
@@ -773,13 +773,19 @@ export type PromptInputButtonTooltip =
       side?: ComponentProps<typeof TooltipContent>["side"];
     };
 
-export type PromptInputButtonProps = ComponentProps<typeof InputGroupButton> & {
+type PromptInputButtonBaseProps = WithoutStyling<
+  Omit<ComponentProps<typeof Button>, "size" | "shape" | "type">
+> & {
+  size?: "sm" | "icon-sm";
+};
+
+export type PromptInputButtonProps = PromptInputButtonBaseProps & {
   tooltip?: PromptInputButtonTooltip;
 };
 
+/** A round, quiet button for the bar below the text. */
 export const PromptInputButton = ({
-  variant = "ghost",
-  className,
+  variant = "quiet",
   size,
   tooltip,
   ...props
@@ -787,12 +793,12 @@ export const PromptInputButton = ({
   const newSize = size ?? (Children.count(props.children) > 1 ? "sm" : "icon-sm");
 
   const button = (
-    <InputGroupButton
-      className={cn(className)}
+    <Button
+      {...withoutLayoutOverrides(props)}
+      shape="pill"
       size={newSize}
       type="button"
       variant={variant}
-      {...props}
     />
   );
 
@@ -809,20 +815,19 @@ export const PromptInputButton = ({
       <TooltipTrigger render={button} />
       <TooltipContent side={side}>
         {tooltipContent}
-        {shortcut && <Kbd className="ms-2">{shortcut}</Kbd>}
+        {shortcut && <Kbd>{shortcut}</Kbd>}
       </TooltipContent>
     </Tooltip>
   );
 };
 
-export type PromptInputSubmitProps = ComponentProps<typeof InputGroupButton> & {
+export type PromptInputSubmitProps = PromptInputButtonBaseProps & {
   status?: ChatStatus;
   onStop?: () => void;
   tooltip?: PromptInputButtonTooltip;
 };
 
 export const PromptInputSubmit = ({
-  className,
   variant = "default",
   size = "icon-sm",
   status,
@@ -846,7 +851,7 @@ export const PromptInputSubmit = ({
   }
 
   const handleClick = useCallback(
-    (event: InputGroupButtonClickEvent) => {
+    (event: ButtonClickEvent) => {
       if (isGenerating && onStop) {
         event.preventDefault();
         onStop();
@@ -858,21 +863,21 @@ export const PromptInputSubmit = ({
   );
 
   const button = (
-    <InputGroupButton
+    <Button
       aria-label={
         isGenerating
           ? intl.formatMessage(promptInputMessages.stopAria)
           : intl.formatMessage(promptInputMessages.submitAria)
       }
-      className={cn(className)}
+      {...withoutLayoutOverrides(props)}
       onClick={handleClick}
+      shape="pill"
       size={size}
       type={isGenerating && onStop ? "button" : "submit"}
       variant={variant}
-      {...props}
     >
       {children ?? Icon}
-    </InputGroupButton>
+    </Button>
   );
 
   if (!tooltip) {
@@ -888,7 +893,7 @@ export const PromptInputSubmit = ({
       <TooltipTrigger render={button} />
       <TooltipContent side={side}>
         {tooltipContent}
-        {shortcut && <Kbd className="ms-2">{shortcut}</Kbd>}
+        {shortcut && <Kbd>{shortcut}</Kbd>}
       </TooltipContent>
     </Tooltip>
   );

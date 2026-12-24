@@ -20,6 +20,7 @@ type projectTemplateResponse struct {
 		TeamID                             *string  `json:"teamId"`
 		SourceTextEditable                 bool     `json:"sourceTextEditable"`
 		ApprovedTranslationsOnSourceChange string   `json:"approvedTranslationsOnSourceChange"`
+		DeliveryRequirement                string   `json:"deliveryRequirement"`
 		MemoryIDs                          []string `json:"memoryIds"`
 		GlossaryIDs                        []string `json:"glossaryIds"`
 		DefaultJobTemplateID               *string  `json:"defaultJobTemplateId"`
@@ -63,6 +64,7 @@ func TestProjectTemplateCreateAndApply(t *testing.T) {
 		"translationContext":                 "Product UI, formal tone",
 		"sourceTextEditable":                 true,
 		"approvedTranslationsOnSourceChange": "needs_review",
+		"deliveryRequirement":                "two_reviews",
 		"memoryIds":                          []string{memoryID},
 		"glossaryIds":                        []string{glossaryID},
 	})
@@ -90,12 +92,13 @@ func TestProjectTemplateCreateAndApply(t *testing.T) {
 
 	ctx := t.Context()
 	var editable bool
-	var sourceChange string
+	var sourceChange, delivery string
 	require.NoError(t, scope.Pool.QueryRow(ctx, `
-		select source_text_editable, approved_translations_on_source_change from projects where id=$1`,
-		project.Project.ID).Scan(&editable, &sourceChange))
+		select source_text_editable, approved_translations_on_source_change, delivery_requirement from projects where id=$1`,
+		project.Project.ID).Scan(&editable, &sourceChange, &delivery))
 	require.True(t, editable)
 	require.Equal(t, "needs_review", sourceChange)
+	require.Equal(t, "two_reviews", delivery)
 
 	var memories []string
 	rows, err := scope.Pool.Query(ctx, `select memory_id::text from project_memories where project_id=$1`, project.Project.ID)
@@ -205,7 +208,11 @@ func TestProjectTemplateFromProjectUpdateDelete(t *testing.T) {
 	var project projectResponseBody
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &project))
 
+	_, err := scope.Pool.Exec(t.Context(), `update projects set delivery_requirement='one_review' where id=$1`, project.Project.ID)
+	require.NoError(t, err)
+
 	tmpl := createTemplate(t, api, scope, map[string]any{"name": "From marketing", "fromProjectId": project.Project.ID})
+	require.Equal(t, "one_review", tmpl.ProjectTemplate.DeliveryRequirement)
 	require.Equal(t, "en", tmpl.ProjectTemplate.SourceLocale)
 	require.Equal(t, []string{"fr", "de"}, tmpl.ProjectTemplate.TargetLocales)
 	require.Equal(t, "Formal tone", tmpl.ProjectTemplate.TranslationContext)
@@ -220,6 +227,13 @@ func TestProjectTemplateFromProjectUpdateDelete(t *testing.T) {
 	require.Equal(t, []string{"ja"}, patched.ProjectTemplate.TargetLocales)
 	require.Nil(t, patched.ProjectTemplate.TeamID)
 	require.Equal(t, "Formal tone", patched.ProjectTemplate.TranslationContext, "absent fields keep their value")
+	require.Equal(t, "one_review", patched.ProjectTemplate.DeliveryRequirement)
+
+	patch = projectMutationRequest(api, scope, http.MethodPatch, path, map[string]any{"deliveryRequirement": "approved"})
+	require.Equal(t, http.StatusOK, patch.Code, patch.Body.String())
+	require.Contains(t, patch.Body.String(), `"deliveryRequirement":"approved"`)
+	unknown := projectMutationRequest(api, scope, http.MethodPatch, path, map[string]any{"deliveryRequirement": "three_reviews"})
+	require.Equal(t, http.StatusBadRequest, unknown.Code, unknown.Body.String())
 
 	empty := projectMutationRequest(api, scope, http.MethodPatch, path, map[string]any{})
 	require.Equal(t, http.StatusBadRequest, empty.Code, empty.Body.String())

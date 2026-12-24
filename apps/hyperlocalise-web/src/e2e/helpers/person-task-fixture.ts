@@ -29,7 +29,7 @@ import {
 
 import { e2eUrl, organizationPath } from "../constants";
 import { openPage } from "../fixtures/browser";
-import { seedSourceFile } from "./content-editor-fixture";
+import { seedSourceFile, type SeededFile } from "./content-editor-fixture";
 import { runCron } from "./cron";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { confirmInDialog, jobButton, jobPath, readJob } from "./job-page-fixture";
@@ -155,6 +155,58 @@ export async function requestAs(
   return orgRequest(`Bearer ${token}`, person.identity.organizationSlug, method, path, body);
 }
 
+/** Saves a translation through go-svc, as this person's editor would. */
+export async function saveTranslationAs(
+  person: Teammate,
+  project: NativeProjectFixture,
+  file: SeededFile,
+  input: { key: string; targetLocale: string; text: string },
+) {
+  const saved = await requestAs(
+    person,
+    "POST",
+    `/projects/${project.projectId}/files/detail/cat/translations`,
+    {
+      sourcePath: file.sourcePath,
+      targetLocale: input.targetLocale,
+      externalStringId: file.keyIds[input.key],
+      text: input.text,
+    },
+  );
+  expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+}
+
+/**
+ * Saves a translation as this person, as the editor does, and returns the status and error of the
+ * answer. The project has one string with this key. With `approve`, the save also approves it.
+ */
+export async function trySaveTranslationAs(
+  person: Pick<Teammate, "identity">,
+  { projectId }: Pick<NativeProjectFixture, "projectId">,
+  change: { key: string; targetLocale: string; text: string; approve?: boolean },
+) {
+  const keys = schema.projectTranslationKeys;
+  const files = schema.repositorySourceFiles;
+  const [string] = await db
+    .select({ id: keys.id, sourcePath: files.sourcePath })
+    .from(keys)
+    .innerJoin(files, eq(files.id, keys.repositorySourceFileId))
+    .where(and(eq(keys.projectId, projectId), eq(keys.key, change.key)));
+  const { status, body } = await requestAs(
+    person,
+    "POST",
+    `/projects/${projectId}/files/detail/cat/translations`,
+    {
+      sourcePath: string!.sourcePath,
+      externalStringId: string!.id,
+      targetLocale: change.targetLocale,
+      text: change.text,
+      approve: change.approve ?? false,
+    },
+  );
+  return { status, error: body.error };
+}
+
 /**
  * Runs the scheduled job that opens waiting tasks and tells people about job changes, until every
  * change of these tasks has been handled. One run may leave some for the next.
@@ -256,6 +308,27 @@ export async function openTaskFromInbox(
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
+/** Opens a string from the notice in the signed-in person's Inbox that quotes this comment. */
+export async function openStringFromInbox(
+  page: Page,
+  project: NativeProjectFixture,
+  notice: { key: string; quote: string },
+) {
+  await page.goto(e2eUrl(organizationPath(project.organizationSlug, "/inbox")), {
+    waitUntil: "domcontentloaded",
+    timeout: PAGE_TIMEOUT_MS,
+  });
+  await page.getByRole("link").filter({ hasText: notice.key }).click({ timeout: UI_TIMEOUT_MS });
+  const panel = page.getByRole("region", {
+    name: uiText(inboxNotificationsMessages.stringPanelLabel),
+  });
+  await panel.getByText(notice.quote, { exact: true }).first().waitFor({ state: "visible" });
+  await panel.getByRole("link", { name: uiText(inboxNotificationsMessages.openString) }).click();
+  await page.waitForURL((url) => url.pathname.includes(`/projects/${project.projectId}/`), {
+    timeout: PAGE_TIMEOUT_MS,
+  });
+}
+
 /** Opens My jobs and returns the person's link to this task under Available to claim. */
 async function openAvailable(page: Page, organizationSlug: string, task: PersonTask) {
   // The list shows nothing at all while it loads, so wait for its answer.
@@ -301,7 +374,11 @@ export async function expectOwner(task: PersonTask, owner: Pick<Teammate, "userI
 }
 
 /** Opens a task's page. */
-export async function openTask(page: Page, project: NativeProjectFixture, task: PersonTask) {
+export async function openTask(
+  page: Page,
+  project: NativeProjectFixture,
+  task: Pick<PersonTask, "id">,
+) {
   await openPage(page, jobPath(project, task.id), "page-job-detail");
 }
 

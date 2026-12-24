@@ -109,7 +109,7 @@ function FieldReferencePill({ node, selected }: ReactNodeViewProps) {
       >
         {description?.step ? (
           <>
-            <span className="max-w-32 truncate opacity-70">{description.step}</span>
+            <span className="max-w-32 truncate font-normal">{description.step}</span>
             <span aria-hidden className="opacity-50">
               ›
             </span>
@@ -558,7 +558,7 @@ export function WorkflowTemplateEditor({
               className="max-h-72 w-80 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-floating"
             >
               {groups.length === 0 ? (
-                <Box tagName="p" paddingX="1u" paddingY="0.75u" textSize="small" textTone="subtle">
+                <Box tagName="p" paddingX="1u" paddingY="0.5u" textSize="small" textTone="subtle">
                   {emptyLabel}
                 </Box>
               ) : (

@@ -123,6 +123,7 @@ async function readAiJobs(projectId: string) {
 describe("project overview", () => {
   useE2eBrowser();
 
+  // @journey project.overview
   it(
     "suggests the next step for each state of a project",
     async () => {
@@ -169,6 +170,7 @@ describe("project overview", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.overview.share
   it(
     "shows each language's share of the words in the database, without hidden strings",
     async () => {
@@ -221,6 +223,7 @@ describe("project overview", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.overview.share
   it(
     "does not show 100% while one short string of a large file is left",
     async () => {
@@ -269,6 +272,7 @@ describe("project overview", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.overview.start
   it(
     "translates only the selected languages and shows their progress when the job ends",
     async () => {
@@ -340,6 +344,7 @@ describe("project overview", () => {
     AI_TEST_TIMEOUT_MS,
   );
 
+  // @journey project.overview.find
   it(
     "filters languages by status, searches for one and sorts by progress",
     async () => {
@@ -406,6 +411,7 @@ describe("project overview", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.overview
   it(
     "shows a failed job under what needs attention and opens that job",
     async () => {
@@ -443,6 +449,7 @@ describe("project overview", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.overview.branch
   it(
     "shows the numbers of the selected branch",
     async () => {
@@ -488,6 +495,7 @@ describe("project overview", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.overview.translator
   it(
     "does not offer a translator actions they cannot use",
     async () => {

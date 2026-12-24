@@ -87,7 +87,15 @@ export async function loadLinearTeams(
     organizationId: identity.workosOrganizationId,
   });
   if (!access.active) throw new Error(`Linear is not connected: ${access.error}`);
-  const connection = { token: access.accessToken.accessToken };
+  return openLinearAccount(access.accessToken.accessToken, teams);
+}
+
+/** A Linear account with these teams and no issues, which answers this token or API key. */
+export async function openLinearAccount(
+  token: string,
+  teams: readonly LinearTeam[],
+): Promise<LinearConnection> {
+  const connection = { token };
   expect((await linearMock(connection, "", "PUT", { teams })).status).toBe(204);
   return connection;
 }

@@ -16,7 +16,7 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { BreadcrumbLink } from "@/components/ui/breadcrumb";
+import { BreadcrumbLink, BreadcrumbPage } from "@/components/ui/breadcrumb";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -57,14 +57,7 @@ function CrumbLabel({ href, isLast, label }: { href?: string; isLast: boolean; l
   if (href && !isLast) {
     return (
       <Tooltip whenTruncated>
-        <TooltipTrigger
-          render={
-            <BreadcrumbLink
-              render={<OrgNavLink href={href} />}
-              className="block truncate text-sm font-medium text-muted-foreground hover:text-foreground"
-            />
-          }
-        >
+        <TooltipTrigger render={<BreadcrumbLink render={<OrgNavLink href={href} />} />}>
           {label}
         </TooltipTrigger>
         <TooltipContent>{label}</TooltipContent>
@@ -74,18 +67,7 @@ function CrumbLabel({ href, isLast, label }: { href?: string; isLast: boolean; l
 
   return (
     <Tooltip whenTruncated>
-      <TooltipTrigger
-        render={
-          <span
-            className={cn(
-              "block truncate font-semibold text-foreground",
-              isLast ? "text-base" : "text-sm",
-            )}
-          />
-        }
-      >
-        {label}
-      </TooltipTrigger>
+      <TooltipTrigger render={<BreadcrumbPage current={isLast} />}>{label}</TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
   );

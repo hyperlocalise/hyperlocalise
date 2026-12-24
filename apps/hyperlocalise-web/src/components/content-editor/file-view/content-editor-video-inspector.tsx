@@ -96,7 +96,7 @@ export function ContentEditorVideoInspector({
         </TabsList>
       </Box>
       <Separator />
-      <TabsContent value="sound" padding="2.5u" overflow="auto">
+      <TabsContent value="sound" padding="2u" overflow="auto">
         <FieldGroup>
           <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="subtle">
             {intl.formatMessage(messages.soundHint)}
@@ -143,7 +143,7 @@ export function ContentEditorVideoInspector({
           </Field>
         </FieldGroup>
       </TabsContent>
-      <TabsContent value="text" spacing="2u" padding="2.5u" overflow="auto">
+      <TabsContent value="text" spacing="2u" padding="2u" overflow="auto">
         <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="subtle">
           {intl.formatMessage(messages.textHint)}
         </Text>
@@ -156,7 +156,7 @@ export function ContentEditorVideoInspector({
         >
           {intl.formatMessage(messages.extract)}
         </Button>
-        <Text wrapStyle="pretty" size="xsmall" lineHeight="relaxed" tone="subtle">
+        <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="subtle">
           {intl.formatMessage(canExtract ? messages.frameHint : messages.external)}
         </Text>
         {draft.elements.length ? (
@@ -183,7 +183,7 @@ export function ContentEditorVideoInspector({
             ))}
           </div>
         ) : (
-          <Empty className="px-2 py-5">
+          <Empty size="compact">
             <EmptyHeader>
               <EmptyTitle>{intl.formatMessage(messages.emptyText)}</EmptyTitle>
             </EmptyHeader>

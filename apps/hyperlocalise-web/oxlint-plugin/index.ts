@@ -12,11 +12,13 @@
  */
 import { definePlugin } from "@oxlint/plugins";
 
+import groupSpacing from "./rules/group-spacing.ts";
 import noHardCodedText from "./rules/no-hard-coded-text.ts";
 import noEmDashCopy from "./rules/no-em-dash-copy.ts";
 import noNameWithoutRole from "./rules/no-name-without-role.ts";
 import noNativeTitleTooltip from "./rules/no-native-title-tooltip.ts";
 import noPageImports from "./rules/no-page-imports.ts";
+import noNestedCards from "./rules/no-nested-cards.ts";
 import noOutsetStateIndicators from "./rules/no-outset-state-indicators.ts";
 import noRawHtml from "./rules/no-raw-html.ts";
 import noSparklesIcon from "./rules/no-sparkles-icon.ts";
@@ -26,15 +28,20 @@ import requireFieldName from "./rules/require-field-name.ts";
 import requireFormatLocale from "./rules/require-format-locale.ts";
 import requireIconButtonName from "./rules/require-icon-button-name.ts";
 import requirePlural from "./rules/require-plural.ts";
+import requireTitleRole from "./rules/require-title-role.ts";
+import spacingSteps from "./rules/spacing-steps.ts";
+import titlePairs from "./rules/title-pairs.ts";
 
 // Our own UI rules, shared in spirit with Iris's tools/oxlint-plugin-iris.
 export default definePlugin({
   meta: { name: "hyperlocalise" },
   rules: {
+    "group-spacing": groupSpacing,
     "no-hard-coded-text": noHardCodedText,
     "no-em-dash-copy": noEmDashCopy,
     "no-name-without-role": noNameWithoutRole,
     "no-native-title-tooltip": noNativeTitleTooltip,
+    "no-nested-cards": noNestedCards,
     "no-page-imports": noPageImports,
     "no-outset-state-indicators": noOutsetStateIndicators,
     "no-raw-html": noRawHtml,
@@ -45,5 +52,8 @@ export default definePlugin({
     "require-format-locale": requireFormatLocale,
     "require-icon-button-name": requireIconButtonName,
     "require-plural": requirePlural,
+    "require-title-role": requireTitleRole,
+    "spacing-steps": spacingSteps,
+    "title-pairs": titlePairs,
   },
 });

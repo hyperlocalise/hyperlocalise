@@ -26,7 +26,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { qaMessages as m } from "./qa.messages";
-import { StopCircleIcon } from "@phosphor-icons/react";
+import { StopCircleIcon, WarningCircleIcon, WarningIcon } from "@phosphor-icons/react";
 
 type RunStatusReport = Pick<
   ProjectQaReport,
@@ -141,6 +141,9 @@ function QaFailureStatus({
                 : "text-balance text-base font-semibold text-destructive"
             }
           >
+            {stopped ? null : (
+              <WarningCircleIcon aria-hidden weight="fill" className="me-1.5 inline size-5" />
+            )}
             {intl.formatMessage(stopped ? m.scanStopped : m.scanFailed)}
           </h2>
           <Text wrapStyle="pretty" size="small">
@@ -210,18 +213,26 @@ export function QaNotice({
   onRetry,
   actionLabel,
   actionDisabled,
+  intent,
 }: {
   message: string;
+  /** Something the scan could not check, which the counts don't show. */
+  intent?: "warning";
   onRetry?: () => void;
-  /** Replaces the default "Retry" label. */
+  /** Replaces the default "Try again" label. */
   actionLabel?: string;
   actionDisabled?: boolean;
 }) {
   const intl = useIntl();
   return (
-    <Alert announce="urgent">
+    <Alert
+      announce={intent === "warning" ? "static" : "urgent"}
+      intent={intent}
+      size={intent === "warning" ? "compact" : "default"}
+    >
+      {intent === "warning" ? <WarningIcon weight="fill" /> : null}
       <AlertDescription layout="row">
-        <Text tagName="span" size="inherit">
+        <Text tagName="span" size="inherit" tone="content">
           {message}
         </Text>
         {onRetry ? (
@@ -376,43 +387,45 @@ export function QaRunStatus({
         `${locale}: ${checks.map((check) => intl.formatMessage(check === "spelling" ? m.spelling : m.check)).join(", ")}`,
     )
     .join("; ");
+  const { summary } = report;
+  const hasNotes =
+    skipped ||
+    summary.guidelineCheckHaltCode ||
+    summary.guidelineChecksIncomplete ||
+    summary.estimationIncomplete ||
+    summary.uncheckedSegmentCount ||
+    summary.carryIncomplete ||
+    summary.scoreUnavailable ||
+    !summary.checkVersion;
+  if (!hasNotes) return null;
   return (
     <Rows spacing="1u" role="status">
-      <Text size="small" numeric="tabular">
-        {[
-          intl.formatMessage(m.summarySegments, { count: report.segmentCount }),
-          intl.formatMessage(m.summaryErrors, { count: report.errorCount }),
-          intl.formatMessage(m.summaryWarnings, { count: report.warningCount }),
-        ].join(" · ")}
-      </Text>
-      {report.completedAt ? (
-        <Text size="xsmall" tone="subtle">
-          {intl.formatMessage(m.lastChecked, {
-            date: intl.formatDate(report.completedAt, { dateStyle: "medium", timeStyle: "short" }),
-          })}
-        </Text>
+      {skipped ? (
+        <QaNotice intent="warning" message={intl.formatMessage(m.skipped, { checks: skipped })} />
       ) : null}
-      {skipped ? <QaNotice message={intl.formatMessage(m.skipped, { checks: skipped })} /> : null}
       {report.summary.guidelineCheckHaltCode || report.summary.guidelineChecksIncomplete ? (
-        <QaNotice message={intl.formatMessage(m.guidelineCheckHalted)} />
+        <QaNotice intent="warning" message={intl.formatMessage(m.guidelineCheckHalted)} />
       ) : null}
       {report.summary.estimationIncomplete ? (
-        <QaNotice message={intl.formatMessage(m.qualityEstimateIncomplete)} />
+        <QaNotice intent="warning" message={intl.formatMessage(m.qualityEstimateIncomplete)} />
       ) : null}
       {report.summary.uncheckedSegmentCount ? (
         <QaNotice
+          intent="warning"
           message={intl.formatMessage(m.uncheckedSegments, {
             count: report.summary.uncheckedSegmentCount,
           })}
         />
       ) : null}
       {report.summary.carryIncomplete ? (
-        <QaNotice message={intl.formatMessage(m.carryIncomplete)} />
+        <QaNotice intent="warning" message={intl.formatMessage(m.carryIncomplete)} />
       ) : null}
       {report.summary.scoreUnavailable ? (
-        <QaNotice message={intl.formatMessage(m.scoreUnavailable)} />
+        <QaNotice intent="warning" message={intl.formatMessage(m.scoreUnavailable)} />
       ) : null}
-      {!report.summary.checkVersion ? <QaNotice message={intl.formatMessage(m.legacy)} /> : null}
+      {!report.summary.checkVersion ? (
+        <QaNotice intent="warning" message={intl.formatMessage(m.legacy)} />
+      ) : null}
     </Rows>
   );
 }

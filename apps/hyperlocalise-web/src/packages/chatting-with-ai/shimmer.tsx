@@ -12,12 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ElementType } from "react";
+import type { ElementType, ReactNode } from "react";
 
 import { cn } from "@/lib/primitives/cn";
 
 export interface TextShimmerProps {
-  children: string;
+  children: ReactNode;
   as?: ElementType;
   className?: string;
 }

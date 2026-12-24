@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Separator } from "@/components/ui/separator";
 import { type ReactNode } from "react";
 import {
   CircleDashedIcon,
@@ -48,7 +49,7 @@ import {
 } from "@/lib/projects/issue-sheet/issue-list-constants";
 
 import { IssuePriorityIcon } from "./issue-detail/issue-priority-icon";
-import { IssueStatusIcon } from "./issue-detail/issue-status-icon";
+import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
 import {
   getIssueAssigneeFilterMessage,
   getIssueListSortMessage,
@@ -314,7 +315,7 @@ export function IssueListToolbar({
 
   return (
     <Rows spacing="0">
-      <ViewToolbar className="bg-transparent px-0">
+      <ViewToolbar variant="page">
         <ViewToolbarViews
           views={views}
           selectedViewId={state.view}
@@ -356,7 +357,7 @@ export function IssueListToolbar({
 
           {actions ? (
             <>
-              <span className="mx-1 h-4 w-px shrink-0 bg-border" aria-hidden />
+              <Separator orientation="vertical" length="short" aria-hidden />
               {actions}
             </>
           ) : null}
@@ -374,7 +375,7 @@ export function IssueListToolbar({
           onStateChange({ [field]: undefined });
         }}
         onClearAll={onClearFilters}
-        className="bg-transparent px-0"
+        variant="page"
       />
     </Rows>
   );

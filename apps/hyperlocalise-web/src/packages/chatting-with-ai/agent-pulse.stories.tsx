@@ -17,9 +17,11 @@ import { AgentPulse } from "./agent-pulse";
 const meta = {
   title: "Packages/Chatting with AI/Agent Pulse",
   component: AgentPulse,
+  tags: ["autodocs"],
 } satisfies Meta<typeof AgentPulse>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Put it beside text that says what the agent does. Screen readers skip it. */
 export const Default: Story = {};

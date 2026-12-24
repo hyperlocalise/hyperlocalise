@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { canAccessProject, resolveCallerProjectAccessLevel } from "@/api/auth/team-access";
@@ -115,6 +115,55 @@ export async function findOwnedFileTask(input: {
     targetLocales: readTargetLocales(job.inputPayload),
     step: readTaskStep(job.inputPayload),
   };
+}
+
+/**
+ * The person's open task on a file through which they open the string in the language, or null.
+ * The Go service keeps the same rule in `OwnedFileTaskOfKeySQL`
+ * (internal/taskaudience/taskaudience.go). Keep them in step.
+ */
+export async function findOwnedFileTaskOfString(input: {
+  organizationId: string;
+  projectId: string;
+  userId: string;
+  translationKeyId: string;
+  targetLocale: string;
+  database?: DatabaseClient;
+}): Promise<string | null> {
+  const [task] = await (input.database ?? db)
+    .select({ id: schema.jobs.id })
+    .from(schema.jobs)
+    .innerJoin(schema.translationJobDetails, eq(schema.translationJobDetails.jobId, schema.jobs.id))
+    .innerJoin(
+      schema.repositorySourceFileVersions,
+      and(
+        eq(schema.repositorySourceFileVersions.id, taskFileVersionIdSql()),
+        eq(schema.repositorySourceFileVersions.organizationId, schema.jobs.organizationId),
+        eq(schema.repositorySourceFileVersions.projectId, schema.jobs.projectId),
+      ),
+    )
+    .innerJoin(
+      schema.projectTranslationKeys,
+      eq(
+        schema.projectTranslationKeys.repositorySourceFileId,
+        schema.repositorySourceFileVersions.repositorySourceFileId,
+      ),
+    )
+    .where(
+      and(
+        eq(schema.jobs.projectId, input.projectId),
+        ownedFileTaskWhere(input),
+        eq(schema.projectTranslationKeys.id, input.translationKeyId),
+        sql`exists (
+          select 1
+          from jsonb_array_elements_text(coalesce(${schema.jobs.inputPayload}->'targetLocales', '[]'::jsonb)) tl(locale)
+          where btrim(tl.locale) = ${input.targetLocale}::text
+        )`,
+      ),
+    )
+    .orderBy(asc(schema.jobs.createdAt), asc(schema.jobs.id))
+    .limit(1);
+  return task?.id ?? null;
 }
 
 /**
@@ -360,4 +409,70 @@ export async function taskRouteAccessHasSourceText(
     )
     .limit(1);
   return Boolean(key);
+}
+
+/** The longest passage someone may send the AI through a task, in characters. */
+export const TASK_PASSAGE_MAX_LENGTH = 20_000;
+
+/** How many of the task's strings inside one passage get a memory and glossary lookup. */
+const TASK_PASSAGE_STRING_LIMIT = 20;
+
+/**
+ * What the AI may do with a text sent for a file:
+ *
+ * - `string`: the text may be looked up in memory and glossaries as it is.
+ * - `passage`: the text is part of a document of the person's open task, such as a selected
+ *   sentence of the translation. It may be edited, but only `sourceTexts`, the task's strings
+ *   found inside it, may be looked up: anything else would let the person browse.
+ * - `too_long`: a passage over {@link TASK_PASSAGE_MAX_LENGTH}.
+ *
+ * Null when the access does not cover the file or the language.
+ */
+export type TaskRouteAiText =
+  | { kind: "string" }
+  | { kind: "passage"; sourceTexts: string[] }
+  | { kind: "too_long" };
+
+export async function resolveTaskRouteAiText(
+  access: TaskRouteProjectAccess,
+  input: {
+    organizationId: string;
+    projectId: string;
+    sourcePath: string;
+    text: string;
+    locale: string;
+  },
+): Promise<TaskRouteAiText | null> {
+  if (await taskRouteAccessHasSourceText(access, { ...input, sourceText: input.text })) {
+    return { kind: "string" };
+  }
+  const taskFiles = access.kind === "team" ? (access.taskFiles ?? []) : access.files;
+  // On any branch: the editor names a file by its path alone, and nothing of the file is read
+  // for the person that their task does not give them.
+  const fileIds = taskFiles
+    .filter(
+      (file) => file.sourcePath === input.sourcePath && file.targetLocales.includes(input.locale),
+    )
+    .map((file) => file.repositorySourceFileId);
+  if (fileIds.length === 0) {
+    return null;
+  }
+  if (input.text.length > TASK_PASSAGE_MAX_LENGTH) {
+    return { kind: "too_long" };
+  }
+  const trimmedSource = sql`regexp_replace(${schema.projectTranslationKeys.sourceText}, ${"^\\s+|\\s+$"}, '', 'g')`;
+  const keys = await db
+    .selectDistinct({ sourceText: schema.projectTranslationKeys.sourceText })
+    .from(schema.projectTranslationKeys)
+    .where(
+      and(
+        eq(schema.projectTranslationKeys.organizationId, input.organizationId),
+        eq(schema.projectTranslationKeys.projectId, input.projectId),
+        inArray(schema.projectTranslationKeys.repositorySourceFileId, fileIds),
+        sql`${trimmedSource} <> ''`,
+        sql`strpos(${input.text}, ${trimmedSource}) > 0`,
+      ),
+    )
+    .limit(TASK_PASSAGE_STRING_LIMIT);
+  return { kind: "passage", sourceTexts: keys.map((key) => key.sourceText) };
 }

@@ -16,7 +16,7 @@ import { CheckIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useIntl, type MessageDescriptor } from "react-intl";
 
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { RadioGroup, RadioGroupOption } from "@/components/ui/radio-group";
@@ -250,15 +250,24 @@ export function ProjectIconPicker({
         <ScrollArea overscroll="contain" maxHeight="medium">
           <Box paddingX="1.5u" paddingY="1u">
             {groups.length === 0 ? (
-              <p className="px-1 py-6 text-center text-sm text-muted-foreground">
+              <Box
+                tagName="p"
+                paddingX="0.5u"
+                paddingY="3u"
+                textAlign="center"
+                textSize="small"
+                textTone="subtle"
+              >
                 {intl.formatMessage(projectIconPickerMessages.noResults, { query: query.trim() })}
-              </p>
+              </Box>
             ) : (
               groups.map((group) => (
-                <Box tagName="section" key={group.category} paddingY="0.75u">
-                  <h3 className="px-1 pb-1.5 text-xs font-medium text-muted-foreground">
-                    {intl.formatMessage(CATEGORY_MESSAGES[group.category])}
-                  </h3>
+                <Box tagName="section" key={group.category} paddingY="0.5u">
+                  <Box paddingX="0.5u" paddingBottom="0.5u">
+                    <Title tagName="h3" typographyRole="label-title" tone="subtle">
+                      {intl.formatMessage(CATEGORY_MESSAGES[group.category])}
+                    </Title>
+                  </Box>
                   <div className="grid grid-cols-9 gap-0.5">
                     {group.cells.map((cell) => {
                       const selected = isSameGlyph(cell.icon, value);

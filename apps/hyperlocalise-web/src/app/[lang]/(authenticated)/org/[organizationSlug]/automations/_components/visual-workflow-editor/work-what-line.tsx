@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { PlusIcon, XIcon } from "@phosphor-icons/react";
+import { isComposing } from "@ui-sdk/core";
 import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
@@ -201,7 +202,7 @@ function ValueField({
   onChange: (value: string) => void;
 }) {
   return (
-    <Box display="grid" spacing="0.75u" border="top" paddingTop="1.5u">
+    <Box display="grid" spacing="1u" border="top" paddingTop="1.5u">
       <Label htmlFor={id}>
         <FormattedMessage {...messages.valueLabel} />
       </Label>
@@ -292,7 +293,7 @@ function PatternList({
         <FormattedMessage {...messages.addPattern} />
       </Button>
       {syntax === "glob" ? (
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.filesPatternsHint} />
         </Text>
       ) : null}
@@ -353,7 +354,7 @@ function FileChecklist({
       {filesQuery.isPending ? (
         <Row
           tagName="p"
-          spacing="0.75u"
+          spacing="1u"
           alignY="center"
           textSize="xsmall"
           textTone="subtle"
@@ -490,7 +491,7 @@ function LocaleChecklist({
       {organizationSlug && projectId && languagesQuery.isPending ? (
         <Row
           tagName="p"
-          spacing="0.75u"
+          spacing="1u"
           alignY="center"
           textSize="xsmall"
           textTone="subtle"
@@ -550,7 +551,7 @@ function LocaleChecklist({
             setDraft(event.target.value);
           }}
           onKeyDown={(event) => {
-            if (event.key === "Enter") {
+            if (event.key === "Enter" && !isComposing(event)) {
               event.preventDefault();
               add();
             }
@@ -565,7 +566,7 @@ function LocaleChecklist({
           <FormattedMessage {...messages.languagesCodeInvalid} values={{ value: rejected }} />
         </Text>
       ) : (
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.languagesAddCodeHint} />
         </Text>
       )}
@@ -590,7 +591,7 @@ function PlainSelect({
 }) {
   const selected = items.find((item) => item.value === value);
   return (
-    <Box display="grid" spacing="0.75u">
+    <Box display="grid" spacing="1u">
       <Label htmlFor={id}>
         <FormattedMessage {...label} />
       </Label>
@@ -910,7 +911,7 @@ function StringsChoices({
             <FormattedMessage {...messages.stringsChangedOption} />
           </Label>
         </Row>
-        <Box display="grid" spacing="0.75u">
+        <Box display="grid" spacing="1u">
           <Label htmlFor="vw-what-strings-tags">
             <FormattedMessage {...messages.stringsTags} />
           </Label>
@@ -924,7 +925,7 @@ function StringsChoices({
             }}
           />
         </Box>
-        <Box display="grid" spacing="0.75u">
+        <Box display="grid" spacing="1u">
           <Label htmlFor="vw-what-strings-keys">
             <FormattedMessage {...messages.stringsKeys} />
           </Label>
@@ -940,11 +941,11 @@ function StringsChoices({
               set({ keys: uniqueEntries(event.target.value.split("\n"), MAX_KEYS, 1000) });
             }}
           />
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.stringsKeysHint} />
           </Text>
         </Box>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.stringsNarrowHint} />
         </Text>
       </Box>
@@ -975,7 +976,7 @@ function WorkWhatCount({
     return (
       <Row
         tagName="p"
-        spacing="0.75u"
+        spacing="1u"
         alignY="center"
         textSize="xsmall"
         textTone="subtle"
@@ -1023,7 +1024,7 @@ function WorkWhatCount({
         {parts.join(" · ")}
       </p>
       {fromTrigger ? (
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.countTriggerNote} />
         </Text>
       ) : null}
@@ -1099,7 +1100,7 @@ export function WorkWhatLine({
 
   return (
     <Box tagName="section" display="grid" spacing="1u" aria-labelledby="vw-what-label">
-      <Title tagName="h3" id="vw-what-label" size="xxsmall" weight="medium">
+      <Title tagName="h3" id="vw-what-label" typographyRole="group-title">
         <FormattedMessage {...messages.whatLabel} />
       </Title>
       <p
@@ -1193,7 +1194,7 @@ export function WorkWhatLine({
         />
       ) : null}
       {config.kind === "action.run_qa" ? (
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.qaWholeFilesNote} />
         </Text>
       ) : null}
@@ -1225,7 +1226,7 @@ export function WorkWhatConvertButton({
   const config = node.data.config;
   if (!isWorkStepConfig(config) || config.scope) return null;
   return (
-    <Box display="grid" spacing="0.75u">
+    <Box display="grid" spacing="1u">
       <Button
         type="button"
         variant="outline"
@@ -1235,7 +1236,7 @@ export function WorkWhatConvertButton({
       >
         <FormattedMessage {...messages.convertButton} />
       </Button>
-      <Text size="xsmall" tone="subtle">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...messages.convertHint} />
       </Text>
     </Box>

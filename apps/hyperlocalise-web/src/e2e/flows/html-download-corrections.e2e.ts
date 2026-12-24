@@ -263,6 +263,7 @@ const FORMATS = [
 describe("correcting a translated document", () => {
   useE2eBrowser();
 
+  // @journey offline.html
   it.each(FORMATS)(
     "puts a sentence corrected in an XLIFF file, with its link, in the $extension download",
     async ({ extension, termsText, content, expectDownload }) => {
@@ -296,6 +297,7 @@ describe("correcting a translated document", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.file.html
   it(
     "keeps a correction typed in the editor in the HTML download, also after another job",
     async () => {
@@ -341,6 +343,7 @@ describe("correcting a translated document", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.html
   it(
     "skips and names an XLIFF row that lost its tags, and keeps the text it had",
     async () => {
@@ -384,6 +387,7 @@ describe("correcting a translated document", () => {
 describe("uploading a new version of a translated HTML page", () => {
   useE2eBrowser();
 
+  // @journey deliver.file.html
   it(
     "keeps each approved translation with its sentence when a paragraph comes in above",
     async () => {
@@ -412,6 +416,7 @@ describe("uploading a new version of a translated HTML page", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.file.html
   it(
     "moves translations with their sentences when two swap places and one goes",
     async () => {
@@ -429,6 +434,7 @@ describe("uploading a new version of a translated HTML page", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.file.html
   it(
     "keeps a translation of its own for each copy of a sentence",
     async () => {

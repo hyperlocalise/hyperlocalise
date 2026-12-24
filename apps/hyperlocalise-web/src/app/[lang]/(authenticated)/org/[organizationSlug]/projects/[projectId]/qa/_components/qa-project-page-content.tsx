@@ -12,10 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
-import { ClockCounterClockwiseIcon, GearIcon } from "@phosphor-icons/react";
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ClockCounterClockwiseIcon, SealCheckIcon, GearIcon } from "@phosphor-icons/react";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 import { LoadError } from "@/components/ui/load-error";
@@ -26,13 +33,23 @@ import { Rows } from "@/components/ui/layout/rows";
 import { QaCleanScan } from "@/components/qa/qa-clean-scan";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
-import { triggerQaExportDownload, type QaExportProgress } from "@/components/qa/qa-export-menu";
-import { QaFindingsTable } from "@/components/qa/qa-findings-table";
+import {
+  QaExportMenu,
+  triggerQaExportDownload,
+  type QaExportProgress,
+} from "@/components/qa/qa-export-menu";
+import { QaFindingsSkeleton } from "@/components/qa/qa-findings-skeleton";
+import { QaFindingsTable, qaCheckLabel } from "@/components/qa/qa-findings-table";
+import { Box } from "@/components/ui/layout/box";
+import { Grid } from "@/components/ui/layout/grid";
+import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
+import { QaNoMatches } from "@/components/qa/qa-findings-skeleton";
 import { QaFindingFilterBar } from "@/components/qa/qa-filter";
-import { QaNotice, QaRunStatus } from "@/components/qa/qa-status";
+import { QA_SCAN_STALL_MS, QaNotice, QaRunStatus } from "@/components/qa/qa-status";
 import { qaMessages as m } from "@/components/qa/qa.messages";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import {
   createProjectQaReportClient,
   type ProjectQaFinding,
@@ -50,15 +67,25 @@ import {
   type QaExportFormat,
 } from "@/lib/qa/qa-scorecard";
 import { workspaceQaReportsQueryKey } from "@/lib/qa/use-workspace-qa-reports";
-import { ProjectPageShell, ProjectSectionHeader } from "../../_components/project-page-shell";
+import { PageHeader } from "@/components/ui/page-header";
+import { ProjectPageShell } from "../../_components/project-page-shell";
 import { QA_FILTER_ALL } from "@/components/qa/qa-filters-store";
 import { QaProjectUiStoreProvider, useQaProjectUiStore } from "../store/qa-project-store-context";
 import { qaProjectMessages as messages } from "../qa-project.messages";
-import { QaProjectOverview } from "./qa-project-overview";
+import { QaProjectBreakdown, QaProjectOverview, qaBreakdownCounts } from "./qa-project-overview";
 import { QaProjectSettingsDialog } from "./qa-project-settings-dialog";
 import { QaScanPicker } from "./qa-scan-picker";
 
 const PAGE_SIZE = 100;
+/** How often a running scan is read without live sync. */
+const SCAN_POLL_MS = 2000;
+/**
+ * A scan can work on one page of strings for a while. Live sync is silent then, so read now and
+ * then whether the scan is still at it, before the page would call it stuck.
+ */
+const LIVE_SCAN_CHECK_MS = QA_SCAN_STALL_MS / 2;
+const isScanRunning = (report: { status: string }) =>
+  report.status === "running" || report.status === "queued";
 type QaScanStartErrorCode = "qa_scan_in_progress" | "qa_scan_start_failed";
 
 class QaScanStartError extends Error {
@@ -107,15 +134,17 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
   const checkType = pageStore.checkType;
   const severity = pageStore.severity;
   const status = pageStore.status;
+  const search = pageStore.search.text;
   const selectedRunId = pageStore.selectedRunId;
   const listKey = ["project-qa-reports", organizationSlug, projectId];
   const param = { organizationSlug, projectId };
+  const [isLive, setIsLive] = useState(false);
   const list = useQuery({
     queryKey: listKey,
     queryFn: () => api.listReports({ param }),
     refetchInterval: (query) =>
-      query.state.data?.reports.some((report) => ["running", "queued"].includes(report.status))
-        ? 2000
+      query.state.data?.reports.some(isScanRunning)
+        ? livePollInterval(isLive, query, SCAN_POLL_MS) || LIVE_SCAN_CHECK_MS
         : false,
   });
   const reports = list.data?.reports ?? [];
@@ -134,13 +163,27 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
     isLatestReport && report?.status === "failed"
       ? (lastSuccessfulFromList ?? lastSuccessful.data ?? null)
       : null;
-  const running = reports.some((row) => ["running", "queued"].includes(row.status));
+  const runningScan = reports.find(isScanRunning);
+  const running = runningScan !== undefined;
+  useProjectStatusChanges({
+    projectId,
+    kind: "scans",
+    ids: runningScan ? [runningScan.id] : [],
+    enabled: running,
+    onChange: () => void queryClient.invalidateQueries({ queryKey: listKey, exact: true }),
+    onLive: setIsLive,
+  });
   const latestRevision = reports[0] ? `${reports[0].id}:${reports[0].status}` : null;
   useEffect(() => {
     if (!latestRevision) return;
     void queryClient.invalidateQueries({ queryKey: workspaceQaReportsQueryKey(organizationSlug) });
   }, [latestRevision, organizationSlug, queryClient]);
   const settings = list.data?.settings;
+  // A link from a finding on the workspace page opens the settings at its check.
+  const requestedCheck = useSearchParams().get("settings");
+  useEffect(() => {
+    if (requestedCheck) pageStore.openSettings(requestedCheck);
+  }, [requestedCheck, pageStore]);
   const detail = useInfiniteQuery({
     // A changed run state creates a fresh result query, including the final
     // transition to succeeded. Never leave a cached running snapshot visible.
@@ -153,9 +196,12 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
       checkType,
       severity,
       status,
+      search,
     ],
     enabled: Boolean(report && report.status === "succeeded"),
     initialPageParam: 0,
+    // A filter keeps the old rows, dimmed, until the new ones arrive, so the page doesn't flash.
+    placeholderData: keepPreviousData,
     queryFn: ({ pageParam }) =>
       api.getRun({
         param: { ...param, runId: report!.id },
@@ -164,6 +210,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
           checkType: checkType === QA_FILTER_ALL ? undefined : checkType,
           severity: severity === QA_FILTER_ALL ? undefined : severity,
           status,
+          search,
           limit: String(PAGE_SIZE),
           offset: String(pageParam),
         },
@@ -265,8 +312,11 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
   const isClean = report?.findingCount === 0 && !filtered && !viewingOlderScan;
   return (
     <ProjectPageShell data-testid="page-project-qa">
-      <ProjectSectionHeader
-        section={intl.formatMessage(messages.title)}
+      <PageHeader
+        titleVisibility="visible"
+        icon={SealCheckIcon}
+        title={intl.formatMessage(messages.title)}
+        description={intl.formatMessage(messages.pageDescription)}
         actions={
           list.isSuccess ? (
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
@@ -275,6 +325,15 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                 selectedId={report?.id}
                 onSelect={(runId) => pageStore.selectRun(runId, reports[0]?.id)}
               />
+              {report?.status === "succeeded" ? (
+                <QaExportMenu
+                  label={intl.formatMessage(messages.exportScorecard)}
+                  exportingLabel={intl.formatMessage(messages.exportingScorecard)}
+                  isExporting={exportScorecard.isPending}
+                  progress={exportProgress}
+                  onExport={(format) => exportScorecard.mutate({ target: report, format })}
+                />
+              ) : null}
               <Button
                 variant="outline"
                 size="sm"
@@ -354,20 +413,10 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
         </Alert>
       ) : null}
       {list.isSuccess && report?.status === "succeeded" ? (
-        <QaProjectOverview
-          report={report}
-          reports={reports}
-          cadence={settings?.cadence}
-          onSelectLocale={(value) => pageStore.showFindingsFor({ locale: value })}
-          onSelectCheck={(value) => pageStore.showFindingsFor({ checkType: value })}
-          onSelectRun={(runId) => pageStore.selectRun(runId, reports[0]?.id)}
-          onExportScorecard={(format) => exportScorecard.mutate({ target: report, format })}
-          isExportingScorecard={exportScorecard.isPending}
-          exportProgress={exportProgress}
-        />
+        <QaProjectOverview report={report} reports={reports} cadence={settings?.cadence} />
       ) : null}
       {list.isSuccess ? (
-        <Rows tagName="section" spacing="2.5u">
+        <Rows tagName="section" spacing="3u">
           {report?.status === "succeeded" ? null : (
             <QaRunStatus
               report={report}
@@ -396,69 +445,89 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
           {report?.status === "succeeded" ? (
             <>
               <QaRunStatus report={report} />
-              <QaFindingFilterBar
-                values={{ locale, checkType, severity, status }}
-                locales={Object.keys(report.summary.byLocale)}
-                total={detail.data?.pages[0]?.total}
-                isFiltered={filtered}
-                onChange={(key, value) => {
-                  if (key !== "projectId") pageStore.setFilter(key, value);
-                }}
-                onClear={() => pageStore.clearFindingFilters()}
-              />
-              {detail.isPending ? (
-                <Skeleton
-                  role="status"
-                  height={40}
-                  width="full"
-                  aria-label={intl.formatMessage(m.loading)}
+              <Grid columns={{ base: 1, large: ["14rem", "fill"] }} spacing="3u" alignY="start">
+                <QaProjectBreakdown
+                  report={report}
+                  locale={locale}
+                  checkType={checkType}
+                  severity={severity}
+                  onFilter={(key, value) => pageStore.setFilter(key, value)}
                 />
-              ) : null}
-              {detail.isError ? (
-                <LoadError
-                  size="compact"
-                  title={intl.formatMessage(m.loadError)}
-                  onRetry={() => {
-                    void detail.refetch();
-                  }}
-                />
-              ) : null}
-              {detail.isSuccess && findings.length === 0 && isClean ? (
-                <QaCleanScan />
-              ) : detail.isSuccess && findings.length === 0 ? (
-                <Text size="small" tone="subtle">
-                  {intl.formatMessage(
-                    report.findingCount === 0 && !filtered ? m.clean : m.noMatches,
-                  )}
-                </Text>
-              ) : null}
-              {findings.length ? (
-                <QaFindingsTable
-                  key={`${report.id}-${locale}-${checkType}-${severity}-${status}`}
-                  organizationSlug={organizationSlug}
-                  projectId={projectId}
-                  findings={findings}
-                  total={detail.data?.pages[0]?.total ?? 0}
-                  shownCount={findings.length}
-                  canPromote={canReview}
-                  canSendToLinear={canSendToLinear}
-                  promoteScope="project"
-                  hasMore={detail.hasNextPage}
-                  isLoadingMore={detail.isFetchingNextPage}
-                  onLoadMore={() => {
-                    void detail.fetchNextPage();
-                  }}
-                />
-              ) : null}
-              <Text size="xsmall" tone="subtle">
-                {intl.formatMessage(m.snapshot)}
-              </Text>
+                <Rows spacing="1.5u" minWidth="0">
+                  <QaFindingFilterBar
+                    values={{ locale, checkType, severity, status }}
+                    search={pageStore.search}
+                    isSearching={detail.isPlaceholderData}
+                    locales={qaBreakdownCounts(report.summary.byLocale).map(([value, count]) => ({
+                      value,
+                      label: formatLocaleOptionLabel(intl, value),
+                      count,
+                    }))}
+                    checks={qaBreakdownCounts(report.summary.byCheckType).map(([value, count]) => ({
+                      value,
+                      label: qaCheckLabel(value, intl),
+                      count,
+                    }))}
+                    total={detail.data?.pages[0]?.total}
+                    onChange={(key, value) => {
+                      if (key !== "projectId") pageStore.setFilter(key, value);
+                    }}
+                    onClear={() => pageStore.clearFindingFilters()}
+                  />
+                  {detail.isPending ? <QaFindingsSkeleton /> : null}
+                  {detail.isError ? (
+                    <LoadError
+                      size="compact"
+                      title={intl.formatMessage(m.loadError)}
+                      onRetry={() => {
+                        void detail.refetch();
+                      }}
+                    />
+                  ) : null}
+                  {detail.isSuccess && findings.length === 0 && isClean ? (
+                    <QaCleanScan />
+                  ) : detail.isSuccess && findings.length === 0 ? (
+                    <QaNoMatches
+                      message={intl.formatMessage(
+                        report.findingCount === 0 && !filtered ? m.clean : m.noMatches,
+                      )}
+                      onClear={filtered ? () => pageStore.clearFindingFilters() : undefined}
+                    />
+                  ) : null}
+                  {findings.length ? (
+                    <Box entrance="fade" pending={detail.isPlaceholderData}>
+                      <QaFindingsTable
+                        showsOpenOnly={status === "open"}
+                        key={`${report.id}-${locale}-${checkType}-${severity}-${status}-${search}`}
+                        organizationSlug={organizationSlug}
+                        projectId={projectId}
+                        findings={findings}
+                        total={detail.data?.pages[0]?.total ?? 0}
+                        shownCount={findings.length}
+                        canPromote={canReview}
+                        canSendToLinear={canSendToLinear}
+                        promoteScope="project"
+                        onOpenCheckSetting={(check) => pageStore.openSettings(check)}
+                        hasMore={detail.hasNextPage}
+                        isLoadingMore={detail.isFetchingNextPage}
+                        onLoadMore={() => {
+                          void detail.fetchNextPage();
+                        }}
+                      />
+                    </Box>
+                  ) : null}
+                  <Text size="xsmall" tone="subtle">
+                    {intl.formatMessage(m.snapshot)}
+                  </Text>
+                </Rows>
+              </Grid>
             </>
           ) : null}
         </Rows>
       ) : null}
       <QaProjectSettingsDialog
         settings={settings}
+        findingsByCheck={report?.status === "succeeded" ? report.summary.byCheckType : undefined}
         isSaving={settingsMutation.isPending}
         isError={settingsMutation.isError}
         onSave={(json) => settingsMutation.mutate(json)}

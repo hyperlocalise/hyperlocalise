@@ -17,6 +17,7 @@ import type { LaraEngineId } from "@/lib/providers/lara/lara-engines";
 import { failureCauseMessage, type FailureCause } from "@/lib/job-events/failure-cause";
 import { providerKeyRejectedMessage } from "@/lib/projects/jobs/job-failure-details";
 import { llmProviderContentEditoralog } from "@/lib/providers/shared/catalog";
+import { replySubject } from "@/lib/resend/reply-subject";
 import {
   resolveSandboxTranslationEnv,
   sandboxTranslationConfigLines,
@@ -349,7 +350,7 @@ async function sendReplyEmail(
     from: `${env.RESEND_FROM_NAME ?? "Hyperlocalise"} <${task.inboundEmailAddress}>`,
     to: task.senderEmail,
     replyTo: task.inboundEmailAddress,
-    subject: `Re: ${task.subject}`,
+    subject: replySubject(task.subject),
     text: [
       `Your translation is ready. I've converted ${attachment.filename} into ${targetLocale} and attached it as ${outputFilename}.`,
       "",
@@ -402,7 +403,7 @@ async function sendFailureReplyEmail(
     from: `${env.RESEND_FROM_NAME ?? "Hyperlocalise"} <${task.inboundEmailAddress}>`,
     to: task.senderEmail,
     replyTo: task.inboundEmailAddress,
-    subject: `Re: ${task.subject}`,
+    subject: replySubject(task.subject),
     text: [
       `Sorry, I hit a snag while processing ${attachment.filename} and couldn't finish the task.`,
       "",

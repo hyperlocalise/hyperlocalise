@@ -286,6 +286,13 @@ export function getNotificationListItemVisual(
         badgeClassName: inboxBadgeIconAmber,
         tone: "amber",
       };
+    case "query_answered":
+      return {
+        typeIcon: ChatTextIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.queryAnsweredType),
+        badgeClassName: inboxBadgeIconGreen,
+        tone: "green",
+      };
     case "job_overdue":
       return {
         typeIcon: AlarmIcon,

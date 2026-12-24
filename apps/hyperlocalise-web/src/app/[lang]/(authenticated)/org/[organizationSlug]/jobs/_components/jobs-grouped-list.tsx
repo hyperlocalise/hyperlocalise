@@ -97,7 +97,7 @@ function groupJobsByDate(jobs: JobRow[], now: number, timeZone?: string) {
 
 function JobRowSkeleton() {
   return (
-    <Box display="flex" alignY="center" spacing="1.5u" paddingX="1.5u" paddingY="1.25u">
+    <Box display="flex" alignY="center" spacing="1.5u" paddingX="1.5u" paddingY="1u">
       <Skeleton height={4} width={64} maxWidth="1/2" />
       <Skeleton height={4} width={16} align="end" />
       <Skeleton height={4} width={20} />
@@ -201,16 +201,25 @@ function JobListItemTitle({ job }: { job: JobRow }) {
       >
         {getJobName(job, intl)}
       </Text>
-      <span className="mt-0.5 block truncate text-xs font-normal text-muted-foreground">
-        <FormattedMessage
-          {...jobsPageViewMessages.kindWithTaskId}
-          values={{
-            kind: formatJobKind(job, intl),
-            taskId: job.externalTaskId ?? job.id,
-          }}
-        />
-        {locales.length ? ` · ${locales.join(", ")}` : null}
-      </span>
+      <Box tagName="span" display="block" paddingTop="0.25u">
+        <Text
+          tagName="span"
+          display="block"
+          lineClamp={1}
+          size="xsmall"
+          weight="regular"
+          tone="subtle"
+        >
+          <FormattedMessage
+            {...jobsPageViewMessages.kindWithTaskId}
+            values={{
+              kind: formatJobKind(job, intl),
+              taskId: job.externalTaskId ?? job.id,
+            }}
+          />
+          {locales.length ? ` · ${locales.join(", ")}` : null}
+        </Text>
+      </Box>
       {failureSummary ? (
         <Tooltip whenTruncated>
           <TooltipTrigger

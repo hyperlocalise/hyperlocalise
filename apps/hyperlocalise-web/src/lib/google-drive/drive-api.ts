@@ -36,6 +36,7 @@ type DriveFileResource = {
   md5Checksum?: string;
   parents?: string[];
   driveId?: string;
+  trashed?: boolean;
   exportLinks?: Record<string, string>;
 };
 
@@ -63,6 +64,7 @@ function mapDriveFile(resource: DriveFileResource): GoogleDriveFileSummary | nul
     md5Checksum: resource.md5Checksum ?? null,
     parents: resource.parents ?? [],
     driveId: resource.driveId ?? null,
+    trashed: resource.trashed === true,
   };
 }
 
@@ -82,6 +84,21 @@ const FILE_TOO_LARGE_ERROR: GoogleDrivePipesError = {
   message: "Google Drive file exceeds the maximum import size.",
 };
 
+export const GOOGLE_DRIVE_NEEDS_REAUTHORIZATION: GoogleDrivePipesError = {
+  code: "google_drive_pipes_needs_reauthorization",
+  message: "Reconnect Google Drive in Integrations, then try again.",
+};
+
+/** The item is in the trash, was deleted, or is no longer shared with the connected person. */
+export function isMissingGoogleDriveFile(
+  result: Result<GoogleDriveFileSummary, GoogleDrivePipesError>,
+): boolean {
+  if (isErr(result)) {
+    return result.error.code === "google_drive_api_error" && result.error.status === 404;
+  }
+  return result.value.trashed;
+}
+
 function isAllowedGoogleDriveExportLink(link: string): boolean {
   try {
     const parsed = new URL(link);
@@ -99,6 +116,10 @@ function bufferWithinDriveLimit(buffer: Buffer): Result<Buffer, GoogleDrivePipes
 }
 
 async function googleDriveErrorFromResponse(response: Response): Promise<GoogleDrivePipesError> {
+  // WorkOS still hands out a token after the person removed the app's access at Google.
+  if (response.status === 401) {
+    return GOOGLE_DRIVE_NEEDS_REAUTHORIZATION;
+  }
   let reason: string | undefined;
   try {
     const body = (await response.json()) as GoogleApiErrorBody;
@@ -167,7 +188,8 @@ export async function listGoogleDriveChildren(input: {
   const folderId = input.folderId.trim();
   const params = new URLSearchParams({
     q: `'${escapeGoogleDriveQueryValue(folderId)}' in parents and trashed=false`,
-    fields: "nextPageToken,files(id,name,mimeType,size,modifiedTime,md5Checksum,parents,driveId)",
+    fields:
+      "nextPageToken,files(id,name,mimeType,size,modifiedTime,md5Checksum,parents,driveId,trashed)",
     pageSize: String(input.pageSize ?? 200),
     supportsAllDrives: "true",
     includeItemsFromAllDrives: "true",
@@ -205,7 +227,7 @@ export async function getGoogleDriveFile(input: {
   Result<GoogleDriveFileSummary & { exportLinks?: Record<string, string> }, GoogleDrivePipesError>
 > {
   const params = new URLSearchParams({
-    fields: "id,name,mimeType,size,modifiedTime,md5Checksum,parents,driveId,exportLinks",
+    fields: "id,name,mimeType,size,modifiedTime,md5Checksum,parents,driveId,trashed,exportLinks",
     supportsAllDrives: "true",
   });
   const url = `${GOOGLE_DRIVE_API_BASE}/files/${encodeURIComponent(input.fileId)}?${params.toString()}`;
@@ -289,7 +311,7 @@ export async function findGoogleDriveChildByName(input: {
   }
   const params = new URLSearchParams({
     q: query,
-    fields: "files(id,name,mimeType,size,modifiedTime,md5Checksum,parents,driveId)",
+    fields: "files(id,name,mimeType,size,modifiedTime,md5Checksum,parents,driveId,trashed)",
     pageSize: "1",
     supportsAllDrives: "true",
     includeItemsFromAllDrives: "true",
@@ -324,7 +346,7 @@ export async function createGoogleDriveFolder(input: {
   };
   const params = new URLSearchParams({
     supportsAllDrives: "true",
-    fields: "id,name,mimeType,size,modifiedTime,md5Checksum,parents,driveId",
+    fields: "id,name,mimeType,size,modifiedTime,md5Checksum,parents,driveId,trashed",
   });
   const url = `${GOOGLE_DRIVE_API_BASE}/files?${params.toString()}`;
   const responseResult = await driveFetch(input.accessToken, url, {
@@ -367,7 +389,7 @@ async function uploadGoogleDriveMultipart(input: {
   const params = new URLSearchParams({
     uploadType: "multipart",
     supportsAllDrives: "true",
-    fields: "id,name,mimeType,size,modifiedTime,md5Checksum,parents,driveId",
+    fields: "id,name,mimeType,size,modifiedTime,md5Checksum,parents,driveId,trashed",
   });
   if (input.query) {
     for (const [key, value] of Object.entries(input.query)) {
@@ -417,7 +439,11 @@ export async function uploadGoogleDriveFile(input: {
       fileId: existingFileId,
       signal: input.signal,
     });
-    if (!isErr(existing) && existing.value.parents.includes(input.parentId)) {
+    if (
+      !isErr(existing) &&
+      !existing.value.trashed &&
+      existing.value.parents.includes(input.parentId)
+    ) {
       return uploadGoogleDriveMultipart({
         accessToken: input.accessToken,
         method: "PATCH",
@@ -428,7 +454,7 @@ export async function uploadGoogleDriveFile(input: {
         signal: input.signal,
       });
     }
-    if (!isErr(existing)) {
+    if (!isErr(existing) && !existing.value.trashed) {
       const previousParent = existing.value.parents[0];
       const moveQuery: Record<string, string> = previousParent
         ? { addParents: input.parentId, removeParents: previousParent }

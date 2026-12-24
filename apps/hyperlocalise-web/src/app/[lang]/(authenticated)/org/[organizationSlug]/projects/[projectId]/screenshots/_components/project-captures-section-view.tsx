@@ -166,7 +166,7 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
         <Rows spacing="0.5u" minWidth="0">
           <Row spacing="1u" alignY="center">
             <BrowsersIcon className="size-4 text-muted-foreground" />
-            <Title tagName="h2" id="project-captures-heading" size="xsmall" weight="medium">
+            <Title tagName="h2" id="project-captures-heading" typographyRole="card-title">
               <FormattedMessage {...messages.sectionTitle} />
             </Title>
             {captures.length > 0 ? (
@@ -370,7 +370,7 @@ function CaptureGroupCard({
           <Column alignY="start">
             <Tooltip whenTruncated>
               <TooltipTrigger
-                render={<Title tagName="h3" size="xsmall" weight="medium" lineClamp={1} />}
+                render={<Title tagName="h3" typographyRole="card-title" lineClamp={1} />}
               >
                 {group.title}
               </TooltipTrigger>
@@ -518,14 +518,15 @@ function ChoiceRow({
         <FormattedMessage {...label} />
       </Column>
       <ToggleGroup
-        size="sm"
+        size="compact"
+        font="mono"
+        variant="separate"
         aria-label={intl.formatMessage(label)}
         value={[value]}
         onValueChange={onChange}
-        className="flex-wrap"
       >
         {options.map((option) => (
-          <ToggleGroupItem key={option} value={option} className="font-mono text-xs">
+          <ToggleGroupItem key={option} value={option}>
             {option}
           </ToggleGroupItem>
         ))}
@@ -550,7 +551,7 @@ function FailureNotice({
       textSize="xsmall"
       textTone="critical"
     >
-      <Row tagName="p" spacing="0.75u" alignY="center" textWeight="medium">
+      <Row tagName="p" spacing="1u" alignY="center" textWeight="medium">
         <WarningCircleIcon className="size-4 shrink-0" />
         <FormattedMessage {...messages.failureTitle} />
       </Row>
@@ -571,7 +572,7 @@ function ProblemList({ problems }: { problems: ProjectCaptureProblem[] }) {
   if (problems.length === 0) return null;
   const hidden = problems.length - VISIBLE_PROBLEMS;
   return (
-    <Box paddingTop="0.75u">
+    <Box paddingTop="0.5u">
       <List spacing="0.5u">
         {problems.slice(0, VISIBLE_PROBLEMS).map((problem, index) => (
           <ListItem key={index}>
@@ -629,7 +630,7 @@ function UploadQueue({
           </Button>
         ) : null}
       </Box>
-      <List variant="divided" density="compact" size="small">
+      <List variant="divided" density="compact" size="small" aria-live="polite">
         {uploads.map((row) => (
           <ListItem key={row.id}>
             <Box display="flex" flexDirection="column" spacing="0.5u" paddingX="1.5u">

@@ -131,22 +131,29 @@ export function GuidelineDocumentDetailContent({
 
   if (loading || documentQuery.isPending) {
     return (
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+      <Box
+        display="flex"
+        centered
+        width="full"
+        maxWidth="detail"
+        flexDirection="column"
+        spacing="2u"
+      >
         <Skeleton height={8} width={48} />
         <Skeleton height={32} width="full" />
-      </div>
+      </Box>
     );
   }
 
   const document = documentQuery.data;
   if (documentQuery.isError || !document) {
     return (
-      <div className="mx-auto w-full max-w-4xl">
+      <Box centered width="full" maxWidth="detail">
         <LoadError
           title={<FormattedMessage {...messages.loadFailed} />}
           onRetry={() => void refetchDocument()}
         />
-      </div>
+      </Box>
     );
   }
   const isText = document.contentType.startsWith("text/");
@@ -174,9 +181,14 @@ export function GuidelineDocumentDetailContent({
   };
 
   return (
-    <div
+    <Box
       data-testid="page-guideline-document"
-      className="mx-auto flex w-full max-w-4xl flex-col gap-6"
+      display="flex"
+      centered
+      width="full"
+      maxWidth="detail"
+      flexDirection="column"
+      spacing="3u"
     >
       <PageHeader
         titleVisibility="visible"
@@ -242,7 +254,7 @@ export function GuidelineDocumentDetailContent({
       </Row>
 
       <Rows tagName="section" spacing="1.5u">
-        <Title tagName="h2" typographyRole="card-title" weight="medium" tone="content">
+        <Title tagName="h2" typographyRole="card-title" tone="content">
           <FormattedMessage {...messages.contentTitle} />
         </Title>
         {preview ? (
@@ -290,6 +302,6 @@ export function GuidelineDocumentDetailContent({
           }}
         />
       ) : null}
-    </div>
+    </Box>
   );
 }

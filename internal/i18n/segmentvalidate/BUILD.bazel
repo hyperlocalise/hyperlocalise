@@ -50,6 +50,7 @@ go_test(
         "qa_scout_test.go",
         "qa_test.go",
         "validate_benchmark_test.go",
+        "validate_own_links_test.go",
         "validate_pass_label_scout_test.go",
         "validate_scout_test.go",
         "validate_test.go",
@@ -58,6 +59,7 @@ go_test(
     embed = [":segmentvalidate"],
     deps = [
         "//internal/i18n/segmentedit",
+        "//internal/i18n/translationfileparser",
         "@com_github_stretchr_testify//require",
     ],
 )

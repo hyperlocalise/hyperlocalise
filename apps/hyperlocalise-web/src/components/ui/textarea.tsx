@@ -25,15 +25,15 @@ const VARIANTS = {
     "rounded-lg border-transparent bg-transparent px-2 hover:bg-accent-muted focus-visible:border-ring focus-visible:bg-accent-muted focus-visible:ring-[3px] focus-visible:ring-ring/50",
   /** A name edited in place at the top of a page. Its text lines up with what is below it. */
   title:
-    "-mx-2 w-[calc(100%+1rem)] shrink-0 overflow-hidden rounded-lg border-transparent bg-transparent px-2 py-1 font-heading leading-tight font-semibold tracking-tight text-balance hover:bg-accent-muted focus-visible:border-ring focus-visible:bg-accent-muted focus-visible:ring-[3px] focus-visible:ring-ring/50",
+    "-mx-2 w-[calc(100%+1rem)] shrink-0 overflow-hidden rounded-lg border-transparent bg-transparent px-2 py-1 font-semibold text-balance hover:bg-accent-muted focus-visible:border-ring focus-visible:bg-accent-muted focus-visible:ring-[3px] focus-visible:ring-ring/50",
   /** For a surface around it that draws the border and shows the focus, such as `InputGroup`. */
   bare: "flex-1 rounded-none border-0 bg-transparent py-2",
 } as const;
 
+/** The sizes of the `section-title` and `page-title` roles, so reading and editing look the same. */
 const TITLE_SIZES = {
-  md: "text-lg md:text-xl",
+  md: "text-lg md:text-lg",
   lg: "text-2xl md:text-2xl",
-  xl: "text-2xl md:text-3xl",
 } as const;
 
 const MIN_HEIGHTS = {

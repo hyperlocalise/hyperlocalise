@@ -17,19 +17,17 @@ import * as SDK from "@ui-sdk/react/combobox";
 import { CaretDownIcon, CheckIcon, XIcon } from "@phosphor-icons/react";
 
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
+  type InputGroupStyleProps,
 } from "@/components/ui/input-group";
+import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import { useTopLayerContainer } from "@/components/ui/popout-document";
 import { cn } from "@/lib/primitives/cn";
-
-type SlotProps<T extends React.ElementType> = Omit<React.ComponentProps<T>, "className"> & {
-  className?: string;
-};
 
 type ComboboxProps<T, Multiple extends boolean | undefined> = Omit<
   SDK.ComboboxSharedOptions<T>,
@@ -86,7 +84,8 @@ function Combobox<T, Multiple extends boolean | undefined = false>({
 const ComboboxValue = SDK.ComboboxValue;
 
 function ComboboxInput({
-  className,
+  variant,
+  width,
   children,
   disabled = false,
   showTrigger = true,
@@ -94,24 +93,28 @@ function ComboboxInput({
   clearLabel,
   triggerLabel,
   ...props
-}: SlotProps<typeof SDK.ComboboxInput> & {
-  children?: React.ReactNode;
-  showTrigger?: boolean;
-  showClear?: boolean;
-  /** Accessible name of the clear button. */
-  clearLabel?: string;
-  /** Accessible name of the button that opens the list. Defaults to the input's `aria-label`. */
-  triggerLabel?: string;
-}) {
+}: WithoutStyling<React.ComponentProps<typeof SDK.ComboboxInput>> &
+  Pick<InputGroupStyleProps, "variant" | "width"> & {
+    children?: React.ReactNode;
+    showTrigger?: boolean;
+    showClear?: boolean;
+    /** Accessible name of the clear button. */
+    clearLabel?: string;
+    /** Accessible name of the button that opens the list. Defaults to the input's `aria-label`. */
+    triggerLabel?: string;
+  }) {
   const { setAnchor } = React.use(ComboboxAnchorContext);
   return (
-    <InputGroup ref={setAnchor} className={cn("w-auto", className)}>
-      <SDK.ComboboxInput render={<InputGroupInput disabled={disabled} />} {...props} />
+    <InputGroup ref={setAnchor} variant={variant} width={width}>
+      <SDK.ComboboxInput
+        render={<InputGroupInput disabled={disabled} />}
+        {...withoutLayoutOverrides(props)}
+      />
       <InputGroupAddon align="inline-end">
         {showTrigger ? (
           <SDK.ComboboxTrigger
             aria-label={triggerLabel ?? props["aria-label"]}
-            render={<InputGroupButton size="icon-xs" variant="ghost" disabled={disabled} />}
+            render={<Button type="button" size="icon-xs" variant="ghost" disabled={disabled} />}
             className="group-has-data-[slot=combobox-clear]/input-group:hidden"
           >
             <CaretDownIcon className="pointer-events-none size-4 text-muted-foreground" />
@@ -132,30 +135,26 @@ function ComboboxInput({
 }
 
 function ComboboxContent({
-  className,
   side = "bottom",
   sideOffset = 6,
   align = "start",
   alignOffset = 0,
   anchor,
   ...props
-}: SlotProps<typeof SDK.ComboboxContent>) {
+}: WithoutStyling<React.ComponentProps<typeof SDK.ComboboxContent>>) {
   const container = useTopLayerContainer();
   const field = React.use(ComboboxAnchorContext);
   return (
     <SDK.ComboboxContent
+      {...withoutLayoutOverrides(props)}
       container={container}
       side={side}
       sideOffset={sideOffset}
       align={align}
       alignOffset={alignOffset}
       anchor={anchor ?? field.anchor ?? undefined}
-      className={cn(
-        // The popup renders next to its input, so it resets the text styles it would inherit.
-        "pointer-events-auto isolate flex max-h-(--available-height) w-(--anchor-width) max-w-(--available-width) min-w-36 cursor-default flex-col overflow-hidden rounded-2xl border-0 bg-popover/70 p-0 text-start font-sans text-sm font-normal tracking-normal whitespace-normal text-popover-foreground normal-case shadow-floating ring-1 ring-border outline-none before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-[inherit] before:backdrop-blur-2xl before:backdrop-saturate-150",
-        className,
-      )}
-      {...props}
+      // The popup renders next to its input, so it resets the text styles it would inherit.
+      className="pointer-events-auto isolate flex max-h-(--available-height) w-(--anchor-width) max-w-(--available-width) min-w-36 cursor-default flex-col overflow-hidden rounded-2xl border-0 bg-popover/70 p-0 text-start font-sans text-sm font-normal tracking-normal whitespace-normal text-popover-foreground normal-case shadow-floating ring-1 ring-border outline-none before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-[inherit] before:backdrop-blur-2xl before:backdrop-saturate-150"
     />
   );
 }
@@ -163,7 +162,7 @@ function ComboboxContent({
 function ComboboxList<T>({
   children,
   ...props
-}: Omit<SlotProps<typeof SDK.ComboboxList>, "children" | "className"> & {
+}: Omit<WithoutStyling<React.ComponentProps<typeof SDK.ComboboxList>>, "children"> & {
   /** Renders one matching item. */
   children: (item: T) => React.ReactNode;
 }) {
@@ -172,7 +171,7 @@ function ComboboxList<T>({
       overscroll="contain"
       maxHeight="medium"
       list={
-        <SDK.ComboboxList className="p-1 empty:p-0" {...props}>
+        <SDK.ComboboxList {...withoutLayoutOverrides(props)} className="p-1 empty:p-0">
           {(state) => (state.items as SDK.ListItem<T>[]).map((item) => children(item.value))}
         </SDK.ComboboxList>
       }
@@ -181,20 +180,15 @@ function ComboboxList<T>({
 }
 
 function ComboboxItem<T>({
-  className,
   children,
   ...props
-}: Omit<React.ComponentProps<typeof SDK.ComboboxItem<T>>, "className" | "children"> & {
-  className?: string;
+}: Omit<WithoutStyling<React.ComponentProps<typeof SDK.ComboboxItem<T>>>, "children"> & {
   children?: React.ReactNode;
 }) {
   return (
     <SDK.ComboboxItem<T>
-      className={cn(
-        "relative flex w-full cursor-default items-center gap-2.5 rounded-xl py-2 pe-8 ps-3 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        className,
-      )}
-      {...props}
+      {...withoutLayoutOverrides(props)}
+      className="relative flex w-full cursor-default items-center gap-2.5 rounded-xl py-2 pe-8 ps-3 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
     >
       {children}
       <SDK.ComboboxItemIndicator className="pointer-events-none absolute end-2 flex size-4 items-center justify-center">
@@ -204,49 +198,47 @@ function ComboboxItem<T>({
   );
 }
 
-function ComboboxEmpty({ className, ...props }: SlotProps<typeof SDK.ComboboxEmpty>) {
+function ComboboxEmpty(props: WithoutStyling<React.ComponentProps<typeof SDK.ComboboxEmpty>>) {
   return (
     <SDK.ComboboxEmpty
-      className={cn(
-        "w-full py-2 text-center text-sm text-muted-foreground empty:hidden",
-        className,
-      )}
-      {...props}
+      {...withoutLayoutOverrides(props)}
+      className="w-full py-2 text-center text-sm text-muted-foreground empty:hidden"
     />
   );
 }
 
-function ComboboxChips({ className, ...props }: SlotProps<typeof SDK.ComboboxChips>) {
+function ComboboxChips({
+  maxHeight,
+  ...props
+}: WithoutStyling<React.ComponentProps<typeof SDK.ComboboxChips>> & {
+  /** `small` shows about four lines of chips, then scrolls. For a list that can grow long. */
+  maxHeight?: "small";
+}) {
   return (
     <SDK.ComboboxChips
+      {...withoutLayoutOverrides(props)}
       className={cn(
-        "flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-input bg-input/30 bg-clip-padding px-2.5 py-1.5 text-sm transition-colors focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 has-aria-invalid:border-destructive has-aria-invalid:ring-[3px] has-aria-invalid:ring-destructive/20 has-data-[slot=combobox-chip]:px-1.5 dark:has-aria-invalid:border-destructive/50 dark:has-aria-invalid:ring-destructive/40",
-        className,
+        "flex min-h-9 w-full flex-wrap items-center gap-1.5 rounded-lg border border-input bg-input/30 bg-clip-padding px-2.5 py-1.5 text-sm transition-colors focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 has-aria-invalid:border-destructive has-aria-invalid:ring-[3px] has-aria-invalid:ring-destructive/20 has-data-[slot=combobox-chip]:px-1.5 dark:has-aria-invalid:border-destructive/50 dark:has-aria-invalid:ring-destructive/40",
+        maxHeight === "small" && "max-h-28 overflow-y-auto",
       )}
-      {...props}
     />
   );
 }
 
 function ComboboxChip<T>({
-  className,
   children,
   showRemove = true,
   removeLabel,
   ...props
-}: Omit<React.ComponentProps<typeof SDK.ComboboxChip<T>>, "className" | "children"> & {
-  className?: string;
+}: Omit<WithoutStyling<React.ComponentProps<typeof SDK.ComboboxChip<T>>>, "children"> & {
   children?: React.ReactNode;
   showRemove?: boolean;
   removeLabel?: string;
 }) {
   return (
     <SDK.ComboboxChip<T>
-      className={cn(
-        "flex h-[calc(--spacing(5.5))] w-fit items-center justify-center gap-1 rounded-lg bg-muted-foreground/10 px-2 text-xs font-medium whitespace-nowrap text-foreground data-disabled:pointer-events-none data-disabled:opacity-50 has-data-[slot=combobox-chip-remove]:pe-0",
-        className,
-      )}
-      {...props}
+      {...withoutLayoutOverrides(props)}
+      className="flex h-[calc(--spacing(5.5))] w-fit items-center justify-center gap-1 rounded-lg bg-muted-foreground/10 px-2 text-xs font-medium whitespace-nowrap text-foreground data-disabled:pointer-events-none data-disabled:opacity-50 has-data-[slot=combobox-chip-remove]:pe-0"
     >
       {children}
       {showRemove ? (
@@ -264,11 +256,11 @@ function ComboboxChip<T>({
   );
 }
 
-function ComboboxChipsInput({ className, ...props }: SlotProps<typeof SDK.ComboboxInput>) {
+function ComboboxChipsInput(props: WithoutStyling<React.ComponentProps<typeof SDK.ComboboxInput>>) {
   return (
     <SDK.ComboboxInput
-      className={cn("min-w-16 flex-1 bg-transparent outline-none", className)}
-      {...props}
+      {...withoutLayoutOverrides(props)}
+      className="min-w-16 flex-1 bg-transparent outline-none"
     />
   );
 }

@@ -158,7 +158,7 @@ function LabelMultiSelect({
                 <Skeleton shape="tile" height={8} width="2/3" />
               </Rows>
             ) : labels.length === 0 ? (
-              <Box tagName="p" paddingX="1u" paddingY="0.75u" textSize="small" textTone="subtle">
+              <Box tagName="p" paddingX="1u" paddingY="0.5u" textSize="small" textTone="subtle">
                 <FormattedMessage {...messages.noLabels} />
               </Box>
             ) : (
@@ -225,7 +225,7 @@ function FilterRow({
     <Grid
       columns={{ base: 1, small: [{ min: "0", max: "11rem" }, "fill"] }}
       spacingX="1.5u"
-      spacingY="0.75u"
+      spacingY="0.5u"
       alignY="center"
     >
       <Label htmlFor={htmlFor} size="xsmall" tone="subtle">
@@ -401,7 +401,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
               />
             </FilterRow>
 
-            <Rows spacing="0.75u">
+            <Rows spacing="1u">
               <div className="min-h-4">
                 {invalidDateRange ? (
                   <Text role="alert" size="xsmall" tone="critical">
@@ -410,7 +410,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
                 ) : null}
               </div>
               {timeZone && providerKind !== "crowdin" ? (
-                <Text size="xsmall" breakBehavior="word" tone="subtle">
+                <Text size="small" breakBehavior="word" tone="subtle">
                   <FormattedMessage {...messages.timeZoneHint} values={{ timeZone }} />
                 </Text>
               ) : null}
@@ -421,7 +421,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
                 <Grid
                   columns={{ base: 1, small: [{ min: "0", max: "11rem" }, "fill"] }}
                   spacingX="1.5u"
-                  spacingY="0.75u"
+                  spacingY="0.5u"
                   alignY="center"
                 >
                   <Select
@@ -466,7 +466,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
                 <Grid
                   columns={{ base: 1, small: [{ min: "0", max: "11rem" }, "fill"] }}
                   spacingX="1.5u"
-                  spacingY="0.75u"
+                  spacingY="0.5u"
                   alignY="center"
                 >
                   <Select

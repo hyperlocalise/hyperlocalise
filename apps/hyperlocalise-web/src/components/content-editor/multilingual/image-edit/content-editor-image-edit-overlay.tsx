@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useEffect, useRef, useState, type ClipboardEvent, type PointerEvent } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { autorun } from "mobx";
 import { observer } from "mobx-react-lite";
 import { ImageSquareIcon, XIcon } from "@phosphor-icons/react";
@@ -99,7 +100,7 @@ const PinEditor = observer(function PinEditor({
           value={pin.text}
           onChange={(event) => store.setPinText(index, event.currentTarget.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter") store.editPin(null);
+            if (event.key === "Enter" && !isComposing(event)) store.editPin(null);
             event.stopPropagation();
           }}
           onPaste={(event) => {
@@ -153,7 +154,14 @@ const PinEditor = observer(function PinEditor({
         </Button>
       </Row>
       {references.length ? (
-        <ul className="flex flex-wrap gap-1 px-1 pb-1">
+        <Box
+          tagName="ul"
+          display="flex"
+          flexWrap="wrap"
+          spacing="0.5u"
+          paddingX="0.5u"
+          paddingBottom="0.5u"
+        >
           {references.map((reference, at) => (
             <li
               // References are only added at the end and removed by their own button.
@@ -171,7 +179,7 @@ const PinEditor = observer(function PinEditor({
               </button>
             </li>
           ))}
-        </ul>
+        </Box>
       ) : (
         <Box tagName="p" paddingX="0.5u" paddingBottom="0.25u" textSize="xxsmall" textTone="subtle">
           {intl.formatMessage(messages.referenceHint)}
@@ -228,7 +236,7 @@ export const ContentEditorImageEditOverlay = observer(function ContentEditorImag
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") store.cancel();
+      if (event.key === "Escape" && !isComposing(event)) store.cancel();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

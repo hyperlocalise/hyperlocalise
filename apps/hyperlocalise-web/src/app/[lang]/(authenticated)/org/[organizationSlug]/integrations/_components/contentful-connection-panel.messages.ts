@@ -133,6 +133,11 @@ export const contentfulConnectionPanelMessages = defineMessages({
     id: "akKSazt0o+",
     description: "Label for the Contentful content type picker field",
   },
+  contentTypesHint: {
+    defaultMessage: "Choose none to translate entries of every content type.",
+    id: "moozQK52yM",
+    description: "Hint below the Contentful content type picker",
+  },
   webhookHeading: {
     defaultMessage: "Webhook",
     id: "6DqYm4cuZL",
@@ -218,5 +223,37 @@ export const contentfulConnectionPanelMessages = defineMessages({
     defaultMessage: "Save connection",
     id: "DxmswO0BaI",
     description: "Save button label when creating a new Contentful connection",
+  },
+  disconnect: {
+    defaultMessage: "Disconnect",
+    id: "u1DXy30WHP",
+    description: "Button that removes the workspace's Contentful connection",
+  },
+  disconnecting: {
+    defaultMessage: "Disconnecting…",
+    id: "SAFPohm94d",
+    description: "Disconnect button label while the Contentful connection is being removed",
+  },
+  disconnectTitle: {
+    defaultMessage: "Disconnect Contentful?",
+    id: "qFB69VgHa5",
+    description: "Title of the dialog that confirms removing the Contentful connection",
+  },
+  disconnectBody: {
+    defaultMessage:
+      "Automations stop translating entries of {name}, and its webhook is removed from Contentful. Translations in Contentful stay. To connect again, you need the token.",
+    id: "CiBKr6nQgL",
+    description:
+      "Explains what happens after the Contentful connection is removed. The name is the display name of the connection",
+  },
+  disconnectedToast: {
+    defaultMessage: "Contentful disconnected.",
+    id: "8aMOjFzauD",
+    description: "Toast after the Contentful connection was removed",
+  },
+  disconnectFailed: {
+    defaultMessage: "Failed to disconnect Contentful.",
+    id: "9f0r0CcIqO",
+    description: "Toast when removing the Contentful connection fails",
   },
 });

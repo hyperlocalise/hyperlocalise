@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { useIntl } from "react-intl";
 
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
@@ -19,6 +20,7 @@ import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
+import { contentEditorEditorPanelMessages } from "../shared/content-editor.messages";
 import { getCatShortcutKeys } from "./content-editor-keyboard-shortcuts";
 
 /**
@@ -33,11 +35,7 @@ export function ContentEditorEditorShortcutHintBar({ isMac }: { isMac: boolean }
   const hints: Array<{ keys: string[]; label: string }> = [
     {
       keys: getCatShortcutKeys(isMac, "approve"),
-      label: intl.formatMessage({
-        defaultMessage: "Approve",
-        id: "AmCydzLSkw",
-        description: "Shortcut hint label for the approve action in the editor shortcut hint bar",
-      }),
+      label: intl.formatMessage(contentEditorEditorPanelMessages.approve),
     },
     {
       keys: getCatShortcutKeys(isMac, "previous"),
@@ -69,36 +67,40 @@ export function ContentEditorEditorShortcutHintBar({ isMac }: { isMac: boolean }
   ];
 
   return (
-    <div
+    <Box
       role="note"
       aria-label={intl.formatMessage({
         defaultMessage: "Keyboard shortcuts",
         id: "RsfV0dXgEF",
         description: "Accessible label for the translator keyboard shortcut hint bar",
       })}
-      className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border px-4 py-2.5"
+      border="top"
+      paddingX="2u"
+      paddingY="1u"
     >
-      {hints.map(({ keys, label }) => (
-        <Row
-          tagName="span"
-          key={label}
-          spacing="0.75u"
-          alignY="center"
-          textSize="xsmall"
-          textTone="subtle"
-          width="auto"
-        >
-          <KbdGroup aria-hidden="true" className="inline-flex items-center gap-1">
-            {keys.map((key, index) => (
-              <Kbd key={`${key}-${index}`}>{key}</Kbd>
-            ))}
-          </KbdGroup>
-          <Text tagName="span" size="inherit">
-            {label}
-          </Text>
-          <VisuallyHidden>({keys.join(" + ")})</VisuallyHidden>
-        </Row>
-      ))}
-    </div>
+      <Row spacing="2u" spacingY="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
+        {hints.map(({ keys, label }) => (
+          <Row
+            tagName="span"
+            key={label}
+            spacing="1u"
+            alignY="center"
+            textSize="xsmall"
+            textTone="subtle"
+            width="auto"
+          >
+            <KbdGroup aria-hidden="true">
+              {keys.map((key, index) => (
+                <Kbd key={`${key}-${index}`}>{key}</Kbd>
+              ))}
+            </KbdGroup>
+            <Text tagName="span" size="inherit">
+              {label}
+            </Text>
+            <VisuallyHidden>({keys.join(" + ")})</VisuallyHidden>
+          </Row>
+        ))}
+      </Row>
+    </Box>
   );
 }

@@ -622,6 +622,10 @@ describe("useContentEditorSegmentQuery when the list cannot be read again", () =
       ? {
           owner: { userId: "user", organizationId: "org" },
           subscribe: () => () => {},
+          subscribeToStatus: () => () => {},
+          subscribeToQueries: () => () => {},
+          canEditQueries: () => false,
+          editQueries: async () => "",
           setFocus: () => {},
           userName: "Me",
           edit: () => Promise.reject(new Error("Not stored")),

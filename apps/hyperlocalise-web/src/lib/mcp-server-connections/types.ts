@@ -26,6 +26,8 @@ export type McpServerConnectionSummary = {
   transport: McpServerTransport;
   authKind: McpServerAuthKind;
   enabled: boolean;
+  /** Names of the server's tools that an admin ticked. Automations may call no others. */
+  allowedTools: string[];
   validationStatus: string;
   validationMessage: string | null;
   lastValidatedAt: string | null;
@@ -44,4 +46,19 @@ export type McpServerConnectionError =
   | { code: "mcp_server_auth_required"; message: string }
   | { code: "mcp_server_connection_not_found"; message: string }
   | { code: "mcp_server_connection_decrypt_failed"; message: string }
-  | { code: "mcp_server_connection_duplicate_url"; message: string };
+  | { code: "mcp_server_connection_duplicate_url"; message: string }
+  | { code: McpServerRequestErrorCode; message: string };
+
+/** What went wrong while talking to the server itself. */
+export type McpServerRequestErrorCode =
+  | "mcp_server_unreachable"
+  | "mcp_server_timeout"
+  | "mcp_server_sign_in_refused"
+  | "mcp_server_invalid_response";
+
+/** A tool as the server describes it. All text is the server's own. */
+export type McpServerTool = {
+  name: string;
+  title: string | null;
+  description: string | null;
+};

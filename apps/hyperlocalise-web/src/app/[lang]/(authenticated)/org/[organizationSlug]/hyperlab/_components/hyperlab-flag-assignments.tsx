@@ -54,7 +54,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { Text, TypographyH4, TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 
 import { hyperlabMessages } from "./hyperlab.messages";
 import {
@@ -101,9 +101,9 @@ export function HyperlabFlagAssignments({
   return (
     <Rows spacing="2u">
       <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
-        <TypographyH4 tagName="h2" className="pb-0">
+        <Title tagName="h2" typographyRole="section-title">
           <FormattedMessage {...messages.assignmentsTitle} />
-        </TypographyH4>
+        </Title>
         {canWrite ? (
           <Button type="button" size="sm" variant="outline" onClick={() => setEditing("new")}>
             <PlusIcon data-icon="inline-start" />
@@ -134,7 +134,7 @@ export function HyperlabFlagAssignments({
               onRemove={(variant) => setRemoving({ experiment, variant })}
             />
           ))}
-          <TypographyP size="xsmall" tone="subtle">
+          <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.assignmentsNote} />
           </TypographyP>
         </>

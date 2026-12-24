@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
 import { useEffect, useLayoutEffect } from "react";
@@ -65,7 +66,7 @@ const ContentEditorLayoutPicker = observer(function ContentEditorLayoutPicker({
     return null;
   }
   return (
-    <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+    <Grid tagName="ul" columns={{ base: 2, small: 3, large: 4 }} spacing="1u">
       {presets.map((preset) => {
         const labels = CONTENT_EDITOR_LAYOUT_PRESET_LABELS[preset];
         const name = intl.formatMessage(labels.name);
@@ -91,7 +92,7 @@ const ContentEditorLayoutPicker = observer(function ContentEditorLayoutPicker({
           </Box>
         );
       })}
-    </ul>
+    </Grid>
   );
 });
 

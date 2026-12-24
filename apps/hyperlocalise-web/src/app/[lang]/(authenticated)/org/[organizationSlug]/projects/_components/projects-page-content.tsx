@@ -90,7 +90,7 @@ function RecentProjectsStrip({
   }
 
   return (
-    <Rows tagName="section" spacing="1.25u">
+    <Rows tagName="section" spacing="1u">
       <TypographyP
         className="tracking-[0.08em]"
         size="xsmall"

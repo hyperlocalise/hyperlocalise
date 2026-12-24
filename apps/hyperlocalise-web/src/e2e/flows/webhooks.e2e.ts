@@ -86,6 +86,7 @@ async function provisionProject() {
 describe("outgoing webhooks", () => {
   useE2eBrowser();
 
+  // @journey dev.hook
   it(
     "sends a job change to the endpoint a person added, signed with the secret shown once",
     async () => {
@@ -170,6 +171,7 @@ describe("outgoing webhooks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.hook.retry
   it(
     "tries again later with the same id and body, and does not follow a redirect",
     async () => {
@@ -233,6 +235,7 @@ describe("outgoing webhooks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.hook.retry
   it(
     "gives up after the last attempt, and sends it again when a person asks",
     async () => {
@@ -310,6 +313,7 @@ describe("outgoing webhooks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.hook.secret
   it(
     "signs with the old secret too after a rotation, until its time is over",
     async () => {
@@ -379,6 +383,7 @@ describe("outgoing webhooks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.hook.refused
   it(
     "refuses a private address when an endpoint is saved, and again when it sends",
     async () => {
@@ -446,6 +451,7 @@ describe("outgoing webhooks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.hook.off
   it(
     "switches an endpoint off after too many failures, until a person turns it on",
     async () => {

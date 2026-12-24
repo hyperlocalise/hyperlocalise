@@ -40,6 +40,7 @@ go_library(
         "json-body-errors.go",
         "key-store-handlers.go",
         "key-store-store.go",
+        "library-read-locales.go",
         "like-escape.go",
         "main.go",
         "memory-interchange-handlers.go",
@@ -93,6 +94,7 @@ go_library(
     deps = [
         "//internal/activitylog",
         "//internal/authz",
+        "//internal/background",
         "//internal/customfield",
         "//internal/experiment",
         "//internal/i18n/editor-export",
@@ -172,6 +174,7 @@ go_integration_test(
         "json-body-errors_test.go",
         "key-store-handlers_test.go",
         "key-store-store_test.go",
+        "library-read-locales_test.go",
         "like-escape_test.go",
         "memories-acl_test.go",
         "memory-import-lost-connection_test.go",

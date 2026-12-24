@@ -304,7 +304,7 @@ export function DictionaryActivitySheet({
                 {[0, 1, 2, 3].map((index) => (
                   <Row key={index} spacing="1.5u" width="auto">
                     <Skeleton shape="round" size={7} />
-                    <Box display="grid" flexSize="grow" spacing="0.75u">
+                    <Box display="grid" flexSize="grow" spacing="1u">
                       <Skeleton height={3.5} width="4/5" />
                       <Skeleton height={3} width={24} />
                     </Box>
@@ -318,15 +318,10 @@ export function DictionaryActivitySheet({
                 <FormattedMessage {...messages.empty} />
               </Box>
             ) : (
-              <Box display="grid" spacing="2.5u">
+              <Box display="grid" spacing="3u">
                 {groups.map((group) => (
                   <Box tagName="section" key={group.key} display="grid" spacing="1.5u">
-                    <Title
-                      tagName="h3"
-                      typographyRole="label-title"
-                      weight="semibold"
-                      tone="subtle"
-                    >
+                    <Title tagName="h3" typographyRole="label-title" tone="subtle">
                       {group.label}
                     </Title>
                     <List ordered spacing="2u">
@@ -349,28 +344,41 @@ export function DictionaryActivitySheet({
                                 {sentence}
                               </Text>
                               {imported ? (
-                                <p className="w-fit rounded-md border border-border bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">
-                                  {intl.formatMessage(
-                                    number(item.payload.skippedCount) > 0
-                                      ? messages.importSummarySkipped
-                                      : messages.importSummary,
-                                    {
-                                      b: (chunks: ReactNode[]) => (
-                                        <Text
-                                          tagName="span"
-                                          weight="semibold"
-                                          tone="content"
-                                          size="inherit"
-                                        >
-                                          {chunks}
-                                        </Text>
-                                      ),
-                                      added: intl.formatNumber(number(item.payload.itemCount)),
-                                      skipped: intl.formatNumber(number(item.payload.skippedCount)),
-                                      locale: text(item.payload.locale),
-                                    },
-                                  )}
-                                </p>
+                                <Box display="flex">
+                                  <Box
+                                    tagName="p"
+                                    borderRadius="standard"
+                                    border="standard"
+                                    background="muted"
+                                    paddingX="1.5u"
+                                    paddingY="0.5u"
+                                    textSize="xsmall"
+                                    textTone="subtle"
+                                  >
+                                    {intl.formatMessage(
+                                      number(item.payload.skippedCount) > 0
+                                        ? messages.importSummarySkipped
+                                        : messages.importSummary,
+                                      {
+                                        b: (chunks: ReactNode[]) => (
+                                          <Text
+                                            tagName="span"
+                                            weight="semibold"
+                                            tone="content"
+                                            size="inherit"
+                                          >
+                                            {chunks}
+                                          </Text>
+                                        ),
+                                        added: intl.formatNumber(number(item.payload.itemCount)),
+                                        skipped: intl.formatNumber(
+                                          number(item.payload.skippedCount),
+                                        ),
+                                        locale: text(item.payload.locale),
+                                      },
+                                    )}
+                                  </Box>
+                                </Box>
                               ) : null}
                               <Text size="xsmall" tone="subtle">
                                 {when(item.createdAt)}

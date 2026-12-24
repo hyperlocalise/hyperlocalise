@@ -39,8 +39,9 @@ type AnalysisInput struct {
 	// earlier attempt of the job may have recorded them as work: that is taken back, unless the
 	// job finished them itself.
 	SavedKeys []string
-	// MemoryIDs are the project's attached memories (listAttachedProjectMemoryIds) that Scores were
-	// matched against. An exact match is looked up in them to tell an in-context match (101).
+	// MemoryIDs are the project's attached memories without a match penalty
+	// (projecttm.ExactMemoryIDs). An exact match is looked up in them to tell an in-context match
+	// (101).
 	MemoryIDs []string
 	// Scores is each distinct source text's best memory score, 0 to 100 (MatchScope, or
 	// ScoresFromMatches). A text it does not hold scores 0, as an unmatched text does.

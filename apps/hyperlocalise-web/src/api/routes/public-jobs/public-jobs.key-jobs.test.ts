@@ -184,6 +184,23 @@ describe("public key jobs", () => {
     });
   });
 
+  it("refuses an archived project", async () => {
+    const { apiKey, project } = await createPublicApiFixture();
+    await insertKey(project, "a");
+    await db
+      .update(schema.projects)
+      .set({ isActive: false })
+      .where(eq(schema.projects.id, project.id));
+
+    const response = await client.api.v1.jobs.$post(
+      { json: keyJob(project.id, { keys: ["a"] }) },
+      { headers: { "x-api-key": apiKey } },
+    );
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: "project_archived" });
+  });
+
   it("refuses an external TMS project and the AI-only overwrite flag", async () => {
     const { apiKey, project } = await createPublicApiFixture();
     await insertKey(project, "a");

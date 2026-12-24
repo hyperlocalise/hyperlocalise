@@ -33,7 +33,7 @@ func (stubService) Changes(context.Context, *harmoniav1.Scope, []harmoniafeed.Ch
 	return nil, nil
 }
 
-func (stubService) Subscribe(context.Context, string, string, string) (harmoniagateway.FeedSubscription, error) {
+func (stubService) Subscribe(context.Context, harmoniafeed.Filter, string) (harmoniagateway.FeedSubscription, error) {
 	return nil, harmoniafeed.ErrClosed
 }
 

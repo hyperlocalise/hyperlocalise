@@ -127,8 +127,8 @@ export const groupMessages = defineMessages({
     description: "Error when translation variants cannot be loaded",
   },
   retry: {
-    id: "VQnDEkq3vd",
-    defaultMessage: "Retry",
+    id: "lViqKYn6sZ",
+    defaultMessage: "Try again",
     description: "Retry loading translation variants",
   },
   differentTranslations: {

@@ -57,6 +57,7 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
+import { Section } from "@/components/ui/section";
 import { Text, Title } from "@/components/ui/typography";
 import { identityInitials } from "@/lib/primitives/identity-visuals";
 
@@ -497,12 +498,18 @@ export function TeamDetailPageView({
                       <Tooltip>
                         <TooltipTrigger
                           render={
-                            <span className="block max-w-full cursor-default truncate text-sm text-foreground">
+                            <Text
+                              tagName="span"
+                              display="block"
+                              lineClamp={1}
+                              size="small"
+                              tone="content"
+                            >
                               {getTeamRoleLabel(member.role, intl)}
-                            </span>
+                            </Text>
                           }
                         />
-                        <TooltipContent side="bottom" align="start" className="max-w-xs">
+                        <TooltipContent side="bottom" align="start">
                           {getTeamRoleDescription(member.role, intl, team?.isVendor === true)}
                         </TooltipContent>
                       </Tooltip>
@@ -529,18 +536,12 @@ export function TeamDetailPageView({
       </Box>
 
       {sharedProjects.length > 0 ? (
-        <Rows
-          tagName="section"
-          aria-label={intl.formatMessage(teamDetailPageViewMessages.sharedProjectsHeading)}
-          spacing="1.5u"
-          minWidth="0"
-        >
-          <Title tagName="h2" typographyRole="section-title" tone="content">
-            <FormattedMessage {...teamDetailPageViewMessages.sharedProjectsHeading} />
-          </Title>
-          <Text size="small" tone="subtle">
+        <Section
+          title={<FormattedMessage {...teamDetailPageViewMessages.sharedProjectsHeading} />}
+          description={
             <FormattedMessage {...teamDetailPageViewMessages.sharedProjectsDescription} />
-          </Text>
+          }
+        >
           <List variant="divided" frame="outline">
             {sharedProjects.map((shared) => (
               <ListItem key={shared.grantId}>
@@ -566,7 +567,7 @@ export function TeamDetailPageView({
               </ListItem>
             ))}
           </List>
-        </Rows>
+        </Section>
       ) : null}
 
       {team ? (

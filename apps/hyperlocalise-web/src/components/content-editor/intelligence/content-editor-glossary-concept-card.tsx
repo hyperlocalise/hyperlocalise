@@ -22,7 +22,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Badge } from "@/components/ui/badge";
 import { CopyButton } from "@/components/ui/copy-button";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
-import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type {
@@ -141,18 +140,11 @@ function ConceptTermRow({
     .filter((value): value is string => Boolean(value));
 
   return (
-    <div className="flex min-h-7 items-start gap-2 py-1">
+    <Box display="flex" alignY="start" spacing="1u" paddingY="0.5u">
       <Badge variant="outline" size="sm">
         {canonicalizeLocale(term.locale) ?? term.locale}
       </Badge>
-      <Box
-        display="flex"
-        minWidth="0"
-        flexSize="grow"
-        flexWrap="wrap"
-        alignY="center"
-        spacing="0.75u"
-      >
+      <Box display="flex" minWidth="0" flexSize="grow" flexWrap="wrap" alignY="center" spacing="1u">
         <Column minWidth="6rem" alignY="center">
           <Text size="small" weight="medium" lineHeight="snug" breakBehavior="word" tone="content">
             {term.text}
@@ -168,9 +160,9 @@ function ConceptTermRow({
             </Badge>
           )}
           {metadata.map((value) => (
-            <span key={value} className="text-xs text-muted-foreground">
+            <Text tagName="span" key={value} size="xsmall" tone="subtle">
               {value}
-            </span>
+            </Text>
           ))}
         </Row>
       </Box>
@@ -181,7 +173,7 @@ function ConceptTermRow({
         size="icon-xs"
         disabled={!term.text.trim()}
       />
-    </div>
+    </Box>
   );
 }
 
@@ -282,7 +274,7 @@ export function ContentEditorGlossaryConceptCard({
           width="auto"
           minWidth="0"
         >
-          <Title tagName="span" size="xxsmall" weight="medium" tone="content" breakBehavior="word">
+          <Title tagName="span" typographyRole="group-title" tone="content" breakBehavior="word">
             {concept.primaryTerm}
           </Title>
           <Text tagName="span" lineClamp={1} size="small" tone="subtle">
@@ -307,9 +299,9 @@ export function ContentEditorGlossaryConceptCard({
         </Box>
       ) : null}
 
-      <div id={contentId} className={cn(!expanded && "hidden")}>
+      <Box id={contentId} display={expanded ? "block" : "none"}>
         {concept.definition || concept.subject ? (
-          <div className="pt-0.5 pb-2">
+          <Box paddingTop="0.25u" paddingBottom="1u">
             {concept.definition ? (
               <Text size="small" lineHeight="relaxed" tone="content">
                 {concept.definition}
@@ -320,7 +312,7 @@ export function ContentEditorGlossaryConceptCard({
                 {concept.subject}
               </Box>
             ) : null}
-          </div>
+          </Box>
         ) : null}
 
         <Rows spacing="1u">
@@ -341,26 +333,28 @@ export function ContentEditorGlossaryConceptCard({
             </Rows>
           ) : null}
         </Rows>
-      </div>
+      </Box>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1">
-        {concept.glossaryUrl?.startsWith("/org/") ? (
-          <Link
-            href={concept.glossaryUrl}
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <FormattedMessage {...contentEditorIntelligencePanelMessages.openGlossary} />
-          </Link>
-        ) : null}
-        {concept.conceptUrl?.startsWith("/org/") ? (
-          <Link
-            href={concept.conceptUrl}
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <FormattedMessage {...contentEditorIntelligencePanelMessages.openConcept} />
-          </Link>
-        ) : null}
-      </div>
+      <Box paddingTop="0.5u">
+        <Row spacing="1.5u" spacingY="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
+          {concept.glossaryUrl?.startsWith("/org/") ? (
+            <Link
+              href={concept.glossaryUrl}
+              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <FormattedMessage {...contentEditorIntelligencePanelMessages.openGlossary} />
+            </Link>
+          ) : null}
+          {concept.conceptUrl?.startsWith("/org/") ? (
+            <Link
+              href={concept.conceptUrl}
+              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <FormattedMessage {...contentEditorIntelligencePanelMessages.openConcept} />
+            </Link>
+          ) : null}
+        </Row>
+      </Box>
     </Box>
   );
 }

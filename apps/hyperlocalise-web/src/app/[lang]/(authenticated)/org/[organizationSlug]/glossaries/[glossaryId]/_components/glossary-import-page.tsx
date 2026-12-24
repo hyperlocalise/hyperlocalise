@@ -32,7 +32,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OperationProgress, OperationSlowHint } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
-import { Text, TypographyH2 } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import type { GlossaryImportMode, TmsGlossariesResponse } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -328,7 +328,7 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
               <Label htmlFor="glossary-import-deduplicate" weight="regular">
                 <FormattedMessage {...detailMessages.importDeduplicate} />
               </Label>
-              <Text size="xsmall" tone="subtle">
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...detailMessages.importDeduplicateDescription} />
               </Text>
             </Box>
@@ -486,9 +486,9 @@ const FileStep = observer(function FileStep({
       {upload && store.needsMapping ? (
         <Box display="grid" spacing="1.5u">
           <Box>
-            <TypographyH2 size="small">
+            <Title tagName="h2" typographyRole="section-title">
               <FormattedMessage {...messages.mappingTitle} />
-            </TypographyH2>
+            </Title>
             <Text size="small" tone="subtle">
               <FormattedMessage {...messages.mappingDescription} />
             </Text>

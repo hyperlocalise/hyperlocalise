@@ -10,11 +10,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
 import { delay, http, HttpResponse } from "msw";
 
 import { MQM_SEVERITY_WEIGHTS, type MqmSeverity } from "@/lib/qa/mqm";
 import type { ProjectQaReport, WorkspaceQaFinding } from "@/lib/qa/qa-report-client";
 
+import {
+  qaDemoFindings,
+  qaDemoProjectFindings,
+  qaDemoProjectReports,
+  qaDemoWorkspaceReports,
+  qaWorstCaseFindings,
+  qaWorstCaseProjectReports,
+  qaWorstCaseWorkspaceReports,
+} from "./qa-worst-case.fixture";
 import {
   createQaProjectSettings,
   createQaReport,
@@ -56,11 +66,16 @@ function matchesFinding(finding: WorkspaceQaFinding, url: URL) {
   const checkType = url.searchParams.get("checkType");
   const severity = url.searchParams.get("severity");
   const status = url.searchParams.get("status");
+  const search = url.searchParams.get("search")?.toLocaleLowerCase();
   if (projectId && projectId !== "all" && finding.projectId !== projectId) return false;
   if (locale && locale !== "all" && finding.targetLocale !== locale) return false;
   if (checkType && checkType !== "all" && finding.checkType !== checkType) return false;
   if (severity && severity !== "all" && finding.severity !== severity) return false;
   if (status && status !== "all" && (finding.status ?? "open") !== status) return false;
+  if (search) {
+    const texts = [finding.key, finding.sourceText, finding.targetText, finding.message];
+    if (!texts.some((text) => text.toLocaleLowerCase().includes(search))) return false;
+  }
   return true;
 }
 
@@ -459,6 +474,23 @@ export const qaProjectRunningMswHandlers = createQaMswHandlers({
   projectFindings: [],
 });
 
+/** A scan that is running when the page opens and done when the page asks again. */
+export function qaProjectFinishingMswHandlers() {
+  let asked = 0;
+  return [
+    http.get("*/v1/orgs/:organizationSlug/projects/:projectId/qa-reports", () => {
+      asked += 1;
+      // Without a response, the finished scan below answers.
+      if (asked > 1) return undefined;
+      return HttpResponse.json({
+        reports: [{ ...qaRunningReport, projectId: qaWebsiteProjectId, id: qaWebsiteReport.id }],
+        settings: qaProjectSettings,
+      });
+    }),
+    ...createQaMswHandlers(),
+  ];
+}
+
 /** A running scan whose last progress was long ago, so the page offers to stop it. */
 export const qaProjectStalledMswHandlers = createQaMswHandlers({
   projectReports: [
@@ -530,4 +562,22 @@ export const qaProjectMqmMswHandlers = createQaMswHandlers({
   projectReports: [qaMqmReport],
   projectFindings: qaMqmFindings,
   settings: createQaProjectSettings(),
+});
+
+export const qaDemoMswHandlers = createQaMswHandlers({
+  workspaceReports: qaDemoWorkspaceReports,
+  workspaceFindings: qaDemoFindings,
+  projectReports: qaDemoProjectReports,
+  projectFindings: qaDemoProjectFindings,
+  settings: createQaProjectSettings({
+    checks: { ...DEFAULT_QA_POLICY, numbers_mismatch: { enabled: true, severity: "error" } },
+    targetLocales: ["de-DE", "fr-FR"],
+  }),
+});
+
+export const qaWorstCaseMswHandlers = createQaMswHandlers({
+  workspaceReports: qaWorstCaseWorkspaceReports,
+  workspaceFindings: qaWorstCaseFindings,
+  projectReports: qaWorstCaseProjectReports,
+  projectFindings: qaWorstCaseFindings,
 });

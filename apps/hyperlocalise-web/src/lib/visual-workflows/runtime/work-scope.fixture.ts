@@ -21,11 +21,18 @@ export async function setProjectTargetLocales(project: ProjectRef, targetLocales
   await db.update(schema.projects).set({ targetLocales }).where(eq(schema.projects.id, project.id));
 }
 
-/** A project file with one uploaded version, as an ingested upload leaves it. */
+/**
+ * A project file with one uploaded version, as an ingested upload leaves it. With `versionOf`, a
+ * newer version of that file instead.
+ */
 export async function insertWorkFile(
   project: ProjectRef,
   path: string,
-  options: { branch?: string; workflowRunId?: string } = {},
+  options: {
+    branch?: string;
+    workflowRunId?: string;
+    versionOf?: { repositorySourceFileId: string };
+  } = {},
 ) {
   const stored = await insertStoredSourceFile({
     organizationId: project.organizationId,
@@ -35,19 +42,23 @@ export async function insertWorkFile(
     sourceKind: "repository_file",
     metadata: { sourcePath: path },
   });
-  const [file] = await db
-    .insert(schema.repositorySourceFiles)
-    .values({
-      organizationId: project.organizationId,
-      projectId: project.id,
-      sourcePath: path,
-      ...(options.branch ? { branchName: options.branch } : {}),
-    })
-    .returning({ id: schema.repositorySourceFiles.id });
+  let repositorySourceFileId = options.versionOf?.repositorySourceFileId;
+  if (!repositorySourceFileId) {
+    const [file] = await db
+      .insert(schema.repositorySourceFiles)
+      .values({
+        organizationId: project.organizationId,
+        projectId: project.id,
+        sourcePath: path,
+        ...(options.branch ? { branchName: options.branch } : {}),
+      })
+      .returning({ id: schema.repositorySourceFiles.id });
+    repositorySourceFileId = file!.id;
+  }
   const [version] = await db
     .insert(schema.repositorySourceFileVersions)
     .values({
-      repositorySourceFileId: file!.id,
+      repositorySourceFileId,
       organizationId: project.organizationId,
       projectId: project.id,
       sourcePath: path,
@@ -58,7 +69,7 @@ export async function insertWorkFile(
     .returning({ id: schema.repositorySourceFileVersions.id });
   return {
     sourceFileId: stored.id,
-    repositorySourceFileId: file!.id,
+    repositorySourceFileId,
     sourceFileVersionId: version!.id,
     path,
     name: path.split("/").at(-1) ?? path,

@@ -114,7 +114,7 @@ export function ChatDockEmptyState({
         <EmptyScene scene="hello" size="small" />
 
         <Rows spacing="0.5u" align="center">
-          <h2 className="max-w-sm text-balance text-sm font-semibold text-foreground">
+          <h2 className="max-w-sm text-balance text-sm font-medium text-foreground">
             <FormattedMessage {...chatDockMessages.emptyTitle} />
           </h2>
           <p className="max-w-sm text-pretty text-sm text-muted-foreground">

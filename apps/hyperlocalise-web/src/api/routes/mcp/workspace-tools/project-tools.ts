@@ -83,6 +83,7 @@ function behaviorOf(behavior: ProjectContentEditorBehavior) {
   return {
     mergeIdenticalStrings: behavior.automaticallyGroupIdenticalStrings,
     approvedOnSourceChange: behavior.approvedTranslationsOnSourceChange,
+    deliverAfter: behavior.deliveryRequirement ?? "any",
     sourceTextEditable: behavior.sourceTextEditable,
     pretranslation: behavior.pretranslation,
     canManage: behavior.canManage,
@@ -96,7 +97,7 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
     {
       title: "Create a project",
       description:
-        "Create a native localisation project with its source locale, target locales and translation brief, or from a project template. Write the brief from what the user said, not from guesswork. Confirm the name and locales with the user first.",
+        "Create a native localisation project with its source locale, target locales and translation brief, or from a project template. Write the brief from what the user said, not from guesswork. Confirm the name and locales with the user first. The same call within ten minutes answers with the project it already made, and `alreadyCreated` is true.",
       annotations: CREATE_TOOL,
       input: z.object({
         name: z.string().trim().min(1).max(200).describe("The project's name."),
@@ -121,7 +122,7 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
     },
     async (
       { name, sourceLocale, targetLocales, description, translationContext, team, template },
-      { client, org, signal },
+      context,
     ) => {
       if (!template && (!sourceLocale || !targetLocales)) {
         throw invalidInput("Pass sourceLocale and targetLocales, or a template.");
@@ -132,20 +133,23 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
       ) {
         throw invalidInput("The source locale cannot also be a target locale.");
       }
-      const { project } = await client.project.create(
-        org,
-        {
-          name,
-          sourceLocale,
-          targetLocales: targetLocales && uniqueLocales(targetLocales),
-          description,
-          translationContext,
-          teamId: team,
-          templateId: template,
-        },
-        { signal },
+      const body = {
+        name,
+        sourceLocale,
+        targetLocales: targetLocales && uniqueLocales(targetLocales),
+        description,
+        translationContext,
+        teamId: team,
+        templateId: template,
+      };
+      // Not stopped with the call: a repeated call has to find a finished project or none.
+      const result = await registry.repeatedCalls.createProject(body, () =>
+        context.client.project.create(context.org, body),
       );
-      return { project: projectOf(project) };
+      const project = result.created
+        ? result.created.project
+        : await resolveProject(context, result.repeatedId);
+      return { project: projectOf(project), alreadyCreated: !result.created };
     },
   );
 
@@ -275,7 +279,7 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
     {
       title: "Read editor settings",
       description:
-        "Read a native project's editor settings: grouping of identical strings, what happens to approved translations when source text changes, whether source text can be edited, and the pre-translation settings that translation jobs start from.",
+        "Read a native project's editor settings: grouping of identical strings, what happens to approved translations when source text changes, whether source text can be edited, what a translation needs before it is delivered, and the pre-translation settings that translation jobs start from.",
       annotations: READ_TOOL,
       input: z.object({ project: projectField }),
     },
@@ -304,6 +308,12 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
           .enum(["stay_approved", "needs_review"])
           .optional()
           .describe("What happens to an approved translation when its source text changes."),
+        deliverAfter: z
+          .enum(["any", "approved", "one_review", "two_reviews"])
+          .optional()
+          .describe(
+            "What a translation needs before downloads, syncs, integrations and releases send it: nothing more, an approval, or an approval and one or two finished review tasks by different people.",
+          ),
         sourceTextEditable: z.boolean().optional().describe("Allow editing source text."),
         pretranslation: z
           .object({
@@ -338,6 +348,7 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
         project,
         mergeIdenticalStrings,
         approvedOnSourceChange,
+        deliverAfter,
         sourceTextEditable,
         pretranslation,
       },
@@ -346,6 +357,7 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
       if (
         mergeIdenticalStrings === undefined &&
         approvedOnSourceChange === undefined &&
+        deliverAfter === undefined &&
         sourceTextEditable === undefined &&
         Object.values(pretranslation ?? {}).every((value) => value === undefined)
       ) {
@@ -373,6 +385,10 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
       ) {
         body.approvedTranslationsOnSourceChange = approvedOnSourceChange;
         changed.push("approvedOnSourceChange");
+      }
+      if (deliverAfter !== undefined && deliverAfter !== (current.deliveryRequirement ?? "any")) {
+        body.deliveryRequirement = deliverAfter;
+        changed.push("deliverAfter");
       }
       if (sourceTextEditable !== undefined && sourceTextEditable !== current.sourceTextEditable) {
         body.sourceTextEditable = sourceTextEditable;

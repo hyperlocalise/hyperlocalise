@@ -69,7 +69,6 @@ import {
 import { Text } from "@/components/ui/typography";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import type { MemberProjectAccessSummary } from "@/lib/go-svc/go-svc-member-api";
-import { cn } from "@/lib/primitives/cn";
 import { identityInitials } from "@/lib/primitives/identity-visuals";
 
 import type { TeamSummaryRow } from "../teams/_components/teams-api";
@@ -132,9 +131,9 @@ function StatusText({
   const isPending = status === "invited";
 
   return (
-    <span className={cn("text-sm font-medium", isPending ? "text-warning" : "text-success-solid")}>
+    <Text tagName="span" size="small" weight="medium" tone={isPending ? "warn" : "positive"}>
       {getMembershipStatusLabel(status ?? "active", intl)}
-    </span>
+    </Text>
   );
 }
 
@@ -143,12 +142,12 @@ function RoleText({ role, intl }: { role: OrganizationMembershipRole; intl: Memb
     <Tooltip>
       <TooltipTrigger
         render={
-          <span className="block max-w-full cursor-default truncate text-sm text-foreground">
+          <Text tagName="span" display="block" lineClamp={1} size="small" tone="content">
             {getRoleLabel(role, intl)}
-          </span>
+          </Text>
         }
       />
-      <TooltipContent side="bottom" align="start" className="max-w-xs">
+      <TooltipContent side="bottom" align="start">
         {getRoleDescription(role, intl)}
       </TooltipContent>
     </Tooltip>
@@ -326,15 +325,15 @@ function MemberLastActive({
             )}
           </Button>
         ) : null}
-        <span
+        <Box
+          tagName="span"
           aria-hidden
-          className={cn(
-            "text-sm text-muted-foreground",
-            lastActive.status !== "loading" && "hidden md:block",
-          )}
+          textSize="small"
+          textTone="subtle"
+          hideBelow={lastActive.status === "loading" ? undefined : "medium"}
         >
           —
-        </span>
+        </Box>
       </>
     );
   }
@@ -693,10 +692,16 @@ export function MembersPageView({
           </Box>
         ) : (
           <Rows spacing="3u">
-            <div
+            <Box
               role="group"
               aria-label={intl.formatMessage(membersPageContentMessages.filterRole)}
-              className="flex min-w-0 flex-wrap items-center gap-2 border-b border-border py-3.5"
+              display="flex"
+              flexWrap="wrap"
+              minWidth="0"
+              alignY="center"
+              spacing="1u"
+              border="bottom"
+              paddingY="1.5u"
             >
               <Box
                 tagName="span"
@@ -728,7 +733,7 @@ export function MembersPageView({
                   {getRoleLabel(role, intl)}
                 </Button>
               ))}
-            </div>
+            </Box>
             <Table layout="fixed" rowHover stackBelow="medium">
               <MembersTableHeader lastActive={lastActive} projectAccess={projectAccess} />
               <TableBody>

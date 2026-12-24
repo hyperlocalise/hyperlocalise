@@ -61,3 +61,6 @@ dist/
 .ai/
 CLAUDE.md
 .cache/
+
+# Local Redis snapshots
+dump.rdb

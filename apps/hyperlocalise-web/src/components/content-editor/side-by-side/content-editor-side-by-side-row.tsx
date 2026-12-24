@@ -142,6 +142,7 @@ import { ContentEditorPresenceMarker } from "@/components/content-editor/presenc
 import { useContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import {
   ContentEditorSideBySideInlineQa,
+  ContentEditorSideBySideQaLines,
   ContentEditorSideBySideQaChecking,
 } from "./content-editor-side-by-side-inline-qa";
 import {
@@ -155,7 +156,7 @@ import { ContentEditorSideBySideQaStatus } from "./content-editor-side-by-side-q
 // Compact rows drop the box and the footer and show plain cells between column rules.
 /** Media in a row you are not editing: one height while loading, empty or loaded. */
 const LIST_MEDIA_FRAME_CLASS_NAME = "h-40";
-const CELL_BOX_CLASS_NAME = "rounded-lg border border-border bg-background px-2.5 py-1.5";
+const CELL_BOX_CLASS_NAME = "rounded-lg border border-border bg-background px-3 py-1.5";
 /**
  * Marks a button that only opens the row. Shift- and Cmd-clicks on it select the row instead,
  * as they do anywhere else on the row that is not a control.
@@ -164,7 +165,7 @@ export const CONTENT_EDITOR_ROW_PREVIEW_ATTRIBUTE = "data-row-preview";
 const ROW_PREVIEW_PROPS = { [CONTENT_EDITOR_ROW_PREVIEW_ATTRIBUTE]: "" };
 
 const CELL_FOOTER_CLASS_NAME =
-  "flex min-h-7 items-center gap-2 border-t border-border-faint px-2.5 py-0.5";
+  "flex min-h-7 items-center gap-2 border-t border-border-faint px-3 py-0.5";
 /**
  * Marks source and target text. With One line per segment on, the workspace root's
  * `data-one-line` clips it to one line on every row but the focused one (`globals.css`);
@@ -215,6 +216,19 @@ function isAssetEditorSegment(segment: ContentEditorSegment) {
 
 function hasAssetTarget(segment: ContentEditorSegment) {
   return Boolean(segment.targetAssetUrl || segment.targetText.trim());
+}
+
+/**
+ * Whether the keyboard is in the row that is still open: in its text box, or on a button that a
+ * person reached with Tab. Not after a click on a button, so that a tap on Approve does not open a
+ * phone's or tablet's keyboard.
+ */
+function isKeyboardInOpenRow() {
+  if (typeof document === "undefined") return false;
+  const active = document.activeElement;
+  return Boolean(
+    active?.closest("[data-segment-row][data-focused]") && active.matches(":focus-visible"),
+  );
 }
 
 export const ContentEditorSideBySideRow = observer(function ContentEditorSideBySideRow({
@@ -331,14 +345,16 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const workspace = useOptionalCatWorkspace();
   const openActivity = useSegmentActivityOpener();
   const [isPointerHovered, setIsPointerHovered] = useState(false);
-  // The person pressed the translation to open the row. Its input then takes the focus of the
-  // preview it replaces, so they can type, and others see them on the string. A row opened any
-  // other way, such as the first one when the file opens, leaves the focus where it is.
-  const [openedFromTarget, setOpenedFromTarget] = useState(false);
+  // The person pressed the translation to open the row, or went on to it from the row before with
+  // the keyboard. Its input then takes the focus of what it replaces, so they can type, and others
+  // see them on the string. A row opened any other way, such as the first one when the file opens,
+  // leaves the focus where it is.
+  const [opensWithFocus, setOpensWithFocus] = useState(() => isFocused && isKeyboardInOpenRow());
   const [wasFocused, setWasFocused] = useState(isFocused);
   if (wasFocused !== isFocused) {
     setWasFocused(isFocused);
-    if (!isFocused) setOpenedFromTarget(false);
+    if (!isFocused) setOpensWithFocus(false);
+    else if (isKeyboardInOpenRow()) setOpensWithFocus(true);
   }
   const resolvedPrimaryActionLabel =
     primaryActionLabel ?? intl.formatMessage(contentEditorEditorPanelMessages.approve);
@@ -580,8 +596,11 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     copyClearButtons && !isCompact ? (
       <div
         className={cn(
-          "flex shrink-0 items-center transition-opacity",
-          !isFocused && "opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100",
+          "flex shrink-0 items-center",
+          // Over the end of the line while the row is closed, so they take no room from the key.
+          isFocused
+            ? "ms-auto"
+            : "absolute inset-y-0 end-1 bg-background opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100",
         )}
       >
         {copyClearButtons}
@@ -600,7 +619,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       sourcePath={segment.sourcePath}
       inline
       // Tags arrive with comments; they share the line and give way to the key.
-      className="min-w-1/2 flex-1"
+      className="min-w-1/2"
     />
   );
   const sourceTags =
@@ -608,7 +627,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       <ContentEditorSegmentTags
         tags={segmentTags}
         // A cell too narrow for a readable chip drops them; the type and counts are in the side panels.
-        className="hidden min-w-0 flex-nowrap overflow-hidden @[16rem]/source-footer:flex"
+        className="hidden min-w-0 shrink-[1000] flex-nowrap overflow-hidden @[16rem]/source-footer:flex"
         size="sm"
       />
     ) : null;
@@ -672,11 +691,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           disabled={!canTriggerApprove}
         >
           {resolvedPrimaryActionLabel}
-          <ContentEditorEditorShortcutKbd
-            shortcut="approve"
-            isMac={isMac}
-            className="bg-primary-foreground/15 text-primary-foreground"
-          />
+          <ContentEditorEditorShortcutKbd shortcut="approve" isMac={isMac} tone="onPrimary" />
         </Button>
       ) : null}
       {onSaveDraft && !isAssetSegment ? (
@@ -885,18 +900,25 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   );
   const showCompactEditActions =
     isCompact && isFocused && canEdit && !isAssetSegment && !isLockedTextTarget;
+  const openQa = () => {
+    onFocus();
+    workspace?.ui.openDetailsTab("qa");
+  };
+  // Under the translation, level with the key line of the source card, so that the result of a
+  // check changes neither the width of the text nor, for one issue, the height of the row.
+  const showQaBelow = showCollapsedQaStatus && !isCompact;
   const collapsedQaStatus = (
     // Compact centres the 24px mark on the first text line, like the row's other marks.
     <div
-      className={cn("shrink-0", isCompact ? "flex h-(--editor-line-height) items-center" : "pt-2")}
+      className={cn(
+        "shrink-0",
+        isCompact ? "flex h-(--editor-line-height) items-center" : "px-1 pt-0.5",
+      )}
     >
       <ContentEditorSideBySideQaStatus
         formatChecks={formatChecks}
         isLoading={isFormatChecksLoading}
-        onActivate={() => {
-          onFocus();
-          workspace?.ui.openDetailsTab("qa");
-        }}
+        onActivate={openQa}
       />
     </div>
   );
@@ -926,7 +948,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           </Text>
         )}
       </div>
-      <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <LockIcon className="size-3.5 text-muted-foreground" aria-hidden />
         <Text size="xsmall" tone="subtle">
           <FormattedMessage
@@ -1076,7 +1098,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           ) : isCompact ? (
             <>
               <Tooltip>
-                <TooltipTrigger render={<Row spacing="0.75u" alignY="start" />}>
+                <TooltipTrigger render={<Row spacing="1u" alignY="start" />}>
                   <Text
                     size="small"
                     dir={pluralSourceForms ? undefined : "auto"}
@@ -1109,7 +1131,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             </>
           ) : (
             <Box overflow="hidden" borderRadius="medium" border="standard" background="canvas">
-              <Box paddingX="1.25u" paddingY="0.75u">
+              {/* As high as in CELL_BOX_CLASS_NAME, so source and target lines sit side by side. */}
+              {/* oxlint-disable-next-line hyperlocalise/spacing-steps */}
+              <Box paddingX="1.5u" paddingY="0.75u">
                 <Text
                   size="small"
                   dir={pluralSourceForms ? undefined : "auto"}
@@ -1129,7 +1153,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   )}
                 </Text>
               </Box>
-              <div className={cn(CELL_FOOTER_CLASS_NAME, "@container/source-footer")}>
+              <div className={cn(CELL_FOOTER_CLASS_NAME, "@container/source-footer relative")}>
                 {sourceMeta}
                 {sourceTags}
                 {occurrenceBadge}
@@ -1331,7 +1355,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         messageFormat={segment.messageFormat}
                         value={segment.targetText}
                         locale={segment.targetLocale}
-                        autoFocus={openedFromTarget}
+                        autoFocus={opensWithFocus}
                         onChange={onTargetChange}
                         footerActions={pluralFooterActions}
                         renderRaw={() => (
@@ -1342,7 +1366,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                             messageFormat={segment.messageFormat}
                             placeholderPatterns={segment.placeholderPatterns}
                             bare
-                            autoFocus={openedFromTarget}
+                            autoFocus={opensWithFocus}
                             highlightTokens={highlightTokens}
                             highlightStatus={highlightStatus}
                             highlightWholeTerm={highlightWholeTerm}
@@ -1365,7 +1389,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                             messageFormat={segment.messageFormat}
                             value={segment.targetText}
                             locale={segment.targetLocale}
-                            autoFocus={openedFromTarget}
+                            autoFocus={opensWithFocus}
                             onChange={onTargetChange}
                             // The box matches the source card, so form lines sit level with it.
                             framed
@@ -1377,7 +1401,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                                 messageFormat={segment.messageFormat}
                                 placeholderPatterns={segment.placeholderPatterns}
                                 compact
-                                autoFocus={openedFromTarget}
+                                autoFocus={opensWithFocus}
                                 highlightTokens={highlightTokens}
                                 highlightStatus={highlightStatus}
                                 highlightWholeTerm={highlightWholeTerm}
@@ -1436,10 +1460,10 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               <button
                 type="button"
                 className="w-full bg-transparent text-start"
-                onFocus={() => setOpenedFromTarget(true)}
+                onFocus={() => setOpensWithFocus(true)}
                 onClick={() => {
                   // Safari does not focus a button that is clicked.
-                  setOpenedFromTarget(true);
+                  setOpensWithFocus(true);
                   onFocus();
                 }}
                 {...ROW_PREVIEW_PROPS}
@@ -1541,9 +1565,14 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                 )}
               </button>
             )}
+            {!showQaBelow ? null : !isFormatChecksLoading && qaIssues.length > 0 ? (
+              <ContentEditorSideBySideQaLines formatChecks={formatChecks} onActivate={openQa} />
+            ) : (
+              collapsedQaStatus
+            )}
           </Column>
           {showCompactEditActions && !pluralFooterActions ? compactEditActions : null}
-          {showCollapsedQaStatus && !pluralFooterActions ? collapsedQaStatus : null}
+          {showCollapsedQaStatus && !pluralFooterActions && !showQaBelow ? collapsedQaStatus : null}
         </Row>
         {rowToolbar}
         {isDirty ? (

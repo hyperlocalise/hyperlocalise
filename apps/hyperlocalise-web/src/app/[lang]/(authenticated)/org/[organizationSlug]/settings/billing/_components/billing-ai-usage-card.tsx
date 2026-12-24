@@ -91,7 +91,7 @@ export function BillingAiUsageCard({
           </Link>
         }
       />
-      <Text size="xsmall" lineHeight="none" tone="subtle">
+      <Text size="small" lineHeight="none" tone="subtle">
         <FormattedMessage {...messages.aiCreditByFeatureDescription} />
       </Text>
 

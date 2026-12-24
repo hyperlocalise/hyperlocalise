@@ -12,6 +12,15 @@
  */
 "use client";
 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
 import { Grid } from "@/components/ui/layout/grid";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -357,7 +366,7 @@ export function ProjectPeoplePanel({
                     </Button>
                   </Row>
                 </Row>
-                <Text tagName="span" size="xsmall" tone="subtle">
+                <Text tagName="span" size="small" tone="subtle">
                   <FormattedMessage {...messages.owningTeamHint} />
                 </Text>
               </Box>
@@ -512,6 +521,7 @@ export function ProjectAccessPeopleSection({
   isPending: boolean;
   error: string | null;
 }) {
+  const intl = useIntl();
   return (
     <Box
       tagName="section"
@@ -544,62 +554,59 @@ export function ProjectAccessPeopleSection({
           {error}
         </Text>
       ) : (
-        <Box
-          role="table"
-          overflow="hidden"
-          borderRadius="panel"
-          border="standard"
-          background="canvas"
+        <Table
+          frame="card"
+          stackBelow="medium"
+          aria-label={intl.formatMessage(messages.everyoneTitle)}
         >
-          <div
-            role="row"
-            className="hidden gap-3 bg-muted px-3.5 py-2.5 text-xs text-muted-foreground md:grid md:grid-cols-[minmax(0,1fr)_200px_140px]"
-          >
-            <Box role="columnheader">
-              <FormattedMessage {...messages.columnPerson} />
-            </Box>
-            <Box role="columnheader">
-              <FormattedMessage {...messages.columnAccessThrough} />
-            </Box>
-            <Box role="columnheader">
-              <FormattedMessage {...messages.columnLanguages} />
-            </Box>
-          </div>
-          {people.map((person) => (
-            <div
-              key={person.workosUserId}
-              role="row"
-              className="grid gap-1 border-t border-border px-3.5 py-3 max-md:nth-2:border-t-0 md:grid-cols-[minmax(0,1fr)_200px_140px] md:items-center md:gap-3"
-            >
-              <Row role="cell" spacing="1.25u" alignY="center" width="auto" minWidth="0">
-                <Avatar size="md">
-                  {person.avatarUrl ? (
-                    <AvatarImage src={person.avatarUrl} alt={accessPersonName(person)} />
-                  ) : null}
-                  <AvatarFallback identity={person.workosUserId}>
-                    {identityInitials(accessPersonName(person))}
-                  </AvatarFallback>
-                </Avatar>
-                <Rows spacing="0.25u" minWidth="0">
-                  <Text tagName="span" lineClamp={1} size="small" weight="medium">
-                    {accessPersonName(person)}
-                  </Text>
-                  {accessPersonName(person) !== person.email ? (
-                    <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
-                      {person.email}
-                    </Text>
-                  ) : null}
-                </Rows>
-              </Row>
-              <Text tagName="div" role="cell" minWidth="0" size="small">
-                <ProjectAccessPathList paths={person.access} />
-              </Text>
-              <Text tagName="div" role="cell" minWidth="0" size="small">
-                <ProjectAccessLanguages paths={person.access} />
-              </Text>
-            </div>
-          ))}
-        </Box>
+          <TableHeader background="muted">
+            <TableRow>
+              <TableHead>
+                <FormattedMessage {...messages.columnPerson} />
+              </TableHead>
+              <TableHead width="wide">
+                <FormattedMessage {...messages.columnAccessThrough} />
+              </TableHead>
+              <TableHead width="medium">
+                <FormattedMessage {...messages.columnLanguages} />
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {people.map((person) => (
+              <TableRow key={person.workosUserId}>
+                <TableRowHeader weight="regular">
+                  <Row spacing="1u" alignY="center" width="auto" minWidth="0">
+                    <Avatar size="md">
+                      {person.avatarUrl ? (
+                        <AvatarImage src={person.avatarUrl} alt={accessPersonName(person)} />
+                      ) : null}
+                      <AvatarFallback identity={person.workosUserId}>
+                        {identityInitials(accessPersonName(person))}
+                      </AvatarFallback>
+                    </Avatar>
+                    <Rows spacing="0.25u" minWidth="0">
+                      <Text tagName="span" lineClamp={1} size="small" weight="medium">
+                        {accessPersonName(person)}
+                      </Text>
+                      {accessPersonName(person) !== person.email ? (
+                        <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
+                          {person.email}
+                        </Text>
+                      ) : null}
+                    </Rows>
+                  </Row>
+                </TableRowHeader>
+                <TableCell label={<FormattedMessage {...messages.columnAccessThrough} />}>
+                  <ProjectAccessPathList paths={person.access} />
+                </TableCell>
+                <TableCell label={<FormattedMessage {...messages.columnLanguages} />}>
+                  <ProjectAccessLanguages paths={person.access} />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
     </Box>
   );

@@ -533,7 +533,7 @@ func glossaryTermPageWhere(g glossaryRecord, conceptID string, filters glossaryT
 		add(`t.updated_at<=?::timestamptz`, filters.ModifiedTo)
 	}
 	if filters.Search != "" {
-		pattern := "%" + filters.Search + "%"
+		pattern := containsPattern(filters.Search)
 		searchClauses := []string{
 			`t.term ilike ?`,
 			`t.description ilike ?`,
@@ -569,7 +569,7 @@ func (api *glossaryAPI) pageConceptTerms(r *http.Request, g glossaryRecord, conc
 	}
 	var exists string
 	err = api.pool.QueryRow(r.Context(), `select id from glossary_concepts where id=$1 and glossary_id=$2`, conceptID, g.ID).Scan(&exists)
-	if errorsIsNoRows(err) {
+	if isNoRows(err) {
 		return nil, 0, missingGlossary()
 	}
 	if err != nil {

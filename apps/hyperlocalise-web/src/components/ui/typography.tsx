@@ -165,6 +165,10 @@ const titleRoleClasses = {
   "page-title": "scroll-m-20 font-sans text-2xl font-semibold",
   "section-title": "scroll-m-20 font-sans text-lg font-semibold",
   "card-title": "scroll-m-20 font-sans text-base font-semibold",
+  /** A part of a section or form. */
+  "group-title": "scroll-m-20 font-sans text-sm font-semibold",
+  /** A row in a list or table, or a heading beside figures and titles that are already large. */
+  "row-title": "scroll-m-20 font-sans text-sm font-medium",
   /** A quiet heading over a small group inside a panel. */
   "label-title": "scroll-m-20 font-sans text-xs font-medium",
   display: "font-heading scroll-m-20 text-3xl tracking-[-0.04em] font-semibold md:text-6xl",

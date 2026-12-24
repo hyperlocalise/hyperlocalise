@@ -227,7 +227,7 @@ export function ProjectRepositoriesPanel({
       : [];
 
   return (
-    <Rows tagName="section" spacing="2.5u">
+    <Rows tagName="section" spacing="3u">
       <ProjectSettingsSectionHeading
         icon={GitBranchIcon}
         tone="spruce"
@@ -447,7 +447,7 @@ export function ProjectRepositoriesPanel({
       )}
 
       {rows.length > 0 ? (
-        <TypographyP size="xsmall" tone="subtle">
+        <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.orderHelp} />
         </TypographyP>
       ) : null}

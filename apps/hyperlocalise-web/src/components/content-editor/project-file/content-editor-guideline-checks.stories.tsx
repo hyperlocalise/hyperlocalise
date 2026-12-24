@@ -23,6 +23,7 @@ import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
 } from "@/components/content-editor/shared/types";
+import { writeContentEditorDensity } from "@/components/content-editor/workspace/content-editor-density";
 import type { GuidelineCheckFinding } from "@/lib/go-svc/go-svc-guidelines-api";
 
 import {
@@ -48,7 +49,12 @@ const meta = {
   title: "CAT/Guideline check",
   component: ContentEditorWorkspaceContainer,
   // The first-run card is a modal; these stories are about the editor behind it.
-  beforeEach: () => markContentEditorFirstRunSeen(),
+  // Comfortable rows, because Compact ones leave out the QA box these stories check.
+  beforeEach: () => {
+    markContentEditorFirstRunSeen();
+    writeContentEditorDensity("comfortable");
+    return () => writeContentEditorDensity("compact");
+  },
   parameters: {
     layout: "fullscreen",
     docs: {
@@ -435,26 +441,21 @@ export const BesideFormatFailure: Story = {
     docs: {
       description: {
         story:
-          "The Vietnamese target is also missing {name}. The format failure stays first, and the bạn warning is the extra issue. Saving stays available.",
+          "The Vietnamese target is also missing {name}. The format failure stays first, and the bạn warning follows it. Saving stays available.",
       },
     },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await waitFor(
-      () => expect(canvas.getByRole("button", { name: "+1 more" })).toBeInTheDocument(),
-      {
-        timeout: 4_000,
-      },
-    );
+    await waitFor(() => expect(canvas.getByText(/Address the reader as bạn/)).toBeVisible(), {
+      timeout: 4_000,
+    });
 
-    await expect(canvas.getByText("Missing placeholders")).toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: "Fix" })).not.toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "+1 more" }));
-    // "+1 more" opens QA checks, docked beside the grid, on the rest of the findings.
-    await expect(
-      await canvas.findByText(`${READER_MESSAGE} Suggestion: ${READER_SUGGESTION}`),
-    ).toBeInTheDocument();
+    // The open row lists both, the format failure first. Only the guideline finding has a Fix.
+    await expect(canvas.getByTestId("content-editor-inline-qa").textContent).toMatch(
+      /Missing placeholders.*Address the reader as bạn/,
+    );
+    await expect(canvas.getAllByRole("button", { name: "Fix" })).toHaveLength(1);
     await expect(canvas.getByRole("textbox", { name: "Target translation" })).toBeEnabled();
   },
 };

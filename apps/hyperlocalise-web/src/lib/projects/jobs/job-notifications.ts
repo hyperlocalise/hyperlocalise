@@ -210,6 +210,29 @@ function decideEndedTaskNotification(
 }
 
 /**
+ * Whether a change left an open task for people without its person, with nobody having decided so:
+ * they were removed from the workspace (`releaseRemovedMemberTasks`), which records no actor.
+ * Someone who takes a task off its owner by hand knows it, and is not told.
+ */
+export function isTaskLeftWithoutOwner(
+  event: Pick<JobChangeEventRecord, "type" | "assigneeType" | "actorUserId">,
+  job: Pick<
+    JobNotificationSnapshot,
+    "projectId" | "ownerUserId" | "status" | "kind" | "assigneeType" | "inputPayload"
+  >,
+): boolean {
+  return (
+    event.type === "job.assignee_changed" &&
+    event.assigneeType === null &&
+    !event.actorUserId &&
+    Boolean(job.projectId) &&
+    !job.ownerUserId &&
+    isOpenStatus(job.status) &&
+    taskStepOfJob(job) !== null
+  );
+}
+
+/**
  * Whether a change makes an unclaimed task available to its audience: it was made open, it
  * opened after the task before it, or its owner gave it back. A waiting task is not announced
  * until it opens, though it can be claimed before.
@@ -316,6 +339,13 @@ export async function notifyForJobChangeEvent(
     return [];
   }
 
+  if (isTaskLeftWithoutOwner(event, job) && (await isTaskWithoutPeople(event, job, database))) {
+    if (await wasAssignedSince(event, database)) {
+      return [];
+    }
+    return notifyTaskHasNobody({ ...job, projectId: job.projectId! }, event.id, database);
+  }
+
   if (isTaskNewlyAvailable(event, job)) {
     // Claimed and given back since: the give back has its own event, which tells everyone once.
     if (await wasAssignedSince(event, database)) {
@@ -391,6 +421,44 @@ export async function notifyForJobChangeEvent(
     deferEmail: true,
     database,
   });
+}
+
+/**
+ * Whether nobody could take a task its person left: it was theirs alone, or nobody else in its
+ * audience is eligible. An `auto` task is given out again when it is open or opens, which tells
+ * people itself (`notifyTaskNobodyCouldTake`), also just before this when it became a `claim` task.
+ */
+async function isTaskWithoutPeople(
+  event: Pick<JobChangeEventRecord, "occurredAt">,
+  job: JobNotificationSnapshot,
+  database: DatabaseClient,
+): Promise<boolean> {
+  if (job.assignmentMode === "auto") {
+    return false;
+  }
+  if (job.assignmentMode !== "claim") {
+    return true;
+  }
+  const eligible = await listEligibleTaskOwnerIds({
+    organizationId: job.organizationId,
+    jobId: job.id,
+    database,
+  });
+  if (eligible.length > 0) {
+    return false;
+  }
+  const [told] = await database
+    .select({ id: schema.issueNotifications.id })
+    .from(schema.issueNotifications)
+    .where(
+      and(
+        eq(schema.issueNotifications.jobId, job.id),
+        eq(schema.issueNotifications.type, "job_unclaimed"),
+        gte(schema.issueNotifications.createdAt, event.occurredAt),
+      ),
+    )
+    .limit(1);
+  return told === undefined;
 }
 
 /** Whether the job was given to someone, or taken off them, after this event. */
@@ -591,6 +659,49 @@ async function listLocalizationManagerIds(organizationId: string, database: Data
   return rows.map((row) => row.userId);
 }
 
+/** Whether the person is still an active member of the workspace. */
+async function isActiveMember(organizationId: string, userId: string, database: DatabaseClient) {
+  const [membership] = await database
+    .select({ userId: schema.organizationMemberships.userId })
+    .from(schema.organizationMemberships)
+    .where(
+      and(
+        eq(schema.organizationMemberships.organizationId, organizationId),
+        eq(schema.organizationMemberships.userId, userId),
+        sql`coalesce(${schema.organizationMemberships.workosMembershipId}, '') <> ''`,
+      ),
+    )
+    .limit(1);
+  return membership !== undefined;
+}
+
+/**
+ * Tells a task's maker, while they are in the workspace, and the localization managers that
+ * nobody has the task, so one of them gives it to someone. Once per person and `occurrence`.
+ */
+async function notifyTaskHasNobody(
+  job: JobNotificationSnapshot & { projectId: string },
+  occurrence: string,
+  database: DatabaseClient,
+): Promise<string[]> {
+  const recipients = new Set(await listLocalizationManagerIds(job.organizationId, database));
+  if (job.makerUserId && (await isActiveMember(job.organizationId, job.makerUserId, database))) {
+    recipients.add(job.makerUserId);
+  }
+  return issueNotificationService.notifyJob({
+    organizationId: job.organizationId,
+    projectId: job.projectId,
+    jobId: job.id,
+    actorUserId: null,
+    recipientUserIds: recipients,
+    type: "job_unclaimed",
+    dedupeKeyFor: (userId) => `job_unclaimed:nobody:${job.id}:${userId}:${occurrence}`,
+    payload: jobPayload(job),
+    deferEmail: true,
+    database,
+  });
+}
+
 /**
  * An `auto` task nobody could be given became a `claim` task (`autoAssignTask`): everyone
  * eligible (but `leaveOut`) hears it is available, and its maker and the localization managers
@@ -643,28 +754,9 @@ export async function notifyTaskNobodyCouldTake(input: {
       })),
     );
   }
-  const unclaimedRecipients = [
-    ...new Set([
-      ...(job.makerUserId ? [job.makerUserId] : []),
-      ...(await listLocalizationManagerIds(job.organizationId, database)),
-    ]),
-  ];
-  if (unclaimedRecipients.length > 0) {
-    ids.push(
-      ...(await issueNotificationService.notifyJob({
-        organizationId: job.organizationId,
-        projectId: job.projectId,
-        jobId: job.id,
-        actorUserId: null,
-        recipientUserIds: unclaimedRecipients,
-        type: "job_unclaimed",
-        dedupeKeyFor: (userId) => `job_unclaimed:nobody:${job.id}:${userId}:${occurrence}`,
-        payload: jobPayload(job),
-        deferEmail: true,
-        database,
-      })),
-    );
-  }
+  ids.push(
+    ...(await notifyTaskHasNobody({ ...job, projectId: job.projectId }, occurrence, database)),
+  );
   return ids;
 }
 

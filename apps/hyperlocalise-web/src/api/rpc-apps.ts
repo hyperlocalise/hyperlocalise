@@ -56,9 +56,7 @@ function createOrgProjectsRpcApp() {
 }
 
 function createOrgTmsRpcApp() {
-  return new Hono()
-    .basePath("/api")
-    .route("/orgs/:organizationSlug", createOrgTmsRoutes(rpcOrgRouteOptions));
+  return new Hono().basePath("/api").route("/orgs/:organizationSlug", createOrgTmsRoutes());
 }
 
 function createOrgIntegrationsRpcApp() {

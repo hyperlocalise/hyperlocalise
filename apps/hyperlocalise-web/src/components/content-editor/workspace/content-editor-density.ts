@@ -14,6 +14,7 @@ import {
   readBrowserLocalStorageItem,
   writeBrowserLocalStorageItem,
 } from "@/lib/primitives/browser-local-storage/browser-local-storage";
+import { DEFAULT_USER_EDITOR_DENSITY } from "@/lib/database/schema/user-preferences";
 
 /**
  * Row size of the editor grid and tool lists. The workspace root carries it as
@@ -46,7 +47,8 @@ export const CONTENT_EDITOR_TM_MATCH_COLUMN_STORAGE_KEY = "content-editor-tm-mat
 export const CONTENT_EDITOR_DENSITY_PROMPT_SEEN_STORAGE_KEY =
   "content-editor-density-prompt-seen:v1";
 
-export const DEFAULT_CONTENT_EDITOR_DENSITY: ContentEditorDensity = "comfortable";
+/** Until the account loads, on a browser with no copy of its row size. The same as for new accounts. */
+export const DEFAULT_CONTENT_EDITOR_DENSITY: ContentEditorDensity = DEFAULT_USER_EDITOR_DENSITY;
 
 /** Height of a one-line side-by-side row, for the virtualizer's first estimate. */
 export const SIDE_BY_SIDE_ROW_HEIGHT: Record<ContentEditorDensity, number> = {

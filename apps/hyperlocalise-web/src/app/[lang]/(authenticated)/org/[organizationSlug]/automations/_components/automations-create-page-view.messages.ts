@@ -171,6 +171,18 @@ export const automationsCreatePageViewMessages = defineMessages({
     id: "sLaKcboN5o",
     description: "What the TEP workflow template does",
   },
+  workflowTemplateTwoStepReviewTitle: {
+    defaultMessage: "Two-step review: two different reviewers",
+    id: "Fl+LF7C252",
+    description:
+      "Title of the workflow template for AI translation followed by two human reviews by different people",
+  },
+  workflowTemplateTwoStepReviewDescription: {
+    defaultMessage:
+      "Translates each uploaded file with AI, then assigns a first and a second review task per language. The second opens when the first is done, and goes to someone else.",
+    id: "zhTHYZsnMt",
+    description: "What the two-step review workflow template does",
+  },
   workflowTemplateReviewDoneTitle: {
     defaultMessage: "Review done: QA, then fix or deliver",
     id: "M5yyhs+NHe",
@@ -217,6 +229,17 @@ export const automationsCreatePageViewMessages = defineMessages({
     defaultMessage: "Proofread",
     id: "CsN4Lwf+Xq",
     description: "Step in a featured workflow's flow: a person proofreads",
+  },
+  stepFirstReview: {
+    defaultMessage: "First review",
+    id: "IiMkfZy5HX",
+    description: "Step in a featured workflow's flow: a first person reviews the translation",
+  },
+  stepSecondReview: {
+    defaultMessage: "Second review",
+    id: "xLhyWnJ7dV",
+    description:
+      "Step in a featured workflow's flow: a second, different person reviews the translation",
   },
   stepTaskDone: {
     defaultMessage: "Task done",
@@ -268,6 +291,51 @@ export const automationsCreatePageViewMessages = defineMessages({
       "Looks at each new image and decides whether its text is legible, complete and in the right language. Only a confident Yes is reported as approved; anything else is flagged before it ships.",
     id: "PRKm+wRPu8",
     description: "What the approve-images-before-publish workflow template does",
+  },
+  workflowTemplateTranslateInTmsTitle: {
+    defaultMessage: "Translate in your TMS",
+    id: "8K3shBobLM",
+    description:
+      "Title of the workflow template that sends new files to Smartling, Phrase or Lokalise",
+  },
+  workflowTemplateTranslateInTmsDescription: {
+    defaultMessage:
+      "Sends each new source file to Smartling, Phrase or Lokalise as a job, waits until it is done, brings the translations back for review and checks them with QA.",
+    id: "AAUzoIb4He",
+    description: "What the translate-in-your-TMS workflow template does",
+  },
+  workflowTemplateLateTmsJobsTitle: {
+    defaultMessage: "Remind about late TMS jobs",
+    id: "qKaj+Ez5u1",
+    description: "Title of the workflow template that reports late jobs of a TMS",
+  },
+  workflowTemplateLateTmsJobsDescription: {
+    defaultMessage:
+      "Looks over the open jobs in Smartling, Phrase or Lokalise every morning and lists the late ones in Slack. Stays silent when nothing is late.",
+    id: "OUDTpmVx5P",
+    description: "What the remind-about-late-TMS-jobs workflow template does",
+  },
+  stepTmsJob: {
+    defaultMessage: "TMS job",
+    id: "VY08rsNsJc",
+    description:
+      "Step in a featured workflow's flow: a job is opened in Smartling, Phrase or Lokalise",
+  },
+  stepGetTranslations: {
+    defaultMessage: "Bring back",
+    id: "A/+U4u4bny",
+    description:
+      "Step in a featured workflow's flow: finished translations are brought back from the TMS",
+  },
+  stepEveryMorning: {
+    defaultMessage: "Every morning",
+    id: "SO7xao+1HE",
+    description: "Step in a featured workflow's flow: the workflow starts every morning",
+  },
+  stepLateJobs: {
+    defaultMessage: "Late jobs",
+    id: "cbr9fQagir",
+    description: "Step in a featured workflow's flow: late jobs of the TMS are looked up",
   },
   stepDecide: {
     defaultMessage: "Decide",

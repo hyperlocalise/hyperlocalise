@@ -306,7 +306,7 @@ function PickerBody({
       </DialogHeader>
 
       <Box display="grid" minWidth="0" spacing="1.5u">
-        <Box display="grid" spacing="0.75u">
+        <Box display="grid" spacing="1u">
           <Label htmlFor="vw-source-picker-project">
             <FormattedMessage {...messages.projectLabel} />
           </Label>
@@ -410,12 +410,12 @@ function PickerBody({
         ) : null}
 
         {picks.length > 0 ? (
-          <Box display="grid" spacing="0.75u">
+          <Box display="grid" spacing="1u">
             <Text size="xsmall" weight="medium" tone="content">
               <FormattedMessage {...messages.selectedLabel} values={{ count: picks.length }} />
             </Text>
             <ScrollArea overscroll="contain" maxHeight="xsmall">
-              <List direction="row" spacing="0.75u">
+              <List direction="row" spacing="1u">
                 {picks.map((pick) => {
                   const label = pick.kind === "folder" ? `${pick.path}/` : pick.path;
                   const Icon = pick.kind === "folder" ? FolderIcon : FileIcon;

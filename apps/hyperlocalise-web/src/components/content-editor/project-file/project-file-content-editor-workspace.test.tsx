@@ -389,6 +389,10 @@ describe("ProjectFileContentEditorWorkspace when the server's list cannot be rea
     server.harmonia = {
       owner: { userId: `user-${status}`, organizationId: "org" },
       subscribe: () => () => {},
+      subscribeToStatus: () => () => {},
+      subscribeToQueries: () => () => {},
+      canEditQueries: () => false,
+      editQueries: async () => "",
       setFocus: () => {},
       userName: "Me",
       edit: () => Promise.reject(new Error("Not stored")),

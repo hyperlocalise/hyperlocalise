@@ -44,6 +44,7 @@ function serializeConnection(row: McpServerConnectionRow): McpServerConnectionSu
     transport: row.transport as McpServerTransport,
     authKind: row.authKind as McpServerAuthKind,
     enabled: row.enabled,
+    allowedTools: row.allowedTools,
     validationStatus: row.validationStatus,
     validationMessage: row.validationMessage,
     lastValidatedAt: row.lastValidatedAt?.toISOString() ?? null,
@@ -112,6 +113,14 @@ function maskSecret(authKind: McpServerAuthKind, secret: McpServerAuthSecret): s
     return firstValue ? maskProviderCredentialSuffix(firstValue) : "••••hdrs";
   }
   return EMPTY_SECRET_MASK;
+}
+
+/** Drizzle wraps the database's error, which then is the `cause`. */
+function isUniqueViolation(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  if ("code" in error && error.code === "23505") return true;
+  const cause = "cause" in error ? error.cause : null;
+  return typeof cause === "object" && cause !== null && "code" in cause && cause.code === "23505";
 }
 
 function encryptSecret(secret: McpServerAuthSecret) {
@@ -280,12 +289,7 @@ export async function createMcpServerConnection(input: {
 
     return ok(serializeConnection(row));
   } catch (error) {
-    if (
-      error &&
-      typeof error === "object" &&
-      "code" in error &&
-      (error as { code?: string }).code === "23505"
-    ) {
+    if (isUniqueViolation(error)) {
       return err({
         code: "mcp_server_connection_duplicate_url",
         message: "An MCP server connection with this URL already exists.",
@@ -306,6 +310,7 @@ export async function updateMcpServerConnection(input: {
   bearerToken?: string;
   headers?: Record<string, string>;
   enabled?: boolean;
+  allowedTools?: string[];
   db?: DatabaseClient;
 }): Promise<Result<McpServerConnectionSummary | null, McpServerConnectionError>> {
   const database = input.db ?? db;
@@ -335,6 +340,10 @@ export async function updateMcpServerConnection(input: {
     }
     nextServerUrl = serverUrlResult.value;
   }
+
+  // Tools were ticked for one server. Another address may offer other tools under the same names.
+  const nextAllowedTools =
+    input.allowedTools ?? (nextServerUrl === existing.serverUrl ? existing.allowedTools : []);
 
   const shouldUpdateSecret =
     input.bearerToken !== undefined ||
@@ -377,6 +386,7 @@ export async function updateMcpServerConnection(input: {
         transport: nextTransport,
         authKind: nextAuthKind,
         enabled: input.enabled ?? existing.enabled,
+        allowedTools: [...new Set(nextAllowedTools)],
         ...(encrypted
           ? {
               encryptionAlgorithm: encrypted.algorithm,
@@ -408,12 +418,7 @@ export async function updateMcpServerConnection(input: {
 
     return ok(row ? serializeConnection(row) : null);
   } catch (error) {
-    if (
-      error &&
-      typeof error === "object" &&
-      "code" in error &&
-      (error as { code?: string }).code === "23505"
-    ) {
+    if (isUniqueViolation(error)) {
       return err({
         code: "mcp_server_connection_duplicate_url",
         message: "An MCP server connection with this URL already exists.",
@@ -421,6 +426,27 @@ export async function updateMcpServerConnection(input: {
     }
     throw error;
   }
+}
+
+/** Keep what the last contact with the server showed. */
+export async function recordMcpServerValidation(input: {
+  organizationId: string;
+  connectionId: string;
+  error: McpServerConnectionError | null;
+}): Promise<void> {
+  await db
+    .update(schema.mcpServerConnections)
+    .set({
+      validationStatus: input.error ? "invalid" : "valid",
+      validationMessage: input.error?.message ?? null,
+      lastValidatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(schema.mcpServerConnections.organizationId, input.organizationId),
+        eq(schema.mcpServerConnections.id, input.connectionId),
+      ),
+    );
 }
 
 export async function deleteMcpServerConnection(input: {

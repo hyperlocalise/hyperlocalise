@@ -132,6 +132,10 @@ export type UploadDropzoneProps = {
   className?: string;
 };
 
+/**
+ * Takes one screenshot in the content editor, and animates the upload. Everywhere else, use
+ * `FileDropArea`.
+ */
 export function UploadDropzone({
   speed = 50,
   bounce = 40,

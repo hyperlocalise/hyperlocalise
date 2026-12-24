@@ -50,6 +50,9 @@ import {
 describe("public jobs API", () => {
   useE2eBrowser();
 
+  // @journey start.api > ai.done
+  // @journey start.api > review.done
+  // @journey dev.job
   it("creates a key job and an AI job, and follows each to the end", async () => {
     const { project, strings, writer, reader } = await provisionProjectWithStrings({
       "checkout.title": "Checkout",
@@ -136,6 +139,8 @@ describe("public jobs API", () => {
     expect(done!.completedAt).toBeInstanceOf(Date);
   }, 300_000);
 
+  // @journey start.api > assign.person > edit.done
+  // @journey dev.job
   it("gives file tasks to their owner, who sees them in My jobs", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -211,6 +216,7 @@ describe("public jobs API", () => {
     }, BACKGROUND_WORK);
   }, 300_000);
 
+  // @journey dev.job.refused
   it("refuses a key without jobs:write, and hides a job from another workspace", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -251,6 +257,7 @@ describe("public jobs API", () => {
     expect(await projectJobCount(project.projectId)).toBe(1);
   }, 300_000);
 
+  // @journey dev.job.refused
   it("refuses unknown keys and languages with a clear error, and creates nothing", async () => {
     const { project, writer } = await provisionProjectWithStrings({
       "checkout.title": "Checkout",

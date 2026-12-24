@@ -301,8 +301,8 @@ export const documentEditorMessages = defineMessages({
     description: "Document editor: autosave failed",
   },
   retry: {
-    defaultMessage: "Retry",
-    id: "a1RzpD5r0+",
+    defaultMessage: "Try again",
+    id: "oY6ydB/Ot7",
     description: "Document editor: retries a save",
   },
   assistant: {

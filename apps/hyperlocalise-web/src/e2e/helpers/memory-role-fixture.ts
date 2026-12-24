@@ -18,6 +18,7 @@ import { expect, vi } from "vite-plus/test";
 
 import { projectTranslationMemoriesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-translation-memories-panel.messages";
 import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages";
+import { memoryPenaltySelectMessages } from "@/components/translation-memory/memory-penalty-select.messages";
 import { memoryRoleSelectMessages } from "@/components/translation-memory/memory-role-select.messages";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
@@ -186,6 +187,21 @@ export function roleSelect(scope: Page | Locator) {
   return scope.getByRole("combobox", { name: uiText(memoryRoleSelectMessages.roleLabel) });
 }
 
+/** The match penalty select of a row. */
+export function penaltySelect(row: Locator) {
+  return row.getByRole("combobox", { name: uiText(memoryPenaltySelectMessages.label) });
+}
+
+/** Opens a row's match penalty select and picks a penalty in percentage points. */
+export async function choosePenalty(page: Page, row: Locator, penalty: number) {
+  await penaltySelect(row).click({ timeout: 30_000 });
+  // The option also holds its description, and "5% penalty" is the end of "15% penalty".
+  const label = uiText(memoryPenaltySelectMessages.points, { penalty });
+  const option = page.getByRole("option", { name: new RegExp(`^${label}`) });
+  await option.click();
+  await option.waitFor({ state: "hidden" });
+}
+
 /** The switch that promotes into a Master TM when a task chain finishes. */
 export function autoPromoteSwitch(row: Locator) {
   return row.getByRole("switch", { name: uiText(memoryRoleSelectMessages.autoPromote) });
@@ -279,6 +295,7 @@ export async function listAttachments(auth: GoSvcAuth, project: NativeProjectFix
     role: MemoryRole;
     writable: boolean;
     autoPromote: boolean;
+    matchPenalty: number;
     pendingPromotionCount: number | null;
   }[];
   return Object.fromEntries(attachments.map((attachment) => [attachment.memoryId, attachment]));

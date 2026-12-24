@@ -92,12 +92,18 @@ const TEMPLATE_ASSIGNMENT_MODES: readonly JobTemplateAssignmentMode[] = [
 const PRESETS: { value: JobTemplatePreset; label: MessageDescriptor; hint: MessageDescriptor }[] = [
   { value: "mtpe", label: messages.presetMtpe, hint: messages.presetMtpeHint },
   { value: "tep", label: messages.presetTep, hint: messages.presetTepHint },
+  {
+    value: "two_step_review",
+    label: messages.presetTwoStepReview,
+    hint: messages.presetTwoStepReviewHint,
+  },
   { value: "blank", label: messages.presetBlank, hint: messages.presetBlankHint },
 ];
 
 const PRESET_NAMES: Record<JobTemplatePreset, MessageDescriptor | null> = {
   mtpe: messages.presetMtpeName,
   tep: messages.presetTepName,
+  two_step_review: messages.presetTwoStepReviewName,
   blank: null,
 };
 
@@ -138,7 +144,10 @@ export function JobTemplateDialog({
   const disabled = isSaving || readOnly;
   const presetFor = (preset: JobTemplatePreset) => {
     const name = PRESET_NAMES[preset];
-    return createJobTemplatePreset(preset, name ? intl.formatMessage(name) : "");
+    return createJobTemplatePreset(preset, name ? intl.formatMessage(name) : "", {
+      first: intl.formatMessage(messages.presetFirstReviewTitle),
+      second: intl.formatMessage(messages.presetSecondReviewTitle),
+    });
   };
   const [preset, setPreset] = useState<JobTemplatePreset>("mtpe");
   const [values, setValues] = useState<JobTemplateFormValues>(initialValues);
@@ -224,7 +233,7 @@ export function JobTemplateDialog({
           </DialogHeader>
 
           <ScrollArea overscroll="contain" height="fill">
-            <Box display="grid" spacing="2.5u" paddingX="3u" paddingY="2u">
+            <Box display="grid" spacing="3u" paddingX="3u" paddingY="2u">
               {conflict ? (
                 <Alert announce="urgent" intent="warning" size="compact">
                   <WarningIcon weight="fill" />
@@ -239,7 +248,7 @@ export function JobTemplateDialog({
                   <legend className="mb-1 text-sm font-medium">
                     <FormattedMessage {...messages.presetLabel} />
                   </legend>
-                  <Grid columns={{ small: 3, base: 1 }} spacing="1u">
+                  <Grid columns={{ small: 2, base: 1 }} spacing="1u">
                     {PRESETS.map((choice) => (
                       <button
                         key={choice.value}
@@ -316,7 +325,7 @@ export function JobTemplateDialog({
               </Box>
 
               <Box tagName="section" display="grid" spacing="1.5u">
-                <Title tagName="h3" size="xxsmall" weight="medium">
+                <Title tagName="h3" typographyRole="group-title">
                   <FormattedMessage {...messages.stepsLabel} />
                 </Title>
                 {stepsError ? (
@@ -466,7 +475,7 @@ function JobTemplateStepEditor({
     <ListItem aria-label={intl.formatMessage(messages.stepHeading, { index: position })}>
       <Box display="grid" spacing="1.5u" borderRadius="medium" border="standard" padding="2u">
         <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-          <Title tagName="h4" size="xxsmall" weight="medium">
+          <Title tagName="h4" typographyRole="group-title">
             <FormattedMessage {...messages.stepHeading} values={{ index: position }} />
           </Title>
           {readOnly ? null : (

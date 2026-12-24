@@ -197,14 +197,14 @@ export function ContentEditorIntercomPushDialog({
             </Select>
           </Rows>
         ) : null}
-        <Rows spacing="0.75u">
+        <Rows spacing="1u">
           <SearchField
             value={search}
             onValueChange={setSearch}
             placeholder={intl.formatMessage(messages.searchArticlesPlaceholder)}
             label={intl.formatMessage(messages.searchArticlesLabel)}
           />
-          <Row spacing="0.75u" alignY="center">
+          <Row spacing="1u" alignY="center">
             <Button
               type="button"
               variant="link"

@@ -95,7 +95,7 @@ export function VisualWorkflowChrome({
       border="bottom"
       background="canvas"
       paddingX="2u"
-      paddingY="1.25u"
+      paddingY="1u"
     >
       {/* On a narrow screen the tabs and buttons go below, so the name has room to be read. */}
       <Box display="flex" flexSize="grow-or-full-row" alignY="center" spacing="1u">

@@ -190,7 +190,7 @@ function HyperlabLibrary<T extends LibraryItem>({
   return (
     <Rows spacing="1.5u">
       <Rows spacing="0">
-        <ViewToolbar className="bg-transparent px-0">
+        <ViewToolbar variant="page">
           <ViewToolbarViews
             views={[
               {
@@ -254,7 +254,7 @@ function HyperlabLibrary<T extends LibraryItem>({
           </ViewToolbarControls>
         </ViewToolbar>
         <ViewToolbarActiveFilters
-          className="px-0"
+          variant="page"
           filters={activeFilters}
           onRemove={(field) => updateFilters({ [field]: field === "query" ? "" : null })}
           onClearAll={() => updateFilters(NO_FILTERS)}

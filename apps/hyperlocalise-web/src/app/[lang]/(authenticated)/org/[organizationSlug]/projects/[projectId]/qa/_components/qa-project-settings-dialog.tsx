@@ -40,7 +40,7 @@ import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import {
   Popover,
   PopoverContent,
@@ -189,7 +189,7 @@ function localeName(locale: string, intl: IntlShape) {
 
 /** Selected levels carry the same colors as findings: amber warnings, red blocking. */
 const LEVEL_SELECTED_CLASS: Record<QaCheckLevelChoice, string> = {
-  off: "bg-muted text-foreground",
+  off: "border-foreground/40 bg-muted text-foreground",
   warning: "border-warning-border bg-warning-muted text-warning hover:bg-warning-muted-hover",
   error:
     "border-destructive-border bg-destructive-muted text-destructive hover:bg-destructive-muted-hover",
@@ -296,11 +296,14 @@ export function countQaSettingsChanges(input: {
 /** Checks, quality score and schedule in tabs, saved together so nothing applies half-way. */
 export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog({
   settings,
+  findingsByCheck,
   isSaving,
   isError,
   onSave,
 }: {
   settings: QaProjectSettings | undefined;
+  /** Findings of the scan on the page, so a noisy check stands out. */
+  findingsByCheck?: Record<string, number>;
   isSaving: boolean;
   isError: boolean;
   onSave: (json: ProjectQaSettingsUpdate) => void;
@@ -359,7 +362,7 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
             <TabsTrigger value="schedule">{intl.formatMessage(d.tabSchedule)}</TabsTrigger>
           </TabsList>
           <ScrollArea overscroll="contain" bleed="3u" maxHeight="screen">
-            <TabsContent value="checks" spacing="2.5u">
+            <TabsContent value="checks" spacing="3u">
               <Rows spacing="1.5u">
                 <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                   {summary.mustFix > 0 ? (
@@ -413,14 +416,22 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
               {groups.map((group) =>
                 group.checks.length === 0 ? null : (
                   <Rows tagName="section" key={group.id} spacing="0">
-                    <h3 className="pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                      {intl.formatMessage(GROUP_TITLES[group.id])}
-                    </h3>
+                    <Box paddingBottom="0.5u">
+                      <Title
+                        tagName="h3"
+                        typographyRole="label-title"
+                        capitalization="label"
+                        tone="subtle"
+                      >
+                        {intl.formatMessage(GROUP_TITLES[group.id])}
+                      </Title>
+                    </Box>
                     <div className="flex flex-col divide-y divide-border border-y border-border">
                       {group.checks.map((check) => (
                         <QaCheckRow
                           key={check}
                           check={check}
+                          findings={findingsByCheck?.[check] ?? 0}
                           policy={policy}
                           scoring={scoring}
                           targetLocales={targetLocales}
@@ -433,10 +444,10 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
                 ),
               )}
             </TabsContent>
-            <TabsContent value="score" spacing="2.5u">
+            <TabsContent value="score" spacing="3u">
               <QaScoreTab scoring={scoring} disabled={disabled} store={store} />
             </TabsContent>
-            <TabsContent value="schedule" spacing="2.5u">
+            <TabsContent value="schedule" spacing="3u">
               <Field orientation="horizontal">
                 <FieldContent>
                   <FieldLabel htmlFor="qa-daily">
@@ -501,8 +512,14 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
   );
 });
 
+/** Brings the check that a finding pointed at into view when the settings open. */
+function scrollToRow(row: HTMLElement | null) {
+  row?.scrollIntoView({ block: "center" });
+}
+
 const QaCheckRow = observer(function QaCheckRow({
   check,
+  findings,
   policy,
   scoring,
   targetLocales,
@@ -510,6 +527,7 @@ const QaCheckRow = observer(function QaCheckRow({
   store,
 }: {
   check: TranslationQaCheckType;
+  findings: number;
   policy: QaCheckPolicy;
   scoring: QaScoringPolicy;
   targetLocales: readonly string[];
@@ -532,8 +550,19 @@ const QaCheckRow = observer(function QaCheckRow({
   const penalty = scoring.penalties[check] ?? defaultPenalty;
   const helpKey = `check_${check}` as keyof typeof d;
 
+  const requested = store.settingsCheck === check;
+
   return (
-    <Box display="flex" flexDirection="column" spacing="1u" paddingY="1.5u">
+    <Box
+      ref={requested ? scrollToRow : undefined}
+      display="flex"
+      flexDirection="column"
+      spacing="1u"
+      paddingY="1.5u"
+      paddingX={requested ? "1.5u" : "0"}
+      background={requested ? "primary" : "transparent"}
+      borderRadius={requested ? "medium" : "none"}
+    >
       <Row
         spacing="1.5u"
         alignX="spaceBetween"
@@ -548,6 +577,11 @@ const QaCheckRow = observer(function QaCheckRow({
             </Text>
             {blocksSomewhere && !dismissible ? (
               <Badge variant="destructive">{intl.formatMessage(d.mustFixBadge)}</Badge>
+            ) : null}
+            {findings > 0 ? (
+              <Text tagName="span" size="xsmall" weight="medium" tone="content" numeric="tabular">
+                {intl.formatMessage(d.findingsInScan, { count: findings })}
+              </Text>
             ) : null}
           </Row>
           {d[helpKey] ? (
@@ -913,9 +947,9 @@ const QaScoreTab = observer(function QaScoreTab({
                     }}
                   />
                   {severity === "critical" ? (
-                    <span className="text-2xs opacity-90">
+                    <Text tagName="span" size="xxsmall" tone="inherit">
                       {intl.formatMessage(d.criticalFails)}
-                    </span>
+                    </Text>
                   ) : null}
                 </label>
               ))}

@@ -48,6 +48,9 @@ const files = [
 const meta = {
   title: "Packages/Chatting with AI/Attachments",
   component: Attachments,
+  subcomponents: { Attachment, AttachmentPreview, AttachmentInfo, AttachmentRemove },
+  tags: ["autodocs"],
+  argTypes: { variant: { control: false }, children: { control: false } },
 } satisfies Meta<typeof Attachments>;
 
 export default meta;
@@ -55,8 +58,8 @@ type Story = StoryObj<typeof meta>;
 
 const onRemove = fn();
 
-/** In the message box, before sending. */
-export const Inline: Story = {
+/** `variant="inline"` in the message box, before sending. */
+export const Default: Story = {
   args: { variant: "inline" },
   render: (args) => (
     <Attachments {...args}>
@@ -75,6 +78,7 @@ export const Inline: Story = {
   },
 };
 
+/** `variant="list"` when the names matter most. */
 export const List: Story = {
   args: { variant: "list" },
   render: (args) => (
@@ -89,6 +93,7 @@ export const List: Story = {
   ),
 };
 
+/** `variant="grid"` for pictures in a message that was sent. */
 export const Grid: Story = {
   args: { variant: "grid" },
   render: (args) => (

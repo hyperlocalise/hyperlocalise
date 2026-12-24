@@ -170,8 +170,8 @@ export const modelMessages = defineMessages({
     description: "AI engine and job model selection · loadFailed",
   },
   retry: {
-    defaultMessage: "Retry",
-    id: "BJWa6yp7s5",
+    defaultMessage: "Try again",
+    id: "cQ2cUbVRbZ",
     description: "AI engine and job model selection · retry",
   },
   saveFailed: {

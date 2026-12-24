@@ -20,6 +20,7 @@ import {
   getGithubAutoReviewSettings,
   isGithubAutoReviewEnabledForRepository,
 } from "./github-auto-review-settings";
+import { pullRequestTouchesTranslationFiles } from "./github-pull-request-translation-files";
 import {
   buildGitHubPullRequestReviewRequestInput,
   claimGitHubAgentRequest,
@@ -49,7 +50,7 @@ export type EnqueueGithubPullRequestReviewInput = {
 export type EnqueueGithubPullRequestReviewResult =
   | { outcome: "enqueued"; requestId: string; workflowRunIds: string[] }
   | { outcome: "already_queued"; requestId: string }
-  | { outcome: "skipped"; reason: "auto_review_not_enabled" };
+  | { outcome: "skipped"; reason: "auto_review_not_enabled" | "no_translation_files" };
 
 export async function enqueueGithubPullRequestReview(
   input: EnqueueGithubPullRequestReviewInput,
@@ -64,6 +65,9 @@ export async function enqueueGithubPullRequestReview(
     });
     if (!enabled) {
       return { outcome: "skipped", reason: "auto_review_not_enabled" };
+    }
+    if (!(await pullRequestTouchesTranslationFiles(input))) {
+      return { outcome: "skipped", reason: "no_translation_files" };
     }
   }
 

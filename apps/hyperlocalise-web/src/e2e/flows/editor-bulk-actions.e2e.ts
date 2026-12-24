@@ -168,6 +168,7 @@ async function showHidden(page: Page, hidden: boolean) {
 describe("bulk actions in the editor", () => {
   useE2eBrowser();
 
+  // @journey editor.tick
   it(
     "ticks and unticks a range with Shift-click across a page loaded by scrolling, and approves only that range",
     async () => {
@@ -219,6 +220,7 @@ describe("bulk actions in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.tick.hide
   it(
     "hides and unhides only the ticked strings, counts the ones it changed, and progress and downloads follow",
     async () => {
@@ -289,6 +291,7 @@ describe("bulk actions in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.tick.lock
   it(
     "locks and unlocks only the ticked strings, and counts the ones it changed",
     async () => {
@@ -318,6 +321,7 @@ describe("bulk actions in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.tick.tag
   it(
     "adds one tag and removes another on ticked strings that do not all have them",
     async () => {
@@ -355,6 +359,7 @@ describe("bulk actions in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.tick.lock
   it(
     "approves and locks in the editor's language only from the All languages table",
     async () => {
@@ -424,6 +429,7 @@ describe("bulk actions in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.tick.filter
   it(
     "leaves out ticked strings that a search or a filter took off the list",
     async () => {
@@ -457,6 +463,7 @@ describe("bulk actions in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.tick.failed
   it(
     "says how far it got when a request fails halfway, and the list shows what was saved",
     async () => {
@@ -545,6 +552,7 @@ describe("bulk actions in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.tick.roles
   it.each([
     { role: "translator", approves: false, tags: false },
     { role: "developer", approves: false, tags: true },

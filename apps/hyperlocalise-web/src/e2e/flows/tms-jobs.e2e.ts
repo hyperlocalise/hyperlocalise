@@ -174,6 +174,7 @@ type TaskPatch = { op: string; path: string; value: unknown }[];
 describe("TMS jobs", () => {
   useE2eBrowser();
 
+  // @journey connect.crowdin.jobs
   it(
     "lists Crowdin's jobs in the TMS tab only",
     async () => {
@@ -214,6 +215,27 @@ describe("TMS jobs", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey connect.crowdin.jobs
+  it(
+    "lists a Crowdin project's jobs on its Overview and its Jobs page",
+    async () => {
+      const { page, workspace } = await openWorkspace();
+      const { tasks } = workspace;
+      const projectPath = crowdinJobPath(workspace, tasks.translate).replace(/\/jobs\/.*$/, "");
+      for (const [path, testId] of [
+        [projectPath, "page-project-overview"],
+        [`${projectPath}/jobs`, "page-project-jobs"],
+      ] as const) {
+        await openPage(page, path, testId);
+        for (const { title } of Object.values(tasks)) {
+          await shows(page.getByText(title, { exact: true }));
+        }
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey connect.crowdin.jobs
   it(
     "shows a Crowdin job's details and links to it in Crowdin",
     async () => {
@@ -239,6 +261,7 @@ describe("TMS jobs", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey connect.crowdin.jobs
   it(
     "saves a new due date and assignee in Crowdin",
     async () => {
@@ -281,6 +304,7 @@ describe("TMS jobs", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey connect.crowdin
   it(
     "saves a translation and a comment from the editor in Crowdin",
     async () => {
@@ -320,6 +344,7 @@ describe("TMS jobs", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey connect.crowdin.down
   it(
     "says TMS jobs failed to load when Crowdin is down, and still lists native jobs",
     async () => {
@@ -338,6 +363,7 @@ describe("TMS jobs", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey connect.crowdin.down
   it(
     "keeps unsaved text in the editor when Crowdin goes down, and saves it once it is back",
     async () => {
@@ -385,6 +411,7 @@ describe("TMS jobs", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey connect.crowdin.jobs
   it(
     "shows an assignee who is no longer a member as unmatched",
     async () => {

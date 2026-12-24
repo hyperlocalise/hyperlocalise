@@ -409,11 +409,6 @@ export const aiUsageTabMessages = defineMessages({
     defaultMessage: "Plan credit and allowance",
     description: "Link from AI usage to the billing page's plan usage",
   },
-  narrowedTo: {
-    id: "xuKFsgkvM/",
-    defaultMessage: "{dimension}: {value}",
-    description: "A filter chip on AI usage: the detail and its chosen value",
-  },
   removeFilter: {
     id: "QvlJLJrsTw",
     defaultMessage: "Remove filter: {dimension}",
@@ -560,6 +555,11 @@ export const aiUsageTabMessages = defineMessages({
     id: "6I1vrUL/ho",
     defaultMessage: "Automation Semrush steps",
     description: "AI feature: an automation's Semrush step",
+  },
+  feature_workspace_mcp_server_agent: {
+    id: "Ye6/WzD6cT",
+    defaultMessage: "Automation MCP server steps",
+    description: "AI feature: an automation's MCP server step",
   },
   feature_workspace_zernio_agent: {
     id: "j3rHI5kUuX",

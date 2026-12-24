@@ -266,7 +266,7 @@ export function FigmaConnectionPanel({
         isLoading={connectionsQuery.isPending}
         isLast={isLast}
       >
-        <Rows spacing="2.5u">
+        <Rows spacing="3u">
           {connections.length > 0 ? (
             <List spacing="1u">
               {connections.map((connection) => (
@@ -387,7 +387,7 @@ export function FigmaConnectionPanel({
                     ))}
                   </SelectContent>
                 </Select>
-                <Text size="xsmall" tone="subtle">
+                <Text size="small" tone="subtle">
                   {apiKeys.length === 0 ? (
                     <FormattedMessage {...figmaConnectionPanelMessages.noEligibleApiKeys} />
                   ) : (

@@ -131,6 +131,7 @@ function searchEmptyMessage(page: Page) {
 describe("hiding files and finding them in the tree", () => {
   useE2eBrowser();
 
+  // @journey files.hide
   it(
     "takes a file a manager hides out of a translator's way, and brings it back unchanged",
     async () => {
@@ -220,6 +221,7 @@ describe("hiding files and finding them in the tree", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.tree
   it(
     "keeps files in their folders, which open and close, and finds a file by part of its name",
     async () => {
@@ -290,6 +292,7 @@ describe("hiding files and finding them in the tree", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.tree
   it(
     "tells two files with the same name apart, and hides the one chosen",
     async () => {
@@ -331,6 +334,7 @@ describe("hiding files and finding them in the tree", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.tree.progress
   it(
     "shows each file's translated and approved share, and 100% only when nothing is left",
     async () => {

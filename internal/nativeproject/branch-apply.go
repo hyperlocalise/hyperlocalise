@@ -375,6 +375,7 @@ func (a *branchApplier) insertKeys(ctx context.Context, group []branchKeyWrite) 
 		ImportedSourceText *string    `json:"imported_source_text"`
 		DesignURL          *string    `json:"design_url"`
 		HiddenBySyncAt     *time.Time `json:"hidden_by_sync_at"`
+		ContextEditedAt    *time.Time `json:"context_edited_at"`
 		Metadata           string     `json:"metadata"`
 		InlineTags         *string    `json:"inline_tags"`
 	}
@@ -392,7 +393,8 @@ func (a *branchApplier) insertKeys(ctx context.Context, group []branchKeyWrite) 
 			MaxLength: s.maxLength, Tags: s.tags, IsHidden: s.isHidden,
 			PluralCategory: s.pluralCategory, PluralTargetOnly: s.pluralTarget,
 			ImportedSourceText: s.importedSourceText, DesignURL: s.designURL, HiddenBySyncAt: s.hiddenBySyncAt,
-			Metadata: s.metadata, InlineTags: s.inlineTags,
+			ContextEditedAt: s.contextEditedAt,
+			Metadata:        s.metadata, InlineTags: s.inlineTags,
 		})
 		if path := write.change.SourcePath; path != nil {
 			if a.addedByPath[*path] == nil {
@@ -406,34 +408,36 @@ func (a *branchApplier) insertKeys(ctx context.Context, group []branchKeyWrite) 
 			id, organization_id, project_id, repository_source_file_id, key, branch_name,
 			source_text, normalized_source_text, context, type, max_length, tags, is_hidden,
 			plural_category, plural_target_only,
-			imported_source_text, design_url, hidden_by_sync_at, metadata, inline_tags
+			imported_source_text, design_url, hidden_by_sync_at, context_edited_at, metadata, inline_tags
 		)
 		select v.id, $2::uuid, $3, v.file_id, v.key, $4,
 			v.source_text, v.normalized_source_text, v.context, v.type, v.max_length, v.tags, v.is_hidden,
 			v.plural_category, v.plural_target_only,
-			v.imported_source_text, v.design_url, v.hidden_by_sync_at, v.metadata::jsonb, v.inline_tags::jsonb
+			v.imported_source_text, v.design_url, v.hidden_by_sync_at, v.context_edited_at, v.metadata::jsonb, v.inline_tags::jsonb
 		from json_to_recordset($1::text::json) as v(
 			id uuid, file_id uuid, key text, source_text text, normalized_source_text text, context text, type text,
 			max_length integer, tags text[], is_hidden boolean, plural_category text, plural_target_only boolean,
-			imported_source_text text, design_url text, hidden_by_sync_at timestamptz, metadata text, inline_tags text
+			imported_source_text text, design_url text, hidden_by_sync_at timestamptz,
+			context_edited_at timestamptz, metadata text, inline_tags text
 		)`, a.organizationID, a.projectID, a.targetBranch)
 }
 
 // updateKeys writes the source text of the group's strings the target already had.
 func (a *branchApplier) updateKeys(ctx context.Context, group []branchKeyWrite) error {
 	type row struct {
-		ID               string   `json:"id"`
-		SourceText       string   `json:"source_text"`
-		NormalizedText   string   `json:"normalized_source_text"`
-		Context          *string  `json:"context"`
-		Type             *string  `json:"type"`
-		MaxLength        *int     `json:"max_length"`
-		Tags             []string `json:"tags"`
-		IsHidden         bool     `json:"is_hidden"`
-		RemovedByUpload  bool     `json:"removed_by_upload"`
-		PluralCategory   *string  `json:"plural_category"`
-		PluralTargetOnly bool     `json:"plural_target_only"`
-		InlineTags       *string  `json:"inline_tags"`
+		ID               string     `json:"id"`
+		ContextEditedAt  *time.Time `json:"context_edited_at"`
+		SourceText       string     `json:"source_text"`
+		NormalizedText   string     `json:"normalized_source_text"`
+		Context          *string    `json:"context"`
+		Type             *string    `json:"type"`
+		MaxLength        *int       `json:"max_length"`
+		Tags             []string   `json:"tags"`
+		IsHidden         bool       `json:"is_hidden"`
+		RemovedByUpload  bool       `json:"removed_by_upload"`
+		PluralCategory   *string    `json:"plural_category"`
+		PluralTargetOnly bool       `json:"plural_target_only"`
+		InlineTags       *string    `json:"inline_tags"`
 	}
 	rows := []row{}
 	for _, write := range group {
@@ -449,9 +453,14 @@ func (a *branchApplier) updateKeys(ctx context.Context, group []branchKeyWrite) 
 			base = a.opts.baseSettings[s.id]
 		}
 		settings := mergeBranchSettings(base, s.settings(), write.held, a.useBranch)
+		// A note is marked as a person's only by the side it comes from.
+		contextEditedAt := s.contextEditedAt
+		if !equalPointers(settings.Context, s.context) {
+			contextEditedAt = nil
+		}
 		rows = append(rows, row{
 			ID: write.keyID, SourceText: s.sourceText, NormalizedText: memoryinterchange.FoldSourceText(s.sourceText),
-			Context: settings.Context, Type: s.keyType, MaxLength: settings.MaxLength, Tags: settings.Tags,
+			Context: settings.Context, ContextEditedAt: contextEditedAt, Type: s.keyType, MaxLength: settings.MaxLength, Tags: settings.Tags,
 			IsHidden: s.isHidden, RemovedByUpload: s.removedByUpload(),
 			PluralCategory: s.pluralCategory, PluralTargetOnly: s.pluralTarget, InlineTags: s.inlineTags,
 		})
@@ -459,15 +468,18 @@ func (a *branchApplier) updateKeys(ctx context.Context, group []branchKeyWrite) 
 	return execRows(ctx, a.db, "update branch keys", rows, `
 		update project_translation_keys k
 		set source_text = v.source_text, normalized_source_text = v.normalized_source_text,
-			context = v.context, type = v.type, max_length = v.max_length, tags = v.tags,
+			context = v.context,
+			context_edited_at = case when v.context is distinct from k.context then v.context_edited_at
+				else coalesce(k.context_edited_at, v.context_edited_at) end,
+			type = v.type, max_length = v.max_length, tags = v.tags,
 			plural_category = v.plural_category, plural_target_only = v.plural_target_only,
 			inline_tags = v.inline_tags::jsonb,
 			is_hidden = case when $2 then k.is_hidden or (v.is_hidden and not v.removed_by_upload) else v.is_hidden end,
 			hidden_by_sync_at = case when $2 then k.hidden_by_sync_at else null end,
 			updated_at = now()
 		from json_to_recordset($1::text::json) as v(
-			id uuid, source_text text, normalized_source_text text, context text, type text, max_length integer,
-			tags text[], is_hidden boolean, removed_by_upload boolean, plural_category text,
+			id uuid, source_text text, normalized_source_text text, context text, context_edited_at timestamptz,
+			type text, max_length integer, tags text[], is_hidden boolean, removed_by_upload boolean, plural_category text,
 			plural_target_only boolean, inline_tags text
 		)
 		where k.id = v.id`, a.opts.keepHidden)

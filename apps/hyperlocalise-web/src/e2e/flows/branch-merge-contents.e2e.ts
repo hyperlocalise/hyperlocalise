@@ -105,6 +105,7 @@ async function expectMerged(projectId: string, branchName: string) {
 describe("what merging a version branch carries to its parent", () => {
   useE2eBrowser();
 
+  // @journey branch.merge.removed
   it.each([
     { does: "keeps", hide: false, hidden: [], shown: BASE },
     { does: "hides", hide: true, hidden: ["help"], shown: WITHOUT_HELP },
@@ -139,6 +140,7 @@ describe("what merging a version branch carries to its parent", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.merge.files
   it(
     "brings a new file with its strings, their order, translations and settings",
     async () => {
@@ -210,6 +212,7 @@ describe("what merging a version branch carries to its parent", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.merge.history
   it(
     "moves the branch's jobs and the history of its translations",
     async () => {
@@ -290,6 +293,7 @@ describe("what merging a version branch carries to its parent", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.merge.status
   it(
     "does not overwrite a translation locked on the parent",
     async () => {
@@ -314,6 +318,7 @@ describe("what merging a version branch carries to its parent", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.merge.status
   it.each([
     { setting: "needs_review", status: "needs_review" },
     { setting: "stay_approved", status: "approved" },
@@ -341,6 +346,7 @@ describe("what merging a version branch carries to its parent", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.merge.child
   it(
     "merges a child into its own parent, and the parent only after it",
     async () => {
@@ -384,6 +390,7 @@ describe("what merging a version branch carries to its parent", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.merge.child
   it(
     "merges into a protected parent, and only once",
     async () => {

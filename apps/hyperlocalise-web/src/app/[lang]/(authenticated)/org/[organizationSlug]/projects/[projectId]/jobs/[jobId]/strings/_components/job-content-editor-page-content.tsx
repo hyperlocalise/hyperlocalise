@@ -504,7 +504,7 @@ export function JobContentEditorPageContent({
       flexSize="fixed"
       border="bottom"
       paddingX={{ base: "1.5u", small: "2u", large: "3u" }}
-      paddingY="0.75u"
+      paddingY="0.5u"
     >
       <TypographyP size="xsmall" tone="subtle">
         <FormattedMessage {...jobCatPageContentMessages.repositoriesLoadFailed} />
@@ -622,7 +622,7 @@ export function JobContentEditorPageContent({
             borderRadius="medium"
             border="standard"
             background="surface"
-            padding="2.5u"
+            padding="2u"
           >
             <Spinner />
             <TypographyP size="small" tone="subtle">
@@ -636,7 +636,7 @@ export function JobContentEditorPageContent({
     if (defaultFileQuery.isError) {
       return (
         <ProjectPageShell>
-          <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+          <Box borderRadius="medium" border="standard" background="surface" padding="2u">
             <TypographyP tone="critical" size="small">
               {defaultFileQuery.error instanceof Error
                 ? defaultFileQuery.error.message
@@ -656,7 +656,7 @@ export function JobContentEditorPageContent({
 
       return (
         <ProjectPageShell>
-          <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+          <Box borderRadius="medium" border="standard" background="surface" padding="2u">
             <TypographyP size="small" tone="subtle">
               {emptyStateMessage}
             </TypographyP>
@@ -676,7 +676,7 @@ export function JobContentEditorPageContent({
           borderRadius="medium"
           border="standard"
           background="surface"
-          padding="2.5u"
+          padding="2u"
         >
           <Spinner />
           <TypographyP size="small" tone="subtle">
@@ -720,7 +720,7 @@ export function JobContentEditorPageContent({
             borderRadius="medium"
             border="standard"
             background="surface"
-            padding="2.5u"
+            padding="2u"
           >
             <Spinner />
             <TypographyP size="small" tone="subtle">
@@ -735,7 +735,7 @@ export function JobContentEditorPageContent({
     if (projectQuery.isSuccess && !sourceLocale) {
       return (
         <ProjectPageShell>
-          <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+          <Box borderRadius="medium" border="standard" background="surface" padding="2u">
             <TypographyP tone="critical" size="small">
               <FormattedMessage {...jobCatPageContentMessages.projectMissingSourceLocale} />
             </TypographyP>
@@ -747,7 +747,7 @@ export function JobContentEditorPageContent({
     if (!sourceLocale || !selectedTargetLocale) {
       return (
         <ProjectPageShell>
-          <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+          <Box borderRadius="medium" border="standard" background="surface" padding="2u">
             <TypographyP size="small" tone="subtle">
               {!sourceLocale ? (
                 <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
@@ -843,6 +843,7 @@ export function JobContentEditorPageContent({
           highlightLocale={selectedTargetLocale}
           repositoryScope={repositoryScope.lookupScope}
           canLookupFreshContext={repositoryScope.canLookupFreshContext}
+          isRepositoryMissing={repositoryScope.isRepositoryMissing}
           initialSegmentKey={initialSegmentKey}
           initialQueueFilter={initialQueueFilter}
           initialQueueSort={initialQueueSort}
@@ -872,7 +873,7 @@ export function JobContentEditorPageContent({
           borderRadius="medium"
           border="standard"
           background="surface"
-          padding="2.5u"
+          padding="2u"
         >
           <Spinner />
           <TypographyP size="small" tone="subtle">
@@ -886,7 +887,7 @@ export function JobContentEditorPageContent({
   if (targetFileQuery.isError || projectQuery.isError) {
     return (
       <ProjectPageShell>
-        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP tone="critical" size="small">
             {projectQuery.error instanceof Error
               ? projectQuery.error.message
@@ -902,7 +903,7 @@ export function JobContentEditorPageContent({
   if (targetFileQuery.data?.status === "list_truncated") {
     return (
       <ProjectPageShell>
-        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage
               {...jobCatPageContentMessages.listTruncated}
@@ -923,7 +924,7 @@ export function JobContentEditorPageContent({
     );
     return (
       <ProjectPageShell>
-        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           {missingFileName ? (
             <TypographyP breakBehavior="all" className="mb-2" size="small" tone="content">
               {missingFileName}
@@ -942,7 +943,7 @@ export function JobContentEditorPageContent({
   if (projectQuery.isSuccess && !sourceLocale) {
     return (
       <ProjectPageShell>
-        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP tone="critical" size="small">
             <FormattedMessage {...jobCatPageContentMessages.projectMissingSourceLocale} />
           </TypographyP>
@@ -963,7 +964,7 @@ export function JobContentEditorPageContent({
           borderRadius="medium"
           border="standard"
           background="surface"
-          padding="2.5u"
+          padding="2u"
         >
           <Spinner />
           <TypographyP size="small" tone="subtle">
@@ -978,7 +979,7 @@ export function JobContentEditorPageContent({
     if (!activeTargetLocale) {
       return (
         <ProjectPageShell>
-          <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+          <Box borderRadius="medium" border="standard" background="surface" padding="2u">
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...jobCatPageContentMessages.noTargetLocaleForTaskFile} />
             </TypographyP>
@@ -1031,6 +1032,7 @@ export function JobContentEditorPageContent({
           highlightLocale={activeTargetLocale}
           repositoryScope={repositoryScope.lookupScope}
           canLookupFreshContext={repositoryScope.canLookupFreshContext}
+          isRepositoryMissing={repositoryScope.isRepositoryMissing}
           initialSegmentKey={initialSegmentKey}
           initialQueueFilter={initialQueueFilter}
           initialQueueSort={initialQueueSort}
@@ -1050,7 +1052,7 @@ export function JobContentEditorPageContent({
   if (!supportsProviderContentEditorFile(selectedFile) || !selectedFile.provider) {
     return (
       <ProjectPageShell>
-        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.stringEditingUnsupported} />
           </TypographyP>
@@ -1064,7 +1066,7 @@ export function JobContentEditorPageContent({
   if (!selectedTargetLocale) {
     return (
       <ProjectPageShell>
-        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.noTargetLocaleForProviderFile} />
           </TypographyP>
@@ -1158,6 +1160,7 @@ export function JobContentEditorPageContent({
         targetLocale={selectedTargetLocale}
         repositoryScope={repositoryScope.lookupScope}
         canLookupFreshContext={repositoryScope.canLookupFreshContext}
+        isRepositoryMissing={repositoryScope.isRepositoryMissing}
         initialSegmentKey={initialSegmentKey}
         initialQueueFilter={initialQueueFilter}
         initialQueueSort={initialQueueSort}

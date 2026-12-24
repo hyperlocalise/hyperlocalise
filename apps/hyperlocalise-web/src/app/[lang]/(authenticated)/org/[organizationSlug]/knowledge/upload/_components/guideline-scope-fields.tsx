@@ -370,7 +370,7 @@ export const GuidelineScopeToolbar = observer(function GuidelineScopeToolbar({
 }) {
   const store = useGuidelineUploadPageStore();
   return (
-    <Rows spacing="0.75u">
+    <Rows spacing="1u">
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <Box tagName="span" paddingEnd="0.5u" textSize="small" textTone="subtle">
           <FormattedMessage {...messages.appliesToHeading} />

@@ -12,7 +12,19 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fn } from "storybook/test";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { http, HttpResponse } from "msw";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+
+import {
+  ContentEditorStringQuestionsContext,
+  type ContentEditorStringQuestions,
+} from "@/components/content-editor/intelligence/content-editor-string-questions-context";
+import { ContentEditorTaskScopeProvider } from "@/components/content-editor/shared/content-editor-task-scope-context";
+import { writeContentEditorDensity } from "@/components/content-editor/workspace/content-editor-density";
+import {
+  issueSheetEmptyMswHandlers,
+  issueSheetMswHandlers,
+} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-msw-handlers";
 
 import { ContentEditorWorkspaceContainer } from "./content-editor-workspace-container";
 import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
@@ -43,6 +55,12 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+/** Comfortable rows show a QA box under the translation, which Compact ones leave out. */
+function showComfortableRows() {
+  writeContentEditorDensity("comfortable");
+  return () => writeContentEditorDensity("compact");
+}
 
 /** The default layout for strings: the grid, with the tools docked beside it. Leaves this browser's saved layouts alone. */
 export const Default: Story = {
@@ -200,6 +218,7 @@ export const InteractiveReview: Story = {
 };
 
 export const PluralIcuSegment: Story = {
+  beforeEach: showComfortableRows,
   args: {
     layoutPreset: "sidebars",
     initialState: createContentEditorWorkspaceState({
@@ -241,6 +260,7 @@ const placeholderSegments = contentEditorSegmentsFixture.map((segment) =>
 );
 
 export const MissingPlaceholderSegment: Story = {
+  beforeEach: showComfortableRows,
   args: {
     layoutPreset: "sidebars",
     initialState: createContentEditorWorkspaceState({
@@ -268,5 +288,146 @@ export const MissingPlaceholderSegment: Story = {
     await expect(
       await canvas.findByText("Target is missing {name} from the source string"),
     ).toBeInTheDocument();
+  },
+};
+
+const ISSUE_SHEET_PATH = "*/v1/orgs/:organizationSlug/projects/:projectId/issue-sheet";
+
+/** Keeps the queries people create, so the panel sees them when it reads the list again. */
+function askQuestionHandlers() {
+  const created: unknown[] = [];
+  return [
+    http.get(ISSUE_SHEET_PATH, () =>
+      HttpResponse.json({ issues: created, total: created.length, columns: [] }),
+    ),
+    http.post(ISSUE_SHEET_PATH, async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      const issue = {
+        ...body,
+        id: "issue-1",
+        identifier: "ACME-1",
+        status: "open",
+        assignee: null,
+        assigneeUserId: null,
+        updatedAt: "2026-12-24T00:00:00.000Z",
+      };
+      created.push(issue);
+      return HttpResponse.json({ issue }, { status: 201 });
+    }),
+    ...issueSheetMswHandlers,
+    ...issueSheetEmptyMswHandlers,
+  ];
+}
+
+const VENDOR_QUERIES: ContentEditorStringQuestions = {
+  scope: ["workspace-story"],
+  load: async () => ({
+    canAsk: true,
+    questions: [
+      {
+        id: "query-2",
+        identifier: "WEB-42",
+        text: "Is this card only for managers?",
+        status: "open",
+        createdAt: new Date(Date.now() - 12 * 60_000).toISOString(),
+        answers: [],
+      },
+      {
+        id: "query-1",
+        identifier: "WEB-38",
+        text: "Does “reviews” mean ratings or approvals?",
+        status: "in_progress",
+        createdAt: new Date(Date.now() - 26 * 3_600_000).toISOString(),
+        answers: [
+          {
+            id: "answer-1",
+            author: "Sofia Marino",
+            fromAgent: false,
+            text: "Approvals. These are translations waiting for a reviewer.",
+            createdAt: new Date(Date.now() - 3 * 3_600_000).toISOString(),
+          },
+        ],
+      },
+    ],
+  }),
+  ask: async () => Promise.reject(new Error("not used in this story")),
+};
+
+/** A string that nothing explains: ask the team from Key details, then find the open query there. */
+export const AskQuestionFromKeyDetails: Story = {
+  args: {
+    lazySegment: {
+      organizationSlug: "acme",
+      projectId: "project",
+      sourcePath: "src/locales/en-US.json",
+      targetLocale: "vi",
+      contentEditorFile: undefined,
+      enabled: false,
+    },
+    nativeIssuesEnabled: true,
+    layoutPreset: "sidebars",
+    initialState: createContentEditorWorkspaceState({
+      segmentIntelligence: {
+        "seg-02": {
+          ...contentEditorIntelligenceFixture,
+          productMeaning: undefined,
+          agentContext: undefined,
+        },
+      },
+    }),
+    services: { validateFormat: mockValidateFormat },
+  },
+  parameters: {
+    nextjs: { appDirectory: true },
+    msw: { handlers: askQuestionHandlers() },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("tab", { name: "Key details" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "New query" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "New query" });
+    // The Queries panel stays closed behind it.
+    await expect(screen.queryByRole("heading", { name: "Queries" })).not.toBeInTheDocument();
+    const create = await within(dialog).findByRole("button", { name: "Create query" });
+    await waitFor(() => expect(create).toBeEnabled());
+    await userEvent.click(create);
+
+    await userEvent.click(await canvas.findByRole("button", { name: "1 open query" }));
+    await expect(await screen.findByRole("heading", { name: "Queries" })).toBeInTheDocument();
+  },
+};
+
+/**
+ * A vendor's own queries beside the string, in the side by side grid with condensed rows. Queries
+ * itself is closed to them.
+ */
+export const VendorQueriesInKeyDetails: Story = {
+  args: {
+    layoutPreset: "sidebars",
+    initialState: createContentEditorWorkspaceState({
+      segmentIntelligence: {
+        "seg-02": {
+          ...contentEditorIntelligenceFixture,
+          productMeaning: undefined,
+          agentContext: undefined,
+        },
+      },
+    }),
+    services: { validateFormat: mockValidateFormat },
+  },
+  decorators: [
+    (Story) => (
+      <ContentEditorTaskScopeProvider value={{ taskScoped: true }}>
+        <ContentEditorStringQuestionsContext.Provider value={VENDOR_QUERIES}>
+          <Story />
+        </ContentEditorStringQuestionsContext.Provider>
+      </ContentEditorTaskScopeProvider>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("tab", { name: "Key details" }));
+    await expect(await canvas.findByText("Waiting for an answer")).toBeInTheDocument();
+    await expect(canvas.getByText("Answered")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "New query" })).toBeEnabled();
   },
 };

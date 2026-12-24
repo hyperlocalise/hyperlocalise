@@ -30,16 +30,15 @@ import {
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import { projectFileCatWorkspaceMessages as workspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
-import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 import { ooxmlFixture } from "@/lib/translation/ooxml/ooxml.fixture";
 
-import { provisionWorkspaceMember, useE2eBrowser } from "../fixtures/browser";
+import { useE2eBrowser } from "../fixtures/browser";
 import {
+  approveTranslation,
   editorRow,
   lockString,
   openSecondEditor,
   readTranslations,
-  saveDraft,
   SAVED,
   seedStringsTask,
   seedTranslations,
@@ -51,16 +50,23 @@ import {
   openUploadedDocument,
   showView,
   type UploadedDocumentOptions,
-  type UploadedSegment,
 } from "../helpers/document-fixture";
 import { qaOverrideDialog } from "../helpers/editor-actions";
-import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import {
-  resolveIdentityOrganizationAndUser,
-  type NativeProjectFixture,
-} from "../helpers/issue-sheet-fixture";
+  addColleague,
+  clickParagraph,
+  documentOn,
+  download,
+  draft,
+  expectTranslations,
+  keyOf,
+  replaceLine,
+  saveAsColleague,
+  saveDocument,
+  selectLine,
+  type DocumentExtension,
+} from "../helpers/file-view-fixture";
 import { pdfFile } from "../helpers/pdf-file";
-import { downloadTranslations, openFilesPage } from "../helpers/project-files";
 import { uiPattern, uiText } from "../helpers/ui-text";
 import { readWordFile, wordFile } from "../helpers/word-file";
 
@@ -80,75 +86,11 @@ const THANKS = "Thanks for reading.";
 const THANKS_FR = "Merci de votre lecture.";
 const PARAGRAPHS = [WELCOME, TERMS, THANKS];
 
-type Uploaded = Awaited<ReturnType<typeof openUploadedDocument>>;
-type DocumentExtension = ".md" | ".html";
-
 const visible = (page: Page, text: string | RegExp) =>
   page
     .getByText(text)
     .first()
     .waitFor({ state: "visible", ...UI });
-
-function keyOf(segments: readonly UploadedSegment[], sourceText: string) {
-  const segment = segments.find((candidate) => candidate.sourceText === sourceText);
-  if (!segment) throw new Error(`No string has the source "${sourceText}"`);
-  return segment.key;
-}
-
-/** Waits until the project's translations in a language are these, by source text, and no others. */
-async function expectTranslations(
-  { projectId, segments }: Pick<Uploaded, "projectId" | "segments">,
-  translations: Record<string, { text: string; status: string }>,
-  locale = FRENCH,
-) {
-  const expected = Object.fromEntries(
-    Object.entries(translations).map(([source, value]) => [keyOf(segments, source), value]),
-  );
-  await vi.waitFor(
-    async () => expect(await readTranslations(projectId, locale)).toEqual(expected),
-    SAVED,
-  );
-}
-
-const draft = (text: string) => ({ text, status: "draft" });
-
-/** The file in one language with drafts in it, as the Files page downloads it. */
-async function download({ page, project, sourcePath }: Uploaded, locale = FRENCH) {
-  await openFilesPage(page, project, sourcePath);
-  return (await downloadTranslations(page, sourcePath, locale)).content;
-}
-
-/** Adds a member of the owner's workspace to the team that holds its projects. */
-async function addColleague(
-  owner: EmulatorIdentity,
-  project: NativeProjectFixture,
-  role: "admin" | "translator",
-) {
-  const identity = await provisionWorkspaceMember(owner, role);
-  const { user } = await resolveIdentityOrganizationAndUser(identity);
-  await ensureDefaultWorkspaceTeamMembership({
-    organizationId: project.organizationId,
-    userId: user.id,
-  });
-  return { identity, userId: user.id };
-}
-
-/** Saves a string in the grid as a second person who has the same file open. */
-async function saveAsColleague(uploaded: Uploaded, sourceText: string, text: string) {
-  const { page, identity, project, sourcePath } = uploaded;
-  const colleague = await addColleague(identity, project, "admin");
-  const second = await openSecondEditor(page, colleague.identity, project, sourcePath);
-  try {
-    await showView(second.page, "grid");
-    await saveDraft(second.page, editorRow(second.page, sourceText), text);
-    await vi.waitFor(async () => {
-      const translations = await readTranslations(project.projectId);
-      expect(translations[keyOf(uploaded.segments, sourceText)]).toEqual(draft(text));
-    }, SAVED);
-  } finally {
-    await second.context.close();
-  }
-}
 
 /** Asks the browser to reload the page, and stays when it asks about the unsaved text. */
 async function reloadAndStay(page: Page) {
@@ -308,32 +250,6 @@ const DOCUMENTS: { extension: DocumentExtension; content: string }[] = [
   { extension: ".html", content: htmlDocument(PARAGRAPHS) },
 ];
 
-/** The translated document, which can be typed in. */
-function documentOn(page: Page, extension: DocumentExtension) {
-  const label = uiText(fileViewMessages.targetHeading, { locale: FRENCH });
-  return extension === ".html"
-    ? page.frameLocator(`iframe[title="${label}"]`).locator("body")
-    : page.getByRole("region", { name: label, exact: true }).locator('[contenteditable="true"]');
-}
-
-/** Puts the caret in a paragraph of one line. */
-const clickParagraph = (page: Page, extension: DocumentExtension, text: string) =>
-  documentOn(page, extension).getByText(text).click(UI);
-
-/** Selects the line that the caret is in. */
-async function selectLine(page: Page) {
-  await page.keyboard.press("Home");
-  await page.keyboard.press("Shift+End");
-}
-
-async function replaceLine(page: Page, text: string) {
-  await selectLine(page);
-  await page.keyboard.type(text);
-}
-
-/** Saves at once, before the document saves itself. */
-const saveDocument = (page: Page) => page.keyboard.press("ControlOrMeta+s");
-
 const expectDocumentText = (page: Page, extension: DocumentExtension, text: string) =>
   vi.waitFor(
     async () => expect(await documentOn(page, extension).textContent()).toContain(text),
@@ -356,6 +272,7 @@ const seedParagraphs =
 describe("editing Office files in File view", () => {
   useE2eBrowser();
 
+  // @journey document.fields
   it.each(OFFICE_FILES)(
     "saves two fields of a $name file as drafts, in the preview, the grid and the download",
     async ({ extension, content, edits, untouched, read }) => {
@@ -390,6 +307,7 @@ describe("editing Office files in File view", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.fields.checks
   it(
     "keeps a field over its limit marked and unsaved, and saves the other one",
     async () => {
@@ -434,6 +352,7 @@ describe("editing Office files in File view", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.fields.checks
   it(
     "asks before it saves a field without its formatting tags, and keeps the tags' formatting",
     async () => {
@@ -480,6 +399,7 @@ describe("editing Office files in File view", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.fields
   it(
     "HL-1982: shows every translation when File view opens first, and keeps text a colleague saved since",
     async () => {
@@ -547,6 +467,7 @@ describe("editing Office files in File view", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.fields.locked
   it(
     "follows the grid's rules for locked and approved strings",
     async () => {
@@ -601,6 +522,7 @@ describe("editing Office files in File view", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.fields.leave
   it(
     "asks before leaving with an unsaved field, and not once it is saved",
     async () => {
@@ -645,6 +567,7 @@ describe("editing Office files in File view", () => {
 describe("editing Markdown and HTML files in File view", () => {
   useE2eBrowser();
 
+  // @journey document.paragraph
   it.each(DOCUMENTS)(
     "saves only the string of the paragraph that changed in a $extension file",
     async ({ extension, content }) => {
@@ -677,6 +600,51 @@ describe("editing Markdown and HTML files in File view", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.paragraph.links > review.approve.links
+  it(
+    "keeps the link addresses that a Markdown translation has of its own",
+    async () => {
+      const guide = "Lisez le [guide](https://harbour.example/marees).";
+      const uploaded = await openUploadedDocument({
+        extension: ".md",
+        content: markdownDocument([
+          "Read the [guide](https://harbour.example/tides).",
+          "See the [map](https://harbour.example/map) too.",
+        ]),
+        beforeOpen: (_page, { project, segments }) =>
+          seedTranslations(project, FRENCH, {
+            [segments[0]!.key]: { text: guide, status: "needs_review" },
+            [segments[1]!.key]: draft("Voir la [carte](https://harbour.example/carte)."),
+          }),
+      });
+      const { page, segments, projectId } = uploaded;
+
+      await showView(page, "grid");
+      await approveTranslation(editorRow(page, "Read the"));
+      await vi.waitFor(async () => {
+        const translations = await readTranslations(projectId);
+        expect(translations[segments[0]!.key]).toEqual({ text: guide, status: "approved" });
+      }, SAVED);
+
+      await showView(page, "filePreview");
+      await documentOn(page, ".md").getByText("Voir la").click(UI);
+      await page.keyboard.press("End");
+      await page.keyboard.type(" Merci.");
+      await saveDocument(page);
+      const map = "Voir la [carte](https://harbour.example/carte). Merci.";
+      await vi.waitFor(async () => {
+        expect(await readTranslations(projectId)).toEqual({
+          [segments[0]!.key]: { text: guide, status: "approved" },
+          [segments[1]!.key]: draft(map),
+        });
+      }, SAVED);
+
+      expect((await download(uploaded)).toString("utf8")).toBe(markdownDocument([guide, map]));
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey document.paragraph.added
   it.each(
     DOCUMENTS.flatMap((file) => [
       { ...file, change: "added" as const },
@@ -716,6 +684,7 @@ describe("editing Markdown and HTML files in File view", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.fields.locked
   it.each(DOCUMENTS)(
     "HL-1980: leaves locked and approved strings of a $extension file as they are, in the download too",
     async ({ extension, content }) => {
@@ -764,6 +733,7 @@ describe("editing Markdown and HTML files in File view", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.together.clash
   it.each(DOCUMENTS)(
     "HL-1983: keeps the text a colleague saved while a $extension file was open, in the download too",
     async ({ extension, content }) => {
@@ -793,6 +763,7 @@ describe("editing Markdown and HTML files in File view", () => {
 describe("editing PDF files in File view", () => {
   useE2eBrowser();
 
+  // @journey document.fields.pdf
   it(
     "shows every page, and puts a saved field in the preview and the download",
     async () => {
@@ -822,6 +793,7 @@ describe("editing PDF files in File view", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.fields.pdf
   it(
     "says why it cannot write a PDF in Arabic, and still saves the string",
     async () => {

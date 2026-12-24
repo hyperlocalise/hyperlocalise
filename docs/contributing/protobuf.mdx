@@ -60,7 +60,13 @@ The **Protobuf** workflow runs the same checks on every pull request that touche
 
 ### A new synced entity
 
-Add its message to `entities.proto`, a value to `EntityKind`, and a field to the `Record` oneof. Give a mutation its own intent message and a field in the `Mutation.intent` oneof. Each entity also needs a trigger, a scope rule and mutators on the server.
+Add its message to `entities.proto`, a value to `EntityKind`, and a field to the `Record` oneof. Give a mutation its own intent message and a field in the `Mutation.intent` oneof. Each entity also needs a source of changes, a scope rule and mutators on the server.
+
+An entity that does not belong to one file goes in another kind of scope:
+
+1. Add a value to `ScopeKind`, and the fields it uses to `scopeFields` in `internal/harmoniagateway/scope.go`. Leave out `branch` and `file_id`, so that an older server refuses the scope instead of reading it as a file.
+2. Give the gateway a `ScopeSource` for it in `Config.Scopes`: who may read it, its store, its entity kinds, and its family of reset markers. A kind without a source is refused, and clients read over REST.
+3. Say where its changes come from. The gateway follows `sync_changes`, unless the `ScopeSource` has a `Watch`. Project status has one: it compares the few rows that are active in the projects people have open, once a second (`internal/harmoniaservice/status-watch.go`).
 
 ## What counts as a breaking change
 

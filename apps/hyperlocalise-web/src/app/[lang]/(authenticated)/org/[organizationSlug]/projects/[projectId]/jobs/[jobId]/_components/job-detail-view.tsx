@@ -25,7 +25,7 @@ import {
   StatusPanelProperty,
   StatusPanelTitle,
 } from "@/components/ui/status-panel";
-import { Text, TypographyH1, TypographyH4 } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
@@ -37,9 +37,6 @@ import {
 import { JobDetailSkeleton } from "./job-detail-skeleton";
 import { buildJobsListHref } from "./job-detail-types";
 import { jobDetailViewMessages as messages } from "./job-detail-view.messages";
-
-/** Job titles are often generated file names, so they get a heading size that fits one or two lines. */
-export const JOB_TITLE_CLASS = "text-2xl leading-tight tracking-[-0.02em] break-words md:text-3xl";
 
 export type JobDetailViewMetric = {
   icon: Icon;
@@ -126,9 +123,9 @@ function PropertiesCard({
         : null)}
     >
       {framed ? (
-        <TypographyH4 tagName="h2">
+        <Title tagName="h2" typographyRole="card-title">
           <FormattedMessage {...messages.propertiesHeading} />
-        </TypographyH4>
+        </Title>
       ) : (
         <StatusPanelTitle>
           <FormattedMessage {...messages.detailsHeading} />
@@ -146,23 +143,26 @@ function PropertiesCard({
               ))}
             </CollapsibleContent>
           </dl>
-          <CollapsibleTrigger
-            className="mt-3 inline-flex items-center gap-1.5 rounded-md py-1 text-sm font-medium text-muted-foreground outline-hidden transition-colors hover:text-foreground focus-visible:text-foreground"
-            aria-label={intl.formatMessage(
-              showMore
-                ? messages.hideSecondaryPropertiesAriaLabel
-                : messages.showSecondaryPropertiesAriaLabel,
-            )}
-          >
-            {showMore ? (
-              <FormattedMessage {...messages.showLess} />
-            ) : (
-              <FormattedMessage {...messages.showMore} />
-            )}
-            <CaretDownIcon
-              className={cn("size-4 transition-transform", showMore && "rotate-180")}
-            />
-          </CollapsibleTrigger>
+          <Box paddingTop="1u">
+            {" "}
+            <CollapsibleTrigger
+              variant="text"
+              aria-label={intl.formatMessage(
+                showMore
+                  ? messages.hideSecondaryPropertiesAriaLabel
+                  : messages.showSecondaryPropertiesAriaLabel,
+              )}
+            >
+              {showMore ? (
+                <FormattedMessage {...messages.showLess} />
+              ) : (
+                <FormattedMessage {...messages.showMore} />
+              )}
+              <CaretDownIcon
+                className={cn("size-4 transition-transform", showMore && "rotate-180")}
+              />
+            </CollapsibleTrigger>
+          </Box>
         </Collapsible>
       ) : (
         <dl className={framed ? "mt-3" : "mt-1.5"}>
@@ -237,7 +237,7 @@ export function JobDetailView({
       maxWidth="page"
       display="flex"
       flexDirection="column"
-      spacing="2.5u"
+      spacing="3u"
     >
       <Row spacing="2u" alignY="start" alignX="spaceBetween" collapseBelow="small">
         <Box minWidth="0">
@@ -246,7 +246,9 @@ export function JobDetailView({
             children: intl.formatMessage(messages.jobsBackLink),
           })}
           {typeof title === "string" || title == null ? (
-            <TypographyH1 className={JOB_TITLE_CLASS}>{title ?? jobId}</TypographyH1>
+            <Title tagName="h1" typographyRole="page-title" breakBehavior="word">
+              {title ?? jobId}
+            </Title>
           ) : (
             title
           )}
@@ -261,18 +263,18 @@ export function JobDetailView({
           ) : null}
         </Box>
         {headerActions ? (
-          <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
+          <Box display="flex" flexWrap="wrap" flexSize="fixed" alignY="center" spacing="1u">
             {headerActions}
-          </div>
+          </Box>
         ) : null}
       </Row>
 
       {error ? renderError({ error }) : null}
 
       {!error ? (
-        <Grid columns={{ base: 1, extraLarge: ["fill", "20rem"] }} spacing="2.5u">
+        <Grid columns={{ base: 1, extraLarge: ["fill", "20rem"] }} spacing="3u">
           <JobInspectorHost.Provider value={inspectorHost}>
-            <Rows spacing="2.5u" minWidth="0">
+            <Rows spacing="3u" minWidth="0">
               {renderMain?.()}
             </Rows>
           </JobInspectorHost.Provider>

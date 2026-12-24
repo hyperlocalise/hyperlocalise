@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { Row } from "@/components/ui/layout/row";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { createElement, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import {
@@ -77,42 +78,32 @@ const COLLAPSED_BY_DEFAULT = new Set<MyJobsIntent>(["stale", "completed"]);
 type SectionStyle = {
   icon: ComponentType<IconProps>;
   iconClassName: string;
-  borderClassName: string;
-  headerClassName: string;
   countIntent: SemanticIntent;
 };
 
 /*
- * Each section has its own hue so the page reads at a glance: amber for work that needs you, blue
- * for work under way, grey for idle, green for done. Icons carry the same meaning without color.
+ * Each section has its own hue on the icon and count: amber for work that needs you, blue for work
+ * under way, grey for idle, green for done. Icons carry the same meaning without color.
  */
 const sectionStyles: Record<MyJobsIntent, SectionStyle> = {
   attention: {
     icon: WarningCircleIcon,
     iconClassName: "text-warning",
-    borderClassName: "border-warning-border",
-    headerClassName: "bg-warning-muted hover:bg-warning-muted",
     countIntent: "warning",
   },
   in_progress: {
     icon: CircleHalfIcon,
     iconClassName: "text-info",
-    borderClassName: "border-info-border",
-    headerClassName: "bg-info-muted hover:bg-info-muted",
     countIntent: "info",
   },
   stale: {
     icon: ClockCounterClockwiseIcon,
     iconClassName: "text-subtle-foreground",
-    borderClassName: "border-border",
-    headerClassName: "bg-muted-faint hover:bg-accent-muted",
     countIntent: "neutral",
   },
   completed: {
     icon: CheckCircleIcon,
     iconClassName: "text-success",
-    borderClassName: "border-border",
-    headerClassName: "hover:bg-success-muted",
     countIntent: "success",
   },
 };
@@ -182,12 +173,9 @@ function LocaleChips({ localeIds }: { localeIds: string[] }) {
         }
       >
         {visible.map((localeId) => (
-          <span
-            key={localeId}
-            className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 font-mono text-2xs leading-none text-muted-foreground"
-          >
+          <Badge key={localeId} variant="secondary" size="xs" font="mono">
             {localeId}
-          </span>
+          </Badge>
         ))}
         {hiddenCount > 0 ? (
           <Text tagName="span" flexSize="fixed" size="xxsmall" lineHeight="none" tone="subtle">
@@ -331,9 +319,11 @@ function MyJobRow({ context, job }: { context: RowContext; job: JobRow }) {
       ) : null}
       <LocaleChips localeIds={getJobTargetLocaleIds(job)} />
       <JobTime job={job} now={context.now} />
-      <div className="flex w-[7.5rem] shrink-0 justify-end">
-        <MyJobActionButton job={job} context={context} />
-      </div>
+      <Column width="7.5rem" alignY="center">
+        <Row spacing="0" alignX="end">
+          <MyJobActionButton job={job} context={context} />
+        </Row>
+      </Column>
     </div>
   );
 }
@@ -356,9 +346,11 @@ function RelatedJobChildRow({ context, job }: { context: RowContext; job: JobRow
         </TitleLink>
       </Column>
       <JobTime job={job} now={context.now} />
-      <div className="flex w-[7.5rem] shrink-0 justify-end">
-        <MyJobActionButton job={job} context={context} />
-      </div>
+      <Column width="7.5rem" alignY="center">
+        <Row spacing="0" alignX="end">
+          <MyJobActionButton job={job} context={context} />
+        </Row>
+      </Column>
     </div>
   );
 }
@@ -420,7 +412,7 @@ function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsIt
         </button>
         <LocaleChips localeIds={localeIds} />
         <JobTime job={first} now={context.now} />
-        <div className="w-[7.5rem] shrink-0" />
+        <Column width="7.5rem" />
       </div>
       {expanded ? (
         <Box border="top" borderTone="faint" background="faint">
@@ -481,16 +473,13 @@ function MyJobsSectionCard({
 
   return (
     <section
-      className={cn("overflow-hidden rounded-xl border bg-card", style.borderClassName)}
+      className="overflow-hidden rounded-xl border border-border bg-card"
       data-my-jobs-section={section.intent}
       aria-label={title}
     >
       <button
         type="button"
-        className={cn(
-          "flex w-full items-center gap-2 px-3 py-2.5 text-start transition-colors",
-          style.headerClassName,
-        )}
+        className="flex w-full items-center gap-2 bg-muted-faint px-3 py-2.5 text-start transition-colors hover:bg-accent-muted"
         aria-expanded={!collapsed}
         onClick={() => setCollapsed((current) => !current)}
       >
@@ -774,7 +763,7 @@ function AvailableJobsCard({
               alignY="center"
               spacing="1.5u"
               paddingX="2u"
-              paddingY="1.25u"
+              paddingY="1u"
             >
               <Column alignY="center">
                 {detailHref

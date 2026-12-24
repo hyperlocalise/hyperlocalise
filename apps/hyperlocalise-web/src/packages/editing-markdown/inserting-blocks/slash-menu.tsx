@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Text } from "@/components/ui/typography";
 import { Fragment, createElement, forwardRef, useImperativeHandle } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion";
@@ -73,9 +74,11 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function Sl
 
   return (
     <ScrollArea overscroll="contain" tabStop={false} frame="popover" maxHeight="large">
-      <Box ref={listRef} padding="0.75u" role="listbox" aria-label={name}>
+      <Box ref={listRef} padding="1u" role="listbox" aria-label={name}>
         {items.length === 0 ? (
-          <p className="px-2.5 py-2 text-sm text-muted-foreground">{emptyLabel}</p>
+          <Box tagName="p" paddingX="1.5u" paddingY="1u" textSize="small" textTone="subtle">
+            {emptyLabel}
+          </Box>
         ) : (
           items.map((item, index) => {
             const shortcutLabel = item.shortcut
@@ -112,13 +115,20 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function Sl
                   <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-border-faint bg-background text-muted-foreground">
                     {createElement(item.icon, { className: "size-3.5" })}
                   </span>
-                  <span className="min-w-0 flex-1 truncate font-medium leading-5">
+                  <Text
+                    tagName="span"
+                    minWidth="0"
+                    flexSize="grow"
+                    lineClamp={1}
+                    size="inherit"
+                    weight="medium"
+                  >
                     {item.title}
-                  </span>
+                  </Text>
                   {shortcutLabel ? (
-                    <span className="shrink-0 font-mono text-2xs tracking-wide text-muted-foreground">
+                    <Text tagName="span" flexSize="fixed" font="mono" size="xxsmall" tone="subtle">
                       {shortcutLabel}
-                    </span>
+                    </Text>
                   ) : null}
                 </button>
               </Fragment>

@@ -109,7 +109,7 @@ export function ChartLegend({
       width="auto"
     >
       {Object.entries(config).map(([key, entry]) => (
-        <Box tagName="span" key={key} display="inline-flex" alignY="center" spacing="0.75u">
+        <Box tagName="span" key={key} display="inline-flex" alignY="center" spacing="1u">
           <span aria-hidden className="size-2.5 rounded-xs" style={{ background: entry.color }} />
           {entry.label}
         </Box>
@@ -140,12 +140,7 @@ export function StackedBarChart({
 }) {
   const keys = Object.keys(config);
   return (
-    <ChartContainer
-      config={config}
-      className="aspect-auto h-56 w-full"
-      role="img"
-      aria-label={summary}
-    >
+    <ChartContainer config={config} role="img" aria-label={summary}>
       <BarChart data={rows} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
         <XAxis
           dataKey="label"

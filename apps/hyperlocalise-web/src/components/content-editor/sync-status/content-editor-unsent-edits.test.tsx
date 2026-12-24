@@ -30,7 +30,10 @@ vi.mock("@workos-inc/authkit-nextjs/components", () => ({
   useAccessToken: () => ({ getAccessToken, refresh: getAccessToken }),
 }));
 vi.mock("../workspace/content-editor-workspace-context", () => ({
-  useContentEditorWorkspace: () => ({ edits: null }),
+  useContentEditorWorkspace: () => ({
+    edits: null,
+    segments: { pendingWrites: new Map(), hasFailedWrite: false },
+  }),
 }));
 
 const owner = { userId: "alice", organizationId: "org" };
@@ -67,10 +70,11 @@ afterEach(() => {
 it("connects to nothing, shows nothing and stores nothing with the flag off", async () => {
   const connect = vi.fn();
   vi.stubGlobal("WebSocket", connect);
-  const { container } = open();
+  open();
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(reads).toBeNull();
-  expect(container.children).toHaveLength(0);
+  expect(screen.queryByRole("button")).toBeNull();
+  expect(screen.getByRole("status").textContent).toBe("");
   expect(connect).not.toHaveBeenCalled();
   expect(getAccessToken).not.toHaveBeenCalled();
   expect(await indexedDB.databases()).toEqual([]);

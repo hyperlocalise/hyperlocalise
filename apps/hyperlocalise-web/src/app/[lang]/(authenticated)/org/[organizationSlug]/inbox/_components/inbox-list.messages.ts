@@ -187,4 +187,9 @@ export const inboxListMessages = defineMessages({
     id: "Dos0TfZsKL",
     description: "Screen reader label for the unread dot on an inbox row",
   },
+  pageTitle: {
+    defaultMessage: "Inbox",
+    id: "2f2Oa8dJQI",
+    description: "App shell breadcrumb title for the inbox page",
+  },
 });

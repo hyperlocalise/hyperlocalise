@@ -174,6 +174,7 @@ describe("hl sync options", () => {
 
   beforeAll(() => installHl(CHECKOUT), CLI_INSTALL_TIMEOUT_MS);
 
+  // @journey dev.branch
   it(
     "pushes to and pulls from a version branch only, and refuses a branch that does not exist",
     async () => {
@@ -250,6 +251,7 @@ describe("hl sync options", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.local
   it(
     "brings local translations for review, and replaces approved ones only when asked to",
     async () => {
@@ -305,6 +307,7 @@ describe("hl sync options", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.local
   it(
     "saves a developer's translations for review, and takes nothing from a translator",
     async () => {
@@ -367,6 +370,7 @@ describe("hl sync options", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.push
   it(
     "changes nothing on a second push of the same files, and then only the strings that changed",
     async () => {
@@ -407,6 +411,7 @@ describe("hl sync options", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.dry
   it(
     "previews a push and a pull without changing the platform or the folder",
     async () => {
@@ -449,6 +454,7 @@ describe("hl sync options", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.pull.missing
   it(
     "fails a pull of a file or language the project does not have, unless they may be missing",
     async () => {
@@ -497,6 +503,7 @@ describe("hl sync options", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.pull.missing
   it(
     "leaves out untranslated strings and files as the app's own download does",
     async () => {
@@ -565,6 +572,7 @@ describe("hl sync options", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.pull.build
   it(
     "builds two languages into a zip with the paths of the repository",
     async () => {

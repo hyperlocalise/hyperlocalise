@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
@@ -111,6 +112,27 @@ func BenchmarkDatabaseBranchMerge(b *testing.B) {
 					where project_id = $1 and branch_name = 'main' and starts_with(source_text, $2)`, scope.ProjectID, text).Scan(&reworded))
 				require.Equal(b, changed, reworded)
 				b.StartTimer()
+			}
+		})
+	}
+}
+
+// A new branch starts as a copy of all strings and translations of main.
+func BenchmarkDatabaseBranchCreate(b *testing.B) {
+	testenv.QuietLogs(b)
+	for _, stringCount := range []int{10_000, 100_000} {
+		b.Run(fmt.Sprintf("strings=%d", stringCount), func(b *testing.B) {
+			_, scope := editorCatTestAPI(b, "admin")
+			seedLargeProject(b, scope, stringCount)
+			pool, _ := testenv.PoolWithConnections(b, goSvcMaxDBConns)
+			api := &projectAPI{pool: pool, membership: scope.Membership("admin")}
+			branches := scope.OrgPath("/projects/" + scope.ProjectID + "/branches")
+			round := 0
+			for b.Loop() {
+				round++
+				created := projectMutationRequest(api, scope, http.MethodPost, branches, map[string]any{"name": fmt.Sprintf("feature-%d", round)})
+				require.Equal(b, http.StatusCreated, created.Code, created.Body.String())
+				require.Contains(b, created.Body.String(), fmt.Sprintf(`"keyCount":%d`, stringCount))
 			}
 		})
 	}
@@ -239,4 +261,58 @@ func BenchmarkDatabaseQaReport(b *testing.B) {
 			})
 		})
 	}
+}
+
+// The matches for one string and for a page of the grid, from a memory of 200,000 entries in one
+// language, next to another workspace's memory of the same size. Every fourth string's source is
+// in the memory as it is, and the others are changed.
+func BenchmarkDatabaseEditorMemoryMatches(b *testing.B) {
+	testenv.QuietLogs(b)
+	const entryCount = 200_000
+	_, other := editorCatTestAPI(b, "translator")
+	seedLargeMemory(b, other, entryCount)
+	api, scope := editorCatTestAPI(b, "translator")
+	memoryID := seedLargeMemory(b, scope, entryCount)
+	_, err := scope.Pool.Exec(b.Context(), "vacuum analyze memory_entries")
+	require.NoError(b, err)
+	rows, err := scope.Pool.Query(b.Context(), `
+		select source_text from memory_entries where memory_id = $1 order by hashtext(source_text), id limit $2`,
+		memoryID, 4*editorCatTmBestMatchMaxSegments)
+	require.NoError(b, err)
+	sources, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	require.NoError(b, err)
+	segments := make([]editorCatTmBestMatchSegment, len(sources))
+	for i, source := range sources {
+		if i%4 != 0 {
+			source += " changed"
+		}
+		segments[i] = editorCatTmBestMatchSegment{ExternalStringID: fmt.Sprintf("s%d", i), SourceText: source}
+	}
+	pool, _ := testenv.PoolWithConnections(b, goSvcMaxDBConns)
+	api.Pool = pool
+	request := func(b *testing.B, path string, payload any) {
+		b.Helper()
+		body, err := json.Marshal(payload)
+		require.NoError(b, err)
+		rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/"+path), string(body))
+		require.Equal(b, http.StatusOK, rec.Code, rec.Body.String())
+		require.Contains(b, rec.Body.String(), "matchPercent")
+	}
+
+	b.Run("one string", func(b *testing.B) {
+		// The strings differ a lot in length, so each operation asks for ten.
+		for b.Loop() {
+			for _, segment := range segments[:10] {
+				request(b, "concordance", map[string]string{"sourceLocale": "en", "targetLocale": "fr", "sourceText": segment.SourceText})
+			}
+		}
+	})
+	b.Run("a page of the grid", func(b *testing.B) {
+		for page := 0; b.Loop(); page++ {
+			start := page % 4 * editorCatTmBestMatchMaxSegments
+			request(b, "tm-best-matches", editorCatTmBestMatchesBody{
+				SourceLocale: "en", TargetLocale: "fr", Segments: segments[start : start+editorCatTmBestMatchMaxSegments],
+			})
+		}
+	})
 }

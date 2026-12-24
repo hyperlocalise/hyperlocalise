@@ -69,6 +69,7 @@ async function provisionMustFixProject(text: string) {
 describe("Must fix QA checks", () => {
   useE2eBrowser();
 
+  // @journey qa.settings.must
   it("stop a save in the editor and in the API until the problem is fixed", async () => {
     const { page, project, file, secret } = await provisionMustFixProject(CORRECT);
     const unchanged = { "home.welcome": { text: CORRECT, status: "needs_review" } };
@@ -125,6 +126,7 @@ describe("Must fix QA checks", () => {
     expect(accepted.status).toBe(200);
   }, 240_000);
 
+  // @journey edit.blocked.must-fix
   it("stop Mark done in the app and in the API until the finding is fixed", async () => {
     // The translation was already broken when the check became Must fix.
     const { page, project, file, secret } = await provisionMustFixProject(MISSING_PLACEHOLDER);

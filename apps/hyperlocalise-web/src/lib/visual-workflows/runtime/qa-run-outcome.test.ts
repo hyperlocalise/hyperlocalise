@@ -15,7 +15,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { TranslationQaQuality } from "@/lib/qa/qa-scoring";
 import type { TranslationQaEstimationSummary } from "@/lib/qa/types";
 
-import { qaRunOutcome } from "./localization-actions";
+import { qaIncompleteChecks, qaRunOutcome } from "./localization-actions";
 
 function mqmQuality(
   threshold: number,
@@ -49,6 +49,7 @@ describe("qaRunOutcome", () => {
       reviewSegmentCount: 0,
       needsHumanReview: false,
       reviewReasons: [],
+      incompleteChecks: [],
     });
     expect(qaRunOutcome({ errorCount: 2 }).passed).toBe(false);
   });
@@ -104,6 +105,27 @@ describe("qaRunOutcome", () => {
     expect(
       qaRunOutcome({ errorCount: 0, estimation: { ...estimation, belowThresholdCount: 0 } }),
     ).toMatchObject({ needsHumanReview: false, reviewReasons: [] });
+  });
+
+  it.each([
+    [{ uncheckedSegmentCount: 3 }, "segments"],
+    [{ guidelineCheckHaltCode: "guideline_check_limit_reached" }, "guidelines"],
+    [{ guidelineChecksIncomplete: true }, "guidelines"],
+    [{ estimationIncomplete: true }, "quality_estimate"],
+    [{ scoreUnavailable: true }, "quality_score"],
+    [{ carryIncomplete: true }, "review_decisions"],
+  ])("asks for review when a clean scan did not finish: %o", (summary, part) => {
+    const incompleteChecks = qaIncompleteChecks(summary);
+    expect(qaRunOutcome({ errorCount: 0, incompleteChecks })).toMatchObject({
+      passed: true,
+      needsHumanReview: true,
+      reviewReasons: ["checks_incomplete"],
+      incompleteChecks: [part],
+    });
+  });
+
+  it("does not ask for review when every part of a clean scan finished", () => {
+    expect(qaIncompleteChecks({ uncheckedSegmentCount: 0 })).toEqual([]);
   });
 
   it("always asks for review in a regulated domain, and lists every reason", () => {

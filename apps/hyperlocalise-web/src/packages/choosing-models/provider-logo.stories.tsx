@@ -21,19 +21,33 @@ const PROVIDERS: ModelProvider[] = ["openai", "anthropic", "gemini", "groq", "mi
 const meta = {
   title: "Packages/Choosing models/Provider Logo",
   component: ProviderLogo,
-  args: { provider: "openai" },
-  render: ({ large }) => (
-    <Row spacing="2u">
-      {PROVIDERS.map((provider) => (
-        <ProviderLogo key={provider} provider={provider} large={large} />
-      ))}
-    </Row>
-  ),
+  tags: ["autodocs"],
+  args: { provider: "openai", large: false },
 } satisfies Meta<typeof ProviderLogo>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Small: Story = {};
+/** It is decorative, so write the name beside it. */
+export const Default: Story = {};
 
-export const Large: Story = { args: { large: true } };
+export const Providers: Story = {
+  render: () => (
+    <Row spacing="2u">
+      {PROVIDERS.map((provider) => (
+        <ProviderLogo key={provider} provider={provider} />
+      ))}
+    </Row>
+  ),
+};
+
+/** `large` for a list where people choose a provider. */
+export const Large: Story = {
+  render: () => (
+    <Row spacing="2u">
+      {PROVIDERS.map((provider) => (
+        <ProviderLogo key={provider} provider={provider} large />
+      ))}
+    </Row>
+  ),
+};

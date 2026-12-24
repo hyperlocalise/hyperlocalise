@@ -94,7 +94,7 @@ export function CanvaOauthConsentContent({
           </Row>
         </form>
       ) : hasRequest ? (
-        <Box tagName="p" textAlign="center" textSize="small" textTone="subtle" paddingTop="2.5u">
+        <Box tagName="p" textAlign="center" textSize="small" textTone="subtle" paddingTop="2u">
           <FormattedMessage {...canvaOauthConsentMessages.noWorkspaces} />
         </Box>
       ) : null}

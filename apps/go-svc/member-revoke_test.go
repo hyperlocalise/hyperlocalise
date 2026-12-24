@@ -261,10 +261,12 @@ func TestRevokeMemberReleasesOpenTasks(t *testing.T) {
 	require.NotNil(t, owners["job_done_"+scope.Slug])
 	require.NotNil(t, owners["job_dropped_"+scope.Slug])
 
-	// The release is recorded, so the job change pump gives the tasks out again.
+	// The release is recorded, so the job change pump gives the tasks out again. It names nobody:
+	// the admin who removed the member did not give the tasks back, and hears about them too.
 	var changes int
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
         select count(*)::int from job_change_events
-        where organization_id=$1 and type='job.assignee_changed'`, scope.OrganizationID).Scan(&changes))
+        where organization_id=$1 and type='job.assignee_changed' and actor_user_id is null`,
+		scope.OrganizationID).Scan(&changes))
 	require.Equal(t, 2, changes)
 }

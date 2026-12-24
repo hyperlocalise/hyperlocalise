@@ -249,6 +249,16 @@ describe("List work to review", () => {
     await s.addTask(app, { status: "queued", afterJobId: failed });
 
     expect((await s.list()).lines).toEqual(["locales/app.json fr-FR 1"]);
+
+    // While that job's automatic follow-up runs or once it is done, the task will open.
+    const followUp = await s.addTask(app, { kind: "translation", status: "running" });
+    await db
+      .update(schema.jobs)
+      .set({ outcomePayload: { followUpJobId: followUp } })
+      .where(eq(schema.jobs.id, failed));
+    expect((await s.list()).lines).toEqual([]);
+    await db.update(schema.jobs).set({ status: "failed" }).where(eq(schema.jobs.id, followUp));
+    expect((await s.list()).lines).toEqual(["locales/app.json fr-FR 1"]);
   });
 
   it("stops at the most a loop can run and says there is more", async () => {

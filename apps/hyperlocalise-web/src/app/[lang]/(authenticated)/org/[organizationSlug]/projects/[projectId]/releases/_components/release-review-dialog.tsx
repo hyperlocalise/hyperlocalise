@@ -14,7 +14,17 @@
  */
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowSquareOutIcon, CheckCircleIcon, FlaskIcon, WarningIcon } from "@phosphor-icons/react";
+import {
+  ArrowsClockwiseIcon,
+  ArrowSquareOutIcon,
+  CheckCircleIcon,
+  CircleDashedIcon,
+  ClockIcon,
+  FlaskIcon,
+  type Icon,
+  UsersIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
@@ -103,11 +113,24 @@ const REMOVAL_REASON_MESSAGES = {
   locale_removed: messages.reasonLocaleRemoved,
 } as const satisfies Record<NonNullable<ReleaseReviewChange["removalReason"]>, MessageDescriptor>;
 
-const EXCLUSION_REASON_MESSAGES = {
-  untranslated: messages.reasonUntranslated,
-  not_approved: messages.reasonNotApproved,
-  source_outdated: messages.reasonSourceOutdated,
-} as const satisfies Record<ReleaseReviewExclusion["reason"], MessageDescriptor>;
+/** Amber needs a translator or approver, blue waits for reviewers, as in `DeliveryNeeds`. */
+const EXCLUSION_REASONS = {
+  untranslated: { message: messages.reasonUntranslated, intent: "neutral", Icon: CircleDashedIcon },
+  not_approved: { message: messages.reasonNotApproved, intent: "warning", Icon: ClockIcon },
+  waiting_for_reviews: {
+    message: messages.reasonWaitingForReviews,
+    intent: "info",
+    Icon: UsersIcon,
+  },
+  source_outdated: {
+    message: messages.reasonSourceOutdated,
+    intent: "warning",
+    Icon: ArrowsClockwiseIcon,
+  },
+} as const satisfies Record<
+  ReleaseReviewExclusion["reason"],
+  { message: MessageDescriptor; intent: "neutral" | "info" | "warning"; Icon: Icon }
+>;
 
 const BLOCKER_MESSAGES = {
   no_selection: messages.blockedNoSelection,
@@ -584,9 +607,16 @@ function ReceiptRow({
     <div className="grid gap-1 py-2 sm:grid-cols-[10rem_1fr] sm:items-center sm:gap-3">
       <dt className="text-xs text-muted-foreground">{labelText}</dt>
       <dd className="flex min-w-0 items-center gap-1">
-        <span className={copyable ? "min-w-0 flex-1 font-mono text-xs break-all" : "text-sm"}>
+        <Text
+          tagName="span"
+          size={copyable ? "xsmall" : "small"}
+          font={copyable ? "mono" : "sans"}
+          breakBehavior={copyable ? "all" : "normal"}
+          flexSize={copyable ? "grow" : undefined}
+          minWidth={copyable ? "0" : undefined}
+        >
           {value}
-        </span>
+        </Text>
         {copyable ? (
           <CopyButton
             value={value}
@@ -888,7 +918,6 @@ function ReviewBody({
           size="sm"
           value={[filters.change]}
           aria-label={intl.formatMessage(messages.changeFilterLabel)}
-          className="flex-wrap"
           onValueChange={(next) => {
             const [choice] = next;
             if (choice) {
@@ -953,7 +982,7 @@ function ReviewBody({
             aria-label={group.sourcePath ?? group.exportPath}
           >
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-              <Title tagName="h3" size="xxsmall" weight="medium" breakBehavior="all">
+              <Title tagName="h3" typographyRole="group-title" breakBehavior="all">
                 <Text tagName="span" font="mono" size="xsmall">
                   {group.sourcePath ?? group.exportPath}
                 </Text>
@@ -1098,7 +1127,7 @@ function ChangeRow({
               {change.exclusionReason ? (
                 <>
                   {" · "}
-                  <FormattedMessage {...EXCLUSION_REASON_MESSAGES[change.exclusionReason]} />
+                  <FormattedMessage {...EXCLUSION_REASONS[change.exclusionReason].message} />
                 </>
               ) : null}
             </Badge>
@@ -1125,15 +1154,14 @@ function ExclusionRow({
   exclusion: ReleaseReviewExclusion;
   editorHref: string | null;
 }) {
+  const { message, intent, Icon: ReasonIcon } = EXCLUSION_REASONS[exclusion.reason];
   return (
     <ListItem>
       <Rows spacing="1u">
         <RowHeader keyName={exclusion.key} locale={exclusion.locale} editorHref={editorHref}>
-          <Badge variant="outline">
-            <FormattedMessage {...messages.badgeExcluded} />
-          </Badge>
-          <Badge intent="neutral" appearance="muted">
-            <FormattedMessage {...EXCLUSION_REASON_MESSAGES[exclusion.reason]} />
+          <Badge intent={intent} appearance="muted" multiline>
+            <ReasonIcon aria-hidden />
+            <FormattedMessage {...message} />
           </Badge>
         </RowHeader>
       </Rows>

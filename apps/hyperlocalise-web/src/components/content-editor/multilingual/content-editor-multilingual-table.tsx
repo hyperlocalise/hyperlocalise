@@ -12,10 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { Column } from "@/components/ui/layout/column";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { useNearEndPagination } from "../project-file/content-editor-near-end-pagination";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
@@ -27,6 +29,7 @@ import { ButtonGroup } from "@/components/ui/button-group";
 import { useDirection } from "@/components/ui/direction";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Row } from "@/components/ui/layout/row";
+import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -62,10 +65,10 @@ import {
   cellStatusLabel,
   matchesHighlight,
   pluralFieldTakesTab,
-  STATUS_BAR_CLASS_NAME,
   type CellHighlight,
   type CellStatus,
 } from "./content-editor-multilingual-cell-status";
+import { ContentEditorMultilingualStatusIcon } from "./content-editor-multilingual-status-icon";
 import {
   ContentEditorMultilingualKeyPluralCell,
   withOtherLocalePluralForms,
@@ -332,7 +335,7 @@ const TranslationCell = observer(function TranslationCell({
           cancelled.current = false;
         }}
         onKeyDownCapture={(event) => {
-          if (event.nativeEvent.isComposing) return;
+          if (isComposing(event)) return;
           if (event.key === "Escape") {
             event.preventDefault();
             event.stopPropagation();
@@ -404,7 +407,6 @@ const TranslationCell = observer(function TranslationCell({
     dirty: draft?.dirty,
     error: draft?.error,
   });
-  const statusBarClassName = STATUS_BAR_CLASS_NAME[status];
   const dimmed = !matchesHighlight(highlight, status, false);
   return (
     <button
@@ -413,7 +415,7 @@ const TranslationCell = observer(function TranslationCell({
       disabled={!editable && !openTranslation}
       data-status={status}
       className={cn(
-        "relative row-span-full grid w-full grid-cols-[minmax(0,1fr)_auto] grid-rows-subgrid gap-x-2 ps-4 pe-3 text-start text-sm transition-[opacity,background-color] hover:bg-accent-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        "relative row-span-full grid w-full grid-cols-[1rem_minmax(0,1fr)_auto] grid-rows-subgrid gap-x-2 ps-2 pe-3 text-start text-sm transition-[opacity,background-color] hover:bg-accent-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         !text && "text-muted-foreground",
         dimmed && "opacity-35",
       )}
@@ -429,12 +431,10 @@ const TranslationCell = observer(function TranslationCell({
         onActivate();
       }}
     >
-      {statusBarClassName ? (
-        <span
-          aria-hidden
-          className={cn("absolute inset-y-2.5 start-1.5 w-[3px] rounded-full", statusBarClassName)}
-        />
-      ) : null}
+      <ContentEditorMultilingualStatusIcon
+        status={status}
+        className="col-start-1 row-start-2 mt-0.5"
+      />
       {text ? (
         <Tooltip whenTruncated>
           <TooltipTrigger
@@ -442,7 +442,7 @@ const TranslationCell = observer(function TranslationCell({
               <span
                 dir="auto"
                 className={cn(
-                  "row-start-2 min-w-0 self-start whitespace-pre-wrap break-words",
+                  "col-start-2 row-start-2 min-w-0 self-start whitespace-pre-wrap break-words",
                   lines === 2 ? "line-clamp-2" : "line-clamp-1",
                 )}
               />
@@ -453,7 +453,7 @@ const TranslationCell = observer(function TranslationCell({
           <TooltipContent>{text}</TooltipContent>
         </Tooltip>
       ) : (
-        <span className="row-start-2 min-w-0">
+        <span className="col-start-2 row-start-2 min-w-0">
           <Box
             tagName="span"
             display="inline-flex"
@@ -461,7 +461,7 @@ const TranslationCell = observer(function TranslationCell({
             border="standard"
             borderStyle="dashed"
             borderRadius="standard"
-            paddingX="0.75u"
+            paddingX="1u"
             paddingY="0.25u"
             textSize="xsmall"
           >
@@ -470,13 +470,15 @@ const TranslationCell = observer(function TranslationCell({
         </span>
       )}
       {draft?.saving ? (
-        <span className="row-start-2" role="status">
+        <span className="col-start-3 row-start-2" role="status">
           {intl.formatMessage(messages.saving)}
         </span>
       ) : null}
       {draft?.error ? (
         <Tooltip>
-          <TooltipTrigger render={<span role="alert" className="row-start-2 text-destructive" />}>
+          <TooltipTrigger
+            render={<span role="alert" className="col-start-3 row-start-2 text-destructive" />}
+          >
             {intl.formatMessage(messages.retry)}
           </TooltipTrigger>
           <TooltipContent>{draft.error}</TooltipContent>
@@ -530,18 +532,15 @@ function LocaleColumnHeader({
           {isSource ? intl.formatMessage(messages.source, { language }) : language}
         </VisuallyHidden>
         {isSource ? (
-          <span
-            aria-hidden
-            className="shrink-0 rounded-sm bg-muted px-1.5 py-px text-2xs font-medium tracking-wide text-muted-foreground uppercase"
-          >
+          <Badge aria-hidden variant="secondary" size="xs" capitalization="uppercase">
             {intl.formatMessage(messages.sourceTag)}
-          </span>
+          </Badge>
         ) : null}
         {progress && progressLabel ? (
           <Tooltip>
             <TooltipTrigger
               render={
-                <Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="0.75u" />
+                <Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="1u" />
               }
             >
               <Column tagName="span" width="3rem" alignY="center">
@@ -620,17 +619,14 @@ function MultilingualHelpPopover() {
         <Text size="xsmall" weight="medium" tone="subtle">
           {intl.formatMessage(messages.legendTitle)}
         </Text>
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
+        <Grid tagName="ul" columns={2} spacingX="2u" spacingY="0.5u" textSize="small">
           {LEGEND_STATUSES.map((item) => (
             <Row tagName="li" key={item.status} spacing="1u" alignY="center" width="auto">
-              <span
-                aria-hidden
-                className={cn("h-3.5 w-[3px] rounded-full", STATUS_BAR_CLASS_NAME[item.status])}
-              />
+              <ContentEditorMultilingualStatusIcon status={item.status} />
               {intl.formatMessage(item.message)}
             </Row>
           ))}
-        </ul>
+        </Grid>
       </PopoverContent>
     </Popover>
   );
@@ -842,7 +838,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
             </Button>
           ))}
         </ButtonGroup>
-        <Row spacing="0.75u" pushToEnd alignY="center" width="auto">
+        <Row spacing="1u" pushToEnd alignY="center" width="auto">
           <ButtonGroup aria-label={intl.formatMessage(messages.density)}>
             {(
               [

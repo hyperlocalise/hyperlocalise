@@ -323,8 +323,12 @@ func (api *dictionaryAPI) listDictionaries(r *http.Request, actor dictionaryActo
 	// Require team access before filtering by projectId; otherwise any member could
 	// probe dictionaries attached to private team projects.
 	if projectID != "" {
-		if _, projectErr := api.ownedProject(r.Context(), actor, projectID); projectErr != nil {
-			return map[string]any{"dictionaries": []dictionaryRecord{}}, 200, nil
+		if _, err := api.ownedProject(r.Context(), actor, projectID); err != nil {
+			// Only a project the actor cannot see lists nothing; a failed lookup is an error.
+			if _, refused := errors.AsType[*dictionaryError](err); refused {
+				return map[string]any{"dictionaries": []dictionaryRecord{}}, 200, nil
+			}
+			return nil, 0, err
 		}
 	}
 	where := `d.organization_id=$1 and ($2='' or exists(select 1 from project_spellcheck_word_libraries a where a.library_id=d.id and a.organization_id=$1 and a.project_id=$2)) and d.name ilike all($3::text[])`
@@ -377,6 +381,8 @@ func (api *dictionaryAPI) listDictionaries(r *http.Request, actor dictionaryActo
 	return map[string]any{"dictionaries": records, "total": total}, 200, err
 }
 
+// withDictionaryWords runs a change to a dictionary's words. An archived
+// dictionary is read-only.
 func (api *dictionaryAPI) withDictionaryWords(ctx context.Context, actor dictionaryActor, id string, fn func(pgx.Tx) error) error {
 	tx, err := api.pool.Begin(ctx)
 	if err != nil {
@@ -387,12 +393,15 @@ func (api *dictionaryAPI) withDictionaryWords(ctx context.Context, actor diction
 		return err
 	}
 	// Lock the owner row as well so deleting a library cannot race a word mutation.
-	var owned string
-	if err := tx.QueryRow(ctx, `select id from spellcheck_word_libraries where id=$1 and organization_id=$2 for update`, id, actor.organizationID).Scan(&owned); err != nil {
-		if err == pgx.ErrNoRows {
+	var status string
+	if err := tx.QueryRow(ctx, `select status from spellcheck_word_libraries where id=$1 and organization_id=$2 for update`, id, actor.organizationID).Scan(&status); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return missingDictionary()
 		}
 		return err
+	}
+	if status == "archived" {
+		return dictionaryFailure(409, "dictionary_archived", "This dictionary is archived. Restore it to change its words.")
 	}
 	if err := fn(tx); err != nil {
 		return err

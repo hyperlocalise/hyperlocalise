@@ -66,7 +66,7 @@ export const Default: Story = {
         onClick={() =>
           toast.error("Write-back failed", {
             description: "The provider rejected the file.",
-            action: { label: "Retry", onClick: () => toast.success("Write-back complete") },
+            action: { label: "Try again", onClick: () => toast.success("Write-back complete") },
           })
         }
       >
@@ -76,7 +76,7 @@ export const Default: Story = {
   ),
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Error" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.getByText("Write-back complete")).toBeVisible());
   },
 };

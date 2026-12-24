@@ -21,6 +21,7 @@ import {
   type QaFindingFilterState,
   type QaFindingFocus,
 } from "@/components/qa/qa-filters-store";
+import { QaSearchStore } from "@/components/qa/qa-search-store";
 import {
   DEFAULT_QA_POLICY,
   normalizeQaLocale,
@@ -44,6 +45,7 @@ function levelFromChoice(choice: QaCheckLevelChoice, fallback: QaCheckLevel): Qa
 export class QaProjectUiStore {
   readonly organizationSlug: string;
   readonly projectId: string;
+  readonly search = new QaSearchStore();
   locale = QA_FILTER_ALL;
   checkType = QA_FILTER_ALL;
   severity = QA_FILTER_ALL;
@@ -51,6 +53,8 @@ export class QaProjectUiStore {
   selectedRunId: string | null = null;
   settingsOpen = false;
   settingsTab: QaSettingsTab = "checks";
+  /** The check the settings were opened for, from a finding. */
+  settingsCheck: string | null = null;
   draftCadence: QaCadence | null = null;
   draftPolicy: QaCheckPolicy | null = null;
   draftScoring: QaScoringPolicy | null = null;
@@ -62,7 +66,7 @@ export class QaProjectUiStore {
   }
 
   get isFiltered() {
-    return hasQaFindingFilters(this);
+    return hasQaFindingFilters(this) || this.search.text !== "";
   }
 
   get hasSettingsDraft() {
@@ -99,6 +103,7 @@ export class QaProjectUiStore {
     this.checkType = empty.checkType;
     this.severity = empty.severity;
     this.status = empty.status;
+    this.search.clear();
   }
 
   selectLatestRun() {
@@ -114,13 +119,16 @@ export class QaProjectUiStore {
     this.selectedRunId = null;
   }
 
-  openSettings() {
+  openSettings(check: string | null = null) {
     this.settingsOpen = true;
+    this.settingsCheck = check;
+    this.settingsTab = "checks";
   }
 
   /** Closing without saving discards unsaved setting changes. */
   closeSettings() {
     this.settingsOpen = false;
+    this.settingsCheck = null;
     this.settingsTab = "checks";
     this.clearSettingsDraft();
   }

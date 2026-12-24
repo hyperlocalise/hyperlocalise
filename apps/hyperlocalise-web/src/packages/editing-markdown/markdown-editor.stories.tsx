@@ -144,6 +144,13 @@ function MarkdownEditorHost({
 const meta = {
   title: "Packages/Editing markdown/Markdown Editor",
   component: MarkdownEditor,
+  tags: ["autodocs"],
+  argTypes: {
+    value: { control: false },
+    images: { control: false },
+    mentions: { control: false },
+    selectionAi: { control: false },
+  },
   render: ({ value, ...args }) => (
     <Box maxWidth="form" padding="3u">
       <MarkdownEditorHost {...args} initialValue={value} />
@@ -158,6 +165,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** People write formatted text. Typing / lists the blocks to add. */
 export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("textbox", { name: "Markdown editor" })).toBeInTheDocument();
@@ -165,6 +173,7 @@ export const Default: Story = {
   },
 };
 
+/** Images show in the text. */
 export const WithImage: Story = {
   args: {
     value: markdownWithImage,
@@ -175,6 +184,7 @@ export const WithImage: Story = {
   },
 };
 
+/** Tables too. */
 export const WithTable: Story = {
   args: {
     value: markdownWithTable,
@@ -185,6 +195,7 @@ export const WithTable: Story = {
   },
 };
 
+/** `images` adds a button, and lets people paste or drop an image. */
 export const WithImageUpload: Story = {
   args: {
     value: markdownWithProxyImage,
@@ -197,6 +208,7 @@ export const WithImageUpload: Story = {
   },
 };
 
+/** `variant="minimal"` has no toolbar. */
 export const Minimal: Story = {
   args: {
     value: markdownWithImage,
@@ -209,7 +221,7 @@ export const Minimal: Story = {
   },
 };
 
-/** One line high, for replies. */
+/** `variant="compact"` is one line high, for replies. */
 export const Compact: Story = {
   args: { value: "", variant: "compact", mentions: longMentions },
   play: async ({ canvas }) => {
@@ -217,6 +229,7 @@ export const Compact: Story = {
   },
 };
 
+/** `disabled` shows the text and takes no changes. */
 export const Disabled: Story = {
   args: { disabled: true },
   play: async ({ canvas }) => {
@@ -228,6 +241,7 @@ export const Disabled: Story = {
 
 /** A long word and an address wrap instead of widening the editor. */
 export const LongText: Story = {
+  tags: ["!autodocs"],
   args: {
     value: [
       "Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft".repeat(3),
@@ -241,6 +255,7 @@ export const LongText: Story = {
 };
 
 export const SlashImageCommand: Story = {
+  tags: ["!autodocs"],
   args: {
     value: "",
   },
@@ -254,6 +269,7 @@ export const SlashImageCommand: Story = {
 
 /** The slash list renders inside the dialog, which covers the rest of the page. */
 export const SlashListInDialog: Story = {
+  tags: ["!autodocs"],
   render: () => (
     <Dialog defaultOpen>
       <DialogContent>
@@ -294,6 +310,7 @@ export const SlashListInDialog: Story = {
 
 /** The slash list is taller than its popup, so it follows the highlighted option. */
 export const SlashListKeyboard: Story = {
+  tags: ["!autodocs"],
   args: { value: "" },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("textbox", { name: "Markdown editor" }));
@@ -309,6 +326,7 @@ export const SlashListKeyboard: Story = {
 
 /** The mention list is taller than its popup, so it follows the highlighted option. */
 export const MentionListKeyboard: Story = {
+  tags: ["!autodocs"],
   args: { value: "", mentions: longMentions },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("textbox", { name: "Markdown editor" }));

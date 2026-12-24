@@ -131,6 +131,7 @@ async function openProjectGuidelines(page: Page, project: NativeProjectFixture) 
 describe("Guideline scope", () => {
   useE2eBrowser();
 
+  // @journey guide.assign.all
   it(
     "uses a guideline for all projects in every project, also one created afterwards",
     async () => {
@@ -159,6 +160,7 @@ describe("Guideline scope", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.assign.all
   it(
     "asks for a project with Specific projects, then uses the guideline only in the chosen one",
     async () => {
@@ -190,6 +192,7 @@ describe("Guideline scope", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.assign.language
   it(
     "uses a guideline for French in a French translation and not in a German one",
     async () => {
@@ -220,6 +223,7 @@ describe("Guideline scope", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.assign.always
   it(
     "always sends a guideline with Always apply on, and stops once it is off",
     async () => {
@@ -270,6 +274,7 @@ describe("Guideline scope", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.assign
   it(
     "assigns a guideline from the project's page and stops using it once unassigned there",
     async () => {
@@ -306,6 +311,7 @@ describe("Guideline scope", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.assign.all
   it(
     "does not offer a guideline for all projects on a project's page",
     async () => {

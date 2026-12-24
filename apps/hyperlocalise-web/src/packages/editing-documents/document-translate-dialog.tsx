@@ -32,6 +32,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { type DocumentTranslateScope } from "./document-translation-plan";
 import { documentEditorMessages as messages } from "./document-editor.messages";
 
+/**
+ * Asks what to translate before AI translates a document. The result waits for review in the
+ * `DocumentSuggestionBar`.
+ */
 export function DocumentTranslateDialog({
   open,
   onOpenChange,

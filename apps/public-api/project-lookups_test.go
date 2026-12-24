@@ -211,11 +211,31 @@ func TestProjectLookupsDatabase(t *testing.T) {
 		item := f.createString(t, "locales/move-me.json", "greeting", "Hello", nil)
 		f.insertTranslation(t, item.ID, "fr", "Bonjour", "approved")
 		f.sourceFile(t, "locales/taken.json")
+		storedID, jobID := "file_"+uuid.NewString(), "job_"+uuid.NewString()
+		f.exec(t, `INSERT INTO stored_files (id, organization_id, project_id, role, source_kind, storage_provider,
+				storage_key, storage_url, filename, content_type, byte_size, sha256, metadata)
+			VALUES ($1, $2, $3, 'source', 'repository_file', 'test', $1, $1, 'move-me.json', 'application/json', 2, 'x',
+				'{"sourcePath":"locales/move-me.json"}')`, storedID, f.actor.OrganizationID, f.project)
+		f.exec(t, `INSERT INTO repository_source_file_versions (organization_id, project_id, repository_source_file_id, source_path, stored_file_id)
+			VALUES ($1, $2, $3, 'locales/move-me.json', $4)`, f.actor.OrganizationID, f.project, fileID, storedID)
+		f.exec(t, `INSERT INTO jobs (id, organization_id, project_id, kind, status, input_payload)
+			VALUES ($1, $2, $3, 'proofread', 'waiting_for_review',
+				'{"metadata":{"title":"Check it","sourcePath":"locales/move-me.json","sourceFilename":"move-me.json"}}')`,
+			jobID, f.actor.OrganizationID, f.project)
+		f.exec(t, `INSERT INTO translation_job_details (job_id, type, source_file_version_id)
+			SELECT $1, 'file', id FROM repository_source_file_versions WHERE stored_file_id = $2`, jobID, storedID)
 
-		moved, err := f.store.moveSourceFile(ctx, f.actor, f.project, fileID, "./i18n//move-me.json")
+		moved, err := f.store.moveSourceFile(ctx, f.actor, f.project, fileID, "./i18n//moved.json")
 		require.NoError(t, err)
 		require.Equal(t, fileID, moved.ID)
-		require.Equal(t, "i18n/move-me.json", moved.Path)
+		require.Equal(t, "i18n/moved.json", moved.Path)
+
+		// The file's jobs, and the stored file that new jobs read, name it by its new path.
+		var jobFile, storedFile string
+		require.NoError(t, f.pool.QueryRow(ctx, `SELECT j.input_payload->>'metadata', f.metadata->>'sourcePath'
+			FROM jobs j, stored_files f WHERE j.id = $1 AND f.id = $2`, jobID, storedID).Scan(&jobFile, &storedFile))
+		require.Equal(t, "i18n/moved.json", storedFile)
+		require.JSONEq(t, `{"title":"Check it","sourcePath":"i18n/moved.json","sourceFilename":"moved.json"}`, jobFile)
 
 		var keyFileID, text string
 		require.NoError(t, f.pool.QueryRow(ctx, `SELECT k.repository_source_file_id::text, t.text
@@ -253,6 +273,12 @@ func TestProjectLookupsDatabase(t *testing.T) {
 		item, err := f.store.getSourceFile(ctx, f.actor, f.project, fileID)
 		require.NoError(t, err)
 		require.Equal(t, "gdrive/synced.json", item.Path)
+
+		fileID = f.sourceFile(t, "webflow/site/posts/harbour.json")
+		f.exec(t, `INSERT INTO webflow_item_sync_states (organization_id, automation_id, site_id, collection_id, item_id, slug, source_hash)
+			VALUES ($1, $2, 'site', 'posts', 'item', 'harbour', 'hash')`, f.actor.OrganizationID, automationID)
+		_, err = f.store.moveSourceFile(ctx, f.actor, f.project, fileID, "docs/harbour.json")
+		require.ErrorIs(t, err, errSourceFileConnectorSynced)
 	})
 
 	t.Run("source files without their own patterns use the project's", func(t *testing.T) {

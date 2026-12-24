@@ -61,6 +61,7 @@ import { shouldRetrySameAsSourcePrefill } from "@/lib/projects/translations/shou
 import { shouldPrefillTranslation } from "@/lib/projects/translations/translation-prefill";
 import { inlineTagsMatch } from "@/lib/projects/translations/inline-tag-match";
 import { isEditedSegmentKey } from "@/lib/projects/files/segment-edits";
+import { isPluginDocumentSourcePath } from "@/lib/projects/files/plugin-document-source-path";
 import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
 import {
   findMustFixViolations,
@@ -71,6 +72,10 @@ import { foldTranslationSourceText } from "@/lib/translation/normalizeTranslatio
 import { isMachineTranslationProvider } from "@/lib/providers/shared/model-preferences";
 import { parseGenerationProvenance } from "@/lib/translation/generation-provenance";
 import { writeApprovedTranslationsToProjectMemoriesSafely } from "@/lib/memory/write-approved-project-translations";
+import {
+  findDeliverableTranslationIds,
+  loadProjectDeliveryRequirement,
+} from "@/lib/projects/delivery/delivery-requirement";
 
 type ProjectKeysScopeInput = {
   organizationId: string;
@@ -656,6 +661,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
     // A file whose format reports an order writes every key's place; one that reports none
     // leaves the places alone, so writing a subset of keys does not clear them.
     const writesPositions = input.entries.some((entry) => entry.position != null);
+    // A note that a person wrote or removed in the editor outlives the file's own.
+    const importedContext = sql`case when ${schema.projectTranslationKeys.contextEditedAt} is null then excluded.context else ${schema.projectTranslationKeys.context} end`;
 
     await database
       .insert(schema.projectTranslationKeys)
@@ -695,7 +702,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           sourceText: sql`excluded.source_text`,
           normalizedSourceText: sql`excluded.normalized_source_text`,
           importedSourceText: sql`excluded.imported_source_text`,
-          context: sql`excluded.context`,
+          context: importedContext,
           type: sql`excluded.type`,
           pluralCategory: sql`excluded.plural_category`,
           pluralTargetOnly: sql`excluded.plural_target_only`,
@@ -707,7 +714,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           // version that last changed it, and so does an import that names no version.
           sourceChangedVersionId: sql`case when ${schema.projectTranslationKeys.sourceText} is distinct from excluded.source_text then coalesce(excluded.source_changed_version_id, ${schema.projectTranslationKeys.sourceChangedVersionId}) else ${schema.projectTranslationKeys.sourceChangedVersionId} end`,
           // Settling an unchanged file revisits keys without changing them; those keep their time.
-          updatedAt: sql`case when ${schema.projectTranslationKeys.sourceText} is distinct from excluded.source_text or ${schema.projectTranslationKeys.importedSourceText} is distinct from excluded.imported_source_text or ${schema.projectTranslationKeys.context} is distinct from excluded.context or ${schema.projectTranslationKeys.type} is distinct from excluded.type or ${schema.projectTranslationKeys.maxLength} is distinct from coalesce(excluded.max_length, ${schema.projectTranslationKeys.maxLength}) or ${schema.projectTranslationKeys.sourceFileVersionId} is distinct from excluded.source_file_version_id then now() else ${schema.projectTranslationKeys.updatedAt} end`,
+          updatedAt: sql`case when ${schema.projectTranslationKeys.sourceText} is distinct from excluded.source_text or ${schema.projectTranslationKeys.importedSourceText} is distinct from excluded.imported_source_text or ${schema.projectTranslationKeys.context} is distinct from ${importedContext} or ${schema.projectTranslationKeys.type} is distinct from excluded.type or ${schema.projectTranslationKeys.maxLength} is distinct from coalesce(excluded.max_length, ${schema.projectTranslationKeys.maxLength}) or ${schema.projectTranslationKeys.sourceFileVersionId} is distinct from excluded.source_file_version_id then now() else ${schema.projectTranslationKeys.updatedAt} end`,
         },
       });
     if (input.sendApprovedToReviewOnSourceChange) {
@@ -973,6 +980,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       .select({
         id: schema.projectTranslationKeys.id,
         key: schema.projectTranslationKeys.key,
+        importedSourceText: schema.projectTranslationKeys.importedSourceText,
         sourceText: schema.projectTranslationKeys.sourceText,
         context: schema.projectTranslationKeys.context,
         type: schema.projectTranslationKeys.type,
@@ -1233,6 +1241,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
             text: schema.projectTranslations.text,
             status: schema.projectTranslations.status,
             provenance: schema.projectTranslations.provenance,
+            sourceOutdated: schema.projectTranslations.sourceOutdated,
             updatedAt: schema.projectTranslations.updatedAt,
           })
           .from(schema.projectTranslations)
@@ -1258,7 +1267,10 @@ export class ProjectTranslationService extends ProjectServiceBase {
     includeAllSourceKeys?: boolean;
     /** When true, omit source-text fallbacks and keep only ready translations. */
     readyTranslationsOnly?: boolean;
-    /** When true, keep only translations whose status is approved. */
+    /**
+     * When true, keep only the translations the project delivers: approved ones, with the
+     * finished reviews its `deliveryRequirement` asks for.
+     */
     approvedTranslationsOnly?: boolean;
     /**
      * When true, keep a translation in review that is a copy of its source. Jobs leave these out
@@ -1318,10 +1330,16 @@ export class ProjectTranslationService extends ProjectServiceBase {
       return emptyPrefill;
     }
 
+    const requirement = input.approvedTranslationsOnly
+      ? await loadProjectDeliveryRequirement(input, this.database)
+      : "any";
+
     const prefilled: Record<string, string> = {};
     const retryKeys: string[] = [];
     const approvedKeys: string[] = [];
     const editedSegmentSources: Record<string, string> = {};
+    const retranslatesOutdated =
+      Boolean(input.jobId?.trim()) && isPluginDocumentSourcePath(input.sourcePath);
     let loadedKeyCount = 0;
     let translatedKeyCount = 0;
     let offset = 0;
@@ -1350,6 +1368,17 @@ export class ProjectTranslationService extends ProjectServiceBase {
       const translationByKeyId = new Map(
         translations.map((translation) => [translation.translationKeyId, translation]),
       );
+      const deliverableIds = input.approvedTranslationsOnly
+        ? await findDeliverableTranslationIds(
+            {
+              organizationId: input.organizationId,
+              projectId: input.projectId,
+              requirement: requirement === "any" ? "approved" : requirement,
+              translations,
+            },
+            this.database,
+          )
+        : null;
 
       for (const key of keys) {
         if (key.hiddenBySyncAt === null && isEditedSegmentKey(key.key)) {
@@ -1361,7 +1390,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
             targetText: translation?.text,
             status: translation?.status,
           }) &&
-          (!input.approvedTranslationsOnly || translation?.status === "approved");
+          (!deliverableIds || (translation !== undefined && deliverableIds.has(translation.id)));
 
         if (key.isHidden) {
           if (canPrefill) {
@@ -1383,11 +1412,18 @@ export class ProjectTranslationService extends ProjectServiceBase {
             status: translation!.status,
           });
 
-        if (retrySameAsSource) {
+        const retryOutdated =
+          retranslatesOutdated &&
+          canPrefill &&
+          translation!.sourceOutdated &&
+          translation!.status !== "approved";
+        const retry = retrySameAsSource || retryOutdated;
+
+        if (retry) {
           retryKeys.push(key.key);
         }
 
-        if (canPrefill && !retrySameAsSource) {
+        if (canPrefill && !retry) {
           prefilled[key.key] = translation!.text;
           translatedKeyCount += 1;
           if (translation!.status === "approved") approvedKeys.push(key.key);

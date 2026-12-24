@@ -12,11 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
+import { Grid } from "@/components/ui/layout/grid";
 import { PlugsConnectedIcon, BookOpenIcon, RobotIcon, type Icon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { cn } from "@/lib/primitives/cn";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 
 import { developerResourcesDocUrls } from "./overview-developer-resource-urls";
@@ -57,24 +58,23 @@ const DEVELOPER_RESOURCE_ITEMS: readonly DeveloperResourceItem[] = [
   },
 ];
 
-export function OverviewDeveloperResources({ className }: { className?: string }) {
+export function OverviewDeveloperResources() {
   const intl = useIntl();
 
   return (
-    <section
-      aria-labelledby="overview-developer-resources-title"
-      className={cn("flex flex-col gap-4", className)}
-    >
-      <h2
-        className="font-heading text-base font-medium text-foreground"
+    <Rows tagName="section" aria-labelledby="overview-developer-resources-title" spacing="2u">
+      <Title
+        tagName="h2"
+        typographyRole="row-title"
+        tone="content"
         id="overview-developer-resources-title"
       >
         <FormattedMessage {...messages.title} />
-      </h2>
+      </Title>
 
       <Box aria-hidden border="bottom" />
 
-      <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <Grid tagName="ul" columns={{ base: 1, small: 2, large: 4 }} spacing="3u">
         {DEVELOPER_RESOURCE_ITEMS.map((item) => (
           <Box tagName="li" key={item.href}>
             <a
@@ -95,7 +95,7 @@ export function OverviewDeveloperResources({ className }: { className?: string }
             </a>
           </Box>
         ))}
-      </ul>
-    </section>
+      </Grid>
+    </Rows>
   );
 }

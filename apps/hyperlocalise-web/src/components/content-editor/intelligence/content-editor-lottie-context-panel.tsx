@@ -91,17 +91,17 @@ function ContentEditorLottieContextPanelContent({
   const emptyLabel = intl.formatMessage(contentEditorLottieContextPanelMessages.previewUnavailable);
 
   return (
-    <Rows tagName="section" spacing="1.5u">
+    <Rows tagName="section" spacing="3u">
       <Rows spacing="0.5u">
         <Title tagName="h3" typographyRole="label-title" tone="subtle">
           <FormattedMessage {...contentEditorLottieContextPanelMessages.title} />
         </Title>
-        <Text size="xsmall" lineHeight="relaxed" tone="subtle">
+        <Text size="small" lineHeight="relaxed" tone="subtle">
           <FormattedMessage {...contentEditorLottieContextPanelMessages.description} />
         </Text>
       </Rows>
 
-      <Rows spacing="2u">
+      <Rows spacing="1.5u">
         <figure className="space-y-2">
           <figcaption className="text-xs font-medium text-muted-foreground">
             <FormattedMessage

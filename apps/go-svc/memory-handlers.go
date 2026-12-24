@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/jackc/pgx/v5"
 )
@@ -103,8 +104,12 @@ func (api *memoryAPI) listMemories(r *http.Request, actor memoryActor) (any, int
 		if projectID == "" || utf16Length(projectID) > 128 {
 			return map[string]any{"memories": []memoryRecord{}, "total": 0}, 200, nil
 		}
-		if _, projectErr := api.ownedMemoryProject(r.Context(), actor, projectID); projectErr != nil {
-			return map[string]any{"memories": []memoryRecord{}, "total": 0}, 200, nil
+		if _, err := api.ownedMemoryProject(r.Context(), actor, projectID); err != nil {
+			// Only a project the actor cannot see lists nothing; a failed lookup is an error.
+			if _, refused := errors.AsType[*memoryError](err); refused {
+				return map[string]any{"memories": []memoryRecord{}, "total": 0}, 200, nil
+			}
+			return nil, 0, err
 		}
 	}
 	where := memoryAccessPredicate("m", 1, 2, 3)
@@ -294,7 +299,14 @@ type memoryAttachmentPayload struct {
 	// AutoPromote, for a Master TM, promotes approved translations when a task chain finishes;
 	// false leaves promotion to a manual request. A new Master TM promotes automatically.
 	AutoPromote *bool `json:"autoPromote"`
+	// MatchPenalty is how many points the memory's match scores lose in this project, 0 to
+	// maxMatchPenalty. Omitted, an existing attachment keeps its penalty and a new one has none.
+	MatchPenalty *int `json:"matchPenalty"`
 }
+
+// maxMatchPenalty takes an exact match down to the lowest band; more would hide every match, which
+// detaching the memory does.
+const maxMatchPenalty = memoryinterchange.ExactMatchScore - memoryinterchange.LowestBandScore
 
 func (p memoryAttachmentPayload) validate() error {
 	if trimMemoryInput(p.ProjectID) == "" {
@@ -302,6 +314,9 @@ func (p memoryAttachmentPayload) validate() error {
 	}
 	if p.Priority != nil && (*p.Priority < 0 || *p.Priority > 10000) {
 		return invalidMemory()
+	}
+	if p.MatchPenalty != nil && (*p.MatchPenalty < 0 || *p.MatchPenalty > maxMatchPenalty) {
+		return memoryFailure(400, "invalid_match_penalty", "The match penalty must be from 0 to 50")
 	}
 	if p.Role != nil {
 		switch *p.Role {
@@ -373,12 +388,13 @@ type memoryProjectRecord struct {
 	Writable      bool     `json:"writable"`
 	Role          string   `json:"role"`
 	AutoPromote   bool     `json:"autoPromote"`
+	MatchPenalty  int      `json:"matchPenalty"`
 	SourceLocale  *string  `json:"sourceLocale"`
 	TargetLocales []string `json:"targetLocales"`
 }
 
 func (api *memoryAPI) memoryProjects(ctx context.Context, actor memoryActor, memoryID string) ([]memoryProjectRecord, error) {
-	rows, err := api.pool.Query(ctx, `select a.project_id, p.name, a.priority, a.writable, a.master_promotion, p.source_locale, p.target_locales from project_memories a join projects p on p.id=a.project_id where a.memory_id=$1 and a.organization_id=$2 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))) or `+projectGrantAccessSQLParams("p.id", 4, 2)+`) order by a.priority, a.created_at, a.project_id`, memoryID, actor.organizationID, actor.orgWideAccess(), actor.userID)
+	rows, err := api.pool.Query(ctx, `select a.project_id, p.name, a.priority, a.writable, a.master_promotion, a.match_penalty, p.source_locale, p.target_locales from project_memories a join projects p on p.id=a.project_id where a.memory_id=$1 and a.organization_id=$2 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))) or `+projectGrantAccessSQLParams("p.id", 4, 2)+`) order by a.priority, a.created_at, a.project_id`, memoryID, actor.organizationID, actor.orgWideAccess(), actor.userID)
 	if err != nil {
 		return nil, err
 	}
@@ -388,7 +404,7 @@ func (api *memoryAPI) memoryProjects(ctx context.Context, actor memoryActor, mem
 		var record memoryProjectRecord
 		var targets []byte
 		var masterPromotion string
-		if err := rows.Scan(&record.ProjectID, &record.ProjectName, &record.Priority, &record.Writable, &masterPromotion, &record.SourceLocale, &targets); err != nil {
+		if err := rows.Scan(&record.ProjectID, &record.ProjectName, &record.Priority, &record.Writable, &masterPromotion, &record.MatchPenalty, &record.SourceLocale, &targets); err != nil {
 			return nil, err
 		}
 		record.Role = projectmemory.Role(record.Writable, masterPromotion)
@@ -412,7 +428,7 @@ func (api *memoryAPI) attachMemoryProject(r *http.Request, actor memoryActor, m 
 		return nil, 0, err
 	}
 	var payload memoryAttachmentPayload
-	if err := readMemoryBody(r, []string{"projectId", "priority", "writable", "role", "autoPromote"}, &payload); err != nil {
+	if err := readMemoryBody(r, []string{"projectId", "priority", "writable", "role", "autoPromote", "matchPenalty"}, &payload); err != nil {
 		return nil, 0, err
 	}
 	if err := payload.validate(); err != nil {
@@ -427,6 +443,10 @@ func (api *memoryAPI) attachMemoryProject(r *http.Request, actor memoryActor, m 
 	if payload.Priority != nil {
 		priority = *payload.Priority
 	}
+	matchPenalty := 0
+	if payload.MatchPenalty != nil {
+		matchPenalty = *payload.MatchPenalty
+	}
 	// Fields the request leaves out keep their stored value, so the attachment is read and
 	// written under a row lock: a concurrent role change is never overwritten with a stale one.
 	err = pgx.BeginFunc(ctx, api.pool, func(tx pgx.Tx) error {
@@ -434,7 +454,7 @@ func (api *memoryAPI) attachMemoryProject(r *http.Request, actor memoryActor, m 
 		if err := checkMasterMemory(payload, next, m); err != nil {
 			return err
 		}
-		tag, err := tx.Exec(ctx, `insert into project_memories (organization_id, project_id, memory_id, priority, writable, master_promotion) values ($1,$2,$3,$4,$5,$6) on conflict (project_id, memory_id) do nothing`, actor.organizationID, projectID, m.ID, priority, next.writable, next.masterPromotion)
+		tag, err := tx.Exec(ctx, `insert into project_memories (organization_id, project_id, memory_id, priority, writable, master_promotion, match_penalty) values ($1,$2,$3,$4,$5,$6,$7) on conflict (project_id, memory_id) do nothing`, actor.organizationID, projectID, m.ID, priority, next.writable, next.masterPromotion, matchPenalty)
 		if err != nil || tag.RowsAffected() > 0 {
 			return err
 		}
@@ -447,7 +467,7 @@ func (api *memoryAPI) attachMemoryProject(r *http.Request, actor memoryActor, m 
 			return err
 		}
 		// Re-attaching updates only the fields sent, so the role picker keeps the priority.
-		_, err = tx.Exec(ctx, `update project_memories set priority=case when $4::boolean then $5 else priority end, writable=$6, master_promotion=$7, updated_at=now() where project_id=$1 and memory_id=$2 and organization_id=$3`, projectID, m.ID, actor.organizationID, payload.Priority != nil, priority, next.writable, next.masterPromotion)
+		_, err = tx.Exec(ctx, `update project_memories set priority=case when $4::boolean then $5 else priority end, writable=$6, master_promotion=$7, match_penalty=case when $8::boolean then $9 else match_penalty end, updated_at=now() where project_id=$1 and memory_id=$2 and organization_id=$3`, projectID, m.ID, actor.organizationID, payload.Priority != nil, priority, next.writable, next.masterPromotion, payload.MatchPenalty != nil, matchPenalty)
 		return err
 	})
 	if err != nil {
@@ -634,6 +654,8 @@ type projectMemoryAttachment struct {
 	Writable    bool   `json:"writable"`
 	Role        string `json:"role"`
 	AutoPromote bool   `json:"autoPromote"`
+	// MatchPenalty is how many points the memory's match scores lose in this project.
+	MatchPenalty int `json:"matchPenalty"`
 	// PendingPromotionCount, on a Master TM, counts approved translations it does not hold yet.
 	PendingPromotionCount *int `json:"pendingPromotionCount"`
 }
@@ -646,14 +668,14 @@ func (api *memoryAPI) listProjectMemoryAttachments(r *http.Request, actor memory
 	if err != nil {
 		return nil, 0, err
 	}
-	rows, err := api.pool.Query(ctx, `select m.id::text, m.name, m.source, m.status, a.priority, a.writable, a.master_promotion from project_memories a join memories m on m.id=a.memory_id and m.organization_id=a.organization_id where a.project_id=$1 and a.organization_id=$2 order by a.priority, a.created_at, m.id`, projectID, actor.organizationID)
+	rows, err := api.pool.Query(ctx, `select m.id::text, m.name, m.source, m.status, a.priority, a.writable, a.master_promotion, a.match_penalty from project_memories a join memories m on m.id=a.memory_id and m.organization_id=a.organization_id where a.project_id=$1 and a.organization_id=$2 order by a.priority, a.created_at, m.id`, projectID, actor.organizationID)
 	if err != nil {
 		return nil, 0, err
 	}
 	attachments, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (projectMemoryAttachment, error) {
 		var a projectMemoryAttachment
 		var masterPromotion string
-		err := row.Scan(&a.MemoryID, &a.MemoryName, &a.Source, &a.Status, &a.Priority, &a.Writable, &masterPromotion)
+		err := row.Scan(&a.MemoryID, &a.MemoryName, &a.Source, &a.Status, &a.Priority, &a.Writable, &masterPromotion, &a.MatchPenalty)
 		a.Role = projectmemory.Role(a.Writable, masterPromotion)
 		a.AutoPromote = masterPromotion == projectmemory.MasterPromotionAuto
 		return a, err

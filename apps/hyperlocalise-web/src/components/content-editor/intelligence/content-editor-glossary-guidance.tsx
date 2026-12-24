@@ -57,30 +57,34 @@ function GlossaryGuidanceEmptyState({ sourceText }: { sourceText: string }) {
 
   return (
     <>
-      <p className="mt-3 text-base font-medium text-foreground">
-        {source ? (
-          <FormattedMessage
-            {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyTitle}
-            values={{ source }}
-          />
-        ) : (
-          <FormattedMessage
-            {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyTitleUnnamed}
-          />
-        )}
-      </p>
-      <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-        {source ? (
-          <FormattedMessage
-            {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyDescription}
-            values={{ source }}
-          />
-        ) : (
-          <FormattedMessage
-            {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyDescriptionUnnamed}
-          />
-        )}
-      </p>
+      <Box paddingTop="1.5u">
+        <Title tagName="p" typographyRole="card-title" tone="content">
+          {source ? (
+            <FormattedMessage
+              {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyTitle}
+              values={{ source }}
+            />
+          ) : (
+            <FormattedMessage
+              {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyTitleUnnamed}
+            />
+          )}
+        </Title>
+      </Box>
+      <Box paddingTop="0.5u">
+        <Text size="small" tone="subtle" maxWidth="24rem">
+          {source ? (
+            <FormattedMessage
+              {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyDescription}
+              values={{ source }}
+            />
+          ) : (
+            <FormattedMessage
+              {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyDescriptionUnnamed}
+            />
+          )}
+        </Text>
+      </Box>
     </>
   );
 }
@@ -372,17 +376,11 @@ export function ContentEditorGlossaryGuidance({
               )}
               onClick={() => setAddingConcept(null)}
             >
-              <ArrowLeftIcon className="size-3.5" />
+              <ArrowLeftIcon className="size-3.5 rtl:rotate-180" />
             </Button>
           ) : null}
           <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u">
-            <Title
-              tagName="h2"
-              lineClamp={1}
-              typographyRole="card-title"
-              weight="medium"
-              tone="content"
-            >
+            <Title tagName="h2" lineClamp={1} typographyRole="card-title" tone="content">
               {addingConceptTeamId ? (
                 <FormattedMessage {...contentEditorIntelligencePanelMessages.addToGlossaryTitle} />
               ) : (
@@ -494,7 +492,7 @@ export function ContentEditorGlossaryGuidance({
                           0;
 
                         return (
-                          <Rows tagName="section" key={team.id} spacing="1.5u">
+                          <Rows tagName="section" key={team.id} spacing="2u">
                             <Row
                               spacing="1.5u"
                               spacingY="0.5u"
@@ -505,7 +503,7 @@ export function ContentEditorGlossaryGuidance({
                             >
                               <Box minWidth="0" flexSize="grow">
                                 {team.name ? (
-                                  <Title tagName="h3" size="xxsmall" weight="medium" tone="content">
+                                  <Title tagName="h3" typographyRole="group-title" tone="content">
                                     {team.name}
                                   </Title>
                                 ) : null}
@@ -539,7 +537,7 @@ export function ContentEditorGlossaryGuidance({
                               ) : null}
                             </Row>
                             {teamConcepts.length > 0 ? (
-                              <Rows spacing="2u">
+                              <Rows spacing="1u">
                                 {teamConcepts.map((concept) => (
                                   <ContentEditorGlossaryConceptCard
                                     key={concept.id}

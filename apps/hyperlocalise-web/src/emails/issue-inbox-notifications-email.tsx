@@ -54,9 +54,13 @@ export type IssueInboxNotificationsEmailProps = {
   unreadCount: number;
   notifications: EmailNotificationItem[];
   inboxUrl: string;
+  /** What the button to `inboxUrl` says, for people who have another page in place of the Inbox. */
+  inboxLabel?: string;
   unsubscribeUrl: string;
   brandLogoUrl: string;
 };
+
+const DEFAULT_INBOX_LABEL = "Open your Inbox";
 
 const PAGE_BG = "#F7F7F7";
 const CARD_BG = "#FFFFFF";
@@ -117,6 +121,8 @@ export function actionVerb(type: IssueNotificationType): string {
       return "is overdue:";
     case "sent_back":
       return "sent you back";
+    case "query_answered":
+      return "answered your query";
     case "glossary_proposal_approved":
       return "approved the term you proposed:";
     case "glossary_proposal_rejected":
@@ -144,11 +150,20 @@ function isJobNotification(item: EmailNotificationItem): boolean {
   );
 }
 
+/** The words after the verb, or nothing where the verb already says what it is about. */
+function subjectPhrase(item: EmailNotificationItem): string {
+  if (item.type === "query_answered") {
+    return "";
+  }
+  return ` ${subjectNoun(item)}`;
+}
+
 function subjectNoun(item: EmailNotificationItem): string {
   if (item.subjectKind === "glossary") {
     return item.issueTitle;
   }
-  return item.subjectKind === "string" ? "the string" : "the issue";
+  // A string sent back to someone who reaches it only through their task is about that task.
+  return item.subjectKind === "string" || item.type === "sent_back" ? "the string" : "the issue";
 }
 
 export function jobNotificationSummary(item: EmailNotificationItem): string {
@@ -310,7 +325,7 @@ function NotificationRow({ item }: { item: EmailNotificationItem }) {
             ) : item.subjectKind === "glossary" ? (
               ` ${subjectNoun(item)}`
             ) : (
-              ` ${subjectNoun(item)}:`
+              `${subjectPhrase(item)}:`
             )}
           </Text>
           {item.excerpt ? (
@@ -337,6 +352,7 @@ export function IssueInboxNotificationsEmail({
   unreadCount,
   notifications,
   inboxUrl,
+  inboxLabel = DEFAULT_INBOX_LABEL,
   unsubscribeUrl,
   brandLogoUrl,
 }: IssueInboxNotificationsEmailProps) {
@@ -441,7 +457,7 @@ export function IssueInboxNotificationsEmail({
                 textDecoration: "none",
               }}
             >
-              Open your Inbox
+              {inboxLabel}
             </Button>
           </Section>
         </Container>
@@ -481,7 +497,7 @@ export function issueInboxNotificationsPlainText(props: IssueInboxNotificationsE
         continue;
       }
       const verb = actionVerb(item.type);
-      lines.push(`- ${item.actorName} ${verb} ${subjectNoun(item)}`);
+      lines.push(`- ${item.actorName} ${verb}${subjectPhrase(item)}`);
       if (item.excerpt) {
         lines.push(`  "${item.excerpt}"`);
       }
@@ -489,7 +505,7 @@ export function issueInboxNotificationsPlainText(props: IssueInboxNotificationsE
     lines.push("");
   }
 
-  lines.push(`Open your Inbox: ${props.inboxUrl}`);
+  lines.push(`${props.inboxLabel ?? DEFAULT_INBOX_LABEL}: ${props.inboxUrl}`);
   lines.push(`Unsubscribe: ${props.unsubscribeUrl}`);
   return lines.join("\n");
 }

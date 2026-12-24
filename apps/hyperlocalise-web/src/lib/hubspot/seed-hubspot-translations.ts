@@ -30,16 +30,14 @@ import {
   buildEmailDocument,
   buildFormDocument,
   buildPageDocument,
-  emailHtmlKinds,
-  buildEmailHtmlDocument,
   flattenHubspotDocument,
   isHubspotJsonObject,
   readEmailHtmlDocument,
   readHubspotStringTree,
-  unflattenHubspotDocument,
   type HubspotJson,
 } from "./document";
 import { hashHubspotContent } from "./document-hash";
+import { localeStringsBySourceKey } from "./email-sections";
 import {
   decideHubspotExistingTranslationAction,
   hubspotTranslationPresence,
@@ -100,6 +98,7 @@ export function hubspotDifferingEntries(
   return entries;
 }
 
+/** Tells whether the text of a language copy changed in HubSpot since it was imported or pushed. */
 export function hubspotSeedHash(entries: Record<string, string>): string {
   const sorted: Record<string, string> = {};
   for (const key of Object.keys(entries).toSorted()) {
@@ -116,28 +115,6 @@ export function isHubspotSeedComplete(
     return false;
   }
   return sourceKeys.every((key) => (entries[key] ?? "").trim().length > 0);
-}
-
-function emailSeedEntries(
-  sourceContent: string,
-  localeFlat: Record<string, string>,
-): Record<string, string> {
-  const sourceTree = readEmailHtmlDocument(sourceContent);
-  const sourceFlat = flattenHubspotDocument(sourceTree);
-  const merged: Record<string, string> = {};
-  for (const [key, sourceValue] of Object.entries(sourceFlat)) {
-    const localeValue = localeFlat[key];
-    if (localeValue?.trim() && localeValue !== sourceValue) {
-      merged[key] = localeValue;
-    }
-  }
-  if (Object.keys(merged).length === 0) {
-    return {};
-  }
-  const envelope = buildEmailHtmlDocument(unflattenHubspotDocument(merged), {
-    kinds: emailHtmlKinds(sourceTree),
-  });
-  return extractHtmlIngestEntries(envelope);
 }
 
 async function listSeedSummaries(
@@ -274,6 +251,7 @@ export async function loadHubspotLocalePresence(input: {
   });
   if (!sourceFile) {
     return {
+      isComplete: false,
       presence: hubspotTranslationPresence({
         importedHash: input.importedHash,
         translatedKeyCount: 0,
@@ -292,7 +270,11 @@ export async function loadHubspotLocalePresence(input: {
     translationKeyIds: keys.map((key) => key.id),
     targetLocale: input.targetLocale,
   });
+  const approvedKeyIds = new Set(
+    translations.filter((row) => row.status === "approved").map((row) => row.translationKeyId),
+  );
   return {
+    isComplete: keys.length > 0 && keys.every((key) => approvedKeyIds.has(key.id)),
     presence: hubspotTranslationPresence({
       importedHash: input.importedHash,
       translatedKeyCount: translations.filter((row) => (row.text ?? "").trim().length > 0).length,
@@ -315,8 +297,8 @@ function pushSeedWarning(warnings: string[], message: string) {
 
 /**
  * Seed approved translations from HubSpot locale copies into the project,
- * honoring the existing-translation policy. Returns per-locale imported
- * hashes (for the sync row) and the locales fully covered (skip job creation).
+ * honoring the existing-translation policy. Returns per-locale hashes of the
+ * HubSpot text (for the sync row) and the locales fully covered (skip job creation).
  */
 export async function seedHubspotItemLocales(input: {
   client: HubspotContentClient;
@@ -351,7 +333,7 @@ export async function seedHubspotItemLocales(input: {
 
   for (const { locale, code } of assignHubspotLocales(input.targetLocales, input.kind).mapped) {
     try {
-      const { presence } = await loadHubspotLocalePresence({
+      const { presence, isComplete } = await loadHubspotLocalePresence({
         translationService: input.translationService,
         organizationId: input.organizationId,
         projectId: input.projectId,
@@ -359,6 +341,9 @@ export async function seedHubspotItemLocales(input: {
         targetLocale: locale,
         importedHash: importedHashes[locale],
       });
+      if (isComplete) {
+        seededComplete.push(locale);
+      }
       if (input.policy === "seed_empty" && presence.hasExistingTranslation) {
         continue;
       }
@@ -380,14 +365,14 @@ export async function seedHubspotItemLocales(input: {
         input.kind === "email" ||
         (input.kind === "blog" && isHubspotHtmlSourceContent(input.sourceContent))
       ) {
-        entries = emailSeedEntries(input.sourceContent, localeFlat);
+        entries = localeStringsBySourceKey(input.sourceContent, localeFlat);
       } else {
         entries = hubspotDifferingEntries(sourceFlat, localeFlat);
       }
       if (Object.keys(entries).length === 0) {
         continue;
       }
-      const incomingHash = hubspotSeedHash(entries);
+      const incomingHash = hubspotSeedHash(localeFlat);
       const action = decideHubspotExistingTranslationAction({
         policy: input.policy,
         presence,
@@ -403,11 +388,11 @@ export async function seedHubspotItemLocales(input: {
         targetLocale: locale,
         entries,
       });
-      if (result.imported > 0 && isHubspotSeedComplete(sourceKeys, entries)) {
+      if (result.imported > 0) {
         importedHashes[locale] = incomingHash;
-        seededComplete.push(locale);
-      } else {
-        delete importedHashes[locale];
+        if (!isComplete && isHubspotSeedComplete(sourceKeys, entries)) {
+          seededComplete.push(locale);
+        }
       }
     } catch (error) {
       pushSeedWarning(warnings, `${input.sourceName} [${locale}]: seed failed (${String(error)})`);

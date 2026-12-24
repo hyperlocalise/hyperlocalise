@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/stretchr/testify/require"
 )
 
@@ -272,6 +273,7 @@ func TestJobCreateRoutes(t *testing.T) {
 	}{
 		{errProjectNotFound, http.StatusNotFound, "project_not_found"},
 		{errProjectNotNative, http.StatusConflict, "project_not_native"},
+		{&nativeproject.Error{Code: nativeproject.ArchivedCode}, http.StatusConflict, "project_archived"},
 		{nativejob.LocaleError{Code: "job_target_locale_not_in_project", Message: "nope"}, http.StatusBadRequest, "job_target_locale_not_in_project"},
 		{jobFormatMismatchError{Expected: "yaml"}, http.StatusBadRequest, "source_file_format_mismatch"},
 		{nativejob.BudgetError{Message: "slow down"}, http.StatusTooManyRequests, "organization_job_budget_exceeded"},
@@ -311,6 +313,29 @@ func TestJobCreateDatabase(t *testing.T) {
 		require.NoError(t, json.Unmarshal(raw, &payload))
 		return kind, status, payload, owner
 	}
+
+	t.Run("refuses an archived project, but still answers a repeated request", func(t *testing.T) {
+		input := jobCreate{Type: "keys", ProjectID: f.project, Keys: &keysJobInput{
+			SourceLocale: "en", TargetLocales: []string{"fr"}, Keys: []string{"home.title"},
+		}}
+		repeated := &jobIdempotency{Key: "before-archive", RequestHash: "hash"}
+		first, _, err := f.store.createJob(ctx, f.actor, input, repeated)
+		require.NoError(t, err)
+		f.exec(t, `UPDATE jobs SET status = 'succeeded' WHERE id = $1`, first.ID)
+
+		f.exec(t, `UPDATE projects SET is_active = false WHERE id = $1`, f.project)
+		t.Cleanup(func() {
+			_, _ = f.pool.Exec(context.Background(), `UPDATE projects SET is_active = true WHERE id = $1`, f.project)
+		})
+		_, _, err = f.store.createJob(ctx, f.actor, input, nil)
+		code, ok := nativeproject.AsError(err)
+		require.True(t, ok, err)
+		require.Equal(t, nativeproject.ArchivedCode, code)
+		again, replayed, err := f.store.createJob(ctx, f.actor, input, repeated)
+		require.NoError(t, err)
+		require.True(t, replayed)
+		require.Equal(t, first.ID, again.ID)
+	})
 
 	t.Run("key job with its strings", func(t *testing.T) {
 		email := f.actor.UserID

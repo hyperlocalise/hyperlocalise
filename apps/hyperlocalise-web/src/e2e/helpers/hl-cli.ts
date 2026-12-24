@@ -115,7 +115,7 @@ export type HlWorkspace = {
   /** The bytes of a file in the workspace folder. */
   read: (path: string) => Promise<Buffer>;
   /** Writes a file in the workspace folder, or replaces it. */
-  write: (path: string, content: string) => Promise<void>;
+  write: (path: string, content: string | Uint8Array) => Promise<void>;
   /** The text of every file in the workspace folder except `i18n.yml`, by path. */
   readAll: () => Promise<Record<string, string>>;
   remove: () => Promise<void>;
@@ -153,7 +153,7 @@ export async function createHlWorkspace(
   };
   // JSON is valid YAML.
   const contents = { [CONFIG_PATH]: JSON.stringify(config, null, 2), ...files };
-  const write = async (path: string, content: string) => {
+  const write = async (path: string, content: string | Uint8Array) => {
     await mkdir(dirname(join(root, path)), { recursive: true });
     await writeFile(join(root, path), content);
   };

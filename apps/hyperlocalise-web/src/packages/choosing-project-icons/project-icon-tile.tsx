@@ -273,7 +273,7 @@ const TILE_SIZES = {
 
 export type ProjectIconTileSize = keyof typeof TILE_SIZES;
 
-/** A project icon on its pastel tile. */
+/** A project icon on its pastel tile. To let people change it, use `ProjectIconPicker`. */
 export function ProjectIconTile({
   icon,
   size = "sm",

@@ -325,6 +325,8 @@ function formatActionError(error: unknown): string {
     switch (error.code) {
       case "canva_project_not_bound":
         return "Choose a project in the app before applying.";
+      case "canva_project_not_found":
+        return "That project is no longer available to you. Choose another project.";
       case "canva_design_not_collected":
         return "Upload the selected pages first, then apply.";
       case "job_target_locale_not_in_project":

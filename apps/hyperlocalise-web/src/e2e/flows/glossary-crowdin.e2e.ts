@@ -315,6 +315,7 @@ describe("Crowdin glossary access and outage recovery (HL-1399)", () => {
     }
   });
 
+  // @journey term.crowdin
   it(
     "a manager finds the Crowdin glossary by name and project, reads its terms, and the native glossary stays manageable",
     async () => {
@@ -415,6 +416,7 @@ describe("Crowdin glossary access and outage recovery (HL-1399)", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.crowdin.roles
   it(
     "a view-only member cannot edit, import or delete a Crowdin glossary, and nothing reaches Crowdin or makes a local copy",
     async () => {
@@ -465,6 +467,7 @@ describe("Crowdin glossary access and outage recovery (HL-1399)", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.crowdin.down
   it(
     "an empty Crowdin account reads as empty, a failing one as a load error, and native glossaries stay usable in both",
     async () => {
@@ -508,6 +511,7 @@ describe("Crowdin glossary access and outage recovery (HL-1399)", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.crowdin.down
   it(
     "when Crowdin comes back, retry and reload show the Crowdin glossary once with its terms",
     async () => {

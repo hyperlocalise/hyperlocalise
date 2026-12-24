@@ -14,7 +14,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "@tiptap/markdown";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
 
 import { Box } from "@/components/ui/layout/box";
@@ -55,21 +55,31 @@ function SelectedText({ config }: { config: MarkdownSelectionAiConfig }) {
   );
 }
 
+type PopoverArgs = ComponentProps<typeof RewritePopover>;
+
 const meta = {
   title: "Packages/Rewriting with AI/Rewrite Popover",
-  component: SelectedText,
+  component: RewritePopover,
+  tags: ["autodocs"],
   args: { config },
-} satisfies Meta<typeof SelectedText>;
+  argTypes: {
+    editor: { control: false },
+    config: { control: false },
+    open: { control: false },
+  },
+  render: (args) => <SelectedText config={args.config} />,
+} satisfies Meta<PopoverArgs>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<PopoverArgs>;
 
 async function ask(action: string) {
   await userEvent.click(await screen.findByRole("button", { name: "Ask" }));
   await userEvent.click(await screen.findByRole("button", { name: action }));
 }
 
-export const Actions: Story = {
+/** Press Ask to choose what AI should do with the selected text. */
+export const Default: Story = {
   play: async () => {
     await userEvent.click(await screen.findByRole("button", { name: "Ask" }));
     const popover = await screen.findByRole("dialog", { name: "Ask" });
@@ -78,6 +88,7 @@ export const Actions: Story = {
 };
 
 export const Suggestion: Story = {
+  tags: ["!autodocs"],
   play: async ({ canvas }) => {
     await ask("Shorten");
     await expect(await screen.findByText("Lade zuerst dein Team ein.")).toBeInTheDocument();
@@ -89,6 +100,7 @@ export const Suggestion: Story = {
 };
 
 export const Working: Story = {
+  tags: ["!autodocs"],
   args: { config: { ...config, request: () => new Promise(() => {}) } },
   play: async () => {
     await ask("Shorten");
@@ -97,6 +109,7 @@ export const Working: Story = {
 };
 
 export const Failed: Story = {
+  tags: ["!autodocs"],
   args: { config: { ...config, request: () => Promise.reject(new Error("offline")) } },
   play: async () => {
     await ask("Shorten");
@@ -107,6 +120,7 @@ export const Failed: Story = {
 
 /** Trying again wouldn't help, so there is no button for it. */
 export const OutOfCredits: Story = {
+  tags: ["!autodocs"],
   args: {
     config: {
       ...config,

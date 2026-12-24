@@ -69,6 +69,7 @@ async function revisionCounts(keyIds: Record<string, string>) {
 describe("importing a bilingual XLIFF file in the editor", () => {
   useE2eBrowser();
 
+  // @journey offline.xliff
   it(
     "changes only the two targets edited in a filtered XLIFF download, once each",
     async () => {
@@ -105,6 +106,7 @@ describe("importing a bilingual XLIFF file in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.xliff.refused
   it(
     "imports nothing from another file's XLIFF",
     async () => {
@@ -129,6 +131,7 @@ describe("importing a bilingual XLIFF file in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.xliff.refused
   it(
     "imports nothing into French from a German XLIFF",
     async () => {
@@ -159,6 +162,7 @@ describe("importing a bilingual XLIFF file in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.xliff.refused
   it(
     "turns away a truncated file and writes nothing",
     async () => {

@@ -68,7 +68,7 @@ export function HyperlabAllocationBar({
         aria-label={intl.formatMessage(messages.allocationLabel)}
       >
         {parts.map((part) => (
-          <Row tagName="li" key={part.key} spacing="0.75u" alignY="center" width="auto">
+          <Row tagName="li" key={part.key} spacing="1u" alignY="center" width="auto">
             <span className={cn("size-2 rounded-full", part.tint)} aria-hidden />
             <Text tagName="span" size="inherit">
               {part.label ?? <FormattedMessage {...messages.notOnTraffic} />}

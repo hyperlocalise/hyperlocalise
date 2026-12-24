@@ -52,6 +52,10 @@ export function readDocumentEditorMarkdown(editor: Editor) {
   return normalizeDocumentMarkdown(editor.getMarkdown());
 }
 
+/**
+ * Edits a whole Markdown or MDX file, such as a help article. For a description or a comment, use
+ * `MarkdownEditor`.
+ */
 export function DocumentEditor({
   value,
   syntax,

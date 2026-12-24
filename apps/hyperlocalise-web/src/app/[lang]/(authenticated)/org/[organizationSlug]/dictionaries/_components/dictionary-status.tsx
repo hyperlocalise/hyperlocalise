@@ -26,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -77,17 +78,19 @@ export function DictionaryStatusBadge({ status }: { status: DictionaryStatus }) 
   return (
     <Tooltip>
       <TooltipTrigger render={<Box tagName="span" display="inline-flex" />}>{badge}</TooltipTrigger>
-      <TooltipContent className="max-w-64">
-        <Text weight="semibold" size="inherit">
-          {dictionaryStatusLabel(status, intl)}
-        </Text>
-        <Text size="inherit">
-          {intl.formatMessage(
-            status === "draft"
-              ? dictionaryStatusMessages.draftTooltip
-              : dictionaryStatusMessages.archivedTooltip,
-          )}
-        </Text>
+      <TooltipContent>
+        <Rows spacing="0">
+          <Text weight="semibold" size="inherit">
+            {dictionaryStatusLabel(status, intl)}
+          </Text>
+          <Text size="inherit">
+            {intl.formatMessage(
+              status === "draft"
+                ? dictionaryStatusMessages.draftTooltip
+                : dictionaryStatusMessages.archivedTooltip,
+            )}
+          </Text>
+        </Rows>
       </TooltipContent>
     </Tooltip>
   );
@@ -150,7 +153,7 @@ export function DictionaryStatusMenu({
             }}
             align="start"
           >
-            <Box tagName="span" paddingTop="0.75u">
+            <Box tagName="span" paddingTop="0.5u">
               <DictionaryStatusDot status={option} />
             </Box>
             <Box tagName="span" display="grid" minWidth="0" flexSize="grow" spacing="0.25u">

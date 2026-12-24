@@ -141,16 +141,15 @@ export function DictionaryLocalePicker({
                 value="add-locale"
                 disabled={!canAddTyped}
                 onSelect={() => typed && select(typed)}
-                className="gap-2 text-primary"
               >
-                <PlusCircleIcon aria-hidden className="size-4" />
+                <PlusCircleIcon aria-hidden className="size-4 text-primary" />
                 <Text tagName="span" weight="semibold" size="inherit">
                   {canAddTyped && typed
                     ? intl.formatMessage(messages.addTypedLocale, { locale: typed })
                     : intl.formatMessage(messages.addLocale)}
                 </Text>
                 {canAddTyped ? null : (
-                  <Text tagName="span" size="xsmall" tone="subtle">
+                  <Text tagName="span" size="small" tone="subtle">
                     {intl.formatMessage(messages.addLocaleHint)}
                   </Text>
                 )}
@@ -177,7 +176,7 @@ function LocaleItem({
 }) {
   const intl = useIntl();
   return (
-    <CommandItem value={locale} onSelect={() => onSelect(locale)} className="gap-3">
+    <CommandItem value={locale} onSelect={() => onSelect(locale)}>
       <Column tagName="span" width="3.5rem" alignY="center" textWeight="semibold">
         {locale}
       </Column>

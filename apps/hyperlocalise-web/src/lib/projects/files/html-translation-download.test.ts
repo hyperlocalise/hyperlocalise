@@ -237,7 +237,7 @@ describe("projectHtmlTranslationDownloadPath", () => {
         targetLocale: "zh-CN",
       }),
     ).toBe(
-      "/api/orgs/acme/projects/project_1/files/translations/download?sourcePath=emails%2Fwelcome.html&locale=zh-CN",
+      "/api/orgs/acme/projects/project_1/files/translations/download?sourcePath=emails%2Fwelcome.html&locale=zh-CN&preview=true",
     );
   });
 
@@ -252,7 +252,7 @@ describe("projectHtmlTranslationDownloadPath", () => {
       projectHtmlTranslationDownloadPath(base),
     );
     expect(projectHtmlTranslationDownloadPath({ ...base, branchName: "release/2.0" })).toBe(
-      "/api/orgs/acme/projects/project_1/files/translations/download?sourcePath=guide.md&locale=fr-FR&branch=release%2F2.0",
+      "/api/orgs/acme/projects/project_1/files/translations/download?sourcePath=guide.md&locale=fr-FR&branch=release%2F2.0&preview=true",
     );
   });
 });

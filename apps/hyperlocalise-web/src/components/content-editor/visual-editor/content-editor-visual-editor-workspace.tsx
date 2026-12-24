@@ -425,18 +425,18 @@ export function ContentEditorVisualEditorWorkspace({
           </Text>
         </Row>
         <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-          <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
+          <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
             <KbdGroup>
               <Kbd>↑</Kbd>
               <Kbd>↓</Kbd>
             </KbdGroup>
             <FormattedMessage {...contentEditorVisualEditorMessages.navigateHint} />
           </Box>
-          <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
+          <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
             <Kbd>tab</Kbd>
             <FormattedMessage {...contentEditorVisualEditorMessages.nextOpenHint} />
           </Box>
-          <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
+          <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
             <Kbd>esc</Kbd>
             <FormattedMessage {...contentEditorVisualEditorMessages.deselectHint} />
           </Box>

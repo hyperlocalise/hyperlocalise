@@ -74,3 +74,42 @@ describe("issue inbox notifications email QA alerts", () => {
     expect(html).toContain(item.actionHref);
   });
 });
+
+describe("issue inbox notifications email strings sent back", () => {
+  // Someone in a vendor team is told about their task, which is the only way they open the string.
+  it.each(["string", "job"] as const)(
+    "names the string when it is about a %s",
+    async (subjectKind) => {
+      const item = qaItem({
+        type: "sent_back",
+        subjectKind,
+        issueTitle: "checkout.cta",
+        actorName: "Riley Reviewer",
+        excerpt: "Use the formal greeting.",
+      });
+      const html = await render(IssueInboxNotificationsEmail(props([item])));
+
+      expect(html).toContain("the string");
+      expect(html).not.toContain("the issue");
+      expect(html).toContain("Use the formal greeting.");
+    },
+  );
+
+  it("says a query was answered, with the answer", async () => {
+    const item = qaItem({
+      type: "query_answered",
+      subjectKind: "job",
+      issueLabel: "Query",
+      issueTitle: "Is this a greeting?",
+      actorName: "Riley Reviewer",
+      excerpt: "Yes, on the home page.",
+    });
+    const html = await render(IssueInboxNotificationsEmail(props([item])));
+    expect(html).toContain("answered your query");
+    expect(html).not.toContain("the issue");
+    expect(html).toContain("Yes, on the home page.");
+    expect(issueInboxNotificationsPlainText(props([item]))).toContain(
+      "Query Is this a greeting?\n- Riley Reviewer answered your query\n",
+    );
+  });
+});

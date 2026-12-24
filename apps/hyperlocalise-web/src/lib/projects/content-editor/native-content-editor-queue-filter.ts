@@ -325,6 +325,14 @@ function nativeTranslatedBySql(
 }
 
 /**
+ * Whether a translation counts as one for the Untranslated, Translated and Partially translated
+ * filters. A rejected text does not, as in file progress and jobs on untranslated strings, so a
+ * translator finds the strings a reviewer sent back. Go keeps the same rule in
+ * `editorCatTranslatedSQL`.
+ */
+const translatedSql = sql`trim(${schema.projectTranslations.text}) != '' and ${schema.projectTranslations.status} != 'rejected'`;
+
+/**
  * Keeps the keys that are translated (or approved) in some of the project's target languages but
  * not all. A plural form the source lacks only counts in the languages that use it.
  */
@@ -334,9 +342,7 @@ function nativePartialStatusSql(
 ) {
   const translations = schema.projectTranslations;
   const keys = schema.projectTranslationKeys;
-  const state = approved
-    ? sql`${translations.status} = 'approved'`
-    : sql`trim(${translations.text}) != ''`;
+  const state = approved ? sql`${translations.status} = 'approved'` : translatedSql;
   return sql`(
     select count(*) filter (where exists (
       select 1 from ${translations}
@@ -444,7 +450,7 @@ export function nativeQueueFilterCondition(input: {
           select 1
           from ${schema.projectTranslations}
           where ${translationMatch}
-            and trim(${schema.projectTranslations.text}) != ''
+            and ${translatedSql}
         )`);
         if (!showsHidden) {
           fragments.push(sql`${schema.projectTranslationKeys.isHidden} = false`);
@@ -536,7 +542,7 @@ export function nativeQueueFilterCondition(input: {
     if (advanced.translationStatus === "untranslated") {
       fragments.push(sql`not exists (
         select 1 from ${schema.projectTranslations}
-        where ${translationMatch} and trim(${schema.projectTranslations.text}) != ''
+        where ${translationMatch} and ${translatedSql}
       )`);
       if (!showsHidden && filter !== "untranslated") {
         fragments.push(sql`${schema.projectTranslationKeys.isHidden} = false`);
@@ -548,7 +554,7 @@ export function nativeQueueFilterCondition(input: {
     if (advanced.translationStatus === "translated") {
       fragments.push(sql`exists (
         select 1 from ${schema.projectTranslations}
-        where ${translationMatch} and trim(${schema.projectTranslations.text}) != ''
+        where ${translationMatch} and ${translatedSql}
       )`);
     }
     if (advanced.approvalStatus === "approved") {

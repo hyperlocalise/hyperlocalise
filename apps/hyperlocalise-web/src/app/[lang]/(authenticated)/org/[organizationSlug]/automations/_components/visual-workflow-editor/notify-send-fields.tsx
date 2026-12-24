@@ -143,7 +143,7 @@ export function NotifySendFields({
 
   return (
     <Box display="grid" spacing="1.5u" data-slot="notify-send">
-      <Box display="grid" spacing="0.75u">
+      <Box display="grid" spacing="1u">
         <Label htmlFor={`${idPrefix}-send`}>
           <FormattedMessage {...messages.sendLabel} />
         </Label>
@@ -168,7 +168,7 @@ export function NotifySendFields({
         </Select>
       </Box>
       {send?.mode === "gather" ? (
-        <Box display="grid" spacing="0.75u">
+        <Box display="grid" spacing="1u">
           <Label htmlFor={`${idPrefix}-send-minutes`}>
             <FormattedMessage {...messages.gatherMinutesLabel} />
           </Label>
@@ -187,18 +187,18 @@ export function NotifySendFields({
               onChange({ mode: "gather", minutes: clampMinutes(Number(event.target.value)) });
             }}
           />
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.gatherHelp} values={{ minutes: send.minutes }} />
           </Text>
         </Box>
       ) : null}
       {send?.mode === "hourly" ? (
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.hourlyHelp} />
         </Text>
       ) : null}
       {send?.mode === "daily" ? (
-        <Box display="grid" spacing="0.75u">
+        <Box display="grid" spacing="1u">
           <Label htmlFor={`${idPrefix}-send-hour`}>
             <FormattedMessage {...messages.dailyTimeLabel} />
           </Label>
@@ -223,7 +223,7 @@ export function NotifySendFields({
               ))}
             </SelectContent>
           </Select>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             {timeZone ? (
               <FormattedMessage {...messages.dailyHelp} values={{ timeZone }} />
             ) : (

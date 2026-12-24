@@ -21,6 +21,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
@@ -214,6 +215,7 @@ export function ContentEditorSegmentSendBackDialog({
               placeholder={intl.formatMessage(messages.reasonPlaceholder)}
               onChange={(event) => setReason(event.target.value)}
               onKeyDown={(event) => {
+                if (isComposing(event)) return;
                 if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
                   event.preventDefault();
                   void submit();

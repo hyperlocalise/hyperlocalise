@@ -685,6 +685,27 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
     expect(store.segments.dirtySegmentIds.has("seg-01")).toBe(true);
   });
 
+  it("shows the server's text when unsaved text is dropped in an editor without a lazy source", () => {
+    const store = createCatWorkspace(
+      createContentEditorWorkspaceState({
+        selectedSegmentId: "seg-01",
+        queueSegments: [{ id: "seg-01", index: 1, key: "hero.title", sourceText: "Hello" }],
+        segments: [],
+      }),
+    );
+    const applyText = (text: string) =>
+      store.applySegmentTarget("seg-01", { text, externalTranslationId: null, isApproved: false });
+
+    applyText("Bonjour");
+    store.setTargetText("seg-01", "Coucou");
+    applyText("Salut");
+    expect(store.getSegmentView("seg-01")).toMatchObject({ targetText: "Coucou" });
+
+    store.discardDraft("seg-01");
+    expect(store.getSegmentView("seg-01")).toMatchObject({ targetText: "Salut" });
+    expect(store.segments.dirtySegmentIds.has("seg-01")).toBe(false);
+  });
+
   it("does not overwrite a clean saved draft when a stale lazy target fetch completes afterward", () => {
     const store = createCatWorkspace(
       createContentEditorWorkspaceState({

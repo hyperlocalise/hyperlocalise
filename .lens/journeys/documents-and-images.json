@@ -1,0 +1,199 @@
+{
+  "title": "Documents and images",
+  "order": 8,
+  "about": "Translating Word, Markdown, HTML, PDF and images where the text is seen in its place.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
+  "stages": [
+    {
+      "id": "see",
+      "title": "See it in its place",
+      "steps": [
+        {
+          "id": "document.preview",
+          "title": "See the translation in the document",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "document.preview.failed",
+              "title": "The preview does not load",
+              "who": "Translator"
+            },
+            {
+              "id": "document.preview.safe",
+              "title": "Script in a translation never runs",
+              "who": "System"
+            },
+            {
+              "id": "document.preview.markup",
+              "title": "A lost tag is flagged, and the file stays valid",
+              "who": "Translator"
+            },
+            {
+              "id": "document.preview.office",
+              "title": "Word and other Office files",
+              "who": "Translator"
+            },
+            {
+              "id": "document.preview.arabic",
+              "title": "Arabic runs from right to left",
+              "who": "Translator"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "edit",
+      "title": "Edit in the document",
+      "steps": [
+        {
+          "id": "document.fields",
+          "title": "Edit in File view",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "document.fields.checks",
+              "title": "Limits and lost formatting",
+              "who": "Translator"
+            },
+            {
+              "id": "document.fields.leave",
+              "title": "Leave with an unsaved field",
+              "who": "Translator"
+            },
+            {
+              "id": "document.fields.locked",
+              "title": "Locked and approved text stays",
+              "who": "Translator"
+            },
+            { "id": "document.fields.pdf", "title": "A PDF, page by page", "who": "Translator" }
+          ]
+        },
+        {
+          "id": "document.paragraph",
+          "title": "Edit a whole document",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "document.paragraph.added",
+              "title": "A paragraph that is only in the translation",
+              "who": "Translator"
+            },
+            {
+              "id": "document.paragraph.links",
+              "title": "Links that lead elsewhere than in the source",
+              "who": "Translator"
+            }
+          ]
+        },
+        {
+          "id": "document.together",
+          "title": "Two people in one document",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "document.together.clash",
+              "title": "Both save, and one chooses",
+              "who": "Translator"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "write",
+      "title": "Write with AI",
+      "steps": [
+        {
+          "id": "document.ai",
+          "title": "Rewrite a passage with AI",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "document.ai.accept",
+              "title": "Accept some suggestions, or leave with them open",
+              "who": "Translator"
+            },
+            { "id": "document.ai.terms", "title": "Use the glossary", "who": "Translator" },
+            {
+              "id": "document.ai.block",
+              "title": "Translate one block again",
+              "who": "Translator"
+            },
+            {
+              "id": "document.ai.structure",
+              "title": "Headings, links and tables stay",
+              "who": "Translator"
+            },
+            { "id": "document.ai.busy", "title": "AI is busy or refuses", "who": "Translator" },
+            {
+              "id": "document.ai.colleague",
+              "title": "A colleague saved meanwhile",
+              "who": "Translator"
+            },
+            {
+              "id": "document.ai.roles",
+              "title": "A translator needs a task for it",
+              "who": "Translator"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "image",
+      "title": "Images",
+      "steps": [
+        {
+          "id": "document.image",
+          "title": "Make a translated image again, with other words",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "document.image.part",
+              "title": "Change or erase a part of it",
+              "who": "Manager"
+            },
+            {
+              "id": "document.image.reference",
+              "title": "Send example images with the request",
+              "who": "Manager"
+            },
+            {
+              "id": "document.image.version",
+              "title": "Approve, download, and go back to an earlier one",
+              "who": "Reviewer"
+            },
+            {
+              "id": "document.image.failed",
+              "title": "The AI service refuses, or the upload is not an image",
+              "who": "Manager"
+            },
+            {
+              "id": "document.image.clash",
+              "title": "A colleague replaced it meanwhile",
+              "who": "Manager"
+            },
+            {
+              "id": "document.image.roles",
+              "title": "People keep to their languages and rights",
+              "who": "Translator"
+            },
+            { "id": "document.image.comment", "title": "Comment on an image", "who": "Reviewer" },
+            {
+              "id": "document.image.source",
+              "title": "A new source image comes in",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "document.lottie",
+          "title": "Translate the text in a Lottie animation",
+          "who": "Manager"
+        }
+      ]
+    }
+  ]
+}

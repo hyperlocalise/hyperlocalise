@@ -43,7 +43,7 @@ export function ContentEditorEditorPanelSkeleton() {
         alignY="center"
         spacing="1.5u"
         border="bottom"
-        paddingX={{ base: "2u", large: "2.5u" }}
+        paddingX={{ base: "2u", large: "2u" }}
         paddingY="1.5u"
       >
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
@@ -108,7 +108,7 @@ export function ContentEditorEditorPanelSkeleton() {
           <Box
             tagName="section"
             border="top"
-            paddingTop="2.5u"
+            paddingTop="2u"
             display="flex"
             flexDirection="column"
             spacing="1.5u"
@@ -164,7 +164,7 @@ export function ContentEditorIntelligencePanelSkeleton() {
         padding="2u"
         display="flex"
         flexDirection="column"
-        spacing="2.5u"
+        spacing="3u"
       >
         {[0, 1, 2].map((item) => (
           <Rows key={item} spacing="1u">
@@ -195,9 +195,9 @@ export function ContentEditorCompactWorkspaceSkeleton() {
         <Skeleton shape="tile" height="full" />
       </div>
 
-      <div className="mt-3 min-h-0 flex-1 overflow-hidden">
+      <Box minHeight="0" flexSize="grow" overflow="hidden" paddingTop="1.5u">
         <ContentEditorEditorPanelSkeleton />
-      </div>
+      </Box>
     </Box>
   );
 }

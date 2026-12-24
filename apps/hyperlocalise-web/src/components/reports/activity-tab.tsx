@@ -220,7 +220,7 @@ function FinishedWordsChart({
             width="auto"
           >
             {shown.map((key) => (
-              <Box tagName="span" key={key} display="inline-flex" alignY="center" spacing="0.75u">
+              <Box tagName="span" key={key} display="inline-flex" alignY="center" spacing="1u">
                 <span
                   aria-hidden
                   className="size-2.5 rounded-xs"
@@ -242,7 +242,6 @@ function FinishedWordsChart({
     >
       <ChartContainer
         config={config}
-        className="aspect-auto h-56 w-full"
         role="img"
         aria-label={intl.formatMessage(messages.chartSummary, {
           finished: Math.round(finished),
@@ -283,7 +282,7 @@ function FinishedWordsChart({
       </ChartContainer>
       {/* How much of what people finished at this step was the text they were given, kept as it was. */}
       {data.current.finishedByPerson > 0 ? (
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           {intl.formatMessage(messages.unchangedNote, {
             people: Math.round(data.current.finishedByPerson),
             step: stepLabel(intl, data.step),
@@ -310,7 +309,7 @@ function FinishedByLanguage({ data }: { data: ActivityData }) {
           {intl.formatMessage(pageMessages.noData)}
         </Text>
       ) : (
-        <List spacing="1.25u">
+        <List spacing="1u">
           {data.byLanguage.map((row) => (
             <Grid
               tagName="li"

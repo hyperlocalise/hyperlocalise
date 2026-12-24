@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import type { Editor } from "@tiptap/core";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { expect, fn, userEvent } from "storybook/test";
 
 import { Box } from "@/components/ui/layout/box";
@@ -79,16 +79,22 @@ function SuggestOnce({ editor }: { editor: Editor | null }) {
   return null;
 }
 
+type SuggestionArgs = ComponentProps<typeof DocumentSuggestionBar>;
+
 const meta = {
   title: "Packages/Editing documents/Document Suggestion Bar",
-  component: SuggestedDocument,
+  component: DocumentSuggestionBar,
+  tags: ["autodocs"],
   args: { progress: null, onStop: fn() },
-} satisfies Meta<typeof SuggestedDocument>;
+  argTypes: { editor: { control: false }, progress: { control: false } },
+  render: ({ progress, onStop }) => <SuggestedDocument progress={progress} onStop={onStop} />,
+} satisfies Meta<SuggestionArgs>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<SuggestionArgs>;
 
-export const ReviewSuggestions: Story = {
+/** People go through the suggestions, or accept or reject all of them. */
+export const Default: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Accept all" }));
     const text = canvas.getByLabelText("Translated document");
@@ -97,6 +103,7 @@ export const ReviewSuggestions: Story = {
   },
 };
 
+/** `progress` while the translation runs, with a button to stop it. */
 export const Translating: Story = {
   args: { progress: { done: 2, total: 6 } },
   play: async ({ canvas }) => {

@@ -11,7 +11,7 @@ set -euo pipefail
 # in that locale. Strip a leading '#' and surrounding whitespace (some ship
 # "#30975"), rewrite the line to a bare integer, and fail when nothing
 # numeric remains. Matches parseDicWordCount in
-# apps/go-svc/internal/hunspell/encoding.go. The word list is never modified.
+# internal/hunspell/encoding.go. The word list is never modified.
 normalize_dic_word_count_header() {
     local file="$1"
     local locale="${2:-}"

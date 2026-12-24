@@ -14,9 +14,10 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./accordion";
+import { Box } from "./layout/box";
 
 // Without this the table also lists every HTML attribute.
-const OWN_PROPS = ["multiple", "defaultValue", "value", "onValueChange", "disabled"];
+const OWN_PROPS = ["variant", "multiple", "defaultValue", "value", "onValueChange", "disabled"];
 
 const meta = {
   title: "UI/Accordion",
@@ -24,8 +25,15 @@ const meta = {
   subcomponents: { AccordionItem, AccordionTrigger, AccordionContent },
   tags: ["autodocs"],
   parameters: { controls: { include: OWN_PROPS }, docs: { controls: { include: OWN_PROPS } } },
-  args: { multiple: false },
+  args: { multiple: false, variant: "card" },
   argTypes: { value: { control: false }, defaultValue: { control: false } },
+  decorators: [
+    (Story) => (
+      <Box maxWidth="form">
+        <Story />
+      </Box>
+    ),
+  ],
 } satisfies Meta<typeof Accordion>;
 
 export default meta;
@@ -34,7 +42,7 @@ type Story = StoryObj<typeof meta>;
 /** One part is open at a time, unless you set `multiple`. */
 export const Default: Story = {
   render: (args) => (
-    <Accordion {...args} className="max-w-xl" defaultValue={["provider"]}>
+    <Accordion {...args} defaultValue={["provider"]}>
       <AccordionItem value="provider">
         <AccordionTrigger>Provider setup</AccordionTrigger>
         <AccordionContent>
@@ -53,5 +61,28 @@ export const Default: Story = {
     const review = canvas.getByRole("button", { name: "Review workflow" });
     await userEvent.click(review);
     await expect(review).toHaveAttribute("aria-expanded", "true");
+  },
+};
+
+/** `variant="page"` is for the questions on a marketing page. */
+export const Page: Story = {
+  render: () => (
+    <Accordion variant="page" defaultValue={["languages"]}>
+      <AccordionItem value="languages">
+        <AccordionTrigger>Which languages can I translate into?</AccordionTrigger>
+        <AccordionContent>
+          Every language your project needs, with a reviewer for each one if you want.
+        </AccordionContent>
+      </AccordionItem>
+      <AccordionItem value="files">
+        <AccordionTrigger>Which files can I upload?</AccordionTrigger>
+        <AccordionContent>JSON, XLIFF, PO, Android, iOS and more.</AccordionContent>
+      </AccordionItem>
+    </Accordion>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const files = canvas.getByRole("button", { name: "Which files can I upload?" });
+    await userEvent.click(files);
+    await expect(files).toHaveAttribute("aria-expanded", "true");
   },
 };

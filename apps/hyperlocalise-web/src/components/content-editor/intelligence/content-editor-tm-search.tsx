@@ -210,7 +210,7 @@ function ResultGroup({
         spacing="1u"
         border="bottom"
         paddingX="1.5u"
-        paddingY="0.75u"
+        paddingY="0.5u"
       >
         <Title tagName="h4" typographyRole="label-title" tone="content">
           {title}

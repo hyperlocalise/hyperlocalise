@@ -458,6 +458,21 @@ export function describeVisualWorkflowNode(
         subtitle: t(config.taskIds.trim() ? messages.tasksAndStrings : messages.strings),
         rows: [],
       };
+    case "action.tms_create_job":
+    case "action.tms_check_progress":
+    case "action.tms_get_translations":
+      return {
+        subtitle: t(
+          config.provider === "smartling"
+            ? messages.tmsSmartling
+            : config.provider === "phrase"
+              ? messages.tmsPhrase
+              : config.provider === "lokalise"
+                ? messages.tmsLokalise
+                : messages.noTms,
+        ),
+        rows: [],
+      };
     case "logic.if":
       return {
         subtitle: t(config.condition.trim() ? messages.oneCondition : messages.noCondition),

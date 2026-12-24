@@ -249,6 +249,7 @@ async function expectToast(page: Page, text: string) {
 describe("glossary assignment to projects", () => {
   useE2eBrowser();
 
+  // @journey term.assign
   it(
     "HL-1393: assigns a glossary to a project at creation, and only that project receives its term",
     async () => {
@@ -309,6 +310,7 @@ describe("glossary assignment to projects", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.assign
   it(
     "HL-1393: attaches a second project from the glossary, then removes the first, and keeps the glossary",
     async () => {
@@ -348,6 +350,7 @@ describe("glossary assignment to projects", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.assign.offered
   it(
     "HL-1393: offers only projects with the glossary's source language, and never one already attached",
     async () => {
@@ -400,6 +403,7 @@ describe("glossary assignment to projects", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.assign.failed
   it(
     "HL-1393: shows an error when attaching or removing a project fails, and changes nothing until retried",
     async () => {

@@ -18,7 +18,7 @@ import {
   validatePublicHttpUrl,
   type SsrfGuardError,
 } from "@/lib/security/ssrf-guard";
-import { resolvePublicHostAddress } from "@/lib/security/ssrf-guard-dns";
+import { publicHostLookup, resolvePublicHostAddress } from "@/lib/security/ssrf-guard-dns";
 
 export const MAX_PUBLIC_HTTP_RESPONSE_BYTES = 5 * 1024 * 1024;
 export const MAX_PUBLIC_VIDEO_HTTP_RESPONSE_BYTES = 25 * 1024 * 1024;
@@ -99,6 +99,33 @@ export async function withPublicHttpFetch<T>(
   } finally {
     await dispatcher.close();
   }
+}
+
+/**
+ * A `fetch` that reaches only public addresses, for clients that make their own requests to an
+ * address a customer gave. It checks every request, looks each host up itself, and never follows a
+ * redirect. Call `close` when done: it also ends streams that are still open.
+ */
+export function createPublicHttpFetch(options?: { maxResponseSize?: number }): {
+  fetch: (url: string | URL, init?: RequestInit) => Promise<Response>;
+  close: () => Promise<void>;
+} {
+  const dispatcher = new Agent({
+    connect: { lookup: publicHostLookup },
+    maxResponseSize: options?.maxResponseSize ?? MAX_PUBLIC_HTTP_RESPONSE_BYTES,
+  });
+
+  return {
+    fetch: async (url, init) => {
+      const urlResult = validatePublicHttpUrl(url.toString());
+      if (isErr(urlResult)) {
+        throw new Error(formatSsrfGuardError(urlResult.error));
+      }
+      const requestInit = { ...init, dispatcher, redirect: "error" } as UndiciRequestInit;
+      return (await undiciFetch(url, requestInit)) as unknown as Response;
+    },
+    close: () => dispatcher.destroy(),
+  };
 }
 
 /**

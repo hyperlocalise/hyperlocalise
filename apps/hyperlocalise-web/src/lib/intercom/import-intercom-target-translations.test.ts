@@ -138,6 +138,7 @@ describe("importIntercomTargetTranslations", () => {
       sourcePath: "intercom/help/getting-started.md",
       localeMapping,
       localeContent,
+      sourceMarkdown: "Hello",
       policy: "seed_empty",
       extractEntries,
       loadPresence: async () => presence,
@@ -184,6 +185,7 @@ describe("importIntercomTargetTranslations", () => {
       sourcePath: "intercom/help/getting-started.md",
       localeMapping,
       localeContent,
+      sourceMarkdown: "Hello",
       policy: "seed_empty",
       extractEntries,
       loadPresence: async () =>
@@ -216,6 +218,7 @@ describe("importIntercomTargetTranslations", () => {
         de: { title: "Hallo", description: "", body: "<p></p>" },
         fr: { title: "", description: "", body: "Bienvenue" },
       },
+      sourceMarkdown: "Hello",
       policy: "seed_empty",
       extractEntries: async () => new Map(),
       loadPresence: async () => new Map(),
@@ -232,6 +235,7 @@ describe("importIntercomTargetTranslations", () => {
       sourcePath: "intercom/help/getting-started.md",
       localeMapping,
       localeContent,
+      sourceMarkdown: "Hello",
       policy: "seed_empty",
       extractEntries: async () => {
         throw new Error("sandbox_failed");

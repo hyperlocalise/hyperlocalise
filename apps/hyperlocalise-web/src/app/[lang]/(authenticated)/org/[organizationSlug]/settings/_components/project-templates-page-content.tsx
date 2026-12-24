@@ -257,7 +257,7 @@ export function ProjectTemplatesPageContent({
                         targets: intl.formatList(template.targetLocales, { type: "conjunction" }),
                       })}
                     </Text>
-                    <Row spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
+                    <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                       {template.memoryIds.map((id) => (
                         <Badge key={id} variant="secondary">
                           {intl.formatMessage(messages.memoryBadge, {

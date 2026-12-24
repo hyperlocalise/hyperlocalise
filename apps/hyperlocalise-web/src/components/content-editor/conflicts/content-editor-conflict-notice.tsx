@@ -27,6 +27,7 @@ import { Text } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 import type { ContentEditorCellNotice } from "../project-file/live-sync/content-editor-conflicts-store";
+import { useContentEditorRefusedSaves } from "../project-file/content-editor-refused-saves";
 import { useContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync-context";
 import { contentEditorConflictNoticeMessages as messages } from "./content-editor-conflict-notice.messages";
 
@@ -43,7 +44,10 @@ export const ContentEditorConflictNotice = observer(function ContentEditorConfli
 }) {
   // Reads the store through a method: the React Compiler would cache its answer.
   "use no memo";
-  const notice = useContentEditorLiveSync()?.edits.conflicts.noticeOn(segmentIds, targetLocale);
+  const liveSync = useContentEditorLiveSync();
+  const refusedSaves = useContentEditorRefusedSaves();
+  const conflicts = liveSync ? liveSync.edits.conflicts : refusedSaves?.conflicts;
+  const notice = conflicts?.noticeOn(segmentIds, targetLocale);
   if (!notice) return null;
   return notice.kind === "deleted" ? (
     <DeletedNotice notice={notice} />
@@ -54,7 +58,7 @@ export const ContentEditorConflictNotice = observer(function ContentEditorConfli
 
 function NoticeFrame({ children }: { children: ReactNode }) {
   return (
-    <Box paddingTop="0.75u" data-testid="content-editor-conflict-notice">
+    <Box paddingTop="0.5u" data-testid="content-editor-conflict-notice">
       <Alert announce="static" intent="warning" size="compact">
         <Rows spacing="1u" textSize="xsmall" textTone="content">
           {children}
@@ -95,6 +99,7 @@ function ChangedNotice({
 }) {
   const intl = useIntl();
   const liveSync = useContentEditorLiveSync();
+  const refusedSaves = useContentEditorRefusedSaves();
   const labelId = useId();
   const [isOpen, setIsOpen] = useState(notice.kind === "conflict");
   const [isSaving, setIsSaving] = useState(false);
@@ -114,7 +119,9 @@ function ChangedNotice({
   };
 
   let message = intl.formatMessage(messages.changed);
-  if (notice.kind === "conflict") {
+  if (!liveSync) {
+    message = intl.formatMessage(messages.conflictSaveAgain);
+  } else if (notice.kind === "conflict") {
     message = notice.changedBy
       ? intl.formatMessage(messages.conflictBy, { name: notice.changedBy })
       : intl.formatMessage(messages.conflict);
@@ -150,21 +157,23 @@ function ChangedNotice({
       <Row spacing="0.5u" wrap="wrap" constrainChildren={false} width="auto">
         {isOpen ? (
           <>
+            {liveSync ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                disabled={isSaving}
+                onClick={() => void keepMine()}
+              >
+                {intl.formatMessage(messages.keepMine)}
+              </Button>
+            ) : null}
             <Button
               type="button"
               variant="outline"
               size="xs"
               disabled={isSaving}
-              onClick={() => void keepMine()}
-            >
-              {intl.formatMessage(messages.keepMine)}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              disabled={isSaving}
-              onClick={() => liveSync?.takeTheirs(notice)}
+              onClick={() => (liveSync ?? refusedSaves)?.takeTheirs(notice)}
             >
               {intl.formatMessage(messages.takeTheirs)}
             </Button>

@@ -24,7 +24,9 @@ import {
 } from "./dropdown-menu";
 import { Kbd } from "./kbd";
 import { Row } from "./layout/row";
+import { Rows } from "./layout/rows";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
+import { Text } from "./typography";
 
 const SIDES = ["top", "right", "bottom", "left"] as const;
 
@@ -60,6 +62,34 @@ export const Default: Story = {
   play: async ({ canvas }) => {
     await userEvent.hover(canvas.getByRole("button", { name: "Sync now" }));
     await waitFor(() => expect(screen.getByRole("tooltip")).toBeVisible());
+  },
+};
+
+/** Put a title above the text with `Rows`. Longer text wraps by itself. */
+export const TitleAndText: Story = {
+  render: ({ side, ...tooltip }) => (
+    <Tooltip {...tooltip}>
+      <TooltipTrigger render={<Button variant="outline" />}>Draft</TooltipTrigger>
+      <TooltipContent side={side}>
+        <Rows spacing="0">
+          <Text size="inherit" weight="semibold">
+            Draft
+          </Text>
+          <Text size="inherit">
+            Only people who can edit this dictionary see it. Publish it to use it in checks.
+          </Text>
+        </Rows>
+      </TooltipContent>
+    </Tooltip>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.hover(canvas.getByRole("button", { name: "Draft" }));
+    const tooltip = await screen.findByRole("tooltip");
+    await waitFor(() => expect(tooltip).toBeVisible());
+    const [title, text] = tooltip.querySelectorAll("p");
+    await expect(text!.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      title!.getBoundingClientRect().bottom,
+    );
   },
 };
 

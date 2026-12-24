@@ -19,6 +19,7 @@ import { OperationProgress } from "@/components/ui/operation-progress";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { isComposing } from "@ui-sdk/core";
 import Link from "next/link";
 import { observer } from "mobx-react-lite";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -289,7 +290,7 @@ function TabLink({
       className={cn(
         "-mb-px inline-flex shrink-0 items-center gap-1.5 rounded-t-sm border-b-2 px-1 pb-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none",
         active
-          ? "border-foreground font-semibold text-foreground"
+          ? "border-foreground font-medium text-foreground"
           : "border-transparent font-medium text-muted-foreground hover:text-foreground",
       )}
     >
@@ -754,7 +755,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
       maxWidth="page"
       display="flex"
       flexDirection="column"
-      spacing="2.5u"
+      spacing="3u"
       data-testid="page-glossary"
     >
       <Rows tagName="section" spacing="1.5u">
@@ -762,7 +763,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           variant="ghost"
           size="sm"
           width="content"
-          className="-ms-2"
+          flushStart
           render={<OrgNavLink href={`/org/${organizationSlug}/glossaries`} />}
         >
           <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
@@ -787,6 +788,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                     void saveGlossaryName();
                   }}
                   onKeyDown={(event) => {
+                    if (isComposing(event)) return;
                     if (event.key === "Enter" && !event.shiftKey) {
                       event.preventDefault();
                       event.currentTarget.blur();
@@ -816,7 +818,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               {metaLine}
             </Text>
           </Box>
-          <Row spacing="0.75u" alignY="center" width="auto">
+          <Row spacing="1u" alignY="center" width="auto">
             {canManage ? (
               <DropdownMenu>
                 <DropdownMenuTrigger
@@ -886,7 +888,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             ) : null}
           </Row>
         </Row>
-        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           <Box tagName="span" paddingEnd="0.5u" textSize="xsmall" textTone="subtle">
             <FormattedMessage {...messages.usedInLabel} />
           </Box>
@@ -952,7 +954,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             border="standard"
             background="muted"
             paddingX="1.5u"
-            paddingY="1.25u"
+            paddingY="1u"
             textSize="small"
             textTone="subtle"
           >
@@ -1009,7 +1011,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           <VisuallyHidden tagName="h2" id="glossary-terms-heading">
             <FormattedMessage {...tableMessages.termsTitle} />
           </VisuallyHidden>
-          <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
             <GlossaryTermStatusChips
               active={store.conceptUsageStatus}
               total={conceptsQuery.data?.total ?? 0}
@@ -1028,7 +1030,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                 <Spinner size="sm" tone="subtle" />
               </Text>
             ) : null}
-            <Row spacing="0.75u" pushToEnd alignY="center" width="auto">
+            <Row spacing="1u" pushToEnd alignY="center" width="auto">
               <ExpandingSearchField
                 pageSearch
                 value={store.conceptSearch}
@@ -1475,7 +1477,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                   <FormattedMessage {...messages.exportFilteredSummary} />
                 </Text>
               ) : (
-                <Text size="xsmall" tone="subtle">
+                <Text size="small" tone="subtle">
                   <FormattedMessage {...messages.exportFilteredHint} />
                 </Text>
               )}

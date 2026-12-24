@@ -16,6 +16,7 @@ import { CheckIcon, CircleIcon, type Icon, ProhibitIcon, XIcon } from "@phosphor
 import { AgentLoader } from "@/components/ui/agent-progress";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { Rows } from "@/components/ui/layout/rows";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { cn } from "@/lib/primitives/cn";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
@@ -63,7 +64,7 @@ export function StatusIcon({
 
   switch (status) {
     case "working":
-      return <AgentLoader label={label} className={sizeClassName} />;
+      return <AgentLoader label={label} size={size === "small" ? "small" : "medium"} />;
     case "waiting":
       return <CircleIcon {...a11y} className={quietClassName} />;
     case "stopped":
@@ -121,15 +122,24 @@ export function StatusPanelColumn({
 export function StatusPanelTitle({
   id,
   tagName: Heading = "h2",
+  strong = false,
   children,
 }: {
   id?: string;
   /** Lower it where the panel sits under a heading of its own. */
   tagName?: "h2" | "h3" | "h4";
+  /** Dark and heavier, for a panel people read all day and scan by its headings. */
+  strong?: boolean;
   children: ReactNode;
 }) {
   return (
-    <Heading id={id} className="text-sm/5 font-normal text-subtle-foreground">
+    <Heading
+      id={id}
+      className={cn(
+        "text-sm/5",
+        strong ? "font-medium text-foreground" : "font-normal text-subtle-foreground",
+      )}
+    >
       {children}
     </Heading>
   );
@@ -138,16 +148,18 @@ export function StatusPanelTitle({
 export function StatusPanelGroup({
   title,
   titleTagName,
+  titleStrong,
   children,
 }: {
   title: string;
   titleTagName?: ComponentProps<typeof StatusPanelTitle>["tagName"];
+  titleStrong?: boolean;
   children: ReactNode;
 }) {
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} data-slot="status-panel-group">
-      <StatusPanelTitle id={titleId} tagName={titleTagName}>
+      <StatusPanelTitle strong={titleStrong} id={titleId} tagName={titleTagName}>
         {title}
       </StatusPanelTitle>
       <ul role="list" className="mt-1.5 list-none">
@@ -289,19 +301,28 @@ export function StatusPanelControl({
   );
 }
 
+const LABEL_WIDTH_CLASS_NAMES = {
+  default: undefined,
+  narrow: "[--status-panel-label-width:6.5rem]",
+  fit: "[--status-panel-label-width:auto]",
+} as const;
+
 /** Names and values under the status rows, with the same type and line height. */
 export function StatusPanelProperties({
   labelWidth = "default",
   children,
 }: {
-  /** `narrow` is for a slim panel whose labels are all one short word. */
-  labelWidth?: "default" | "narrow";
+  /**
+   * `narrow` is for a slim panel whose labels are all one short word. `fit` leaves the values
+   * unaligned, for a list whose labels are mostly hidden.
+   */
+  labelWidth?: keyof typeof LABEL_WIDTH_CLASS_NAMES;
   children: ReactNode;
 }) {
   return (
     <dl
       data-slot="status-panel-properties"
-      className={cn("mt-1.5", labelWidth === "narrow" && "[--status-panel-label-width:6.5rem]")}
+      className={cn("mt-1.5", LABEL_WIDTH_CLASS_NAMES[labelWidth])}
     >
       {children}
     </dl>
@@ -311,27 +332,65 @@ export function StatusPanelProperties({
 export function StatusPanelProperty({
   icon: PropertyIcon,
   label,
+  labelHidden = false,
   inset = false,
   children,
 }: {
   /** Shows what kind of value it is, in the same grey as the label. */
   icon?: Icon;
   label: ReactNode;
+  /** For a value that says what it is, such as a file name: the icon stands in for the name. */
+  labelHidden?: boolean;
   /** The value has 8px of padding at its sides, as a control does. */
   inset?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="grid grid-cols-[var(--status-panel-label-width,7.5rem)_minmax(0,1fr)] items-start gap-2 text-sm/5">
-      <dt className="flex min-w-0 items-center gap-2 py-1 text-subtle-foreground">
+      <dt
+        className={cn(
+          "flex min-w-0 items-center py-1 text-subtle-foreground",
+          !labelHidden && "gap-2",
+        )}
+      >
         {PropertyIcon ? <PropertyIcon aria-hidden className="size-3.5 shrink-0" /> : null}
-        <span className="truncate">{label}</span>
+        {/* An empty line holds the icon level with the value's first line. */}
+        {labelHidden ? (
+          <>
+            <VisuallyHidden>{label}</VisuallyHidden>
+            <span aria-hidden>{"\u200b"}</span>
+          </>
+        ) : (
+          <span className="truncate">{label}</span>
+        )}
       </dt>
       <dd className={cn("min-w-0 wrap-break-word", inset ? CONTROL_CLASS_NAME : "py-1")}>
         {children}
       </dd>
     </div>
   );
+}
+
+/** Buttons beside a property's value. They are taller than its line, but don't push the row apart. */
+export function StatusPanelPropertyActions({
+  end = false,
+  children,
+}: {
+  /** At the end of the row, where a list of properties lines its buttons up. */
+  end?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <span className={cn("-my-0.5 flex shrink-0 items-center", end && "ms-auto")}>{children}</span>
+  );
+}
+
+/**
+ * A `compact` field in place of a property's value. It is 8px taller than the line it replaces, so
+ * it grows past the line equally above and below and stays level with the icon and label.
+ */
+export function StatusPanelPropertyField({ children }: { children: ReactNode }) {
+  return <div className="-my-1 min-w-0">{children}</div>;
 }
 
 const SEGMENT_CLASS_NAMES = {

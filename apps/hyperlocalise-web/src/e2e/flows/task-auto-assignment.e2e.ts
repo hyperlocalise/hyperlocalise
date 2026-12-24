@@ -142,6 +142,7 @@ const available = (person: Pick<Teammate, "userId">) => ["job_available", person
 describe("a task given out automatically", () => {
   useE2eBrowser();
 
+  // @journey start.template > assign.auto
   it(
     "goes to whoever has the fewest open tasks when a template's step opens, and tells them",
     async () => {
@@ -192,6 +193,7 @@ describe("a task given out automatically", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.auto
   it(
     "opens from the notice of the person it was given to",
     async () => {
@@ -218,6 +220,7 @@ describe("a task given out automatically", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.auto
   it(
     "goes to two people when two tasks open together",
     async () => {
@@ -253,6 +256,7 @@ describe("a task given out automatically", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.auto.turns
   it(
     "goes to each person in turn, whatever happens to the tasks given before",
     async () => {
@@ -287,6 +291,7 @@ describe("a task given out automatically", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.auto.first
   it(
     "goes to the first in the list, and to the next when the first may not work in its language",
     async () => {
@@ -337,6 +342,7 @@ describe("a task given out automatically", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.auto.back
   it(
     "goes to the next person when given back, and to the whole group when nobody is left",
     async () => {
@@ -382,6 +388,7 @@ describe("a task given out automatically", () => {
 describe("who a task is offered to", () => {
   useE2eBrowser();
 
+  // @journey start.template.choose > assign.auto
   it(
     "is asked when a template that says Choose when applying is used",
     async () => {
@@ -446,6 +453,7 @@ describe("who a task is offered to", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.auto
   it(
     "is only the reviewers of a team when it is narrowed to them",
     async () => {
@@ -506,6 +514,7 @@ describe("who a task is offered to", () => {
 describe("a task that asks for a different reviewer", () => {
   useE2eBrowser();
 
+  // @journey assign.auto.different
   it(
     "is not claimed by, picked for or handed to whoever has the task before",
     async () => {
@@ -576,6 +585,7 @@ describe("a task that asks for a different reviewer", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.auto.different
   it(
     "keeps the step before it from someone who claimed the review ahead of time, until they give it back",
     async () => {
@@ -609,6 +619,7 @@ describe("a task that asks for a different reviewer", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.auto.different
   it(
     "rules out whoever did the first of three steps only when it asks for nobody from an earlier step",
     async () => {

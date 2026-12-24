@@ -18,6 +18,7 @@ Current workers:
 | memory-interchange | `apps/memory-interchange-lambda/**` | `memory_interchange_deploy` | `lambda-deploy-memory-interchange-…` |
 | visual-context-match | `apps/visual-context-match-lambda/**` | `visual_context_match_deploy` | `lambda-deploy-visual-context-match-…` |
 | guideline-ingest | `apps/guideline-ingest-lambda/**` | `guideline_ingest_deploy` | `lambda-deploy-guideline-ingest-…` |
+| qa-validate | `apps/qa-validate-lambda/**` | `qa_validate_deploy` | `lambda-deploy-qa-validate-…` |
 
 Concurrency groups append `${{ github.ref }}` (for example `refs/heads/prod`). Every deploy job uses the same AWS role session name: `github-actions-lambda-deploy`.
 
@@ -35,6 +36,19 @@ The guideline-ingest worker extracts uploaded guideline documents and indexes gu
   - `OBJECT_STORAGE_S3_FILES_BUCKET`, `OBJECT_STORAGE_S3_FILES_REGION` and `OBJECT_STORAGE_DEFAULT_LOCATION`. The location ID must match the one go-svc writes into `guideline_documents.storage_location_id`.
   - Optional OCR for scanned PDFs and images: `GUIDELINE_OCR_MODEL` with `AI_GATEWAY_ARN` and `AI_GATEWAY_KEY`. Set `GUIDELINE_IMAGE_UPLOADS_ENABLED=true` on go-svc only when OCR is configured.
 - Read access to the object storage bucket.
+
+### qa-validate
+
+The qa-validate Lambda runs the rule checks of a QA scan page. The web app invokes it synchronously, so it has no queue. It reads only its request, and needs no database or secrets. The infra repository provides:
+
+- A Lambda with the `provided.al2023` runtime on x86_64, a 2 minute timeout and 3538 MB memory, which gives it 2 vCPUs. All dictionaries together take about 850 MB once loaded. The function name is in the SSM parameter `/hyperlocalise/prod/lambda/qa-validate/function_name`.
+- `lambda:InvokeFunction` on it for the web app's role.
+
+The function must exist before the first `prod` deploy, or its deploy job fails. The web app calls `hyperlocalise-prod-qa-validate` in production, or the function named in `QA_VALIDATE_LAMBDA_FUNCTION`, and only for workspaces with the `workspace-qa-validate-lambda` flag on. Other workspaces' scans use the sandbox.
+
+Its package holds the dictionaries next to `bootstrap`, through the `assets-path` input of the deploy action. Build it with `make build-qa-validate-lambda`, which needs `hunspell`, `libhunspell-dev` and `pkg-config`.
+
+Decision record: [QA scan checks in a Lambda](https://github.com/hyperlocalise/hyperlocalise/blob/main/docs/adr/2026-12-24-qa-validate-lambda-design.md).
 
 ## PgBouncer
 

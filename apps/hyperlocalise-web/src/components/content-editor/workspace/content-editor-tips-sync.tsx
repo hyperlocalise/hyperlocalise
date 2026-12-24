@@ -31,7 +31,7 @@ const ACCOUNT_TIP_ID = /^[a-z0-9_:+.-]{1,64}$/;
 export const ContentEditorTipsSync = observer(function ContentEditorTipsSync() {
   const guidance = useContentEditorWorkspace().guidance;
   const preferences = useOptionalUserPreferences();
-  const ready = Boolean(preferences && !preferences.isLoading);
+  const ready = Boolean(preferences && !preferences.isLoading && !preferences.isError);
   const accountTips = ready ? preferences!.preferences.editorTipsSeen : null;
   const update = ready ? preferences!.update : undefined;
   // Read here so a tip seen during the visit re-runs the effect below.

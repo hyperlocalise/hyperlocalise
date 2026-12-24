@@ -270,6 +270,7 @@ describe("source text edited in the app and the next upload", () => {
     return approved;
   }
 
+  // @journey files.edit
   it(
     "keeps the edit when the original file or a change to another string is uploaded",
     async () => {
@@ -308,6 +309,7 @@ describe("source text edited in the app and the next upload", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.edit.same
   it(
     "takes the same change in the app and in the file as one, with no clash",
     async () => {
@@ -324,6 +326,7 @@ describe("source text edited in the app and the next upload", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.edit.clash
   it(
     "keeps the project's text on a clash, and reports it until the file gives way",
     async () => {
@@ -348,6 +351,7 @@ describe("source text edited in the app and the next upload", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.edit.clash
   it(
     "replaces the edit with the file's text once the setting is off",
     async () => {
@@ -369,6 +373,7 @@ describe("source text edited in the app and the next upload", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.edit.gone
   it(
     "hides an edited string the file no longer has, and brings it back with the edit",
     async () => {
@@ -387,6 +392,7 @@ describe("source text edited in the app and the next upload", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.edit.download
   it(
     "downloads the edited text for a string with no approved translation",
     async () => {

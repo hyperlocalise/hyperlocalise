@@ -274,6 +274,7 @@ describe("upload options for approvals and missing strings", () => {
     );
   }
 
+  // @journey files.version.keep
   it(
     "keeps the translations of changed strings approved when asked, for that upload only",
     async () => {
@@ -296,6 +297,7 @@ describe("upload options for approvals and missing strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.version.keep
   it(
     "follows the project setting for approved translations, and leaves the others' status alone",
     async () => {
@@ -344,6 +346,7 @@ describe("upload options for approvals and missing strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.version.delete
   it(
     "deletes a missing string for good when asked, only in that file and on that branch",
     async () => {
@@ -397,6 +400,7 @@ describe("upload options for approvals and missing strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.version.delete
   it(
     "deletes nothing when the file is the same, nor when its import filters change afterwards",
     async () => {
@@ -426,6 +430,7 @@ describe("upload options for approvals and missing strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.version.keep
   it(
     "starts each upload with both options unticked",
     async () => {

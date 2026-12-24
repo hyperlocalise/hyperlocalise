@@ -42,6 +42,22 @@ export const LOKALISE_OAUTH_SCOPE_GUIDE = [
     description: "Lokalise tasks shown as provider jobs.",
   },
   {
+    scope: "write_tasks",
+    description: "Tasks that a workflow opens for translators.",
+  },
+  {
+    scope: "read_files",
+    description: "Translated files that a workflow brings back.",
+  },
+  {
+    scope: "write_files",
+    description: "Source files sent to a project.",
+  },
+  {
+    scope: "read_background_processes",
+    description: "Whether a sent file has been read, before its strings are used.",
+  },
+  {
     scope: "read_comments",
     description: "Review comments attached to keys.",
   },

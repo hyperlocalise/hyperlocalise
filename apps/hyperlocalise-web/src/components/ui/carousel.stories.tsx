@@ -13,6 +13,10 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor } from "storybook/test";
 
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+
 import {
   Carousel,
   CarouselContent,
@@ -59,6 +63,47 @@ export const Default: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Source strings")).toBeInTheDocument();
+  },
+};
+
+/**
+ * `width="card"` shows the edge of the next card, so people see that there is more. The buttons are
+ * `inline`, in a row of their own under the cards.
+ */
+export const Cards: Story = {
+  args: { opts: { align: "start", containScroll: "trimSnaps" } },
+  render: (args) => (
+    <Box maxWidth="document">
+      <Carousel {...args} aria-label="Guides">
+        <Rows spacing="2u">
+          <CarouselContent>
+            {["Glossaries", "Translation memories", "Style guides", "Reviews"].map((item) => (
+              <CarouselItem key={item} width="card">
+                <div className="flex h-40 items-center justify-center rounded-2xl bg-muted font-medium">
+                  {item}
+                </div>
+              </CarouselItem>
+            ))}
+          </CarouselContent>
+          <Row spacing="1u" align="end">
+            <CarouselPrevious placement="inline" />
+            <CarouselNext placement="inline" />
+          </Row>
+        </Rows>
+      </Carousel>
+    </Box>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const next = canvas.getByRole("button", { name: "Next slide" });
+    const cards = canvasElement.querySelector('[data-slot="carousel-content"]')!;
+    await expect(next.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      cards.getBoundingClientRect().bottom,
+    );
+    await waitFor(() => expect(next).toBeEnabled());
+    await userEvent.click(next);
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Previous slide" })).toBeEnabled(),
+    );
   },
 };
 

@@ -47,6 +47,8 @@ export class Connection {
   private readonly endpoint: string;
   private readonly polls = new Map<string, ReturnType<typeof setTimeout> | undefined>();
   ready = false;
+  /** Whether it polls over HTTP because WebSockets do not get through. */
+  isHttp = false;
 
   constructor(
     private options: SessionOptions,
@@ -81,6 +83,7 @@ export class Connection {
   }
 
   async open(http: boolean) {
+    this.isHttp = http;
     if (http) {
       await this.hello();
       this.ready = true;

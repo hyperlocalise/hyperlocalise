@@ -284,15 +284,15 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
   return (
     <Box borderRadius="panel" border="standard" background="faint" padding="1.5u">
       {showTitle ? (
-        <Title tagName="h3" size="xxsmall" weight="medium" tone="content">
+        <Title tagName="h3" typographyRole="group-title" tone="content">
           <FormattedMessage {...contentEditorIntelligencePanelMessages.addToGlossaryTitle} />
         </Title>
       ) : null}
-      <div className={cn("grid gap-3", showTitle && "mt-3")}>
+      <Box display="grid" spacing="1.5u" paddingTop={showTitle ? "1.5u" : "0"}>
         <Text size="small" tone="subtle">
           {sharedWithTeamNote}
         </Text>
-        <Box display="grid" minWidth="0" spacing="0.75u">
+        <Box display="grid" minWidth="0" spacing="1u">
           <Field density="compact">
             <FieldLabel htmlFor={primaryTermId}>
               <FormattedMessage
@@ -313,7 +313,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
           />
         </Box>
         {translatable ? (
-          <Box display="grid" minWidth="0" spacing="0.75u">
+          <Box display="grid" minWidth="0" spacing="1u">
             <Field density="compact">
               <FieldLabel htmlFor={targetTermId}>
                 <FormattedMessage
@@ -451,7 +451,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
             <FormattedMessage {...contentEditorIntelligencePanelMessages.addToGlossaryAction} />
           </Button>
         </Row>
-      </div>
+      </Box>
       <Dialog
         open={isCreateDialogOpen}
         onOpenChange={(open) => store.setGlossaryCreateDialogOpen(open)}

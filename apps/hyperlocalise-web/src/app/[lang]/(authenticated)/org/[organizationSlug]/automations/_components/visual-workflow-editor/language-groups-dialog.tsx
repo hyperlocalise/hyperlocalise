@@ -117,7 +117,7 @@ function GroupForm({
         onSubmit({ name, locales }, () => setDraft(initial));
       }}
     >
-      <Box display="grid" spacing="0.75u">
+      <Box display="grid" spacing="1u">
         <Label htmlFor={`${idPrefix}-name`}>
           <FormattedMessage {...messages.groupName} />
         </Label>
@@ -129,7 +129,7 @@ function GroupForm({
           onChange={(event) => setDraft({ ...draft, name: event.target.value })}
         />
       </Box>
-      <Box display="grid" spacing="0.75u">
+      <Box display="grid" spacing="1u">
         <Label htmlFor={`${idPrefix}-locales`}>
           <FormattedMessage {...messages.groupLocales} />
         </Label>
@@ -382,7 +382,7 @@ function GroupsBody({
             </List>
           )}
           <Box tagName="section" display="grid" spacing="1u" border="top" paddingTop="2u">
-            <Title tagName="h3" size="xxsmall" weight="medium">
+            <Title tagName="h3" typographyRole="group-title">
               <FormattedMessage {...messages.groupNewTitle} />
             </Title>
             <GroupForm

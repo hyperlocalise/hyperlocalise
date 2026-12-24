@@ -381,3 +381,96 @@ func TestQaReportReviewMustFixFollowsLocaleLevel(t *testing.T) {
 		`{"status":"ignored","reason":"Looks fine"}`)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 }
+
+func TestQaFindingSearch(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name, raw, want string
+		ok              bool
+	}{
+		{name: "none", raw: "", want: "", ok: true},
+		{name: "only spaces", raw: "   ", want: "", ok: true},
+		{name: "trims", raw: "  pay now ", want: "%pay now%", ok: true},
+		{name: "escapes wildcards", raw: `100%_\`, want: `%100\%\_\\%`, ok: true},
+		{name: "composes accents", raw: "e\u0301te\u0301", want: "%été%", ok: true},
+		{name: "counts characters", raw: strings.Repeat("語", 256), want: "%" + strings.Repeat("語", 256) + "%", ok: true},
+		{name: "rejects long text", raw: strings.Repeat("x", 257)},
+		{name: "rejects NUL", raw: "a\x00b"},
+		{name: "rejects invalid UTF-8", raw: "a\xffb"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			req, err := http.NewRequest(http.MethodGet, "/findings?"+url.Values{"search": {tc.raw}}.Encode(), nil)
+			require.NoError(t, err)
+			got, err := qaFindingSearch(req)
+			if !tc.ok {
+				var failure *qaReportError
+				require.ErrorAs(t, err, &failure)
+				require.Equal(t, 400, failure.status)
+				require.Equal(t, "invalid_qa_report_query", failure.code)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tc.want, got)
+		})
+	}
+}
+
+func TestQaReportFindingsSearch(t *testing.T) {
+	api, scope := qaReportTestAPI(t, "admin")
+	runID := mustQaRun(t, scope, scope.ProjectID, "succeeded", 4, 0, 4)
+	insert := func(key, message, source, target, status string) {
+		_, err := scope.Pool.Exec(t.Context(), `
+            insert into translation_qa_findings (
+                id, run_id, organization_id, project_id, key, target_locale, check_type, severity, category, message, source_text, target_text, status
+            ) values ($1, $2, $3, $4, $5, 'fr-FR', 'length', 'warning', 'qa', $6, $7, $8, $9)`,
+			uuid.NewString(), runID, scope.OrganizationID, scope.ProjectID, key, message, source, target, status)
+		require.NoError(t, err)
+	}
+	insert("checkout.pay_now", "Use the approved term", "Pay now", "Régler maintenant", "open")
+	insert("checkoutXpay", "Too long", "Total", "Total 100%", "open")
+	insert("help.summer", "Too long", "Summer hours", "Horaires d'e\u0301te\u0301", "open")
+	insert("help.closed", "Too long", "Pay later", "Payer plus tard", "ignored")
+
+	for _, base := range []string{
+		scope.OrgPath("/qa-reports/findings"),
+		scope.OrgPath("/projects/" + scope.ProjectID + "/qa-reports/" + runID),
+	} {
+		for _, tc := range []struct {
+			name, query string
+			want        []string
+		}{
+			{name: "key, with a literal underscore", query: "search=t.pay_n", want: []string{"checkout.pay_now"}},
+			{name: "source, in any case", query: "search=PAY+NOW", want: []string{"checkout.pay_now"}},
+			{name: "translation, with accents", query: "search=r%C3%A9gler", want: []string{"checkout.pay_now"}},
+			{name: "accents stored in parts", query: "search=%C3%A9t%C3%A9", want: []string{"help.summer"}},
+			{name: "message", query: "search=approved+term", want: []string{"checkout.pay_now"}},
+			{name: "literal percent", query: "search=0%25", want: []string{"checkoutXpay"}},
+			{name: "every status", query: "search=pay", want: []string{"checkout.pay_now", "checkoutXpay", "help.closed"}},
+			{name: "with another filter", query: "search=pay&status=open&severity=warning&locale=fr-FR", want: []string{"checkout.pay_now", "checkoutXpay"}},
+			{name: "nothing", query: "search=nowhere", want: []string{}},
+		} {
+			rec := qaReportRequest(api, scope, http.MethodGet, base+"?"+tc.query, "")
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			var body struct {
+				Total    int `json:"total"`
+				Findings []struct {
+					Key string `json:"key"`
+				} `json:"findings"`
+			}
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+			got := []string{}
+			for _, f := range body.Findings {
+				got = append(got, f.Key)
+			}
+			require.ElementsMatch(t, tc.want, got, "%s: %s", base, tc.name)
+			require.Equal(t, len(tc.want), body.Total, "%s: %s", base, tc.name)
+		}
+		// The total counts the matches, whatever the page holds.
+		rec := qaReportRequest(api, scope, http.MethodGet, base+"?search=pay&limit=1", "")
+		require.Contains(t, rec.Body.String(), `"total":3`)
+		rec = qaReportRequest(api, scope, http.MethodGet, base+"?search="+strings.Repeat("x", 257), "")
+		require.Equal(t, http.StatusBadRequest, rec.Code)
+	}
+}

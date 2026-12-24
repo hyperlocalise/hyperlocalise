@@ -585,6 +585,11 @@ export const tmEntryExplorerMessages = defineMessages({
     id: "B6wKIGi8ZU",
     description: "How many more selected entries the delete dialog does not list",
   },
+  entriesTable: {
+    defaultMessage: "Translation memory entries",
+    id: "LtKweErALo",
+    description: "Name of the table of translation memory entries, read out by screen readers",
+  },
   sourceColumn: {
     defaultMessage: "Source",
     id: "b3/pZ9CaMf",

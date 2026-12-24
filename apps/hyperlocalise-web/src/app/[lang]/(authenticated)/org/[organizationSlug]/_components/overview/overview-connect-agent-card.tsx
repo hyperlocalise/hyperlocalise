@@ -155,7 +155,7 @@ export function OverviewConnectAgentCard({
             <h2
               className={cn(
                 "text-balance text-foreground",
-                compact ? "text-sm leading-5 font-semibold" : "font-heading text-xl font-medium",
+                compact ? "text-sm leading-5 font-medium" : "font-heading text-xl font-medium",
               )}
             >
               <FormattedMessage {...messages.title} />
@@ -195,7 +195,7 @@ export function OverviewConnectAgentCard({
           </Row>
         )}
 
-        <Snippet className={cn(client === "cursor" && "h-auto items-start")} code={snippet}>
+        <Snippet multiline={client === "cursor"} code={snippet}>
           {mcpAgentSnippetUsesShellPrompt(client) ? <SnippetText>$</SnippetText> : null}
           {client === "cursor" ? (
             <pre

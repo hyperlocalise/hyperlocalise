@@ -19,7 +19,7 @@ import { FormattedMessage } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 import { cn } from "@/lib/primitives/cn";
 import { modelProviderCardMessages } from "./model-provider-card.messages";
@@ -86,7 +86,9 @@ export function ModelProviderCard({
       </Row>
 
       <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u" paddingTop="2u">
-        <span className="text-base font-medium text-foreground">{provider.label}</span>
+        <Title tagName="span" typographyRole="card-title" tone="content">
+          {provider.label}
+        </Title>
         {isManaged ? (
           <Badge variant="outline" size="sm">
             <FormattedMessage {...modelProviderCardMessages.managedBadge} />

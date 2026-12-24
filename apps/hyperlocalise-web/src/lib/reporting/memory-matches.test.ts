@@ -172,6 +172,39 @@ describe("findBestMemoryMatches", () => {
     expect(best.get("Unrelated")).toEqual({ score: 0, normalizedText: null });
   });
 
+  it("matches memories with a penalty after the others and lowers their scores", async () => {
+    envOverrides.MEMORY_MATCH_LAMBDA_FUNCTION = FUNCTION_NAME;
+    const [trusted, old] = [scope.memoryIds[0]!, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"];
+    exactRows.mockReturnValueOnce([{ source: "Save changes" }]);
+    exactRows.mockReturnValueOnce([{ source: "Open the settings" }]);
+    invokeLambda.mockResolvedValueOnce(
+      ok([
+        { score: 85, normalizedText: "Open settings" },
+        { score: 92, normalizedText: "Delete files" },
+        { score: 0, normalizedText: null },
+      ]),
+    );
+    invokeLambda.mockResolvedValueOnce(ok([{ score: 8, normalizedText: "far away" }]));
+
+    const best = await findBestMemoryMatches(
+      { ...scope, memoryIds: [old, trusted], penalties: { [old]: 10 } },
+      ["Save changes", "Open the settings", "Delete file", "Unrelated"],
+    );
+
+    const calls = invokeLambda.mock.calls.map(([, input]) => [input.memoryIds, input.sourceTexts]);
+    // The second memory can score 90 at most, so it is not asked for the texts already at 92 and 100.
+    expect(calls).toEqual([
+      [[trusted], ["Open the settings", "Delete file", "Unrelated"]],
+      [[old], ["Unrelated"]],
+    ]);
+    expect(Object.fromEntries(best)).toEqual({
+      "Save changes": { score: 100, normalizedText: "Save changes" },
+      "Open the settings": { score: 90, normalizedText: "Open the settings" },
+      "Delete file": { score: 92, normalizedText: "Delete files" },
+      Unrelated: { score: 0, normalizedText: null },
+    });
+  });
+
   it("skips the Lambda when the memory holds every text", async () => {
     envOverrides.MEMORY_MATCH_LAMBDA_FUNCTION = FUNCTION_NAME;
 
@@ -239,6 +272,7 @@ describe("findBestMemoryMatches", () => {
     ["lambda_invalid_response", true],
     ["lambda_timed_out", false],
     ["lambda_out_of_memory", false],
+    ["lambda_invalid_request", false],
   ] as const)("throws rather than matching many texts in process: %s", async (code, retryable) => {
     vi.useFakeTimers();
     envOverrides.MEMORY_MATCH_LAMBDA_FUNCTION = FUNCTION_NAME;
@@ -332,6 +366,14 @@ describe("findBestMemoryMatches", () => {
 
     expect(invokeLambda).toHaveBeenCalledTimes(2);
     expect(best.get("text 0")).toEqual({ score: 55, normalizedText: "retried" });
+  });
+
+  it("does not send a refused request again", async () => {
+    envOverrides.MEMORY_MATCH_LAMBDA_FUNCTION = FUNCTION_NAME;
+    invokeLambda.mockResolvedValue(err({ code: "lambda_invalid_request" }));
+
+    await expect(findBestMemoryMatches(scope, many)).rejects.toMatchObject({ retryable: false });
+    expect(invokeLambda).toHaveBeenCalledTimes(1);
   });
 
   it("cancels the other invocations and keeps nothing when one fails", async () => {

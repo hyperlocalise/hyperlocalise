@@ -28,7 +28,7 @@ Use a project API key with `files:write`, or `strings:write`. `list` needs only 
 
 For each image:
 
-1. If a `ready` screenshot in the project has the same name, the CLI replaces its image. The screenshot keeps its name and its markers.
+1. If a `ready` screenshot in the project has the same name, the CLI replaces its image. The screenshot keeps its name and its markers. An image that did not change is left alone, and counts as `unchanged`.
 2. Otherwise the CLI creates a screenshot with that name.
 3. The CLI then sets the image's markers.
 
@@ -88,7 +88,7 @@ When an image has no markers with a box, the replacement keeps automatic relocat
 - `--dry-run`: plan the upload and validate markers. Makes no API calls and needs no API key.
 - `--project`, `--config`, `--api-url`, `--output` (`text` or `json`)
 
-The command exits non-zero when one or more images fail. The others still upload.
+The command names each image that fails, such as one that is empty, larger than 10 MB, or not a valid image, and exits non-zero. The others still upload.
 
 ## list
 

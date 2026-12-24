@@ -158,7 +158,7 @@ export function MemberProjectAccessBody({
   return (
     <>
       <Row spacing="1u" alignY="center" width="auto">
-        <Title tagName="h3" flexSize="grow" size="xxsmall">
+        <Title tagName="h3" flexSize="grow" typographyRole="group-title">
           <FormattedMessage {...messages.title} />
         </Title>
         <Text tagName="span" size="small" tone="subtle">
@@ -179,7 +179,7 @@ export function MemberProjectAccessBody({
         <List variant="divided" frame="outline">
           {data.projects.map((project) => (
             <ListItem key={project.projectId}>
-              <Rows spacing="0.75u">
+              <Rows spacing="1u">
                 <Link
                   href={`/org/${organizationSlug}/projects/${encodeURIComponent(project.projectId)}/settings?section=people`}
                   className="w-fit text-sm leading-[18px] font-medium text-primary hover:underline"

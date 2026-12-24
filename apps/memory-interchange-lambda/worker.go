@@ -17,6 +17,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -77,7 +78,7 @@ func processMemoryInterchangeRun(ctx context.Context, pool *pgxpool.Pool, object
 	var organizationID, memoryID, userID string
 	var options []byte
 	err := pool.QueryRow(ctx, `update memory_import_attempts set status='running', processing_started_at=now() where id=$1 and operation=$2 and (status='queued' or (status='running' and (processing_started_at is null or processing_started_at < now() - interval '15 minutes'))) returning operation, mode, format, coalesce(source_object_location,''), coalesce(source_object_key,''), options, organization_id::text, memory_id::text, coalesce(created_by_user_id::text,'')`, message.AttemptID, message.Operation).Scan(&operation, &mode, &format, &location, &sourceKey, &options, &organizationID, &memoryID, &userID)
-	if err == pgx.ErrNoRows {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return unclaimedOutcome(ctx, pool, message.AttemptID)
 	}
 	if err != nil {
@@ -131,6 +132,8 @@ type memoryImportRunOptions struct {
 	ReviewStatus string `json:"reviewStatus"`
 	// ConflictMode is add (default: keep existing entries) or overwrite.
 	ConflictMode string `json:"conflictMode"`
+	// RegionalLocales gives the bare languages of a TMS, such as fr, the region the workspace uses.
+	RegionalLocales bool `json:"regionalLocales"`
 }
 
 func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Registry, attemptID, mode, format, location, key string, options []byte) error {
@@ -186,6 +189,11 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 	if err != nil {
 		return permanentMemoryInterchangeFailure("unreadable_file", err)
 	}
+	if parsedOptions.RegionalLocales {
+		if err := useRegionalLocales(ctx, pool, memoryID, candidates); err != nil {
+			return err
+		}
+	}
 	if len(candidates) > maxUnits {
 		candidates = candidates[:maxUnits]
 		issues = append(issues, memoryinterchange.Issue{Severity: "warning", Code: "truncated_units", Message: "Import truncated to maxUnits"})
@@ -230,7 +238,7 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 			warned++
 		}
 	}
-	if err := persistMemoryDiagnostics(ctx, pool, attemptID, issues); err != nil {
+	if err := persistMemoryDiagnostics(ctx, tx, attemptID, issues); err != nil {
 		return err
 	}
 
@@ -394,8 +402,13 @@ func exportProjectNames(value any) (all bool, projectIDs []string) {
 	return false, projectIDs
 }
 
-func persistMemoryDiagnostics(ctx context.Context, pool *pgxpool.Pool, attemptID string, issues []memoryinterchange.Issue) error {
-	if _, err := pool.Exec(ctx, `delete from memory_import_attempt_diagnostics where attempt_id=$1`, attemptID); err != nil {
+// diagnosticsDB is the pool, or the import's transaction.
+type diagnosticsDB interface {
+	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
+}
+
+func persistMemoryDiagnostics(ctx context.Context, db diagnosticsDB, attemptID string, issues []memoryinterchange.Issue) error {
+	if _, err := db.Exec(ctx, `delete from memory_import_attempt_diagnostics where attempt_id=$1`, attemptID); err != nil {
 		return err
 	}
 	for start := 0; start < len(issues); start += memoryImportApplyBatchSize {
@@ -410,7 +423,7 @@ func persistMemoryDiagnostics(ctx context.Context, pool *pgxpool.Pool, attemptID
 			tuids = append(tuids, issue.Tuid)
 		}
 		// Reports list diagnostics by created_at, so each one is a microsecond after the last.
-		if _, err := pool.Exec(ctx, `insert into memory_import_attempt_diagnostics (attempt_id, severity, code, message, unit_index, tuid, created_at)
+		if _, err := db.Exec(ctx, `insert into memory_import_attempt_diagnostics (attempt_id, severity, code, message, unit_index, tuid, created_at)
 			select $1::uuid, d.severity, d.code, d.message, d.unit_index, d.tuid, now() + ($2::bigint + d.position) * interval '1 microsecond'
 			from unnest($3::text[], $4::text[], $5::text[], $6::int[], $7::text[]) with ordinality as d(severity, code, message, unit_index, tuid, position)`,
 			attemptID, start, severities, codes, messages, unitIndexes, tuids); err != nil {

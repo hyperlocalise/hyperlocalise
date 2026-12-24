@@ -94,8 +94,7 @@ export function OverviewActionRow({
           <Title
             tagName="h2"
             id={titleId}
-            size="xxsmall"
-            weight="medium"
+            typographyRole="row-title"
             breakBehavior="anywhere"
             tone="content"
           >

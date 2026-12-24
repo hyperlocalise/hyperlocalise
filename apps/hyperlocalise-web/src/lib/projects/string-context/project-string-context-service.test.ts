@@ -232,14 +232,14 @@ describe("lookupProjectFileStringRepositoryContext", () => {
     expect(runSubagentMock).toHaveBeenCalledWith(
       "repository",
       expect.objectContaining({
-        instructions: expect.stringContaining("String key: home.hero.title"),
+        instructions: expect.stringContaining('"key":"home.hero.title"'),
       }),
       { usageSource: "project_file_string_context_lookup" },
     );
     expect(runSubagentMock).toHaveBeenCalledWith(
       "repository",
       expect.objectContaining({
-        instructions: expect.stringContaining("Source text: Ship localized product experiences"),
+        instructions: expect.stringContaining('"sourceText":"Ship localized product experiences"'),
       }),
       { usageSource: "project_file_string_context_lookup" },
     );
@@ -479,6 +479,41 @@ describe("lookupProjectFileStringRepositoryContext", () => {
     expect(runSubagentMock).not.toHaveBeenCalled();
   });
 
+  it("saves a string its only repository does not have as not found", async () => {
+    const { organization, project, user } = await fixture.createStoredProjectFixture();
+    await insertRepository({
+      organizationId: organization.id,
+      githubRepositoryId: "2101",
+      fullName: "hyperlocalise/only",
+    });
+    runSubagentMock.mockResolvedValue({
+      text: '<string-context id="0" status="not_found">Searched the app sources.</string-context>',
+    });
+
+    const result = await lookupProjectFileStringRepositoryContext(
+      baseInput({
+        organizationId: organization.id,
+        projectId: project.id,
+        localUserId: user.id,
+      }),
+    );
+
+    if (!result.ok) {
+      throw new Error("expected lookup to succeed");
+    }
+    expect(result.value.results).toEqual([
+      expect.objectContaining({ fullName: "hyperlocalise/only", status: "not_found" }),
+    ]);
+    expect(result.value.summary).toBe(
+      "No evidence for this string was found in hyperlocalise/only.\n- hyperlocalise/only: Searched the app sources.",
+    );
+    const rows = await db
+      .select({ status: schema.projectFileStringRepositoryContexts.status })
+      .from(schema.projectFileStringRepositoryContexts)
+      .where(eq(schema.projectFileStringRepositoryContexts.projectId, project.id));
+    expect(rows).toEqual([{ status: "not_found" }]);
+  });
+
   it("caps and paces code-search ranking when the workspace has many repositories", async () => {
     const { organization, project, user } = await fixture.createStoredProjectFixture();
     await db.insert(schema.githubInstallations).values({
@@ -661,6 +696,44 @@ describe("resolveProjectFileStringContextCandidates", () => {
     expect(result.value).toEqual([
       { repository: { provider: "gitlab", fullName: "acme/other" }, label: null },
     ]);
+  });
+});
+
+describe("lookupProjectFileStringRepositoryContext for the project's repositories only", () => {
+  afterEach(async () => {
+    vi.clearAllMocks();
+    await fixture.cleanup();
+  });
+
+  it("refuses a repository that belongs to another project", async () => {
+    const { organization, project, user } = await fixture.createStoredProjectFixture();
+    for (const [index, fullName] of ["acme/mine", "acme/other"].entries()) {
+      await insertRepository({
+        organizationId: organization.id,
+        githubRepositoryId: `220${index}`,
+        fullName,
+      });
+    }
+    await db.insert(schema.projectRepositories).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      provider: "github",
+      repositoryFullName: "acme/mine",
+      position: 0,
+    });
+
+    const result = await lookupProjectFileStringRepositoryContext({
+      ...baseInput({
+        organizationId: organization.id,
+        projectId: project.id,
+        localUserId: user.id,
+        repositoryFullName: "acme/other",
+      }),
+      projectRepositoriesOnly: true,
+    });
+
+    expect(result).toMatchObject({ ok: false, error: { code: "repository_not_enabled" } });
+    expect(createRepositorySandboxMock).not.toHaveBeenCalled();
   });
 });
 

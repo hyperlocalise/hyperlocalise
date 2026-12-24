@@ -37,6 +37,7 @@ import { createApiKey, publicApiJson, publicApiRequest } from "../helpers/public
 describe("MCP server", () => {
   useE2eBrowser();
 
+  // @journey dev.assistant
   it("signs a member in, lists their projects, refreshes, and ends when they are removed", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -88,6 +89,7 @@ describe("MCP server", () => {
     expect((await publicApiRequest(secret, "/v1/me")).status).toBe(401);
   }, 240_000);
 
+  // @journey dev.assistant
   it.skipIf(!hasIpv6Loopback())(
     "signs in an agent that listens on an IPv6 local address",
     async () => {

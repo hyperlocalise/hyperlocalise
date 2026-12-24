@@ -331,7 +331,7 @@ export function CreateJobFileTree({
       display="flex"
       flexSize="fixed"
       flexDirection="column"
-      spacing="0.75u"
+      spacing="1u"
       borderRadius="medium"
       border="standard"
       borderTone="faint"

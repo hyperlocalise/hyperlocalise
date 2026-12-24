@@ -71,14 +71,14 @@ export function ContentEditorEditorAiRecommendation({
       )}
       aria-busy={isLoading}
     >
-      <Row spacing="0.75u" alignY="center" width="auto">
+      <Row spacing="1u" alignY="center" width="auto">
         <UnicornIcon className="size-3.5 shrink-0 text-success" aria-hidden />
         <Text size="xsmall" weight="medium" tone="subtle">
           <FormattedMessage {...contentEditorEditorPanelMessages.aiRecommendation} />
         </Text>
       </Row>
 
-      <Box paddingTop="1.25u">
+      <Box paddingTop="1u">
         {error ? (
           <Text size="small" lineHeight="relaxed" tone="critical">
             {error}
@@ -93,7 +93,7 @@ export function ContentEditorEditorAiRecommendation({
               suggestion={intelligence.aiSuggestion ?? ""}
             />
             {intelligence.aiReasoning ? (
-              <Text size="xsmall" lineHeight="relaxed" tone="subtle">
+              <Text size="small" lineHeight="relaxed" tone="subtle">
                 <FormattedMessage
                   {...contentEditorEditorPanelMessages.aiReasoning}
                   values={{

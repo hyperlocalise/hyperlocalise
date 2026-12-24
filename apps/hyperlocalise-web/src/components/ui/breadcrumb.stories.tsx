@@ -13,6 +13,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
+import { Box } from "@/components/ui/layout/box";
+
 import {
   Breadcrumb,
   BreadcrumbEllipsis,
@@ -83,5 +85,81 @@ export const Shortened: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByText("French review")).toHaveAttribute("data-slot", "breadcrumb-page");
+  },
+};
+
+/** The path stays on one line. Long names are cut off, and the last one gets the most room. */
+export const LongNames: Story = {
+  render: () => (
+    <Box maxWidth="step">
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink href="#">Customer support knowledge base</BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>
+              Rechtsschutzversicherungsgesellschaften und Nahrungsmittelunverträglichkeit
+            </BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    const link = canvas.getByRole("link", { name: /Customer support/ });
+    const page = canvas.getByRole("link", { name: /Rechtsschutz/ });
+    await expect(link.scrollWidth).toBeGreaterThan(link.clientWidth);
+    await expect(page.scrollWidth).toBeGreaterThan(page.clientWidth);
+    await expect(page.clientWidth).toBeGreaterThan(link.clientWidth);
+  },
+};
+
+/** `current={false}` marks a step that has no page of its own. Only the last step is the current page. */
+export const StepWithoutPage: Story = {
+  render: () => (
+    <Breadcrumb>
+      <BreadcrumbList>
+        <BreadcrumbItem>
+          <BreadcrumbPage current={false}>Settings</BreadcrumbPage>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator />
+        <BreadcrumbItem>
+          <BreadcrumbPage>Members</BreadcrumbPage>
+        </BreadcrumbItem>
+      </BreadcrumbList>
+    </Breadcrumb>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Settings")).not.toHaveAttribute("aria-current");
+    await expect(canvas.getByText("Members")).toHaveAttribute("aria-current", "page");
+  },
+};
+
+/** A narrow screen shows the page people are on. The pages above it come back as there is room. */
+export const NarrowScreen: Story = {
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  render: () => (
+    <Breadcrumb>
+      <BreadcrumbList>
+        <BreadcrumbItem>
+          <BreadcrumbLink href="#">Projects</BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator />
+        <BreadcrumbItem>
+          <BreadcrumbLink href="#">Mobile checkout</BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator />
+        <BreadcrumbItem>
+          <BreadcrumbPage>French review</BreadcrumbPage>
+        </BreadcrumbItem>
+      </BreadcrumbList>
+    </Breadcrumb>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("French review")).toBeVisible();
+    await expect(canvas.getByText("Mobile checkout")).not.toBeVisible();
+    await expect(canvas.getByText("Projects")).not.toBeVisible();
   },
 };

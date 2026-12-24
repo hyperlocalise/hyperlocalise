@@ -20,6 +20,7 @@ import {
   ViewToolbarDisplayMenu,
   ViewToolbarFilterMenu,
   ViewToolbarViews,
+  type ViewToolbarVariant,
   type ViewToolbarViewsProps,
 } from "./view-toolbar";
 import type { ViewToolbarExtension, ViewToolbarStore } from "./view-toolbar-store";
@@ -49,7 +50,7 @@ export const ViewToolbarExtensionViews = observer(function ViewToolbarExtensionV
   ...props
 }: { store: ViewToolbarStore } & Pick<
   ViewToolbarViewsProps,
-  "savePlaceholder" | "maxSavedViewNameLength" | "className"
+  "savePlaceholder" | "maxSavedViewNameLength"
 >) {
   const views = store.views.map((view) =>
     view.kind === "saved"
@@ -161,11 +162,11 @@ export const ViewToolbarExtensionActiveFilters = observer(
   function ViewToolbarExtensionActiveFilters({
     store,
     trailing,
-    className,
+    variant,
   }: {
     store: ViewToolbarStore;
     trailing?: ReactNode;
-    className?: string;
+    variant?: ViewToolbarVariant;
   }) {
     return (
       <ViewToolbarActiveFilters
@@ -173,7 +174,7 @@ export const ViewToolbarExtensionActiveFilters = observer(
         onRemove={(field) => store.clearFilterField(field)}
         onClearAll={() => store.clearAllFilters()}
         trailing={trailing}
-        className={className}
+        variant={variant}
       />
     );
   },

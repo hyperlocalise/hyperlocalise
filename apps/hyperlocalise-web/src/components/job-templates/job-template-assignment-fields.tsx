@@ -130,7 +130,7 @@ export function JobTemplateAssignmentFields({
 
   return (
     <Box display="grid" spacing="1.5u">
-      <Box display="grid" spacing="0.75u">
+      <Box display="grid" spacing="1u">
         <Label htmlFor={ids.mode}>{label ?? intl.formatMessage(messages.modeLabel)}</Label>
         <Select
           value={value.mode}
@@ -163,7 +163,7 @@ export function JobTemplateAssignmentFields({
       </Box>
 
       {value.mode === "direct" ? (
-        <Box display="grid" spacing="0.75u">
+        <Box display="grid" spacing="1u">
           <Label htmlFor={ids.person}>
             <FormattedMessage {...messages.personLabel} />
           </Label>
@@ -200,7 +200,7 @@ export function JobTemplateAssignmentFields({
       ) : null}
 
       {value.mode === "auto" ? (
-        <Box display="grid" spacing="0.75u">
+        <Box display="grid" spacing="1u">
           <Label htmlFor={ids.strategy}>
             <FormattedMessage {...messages.strategyLabel} />
           </Label>

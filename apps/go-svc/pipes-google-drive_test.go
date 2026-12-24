@@ -404,10 +404,15 @@ func TestAddGoogleDriveFolderFailures(t *testing.T) {
 		err := call(&stubDriveHTTP{status: http.StatusNotFound, body: `{}`}, &stubPipesAccounts{}, body)
 		requirePipesFailure(t, err, http.StatusNotFound, "google_drive_folder_not_found")
 	})
-	t.Run("a file", func(t *testing.T) {
-		err := call(&stubDriveHTTP{body: `{"id":"f","name":"notes.txt","mimeType":"text/plain"}`}, &stubPipesAccounts{}, body)
-		requirePipesFailure(t, err, http.StatusBadRequest, "invalid_payload")
-	})
+	for label, file := range map[string]string{
+		"a file that can't be translated": `{"id":"f","name":"photos.zip","mimeType":"application/zip"}`,
+		"a file that is too large":        `{"id":"f","name":"notes.txt","mimeType":"text/plain","size":"104857601"}`,
+	} {
+		t.Run(label, func(t *testing.T) {
+			err := call(&stubDriveHTTP{body: file}, &stubPipesAccounts{}, body)
+			requirePipesFailure(t, err, http.StatusBadRequest, "invalid_payload")
+		})
+	}
 	t.Run("incomplete metadata", func(t *testing.T) {
 		err := call(&stubDriveHTTP{body: `{"id":"f"}`}, &stubPipesAccounts{}, body)
 		requirePipesFailure(t, err, http.StatusServiceUnavailable, "google_drive_api_error")

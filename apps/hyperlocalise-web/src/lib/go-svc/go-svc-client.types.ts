@@ -648,6 +648,8 @@ export type MemoryProject = {
   role: MemoryAttachmentRole;
   /** A Master TM promotes approved translations when a task chain finishes. */
   autoPromote: boolean;
+  /** Points taken off the memory's match scores in this project, 0 to 50. */
+  matchPenalty: number;
   sourceLocale: string | null;
   targetLocales: string[];
 };
@@ -662,6 +664,8 @@ export type ProjectMemoryAttachment = {
   writable: boolean;
   role: MemoryAttachmentRole;
   autoPromote: boolean;
+  /** Points taken off the memory's match scores in this project, 0 to 50. */
+  matchPenalty: number;
   /** On a Master TM, the approved translations it does not hold yet; null otherwise. */
   pendingPromotionCount: number | null;
 };
@@ -1182,6 +1186,8 @@ export type ProjectTemplateRecord = {
   automaticallyGroupIdenticalStrings: boolean;
   sourceTextEditable: boolean;
   approvedTranslationsOnSourceChange: ApprovedTranslationsOnSourceChange;
+  /** Older go-svc builds leave it out; treat that as `any`. */
+  deliveryRequirement?: ProjectDeliveryRequirement;
   /** How new projects' translation jobs fill strings before the model runs. */
   pretranslation: PretranslationPolicy;
   /** Highest priority first. */
@@ -1246,10 +1252,18 @@ export type ProjectLocaleProgressRow = {
 
 export type ApprovedTranslationsOnSourceChange = "stay_approved" | "needs_review";
 
+/**
+ * What a translation needs before it leaves the project. `any` leaves it to each way out; the
+ * review values also ask for an approval, and for finished review tasks by different people.
+ */
+export type ProjectDeliveryRequirement = "any" | "approved" | "one_review" | "two_reviews";
+
 export type ProjectContentEditorBehavior = {
   automaticallyGroupIdenticalStrings: boolean;
   groupingRevision: number;
   approvedTranslationsOnSourceChange: ApprovedTranslationsOnSourceChange;
+  /** Older go-svc builds leave it out; treat that as `any`. */
+  deliveryRequirement?: ProjectDeliveryRequirement;
   /** Whether source text may be edited in the platform, not only in the files. */
   sourceTextEditable: boolean;
   canManage: boolean;

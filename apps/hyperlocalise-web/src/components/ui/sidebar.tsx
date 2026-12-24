@@ -15,12 +15,13 @@
 import * as React from "react";
 import { matchesShortcut } from "@ui-sdk/core/shortcuts";
 import { renderElement, type RenderProp } from "@ui-sdk/react/primitive";
+import * as SeparatorSDK from "@ui-sdk/react/separator";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
+import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton, type SkeletonLength } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -356,9 +357,17 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
   );
 }
 
-function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
+/**
+ * The area beside the sidebar. It is the page's `main` element. Pass `tagName="div"` when the pages
+ * inside bring their own, as with `PageShell`: a document has one.
+ */
+function SidebarInset({
+  tagName: Element = "main",
+  className,
+  ...props
+}: Omit<React.ComponentProps<"main">, "ref"> & { tagName?: "main" | "div" }) {
   return (
-    <main
+    <Element
       data-slot="sidebar-inset"
       className={cn(
         "relative flex w-full flex-1 flex-col bg-background md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ms-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-resting md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ms-2",
@@ -391,13 +400,15 @@ function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function SidebarSeparator({ className, ...props }: React.ComponentProps<typeof Separator>) {
+function SidebarSeparator(
+  props: WithoutStyling<Omit<React.ComponentProps<typeof SeparatorSDK.Separator>, "children">>,
+) {
   return (
-    <Separator
+    <SeparatorSDK.Separator
+      {...withoutLayoutOverrides(props)}
       data-slot="sidebar-separator"
       data-sidebar="separator"
-      className={cn("mx-2 w-auto bg-sidebar-border", className)}
-      {...props}
+      className="mx-2 shrink-0 bg-sidebar-border data-horizontal:h-px data-vertical:w-px data-vertical:self-stretch"
     />
   );
 }
@@ -536,7 +547,7 @@ function SidebarMenuButton({
   tooltip?: string | React.ComponentProps<typeof TooltipContent>;
 } & VariantProps<typeof sidebarMenuButtonVariants>) {
   const { isMobile, state } = useSidebar();
-  const comp = renderElement(
+  const button = renderElement(
     "button",
     {
       type: render ? undefined : "button",
@@ -548,11 +559,11 @@ function SidebarMenuButton({
       className: cn(sidebarMenuButtonVariants({ variant, size }), className),
       ...props,
     },
-    !tooltip ? render : <TooltipTrigger render={render} />,
+    render,
   );
 
   if (!tooltip) {
-    return comp;
+    return button;
   }
 
   if (typeof tooltip === "string") {
@@ -563,7 +574,8 @@ function SidebarMenuButton({
 
   return (
     <Tooltip disabled={state !== "collapsed" || isMobile}>
-      {comp}
+      {/* Around the finished button: the trigger drops any className it is given. */}
+      <TooltipTrigger render={button} />
       <TooltipContent side="end" align="center" {...tooltip} />
     </Tooltip>
   );

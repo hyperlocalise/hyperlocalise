@@ -188,7 +188,19 @@ export function GlossaryProposalsTab({
         <FormattedMessage {...messages.heading} />
       </VisuallyHidden>
       {selected.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-primary-border bg-primary-muted px-3 py-2 text-sm">
+        <Box
+          display="flex"
+          flexWrap="wrap"
+          alignY="center"
+          spacing="1u"
+          borderRadius="medium"
+          border="standard"
+          borderTone="primary"
+          background="primary"
+          paddingX="1.5u"
+          paddingY="1u"
+          textSize="small"
+        >
           <Text tagName="span" weight="medium" size="inherit" role="status">
             <FormattedMessage {...messages.selected} values={{ count: selected.length }} />
           </Text>
@@ -215,7 +227,7 @@ export function GlossaryProposalsTab({
               <FormattedMessage {...messages.approveSelected} />
             </Button>
           </Row>
-        </div>
+        </Box>
       ) : null}
 
       <Table minWidth="xlarge" frame="outline">
@@ -308,7 +320,7 @@ export function GlossaryProposalsTab({
                 </TableCell>
                 {canReview ? (
                   <TableCell>
-                    <Row spacing="0.75u" alignX="end" width="auto">
+                    <Row spacing="1u" alignX="end" width="auto">
                       <GlossaryProposalRejectPopover
                         count={1}
                         disabled={review.isPending}

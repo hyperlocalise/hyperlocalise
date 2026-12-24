@@ -33,6 +33,8 @@ export class ContentEditorWorkspaceViewInputsStore {
   isCompact = false;
   compactPanel: ContentEditorCompactPanel = "edit";
   isIssuePanelOpen = false;
+  /** The New query dialog, opened from the Queries panel or from Key details. */
+  isNewIssueOpen = false;
   readonly uploadingVisualContextSegmentIds = observable.set<string>();
 
   constructor() {
@@ -66,6 +68,10 @@ export class ContentEditorWorkspaceViewInputsStore {
 
   showCompactPanel(panel: ContentEditorCompactPanel) {
     this.compactPanel = panel;
+  }
+
+  setNewIssueOpen(open: boolean) {
+    this.isNewIssueOpen = open;
   }
 
   setIssuePanelOpen(open: boolean) {

@@ -17,6 +17,7 @@
  */
 import { command, Sandbox as MockSandbox, setupSandbox } from "@vercel/sandbox-mock";
 
+import { download } from "./download";
 import { cloneRepository, runGit } from "./git";
 import { runHyperlocaliseCli, runInContainer, shellQuote } from "./hyperlocalise-cli";
 
@@ -41,16 +42,20 @@ setupSandbox(
   command("hl", runHyperlocaliseCli),
   command("hyperlocalise", runHyperlocaliseCli),
   command("git", runGit),
+  // The mock has no network. The email agent gets the files people send with it.
+  command("curl", download),
   // The mock's own `bash` takes `-lc` for a file name.
   command("bash", ([flag = "", ...rest], { exec }) => {
     if (flag !== "-lc" && flag !== "-c") {
       return exec!("source", [flag, ...rest].map(shellQuote));
     }
-    const script = rest[0] ?? "";
+    // After the script come its name and then $1, $2 and so on.
+    const [script = "", , ...args] = rest;
     // `hl` runs in this container, so QA's check for Hunspell and its dictionaries does too.
-    return script.includes("hunspell_baked_dictionaries_ready")
-      ? runInContainer("bash", ["-c", script])
-      : exec!(script);
+    if (script.includes("hunspell_baked_dictionaries_ready")) {
+      return runInContainer("bash", ["-c", script]);
+    }
+    return exec!(args.length > 0 ? `set -- ${args.map(shellQuote).join(" ")}\n${script}` : script);
   }),
   // The app resolves a path with `realpath -m` before it writes a file there. The mock has no
   // `realpath`, and its `readlink -f` accepts a missing path too.

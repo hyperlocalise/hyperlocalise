@@ -58,7 +58,7 @@ export function LocalePicker({
   const groups = groupLocalePickerEntries(entries, query);
 
   return (
-    <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" spacing="2.5u">
+    <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" spacing="3u">
       <SearchField
         ref={searchInputRef}
         disabled={disabled}
@@ -119,7 +119,7 @@ function LocaleRegionColumn({
   return (
     <Rows tagName="section" aria-labelledby={headingId} spacing="1u">
       <Box paddingX="1u">
-        <Title id={headingId} tagName="h3" size="xxsmall">
+        <Title id={headingId} tagName="h3" typographyRole="group-title">
           <FormattedMessage {...REGION_GROUP_MESSAGES[group]} />
         </Title>
       </Box>

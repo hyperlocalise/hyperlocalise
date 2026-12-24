@@ -119,7 +119,9 @@ function GuidelineEmpty({
         <IconTile size="xl">
           <BookOpenTextIcon className="size-5" />
         </IconTile>
-        <p className="max-w-xs text-sm text-pretty text-muted-foreground">{emptyMessage}</p>
+        <Text size="small" wrapStyle="pretty" tone="subtle" maxWidth="20rem">
+          {emptyMessage}
+        </Text>
         {action}
       </Box>
     </GuidelinePanel>
@@ -161,7 +163,7 @@ function GuidelineError({
 function GuidelineLoading() {
   return (
     <GuidelinePanel>
-      <Box padding="2.5u" display="flex" flexDirection="column" spacing="1.5u" aria-busy="true">
+      <Box padding="2u" display="flex" flexDirection="column" spacing="1.5u" aria-busy="true">
         <VisuallyHidden>
           <FormattedMessage {...messages.loading} />
         </VisuallyHidden>
@@ -232,7 +234,7 @@ function GuidelineDocumentRow({
   return (
     <Box tagName="li">
       <Collapsible open={open} onOpenChange={setOpen}>
-        <Box display="flex" alignY="start" spacing="0.5u" paddingX="1.5u" paddingY="1.25u">
+        <Box display="flex" alignY="start" spacing="0.5u" paddingX="1.5u" paddingY="1u">
           <CollapsibleTrigger
             render={
               <Button
@@ -273,7 +275,7 @@ function GuidelineDocumentRow({
                 {document.title}
               </Text>
             )}
-            <Box display="flex" flexWrap="wrap" alignY="center" spacing="0.75u" paddingTop="0.5u">
+            <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u" paddingTop="0.5u">
               <LocaleNameList
                 locales={locales}
                 className="text-xs text-muted-foreground"
@@ -293,7 +295,7 @@ function GuidelineDocumentRow({
           </Box>
         </Box>
         <CollapsibleContent>
-          <Box paddingX="2.5u" paddingBottom="2.5u" paddingStart="6u">
+          <Box paddingX="2u" paddingBottom="2u" paddingStart="6u">
             {contentQuery.isPending ? (
               <Rows spacing="1.5u" aria-busy="true">
                 <VisuallyHidden>
@@ -499,7 +501,7 @@ export function ContentEditorGuidelineSheet({
               ) : styleGuide.content.trim() ? (
                 <GuidelinePanel>
                   <ScrollArea overscroll="contain" height="fill">
-                    <Box paddingX="2.5u" paddingY="2.5u">
+                    <Box paddingX="2u" paddingY="2u">
                       <MarkdownPreview
                         value={styleGuide.content}
                         variant="minimal"

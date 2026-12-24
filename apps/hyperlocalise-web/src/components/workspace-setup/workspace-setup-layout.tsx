@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -52,9 +53,9 @@ export type WorkspaceSetupProgress = {
 function StepProgress({ current, total, optional }: WorkspaceSetupProgress) {
   const intl = useIntl();
   return (
-    <div className="flex items-center gap-3.5">
+    <Row spacing="1.5u" alignY="center" width="auto">
       <Row
-        spacing="0.75u"
+        spacing="1u"
         width="auto"
         role="progressbar"
         aria-valuemin={1}
@@ -78,14 +79,14 @@ function StepProgress({ current, total, optional }: WorkspaceSetupProgress) {
           values={{ current, total }}
         />
       </Text>
-    </div>
+    </Row>
   );
 }
 
 /** The heading every step uses: a statement, then a muted line that says what to do. */
 export function WorkspaceSetupHeadline({ title, detail }: { title: ReactNode; detail: ReactNode }) {
   return (
-    <Title tagName="h1" size="large" wrapStyle="balance" className="leading-[1.1] md:text-4xl">
+    <Title tagName="h1" typographyRole="page-title" wrapStyle="balance">
       {title}
       {detail ? (
         <>
@@ -104,10 +105,9 @@ export function WorkspaceSetupSectionHeading({ children }: { children: ReactNode
   return (
     <Title
       tagName="h2"
-      size="xxsmall"
+      typographyRole="group-title"
       tone="subtlest"
       capitalization="uppercase"
-      weight="medium"
       className="text-xs tracking-wider"
     >
       {children}
@@ -137,8 +137,16 @@ export function WorkspaceSetupLayout({
   return (
     <main className="flex min-h-svh gap-4 bg-background p-4 text-foreground">
       <div className="flex min-w-0 grow basis-0 flex-col justify-between gap-10 pt-3 pe-2 pb-6 ps-2 sm:pe-10 sm:ps-8">
-        <header className="flex h-10 shrink-0 items-center justify-between gap-4">
-          <Row spacing="1.25u" alignY="center" width="auto">
+        <Box
+          tagName="header"
+          display="flex"
+          minHeight="bar"
+          flexSize="fixed"
+          alignY="center"
+          alignX="spaceBetween"
+          spacing="2u"
+        >
+          <Row spacing="1u" alignY="center" width="auto">
             <BrandLogomark
               surface="light"
               width={24}
@@ -152,7 +160,7 @@ export function WorkspaceSetupLayout({
             </Text>
           </Row>
           {progress ? <StepProgress {...progress} /> : null}
-        </header>
+        </Box>
 
         <div className="flex w-full max-w-[500px] flex-col gap-10 sm:ps-8">{children}</div>
 

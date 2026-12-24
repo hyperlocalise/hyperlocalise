@@ -12,7 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import type { ReactNode } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { observer } from "mobx-react-lite";
 import {
   ArrowClockwiseIcon,
@@ -248,13 +250,19 @@ const DrawingBar = observer(function DrawingBar({
         layout === "grid" ? "flex-col" : "flex-wrap items-center",
       )}
       onKeyDown={(event) => {
-        if (event.key === "Escape") store.cancel();
+        if (event.key === "Escape" && !isComposing(event)) store.cancel();
       }}
     >
       {tool === "comment" ? (
-        <p className={cn("px-1 text-xs text-muted-foreground", layout === "toolbar" && "flex-1")}>
+        <Box
+          tagName="p"
+          flexSize={layout === "toolbar" ? "grow" : undefined}
+          paddingX="0.5u"
+          textSize="xsmall"
+          textTone="subtle"
+        >
           {intl.formatMessage(store.pins.length ? messages.pinMore : messages.clickToPin)}
-        </p>
+        </Box>
       ) : (
         <>
           <input
@@ -262,7 +270,7 @@ const DrawingBar = observer(function DrawingBar({
             value={store.instruction}
             onChange={(event) => store.setInstruction(event.currentTarget.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter") apply();
+              if (event.key === "Enter" && !isComposing(event)) apply();
             }}
             placeholder={intl.formatMessage(
               tool === "erase"
@@ -303,7 +311,13 @@ const DrawingBar = observer(function DrawingBar({
           </SegmentedControl>
         </>
       )}
-      <div className={cn("flex items-center justify-end gap-1", layout === "toolbar" && "ms-auto")}>
+      <Box
+        display="flex"
+        alignX="end"
+        alignY="center"
+        spacing="0.5u"
+        pushToEnd={layout === "toolbar"}
+      >
         <Button
           size="icon-sm"
           variant="ghost"
@@ -319,7 +333,7 @@ const DrawingBar = observer(function DrawingBar({
         <Button size="sm" disabled={!store.canApply || busy} onClick={apply}>
           {intl.formatMessage(tool === "erase" ? messages.applyErase : messages.apply)}
         </Button>
-      </div>
+      </Box>
     </div>
   );
 });

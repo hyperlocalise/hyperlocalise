@@ -83,6 +83,7 @@ async function readApiKey(name: string) {
 describe("API keys", () => {
   useE2eBrowser();
 
+  // @journey dev.key
   it("shows a new key once, lists it, then revokes it", async () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);
@@ -105,6 +106,7 @@ describe("API keys", () => {
     expect(await row.count()).toBe(0);
   }, 180_000);
 
+  // @journey dev.key.role
   it("lets a translator create a key with their role's scopes, and shows them only their own", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -134,6 +136,7 @@ describe("API keys", () => {
     expect(await page.getByRole("row").filter({ hasText: adminKey.keyName }).count()).toBe(0);
   }, 180_000);
 
+  // @journey dev.key.scope
   it("refuses a write without its scope, and applies an edited scope at once", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -179,6 +182,7 @@ describe("API keys", () => {
     expect(await savedTranslation()).toEqual(saved);
   }, 240_000);
 
+  // @journey dev.key.others
   it.each(["admin", "localization_manager"] as const)(
     "lets another person who is %s edit a developer's key, then revoke it, from its next request",
     async (role) => {
@@ -237,6 +241,7 @@ describe("API keys", () => {
     240_000,
   );
 
+  // @journey dev.key.role
   it("does not let a translator edit or revoke another person's key", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
