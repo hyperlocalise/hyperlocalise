@@ -162,6 +162,11 @@
               "who": "Anyone"
             },
             {
+              "id": "home.inbox.save",
+              "title": "Save the filters as a view, and open it again",
+              "who": "Anyone"
+            },
+            {
               "id": "home.inbox.chat",
               "title": "Go on with a request to the assistant",
               "who": "Anyone"
