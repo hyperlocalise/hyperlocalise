@@ -18,6 +18,8 @@ import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorConflictNoticeMessages } from "@/components/content-editor/conflicts/content-editor-conflict-notice.messages";
+import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
 import { projectFileCatMapperMessages } from "@/components/content-editor/project-file/project-file-content-editor-mapper.messages";
 import { db, schema } from "@/lib/database/client";
 import { getTmsUserOAuthErrorCopy } from "@/lib/providers/credentials/tms-user-oauth-error-copy";
@@ -53,6 +55,7 @@ import {
   readLokaliseFrench,
   readLokaliseWrites,
   setLokaliseMode,
+  translateInLokalise,
 } from "../helpers/lokalise-fixture";
 import { openIntegrations } from "../helpers/pipes-fixture";
 import { fileRow, openFilesPage } from "../helpers/project-files";
@@ -224,6 +227,52 @@ describe("Lokalise projects (HL-2024)", () => {
       await typeTranslation(page, row, JSON.stringify(forms));
       expect((await saveToLokalise(page, row)).status()).toBe(200);
       expect((await readLokaliseFrench(account, keys.plural))?.text).toEqual(forms);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey connect.lokalise.changed
+  it(
+    "refuses a save over a text that changed in Lokalise meanwhile, and shows that text",
+    async () => {
+      const { page, lokalise, openEditor } = await openConnectedWorkspace();
+      const { account, keys } = lokalise;
+      await openEditor();
+      const row = editorRow(page, "Pay now");
+      const inLokalise = async () => (await readLokaliseFrench(account, keys.translated))?.text;
+      const notice = row.getByTestId("content-editor-conflict-notice");
+      const savedText = (text: string) => notice.getByText(text, { exact: true });
+
+      await openRow(row);
+      await vi.waitFor(async () => expect(await rowText(row)).not.toBe(""), SAVED);
+      await translateInLokalise(account, keys.translated, { text: "Régler" });
+      await typeTranslation(page, row, "Payer tout de suite");
+      const refused = await saveToLokalise(page, row);
+      expect(refused.status()).toBe(409);
+      expect(await refused.json()).toMatchObject({ error: "stale_base" });
+      await expectToast(
+        page,
+        uiText(useContentEditorMutationsMessages.translationChangedSinceLoaded),
+      );
+      await shows(savedText("Régler"));
+      expect(await rowText(row)).toBe("Payer tout de suite");
+      expect(await inLokalise()).toBe("Régler");
+
+      // The person has seen the other text now, so saving again replaces it.
+      expect((await saveToLokalise(page, row)).status()).toBe(200);
+      expect(await inLokalise()).toBe("Payer tout de suite");
+      await notice.waitFor({ state: "hidden", ...UI_WAIT });
+
+      // Or they take the other text.
+      await translateInLokalise(account, keys.translated, { text: "Passer au paiement" });
+      await typeTranslation(page, row, "Payer ici");
+      expect((await saveToLokalise(page, row)).status()).toBe(409);
+      await shows(savedText("Passer au paiement"));
+      await notice
+        .getByRole("button", { name: uiText(contentEditorConflictNoticeMessages.takeTheirs) })
+        .click();
+      await vi.waitFor(async () => expect(await rowText(row)).toBe("Passer au paiement"), SAVED);
+      expect(await inLokalise()).toBe("Passer au paiement");
     },
     TEST_TIMEOUT_MS,
   );

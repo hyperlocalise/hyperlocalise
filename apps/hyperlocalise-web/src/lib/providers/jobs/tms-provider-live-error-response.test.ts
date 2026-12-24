@@ -36,6 +36,7 @@ describe("getTmsProviderLiveErrorStatus", () => {
     ["invalid_smartling_project_id", 400],
     ["invalid_smartling_string_id", 400],
     ["smartling_auth_invalid", 401],
+    ["stale_base", 409],
     ["provider_fetcher_unavailable", 501],
     ["provider_description_edit_unsupported", 501],
     ["tms_provider_unavailable", 503],

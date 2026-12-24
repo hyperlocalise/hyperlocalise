@@ -374,6 +374,20 @@ export function loadedSegmentTargetVersion(
   return target === null ? 0 : target.version;
 }
 
+/**
+ * The translation the editor loaded, which stands in for a version on TMS projects: a TMS gives
+ * none. Blank when it showed no translation; undefined when it has not loaded one.
+ */
+export function loadedSegmentTargetText(
+  queryClient: QueryClient,
+  input: ContentEditorSegmentTargetQueryInput,
+): string | undefined {
+  const target = queryClient.getQueryData<ProjectFileContentEditorTranslation | null>(
+    projectFileCatSegmentTargetQueryKey(input),
+  );
+  return target === null ? "" : target?.text;
+}
+
 export function useInvalidateCatSegmentTarget() {
   const queryClient = useQueryClient();
 
