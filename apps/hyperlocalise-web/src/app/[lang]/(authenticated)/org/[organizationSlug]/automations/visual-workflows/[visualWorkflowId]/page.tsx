@@ -34,18 +34,23 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 
 export default function VisualWorkflowEditorPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ organizationSlug: string; visualWorkflowId: string }>;
+  searchParams: Promise<{ run?: string | string[] }>;
 }) {
-  return <VisualWorkflowEditorPageLoader params={params} />;
+  return <VisualWorkflowEditorPageLoader params={params} searchParams={searchParams} />;
 }
 
 async function VisualWorkflowEditorPageLoader({
   params,
+  searchParams,
 }: {
   params: Promise<{ organizationSlug: string; visualWorkflowId: string }>;
+  searchParams: Promise<{ run?: string | string[] }>;
 }) {
   const { organizationSlug, visualWorkflowId } = await params;
+  const { run } = await searchParams;
   const auth = await requireAppAuthContext({ organizationSlug });
   const [automationsEnabled, visualWorkflowsEnabled, assistantEnabled] = await Promise.all([
     getAutumnWorkspaceBooleanFeatureEnabled(autumnFeatureIds.automations, auth),
@@ -98,6 +103,7 @@ async function VisualWorkflowEditorPageLoader({
       projectName={projectName}
       workflow={workflow}
       testSetup={testSetup}
+      runId={typeof run === "string" ? run : undefined}
     />
   );
 }

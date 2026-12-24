@@ -105,10 +105,11 @@ describe("RunDetails", () => {
 });
 
 describe("RunHistoryTable", () => {
-  function renderTable() {
+  function renderTable(openRunId?: string) {
     render(
       <IntlProvider locale="en">
         <RunHistoryTable
+          openRunId={openRunId}
           runs={[
             run({ outputSummary: { summary: "Checked 12 files", validatedFiles: 12 } }),
             run({ id: "run-2", outputSummary: { summary: "Checked 7 files", validatedFiles: 7 } }),
@@ -142,5 +143,14 @@ describe("RunHistoryTable", () => {
     expect(button).toHaveAttribute("aria-expanded", "true");
     await user.click(screen.getAllByText("Manual")[0]!);
     expect(button).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("starts with the run a link asks for open", () => {
+    const first = renderTable("run-2");
+    expect(first).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "Run details: Checked 7 files" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
   });
 });

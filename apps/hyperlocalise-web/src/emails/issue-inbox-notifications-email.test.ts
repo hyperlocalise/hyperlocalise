@@ -114,6 +114,13 @@ describe("issue inbox notifications email strings sent back", () => {
     expect(await render(IssueInboxNotificationsEmail(props([item])))).toContain(summary);
   });
 
+  it("says that a run failed", async () => {
+    const item = qaItem({ type: "run_failed", subjectKind: "run", issueLabel: "Workflow" });
+    expect(await render(IssueInboxNotificationsEmail(props([item])))).toContain(
+      "The latest run failed.",
+    );
+  });
+
   it("says a query was answered, with the answer", async () => {
     const item = qaItem({
       type: "query_answered",

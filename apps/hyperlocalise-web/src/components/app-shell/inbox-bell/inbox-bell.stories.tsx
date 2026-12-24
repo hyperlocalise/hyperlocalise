@@ -229,6 +229,34 @@ export const ReadInPlace: Story = {
   },
 };
 
+/** A workflow that runs by itself failed. It asks until it is read, and the button opens the run. */
+export const RunFailed: Story = {
+  parameters: {
+    msw: {
+      handlers: inboxHandlers([
+        update("run_failed", {
+          title: "Nightly Contentful sync",
+          task: null,
+          payload: { visualWorkflowId: "workflow_1", runId: "run_1" },
+          hoursAgo: 0.5,
+        }),
+        ...DAY.slice(2),
+      ]),
+    },
+  },
+  play: async ({ canvas }) => {
+    const inbox = await openInbox(canvas, "Inbox, 13 unread");
+    const row = (await inbox.findByRole("link", { name: "Nightly Contentful sync" })).closest(
+      "li",
+    )!;
+    await expect(row).toHaveTextContent("The latest run failed");
+    await expect(within(row).getByText("Open run").closest("a")).toHaveAttribute(
+      "href",
+      "/org/acme/automations/visual-workflows/workflow_1?run=run_1",
+    );
+  },
+};
+
 /** No work waits, so "Other" opens. */
 export const NothingUrgent: Story = {
   parameters: { msw: { handlers: inboxHandlers(DAY.slice(12, 16)) } },

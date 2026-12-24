@@ -4456,6 +4456,7 @@ export function WorkspaceAutomationEditor({
   onChange,
   organizationSlug,
   runHistory,
+  openRunId,
   runHistoryRefreshing,
   onRefreshRunHistory,
   initialEditorTab,
@@ -4492,6 +4493,8 @@ export function WorkspaceAutomationEditor({
   onRefreshRunHistory?: () => void;
   organizationSlug: string;
   runHistory?: WorkspaceAutomationRunRecord[];
+  /** The run whose details the history starts with open. */
+  openRunId?: string;
   runHistoryRefreshing?: boolean;
   initialEditorTab?: WorkspaceAutomationEditorTab;
 }) {
@@ -5269,7 +5272,7 @@ export function WorkspaceAutomationEditor({
                 </Button>
               </Row>
             ) : null}
-            <RunHistoryTable runs={runHistory ?? []} />
+            <RunHistoryTable runs={runHistory ?? []} openRunId={openRunId} />
           </TabsContent>
         ) : null}
       </Tabs>

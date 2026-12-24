@@ -766,6 +766,48 @@ export const StepTestChoices: Story = {
   },
 };
 
+const failedRun = {
+  id: "run-1",
+  status: "failed",
+  triggerSource: "scheduled",
+  mode: "live",
+  definitionVersion: 3,
+  createdAt: "2026-12-24T02:00:00.000Z",
+  updatedAt: "2026-12-24T02:01:00.000Z",
+  inputSnapshot: {},
+  outputSummary: {},
+  error: { code: "request_failed", message: "The access token has expired." },
+  nodeRuns: [],
+};
+
+export const OpenedOnARun: Story = {
+  name: "Opened on a run",
+  parameters: {
+    docs: {
+      description: {
+        story: "A notification about a failed run opens the workflow on that run, not the canvas.",
+      },
+    },
+  },
+  args: {
+    initialName: invalidStepDraft.name,
+    initialNodes: invalidStepDraft.nodes,
+    initialEdges: invalidStepDraft.edges,
+    organizationSlug: "acme",
+    visualWorkflowId: "workflow-1",
+    initialRunId: failedRun.id,
+    visualWorkflowsApi: {
+      listVisualWorkflowRuns: async () => [failedRun],
+      getVisualWorkflowRun: async () => failedRun,
+    } as never,
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText(/The access token has expired/, {}, { timeout: 10_000 }),
+    ).toBeVisible();
+  },
+};
+
 export const LeaveStepSettings: Story = {
   beforeEach: withWiringShown,
   name: "Leave a step's settings",

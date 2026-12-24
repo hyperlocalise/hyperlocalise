@@ -321,9 +321,9 @@ export function RunDetails({ run }: { run: WorkspaceAutomationRunRecord }) {
   );
 }
 
-function RunRow({ run }: { run: WorkspaceAutomationRunRecord }) {
+function RunRow({ run, defaultOpen }: { run: WorkspaceAutomationRunRecord; defaultOpen: boolean }) {
   const intl = useIntl();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const expandable = runHasDetails(run);
   const headline = resolveRunHeadline(run);
   const toggle = () => setOpen((current) => !current);
@@ -399,7 +399,14 @@ function RunRow({ run }: { run: WorkspaceAutomationRunRecord }) {
   );
 }
 
-export function RunHistoryTable({ runs }: { runs: WorkspaceAutomationRunRecord[] }) {
+export function RunHistoryTable({
+  runs,
+  openRunId,
+}: {
+  runs: WorkspaceAutomationRunRecord[];
+  /** The run whose details start open. */
+  openRunId?: string;
+}) {
   const intl = useIntl();
 
   if (runs.length === 0) {
@@ -443,7 +450,7 @@ export function RunHistoryTable({ runs }: { runs: WorkspaceAutomationRunRecord[]
       </TableHeader>
       <TableBody>
         {runs.map((run) => (
-          <RunRow key={run.id} run={run} />
+          <RunRow key={run.id} run={run} defaultOpen={run.id === openRunId} />
         ))}
       </TableBody>
     </Table>

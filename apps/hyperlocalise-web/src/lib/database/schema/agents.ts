@@ -155,6 +155,10 @@ export const workspaceAutomationRuns = pgTable(
       table.createdAt,
     ),
     index("idx_workspace_automation_runs_org_status").on(table.organizationId, table.status),
+    /** The sweep that tells people of failed runs looks for recent ones in every workspace. */
+    index("idx_workspace_automation_runs_failed")
+      .on(table.updatedAt)
+      .where(sql`${table.status} = 'failed'`),
     index("idx_workspace_automation_runs_org_created").on(table.organizationId, table.createdAt),
     uniqueIndex("idx_workspace_automation_runs_idempotency_key")
       .on(table.organizationId, table.idempotencyKey)

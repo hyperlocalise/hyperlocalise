@@ -348,6 +348,13 @@ export function getNotificationListItemVisual(
         badgeClassName: inboxBadgeIconRed,
         tone: "red",
       };
+    case "run_failed":
+      return {
+        typeIcon: FailedIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.runFailedType),
+        badgeClassName: inboxBadgeIconRed,
+        tone: "red",
+      };
     case "glossary_proposal_approved":
       return {
         typeIcon: DoneIcon,

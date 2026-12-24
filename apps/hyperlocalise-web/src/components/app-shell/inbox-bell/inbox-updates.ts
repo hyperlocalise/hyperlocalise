@@ -40,6 +40,11 @@ export type InboxNotification = {
     stringCount?: number;
     sourcePaths?: string[];
     branch?: string;
+    /** A failed run, and the workflow or automation it is of. */
+    visualWorkflowId?: string;
+    automationId?: string;
+    runId?: string;
+    errorMessage?: string;
     declineReason?: string;
     glossaryName?: string;
     proposalCount?: number;
@@ -106,7 +111,8 @@ export type InboxUpdateKind =
   | "rejected"
   | "changesRequested"
   | "approvalExpired"
-  | "approvalCancelled";
+  | "approvalCancelled"
+  | "runFailed";
 
 export type InboxUpdate = {
   id: string;
@@ -153,6 +159,7 @@ const KIND_BY_TYPE: Record<string, InboxUpdateKind | undefined> = {
   glossary_proposal_rejected: "termRejected",
   approval_requested: "approvalWaiting",
   approval_due_soon: "approvalWaiting",
+  run_failed: "runFailed",
 };
 
 export type ApprovalStatus = NonNullable<InboxNotification["approval"]>["status"];
@@ -236,6 +243,7 @@ const NEEDS_YOU: readonly InboxUpdateKind[] = [
   "approvalWaiting",
   "late",
   "failed",
+  "runFailed",
   "declined",
   "unclaimed",
   "dueSoon",
@@ -245,6 +253,7 @@ const NEEDS_YOU: readonly InboxUpdateKind[] = [
 const UNTIL_READ: ReadonlySet<InboxUpdateKind> = new Set([
   "late",
   "failed",
+  "runFailed",
   "declined",
   "unclaimed",
   "mentioned",
