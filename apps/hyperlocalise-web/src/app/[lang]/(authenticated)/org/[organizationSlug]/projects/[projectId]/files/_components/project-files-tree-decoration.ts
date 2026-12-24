@@ -23,6 +23,7 @@ import { fileKindMessages } from "@/components/ui/file-kind.messages";
 
 import { projectFileMarkIcon, type ProjectFileMark } from "./project-files-tree-icons";
 import { projectFilesTreeMessages as messages } from "./project-files-tree.messages";
+import type { ProjectFilesTreeLayout } from "./project-files-tree-styles";
 import { cutFileName, shortFolderPath, type ProjectFileRow } from "./project-files-tree-rows";
 
 export type ProjectFileProgressLookup = {
@@ -65,6 +66,14 @@ export type ProjectFileStatus = {
   detail?: string;
 };
 
+/** The translated part in percent. It is counted in words, so it can round to 100 with strings left. */
+export function projectFileTranslatedShare({
+  phrases,
+  translationProgress,
+}: ProjectFileProgressRecord) {
+  return phrases.translated < phrases.total ? Math.min(99, translationProgress) : 100;
+}
+
 /**
  * How much of a file is left to do in this language, in strings. A share would look the same for a
  * file with one string and one with nine thousand. Returns null when there is nothing to count.
@@ -88,7 +97,7 @@ export function projectFileWorkLeft(
 
   const { total, translated, approved } = progress.phrases;
   const detail = intl.formatMessage(messages.progressTitle, {
-    translated: progress.translationProgress,
+    translated: projectFileTranslatedShare(progress),
     approved: progress.approvalProgress,
     total,
   });
@@ -144,30 +153,43 @@ export function describeProjectFolder(
   { files, counted, left, toReview }: ProjectFolderSummary,
   intl: IntlShape,
 ) {
-  const work =
-    counted === 0
-      ? null
-      : left > 0
-        ? intl.formatMessage(messages.stringsLeft, { count: left })
-        : toReview > 0
-          ? intl.formatMessage(messages.stringsToReview, { count: toReview })
-          : intl.formatMessage(messages.approved);
-  return [intl.formatMessage(messages.filesInFolder, { count: files }), work]
-    .filter(Boolean)
-    .join(" \u00b7 ");
+  return {
+    files: intl.formatMessage(messages.filesInFolder, { count: files }),
+    work:
+      counted === 0
+        ? ""
+        : left > 0
+          ? intl.formatMessage(messages.stringsLeft, { count: left })
+          : toReview > 0
+            ? intl.formatMessage(messages.stringsToReview, { count: toReview })
+            : intl.formatMessage(messages.approved),
+  };
 }
 
 const MUTED_COLOR = "var(--muted-foreground)";
 
+const joined = (texts: readonly (string | null | undefined)[]) =>
+  texts.filter(Boolean).join(" \u00b7 ");
+
+/** What the columns of a file's row say, next to its status. */
+export type ProjectFileColumns = {
+  /** Something to know about the file beside its status, such as the project it came from. */
+  note?: ProjectFileStatus | null;
+  progress: ProjectFileProgressRecord | null;
+  updated: string;
+};
+
 /**
- * A row of two lines. The tree draws a row's text from its parts, so the styles in
+ * A row of two lines, or of one line with `columns`. The tree draws a row's text from its parts, so the styles in
  * `project-files-tree-styles.ts` know them by their order: the start of the name, its end, and the
- * line below.
+ * line below. With columns: the start of the name, its end, the folder, the note, and a part for each
+ * column.
  */
 export function projectFileRowDecoration(
   { file, name, place, treePath }: ProjectFileRow,
   status: ProjectFileStatus | null,
   intl: IntlShape,
+  columns?: ProjectFileColumns,
 ): FileTreeRowDecoration {
   const kind = intl.formatMessage(fileKindMessages[projectFileKind(file)]);
   const [start, end] = cutFileName(name);
@@ -177,8 +199,9 @@ export function projectFileRowDecoration(
     text: name,
     title: [
       isShortened ? file.sourcePath : null,
-      [kind, status?.text].filter(Boolean).join(" \u00b7 "),
+      joined([kind, status?.text, columns?.note?.text]),
       status?.detail,
+      columns?.note?.detail,
     ]
       .filter(Boolean)
       .join("\n"),
@@ -186,25 +209,54 @@ export function projectFileRowDecoration(
     parts: [
       { text: start, color },
       { text: end, color },
-      {
-        text: [status?.text ?? kind, shortFolderPath(place)].filter(Boolean).join(" \u00b7 "),
-        color: MUTED_COLOR,
-      },
+      ...(columns
+        ? [
+            { text: shortFolderPath(place), color: MUTED_COLOR },
+            {
+              text: columns.note?.text ?? "",
+              color: columns.note?.mark === "problem" ? "var(--warning)" : MUTED_COLOR,
+            },
+            { text: status?.text ?? "" },
+            ...progressParts(file.isHidden ? null : columns.progress, intl),
+            { text: columns.updated, color: MUTED_COLOR },
+          ]
+        : [{ text: joined([status?.text ?? kind, shortFolderPath(place)]), color: MUTED_COLOR }]),
     ],
   };
+}
+
+function progressParts(progress: ProjectFileProgressRecord | null, intl: IntlShape) {
+  const hasStrings = progress !== null && progress.phrases.total > 0;
+  return [
+    {
+      text: hasStrings
+        ? intl.formatNumber(projectFileTranslatedShare(progress) / 100, { style: "percent" })
+        : "",
+      color: MUTED_COLOR,
+    },
+    { text: hasStrings ? intl.formatNumber(progress.phrases.total) : "", color: MUTED_COLOR },
+  ];
 }
 
 export function projectFolderRowDecoration(
   names: readonly string[],
   summary: ProjectFolderSummary | undefined,
   intl: IntlShape,
+  layout: ProjectFilesTreeLayout = "lines",
 ): FileTreeRowDecoration {
   const name = shortFolderPath(names);
-  const text = summary ? describeProjectFolder(summary, intl) : "";
+  const { files, work } = summary ? describeProjectFolder(summary, intl) : { files: "", work: "" };
+  const text = joined([files, work]);
   return {
     text: name,
     title: names.length > 2 ? `${names.join("/")}\n${text}` : text,
-    parts: [{ text: name }, { text: "" }, { text, color: MUTED_COLOR }],
+    parts: [
+      { text: name },
+      { text: "" },
+      ...(layout === "columns"
+        ? [files, "", work, "", "", ""].map((part) => ({ text: part, color: MUTED_COLOR }))
+        : [{ text, color: MUTED_COLOR }]),
+    ],
   };
 }
 

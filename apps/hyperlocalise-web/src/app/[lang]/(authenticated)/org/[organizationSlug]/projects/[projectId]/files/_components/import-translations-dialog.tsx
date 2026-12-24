@@ -175,6 +175,9 @@ export function ImportTranslationsDialog({
     void queryClient.invalidateQueries({
       queryKey: ["project-file-detail", organizationSlug, projectId],
     });
+    void queryClient.invalidateQueries({
+      queryKey: ["project-file-progress", organizationSlug, projectId],
+    });
     // Imported translations can change a sent file's mark.
     void queryClient.invalidateQueries({
       queryKey: translationAsSourceSendsQueryKey(organizationSlug, projectId),

@@ -125,8 +125,14 @@ describe("project files tree decoration", () => {
       ]),
     );
 
-    expect(describeProjectFolder(summaries.get("web/")!, intl)).toBe("4 files · 6 left");
-    expect(describeProjectFolder(summaries.get("web/app/")!, intl)).toBe("3 files · 2 to review");
+    expect(describeProjectFolder(summaries.get("web/")!, intl)).toEqual({
+      files: "4 files",
+      work: "6 left",
+    });
+    expect(describeProjectFolder(summaries.get("web/app/")!, intl)).toEqual({
+      files: "3 files",
+      work: "2 to review",
+    });
   });
 
   it("says what a file is and where, when the tree doesn't show its folders", () => {
@@ -143,5 +149,31 @@ describe("project files tree decoration", () => {
         { text: "App text · ios / … / en.lproj" },
       ],
     });
+  });
+
+  it("has a part for each column, and never rounds up to all translated", () => {
+    const [row] = arrangeProjectFiles([
+      createProjectFileRecord({ sourcePath: "ios/App/en.lproj/Localizable.strings" }),
+    ]).values();
+    const decoration = projectFileRowDecoration(row!, { mark: "running", text: "1 left" }, intl, {
+      note: { mark: "problem", text: "Changed since sent", detail: "Sent to Help center" },
+      progress: progress({
+        translationProgress: 100,
+        phrases: { total: 1200, translated: 1199, approved: 0 },
+      }),
+      updated: "yesterday",
+    });
+
+    expect("parts" in decoration && decoration.parts?.map((part) => part.text)).toEqual([
+      "Localizable.strings",
+      "",
+      "ios / … / en.lproj",
+      "Changed since sent",
+      "1 left",
+      "99%",
+      "1,200",
+      "yesterday",
+    ]);
+    expect(decoration.title).toContain("Sent to Help center");
   });
 });
