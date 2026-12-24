@@ -23,15 +23,15 @@ var (
 
 // notionTags are the tags Notion adds to Markdown. Any other tag is text someone wrote.
 var notionTags = map[string]bool{
-	"audio": true, "bookmark": true, "br": true, "callout": true, "column": true, "columns": true,
+	"audio": true, "b": true, "bookmark": true, "br": true, "callout": true, "column": true, "columns": true,
 	"custom-block": true, "database": true, "date": true, "details": true, "embed": true, "file": true,
-	"folder": true, "h1": true, "h2": true, "h3": true, "h4": true, "image": true, "li": true,
+	"folder": true, "h1": true, "h2": true, "h3": true, "h4": true, "i": true, "image": true, "li": true,
 	"link-preview": true, "meeting-notes": true, "mention": true, "mention-database": true,
 	"mention-date": true, "mention-page": true, "mention-user": true, "ol": true, "p": true, "page": true,
-	"pdf": true, "quote": true, "span": true, "summary": true, "synced-block": true,
+	"pdf": true, "quote": true, "s": true, "span": true, "summary": true, "synced-block": true,
 	"synced-block-reference": true, "synced_block": true, "synced_block_reference": true, "table": true,
 	"table-of-contents": true, "table_of_contents": true, "tbody": true, "td": true, "th": true,
-	"thead": true, "todo": true, "toggle": true, "tr": true, "ul": true, "unknown": true, "video": true,
+	"thead": true, "todo": true, "toggle": true, "tr": true, "u": true, "ul": true, "unknown": true, "video": true,
 }
 
 // PlainMarkdown turns Notion's flavor of Markdown into ordinary Markdown for people and models to

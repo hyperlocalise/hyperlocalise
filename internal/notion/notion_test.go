@@ -138,7 +138,7 @@ func TestPlainMarkdown(t *testing.T) {
 		``,
 		`<callout icon="💡" color="gray_bg">`,
 		``,
-		`Say **please**, never \<blink>.<br>Always.`,
+		`Say **please**, never \<blink>.<br><u>Always</u>.`,
 		``,
 		`</callout>`,
 		``,

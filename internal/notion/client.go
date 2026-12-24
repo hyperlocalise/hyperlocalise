@@ -72,6 +72,7 @@ type apiPage struct {
 	LastEdited string `json:"last_edited_time"`
 	InTrash    bool   `json:"in_trash"`
 	Archived   bool   `json:"archived"`
+	IsArchived bool   `json:"is_archived"`
 	Icon       *struct {
 		Type  string `json:"type"`
 		Emoji string `json:"emoji"`
@@ -85,7 +86,7 @@ type apiPage struct {
 }
 
 func (p apiPage) page() Page {
-	page := Page{ID: NormalizeID(p.ID), URL: p.URL, LastEditedAt: p.LastEdited, Trashed: p.InTrash || p.Archived}
+	page := Page{ID: NormalizeID(p.ID), URL: p.URL, LastEditedAt: p.LastEdited, Trashed: p.InTrash || p.Archived || p.IsArchived}
 	if p.Icon != nil {
 		page.Icon = p.Icon.Emoji
 	}
