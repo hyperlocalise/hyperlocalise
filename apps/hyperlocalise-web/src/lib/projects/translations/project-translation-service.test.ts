@@ -36,7 +36,10 @@ vi.mock("drizzle-orm", () => ({
   ilike: vi.fn((field: string, value: unknown) => ["ilike", field, value]),
   inArray: vi.fn((field: string, values: unknown[]) => ["inArray", field, values]),
   or: vi.fn((...conditions: unknown[]) => ["or", conditions]),
-  sql: vi.fn((strings: TemplateStringsArray) => ({ sql: strings.join("") })),
+  sql: Object.assign(
+    vi.fn((strings: TemplateStringsArray) => ({ sql: strings.join("") })),
+    { raw: vi.fn((text: string) => ({ sql: text })) },
+  ),
 }));
 
 vi.mock("@/lib/database/client", () => ({
@@ -64,6 +67,7 @@ vi.mock("@/lib/database/client", () => ({
       projectId: "projectId",
       repositorySourceFileId: "repositorySourceFileId",
     },
+    translationJobDetails: { jobId: "jobId", sourceFileVersionId: "sourceFileVersionId" },
     projectTranslations: {
       id: "id",
       translationKeyId: "translationKeyId",
@@ -314,6 +318,42 @@ describe("loadProjectTranslationsAsPrefilledEntries", () => {
     expect(result.truncated).toBe(false);
     expect(result.loadedKeyCount).toBe(1);
     expect(result.translatedKeyCount).toBe(0);
+  });
+
+  it("has a job translate outdated text of a plugin's document again, unless it is approved", async () => {
+    const load = async (sourcePath: string) => {
+      const translations = [
+        { id: "t_1", translationKeyId: "key_1", text: "Vieux", status: "needs_review" },
+        { id: "t_2", translationKeyId: "key_2", text: "Approuvé", status: "approved" },
+      ].map((translation) => ({ ...translation, sourceOutdated: true }));
+      // The job names no file version, so the file is found by its path.
+      repoLimitMock.mockResolvedValueOnce([]);
+      repoLimitMock.mockResolvedValueOnce([{ id: "repo_file_1", sourcePath }]);
+      offsetMock.mockResolvedValueOnce([
+        { id: "key_1", key: "title", sourceText: "New title" },
+        { id: "key_2", key: "excerpt", sourceText: "New excerpt" },
+      ]);
+      const chain = { limit: repoLimitMock, orderBy: orderByMock };
+      whereMock.mockReturnValueOnce(chain).mockReturnValueOnce(chain).mockReturnValueOnce(chain);
+      whereMock.mockReturnValueOnce(Promise.resolve(translations) as unknown as typeof chain);
+      const { prefilled, retryKeys } = await loadProjectTranslationsAsPrefilledEntries({
+        organizationId: "org_1",
+        projectId: "project_1",
+        sourcePath,
+        targetLocale: "fr",
+        jobId: "job_1",
+      });
+      return { prefilled, retryKeys };
+    };
+
+    expect(await load("wordpress/blog-1a2b/post/42.json")).toEqual({
+      prefilled: { excerpt: "Approuvé" },
+      retryKeys: ["title"],
+    });
+    expect(await load("locales/en.json")).toEqual({
+      prefilled: { title: "Vieux", excerpt: "Approuvé" },
+      retryKeys: [],
+    });
   });
 
   it("prefills hidden keys with source text for file translation jobs", async () => {

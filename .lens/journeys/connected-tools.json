@@ -441,16 +441,12 @@
         {
           "id": "connect.plugin.wordpress",
           "title": "Use the WordPress plugin",
-          "who": "Developer",
-          "missing": "No test runs it against the API.",
-          "ticket": "HL-2043"
+          "who": "Developer"
         },
         {
           "id": "connect.plugin.sanity",
           "title": "Use the Sanity Studio plugin",
-          "who": "Developer",
-          "missing": "No test runs it against the API.",
-          "ticket": "HL-2043"
+          "who": "Developer"
         },
         {
           "id": "connect.plugin.hubspot",
@@ -462,9 +458,7 @@
         {
           "id": "connect.plugin.storybook",
           "title": "Use the Storybook addon",
-          "who": "Developer",
-          "missing": "No test runs it against the API.",
-          "ticket": "HL-2043"
+          "who": "Developer"
         }
       ]
     },

@@ -28,6 +28,10 @@ import {
   type MemoryMatchLogContext,
 } from "@/lib/reporting/memory-match-lambda";
 import {
+  EXACT_MEMORY_MATCH_SCORE,
+  penalizedMemoryMatchScore,
+} from "@/lib/translation/memory-match-score";
+import {
   isMemoryLookupSized,
   normalizeTranslationMemorySourceText,
 } from "@/lib/translation/normalizeTranslationMemorySourceText";
@@ -90,6 +94,8 @@ export type MemoryScope = {
   memoryIds: string[];
   sourceLocale: string;
   targetLocale: string;
+  /** Points taken off the scores of a memory's entries, by memory id. Missing, a memory has none. */
+  penalties?: Readonly<Record<string, number>>;
 } & MemoryMatchLogContext;
 
 /** Why the memory could not be matched; see `MemoryMatchLambdaError`. */
@@ -140,7 +146,26 @@ export class MemoryScoreCache {
 
 /** Identifies a scope regardless of the order its memories are listed in. */
 export function memoryScopeKey(scope: MemoryScope): string {
-  return [[...scope.memoryIds].sort().join(","), scope.sourceLocale, scope.targetLocale].join("|");
+  const memories = scope.memoryIds.map((id) => {
+    const penalty = scope.penalties?.[id] ?? 0;
+    return penalty > 0 ? `${id}-${penalty}` : id;
+  });
+  return [memories.sort().join(","), scope.sourceLocale, scope.targetLocale].join("|");
+}
+
+/** The scope split by match penalty, lowest first: one scope when no memory has a penalty. */
+function scopesByPenalty(scope: MemoryScope): { penalty: number; scope: MemoryScope }[] {
+  const groups = new Map<number, string[]>();
+  for (const id of scope.memoryIds) {
+    const penalty = scope.penalties?.[id] ?? 0;
+    groups.set(penalty, [...(groups.get(penalty) ?? []), id]);
+  }
+  return [...groups]
+    .toSorted(([left], [right]) => left - right)
+    .map(([penalty, memoryIds]) => ({
+      penalty,
+      scope: { ...scope, memoryIds, penalties: undefined },
+    }));
 }
 
 function approvedEntries(scope: MemoryScope) {
@@ -171,13 +196,48 @@ function scoreLoaded(memory: LoadedMemory, texts: string[], best: Map<string, Me
  * rest are matched against the whole memory, in the memory-match Lambda when one is configured,
  * otherwise here a slice at a time, so a large memory is never held whole.
  *
+ * Memories with a match penalty are matched after the others, one group per penalty, and their
+ * scores lowered by it. On a tie the lower penalty wins.
+ *
  * Throws `MemoryMatchUnavailableError` when the Lambda could not match more texts than this
  * process may match instead, or ran past `signal` (by default `MEMORY_MATCH_BUDGET_MS`).
  */
 export async function findBestMemoryMatches(
   scope: MemoryScope,
   sourceTexts: readonly string[],
-  options: { sliceEntries?: number; cache?: MemoryScoreCache; signal?: AbortSignal } = {},
+  options: FindMatchesOptions = {},
+): Promise<Map<string, MemoryMatch>> {
+  const texts = [...new Set(sourceTexts)];
+  const best = new Map<string, MemoryMatch>(
+    texts.map((text) => [text, { score: 0, normalizedText: null }]),
+  );
+  // One time budget for all the groups together.
+  const signal = options.signal ?? AbortSignal.timeout(MEMORY_MATCH_BUDGET_MS);
+  for (const group of scopesByPenalty(scope)) {
+    // A text whose match already beats an exact one from this group cannot improve.
+    const highest = penalizedMemoryMatchScore(EXACT_MEMORY_MATCH_SCORE, group.penalty);
+    const open = texts.filter((text) => best.get(text)!.score < highest);
+    if (open.length === 0) break;
+    const matches = await findBestUnpenalizedMatches(group.scope, open, { ...options, signal });
+    for (const [text, match] of matches) {
+      const score = penalizedMemoryMatchScore(match.score, group.penalty);
+      if (score > 0) keepBest(best, text, { ...match, score });
+    }
+  }
+  return best;
+}
+
+type FindMatchesOptions = {
+  sliceEntries?: number;
+  cache?: MemoryScoreCache;
+  signal?: AbortSignal;
+};
+
+/** `findBestMemoryMatches` for memories that share one penalty, before it is taken off. */
+async function findBestUnpenalizedMatches(
+  scope: MemoryScope,
+  sourceTexts: readonly string[],
+  options: FindMatchesOptions,
 ): Promise<Map<string, MemoryMatch>> {
   const texts = [...new Set(sourceTexts)];
   const best = new Map<string, MemoryMatch>(

@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useEffect, useState } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
@@ -79,6 +80,7 @@ export function JobDetailEditableTitle({
         void commit();
       }}
       onKeyDown={(event) => {
+        if (isComposing(event)) return;
         if (event.key === "Enter" && !event.shiftKey) {
           event.preventDefault();
           event.currentTarget.blur();

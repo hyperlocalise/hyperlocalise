@@ -33,7 +33,7 @@ const VERB = { segmentKey: "dialog.close", context: "Button that closes the dial
 const ADJECTIVE = { segmentKey: "distance.close", context: "Adjective: near" };
 
 /** A project with one memory holding "US", "us" and the homograph "Close" in two contexts. */
-async function createProjectWithMemory() {
+async function createProjectWithMemory(matchPenalty = 0) {
   const { organization, project, user } = await projectFixture.createStoredProjectFixture();
   const [memory] = await db
     .insert(schema.memories)
@@ -43,6 +43,7 @@ async function createProjectWithMemory() {
     organizationId: organization.id,
     projectId: project.id,
     memoryId: memory!.id,
+    matchPenalty,
   });
   const units: Array<{
     sourceText: string;
@@ -147,6 +148,26 @@ describe("content editor memory match scores", () => {
     );
     expect(match?.matchPercent).toBe(70);
     expect(match?.matchKind).toBe("fuzzy");
+  });
+
+  it("takes the memory's match penalty off, so no match is exact or in context", async () => {
+    const { organization, project } = await createProjectWithMemory(10);
+
+    const concordance = await loadContentEditorSegmentConcordance({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      sourceText: "Close",
+      sourceContext: VERB,
+    });
+
+    expect(
+      concordance.translationMemoryMatches.map((match) => [match.matchPercent, match.matchKind]),
+    ).toEqual([
+      [90, "fuzzy"],
+      [90, "fuzzy"],
+    ]);
   });
 });
 

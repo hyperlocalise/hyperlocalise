@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useEffect, useRef } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { useIntl } from "react-intl";
 import { createPortal } from "react-dom";
 
@@ -61,7 +62,7 @@ export function VisualWorkflowContextPicker({
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !isComposing(event)) {
         onClose();
       }
     }

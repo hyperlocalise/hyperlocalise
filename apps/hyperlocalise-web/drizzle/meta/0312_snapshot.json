@@ -1,5 +1,5 @@
 {
-  "id": "48a8c8b5-3eb8-4978-8daa-6e3aa49c8156",
+  "id": "5bab14fa-64c6-480d-a02e-4bf431134e50",
   "prevId": "e54b30ce-9546-437e-a98e-1ea42f036801",
   "version": "7",
   "dialect": "postgresql",
@@ -1999,170 +1999,6 @@
         "organization_llm_provider_credentials_updated_by_user_id_users_id_fk": {
           "name": "organization_llm_provider_credentials_updated_by_user_id_users_id_fk",
           "tableFrom": "organization_llm_provider_credentials",
-          "tableTo": "users",
-          "columnsFrom": [
-            "updated_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.organization_machine_translation_credentials": {
-      "name": "organization_machine_translation_credentials",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_by_user_id": {
-          "name": "created_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_by_user_id": {
-          "name": "updated_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "provider": {
-          "name": "provider",
-          "type": "machine_translation_provider",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "masked_api_key_suffix": {
-          "name": "masked_api_key_suffix",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "encryption_algorithm": {
-          "name": "encryption_algorithm",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ciphertext": {
-          "name": "ciphertext",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "iv": {
-          "name": "iv",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "auth_tag": {
-          "name": "auth_tag",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "key_version": {
-          "name": "key_version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "last_validated_at": {
-          "name": "last_validated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "organization_machine_translation_credentials_org_provider_key": {
-          "name": "organization_machine_translation_credentials_org_provider_key",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "provider",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "organization_machine_translation_credentials_organization_id_organizations_id_fk": {
-          "name": "organization_machine_translation_credentials_organization_id_organizations_id_fk",
-          "tableFrom": "organization_machine_translation_credentials",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "organization_machine_translation_credentials_created_by_user_id_users_id_fk": {
-          "name": "organization_machine_translation_credentials_created_by_user_id_users_id_fk",
-          "tableFrom": "organization_machine_translation_credentials",
-          "tableTo": "users",
-          "columnsFrom": [
-            "created_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "organization_machine_translation_credentials_updated_by_user_id_users_id_fk": {
-          "name": "organization_machine_translation_credentials_updated_by_user_id_users_id_fk",
-          "tableFrom": "organization_machine_translation_credentials",
           "tableTo": "users",
           "columnsFrom": [
             "updated_by_user_id"
@@ -8133,6 +7969,13 @@
           "notNull": true,
           "default": "'none'"
         },
+        "match_penalty": {
+          "name": "match_penalty",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -8274,6 +8117,10 @@
         "project_memories_master_not_writable": {
           "name": "project_memories_master_not_writable",
           "value": "not (\"project_memories\".\"master_promotion\" <> 'none' and \"project_memories\".\"writable\")"
+        },
+        "project_memories_match_penalty_check": {
+          "name": "project_memories_match_penalty_check",
+          "value": "\"project_memories\".\"match_penalty\" between 0 and 50"
         }
       },
       "isRLSEnabled": false
@@ -49218,14 +49065,6 @@
         "gemini",
         "groq",
         "mistral"
-      ]
-    },
-    "public.machine_translation_provider": {
-      "name": "machine_translation_provider",
-      "schema": "public",
-      "values": [
-        "deepl",
-        "google_translate"
       ]
     },
     "public.message_sender_type": {

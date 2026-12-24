@@ -18,6 +18,7 @@ import {
   type DifferentReviewer,
 } from "@/lib/projects/jobs/different-reviewer";
 import { useQuery } from "@tanstack/react-query";
+import { isComposing } from "@ui-sdk/core";
 import { createElement, useEffect, useMemo, useRef, useState } from "react";
 
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -5652,6 +5653,7 @@ function RuleLocalesField({
           setDraft(event.target.value);
         }}
         onKeyDown={(event) => {
+          if (isComposing(event)) return;
           if (event.key === "Enter" || event.key === ",") {
             event.preventDefault();
             commit();

@@ -15,6 +15,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { ActivityActorKind } from "@/lib/activity-log/activity-log-contract";
 import { schema, type DatabaseClient, type DatabaseTransaction } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
+import { isPluginDocumentSourcePath } from "@/lib/projects/files/plugin-document-source-path";
 import type { TranslationRevisionQaCheck } from "@/lib/qa/revision-qa-check";
 import { tagSyncChanges, type SyncChangeActor } from "@/lib/sync/sync-changes";
 
@@ -178,20 +179,37 @@ export function lockedSegmentId(translationKeyId: string, targetLocale: string) 
 
 /**
  * When a translation job started, for {@link changedSinceJobStarted}: its row's `created_at`.
- * Null when the job row is gone.
+ * Null when the job row is gone. A plugin asks for a job before the document it sent is read, and
+ * reading it flags outdated translations, so there the job counts from when the document was read.
  */
 export async function loadJobStartedAt(
   database: DatabaseClient,
   input: { organizationId: string; jobId: string },
 ): Promise<Date | null> {
   const [job] = await database
-    .select({ createdAt: schema.jobs.createdAt })
+    .select({
+      createdAt: schema.jobs.createdAt,
+      sourcePath: schema.repositorySourceFileVersions.sourcePath,
+      sourceReadAt: schema.repositorySourceFileVersions.ingestedAt,
+    })
     .from(schema.jobs)
+    .leftJoin(schema.translationJobDetails, eq(schema.translationJobDetails.jobId, schema.jobs.id))
+    .leftJoin(
+      schema.repositorySourceFileVersions,
+      eq(schema.repositorySourceFileVersions.id, schema.translationJobDetails.sourceFileVersionId),
+    )
     .where(
       and(eq(schema.jobs.id, input.jobId), eq(schema.jobs.organizationId, input.organizationId)),
     )
     .limit(1);
-  return job?.createdAt ?? null;
+  if (!job) return null;
+  const { createdAt, sourcePath, sourceReadAt } = job;
+  return sourcePath &&
+    isPluginDocumentSourcePath(sourcePath) &&
+    sourceReadAt &&
+    sourceReadAt > createdAt
+    ? sourceReadAt
+    : createdAt;
 }
 
 export async function writeProjectTranslations<T>(
