@@ -248,7 +248,14 @@ import {
   ViewToolbarControls,
   ViewToolbarIconButton,
 } from "./view-toolbar";
-import { Text, TypographyBlockquote, TypographyInlineCode, TypographyLead } from "./typography";
+import {
+  Text,
+  Title,
+  TypographyBlockquote,
+  TypographyH2,
+  TypographyInlineCode,
+  TypographyLead,
+} from "./typography";
 
 /**
  * These components are styled by their props only. Each `@ts-expect-error` fails the type check if
@@ -375,6 +382,23 @@ describe("components without className", () => {
     expect(screen.getByText("Inbox")).toBeInTheDocument();
     expect(container.querySelector(".p-9")).toBeNull();
     expect(container.querySelector('[style*="color"]')).toBeNull();
+  });
+
+  it("ignores styling passed to a title", () => {
+    render(
+      <>
+        {/* @ts-expect-error A title takes no className or style */}
+        <Title className="p-9" style={{ color: "red" }}>
+          Words
+        </Title>
+        {/* @ts-expect-error A heading takes no className */}
+        <TypographyH2 className="p-9">Pricing</TypographyH2>
+      </>,
+    );
+    const title = screen.getByRole("heading", { name: "Words" });
+    expect(title).not.toHaveClass("p-9");
+    expect(title.style.color).toBe("");
+    expect(screen.getByRole("heading", { name: "Pricing" })).not.toHaveClass("p-9");
   });
 
   it("ignores styling passed to text", () => {

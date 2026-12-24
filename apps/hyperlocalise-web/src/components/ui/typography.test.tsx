@@ -231,10 +231,13 @@ describe("typography components", () => {
     expect(markup).not.toContain("alignment=");
   });
 
-  it("renders a floating blob on Title", () => {
-    const markup = renderToStaticMarkup(React.createElement(Title, { floatingBlob: true }, "New"));
+  it("keeps a visually hidden title for screen readers", () => {
+    const markup = renderToStaticMarkup(
+      <Title tagName="h1" typographyRole="page-title" visuallyHidden>
+        Jobs
+      </Title>,
+    );
 
-    expect(markup).toContain('aria-hidden="true"');
-    expect(markup).toContain("var(--color-destructive-solid)");
+    expect(markup).toMatch(/^<h1 .*\bsr-only\b.*>Jobs<\/h1>$/);
   });
 });

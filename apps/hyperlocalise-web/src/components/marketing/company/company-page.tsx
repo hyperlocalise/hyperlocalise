@@ -19,7 +19,7 @@ import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
-import { Text, TypographyH1, TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Title, Text, TypographyH1, TypographyP } from "@/components/ui/typography";
 
 import {
   companyHeroImageSrc,
@@ -69,13 +69,14 @@ export function CompanyPage({ locale }: CompanyPageProps) {
 
         <Box tagName="section" border="top" aria-labelledby="company-backed-by-heading">
           <div className="flex flex-col gap-8 px-5 py-16 sm:px-8 sm:py-20 lg:px-10">
-            <TypographyH2
+            <Title
               id="company-backed-by-heading"
-              className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-5xl"
               tone="subtle"
+              tagName="h2"
+              typographyRole="marketing-section"
             >
               {copy.backedByHeading}
-            </TypographyH2>
+            </Title>
             <Box border="top" paddingTop="4u">
               <a
                 href={startmateUrl}
@@ -101,12 +102,15 @@ export function CompanyPage({ locale }: CompanyPageProps) {
 
         <Box tagName="section" border="top" aria-labelledby="company-founders-note-heading">
           <div className="grid gap-10 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-16 lg:px-10">
-            <TypographyH2
-              id="company-founders-note-heading"
-              className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-5xl lg:sticky lg:top-24"
-            >
-              {copy.foundersNoteHeading}
-            </TypographyH2>
+            <div className="lg:sticky lg:top-24">
+              <Title
+                id="company-founders-note-heading"
+                tagName="h2"
+                typographyRole="marketing-section"
+              >
+                {copy.foundersNoteHeading}
+              </Title>
+            </div>
             <Rows spacing="2.5u">
               {copy.foundersNoteParagraphs.map((paragraph) => (
                 <TypographyP size="large" key={paragraph} tone="subtle">
@@ -129,12 +133,9 @@ export function CompanyPage({ locale }: CompanyPageProps) {
 
         <Box tagName="section" border="top" aria-labelledby="company-team-heading">
           <div className="px-5 py-16 sm:px-8 sm:py-20 lg:px-10">
-            <TypographyH2
-              id="company-team-heading"
-              className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-4xl"
-            >
+            <Title id="company-team-heading" tagName="h2" typographyRole="marketing-subsection">
               {copy.teamHeading}
-            </TypographyH2>
+            </Title>
             <ul className="mt-10 grid gap-5 sm:grid-cols-2 sm:gap-6">
               {founders.map((founder) => (
                 <li

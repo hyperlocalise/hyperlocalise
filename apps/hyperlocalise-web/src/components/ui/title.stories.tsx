@@ -44,12 +44,17 @@ const meta = {
         "group-title",
         "row-title",
         "label-title",
+        "marketing-index",
+        "marketing-page",
+        "marketing-section",
+        "marketing-subsection",
+        "marketing-item",
       ],
     },
     size: { control: false },
     tone: { control: "select", options: typographyTones },
     weight: { control: "inline-radio", options: typographyWeights },
-    floatingBlob: { control: "boolean" },
+    visuallyHidden: { control: "boolean" },
   },
 } satisfies Meta<typeof Title>;
 
@@ -61,7 +66,7 @@ const titleSizes = ["xlarge", "large", "medium", "small", "xsmall", "xxsmall"] a
 /** Set the element for the outline of the page, and the role for how it looks. */
 export const Default: Story = {};
 
-/** What each role is for. `display` is for marketing pages. */
+/** What each role is for. */
 export const Roles: Story = {
   render: () => (
     <Rows spacing="2u">
@@ -80,8 +85,31 @@ export const Roles: Story = {
       <Title tagName="h3" typographyRole="label-title" tone="subtle">
         Label title
       </Title>
-      <Title tagName="h2" typographyRole="display">
-        Display
+    </Rows>
+  ),
+};
+
+/** For the marketing pages. They get smaller on a phone. */
+export const MarketingRoles: Story = {
+  render: () => (
+    <Rows spacing="4u">
+      <Title tagName="h1" typographyRole="marketing-index">
+        Blog
+      </Title>
+      <Title tagName="h1" typographyRole="display">
+        Talk with our team
+      </Title>
+      <Title tagName="h1" typographyRole="marketing-page">
+        Launch a campaign in every language
+      </Title>
+      <Title tagName="h2" typographyRole="marketing-section">
+        Why teams switch
+      </Title>
+      <Title tagName="h2" typographyRole="marketing-subsection">
+        Compare the plans
+      </Title>
+      <Title tagName="h3" typographyRole="marketing-item">
+        Translate your help center
       </Title>
     </Rows>
   ),
