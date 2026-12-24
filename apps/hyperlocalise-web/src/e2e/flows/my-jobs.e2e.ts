@@ -17,7 +17,7 @@
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { myJobsViewMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/my-jobs-view.messages";
+import { myJobsMessages as messages } from "@/packages/tracking-jobs/my-jobs.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 
 import { waitForDone } from "../helpers/done-mark";
@@ -213,7 +213,7 @@ describe("My jobs", () => {
       await openMyJobs(page, project.organizationSlug);
       const attention = myJobsSection(page, "attention");
       const group = attention.getByRole("button", {
-        name: uiText(messages.expandRelatedAria, { count: 3, title: "Spring launch" }),
+        name: "Spring launch",
       });
       await group.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await expectRowsInOrder(page, "attention", []);

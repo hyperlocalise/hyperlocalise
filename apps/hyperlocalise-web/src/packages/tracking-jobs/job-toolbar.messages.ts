@@ -14,11 +14,16 @@
  */
 import { defineMessages } from "react-intl";
 
-export const jobsListToolbarMessages = defineMessages({
+export const jobToolbarMessages = defineMessages({
   searchLabel: {
     defaultMessage: "Search",
     id: "FgpL0Qp0e5",
     description: "Accessible label for the jobs list search field",
+  },
+  searchPlaceholder: {
+    defaultMessage: "Jobs, providers, locales, assignees...",
+    id: "JnBi/qJh07",
+    description: "Placeholder text in the jobs search field",
   },
   statusLabel: {
     defaultMessage: "Status",

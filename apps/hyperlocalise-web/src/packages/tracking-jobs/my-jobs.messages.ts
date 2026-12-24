@@ -12,7 +12,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const myJobsViewMessages = defineMessages({
+export const myJobsMessages = defineMessages({
   acceptOrDecline: {
     defaultMessage: "Accept or decline",
     id: "hXDgeZ13d0",
@@ -39,6 +39,16 @@ export const myJobsViewMessages = defineMessages({
     defaultMessage: "My jobs lists",
     id: "F6V26YfJpm",
     description: "Accessible label for the tabs that switch between assigned and created jobs",
+  },
+  assignedTab: {
+    defaultMessage: "Assigned to me",
+    id: "qeeSJl75WM",
+    description: "Section heading for jobs assigned to the current user",
+  },
+  createdTab: {
+    defaultMessage: "Created by me",
+    id: "zirutH7PO0",
+    description: "Section heading for jobs created by the current user",
   },
   activeCountAria: {
     defaultMessage: "{count, plural, one {# active job} other {# active jobs}}",
@@ -126,17 +136,6 @@ export const myJobsViewMessages = defineMessages({
     id: "8+fnEqTiGB",
     description:
       "Count of jobs folded into one My Jobs row for a source file translated into several locales",
-  },
-  expandRelatedAria: {
-    defaultMessage:
-      "{count, plural, one {Show the # job for {title}} other {Show the # jobs for {title}}}",
-    id: "W6ZbWMp0Ax",
-    description: "Accessible label to expand a My Jobs row that folds several locale jobs",
-  },
-  collapseRelatedAria: {
-    defaultMessage: "Hide the jobs for {title}",
-    id: "76ceuC+znN",
-    description: "Accessible label to collapse a My Jobs row that folds several locale jobs",
   },
   actionReview: {
     defaultMessage: "Review",
