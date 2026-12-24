@@ -29,7 +29,6 @@ const mocks = vi.hoisted(() => ({
   detachDocumentProject: vi.fn(),
   listAllDocumentAssignments: vi.fn(),
   listProjects: vi.fn(),
-  toastError: vi.fn(),
   saveDownload: vi.fn(),
 }));
 
@@ -50,10 +49,6 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
       },
     },
   }),
-}));
-
-vi.mock("sonner", () => ({
-  toast: { error: mocks.toastError },
 }));
 
 vi.mock("@/lib/go-svc/save-go-svc-download", () => ({
@@ -224,6 +219,21 @@ describe("GuidelineDocumentDetailContent", () => {
         undefined,
       ),
     );
+  });
+
+  it("says under the buttons that the guideline could not be updated", async () => {
+    defaultMocks();
+    mocks.updateDocument.mockRejectedValueOnce(new Error("Storage is down."));
+    const user = userEvent.setup();
+    render(
+      <GuidelineDocumentDetailContent organizationSlug="acme" documentId="doc-brand" canUpdate />,
+      { wrapper },
+    );
+
+    await user.click(await screen.findByRole("switch", { name: "Always apply" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't update this document");
+    expect(alert).toHaveTextContent("Storage is down.");
   });
 
   it("hides edit and assignment controls when read-only", async () => {

@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { http, HttpResponse } from "msw";
 
 import { expect, screen, waitFor, within } from "storybook/test";
 import { guidelineListWidthDecorator } from "./guideline-story-decorators";
@@ -125,6 +126,33 @@ export const DeleteUsedGuideline: Story = {
     const dialog = await screen.findByRole("alertdialog", { name: "Delete Tone for French?" });
     await waitFor(() => expect(dialog).toBeVisible());
     await expect(await within(dialog).findByText("2 projects stop using it")).toBeInTheDocument();
+  },
+};
+
+/** What failed shows under the row of the guideline it is about. */
+export const UpdateFailed: Story = {
+  args: { organizationSlug, canUpdate: true },
+  parameters: {
+    msw: {
+      handlers: [
+        http.put("*/guidelines/documents/:documentId", () =>
+          HttpResponse.json(
+            { error: "forbidden", message: "Only admins can change guidelines." },
+            { status: 403 },
+          ),
+        ),
+        ...createGuidelineAssignmentMswHandlers({
+          assignedDocuments: [{ documentId: "doc-tone", projectIds: ["project_1"] }],
+        }),
+        ...createGuidelineDocumentsMswHandlers({ documents: populatedDocuments() }),
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    const row = (await canvas.findByText("Tone for French")).closest("tr")!;
+    await userEvent.click(within(row).getByRole("switch"));
+    await waitFor(() => expect(row.nextElementSibling).toHaveTextContent("Couldn't update"));
+    await expect(canvas.getByRole("alert")).toHaveTextContent("Only admins can change guidelines.");
   },
 };
 

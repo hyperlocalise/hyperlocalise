@@ -15,9 +15,9 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import {
@@ -101,16 +101,11 @@ export function GuidelineProjectDocumentPicker({
     [assignments, documentsQuery.data, projectId],
   );
 
+  const failure = useFailureNotice();
   const attach = useMutation({
-    mutationFn: async (documentId: string) => {
-      try {
-        await client.guidelines.attachDocumentProject(organizationSlug, documentId, projectId);
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.assignFailed)), {
-          cause: error,
-        });
-      }
-    },
+    onMutate: failure.clear,
+    mutationFn: (documentId: string) =>
+      client.guidelines.attachDocumentProject(organizationSlug, documentId, projectId),
     onSuccess: () => {
       setSelected("");
       void queryClient.invalidateQueries({
@@ -120,7 +115,8 @@ export function GuidelineProjectDocumentPicker({
         queryKey: guidelineDocumentsQueryKey(organizationSlug, projectId),
       });
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) =>
+      failure.show(intl.formatMessage(messages.assignFailed), goSvcErrorMessage(error, "")),
   });
 
   const selectedTitle = selected
@@ -191,6 +187,7 @@ export function GuidelineProjectDocumentPicker({
           <FormattedMessage {...messages.assign} />
         </Button>
       </Box>
+      {failure.notice}
     </Box>
   );
 }

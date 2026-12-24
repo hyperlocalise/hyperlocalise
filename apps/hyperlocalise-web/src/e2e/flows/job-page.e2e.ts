@@ -37,6 +37,7 @@ import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { waitForDone } from "../helpers/done-mark";
+import { expectFailure } from "../helpers/failure-notice";
 import {
   getE2ePage,
   loginAsAdmin,
@@ -63,7 +64,6 @@ import {
   confirmInDialog,
   displayNameOf,
   expectActivity,
-  expectToastCount,
   jobButton,
   jobPath,
   openJobPage,
@@ -564,15 +564,18 @@ describe("the job page", () => {
 
       const closed = uiText(jobMessages.taskAlreadyClosed);
       await jobButton(page, jobMessages.retryJob).click({ timeout: UI_TIMEOUT_MS });
-      await expectToastCount(page, closed, 1);
+      await expectFailure(page, uiText(jobMessages.failedToRetryJob));
+      await expectFailure(page, closed);
 
       await chooseJobAction(page, jobMessages.markAsFailed);
       await confirmInDialog(page, jobMessages.markFailedConfirm);
-      await expectToastCount(page, closed, 2);
+      await expectFailure(page, uiText(jobMessages.failedToMarkJobFailed));
+      await expectFailure(page, closed);
 
       await chooseJobAction(page, jobMessages.cancelJob);
       await confirmInDialog(page, jobMessages.cancelJob);
-      await expectToastCount(page, closed, 3);
+      await expectFailure(page, uiText(jobMessages.failedToCancelJob));
+      await expectFailure(page, closed);
 
       // Nothing changed after the first cancel.
       expect(await readJob(jobId!)).toMatchObject({ status: "cancelled" });

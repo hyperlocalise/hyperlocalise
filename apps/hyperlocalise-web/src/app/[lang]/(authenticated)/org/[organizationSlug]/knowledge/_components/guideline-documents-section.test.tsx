@@ -32,7 +32,6 @@ const mocks = vi.hoisted(() => ({
   deleteDocument: vi.fn(),
   attachDocumentProject: vi.fn(),
   detachDocumentProject: vi.fn(),
-  toastError: vi.fn(),
   toastSuccess: vi.fn(),
 }));
 
@@ -59,7 +58,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
 }));
 
 vi.mock("sonner", () => ({
-  toast: { error: mocks.toastError, success: mocks.toastSuccess },
+  toast: { success: mocks.toastSuccess },
 }));
 
 vi.mock("@/packages/editing-markdown/markdown-editor", () => ({
@@ -279,6 +278,33 @@ describe("GuidelineDocumentsSection", () => {
     );
   });
 
+  it("says under the row that a guideline could not be unassigned", async () => {
+    const user = userEvent.setup();
+    mocks.listDocuments.mockResolvedValue([
+      guidelineDocument({ id: "doc-brand", title: "Brand voice", isGlobal: false }),
+    ]);
+    mocks.listAllDocumentAssignments.mockResolvedValue({
+      assignments: [{ documentId: "doc-brand", projectIds: ["project_1"] }],
+    });
+    mocks.detachDocumentProject.mockRejectedValue(new Error("The project is archived."));
+
+    render(
+      <GuidelineDocumentsSection
+        organizationSlug="acme"
+        projectId="project_1"
+        canUpdate={false}
+        canAssignGuideline
+      />,
+      { wrapper },
+    );
+
+    await user.click(await screen.findByRole("button", { name: "Unassign" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.closest("tr")!.previousElementSibling).toHaveTextContent("Brand voice");
+    expect(alert).toHaveTextContent("Couldn't unassign this guideline");
+    expect(alert).toHaveTextContent("The project is archived.");
+  });
+
   it("shows an assign CTA when the project list is empty but org guidelines exist", async () => {
     mocks.listDocuments.mockImplementation((_org: string, projectId?: string) =>
       Promise.resolve(
@@ -480,8 +506,14 @@ describe("GuidelineDocumentsSection", () => {
 });
 
 describe("useGuidelineDocumentUpload", () => {
+  const onUploadError = vi.fn();
+
   function UploadButton({ file }: { file: File }) {
-    const upload = useGuidelineDocumentUpload("acme", "project_1");
+    const upload = useGuidelineDocumentUpload("acme", {
+      projectId: "project_1",
+      onStart: () => {},
+      onError: onUploadError,
+    });
     return (
       <button type="button" onClick={() => upload.mutate(file)}>
         upload
@@ -508,9 +540,7 @@ describe("useGuidelineDocumentUpload", () => {
 
     await user.click(screen.getByRole("button", { name: "upload" }));
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Couldn't upload style.md.", {
-        description: "Unsupported guideline format",
-      }),
+      expect(onUploadError).toHaveBeenCalledWith(new Error("Unsupported guideline format"), file),
     );
   });
 });

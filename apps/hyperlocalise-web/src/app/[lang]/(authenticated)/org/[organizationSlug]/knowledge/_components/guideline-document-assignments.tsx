@@ -16,8 +16,8 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -190,42 +190,36 @@ export function GuidelineDocumentAssignments({
     });
   };
 
+  // Under the control that failed: the box for all projects, the picker, or the row of a project.
+  const failure = useFailureNotice();
+  const [failedAt, setFailedAt] = useState<{ projectId: string } | "scope" | "picker">("scope");
+  const noticeAt = (projectId: string) =>
+    typeof failedAt === "object" && failedAt.projectId === projectId ? failure.notice : null;
+
   const attachDocument = useMutation({
-    mutationFn: async (projectId: string) => {
-      try {
-        await client.guidelines.attachDocumentProject(organizationSlug, documentId, projectId);
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.assignFailed)), {
-          cause: error,
-        });
-      }
-    },
+    onMutate: failure.clear,
+    mutationFn: (projectId: string) =>
+      client.guidelines.attachDocumentProject(organizationSlug, documentId, projectId),
     onSuccess: invalidate,
-    onError: (error) => toast.error(error.message),
+    onError: (error) => {
+      setFailedAt("picker");
+      failure.show(intl.formatMessage(messages.assignFailed), goSvcErrorMessage(error, ""));
+    },
   });
   const detachDocument = useMutation({
-    mutationFn: async (projectId: string) => {
-      try {
-        await client.guidelines.detachDocumentProject(organizationSlug, documentId, projectId);
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.removeFailed)), {
-          cause: error,
-        });
-      }
-    },
+    onMutate: failure.clear,
+    mutationFn: (projectId: string) =>
+      client.guidelines.detachDocumentProject(organizationSlug, documentId, projectId),
     onSuccess: invalidate,
-    onError: (error) => toast.error(error.message),
+    onError: (error, projectId) => {
+      setFailedAt({ projectId });
+      failure.show(intl.formatMessage(messages.removeFailed), goSvcErrorMessage(error, ""));
+    },
   });
   const setGlobal = useMutation({
-    mutationFn: async (isGlobal: boolean) => {
-      try {
-        await client.guidelines.updateDocument(organizationSlug, documentId, { isGlobal });
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.assignFailed)), {
-          cause: error,
-        });
-      }
-    },
+    onMutate: failure.clear,
+    mutationFn: (isGlobal: boolean) =>
+      client.guidelines.updateDocument(organizationSlug, documentId, { isGlobal }),
     onSuccess: () => {
       invalidate();
       void queryClient.invalidateQueries({
@@ -235,7 +229,10 @@ export function GuidelineDocumentAssignments({
         queryKey: ["guideline-documents", organizationSlug],
       });
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => {
+      setFailedAt("scope");
+      failure.show(intl.formatMessage(messages.scopeFailed), goSvcErrorMessage(error, ""));
+    },
   });
 
   if (loading || assignmentsQuery.isPending) {
@@ -282,6 +279,7 @@ export function GuidelineDocumentAssignments({
           <FormattedMessage {...messages.allProjects} />
         </label>
       ) : null}
+      {failedAt === "scope" ? failure.notice : null}
       <Box
         display="flex"
         flexDirection="column"
@@ -293,46 +291,49 @@ export function GuidelineDocumentAssignments({
       >
         <Box display="grid" spacing="1u">
           {assigned.map((project) => (
-            <Box
-              key={project.projectId}
-              display="flex"
-              alignY="center"
-              alignX="spaceBetween"
-              spacing="1u"
-              borderRadius="medium"
-              border="standard"
-              paddingX="1.5u"
-              paddingY="1u"
-            >
-              <Link
-                href={buildProjectPath(organizationSlug, project.projectId)}
-                className="text-sm font-medium text-foreground underline underline-offset-2"
+            <Rows key={project.projectId} spacing="0.5u">
+              <Box
+                display="flex"
+                alignY="center"
+                alignX="spaceBetween"
+                spacing="1u"
+                borderRadius="medium"
+                border="standard"
+                paddingX="1.5u"
+                paddingY="1u"
               >
-                {project.projectName}
-              </Link>
-              {canUpdate ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => detachDocument.mutate(project.projectId)}
-                  aria-label={intl.formatMessage(messages.remove)}
+                <Link
+                  href={buildProjectPath(organizationSlug, project.projectId)}
+                  className="text-sm font-medium text-foreground underline underline-offset-2"
                 >
-                  <FormattedMessage {...messages.remove} />
-                </Button>
-              ) : null}
-            </Box>
+                  {project.projectName}
+                </Link>
+                {canUpdate ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => detachDocument.mutate(project.projectId)}
+                    aria-label={intl.formatMessage(messages.remove)}
+                  >
+                    <FormattedMessage {...messages.remove} />
+                  </Button>
+                ) : null}
+              </Box>
+              {noticeAt(project.projectId)}
+            </Rows>
           ))}
         </Box>
         {canUpdate && !isGlobal ? (
-          <Box>
+          <Rows spacing="1u">
             <ProjectPicker
               organizationSlug={organizationSlug}
               assignedIds={assignedIds}
               onAssign={(projectId) => attachDocument.mutate(projectId)}
               pending={attachDocument.isPending}
             />
-          </Box>
+            {failedAt === "picker" ? failure.notice : null}
+          </Rows>
         ) : null}
       </Box>
     </Rows>

@@ -66,13 +66,25 @@ export function guidelineDocumentsQueryKey(organizationSlug: string, projectId?:
   return ["guideline-documents", organizationSlug, projectId ?? null] as const;
 }
 
-/** Uploads one file and refreshes the matching document list. */
-export function useGuidelineDocumentUpload(organizationSlug: string, projectId?: string) {
+/** Uploads one file and refreshes the matching document list. The caller shows a failure. */
+export function useGuidelineDocumentUpload(
+  organizationSlug: string,
+  {
+    projectId,
+    onStart,
+    onError,
+  }: {
+    projectId?: string;
+    onStart: () => void;
+    onError: (error: Error, file: File) => void;
+  },
+) {
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
 
   return useMutation({
+    onMutate: onStart,
     mutationFn: (
       input: File | { file: File; title?: string; locales?: string[]; isGlobal?: boolean },
     ) => {
@@ -97,12 +109,7 @@ export function useGuidelineDocumentUpload(organizationSlug: string, projectId?:
       const file = input instanceof File ? input : input.file;
       toast.success(intl.formatMessage(messages.uploadStarted, { filename: file.name }));
     },
-    onError: (error, input) => {
-      const file = input instanceof File ? input : input.file;
-      toast.error(intl.formatMessage(messages.uploadFailed, { filename: file.name }), {
-        description: error.message,
-      });
-    },
+    onError: (error, input) => onError(error, input instanceof File ? input : input.file),
     onSettled: () =>
       queryClient.invalidateQueries({
         queryKey: guidelineDocumentsQueryKey(organizationSlug, projectId),
