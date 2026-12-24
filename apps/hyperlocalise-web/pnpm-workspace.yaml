@@ -79,7 +79,7 @@ overrides:
   "nanoid@^5.0.0": "6.0.2"
   "brace-expansion@^2.0.0": "2.1.8"
   "brace-expansion@^5.0.0": "5.1.6"
-  mermaid: "12.4.1"
+  mermaid: "13.0.0"
   valibot: "1.6.0"
   # eslint-plugin-formatjs imports Binary_Property/*/regex.js; @unicode 2.0.5+ ships .mjs only.
   "@unicode/unicode-17.0.0": "2.0.4"
