@@ -113,6 +113,8 @@ import {
 import { cn } from "@/lib/primitives/cn";
 import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
 
+import { jobReferenceFilesMessages } from "../../projects/[projectId]/jobs/[jobId]/_components/job-reference-files.messages";
+import { uploadJobReferenceFile } from "../../projects/[projectId]/jobs/[jobId]/_components/job-reference-files-upload";
 import { createJobDialogMessages } from "./create-job-dialog.messages";
 import { CreateJobFileTree, type CreateJobFileTreeMeta } from "./create-job-file-tree";
 import {
@@ -125,6 +127,7 @@ import {
   totalPlannedJobCount,
 } from "./create-job-human-steps";
 import { CreateJobHumanStepsSection } from "./create-job-human-steps-section";
+import { CreateJobReferenceFiles } from "./create-job-reference-files";
 import {
   fileCountsFromProgress,
   OPEN_JOB_STATUSES,
@@ -491,6 +494,7 @@ export function CreateJobDialog({
   >({});
   // One key per opening, so a retried submit can't apply the same template twice.
   const [submissionKey, setSubmissionKey] = useState(newDraftKey);
+  const [referenceFiles, setReferenceFiles] = useState<File[]>([]);
 
   useEffect(() => {
     if (!open) {
@@ -513,6 +517,7 @@ export function CreateJobDialog({
     setAtApplyDrafts({});
     setAtApplyErrors({});
     setSubmissionKey(newDraftKey());
+    setReferenceFiles([]);
   }, [open, startDueDate, targetLocales]);
 
   const nativeFilesQuery = useQuery({
@@ -924,331 +929,357 @@ export function CreateJobDialog({
         );
 
   const createRun = useBulkRun<"create">();
-  const createJob = useMutation({
-    mutationFn: async (): Promise<{
-      count: number;
-      jobIds: string[];
-      /** Strings left out of the jobs because an open task already has them. */
-      skippedStrings?: number;
-      /** Set when some jobs were not made, after a failure or a stop. */
-      unfinished?: {
-        total: number;
-        filesWithJob: ReadonlySet<string>;
-        filesLeft: number;
-        /** Null when the person stopped and nothing failed. */
-        errorMessage: string | null;
-      };
-    }> => {
-      if (titleRequired && !title.trim()) {
-        throw new Error(intl.formatMessage(createJobDialogMessages.titleRequired));
-      }
-      if (selectedLocales.length === 0) {
-        throw new Error(intl.formatMessage(createJobDialogMessages.localesRequired));
-      }
-      if (selectedFileIds.length === 0) {
-        throw new Error(intl.formatMessage(createJobDialogMessages.filesRequired));
-      }
+  type CreateResult = {
+    count: number;
+    jobIds: string[];
+    /** Strings left out of the jobs because an open task already has them. */
+    skippedStrings?: number;
+    /** Set when some jobs were not made, after a failure or a stop. */
+    unfinished?: {
+      total: number;
+      filesWithJob: ReadonlySet<string>;
+      filesLeft: number;
+      /** Null when the person stopped and nothing failed. */
+      errorMessage: string | null;
+    };
+  };
+  /** Makes the jobs. What the button does around it is in `createJob`. */
+  async function createJobs(): Promise<CreateResult> {
+    if (titleRequired && !title.trim()) {
+      throw new Error(intl.formatMessage(createJobDialogMessages.titleRequired));
+    }
+    if (selectedLocales.length === 0) {
+      throw new Error(intl.formatMessage(createJobDialogMessages.localesRequired));
+    }
+    if (selectedFileIds.length === 0) {
+      throw new Error(intl.formatMessage(createJobDialogMessages.filesRequired));
+    }
 
-      if (parsedProviderProject) {
-        const body = await goSvcClient.tms
-          .createProjectJobs<unknown>(organizationSlug, projectId, {
-            title: title.trim(),
-            targetLocales: selectedLocales,
-            fileIds: selectedFileIds,
-            kind,
-            ...(description.trim() ? { description: description.trim() } : {}),
-            ...(selectedAssignees.length > 0 ? { assigneeExternalUserIds: selectedAssignees } : {}),
-          })
-          .catch((error: unknown) => {
-            const message = goSvcErrorMessage(
-              error,
-              intl.formatMessage(createJobDialogMessages.createCrowdinFailed),
-            );
-            const createdCount = partialCreateCount(error);
-            throw createdCount > 0
-              ? new PartialCreateJobsError(message, createdCount)
-              : new Error(message, { cause: error });
-          });
-        const jobIds = body.jobs.flatMap((job) => {
-          const id = (job as { id?: unknown } | null)?.id;
-          return typeof id === "string" ? [id] : [];
+    if (parsedProviderProject) {
+      const body = await goSvcClient.tms
+        .createProjectJobs<unknown>(organizationSlug, projectId, {
+          title: title.trim(),
+          targetLocales: selectedLocales,
+          fileIds: selectedFileIds,
+          kind,
+          ...(description.trim() ? { description: description.trim() } : {}),
+          ...(selectedAssignees.length > 0 ? { assigneeExternalUserIds: selectedAssignees } : {}),
+        })
+        .catch((error: unknown) => {
+          const message = goSvcErrorMessage(
+            error,
+            intl.formatMessage(createJobDialogMessages.createCrowdinFailed),
+          );
+          const createdCount = partialCreateCount(error);
+          throw createdCount > 0
+            ? new PartialCreateJobsError(message, createdCount)
+            : new Error(message, { cause: error });
         });
-        return { count: body.jobs.length, jobIds };
+      const jobIds = body.jobs.flatMap((job) => {
+        const id = (job as { id?: unknown } | null)?.id;
+        return typeof id === "string" ? [id] : [];
+      });
+      return { count: body.jobs.length, jobIds };
+    }
+
+    const createdIds: string[] = [];
+    const trimmedDescription = description.trim();
+
+    const overrides = humanStepsTemplate ? stepOverrides(humanStepsTemplate, atApplyDrafts) : null;
+    if (overrides && !overrides.ok) {
+      setAtApplyErrors(overrides.errors);
+      throw new Error(intl.formatMessage(createJobDialogMessages.humanStepsIncomplete));
+    }
+
+    /** Applies the template; its jobs count as created once the apply succeeds. */
+    async function applyTemplate(
+      template: JobTemplateRecord,
+      json: JobTemplateApplyBody,
+      idempotencyKey: string,
+    ) {
+      let application: JobTemplateApplication;
+      try {
+        ({ application } = await goSvcClient.jobTemplate.apply(
+          organizationSlug,
+          template.id,
+          json,
+          { idempotencyKey },
+        ));
+      } catch (error) {
+        throw goSvcTaskCreateError(
+          intl,
+          error,
+          intl.formatMessage(createJobDialogMessages.applyTemplateFailed),
+        );
       }
-
-      const createdIds: string[] = [];
-      const trimmedDescription = description.trim();
-
-      const overrides = humanStepsTemplate
-        ? stepOverrides(humanStepsTemplate, atApplyDrafts)
-        : null;
-      if (overrides && !overrides.ok) {
-        setAtApplyErrors(overrides.errors);
-        throw new Error(intl.formatMessage(createJobDialogMessages.humanStepsIncomplete));
+      for (const chain of application.chains) {
+        for (const job of chain.jobs) {
+          if (!createdIds.includes(job.id)) createdIds.push(job.id);
+        }
       }
+    }
 
-      /** Applies the template; its jobs count as created once the apply succeeds. */
-      async function applyTemplate(
-        template: JobTemplateRecord,
-        json: JobTemplateApplyBody,
-        idempotencyKey: string,
-      ) {
-        let application: JobTemplateApplication;
-        try {
-          ({ application } = await goSvcClient.jobTemplate.apply(
-            organizationSlug,
-            template.id,
-            json,
-            { idempotencyKey },
-          ));
-        } catch (error) {
+    if (humanStepsTemplate && overrides?.ok && applyOnly) {
+      // The template's AI job per file takes the place of the dialog's own job.
+      if (humanStepFiles.length === 0) {
+        throw new Error(intl.formatMessage(createJobDialogMessages.noSupportedFiles));
+      }
+      await applyTemplate(
+        humanStepsTemplate,
+        buildApplyBody({
+          template: humanStepsTemplate,
+          projectId,
+          sourceFileIds: humanStepFiles.map((file) => file.storedFileId),
+          sourceLocale,
+          targetLocales: selectedLocales,
+          branch,
+          steps: overrides.steps,
+          dueAt,
+        }),
+        `create-job:${submissionKey}`,
+      );
+      return { count: createdIds.length, jobIds: createdIds };
+    }
+    const sharedFields = {
+      title: title.trim(),
+      ...(trimmedDescription ? { description: trimmedDescription } : {}),
+      ...(dueAt ? { dueAt } : {}),
+    };
+    const reviewer = reviewStep ? reviewerIds[0] : undefined;
+    const reviewerIsTeam = Boolean(reviewer?.startsWith(REVIEW_TEAM_PREFIX));
+    // Refused before anything is made, so no translation is left without its review. Only
+    // people given a file translate: an assignee left without one may still proofread.
+    if (
+      reviewer &&
+      !reviewerIsTeam &&
+      !agentOnJob &&
+      (splitByWords
+        ? selectedAssignees.includes(reviewer)
+        : planGroups.some((group) => group.assigneeId === reviewer))
+    ) {
+      throw new Error(intl.formatMessage(createJobDialogMessages.reviewerTranslates));
+    }
+    if (splitByWords) {
+      const splitFiles = planGroups.flatMap((group) => group.files);
+      if (splitFiles.length === 0) {
+        throw new Error(intl.formatMessage(createJobDialogMessages.noSupportedFiles));
+      }
+      const userIds = new Map(
+        (nativeAssigneesQuery.data ?? []).map((member) => [member.workosUserId, member.userId]),
+      );
+      const reviewerUserId = reviewer ? userIds.get(reviewer) : undefined;
+      const created = await goSvcClient.job
+        .createSplit(organizationSlug, projectId, {
+          ...sharedFields,
+          kind,
+          fileIds: splitFiles.map((file) => file.storedFileId),
+          targetLocales: selectedLocales,
+          scope,
+          assigneeUserIds: selectedAssignees.flatMap((id) => userIds.get(id) ?? []),
+          reviewStep,
+          ...(reviewerUserId ? { reviewerUserId } : {}),
+          ...(branch ? { branch } : {}),
+        })
+        .catch((error: unknown) => {
           throw goSvcTaskCreateError(
             intl,
             error,
-            intl.formatMessage(createJobDialogMessages.applyTemplateFailed),
+            intl.formatMessage(createJobDialogMessages.createNativeFailed),
           );
-        }
-        for (const chain of application.chains) {
-          for (const job of chain.jobs) {
-            if (!createdIds.includes(job.id)) createdIds.push(job.id);
+        });
+      return {
+        count: created.jobs.length,
+        jobIds: created.jobs.map((job) => job.id),
+        skippedStrings: created.skippedStringCount,
+      };
+    }
+    // A team takes only a review of whole files; with chosen strings it is left unassigned.
+    const reviewTeamId =
+      reviewerIsTeam && scope === "all" ? reviewer!.slice(REVIEW_TEAM_PREFIX.length) : null;
+    const reviewFields = {
+      ...sharedFields,
+      kind: "proofread" as const,
+      ...(reviewTeamId
+        ? {
+            assignees: [{ kind: "team" as const, teamId: reviewTeamId }],
+            assignment: { mode: "claim" as const },
+            differentReviewer: true,
           }
-        }
-      }
+        : reviewer && !reviewerIsTeam
+          ? // The server refuses it too, should the translation's owner change meanwhile.
+            { ownerWorkosUserId: reviewer, differentReviewer: true }
+          : {}),
+    };
 
-      if (humanStepsTemplate && overrides?.ok && applyOnly) {
-        // The template's AI job per file takes the place of the dialog's own job.
-        if (humanStepFiles.length === 0) {
-          throw new Error(intl.formatMessage(createJobDialogMessages.noSupportedFiles));
-        }
+    async function postJob(
+      json: Parameters<
+        (typeof apiClient.api.orgs)[":organizationSlug"]["projects"][":projectId"]["jobs"]["$post"]
+      >[0]["json"],
+    ) {
+      const response = await apiClient.api.orgs[":organizationSlug"].projects[
+        ":projectId"
+      ].jobs.$post({
+        param: { organizationSlug, projectId },
+        json,
+      });
+      if (!response.ok) {
+        throw await readTaskCreateError(
+          intl,
+          response,
+          intl.formatMessage(createJobDialogMessages.createNativeFailed),
+        );
+      }
+      const body = (await response.json()) as {
+        job: { id: string };
+        skippedStringCount?: number;
+      };
+      createdIds.push(body.job.id);
+      return { jobId: body.job.id, skippedStrings: body.skippedStringCount ?? 0 };
+    }
+
+    // A file with its main job leaves the selection, even if its review step failed, so creating
+    // the rest never makes that job twice.
+    const filesWithJob = new Set<string>();
+    let skippedStrings = 0;
+    const units = planGroups.flatMap((group) =>
+      scope === "all"
+        ? group.files.map((file) => ({ assigneeId: group.assigneeId, files: [file] }))
+        : [{ assigneeId: group.assigneeId, files: group.files }],
+    );
+    if (units.length === 0) {
+      throw new Error(intl.formatMessage(createJobDialogMessages.noSupportedFiles));
+    }
+
+    async function createFileJobs(file: CreateJobPlanFile, owner: { ownerWorkosUserId?: string }) {
+      const fileInput = fileInputOf(file);
+      const { jobId } = await postJob({
+        type: "file",
+        ...sharedFields,
+        kind,
+        ...(kind === "translation"
+          ? { assignToAgent: agentOnJob, ...(agentOnJob && model ? { model } : {}) }
+          : {}),
+        ...owner,
+        fileInput,
+      });
+      filesWithJob.add(file.id);
+      if (reviewStep) {
+        await postJob({ type: "file", ...reviewFields, afterJobId: jobId, fileInput });
+      }
+      if (humanStepsTemplate && overrides?.ok) {
+        // The template's chains for this file wait for the job just made.
         await applyTemplate(
           humanStepsTemplate,
           buildApplyBody({
             template: humanStepsTemplate,
             projectId,
-            sourceFileIds: humanStepFiles.map((file) => file.storedFileId),
+            sourceFileIds: [file.storedFileId],
             sourceLocale,
             targetLocales: selectedLocales,
             branch,
             steps: overrides.steps,
             dueAt,
+            after: jobId,
           }),
-          `create-job:${submissionKey}`,
+          `create-job:${submissionKey}:${jobId}`,
         );
-        return { count: createdIds.length, jobIds: createdIds };
       }
-      const sharedFields = {
-        title: title.trim(),
-        ...(trimmedDescription ? { description: trimmedDescription } : {}),
-        ...(dueAt ? { dueAt } : {}),
-      };
-      const reviewer = reviewStep ? reviewerIds[0] : undefined;
-      const reviewerIsTeam = Boolean(reviewer?.startsWith(REVIEW_TEAM_PREFIX));
-      // Refused before anything is made, so no translation is left without its review. Only
-      // people given a file translate: an assignee left without one may still proofread.
-      if (
-        reviewer &&
-        !reviewerIsTeam &&
-        !agentOnJob &&
-        (splitByWords
-          ? selectedAssignees.includes(reviewer)
-          : planGroups.some((group) => group.assigneeId === reviewer))
-      ) {
-        throw new Error(intl.formatMessage(createJobDialogMessages.reviewerTranslates));
-      }
-      if (splitByWords) {
-        const splitFiles = planGroups.flatMap((group) => group.files);
-        if (splitFiles.length === 0) {
-          throw new Error(intl.formatMessage(createJobDialogMessages.noSupportedFiles));
-        }
-        const userIds = new Map(
-          (nativeAssigneesQuery.data ?? []).map((member) => [member.workosUserId, member.userId]),
-        );
-        const reviewerUserId = reviewer ? userIds.get(reviewer) : undefined;
-        const created = await goSvcClient.job
-          .createSplit(organizationSlug, projectId, {
-            ...sharedFields,
-            kind,
-            fileIds: splitFiles.map((file) => file.storedFileId),
-            targetLocales: selectedLocales,
-            scope,
-            assigneeUserIds: selectedAssignees.flatMap((id) => userIds.get(id) ?? []),
-            reviewStep,
-            ...(reviewerUserId ? { reviewerUserId } : {}),
-            ...(branch ? { branch } : {}),
-          })
-          .catch((error: unknown) => {
-            throw goSvcTaskCreateError(
-              intl,
-              error,
-              intl.formatMessage(createJobDialogMessages.createNativeFailed),
-            );
-          });
-        return {
-          count: created.jobs.length,
-          jobIds: created.jobs.map((job) => job.id),
-          skippedStrings: created.skippedStringCount,
-        };
-      }
-      // A team takes only a review of whole files; with chosen strings it is left unassigned.
-      const reviewTeamId =
-        reviewerIsTeam && scope === "all" ? reviewer!.slice(REVIEW_TEAM_PREFIX.length) : null;
-      const reviewFields = {
+    }
+
+    async function createKeyJobs(
+      files: CreateJobPlanFile[],
+      needing: (typeof scopeNeeding)[keyof typeof scopeNeeding],
+      owner: { ownerWorkosUserId?: string },
+    ) {
+      const { jobId, skippedStrings: skipped } = await postJob({
+        type: "keys",
         ...sharedFields,
-        kind: "proofread" as const,
-        ...(reviewTeamId
-          ? {
-              assignees: [{ kind: "team" as const, teamId: reviewTeamId }],
-              assignment: { mode: "claim" as const },
-              differentReviewer: true,
-            }
-          : reviewer && !reviewerIsTeam
-            ? // The server refuses it too, should the translation's owner change meanwhile.
-              { ownerWorkosUserId: reviewer, differentReviewer: true }
-            : {}),
-      };
-
-      async function postJob(
-        json: Parameters<
-          (typeof apiClient.api.orgs)[":organizationSlug"]["projects"][":projectId"]["jobs"]["$post"]
-        >[0]["json"],
-      ) {
-        const response = await apiClient.api.orgs[":organizationSlug"].projects[
-          ":projectId"
-        ].jobs.$post({
-          param: { organizationSlug, projectId },
-          json,
-        });
-        if (!response.ok) {
-          throw await readTaskCreateError(
-            intl,
-            response,
-            intl.formatMessage(createJobDialogMessages.createNativeFailed),
-          );
-        }
-        const body = (await response.json()) as {
-          job: { id: string };
-          skippedStringCount?: number;
-        };
-        createdIds.push(body.job.id);
-        return { jobId: body.job.id, skippedStrings: body.skippedStringCount ?? 0 };
-      }
-
-      // A file with its main job leaves the selection, even if its review step failed, so creating
-      // the rest never makes that job twice.
-      const filesWithJob = new Set<string>();
-      let skippedStrings = 0;
-      const units = planGroups.flatMap((group) =>
-        scope === "all"
-          ? group.files.map((file) => ({ assigneeId: group.assigneeId, files: [file] }))
-          : [{ assigneeId: group.assigneeId, files: group.files }],
-      );
-      if (units.length === 0) {
-        throw new Error(intl.formatMessage(createJobDialogMessages.noSupportedFiles));
-      }
-
-      async function createFileJobs(
-        file: CreateJobPlanFile,
-        owner: { ownerWorkosUserId?: string },
-      ) {
-        const fileInput = fileInputOf(file);
-        const { jobId } = await postJob({
-          type: "file",
-          ...sharedFields,
-          kind,
-          ...(kind === "translation"
-            ? { assignToAgent: agentOnJob, ...(agentOnJob && model ? { model } : {}) }
-            : {}),
-          ...owner,
-          fileInput,
-        });
-        filesWithJob.add(file.id);
-        if (reviewStep) {
-          await postJob({ type: "file", ...reviewFields, afterJobId: jobId, fileInput });
-        }
-        if (humanStepsTemplate && overrides?.ok) {
-          // The template's chains for this file wait for the job just made.
-          await applyTemplate(
-            humanStepsTemplate,
-            buildApplyBody({
-              template: humanStepsTemplate,
-              projectId,
-              sourceFileIds: [file.storedFileId],
-              sourceLocale,
-              targetLocales: selectedLocales,
-              branch,
-              steps: overrides.steps,
-              dueAt,
-              after: jobId,
-            }),
-            `create-job:${submissionKey}:${jobId}`,
-          );
-        }
-      }
-
-      async function createKeyJobs(
-        files: CreateJobPlanFile[],
-        needing: (typeof scopeNeeding)[keyof typeof scopeNeeding],
-        owner: { ownerWorkosUserId?: string },
-      ) {
-        const { jobId, skippedStrings: skipped } = await postJob({
-          type: "keys",
-          ...sharedFields,
-          kind,
-          ...(kind === "translation"
-            ? { assignToAgent: agentOnJob, ...(agentOnJob && model ? { model } : {}) }
-            : {}),
-          ...owner,
-          keysInput: agentKeysInputOf(files, needing),
-        });
-        skippedStrings += skipped;
-        for (const file of files) filesWithJob.add(file.id);
-        if (reviewStep) {
-          // Everything the translation step takes is not approved yet, so this matches it. The server
-          // leaves out what another open task is still translating.
-          await postJob({
-            type: "keys",
-            ...reviewFields,
-            afterJobId: jobId,
-            keysInput: { ...keysInputOf(files), needing: "approval" },
-          });
-        }
-      }
-
-      const run = await createRun.run("create", {
-        items: units,
-        run: async ([{ assigneeId, files }]) => {
-          const owner = assigneeId ? { ownerWorkosUserId: assigneeId } : {};
-          if (scope === "all") await createFileJobs(files[0], owner);
-          else await createKeyJobs(files, scopeNeeding[scope], owner);
-        },
+        kind,
+        ...(kind === "translation"
+          ? { assignToAgent: agentOnJob, ...(agentOnJob && model ? { model } : {}) }
+          : {}),
+        ...owner,
+        keysInput: agentKeysInputOf(files, needing),
       });
-      if (createdIds.length === 0) {
-        throw run.firstError instanceof Error
-          ? run.firstError
-          : new Error(intl.formatMessage(createJobDialogMessages.createNativeFailed));
+      skippedStrings += skipped;
+      for (const file of files) filesWithJob.add(file.id);
+      if (reviewStep) {
+        // Everything the translation step takes is not approved yet, so this matches it. The server
+        // leaves out what another open task is still translating.
+        await postJob({
+          type: "keys",
+          ...reviewFields,
+          afterJobId: jobId,
+          keysInput: { ...keysInputOf(files), needing: "approval" },
+        });
       }
+    }
 
-      if (run.failed.length + run.skipped.length === 0) {
-        return { count: createdIds.length, jobIds: createdIds, skippedStrings };
+    const run = await createRun.run("create", {
+      items: units,
+      run: async ([{ assigneeId, files }]) => {
+        const owner = assigneeId ? { ownerWorkosUserId: assigneeId } : {};
+        if (scope === "all") await createFileJobs(files[0], owner);
+        else await createKeyJobs(files, scopeNeeding[scope], owner);
+      },
+    });
+    if (createdIds.length === 0) {
+      throw run.firstError instanceof Error
+        ? run.firstError
+        : new Error(intl.formatMessage(createJobDialogMessages.createNativeFailed));
+    }
+
+    if (run.failed.length + run.skipped.length === 0) {
+      return { count: createdIds.length, jobIds: createdIds, skippedStrings };
+    }
+    return {
+      count: createdIds.length,
+      jobIds: createdIds,
+      skippedStrings,
+      unfinished: {
+        total: jobCount,
+        filesWithJob,
+        filesLeft: units.flatMap((unit) => unit.files).filter((file) => !filesWithJob.has(file.id))
+          .length,
+        errorMessage:
+          run.failed.length === 0
+            ? null
+            : run.firstError instanceof Error
+              ? run.firstError.message
+              : intl.formatMessage(createJobDialogMessages.createNativeFailed),
+      },
+    };
+  }
+
+  /** Puts the uploaded reference files on the jobs, and returns those that were not added. */
+  async function attachReferenceFiles(
+    uploads: readonly { file: File; uploadId: string }[],
+    jobIds: readonly string[],
+  ) {
+    const failed: File[] = [];
+    if (jobIds.length === 0) return failed;
+    for (const { file, uploadId } of uploads) {
+      await goSvcClient.job
+        .addReferenceFile(organizationSlug, projectId, { uploadId, jobIds })
+        .catch(() => failed.push(file));
+    }
+    return failed;
+  }
+
+  const createJob = useMutation({
+    mutationFn: async (): Promise<CreateResult & { notAttached: File[] }> => {
+      // Sent first, so that a file that can't be uploaded leaves no job without it.
+      const uploads: { file: File; uploadId: string }[] = [];
+      for (const file of isProviderProject ? [] : referenceFiles) {
+        const uploadId = await uploadJobReferenceFile(goSvcClient, intl, {
+          organizationSlug,
+          projectId,
+          file,
+        });
+        uploads.push({ file, uploadId });
       }
-      return {
-        count: createdIds.length,
-        jobIds: createdIds,
-        skippedStrings,
-        unfinished: {
-          total: jobCount,
-          filesWithJob,
-          filesLeft: units
-            .flatMap((unit) => unit.files)
-            .filter((file) => !filesWithJob.has(file.id)).length,
-          errorMessage:
-            run.failed.length === 0
-              ? null
-              : run.firstError instanceof Error
-                ? run.firstError.message
-                : intl.formatMessage(createJobDialogMessages.createNativeFailed),
-        },
-      };
+      const result = await createJobs();
+      return { ...result, notAttached: await attachReferenceFiles(uploads, result.jobIds) };
     },
     onSuccess: async (result) => {
       await Promise.all([
@@ -1264,6 +1295,15 @@ export function CreateJobDialog({
           intl.formatMessage(createJobDialogMessages.skippedStrings, {
             count: result.skippedStrings,
           }),
+        );
+      }
+      if (result.notAttached.length > 0) {
+        toast.warning(
+          intl.formatMessage(jobReferenceFilesMessages.notAttached, {
+            count: result.notAttached.length,
+            name: result.notAttached[0]!.name,
+          }),
+          { duration: PARTIAL_CREATE_TOAST_MS },
         );
       }
       if (result.unfinished) {
@@ -1489,6 +1529,14 @@ export function CreateJobDialog({
                       {intl.formatMessage(createJobDialogMessages.leaveOutOpenJobFiles)}
                     </Button>
                   </div>
+                ) : null}
+
+                {!isProviderProject ? (
+                  <CreateJobReferenceFiles
+                    files={referenceFiles}
+                    onFilesChange={setReferenceFiles}
+                    disabled={createJob.isPending}
+                  />
                 ) : null}
 
                 <Box

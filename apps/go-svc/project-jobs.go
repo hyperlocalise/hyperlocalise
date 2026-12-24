@@ -733,16 +733,8 @@ func (api *projectAPI) orgJobDetailHandler(r *http.Request, actor projectActor) 
 	if !ok {
 		return nil, 0, projectJobNotFound()
 	}
-	// The team rule, or the person's own open or waiting task whatever the project's team, or an
-	// unclaimed task they may claim. A vendor has only the last two, and the tasks of a vendor team
-	// they manage: a team they were left in gives them nothing.
-	visible := "(" + overviewJobsVisibleSQL() + " or " + ownedFileTaskSQL(1, 3, true) + " or " + availableTaskSQL(1, 3) + ") and j.id = $4"
-	args := []any{actor.organizationID, actor.canReadAllTeams(), actor.userID, jobID}
-	if actor.isVendor() {
-		visible = vendorVisibleJobSQL(1, 2) + " and j.id = $3"
-		args = []any{actor.organizationID, actor.userID, jobID}
-	}
-	job, err := api.loadJobDetail(r.Context(), actor, jobID, visible, args...)
+	scope := jobPageScope(actor, jobID)
+	job, err := api.loadJobDetail(r.Context(), actor, jobID, scope.where, scope.args...)
 	if err != nil {
 		return nil, 0, err
 	}
