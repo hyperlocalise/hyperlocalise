@@ -44,6 +44,7 @@ import {
   saveProjectContentSync,
   STALE_CONTENT_SYNC_RUN_MS,
   startProjectContentSyncRun,
+  startWaitingProjectContentSyncRun,
 } from "./project-content-sync";
 
 const authFixture = createAuthTestFixture();
@@ -368,6 +369,171 @@ describe("runDueProjectContentSyncs", () => {
       .from(schema.projectContentSyncs)
       .where(eq(schema.projectContentSyncs.id, sync.id));
     expect(advanced?.nextRunAt?.getTime()).toBe(past.getTime() + 3 * HOUR_MS);
+  });
+});
+
+describe("a push that arrives while a run is going", () => {
+  /** A Bitbucket sync with Sync on push, whose first run is going when a push arrives. */
+  async function pushDuringRun(input: { trigger?: "manual" | "scheduled" | "push" } = {}) {
+    const world = await createSync();
+    await saveBitbucketSync(world, { syncOnPush: true });
+    const going = await claimProjectContentSyncRun({
+      sync: world.sync,
+      trigger: input.trigger ?? "manual",
+      userId: null,
+    });
+    if (!going.ok) {
+      throw new Error("expected a claim");
+    }
+    const { queue, enqueue } = recordingQueue();
+    const push = () =>
+      startProjectContentSyncRun({ sync: world.sync, trigger: "push", userId: null, queue });
+    expect(await push()).toMatchObject({ ok: false, error: { code: "content_sync_in_progress" } });
+    const ended = { organizationId: world.organization.id, runId: going.value.id };
+    return { ...world, queue, enqueue, push, ended };
+  }
+
+  function saveBitbucketSync(
+    world: Awaited<ReturnType<typeof createSync>>,
+    options: { syncOnPush: boolean },
+  ) {
+    return saveProjectContentSync({
+      organizationId: world.organization.id,
+      projectId: world.project.id,
+      syncConfig: {
+        provider: "bitbucket",
+        connectionId: `{${randomUUID()}}`,
+        resourceKey: "acme/site",
+        providerFolder: "locales",
+        projectFolder: "bitbucket/acme/site",
+        pathTemplate: "{{locale}}.json",
+        syncOnPush: options.syncOnPush,
+      },
+      schedule: "manual",
+      userId: world.user.id,
+    });
+  }
+
+  function readRuns(world: Awaited<ReturnType<typeof createSync>>) {
+    return listProjectContentSyncRuns({
+      organizationId: world.organization.id,
+      syncId: world.sync.id,
+      limit: 10,
+    });
+  }
+
+  it("starts one more run when that run ends, however many pushes arrived", async () => {
+    const world = await pushDuringRun();
+    await world.push();
+
+    // Nothing starts while the run is still going, and the push keeps waiting.
+    await startWaitingProjectContentSyncRun({ ...world.ended, queue: world.queue });
+    expect(world.enqueue).not.toHaveBeenCalled();
+
+    await failProjectContentSyncRun({ runId: world.ended.runId });
+    await startWaitingProjectContentSyncRun({ ...world.ended, queue: world.queue });
+    expect(world.enqueue).toHaveBeenCalledTimes(1);
+    const [next] = await readRuns(world);
+    expect(next).toMatchObject({ trigger: "push", status: "running" });
+
+    // The second run has covered the pushes, so it is the last.
+    await failProjectContentSyncRun({ runId: next!.id });
+    await startWaitingProjectContentSyncRun({
+      organizationId: world.organization.id,
+      runId: next!.id,
+      queue: world.queue,
+    });
+    expect(world.enqueue).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts nothing more when another run started after the push", async () => {
+    const world = await pushDuringRun();
+    await failProjectContentSyncRun({ runId: world.ended.runId });
+    const manual = await claimProjectContentSyncRun({
+      sync: world.sync,
+      trigger: "manual",
+      userId: world.user.id,
+    });
+    expect(manual.ok).toBe(true);
+    if (manual.ok) {
+      await failProjectContentSyncRun({ runId: manual.value.id });
+    }
+
+    await startWaitingProjectContentSyncRun({ ...world.ended, queue: world.queue });
+
+    expect(world.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("starts nothing for Sync now or a due time that found a run going", async () => {
+    const world = await createSync();
+    await saveBitbucketSync(world, { syncOnPush: true });
+    const { queue, enqueue } = recordingQueue();
+    const going = await claimProjectContentSyncRun({
+      sync: world.sync,
+      trigger: "push",
+      userId: null,
+    });
+    if (!going.ok) {
+      throw new Error("expected a claim");
+    }
+    for (const trigger of ["manual", "scheduled"] as const) {
+      await startProjectContentSyncRun({ sync: world.sync, trigger, userId: null, queue });
+    }
+    await failProjectContentSyncRun({ runId: going.value.id });
+
+    await startWaitingProjectContentSyncRun({
+      organizationId: world.organization.id,
+      runId: going.value.id,
+      queue,
+    });
+
+    expect(enqueue).not.toHaveBeenCalled();
+  });
+
+  it("forgets the push when Sync on push was turned off or the project archived", async () => {
+    const off = await pushDuringRun();
+    await failProjectContentSyncRun({ runId: off.ended.runId });
+    await saveBitbucketSync(off, { syncOnPush: false });
+    await startWaitingProjectContentSyncRun({ ...off.ended, queue: off.queue });
+    await saveBitbucketSync(off, { syncOnPush: true });
+    await startWaitingProjectContentSyncRun({ ...off.ended, queue: off.queue });
+    expect(off.enqueue).not.toHaveBeenCalled();
+
+    const archived = await pushDuringRun();
+    await failProjectContentSyncRun({ runId: archived.ended.runId });
+    const setActive = (isActive: boolean) =>
+      db
+        .update(schema.projects)
+        .set({ isActive })
+        .where(eq(schema.projects.id, archived.project.id));
+    await setActive(false);
+    await startWaitingProjectContentSyncRun({ ...archived.ended, queue: archived.queue });
+    await setActive(true);
+    await startWaitingProjectContentSyncRun({ ...archived.ended, queue: archived.queue });
+    expect(archived.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("is picked up by the timed job when the run died or the queue refused", async () => {
+    const world = await pushDuringRun();
+    const startedBy = async (now: Date, queue: ProjectContentSyncQueue) => {
+      await runDueProjectContentSyncs({ limit: 100, queue, now });
+      return (await readRuns(world)).filter((run) => run.trigger === "push");
+    };
+
+    // The first run still holds the sync.
+    expect(await startedBy(new Date(), world.queue)).toHaveLength(0);
+
+    const later = new Date(Date.now() + STALE_CONTENT_SYNC_RUN_MS + 60_000);
+    const refusing = {
+      enqueue: vi.fn(async () => {
+        throw new Error("queue is down");
+      }),
+    };
+    expect(await startedBy(later, refusing)).toMatchObject([
+      { status: "failed", errorCode: "content_sync_enqueue_failed" },
+    ]);
+    expect(await startedBy(later, world.queue)).toHaveLength(2);
+    expect(world.enqueue).toHaveBeenCalledTimes(1);
   });
 });
 
