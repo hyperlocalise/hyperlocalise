@@ -502,7 +502,7 @@ export function TeamDetailPageView({
                             </span>
                           }
                         />
-                        <TooltipContent side="bottom" align="start" className="max-w-xs">
+                        <TooltipContent side="bottom" align="start">
                           {getTeamRoleDescription(member.role, intl, team?.isVendor === true)}
                         </TooltipContent>
                       </Tooltip>

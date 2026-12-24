@@ -127,6 +127,7 @@ import { Separator } from "./separator";
 import { SidebarSeparator } from "./sidebar";
 import { Skeleton } from "./skeleton";
 import { Spinner } from "./spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
@@ -192,6 +193,23 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a tooltip", () => {
+    render(
+      <Tooltip defaultOpen>
+        {/* @ts-expect-error className is not a prop */}
+        <TooltipTrigger className="p-9">Sync</TooltipTrigger>
+        {/* @ts-expect-error className and style are not props */}
+        <TooltipContent className="p-9" style={{ color: "red" }}>
+          Syncs source strings
+        </TooltipContent>
+      </Tooltip>,
+    );
+    expect(screen.getByRole("button", { name: "Sync" })).not.toHaveClass("p-9");
+    const content = document.querySelector<HTMLElement>("[data-slot=tooltip-content]");
+    expect(content).not.toHaveClass("p-9");
+    expect(content?.style.color).toBe("");
   });
 
   it("ignores styling passed to a separator", () => {
