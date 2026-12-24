@@ -17,6 +17,7 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
 import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
 import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
@@ -323,7 +324,7 @@ async function runQaScan(
  */
 async function filterQaIssues(
   page: Page,
-  check: MessageDescriptor = contentEditorQueuePanelMessages.filterSubmenuAll,
+  check: MessageDescriptor = contentEditorQueueFilterCategoryMessages.any,
 ) {
   await filterQueue(page, contentEditorQueuePanelMessages.filterQaIssues, uiText(check));
 }

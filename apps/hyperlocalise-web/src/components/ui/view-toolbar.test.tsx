@@ -179,6 +179,17 @@ describe("ViewToolbar", () => {
     expect(screen.getByText("1,284")).toBeInTheDocument();
   });
 
+  it("finds a value from the search and applies it with Enter", () => {
+    renderWithIntl(<Harness />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+    const search = screen.getByRole("textbox", { name: "Filter by…" });
+    fireEvent.change(search, { target: { value: "review" } });
+    fireEvent.keyDown(search, { key: "Enter" });
+
+    expect(screen.getByRole("menuitemcheckbox", { name: "Status Needs review" })).toBeChecked();
+  });
+
   it("switches layout and toggles display properties", () => {
     renderWithIntl(<Harness />);
 

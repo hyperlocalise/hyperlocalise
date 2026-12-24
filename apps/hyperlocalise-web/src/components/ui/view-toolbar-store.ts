@@ -78,6 +78,8 @@ export type ViewToolbarExtension = {
   onToggleFilterValue?: (field: string, value: string) => void;
   /** Clears one field. Without it, the store toggles each selected value off. */
   onClearFilterField?: (field: string) => void;
+  /** Clears all of this extension's fields in one change. Without it, the store clears each field. */
+  onClearAllFilters?: () => void;
   quickFilters?: () => readonly ViewToolbarQuickFilter[];
   /** Names the active filter on the trigger pill instead of a count. */
   activeFilterLabel?: () => string | null;
@@ -280,8 +282,13 @@ export class ViewToolbarStore {
   }
 
   clearAllFilters() {
-    for (const field of Object.keys(this.selectedFilterValues)) {
-      this.clearFilterField(field);
+    const fields = Object.keys(this.selectedFilterValues);
+    const owners = new Set(fields.map((field) => this.filterOwner(field)));
+    for (const owner of owners) {
+      owner?.onClearAllFilters?.();
+    }
+    for (const field of fields) {
+      if (!this.filterOwner(field)?.onClearAllFilters) this.clearFilterField(field);
     }
   }
 

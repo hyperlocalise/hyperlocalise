@@ -16,7 +16,7 @@ import { useContentEditorTaskScope } from "@/components/content-editor/shared/co
 import { useId, useMemo, useState, type KeyboardEvent } from "react";
 import { isComposing } from "@ui-sdk/core";
 import { useQuery } from "@tanstack/react-query";
-import { TagIcon, XIcon } from "@phosphor-icons/react";
+import { TagIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
 import { fetchProjectFileContentEditorLabels } from "@/components/content-editor/project-file/project-file-content-editor-api";
@@ -28,7 +28,6 @@ import { cn } from "@/lib/primitives/cn";
 import {
   isValidLabelId,
   withIncludedTag,
-  withoutIncludedTag,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 
@@ -66,7 +65,7 @@ export function parseTagSearch(value: string): {
 }
 
 /**
- * `tag:` words in the content editor's search box: they become the tag filter, shown as chips,
+ * `tag:` words in the content editor's search box: they become the Labels filter,
  * with the project's tags suggested while one is typed. Off, the box searches text only.
  */
 export function useContentEditorTagSearch({
@@ -157,18 +156,6 @@ export function useContentEditorTagSearch({
     if (!active || isComposing(event)) {
       return;
     }
-    // Backspace in an empty box takes off the last tag, as in other token fields.
-    if (
-      event.key === "Backspace" &&
-      pending === null &&
-      search === "" &&
-      event.currentTarget.selectionStart === 0 &&
-      chosenTags.length > 0
-    ) {
-      event.preventDefault();
-      onQueueAdvancedChange?.(withoutIncludedTag(queueAdvanced, chosenTags[chosenTags.length - 1]));
-      return;
-    }
     if (pending === null) {
       return;
     }
@@ -202,7 +189,6 @@ export function useContentEditorTagSearch({
 
   return {
     active,
-    hasTags: active && chosenTags.length > 0,
     inputValue: active && pending !== null ? `${search}tag:${pending}` : search,
     onInputChange,
     onInputKeyDown,
@@ -267,44 +253,5 @@ export function useContentEditorTagSearch({
         </ScrollArea>
       </div>
     ) : null,
-    chips:
-      active && chosenTags.length > 0 ? (
-        <Box
-          tagName="span"
-          display="flex"
-          flexSize="fixed"
-          alignY="center"
-          spacing="0.5u"
-          role="group"
-          aria-label={intl.formatMessage(messages.chipsLabel)}
-        >
-          {chosenTags.map((tag) => (
-            <span
-              key={tag}
-              data-slot="tag-pill"
-              // The visual workflow editor's pill look, so tokens in fields read alike.
-              className="inline-flex h-5 max-w-40 shrink-0 touch-manipulation items-center gap-1 rounded-md border border-primary-border bg-primary-muted px-1.5 font-mono text-xs leading-none font-medium text-primary select-none"
-            >
-              <TagIcon className="size-3 shrink-0 opacity-70" />
-              <Tooltip whenTruncated>
-                <TooltipTrigger
-                  render={<Text tagName="span" minWidth="0" lineClamp={1} size="inherit" />}
-                >
-                  {tag}
-                </TooltipTrigger>
-                <TooltipContent>{tag}</TooltipContent>
-              </Tooltip>
-              <button
-                type="button"
-                className="-m-1 shrink-0 touch-manipulation rounded-sm p-1 opacity-70 transition-[opacity,transform] duration-feedback ease-out-quint focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-95 [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100"
-                aria-label={intl.formatMessage(messages.removeTag, { tag })}
-                onClick={() => onQueueAdvancedChange?.(withoutIncludedTag(queueAdvanced, tag))}
-              >
-                <XIcon className="size-3" />
-              </button>
-            </span>
-          ))}
-        </Box>
-      ) : null,
   };
 }
