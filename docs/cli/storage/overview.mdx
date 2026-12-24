@@ -60,8 +60,8 @@ provenance and draft/review state separate from user-facing translation text.
 3. Curate translations in your TMS.
 4. Preview and retrieve entries with `sync pull --dry-run`, then `sync pull`.
 
-Push protects curated remote values by default. Pull can apply curated-over-draft
-updates when enabled. Read [conflict rules](/cli/troubleshooting/conflicts) before
+Push protects curated remote values by default. Pull replaces local texts that you
+haven't changed since the last sync. Commit the sidecar files, which record that sync. Read [conflict rules](/cli/troubleshooting/conflicts) before
 using overwrite options.
 
 ### Platform file sync

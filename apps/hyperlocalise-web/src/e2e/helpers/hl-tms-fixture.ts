@@ -160,14 +160,26 @@ export async function createPoeditorForHl(terms: PoeditorTerm[] = []) {
   const projectId = String(randomInt(100_000, 2_000_000_000));
   const apiToken = randomUUID().replaceAll("-", "");
   const url = `${POEDITOR_MOCK_CONTROL_URL}/projects/${projectId}`;
-  await put(url, { apiToken, languages: ["en", "fr"], terms });
+  const load = (loaded: PoeditorTerm[]) =>
+    put(url, { apiToken, languages: ["en", "fr"], terms: loaded });
+  const currentTerms = async () => {
+    const response = await fetch(url);
+    return ((await response.json()) as { terms: PoeditorTerm[] }).terms;
+  };
+  await load(terms);
   return {
     projectId,
     env: { POEDITOR_API_TOKEN: apiToken },
     /** The terms the project has now. */
-    terms: async () => {
-      const response = await fetch(url);
-      return ((await response.json()) as { terms: PoeditorTerm[] }).terms;
+    terms: currentTerms,
+    /** People in POEditor change the French translation of a term. */
+    translate: async (term: string, text: string) => {
+      const current = await currentTerms();
+      await load(
+        current.map((item) =>
+          item.term === term ? { ...item, translations: { ...item.translations, fr: text } } : item,
+        ),
+      );
     },
   };
 }

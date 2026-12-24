@@ -51,6 +51,8 @@ Imports run in the background. The report lists each file as `queued`, or with `
 
 TMS push reads flat JSON locale files from the first bucket `files[].to` mapping (bucket names sorted) plus sidecar metadata. The mapping must be one concrete `.json` path template, not YAML/MDX/ARB or a glob. Nested JSON objects and contextual entries (the same key under more than one context) are not supported on this path. Provider file commands such as `crowdin` and `phrase` keep their own config and behavior.
 
+After a push, the sidecar file remembers which texts the TMS has, so commit it. A text that the team has changed there since the last sync is not replaced: the report has a conflict. See [Conflict handling](/cli/troubleshooting/conflicts).
+
 `--output json` on the TMS path prints a `syncsvc` entry report (`creates`, `updates`, `conflicts`, …), not the Hyperlocalise file-count report.
 
 ## Example
