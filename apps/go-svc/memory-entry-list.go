@@ -62,7 +62,7 @@ func (api *memoryAPI) listMemoryEntries(r *http.Request, m memoryRecord) (any, i
 	if err != nil {
 		return nil, 0, err
 	}
-	filterWhere, args, err := memoryEntryListWhere(m.ID, filters)
+	filterWhere, args, err := memoryEntryListWhere(m, filters)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -204,12 +204,15 @@ func parseMemoryEntryListTime(value string) (time.Time, bool) {
 	return parsed, true
 }
 
-func memoryEntryListWhere(memoryID string, filters memoryEntryListFilters) (string, []any, error) {
+func memoryEntryListWhere(m memoryRecord, filters memoryEntryListFilters) (string, []any, error) {
 	where := `e.memory_id=$1`
-	args := []any{memoryID}
+	args := []any{m.ID}
 	add := func(clause string, value any) {
 		args = append(args, value)
 		where += ` and ` + strings.ReplaceAll(clause, "?", "$"+itoa(len(args)))
+	}
+	if m.readLocales != nil {
+		add(`e.target_locale=any(?::text[])`, m.readLocales)
 	}
 	if filters.SourceLocale != "" {
 		add(`e.source_locale=?`, filters.SourceLocale)

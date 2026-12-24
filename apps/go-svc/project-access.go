@@ -70,6 +70,13 @@ func grantCoversEditorRequest(r *http.Request, rawBody []byte, scope *projectGra
 	return true
 }
 
+// grantReadsSource reports whether the actor may read the source language a request names: always,
+// unless they reach the project only through grants, on neither that language nor a project with it
+// as its source.
+func grantReadsSource(actor editorCatActor, project editorCatProject, locale string) bool {
+	return actor.GrantScope == nil || locale == project.SourceLocale || actor.GrantScope.AllowsLocale(projectGrantRead, locale)
+}
+
 // holdEditorRequestToGrantLocales refuses an editor request for a language outside the grants
 // of a person who may read only some languages: targetLocale in the query, and targetLocale or
 // targetLocales in a JSON body. The body is put back for the handler.

@@ -142,6 +142,17 @@ func (api *memoryAPI) listMemories(r *http.Request, actor memoryActor) (any, int
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
 	}
+	ids := make([]string, len(records))
+	for i := range records {
+		ids[i] = records[i].ID
+	}
+	limits, err := memoryReadLocales(r.Context(), api.pool, actor, ids)
+	if err != nil {
+		return nil, 0, err
+	}
+	for i := range records {
+		records[i].readLocales = limits[records[i].ID]
+	}
 	if err := api.attachNativeMemoryEntryStats(r.Context(), records); err != nil {
 		return nil, 0, err
 	}
@@ -520,9 +531,13 @@ func (api *memoryAPI) rejectMemoryAction(ctx context.Context, actor memoryActor,
 // takes both from the pairs.
 func (api *memoryAPI) attachNativeMemoryEntryStats(ctx context.Context, records []memoryRecord) error {
 	nativeIDs := make([]string, 0, len(records))
+	limits := map[string][]string{}
 	for _, record := range records {
 		if record.Source == "native" {
 			nativeIDs = append(nativeIDs, record.ID)
+			if record.readLocales != nil {
+				limits[record.ID] = record.readLocales
+			}
 		}
 	}
 	if len(nativeIDs) == 0 {
@@ -548,7 +563,8 @@ func (api *memoryAPI) attachNativeMemoryEntryStats(ctx context.Context, records 
 			coalesce(array_agg(distinct l.locale order by l.locale) filter (where l.locale <> ''), '{}'::text[])
 		from locale_pairs p
 		cross join lateral (values (p.source_locale, true), (p.target_locale, false)) l(locale, is_source)
-		group by p.memory_id`, nativeIDs)
+		where not $2::jsonb ? p.memory_id::text or $2::jsonb->(p.memory_id::text) ? p.target_locale
+		group by p.memory_id`, nativeIDs, limits)
 	if err != nil {
 		return err
 	}

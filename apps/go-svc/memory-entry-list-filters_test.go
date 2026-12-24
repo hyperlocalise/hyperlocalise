@@ -91,12 +91,12 @@ func TestParseMemoryEntryListFilters(t *testing.T) {
 }
 
 func TestMemoryEntryListWhere(t *testing.T) {
-	where, args, err := memoryEntryListWhere(memoryUnitMemoryID, memoryUnitDefaultFilters())
+	where, args, err := memoryEntryListWhere(memoryRecord{ID: memoryUnitMemoryID}, memoryUnitDefaultFilters())
 	require.NoError(t, err)
 	require.Equal(t, `e.memory_id=$1`, where)
 	require.Equal(t, []any{memoryUnitMemoryID}, args)
 
-	where, args, err = memoryEntryListWhere(memoryUnitMemoryID, memoryEntryListFilters{
+	where, args, err = memoryEntryListWhere(memoryRecord{ID: memoryUnitMemoryID}, memoryEntryListFilters{
 		SourceLocale: "en-US", TargetLocale: "fr-FR", ReviewStatus: "pending", SameAsSource: "true",
 		Origin: "manual", Provider: "deepl", CreatedByUserID: memoryUnitUserID, ImportBatchID: memoryUnitBatchID,
 		ModifiedFrom: "2026-01-01T00:00:00Z", ModifiedTo: "2026-01-02T00:00:00Z", Search: "Hello",
