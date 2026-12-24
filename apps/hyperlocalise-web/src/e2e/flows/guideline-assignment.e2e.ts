@@ -96,7 +96,7 @@ describe("Guideline assignment", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey guide.assign
+  // @journey guide.assign > guide.follow
   it(
     "uses a guideline only in the project it is assigned to",
     async () => {

@@ -1,6 +1,6 @@
 {
   "title": "Quality checks",
-  "order": 10,
+  "order": 11,
   "about": "Finding mistakes by machine, deciding about them, and scoring the work.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
   "tickets": "https://linear.app/hyperlocalise/issue/",
