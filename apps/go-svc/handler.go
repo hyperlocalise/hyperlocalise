@@ -247,6 +247,16 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 			}
 			h.guidelineDocuments.sweep(w, r)
 		})
+		mux.HandleFunc("POST /internal/guidelines/sources/sweep", func(w http.ResponseWriter, r *http.Request) {
+			if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
+				writeUnauthorized(w, "service authentication unavailable")
+				return
+			}
+			if !requireServerCallToken(w, r) {
+				return
+			}
+			h.guidelineDocuments.sweepSources(w, r)
+		})
 	}
 	if h.guidelineCheck != nil {
 		h.guidelineCheck.register(mux, verifier)

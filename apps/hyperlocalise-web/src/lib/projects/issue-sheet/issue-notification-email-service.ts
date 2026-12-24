@@ -83,6 +83,8 @@ type NotificationEmailRow = {
     errorsChange?: number;
     stringCount?: number;
     proposalCount?: number;
+    /** `guideline_source_failed`: the guideline. */
+    guidelineDocumentId?: string;
     visualWorkflowId?: string;
     dueAt?: string | null;
     previousDueAt?: string | null;
@@ -173,6 +175,7 @@ function subjectKind(row: NotificationEmailRow): EmailNotificationSubjectKind {
   if (row.approvalRequestId) return "approval";
   if (row.type === "source_changed") return "strings";
   if (row.type === "run_failed") return "run";
+  if (row.type === "guideline_source_failed") return "guideline";
   return "qa";
 }
 
@@ -195,6 +198,8 @@ function subjectLabel(row: NotificationEmailRow, kind: EmailNotificationSubjectK
       return "Approval";
     case "run":
       return row.payload.visualWorkflowId ? "Workflow" : "Automation";
+    case "guideline":
+      return "Guideline";
   }
 }
 
@@ -217,6 +222,8 @@ function subjectGroupKey(row: NotificationEmailRow, kind: EmailNotificationSubje
       return `approval:${row.approvalRequestId}`;
     case "run":
       return `run:${row.id}`;
+    case "guideline":
+      return `guideline:${row.id}`;
   }
 }
 
@@ -478,7 +485,9 @@ export class IssueNotificationEmailService {
             { approvalRequestId: row.approvalRequestId, recipientUserId: row.recipientUserId },
             database,
           ))) ||
-        ((row.type === "run_failed" || row.type === "glossary_proposals_waiting") &&
+        ((row.type === "run_failed" ||
+          row.type === "glossary_proposals_waiting" ||
+          row.type === "guideline_source_failed") &&
           (await recipientIsOperator(row, database))) ||
         (row.projectId !== null &&
           (await userHasIssueProjectAccess({

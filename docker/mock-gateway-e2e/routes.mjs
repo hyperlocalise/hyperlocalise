@@ -65,6 +65,7 @@ export const ROUTES = {
   // Where Mailchimp says which data center an account is in, and the one that tests have.
   "login.mailchimp.com": "http://mailchimp-mock:4341",
   "us21.api.mailchimp.com": "http://mailchimp-mock:4341",
+  "api.notion.com": "http://notion-mock:4371",
   // Zendesk has a host for each account and each brand. Tests have these, and nobody uses the third.
   "harbour-e2e.zendesk.com": "http://zendesk-mock:4361",
   "harbour-shop-e2e.zendesk.com": "http://zendesk-mock:4361",

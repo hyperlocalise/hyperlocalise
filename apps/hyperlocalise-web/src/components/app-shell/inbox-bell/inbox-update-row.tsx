@@ -52,6 +52,7 @@ import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { stripMarkdown } from "@/lib/markdown/strip-markdown";
 import { glossaryReviewPath } from "@/lib/notifications/glossary-review-path";
 import { failedRunPath } from "@/lib/notifications/failed-run-path";
+import { guidelineDocumentPath } from "@/lib/notifications/guideline-document-path";
 import { taskNotificationPath } from "@/lib/projects/issue-sheet/task-notification-path";
 import { identityInitials } from "@/lib/primitives/identity-visuals";
 
@@ -80,6 +81,11 @@ const KINDS: Record<InboxUpdateKind, KindLook> = {
   late: { label: messages.overdue, icon: OverdueIcon, tone: "destructive" },
   failed: { label: messages.failed, icon: FailedIcon, tone: "destructive" },
   runFailed: { label: messages.runFailed, icon: FailedIcon, tone: "destructive" },
+  guidelineSourceFailed: {
+    label: messages.guidelineSourceFailed,
+    icon: FailedIcon,
+    tone: "destructive",
+  },
   restarted: { label: messages.restarted, icon: PlayIcon, tone: "subtle" },
   dueSoon: { label: messages.dueSoon, icon: CalendarBlankIcon, tone: "warning" },
   dueLater: { label: messages.dueRemoved, icon: CalendarBlankIcon, tone: "subtle" },
@@ -352,25 +358,29 @@ export function InboxUpdateRow({
     audience === "member"
       ? `/org/${organizationSlug}/inbox/notifications/${notification.id}`
       : taskHref;
-  // Members get a shortcut only to a string that waits for its fix, a failed run and proposed terms.
+  // Members get a shortcut only to a string that waits for its fix, a failed run, a guideline that lost its page and proposed terms.
   const actionHref =
     kind === "runFailed"
       ? failedRunPath(organizationSlug, payload)
-      : kind === "termsWaiting" && notification.glossaryId
-        ? glossaryReviewPath(organizationSlug, notification.glossaryId)
-        : audience === "vendor" || kind === "sentBack" || kind === "sourceChanged"
-          ? taskHref
-          : null;
+      : kind === "guidelineSourceFailed" && payload.guidelineDocumentId
+        ? guidelineDocumentPath(organizationSlug, payload.guidelineDocumentId)
+        : kind === "termsWaiting" && notification.glossaryId
+          ? glossaryReviewPath(organizationSlug, notification.glossaryId)
+          : audience === "vendor" || kind === "sentBack" || kind === "sourceChanged"
+            ? taskHref
+            : null;
   const action =
     kind === "sentBack"
       ? messages.fix
       : kind === "runFailed"
         ? messages.openRun
-        : kind === "termsWaiting"
-          ? messages.reviewTerms
-          : aboutString || kind === "sourceChanged"
-            ? messages.openString
-            : messages.openTask;
+        : kind === "guidelineSourceFailed"
+          ? messages.openGuideline
+          : kind === "termsWaiting"
+            ? messages.reviewTerms
+            : aboutString || kind === "sourceChanged"
+              ? messages.openString
+              : messages.openTask;
 
   return (
     <ListItem>

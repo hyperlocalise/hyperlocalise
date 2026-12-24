@@ -153,6 +153,24 @@ export const inboxNotificationsMessages = defineMessages({
     id: "ccsZ4Se9/y",
     description: "Short label for the notification type about a failed workflow or automation run",
   },
+  guidelineSourceFailedType: {
+    defaultMessage: "Guideline page unreadable",
+    id: "pHbFCvEktM",
+    description:
+      "Short label for the notification type where a guideline's linked page can't be read, in the inbox list",
+  },
+  guidelineSourceFailedPanelLabel: {
+    defaultMessage: "Guideline with a page that can't be read",
+    id: "Uye3HSdtaT",
+    description: "Accessible name of the Inbox panel about a guideline whose linked page is lost",
+  },
+  guidelineSourceFailedPanel: {
+    defaultMessage:
+      "The guideline keeps its last text and translations still use it, but it doesn't follow the page any more.",
+    id: "g3zv3L8cbo",
+    description:
+      "Inbox panel for a guideline whose linked page can't be read. Comes after a sentence with the reason",
+  },
   runFailedPanelLabel: {
     defaultMessage: "Failed run",
     id: "fApZ/BlSdU",

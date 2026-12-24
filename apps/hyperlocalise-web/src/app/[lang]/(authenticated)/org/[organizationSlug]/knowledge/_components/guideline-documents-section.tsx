@@ -21,6 +21,7 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
 import { buildOrganizationPath, buildProjectPath } from "@/components/app-shell/navigation-config";
+import { GuidelineSourceSummary } from "@/components/guideline-source/guideline-source";
 import { LocaleNameList } from "@/components/locale-name/locale-name";
 
 import { Badge } from "@/components/ui/badge";
@@ -376,7 +377,7 @@ export function GuidelineDocumentsSection({
   const items = visibleDocuments.filter(
     (document) =>
       (listView === "all" || guidelineDocumentDisplayStatus(document) === listView) &&
-      [document.title, document.filename].some((value) =>
+      [document.title, document.source?.title ?? document.filename].some((value) =>
         value.toLocaleLowerCase(intl.locale).includes(searchText),
       ),
   );
@@ -396,8 +397,9 @@ export function GuidelineDocumentsSection({
             id={document.id}
             kind="guideline"
             name={<Link href={href}>{document.title}</Link>}
-            description={document.filename}
+            description={document.source ? undefined : document.filename}
           >
+            {document.source ? <GuidelineSourceSummary source={document.source} /> : null}
             {document.status === "failed" ? (
               <p className="text-xs font-normal whitespace-normal text-destructive">
                 <FormattedMessage {...errorMessage(document.errorCode)} />

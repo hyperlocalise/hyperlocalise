@@ -219,6 +219,10 @@ export const CONFIGURATION_ACTIVITY_EVENT_TYPES = [
   "guideline_document_uploaded",
   "guideline_document_updated",
   "guideline_document_deleted",
+  "guideline_document_linked",
+  "guideline_document_unlinked",
+  "guideline_document_source_changed",
+  "guideline_document_source_failed",
   "guideline_document_project_attached",
   "guideline_document_project_detached",
   "project_branch_created",
@@ -860,6 +864,10 @@ export type ActivityPayloadByEventType = {
   guideline_document_uploaded: SafeResourcePayload;
   guideline_document_updated: SafeResourcePayload;
   guideline_document_deleted: SafeResourcePayload;
+  guideline_document_linked: SafeResourcePayload;
+  guideline_document_unlinked: SafeResourcePayload;
+  guideline_document_source_changed: SafeResourcePayload;
+  guideline_document_source_failed: SafeResourcePayload;
   guideline_document_project_attached: AttachmentPayload;
   guideline_document_project_detached: AttachmentPayload;
   project_branch_created: ProjectBranchPayload;
@@ -999,6 +1007,10 @@ export type ActivityTargetKindByEventType = {
   guideline_document_uploaded: "guideline_document";
   guideline_document_updated: "guideline_document";
   guideline_document_deleted: "guideline_document";
+  guideline_document_linked: "guideline_document";
+  guideline_document_unlinked: "guideline_document";
+  guideline_document_source_changed: "guideline_document";
+  guideline_document_source_failed: "guideline_document";
   guideline_document_project_attached: "project";
   guideline_document_project_detached: "project";
   project_branch_created: "project";
