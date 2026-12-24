@@ -14,7 +14,7 @@
  */
 import { ChangedText } from "@/components/ui/changed-text";
 import { Grid } from "@/components/ui/layout/grid";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -26,6 +26,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Box } from "@/components/ui/layout/box";
@@ -97,6 +98,14 @@ function CompareVersions({ organizationSlug, glossaryId, conceptId, events }: Co
       date: intl.formatDate(event.occurredAt, { dateStyle: "medium", timeStyle: "medium" }),
       actor: event.actorDisplayName,
     }),
+    avatar: (
+      <PersonAvatar
+        size="2xs"
+        userId={event.actorUserId}
+        name={event.actorDisplayName}
+        avatarUrl={event.actorAvatarUrl}
+      />
+    ),
   }));
   const [before, after] = useQueries({
     queries: [beforeId, afterId].map((eventId) => ({
@@ -226,19 +235,25 @@ function VersionSelect({
   id: string;
   label: string;
   value: string;
-  versions: { id: string; label: string }[];
+  versions: { id: string; label: string; avatar: ReactNode }[];
   onChange: (value: string) => void;
 }) {
+  const chosen = versions.find((version) => version.id === value);
   return (
     <Field density="compact">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Select value={value} onValueChange={(next) => next && onChange(next)}>
-        <SelectTrigger id={id} width="full">
-          <SelectValue>{versions.find((version) => version.id === value)?.label}</SelectValue>
+        <SelectTrigger id={id} width="full" leading={chosen?.avatar}>
+          <SelectValue>{chosen?.label}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {versions.map((version) => (
-            <SelectItem key={version.id} value={version.id} label={version.label}>
+            <SelectItem
+              key={version.id}
+              value={version.id}
+              label={version.label}
+              leading={version.avatar}
+            >
               {version.label}
             </SelectItem>
           ))}

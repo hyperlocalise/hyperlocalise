@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { FormEvent, KeyboardEvent, ReactNode } from "react";
+import type { FormEvent, KeyboardEvent, ReactNode, Ref } from "react";
 import { isComposing } from "@ui-sdk/core";
 import { ArrowsInSimpleIcon, WarningCircleIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
@@ -282,5 +282,51 @@ export function FormDialogText({
       </div>
       <FieldError errors={error ? [{ message: error }] : undefined} />
     </Field>
+  );
+}
+
+/**
+ * One side of a pair of texts in a `FormDialog`, such as a source and its translation: what it is
+ * in `heading`, most often a `LocaleMenu`, over its text. Put two in a `Grid`.
+ */
+export function FormDialogTextFrame({
+  heading,
+  label,
+  error,
+  help,
+  value,
+  ref,
+  onValueChange,
+  ...props
+}: FormDialogTextProps & {
+  heading: ReactNode;
+  help?: ReactNode;
+  /** The locale of the text, so that it reads in its direction and is spelled right. */
+  lang?: string;
+  dir?: "ltr" | "rtl";
+  autoFocus?: boolean;
+  ref?: Ref<HTMLTextAreaElement>;
+}) {
+  return (
+    <div className="flex h-full min-w-0 flex-col rounded-lg border border-border transition-colors focus-within:border-ring">
+      {/* A value has 8px of its own, so its icon lines up with the text below. */}
+      <div className="flex min-w-0 px-1 pt-1.5">{heading}</div>
+      {help ? <p className="px-3 text-xs text-pretty text-muted-foreground">{help}</p> : null}
+      <Field density="compact">
+        <FieldLabel visuallyHidden>{label}</FieldLabel>
+        <Textarea
+          {...props}
+          ref={ref}
+          variant="bare"
+          value={value}
+          onChange={(event) => onValueChange(event.target.value)}
+        />
+        {error ? (
+          <div className="px-3 pb-2">
+            <FieldError errors={[{ message: error }]} />
+          </div>
+        ) : null}
+      </Field>
+    </div>
   );
 }

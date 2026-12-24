@@ -374,10 +374,15 @@ export const AddEntry: Story = {
       "<b>Hi {{name}</b>, you have {{count} files",
     );
     const target = dialog.getByRole("textbox", { name: "Target text" });
-    await userEvent.type(target, "<b>Bonjour {{name}</b>, vous avez fichiers");
-    await userEvent.type(dialog.getByRole("textbox", { name: "Key (optional)" }), "home.greeting");
-    await userEvent.click(dialog.getByRole("radio", { name: "Draft" }));
+    await userEvent.type(target, "<b>مرحبًا {{name}</b>، لديك ملفات");
+    await userEvent.type(dialog.getByRole("textbox", { name: "Key" }), "home.greeting");
+    await userEvent.click(dialog.getByRole("combobox", { name: "Review state" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Draft" }));
     await expect(dialog.getByRole("button", { name: "Insert {count}" })).toBeEnabled();
+    await userEvent.click(dialog.getByRole("button", { name: /^Target locale:/ }));
+    await userEvent.type(await screen.findByRole("combobox", { name: /Search/ }), "ar-AE");
+    await userEvent.click(await screen.findByRole("option", { name: /ar-AE/ }));
+    await expect(target).toHaveAttribute("dir", "rtl");
     await expect(dialog.getByRole("button", { name: "Add entry" })).toBeEnabled();
   },
 };
