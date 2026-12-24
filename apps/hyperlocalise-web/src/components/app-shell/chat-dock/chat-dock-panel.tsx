@@ -48,8 +48,9 @@ import { chatDockMessages } from "./chat-dock.messages";
 import { CHAT_DOCK_MAX_CONCURRENT_STREAMS } from "./store/chat-dock-persistence";
 import {
   CHAT_REPLY_FAILED,
-  resolveChatDockMessageProjectId,
+  type ChatDockSendOptions,
   type ChatDockStore,
+  resolveChatDockMessageProjectId,
 } from "./store/chat-dock-store";
 import { getChatStreamController } from "./chat-stream-controllers";
 
@@ -189,29 +190,17 @@ export const ChatDockPanel = observer(function ChatDockPanel({
   ]);
 
   const createConversationMutation = useMutation({
-    mutationFn: (input: {
-      text: string;
-      files: File[];
-      projectId?: string;
-      repositoryFullName?: string;
-    }) => inboxApi.createConversation(organizationSlug, input),
+    mutationFn: (input: { text: string; files: File[] } & ChatDockSendOptions) =>
+      inboxApi.createConversation(organizationSlug, input),
   });
 
   const sendMessageMutation = useMutation({
-    mutationFn: (input: {
-      text: string;
-      files: File[];
-      projectId?: string;
-      repositoryFullName?: string;
-    }) => inboxApi.sendMessage(organizationSlug, conversationId, input),
+    mutationFn: (input: { text: string; files: File[] } & ChatDockSendOptions) =>
+      inboxApi.sendMessage(organizationSlug, conversationId, input),
   });
 
   const onSendMessage = useCallback(
-    async (
-      text: string,
-      files: File[],
-      options?: { projectId?: string; repositoryFullName?: string },
-    ) => {
+    async (text: string, files: File[], options?: ChatDockSendOptions) => {
       if (!tab) {
         return;
       }
@@ -240,8 +229,8 @@ export const ChatDockPanel = observer(function ChatDockPanel({
           const result = await createConversationMutation.mutateAsync({
             text,
             files,
+            ...options,
             projectId,
-            repositoryFullName: options?.repositoryFullName,
           });
           streamController.rememberPageContext(result.message?.id, pageContext);
           store.setDraft(pendingId, "");
@@ -266,8 +255,8 @@ export const ChatDockPanel = observer(function ChatDockPanel({
         const sent = await sendMessageMutation.mutateAsync({
           text,
           files,
+          ...options,
           projectId,
-          repositoryFullName: options?.repositoryFullName,
         });
         streamController.rememberPageContext(sent?.id, pageContext);
         store.setDraft(tab.id, "");
