@@ -182,9 +182,11 @@ describe("providerCredentialRoutes", () => {
     });
 
     const id = globalThis.__testApiAuthContext!.organization.localOrganizationId;
-    await expect(loadSandboxByokCredential(id)).rejects.toThrow(
-      "machine_translation_not_supported",
-    );
+    await expect(loadSandboxByokCredential(id)).resolves.toEqual({
+      managed: true,
+      provider: "lara",
+      engineId: "lara",
+    });
     expect(
       await resolveHyperlocaliseAgentLanguageModel({ organizationId: id, projectId: null }),
     ).toMatchObject({
