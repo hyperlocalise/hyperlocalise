@@ -321,4 +321,34 @@ export const modelMessages = defineMessages({
     description:
       "Shown when working out the price of a Lara translation failed, before a Retry button",
   },
+  costAbout: {
+    defaultMessage: "about {cost}",
+    id: "+yLa3PZ/kw",
+    description:
+      "Estimated price of a Lara translation, after the number of jobs and strings: 3 jobs · 90 strings · about $1.20",
+  },
+  costUnder: {
+    defaultMessage: "under {cost}",
+    id: "ivOvok+JHP",
+    description:
+      "Estimated price of a very small Lara translation, after the number of jobs and strings: 1 job · 3 strings · under $0.01",
+  },
+  costUnavailable: {
+    defaultMessage: "cost isn’t known yet",
+    id: "bObs4xpbQM",
+    description:
+      "After the number of jobs and strings when no price of the Lara translation is known. It opens the number of words",
+  },
+  costNothing: {
+    defaultMessage: "no cost",
+    id: "ljaaleqXdL",
+    description:
+      "After the number of jobs and strings when Lara has nothing to translate in the chosen languages",
+  },
+  costRetry: {
+    defaultMessage: "Estimate the cost again",
+    id: "kQe6rNhGQd",
+    description:
+      "Button after the number of jobs and strings when working out the price of a Lara translation failed",
+  },
 });

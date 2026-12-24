@@ -13,6 +13,7 @@
 import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 
+import { propertyMenuMessages } from "@/components/ui/property-menu.messages";
 import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
 
 import type { Teammate } from "./job-template-fixture";
@@ -43,7 +44,7 @@ export async function pickLocales(page: Page, dialog: Locator, locales: string[]
   const list = await openPicker(page, dialog, createJobDialogMessages.targetLocalesLabel);
   // Clear is offered only while something is ticked.
   const clear = list.getByRole("option", {
-    name: uiText(createJobDialogMessages.clear),
+    name: uiText(propertyMenuMessages.clear),
     exact: true,
   });
   if ((await clear.count()) > 0) {
@@ -62,19 +63,22 @@ export async function pickTranslator(page: Page, dialog: Locator, person: Teamma
   await closePicker(page, list);
 }
 
-/** Adds the review step, if it is not on yet, and gives it to a person or a team. */
+/** Adds the review step and gives it to a person or a team. */
 export async function pickProofreader(page: Page, dialog: Locator, optionText: string) {
-  const toggle = dialog.getByRole("button", {
-    name: uiText(createJobDialogMessages.reviewStepLabel),
-    exact: true,
-  });
-  if ((await toggle.getAttribute("aria-pressed")) !== "true") {
-    await toggle.click();
-  }
   const list = await openPicker(page, dialog, createJobDialogMessages.reviewerLabel);
   // One choice: picking it closes the list.
   await pickerOption(list, optionText).click();
   await list.waitFor({ state: "hidden" });
+}
+
+/** Lets the people who share the job split the strings by words, not whole files. */
+export async function splitByWords(page: Page, dialog: Locator) {
+  await chooseSelectOption(
+    page,
+    dialog,
+    createJobDialogMessages.splitLabel,
+    createJobDialogMessages.splitByWordsLabel,
+  );
 }
 
 export async function fillTitle(dialog: Locator, title: string) {
@@ -103,11 +107,9 @@ async function chooseSelectOption(
   label: MessageDescriptor,
   option: MessageDescriptor,
 ) {
-  await dialog.getByRole("combobox", { name: uiText(label), exact: true }).click();
-  // An option can show a hint under its name, so match part of its text.
-  const choice = page.getByRole("option").filter({ hasText: uiText(option) });
-  await choice.click();
-  await choice.waitFor({ state: "hidden" });
+  const list = await openPicker(page, dialog, label);
+  await pickerOption(list, uiText(option)).click();
+  await list.waitFor({ state: "hidden" });
 }
 
 /** Sets the due date, as `YYYY-MM-DD`. */

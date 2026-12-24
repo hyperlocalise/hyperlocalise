@@ -14,7 +14,7 @@
  */
 import type { FormEvent, KeyboardEvent, ReactNode } from "react";
 import { isComposing } from "@ui-sdk/core";
-import { WarningCircleIcon, WarningIcon } from "@phosphor-icons/react";
+import { ArrowsInSimpleIcon, WarningCircleIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -51,7 +51,9 @@ export function FormDialog({
   errors = [],
   failure,
   warning,
+  progress,
   note,
+  expanded,
   submitLabel,
   submitIcon,
   submitDisabled = false,
@@ -74,8 +76,15 @@ export function FormDialog({
   failure?: ReactNode;
   /** What to know before going on, such as text that will be missing. Not for a field's error. */
   warning?: ReactNode;
+  /** An `OperationProgress`, for work that takes several steps. */
+  progress?: ReactNode;
   /** What will happen, or what is still missing, beside the buttons: "About 1,284 entries". */
   note?: ReactNode;
+  /**
+   * Set while one long text has the dialog to itself. The dialog is larger, and its other fields,
+   * which are `children`, have to be hidden. Escape and the button go back, and nothing is lost.
+   */
+  expanded?: { title: ReactNode; backLabel: ReactNode; onBack: () => void };
   submitLabel: ReactNode;
   submitIcon?: ReactNode;
   submitDisabled?: boolean;
@@ -90,7 +99,7 @@ export function FormDialog({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!submitDisabled && !pending) onSubmit();
+    if (!submitDisabled && !pending && !expanded) onSubmit();
   }
 
   function submitFromKeyboard(event: KeyboardEvent<HTMLFormElement>) {
@@ -102,8 +111,21 @@ export function FormDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size={size} scroll="body" padding="0" spacing="0" closeCorner="snug">
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && expanded) expanded.onBack();
+        else onOpenChange(nextOpen);
+      }}
+    >
+      <DialogContent
+        size={expanded ? "3xl" : size}
+        height={expanded ? "tall" : "auto"}
+        scroll="body"
+        padding="0"
+        spacing="0"
+        closeCorner="snug"
+      >
         <form
           noValidate
           onSubmit={submit}
@@ -111,7 +133,7 @@ export function FormDialog({
           className="flex min-h-0 flex-1 flex-col"
         >
           <DialogHeader inset="compact">
-            <DialogTitle variant="label">{title}</DialogTitle>
+            <DialogTitle variant="label">{expanded?.title ?? title}</DialogTitle>
             <DialogDescription visuallyHidden>{description}</DialogDescription>
           </DialogHeader>
           <ScrollArea overscroll="contain" height="fill">
@@ -130,7 +152,7 @@ export function FormDialog({
             </div>
           ) : null}
           {failure ? <div className="shrink-0 px-5 pb-3">{failure}</div> : null}
-          {warning ? (
+          {warning && !expanded ? (
             <div className="shrink-0 px-5 pb-3">
               <Alert intent="warning" size="compact" announce="polite">
                 <WarningIcon weight="fill" />
@@ -138,29 +160,39 @@ export function FormDialog({
               </Alert>
             </div>
           ) : null}
-          {properties ? (
+          {properties && !expanded ? (
             // A pill has 8px of its own, so its icon lines up with the text above.
             <div className="flex shrink-0 flex-wrap items-center gap-1 px-3 pb-3">{properties}</div>
           ) : null}
+          {progress ? <div className="shrink-0 px-5 pb-3">{progress}</div> : null}
           <DialogFooter inset="compact" divider layout="row" wrap>
             <div
               role="status"
               // On phones it goes above the buttons instead of into a narrow column beside them.
               className="me-auto min-w-0 text-sm text-foreground tabular-nums empty:hidden max-sm:basis-full sm:flex-1"
             >
-              {note}
+              {expanded ? null : note}
             </div>
-            <Button
-              variant="outline"
-              disabled={pending && !cancelWhilePending}
-              onClick={() => onOpenChange(false)}
-            >
-              <FormattedMessage {...messages.cancel} />
-            </Button>
-            <Button type="submit" disabled={submitDisabled} pending={pending}>
-              {submitIcon}
-              {submitLabel}
-            </Button>
+            {expanded ? (
+              <Button variant="outline" onClick={expanded.onBack}>
+                <ArrowsInSimpleIcon data-icon="inline-start" />
+                {expanded.backLabel}
+              </Button>
+            ) : (
+              <>
+                <Button
+                  variant="outline"
+                  disabled={pending && !cancelWhilePending}
+                  onClick={() => onOpenChange(false)}
+                >
+                  <FormattedMessage {...messages.cancel} />
+                </Button>
+                <Button type="submit" disabled={submitDisabled} pending={pending}>
+                  {submitIcon}
+                  {submitLabel}
+                </Button>
+              </>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>
