@@ -332,7 +332,11 @@ export async function expectOwner(task: PersonTask, owner: Pick<Teammate, "userI
 }
 
 /** Opens a task's page. */
-export async function openTask(page: Page, project: NativeProjectFixture, task: PersonTask) {
+export async function openTask(
+  page: Page,
+  project: NativeProjectFixture,
+  task: Pick<PersonTask, "id">,
+) {
   await openPage(page, jobPath(project, task.id), "page-job-detail");
 }
 

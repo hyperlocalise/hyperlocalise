@@ -174,7 +174,6 @@ async function readTasks({ projectId }: NativeProjectFixture) {
     .orderBy(asc(schema.jobs.createdAt), asc(schema.jobs.id));
   return rows.map(({ kind, assigneeType, inputPayload, dueAt, createdAt, ...task }) => ({
     ...task,
-    title: "",
     step: taskStepOfJob({ kind, assigneeType, inputPayload }),
     locales: (inputPayload as { targetLocales: string[] }).targetLocales,
     dueInHours: dueAt ? Math.round((dueAt.getTime() - createdAt.getTime()) / HOUR_MS) : null,
