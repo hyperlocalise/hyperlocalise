@@ -21,14 +21,17 @@ export const PROJECT_SCREENSHOT_SOURCES = [
   "capture",
 ] as const satisfies readonly ProjectScreenshotSource[];
 
-export type ProjectScreenshotSort =
-  | "newest"
-  | "oldest"
-  | "name"
-  | "most_strings"
-  | "fewest_strings";
+export const PROJECT_SCREENSHOT_SORTS = [
+  "newest",
+  "oldest",
+  "name",
+  "most_strings",
+  "fewest_strings",
+] as const;
+export type ProjectScreenshotSort = (typeof PROJECT_SCREENSHOT_SORTS)[number];
 
-export type ProjectScreenshotFilter = "unbound" | "auto_matches";
+export const PROJECT_SCREENSHOT_FILTERS = ["unbound", "auto_matches"] as const;
+export type ProjectScreenshotFilter = (typeof PROJECT_SCREENSHOT_FILTERS)[number];
 
 export type ProjectScreenshotMatchStatus = "queued" | "in_progress";
 

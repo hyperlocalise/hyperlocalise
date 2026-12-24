@@ -174,6 +174,8 @@ export type ProjectScreenshotsPageContentViewProps = {
   onOffsetChange: (offset: number) => void;
   query: ProjectScreenshotsQueryState;
   onQueryChange: (query: Partial<ProjectScreenshotsQueryState>) => void;
+  /** The person's saved views, above the search and filters. */
+  savedViews?: ReactNode;
   files: string[];
   /** Match status of runs this page knows are going, by screenshot id. */
   matchStatusById: Record<string, ProjectScreenshotMatchStatus>;
@@ -268,6 +270,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
     onOffsetChange,
     query,
     onQueryChange,
+    savedViews,
     files,
     matchStatusById,
     selectedIds,
@@ -429,7 +432,10 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
         </Empty>
       ) : (
         <>
-          <Toolbar query={query} onQueryChange={onQueryChange} files={files} />
+          <Rows spacing="1.5u">
+            {savedViews}
+            <Toolbar query={query} onQueryChange={onQueryChange} files={files} />
+          </Rows>
 
           {!isError && screenshots.length > 0 ? (
             <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2 text-sm">
