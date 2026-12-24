@@ -13,6 +13,7 @@
 import { definePlugin } from "@oxlint/plugins";
 
 import groupSpacing from "./rules/group-spacing.ts";
+import noHandMadeScrollList from "./rules/no-hand-made-scroll-list.ts";
 import noHardCodedText from "./rules/no-hard-coded-text.ts";
 import noEmDashCopy from "./rules/no-em-dash-copy.ts";
 import noNameWithoutRole from "./rules/no-name-without-role.ts";
@@ -37,6 +38,7 @@ export default definePlugin({
   meta: { name: "hyperlocalise" },
   rules: {
     "group-spacing": groupSpacing,
+    "no-hand-made-scroll-list": noHandMadeScrollList,
     "no-hard-coded-text": noHardCodedText,
     "no-em-dash-copy": noEmDashCopy,
     "no-name-without-role": noNameWithoutRole,

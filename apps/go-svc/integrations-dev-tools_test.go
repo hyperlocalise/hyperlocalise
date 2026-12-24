@@ -4,12 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
@@ -632,11 +634,133 @@ func TestLinearQaFindingIssues(t *testing.T) {
 
 	rec := send("admin", good, bad, ignored)
 	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
-	require.JSONEq(t, `{"issues":[{"findingId":"`+good+`","identifier":"ENG-1","url":"https://linear.app/i/ENG-1"}],"failedCount":1,"skippedCount":1}`, rec.Body.String())
+	require.JSONEq(t, `{"issues":[{"findingId":"`+good+`","identifier":"ENG-1","url":"https://linear.app/i/ENG-1"}],"alreadySent":[],"failedCount":1,"skippedCount":1}`, rec.Body.String())
 	requirePipesError(t, send("admin", bad), http.StatusTooManyRequests, "linear_rate_limited")
 	requirePipesError(t, send("admin", ignored), http.StatusBadRequest, "linear_findings_unavailable")
 	// A reviewer outside the project's team cannot reach its findings.
 	requirePipesError(t, send("reviewer", good), http.StatusBadRequest, "linear_findings_unavailable")
+}
+
+// linearFindingFixture seeds scans whose findings TestLinearQaFindingIssueReuse sends.
+type linearFindingFixture struct {
+	t     *testing.T
+	scope *testenv.Scope
+	keyID string
+}
+
+func (f linearFindingFixture) scan() string {
+	f.t.Helper()
+	var id string
+	require.NoError(f.t, f.scope.Pool.QueryRow(f.t.Context(), `
+        insert into translation_qa_runs (organization_id, project_id, trigger, status, summary)
+        values ($1, $2, 'manual', 'succeeded', '{}') returning id`, f.scope.OrganizationID, f.scope.ProjectID).Scan(&id))
+	return id
+}
+
+func (f linearFindingFixture) finding(runID, locale, checkType, message string, passageID *string) string {
+	f.t.Helper()
+	var id string
+	require.NoError(f.t, f.scope.Pool.QueryRow(f.t.Context(), `
+        insert into translation_qa_findings (run_id, organization_id, project_id, translation_key_id, key, target_locale,
+            check_type, severity, category, message, passage_id, source_text, target_text)
+        values ($1, $2, $3, $4, 'pay', $5, $6, 'warning', 'style', $7, $8, 'Pay', 'Payer') returning id`,
+		runID, f.scope.OrganizationID, f.scope.ProjectID, f.keyID, locale, checkType, message, passageID).Scan(&id))
+	return id
+}
+
+func TestLinearQaFindingIssueReuse(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+	fixture := linearFindingFixture{t: t, scope: scope}
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        insert into project_translation_keys (organization_id, project_id, key, source_text, normalized_source_text)
+        values ($1, $2, 'pay', 'Pay', 'pay') returning id`, scope.OrganizationID, scope.ProjectID).Scan(&fixture.keyID))
+	var made atomic.Int64
+	provider := &devToolsProvider{answer: func(devToolsCall) (int, string, error) {
+		number := made.Add(1)
+		return 200, fmt.Sprintf(`{"data":{"issueCreate":{"success":true,"issue":{"identifier":"ENG-%d","url":"https://linear.app/i/ENG-%d"}}}}`, number, number), nil
+	}}
+	h, _ := devToolsHandler(scope, "admin", &stubPipesAccounts{}, provider)
+	type answer struct {
+		Issues, AlreadySent       []linearCreatedIssue
+		FailedCount, SkippedCount int
+	}
+	send := func(status int, ids ...string) answer {
+		t.Helper()
+		rec := pipesRequest(t, h, scope, http.MethodPost, scope.OrgPath("/linear/qa-finding-issues"),
+			devToolsJSON(t, map[string]any{"teamId": "t1", "findingIds": ids}))
+		require.Equal(t, status, rec.Code, rec.Body.String())
+		var body answer
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		return body
+	}
+	shown := func(id string) any {
+		t.Helper()
+		finding := map[string]any{"id": id}
+		require.NoError(t, (&qaReportAPI{pool: scope.Pool}).enrichQaFindings(t.Context(), scope.OrganizationID, []map[string]any{finding}))
+		return finding["linearIssue"]
+	}
+	eng1 := map[string]any{"identifier": "ENG-1", "url": "https://linear.app/i/ENG-1"}
+
+	first := fixture.scan()
+	length := fixture.finding(first, "fr", "length", "Too long", nil)
+	twin := fixture.finding(first, "fr", "length", "Too long", nil)
+	require.Nil(t, shown(length))
+	require.Len(t, send(http.StatusCreated, length).Issues, 1)
+	require.Equal(t, eng1, shown(length))
+	// Two problems of one scan are two findings, also when they read the same.
+	require.Nil(t, shown(twin))
+
+	again := send(http.StatusOK, length)
+	require.Empty(t, again.Issues)
+	require.Equal(t, []linearCreatedIssue{{FindingID: length, Identifier: "ENG-1", URL: "https://linear.app/i/ENG-1"}}, again.AlreadySent)
+
+	// The next scan finds the same problem again, and others.
+	passage := "passage-1"
+	second := fixture.scan()
+	same := fixture.finding(second, "fr", "length", "Too long", nil)
+	otherLanguage := fixture.finding(second, "de", "length", "Too long", nil)
+	otherMessage := fixture.finding(second, "fr", "length", "Way too long", nil)
+	guideline := fixture.finding(second, "fr", "guideline", "Say tu", &passage)
+	require.Equal(t, eng1, shown(same))
+	mixed := send(http.StatusCreated, same, otherLanguage, otherMessage, guideline)
+	require.Len(t, mixed.Issues, 3)
+	require.Len(t, mixed.AlreadySent, 1)
+	require.Zero(t, mixed.FailedCount+mixed.SkippedCount)
+	// The guideline check words its message anew each time.
+	reworded := fixture.finding(fixture.scan(), "fr", "guideline", "Use tu here", &passage)
+	require.Equal(t, shown(guideline), shown(reworded))
+
+	// Fixed, then broken again: a new problem.
+	_, err := scope.Pool.Exec(t.Context(), `update translation_qa_findings set status = 'resolved' where id = any($1::uuid[])`, []string{length, twin, same})
+	require.NoError(t, err)
+	back := fixture.finding(fixture.scan(), "fr", "length", "Too long", nil)
+	require.Nil(t, shown(back))
+	require.Equal(t, eng1, shown(length))
+
+	// Two people send it at the same moment.
+	before := made.Load()
+	var group sync.WaitGroup
+	for range 4 {
+		group.Go(func() {
+			pipesRequest(t, h, scope, http.MethodPost, scope.OrgPath("/linear/qa-finding-issues"),
+				devToolsJSON(t, map[string]any{"teamId": "t1", "findingIds": []string{back}}))
+		})
+	}
+	group.Wait()
+	require.Equal(t, before+1, made.Load())
+
+	// Someone else's request holds the finding, then never comes back.
+	stuck := fixture.finding(fixture.scan(), "it", "length", "Too long", nil)
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into issue_tracker_links (tracker, organization_id, project_id, finding_id, target_locale, check_type)
+        values ('linear', $1, $2, $3, 'it', 'length')`, scope.OrganizationID, scope.ProjectID, stuck)
+	require.NoError(t, err)
+	require.Nil(t, shown(stuck))
+	requirePipesError(t, pipesRequest(t, h, scope, http.MethodPost, scope.OrgPath("/linear/qa-finding-issues"),
+		devToolsJSON(t, map[string]any{"teamId": "t1", "findingIds": []string{stuck}})), http.StatusConflict, "linear_issues_in_progress")
+	_, err = scope.Pool.Exec(t.Context(), `update issue_tracker_links set created_at = now() - interval '11 minutes' where finding_id = $1`, stuck)
+	require.NoError(t, err)
+	require.Len(t, send(http.StatusCreated, stuck).Issues, 1)
 }
 
 func TestIntegrationLimit(t *testing.T) {

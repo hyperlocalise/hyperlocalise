@@ -172,6 +172,21 @@ describe("createIterableClient", () => {
     });
   });
 
+  it("tries again while Iterable is busy, three times at most", async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse({ msg: "Slow down" }, 429))
+      .mockResolvedValueOnce(jsonResponse(SAMPLE_EMAIL_TEMPLATE_GET))
+      .mockImplementation(async () => jsonResponse({ msg: "Oops" }, 500));
+    vi.stubGlobal("fetch", fetchImpl);
+    const client = createIterableClient({ apiKey: "key", region: "us", retryDelayMs: 0 });
+
+    await expect(client.getEmailTemplate(86596)).resolves.toMatchObject({ templateId: 86596 });
+    fetchImpl.mockClear();
+    await expect(client.getEmailTemplate(86596)).rejects.toThrow("Oops");
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
   it("maps 403 to IterableApiError", async () => {
     vi.stubGlobal(
       "fetch",
