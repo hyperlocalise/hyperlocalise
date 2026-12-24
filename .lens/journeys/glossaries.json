@@ -105,6 +105,12 @@
                   "who": "Manager"
                 }
               ]
+            },
+            { "id": "term.import.phrase", "title": "Copy a Phrase term base", "who": "Manager" },
+            {
+              "id": "term.import.smartling",
+              "title": "Copy a Smartling glossary",
+              "who": "Manager"
             }
           ]
         },

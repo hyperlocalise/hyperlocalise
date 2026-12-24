@@ -77,9 +77,7 @@
             {
               "id": "tm.import.system",
               "title": "Copy a memory from Crowdin, Phrase or Smartling",
-              "who": "Manager",
-              "missing": "Copying from Phrase or Smartling is not tested.",
-              "ticket": "HL-2024"
+              "who": "Manager"
             },
             {
               "id": "tm.import.overwrite",
