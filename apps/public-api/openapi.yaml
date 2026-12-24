@@ -5013,6 +5013,10 @@ components:
         automaticallyGroupIdenticalStrings: { type: boolean }
         sourceTextEditable: { type: boolean }
         approvedTranslationsOnSourceChange: { type: string, enum: [stay_approved, needs_review] }
+        deliveryRequirement:
+          type: string
+          enum: [any, approved, one_review, two_reviews]
+          description: What a translation needs before new projects deliver it. The review values also need an approval.
         pretranslation: { $ref: "#/components/schemas/PretranslationInput" }
         memoryIds:
           type: array
@@ -5046,7 +5050,7 @@ components:
           items: { type: string, maxLength: 200 }
     ProjectTemplate:
       type: object
-      required: [id, name, description, sourceLocale, targetLocales, projectDescription, translationContext, teamId, automaticallyGroupIdenticalStrings, sourceTextEditable, approvedTranslationsOnSourceChange, pretranslation, memoryIds, glossaryIds, defaultJobTemplateId, qaCheckPolicy, qaScoringPolicy, placeholderPatterns, createdAt, updatedAt]
+      required: [id, name, description, sourceLocale, targetLocales, projectDescription, translationContext, teamId, automaticallyGroupIdenticalStrings, sourceTextEditable, approvedTranslationsOnSourceChange, deliveryRequirement, pretranslation, memoryIds, glossaryIds, defaultJobTemplateId, qaCheckPolicy, qaScoringPolicy, placeholderPatterns, createdAt, updatedAt]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -5059,6 +5063,10 @@ components:
         automaticallyGroupIdenticalStrings: { type: boolean }
         sourceTextEditable: { type: boolean }
         approvedTranslationsOnSourceChange: { type: string, enum: [stay_approved, needs_review] }
+        deliveryRequirement:
+          type: string
+          enum: [any, approved, one_review, two_reviews]
+          description: What a translation needs before new projects deliver it. The review values also need an approval.
         pretranslation: { $ref: "#/components/schemas/Pretranslation" }
         memoryIds: { type: array, items: { type: string, format: uuid } }
         glossaryIds: { type: array, items: { type: string, format: uuid } }
