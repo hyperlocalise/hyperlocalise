@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Badge } from "@/components/ui/badge";
 import { useState, type ComponentType } from "react";
@@ -24,7 +25,6 @@ import {
   EyeIcon,
   ProhibitIcon,
   QuestionIcon,
-  RobotIcon,
   WarningIcon,
   XCircleIcon,
   type IconProps,
@@ -327,7 +327,7 @@ export function JobAssignees({ job }: { job: JobRow }) {
           }
         >
           <AvatarFallback tone="category2">
-            <RobotIcon className="size-3" weight="bold" />
+            <UnicornIcon className="size-[70%]" />
           </AvatarFallback>
         </TooltipTrigger>
         <TooltipContent>{intl.formatMessage(jobsPageViewMessages.assigneeAgent)}</TooltipContent>
