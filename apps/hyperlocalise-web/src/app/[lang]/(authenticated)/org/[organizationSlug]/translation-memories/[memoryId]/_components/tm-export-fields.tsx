@@ -14,11 +14,7 @@
  */
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { Text } from "@/components/ui/typography";
+import { OptionMultiSelect, OptionRow, OptionSelect } from "@/components/ui/option-row";
 import {
   MEMORY_EXPORT_METADATA_FIELDS,
   MEMORY_INTERCHANGE_FORMATS,
@@ -27,7 +23,6 @@ import {
 } from "@/lib/memory/interchange-formats";
 
 import { tmImportExportPanelMessages as messages } from "./tm-import-export-panel.messages";
-import { OptionToggle } from "./tm-import-options";
 
 // What TMX exports held before the choice existed. Project names are left for the user to add.
 export const DEFAULT_EXPORT_METADATA: MemoryExportMetadataField[] = [
@@ -74,26 +69,27 @@ export function TmExportFormatField({
   onValueChange: (value: MemoryInterchangeFormat) => void;
 }) {
   const intl = useIntl();
+  const label = intl.formatMessage(messages.exportFormatLabel);
+  const note = (format: MemoryInterchangeFormat) =>
+    intl.formatMessage(notes?.[format] ?? exportFormatNoteMessages[format]);
   return (
-    <Box display="grid" spacing="1u">
-      <OptionToggle
-        label={intl.formatMessage(messages.exportFormatLabel)}
+    <OptionRow label={label} help={note(value)}>
+      <OptionSelect
+        label={label}
         value={value}
         disabled={disabled}
         onValueChange={onValueChange}
         options={formats.map((format) => ({
           value: format,
           label: intl.formatMessage(exportFormatMessages[format]),
+          description: note(format),
         }))}
       />
-      <Text size="xsmall" tone="subtle">
-        <FormattedMessage {...(notes?.[value] ?? exportFormatNoteMessages[value])} />
-      </Text>
-    </Box>
+    </OptionRow>
   );
 }
 
-export function TmExportMetadataFields({
+export function TmExportMetadataField({
   value,
   disabled,
   onValueChange,
@@ -102,37 +98,28 @@ export function TmExportMetadataFields({
   disabled?: boolean;
   onValueChange: (value: ReadonlySet<MemoryExportMetadataField>) => void;
 }) {
-  const change = (field: MemoryExportMetadataField, included: boolean) => {
-    const next = new Set(value);
-    if (included) next.add(field);
-    else next.delete(field);
-    onValueChange(next);
-  };
+  const intl = useIntl();
+  const label = intl.formatMessage(messages.exportMetadataLabel);
   return (
-    <fieldset className="grid gap-2" disabled={disabled}>
-      <legend className="mb-2 text-sm font-medium text-foreground">
-        <FormattedMessage {...messages.exportMetadataLabel} />
-      </legend>
-      <Row spacing="2u" spacingY="1u" wrap="wrap" constrainChildren={false} width="auto">
-        {MEMORY_EXPORT_METADATA_FIELDS.map((field) => (
-          <Row key={field} spacing="1u" alignY="center" width="auto">
-            <Checkbox
-              id={`tm-export-metadata-${field}`}
-              checked={value.has(field)}
-              disabled={disabled}
-              onCheckedChange={(checked) => change(field, checked === true)}
-            />
-            <Label htmlFor={`tm-export-metadata-${field}`} weight="regular">
-              <FormattedMessage {...exportMetadataMessages[field]} />
-            </Label>
-          </Row>
-        ))}
-      </Row>
-      {!value.has("keys") || !value.has("context") ? (
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...messages.exportMetadataIdentityNote} />
-        </Text>
-      ) : null}
-    </fieldset>
+    <OptionRow label={label}>
+      <OptionMultiSelect
+        label={label}
+        value={value}
+        empty={intl.formatMessage(messages.exportMetadataNone)}
+        disabled={disabled}
+        onValueChange={onValueChange}
+        options={MEMORY_EXPORT_METADATA_FIELDS.map((field) => ({
+          value: field,
+          label: intl.formatMessage(exportMetadataMessages[field]),
+        }))}
+      />
+    </OptionRow>
+  );
+}
+
+/** Goes in the dialog's `warning`: what the file lacks when it is imported again. */
+export function tmExportMetadataWarning(value: ReadonlySet<MemoryExportMetadataField>) {
+  return value.has("keys") && value.has("context") ? null : (
+    <FormattedMessage {...messages.exportMetadataIdentityNote} />
   );
 }

@@ -39,7 +39,6 @@ export type GlossaryCreateForm = {
 
 export type GlossaryCreateErrors = {
   name?: string;
-  projectIds?: string;
 };
 
 export type GlossaryListFilters = GlossaryFilterValues & {

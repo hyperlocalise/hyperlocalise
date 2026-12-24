@@ -18,18 +18,20 @@ import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { LocaleMenu } from "@/components/locale-menu/locale-menu";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { OptionRow, OptionSelect } from "@/components/ui/option-row";
 import type { MemoryExportReviewStatus } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -41,22 +43,20 @@ import {
   type MemoryExportMetadataField,
   type MemoryInterchangeFormat,
 } from "@/lib/memory/interchange-formats";
-import { Grid } from "@/components/ui/layout/grid";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
-import { TmEntryLocaleField } from "./tm-entry-locale-field";
 import { tmImportAttemptsQueryKey } from "./tm-import-history";
 import { buildTmEntryLocaleOptions } from "../store/tm-entry-list-state";
 import { TM_ENTRY_SEARCH_QUERY_KEY } from "./tm-entry-search";
 import {
   DEFAULT_EXPORT_METADATA,
   TmExportFormatField,
-  TmExportMetadataFields,
+  TmExportMetadataField,
+  tmExportMetadataWarning,
 } from "./tm-export-fields";
 import { tmImportExportPanelMessages as messages } from "./tm-import-export-panel.messages";
-import { OptionToggle } from "./tm-import-options";
 import { useTmImport } from "./use-tm-import";
 
 // Exports hold approved entries only.
@@ -107,31 +107,6 @@ function useExportEstimate({
   });
 }
 
-function ExportEstimate({
-  query,
-  message,
-  values,
-}: {
-  query: { data?: number; isError: boolean };
-  message: MessageDescriptor;
-  values?: Record<string, string>;
-}) {
-  if (query.data !== undefined) {
-    return (
-      <Text tagName="span" size="inherit">
-        <FormattedMessage {...message} values={{ ...values, count: query.data }} />
-      </Text>
-    );
-  }
-  return (
-    <Text tagName="span" size="inherit">
-      <FormattedMessage
-        {...(query.isError ? messages.exportEstimateFailed : messages.exportEstimateLoading)}
-      />
-    </Text>
-  );
-}
-
 export function TmImportExportPanel({
   organizationSlug,
   memoryId,
@@ -154,6 +129,8 @@ export function TmImportExportPanel({
   const [importOpen, setImportOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportFormat, setExportFormat] = useState<MemoryInterchangeFormat>("tmx");
+  // The pair is kept while all locales are chosen, so going back to it brings it back.
+  const [exportAllLocales, setExportAllLocales] = useState(true);
   const [exportSourceLocale, setExportSourceLocale] = useState(localeCoverage[0] ?? "en-US");
   const [exportTargetLocale, setExportTargetLocale] = useState(localeCoverage[1] ?? "fr-FR");
   const [exportReviewStatus, setExportReviewStatus] = useState<MemoryExportReviewStatus>(
@@ -163,25 +140,20 @@ export function TmImportExportPanel({
     () => new Set(DEFAULT_EXPORT_METADATA),
   );
 
-  const exportSource = exportSourceLocale.trim();
-  const exportTarget = exportTargetLocale.trim();
-  const hasExportPair = exportSource !== "" && exportTarget !== "";
   // An XLIFF 2.0 file names one source and one target language.
-  const exportNeedsPair = exportFormat === "xliff";
-  const pairEstimate = useExportEstimate({
+  const exportPair =
+    exportFormat === "xliff" || !exportAllLocales
+      ? { sourceLocale: exportSourceLocale, targetLocale: exportTargetLocale }
+      : null;
+  const estimate = useExportEstimate({
     organizationSlug,
     memoryId,
     reviewStatus: exportReviewStatus,
-    sourceLocale: exportSource,
-    targetLocale: exportTarget,
-    enabled: exportOpen && hasExportPair,
+    ...exportPair,
+    enabled: exportOpen,
   });
-  const allEstimate = useExportEstimate({
-    organizationSlug,
-    memoryId,
-    reviewStatus: exportReviewStatus,
-    enabled: exportOpen && !exportNeedsPair,
-  });
+
+  const exportLocales = buildTmEntryLocaleOptions({ localeCoverage, selected: exportSourceLocale });
 
   const startImport = useTmImport({
     organizationSlug,
@@ -193,13 +165,13 @@ export function TmImportExportPanel({
   });
 
   const exportMemory = useMutation({
-    mutationFn: async (input?: { sourceLocale: string; targetLocale: string }) => {
+    mutationFn: async () => {
       try {
         return await goSvcClient.memory.entries.createExport(organizationSlug, memoryId, {
           format: exportFormat,
           reviewStatus: exportReviewStatus,
           metadata: memoryExportMetadataParam(exportMetadata),
-          ...input,
+          ...exportPair,
         });
       } catch (error) {
         throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.exportFailed)), {
@@ -281,94 +253,94 @@ export function TmImportExportPanel({
         </Button>
       ) : null}
 
-      <Dialog open={exportOpen} onOpenChange={setExportOpen}>
-        <DialogContent size="lg">
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...messages.exportTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...messages.exportDescription} />
-            </DialogDescription>
-          </DialogHeader>
+      <FormDialog
+        open={exportOpen}
+        onOpenChange={setExportOpen}
+        title={<FormattedMessage {...messages.exportTitle} />}
+        description={<FormattedMessage {...messages.exportDescription} />}
+        submitLabel={<FormattedMessage {...messages.exportDownload} />}
+        submitIcon={<DownloadSimpleIcon data-icon="inline-start" />}
+        pending={exportMemory.isPending}
+        warning={tmExportMetadataWarning(exportMetadata)}
+        note={
+          estimate.data === undefined ? (
+            <FormattedMessage
+              {...(estimate.isError
+                ? messages.exportEstimateFailed
+                : messages.exportEstimateLoading)}
+            />
+          ) : (
+            <FormattedMessage {...messages.exportEstimate} values={{ count: estimate.data }} />
+          )
+        }
+        onSubmit={() => exportMemory.mutate()}
+      >
+        <Box>
           <TmExportFormatField
             value={exportFormat}
             disabled={exportMemory.isPending}
             onValueChange={setExportFormat}
           />
-          <OptionToggle
-            label={intl.formatMessage(messages.exportReviewStatusLabel)}
-            value={exportReviewStatus}
-            disabled={exportMemory.isPending}
-            onValueChange={setExportReviewStatus}
-            options={[
-              {
-                value: "approved",
-                label: intl.formatMessage(messages.exportReviewStatusApproved),
-              },
-              { value: "all", label: intl.formatMessage(messages.exportReviewStatusAll) },
-            ]}
-          />
-          <Grid columns={{ medium: 2, base: 1 }} spacing="1.5u">
-            <TmEntryLocaleField
-              label={intl.formatMessage(messages.sourceLocaleLabel)}
-              value={exportSourceLocale}
-              locales={buildTmEntryLocaleOptions({
-                localeCoverage,
-                selected: exportSourceLocale,
-              })}
-              onValueChange={setExportSourceLocale}
+          <OptionRow label={<FormattedMessage {...messages.exportLocalesLabel} />}>
+            <LocaleMenu
+              showCaret
+              allowOther
+              name={intl.formatMessage(messages.sourceLocaleLabel)}
+              value={exportPair?.sourceLocale ?? null}
+              locales={exportLocales}
+              all={
+                exportFormat === "xliff"
+                  ? undefined
+                  : {
+                      label: intl.formatMessage(messages.exportLocalesAll),
+                      onSelect: () => setExportAllLocales(true),
+                    }
+              }
+              disabled={exportMemory.isPending}
+              onValueChange={(locale) => {
+                setExportSourceLocale(locale);
+                setExportAllLocales(false);
+              }}
             />
-            <TmEntryLocaleField
-              label={intl.formatMessage(messages.targetLocaleLabel)}
-              value={exportTargetLocale}
-              locales={buildTmEntryLocaleOptions({
-                localeCoverage,
-                selected: exportTargetLocale,
-              })}
-              onValueChange={setExportTargetLocale}
+            {exportPair ? (
+              <>
+                <Text tagName="span" size="inherit" tone="subtle">
+                  <FormattedMessage {...messages.exportLocalesTo} />
+                </Text>
+                <LocaleMenu
+                  showCaret
+                  allowOther
+                  name={intl.formatMessage(messages.targetLocaleLabel)}
+                  value={exportPair.targetLocale}
+                  locales={exportLocales}
+                  disabled={exportMemory.isPending}
+                  onValueChange={setExportTargetLocale}
+                />
+              </>
+            ) : null}
+          </OptionRow>
+          <OptionRow label={<FormattedMessage {...messages.exportReviewStatusLabel} />}>
+            <OptionSelect
+              label={intl.formatMessage(messages.exportReviewStatusLabel)}
+              value={exportReviewStatus}
+              disabled={exportMemory.isPending}
+              onValueChange={setExportReviewStatus}
+              options={[
+                {
+                  value: "approved",
+                  label: intl.formatMessage(messages.exportReviewStatusApproved),
+                },
+                { value: "all", label: intl.formatMessage(messages.exportReviewStatusAll) },
+              ]}
             />
-          </Grid>
-          <TmExportMetadataFields
+          </OptionRow>
+          <TmExportMetadataField
             value={exportMetadata}
             disabled={exportMemory.isPending}
             onValueChange={setExportMetadata}
           />
-          <Box display="grid" spacing="0.5u" textSize="small" textTone="subtle" role="status">
-            {hasExportPair ? (
-              <ExportEstimate
-                query={pairEstimate}
-                message={messages.exportEstimatePair}
-                values={{ source: exportSource, target: exportTarget }}
-              />
-            ) : null}
-            {!exportNeedsPair ? (
-              <ExportEstimate query={allEstimate} message={messages.exportEstimateAll} />
-            ) : null}
-          </Box>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={exportNeedsPair || exportMemory.isPending}
-              onClick={() => exportMemory.mutate(undefined)}
-            >
-              <DownloadSimpleIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.exportAll} />
-            </Button>
-            <Button
-              type="button"
-              disabled={!hasExportPair || exportMemory.isPending}
-              onClick={() =>
-                exportMemory.mutate({ sourceLocale: exportSource, targetLocale: exportTarget })
-              }
-            >
-              <DownloadSimpleIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.exportPair} />
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        </Box>
+      </FormDialog>
     </Row>
   );
 }

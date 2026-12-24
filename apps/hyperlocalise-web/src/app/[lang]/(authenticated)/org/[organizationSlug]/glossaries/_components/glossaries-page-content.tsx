@@ -40,6 +40,7 @@ import {
 import type { TmsProviderLiveGlossary } from "@/lib/providers/jobs/tms-provider-live";
 import {
   crowdinGlossariesOrder,
+  type GlossaryCreateErrors,
   type GlossaryCreateForm,
   type GlossaryListFilters,
 } from "../store/glossaries-page-store";
@@ -464,7 +465,7 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
         };
 
   function submitCreateGlossary() {
-    const errors: { name?: string; projectIds?: string } = {};
+    const errors: GlossaryCreateErrors = {};
     if (!createForm.name.trim()) {
       errors.name = intl.formatMessage(glossariesPageContentMessages.nameRequired);
     }

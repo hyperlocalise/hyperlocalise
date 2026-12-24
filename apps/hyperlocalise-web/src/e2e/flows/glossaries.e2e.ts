@@ -17,7 +17,6 @@ import { glossaryConceptStatusTableMessages } from "@/app/[lang]/(authenticated)
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
 import { glossariesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-page-content.messages";
 import { glossariesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-page-view.messages";
-import { projectLocalePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-locale-picker.messages";
 import { workspaceListHeaderMessages } from "@/components/workspace-list-header.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -257,8 +256,10 @@ describe("glossary creation, rename and deletion", () => {
 
       const dialog = await openCreateDialog(page, slug);
       await dialog.getByPlaceholder(uiText(libraryMessages.namePlaceholder)).fill(name);
-      await dialog.getByLabel(uiText(projectLocalePickerMessages.sourceLocaleLabel)).click();
-      await page.getByRole("option", { name: /\(de-DE\)$/ }).click();
+      await dialog
+        .getByRole("button", { name: `${uiText(libraryMessages.sourceLocaleLabel)}:` })
+        .click();
+      await page.getByRole("option", { name: "de-DE" }).click();
       await dialog
         .getByPlaceholder(uiText(libraryMessages.descriptionPlaceholder))
         .fill(description);
