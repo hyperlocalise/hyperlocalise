@@ -36,6 +36,12 @@ import { readApiResponseError } from "@/lib/api-error";
 import type { ProjectDeliveryRequirement } from "@/lib/go-svc/go-svc-client.types";
 import { cn } from "@/lib/primitives/cn";
 import {
+  DEFAULT_PSEUDO_LOCALE_REGION,
+  isProjectLocale,
+  PSEUDO_LOCALE_REGIONS,
+  pseudoLocale,
+} from "@/lib/projects/files/pseudo-translation";
+import {
   startTranslationBuild,
   translationBuildDownloadHref,
   waitForTranslationBuild,
@@ -53,6 +59,7 @@ type DownloadTranslationsDialogProps = {
   projectId: string;
   sourcePaths: readonly string[];
   initialSourcePath: string;
+  sourceLocale: string;
   targetLocales: readonly string[];
   /** The files page's branch; the default branch when left out. */
   branch?: string | null;
@@ -69,6 +76,15 @@ const MAX_LOCALE_CARDS = 6;
 
 /** The radio value that downloads every target locale. */
 const ALL_LOCALES = "__all__";
+/** The radio value that downloads a pseudo-translation, which no project language has. */
+const PSEUDO = "__pseudo__";
+/** What each pseudo-locale does to "Pay now". */
+const PSEUDO_EXAMPLES = {
+  XA: { message: messages.pseudoAccents, example: "Ṕâẏ ńŏẘ" },
+  XB: { message: messages.pseudoBrackets, example: "[!! Ṕâẏẏẏ ńŏŏŏẘ !!]" },
+  XC: { message: messages.pseudoLong, example: "မြ······Ṕâẏ ńŏẘ······မြ" },
+  XD: { message: messages.pseudoReadable, example: "မြ······Pâẏ nŏw······မြ" },
+} as const;
 
 /** Most files the toast names when a zip leaves some out; the rest are counted. */
 const MAX_LEFT_OUT_FILES_SHOWN = 5;
@@ -80,6 +96,8 @@ export type DownloadTranslationsOptions = {
   approvedOnly: boolean;
   skipUntranslatedStrings: boolean;
   skipUntranslatedFiles: boolean;
+  /** The locale is a pseudo-locale. */
+  pseudo?: boolean;
 };
 
 const DEFAULT_OPTIONS: DownloadTranslationsOptions = {
@@ -97,6 +115,7 @@ function buildDownloadHref(
 ) {
   const params = new URLSearchParams({ sourcePath, locale });
   if (options.branch) params.set("branch", options.branch);
+  if (options.pseudo) params.set("pseudo", "true");
   if (options.approvedOnly) params.set("approvedOnly", "true");
   if (options.skipUntranslatedStrings) params.set("skipUntranslatedStrings", "true");
   if (options.skipUntranslatedFiles) params.set("skipUntranslatedFiles", "true");
@@ -192,6 +211,7 @@ export function DownloadTranslationsDialog({
   projectId,
   sourcePaths,
   initialSourcePath,
+  sourceLocale,
   targetLocales,
   branch,
   deliveryRequirement = "any",
@@ -209,6 +229,7 @@ export function DownloadTranslationsDialog({
   const approvedOnly = heldBackUntil !== null || chosenApprovedOnly;
   const [skipUntranslatedStrings, setSkipUntranslatedStrings] = useState(false);
   const [skipUntranslatedFiles, setSkipUntranslatedFiles] = useState(false);
+  const [chosenPseudoRegion, setPseudoRegion] = useState(DEFAULT_PSEUDO_LOCALE_REGION);
 
   useEffect(() => {
     if (open) {
@@ -218,9 +239,21 @@ export function DownloadTranslationsDialog({
   }, [initialSourcePath, open]);
 
   const locale =
-    chosenLocale !== null && (chosenLocale === ALL_LOCALES || targetLocales.includes(chosenLocale))
+    chosenLocale !== null &&
+    (chosenLocale === ALL_LOCALES ||
+      chosenLocale === PSEUDO ||
+      targetLocales.includes(chosenLocale))
       ? chosenLocale
-      : (targetLocales[0] ?? "");
+      : (targetLocales[0] ?? PSEUDO);
+  const isPseudo = locale === PSEUDO;
+  const pseudoRegions = PSEUDO_LOCALE_REGIONS.filter(
+    (region) =>
+      !isProjectLocale({ sourceLocale, targetLocales }, pseudoLocale(sourceLocale, region)),
+  );
+  const pseudoRegion = pseudoRegions.includes(chosenPseudoRegion)
+    ? chosenPseudoRegion
+    : (pseudoRegions[0] ?? chosenPseudoRegion);
+  const exportLocale = isPseudo ? pseudoLocale(sourceLocale, pseudoRegion) : locale;
   const selectedSourcePaths =
     chosenSourcePaths?.filter((path) => sourcePaths.includes(path)) ??
     (sourcePaths.includes(initialSourcePath) ? [initialSourcePath] : sourcePaths.slice(0, 1));
@@ -234,23 +267,15 @@ export function DownloadTranslationsDialog({
   };
 
   const handleDownload = async () => {
-    if (!locale) {
-      toast.error(intl.formatMessage(messages.selectLocale));
-      return;
-    }
-
     if (selectedSourcePaths.length === 0) {
       toast.error(intl.formatMessage(messages.selectSourceFile));
       return;
     }
 
     setIsDownloading(true);
-    const options: DownloadTranslationsOptions = {
-      branch,
-      approvedOnly,
-      skipUntranslatedStrings,
-      skipUntranslatedFiles,
-    };
+    const options: DownloadTranslationsOptions = isPseudo
+      ? { ...DEFAULT_OPTIONS, branch, pseudo: true }
+      : { branch, approvedOnly, skipUntranslatedStrings, skipUntranslatedFiles };
 
     try {
       if (selectedSourcePaths.length === 1 && locale !== ALL_LOCALES) {
@@ -259,7 +284,7 @@ export function DownloadTranslationsDialog({
           organizationSlug,
           projectId,
           sourcePath,
-          locale,
+          exportLocale,
           intl.formatMessage(messages.downloadFileFailed, { sourcePath }),
           options,
         );
@@ -273,7 +298,7 @@ export function DownloadTranslationsDialog({
       const started = await startTranslationBuild({
         organizationSlug,
         projectId,
-        locales: locale === ALL_LOCALES ? undefined : [locale],
+        locales: locale === ALL_LOCALES ? undefined : [exportLocale],
         sourcePaths: selectedSourcePaths,
         ...options,
         fallbackMessage: failedMessage,
@@ -315,7 +340,7 @@ export function DownloadTranslationsDialog({
   };
 
   const hasSourcePaths = sourcePaths.length > 0;
-  const canDownload = hasSourcePaths && targetLocales.length > 0 && selectedSourcePaths.length > 0;
+  const canDownload = hasSourcePaths && selectedSourcePaths.length > 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -333,10 +358,6 @@ export function DownloadTranslationsDialog({
           {!hasSourcePaths ? (
             <Text size="small" tone="subtle">
               <FormattedMessage {...messages.noSourceFiles} />
-            </Text>
-          ) : targetLocales.length === 0 ? (
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...messages.noTargetLocales} />
             </Text>
           ) : (
             <Rows spacing="2u">
@@ -378,6 +399,11 @@ export function DownloadTranslationsDialog({
                 </ScrollArea>
               </Rows>
 
+              {targetLocales.length === 0 ? (
+                <Text size="small" tone="subtle">
+                  <FormattedMessage {...messages.noTargetLocales} />
+                </Text>
+              ) : null}
               <RadioGroup
                 label={<FormattedMessage {...messages.targetLocaleLabel} />}
                 variant={targetLocales.length > MAX_LOCALE_CARDS ? "list" : "card"}
@@ -395,62 +421,98 @@ export function DownloadTranslationsDialog({
                     <FormattedMessage {...messages.allLocales} />
                   </RadioGroupItem>
                 ) : null}
+                <RadioGroupItem
+                  value={PSEUDO}
+                  description={<FormattedMessage {...messages.pseudoDescription} />}
+                >
+                  <FormattedMessage {...messages.pseudo} />
+                </RadioGroupItem>
               </RadioGroup>
 
               <Rows spacing="1u">
                 <Text size="small" weight="medium" tone="content">
                   <FormattedMessage {...messages.optionsLabel} />
                 </Text>
-                {(
-                  [
-                    [approvedOnly, setApprovedOnly, messages.approvedOnly],
-                    [
-                      skipUntranslatedStrings,
-                      setSkipUntranslatedStrings,
-                      messages.skipUntranslatedStrings,
-                    ],
-                    [
-                      skipUntranslatedFiles,
-                      setSkipUntranslatedFiles,
-                      messages.skipUntranslatedFiles,
-                    ],
-                  ] as const
-                ).map(([checked, setChecked, message]) => {
-                  const locked = message === messages.approvedOnly && heldBackUntil !== null;
-                  return (
-                    <Rows key={message.id} spacing="0.5u">
-                      <label
-                        className={cn(
-                          "flex items-center gap-2 text-sm",
-                          locked ? "cursor-not-allowed" : "cursor-pointer",
-                        )}
+                {isPseudo ? (
+                  <RadioGroup
+                    label={<FormattedMessage {...messages.pseudoLocaleLabel} />}
+                    variant="list"
+                    value={pseudoRegion}
+                    onValueChange={(value) => {
+                      const region = pseudoRegions.find((offered) => offered === value);
+                      if (region) setPseudoRegion(region);
+                    }}
+                  >
+                    {pseudoRegions.map((region) => (
+                      <RadioGroupItem
+                        key={region}
+                        value={region}
+                        description={
+                          <FormattedMessage
+                            {...PSEUDO_EXAMPLES[region].message}
+                            values={{
+                              example: PSEUDO_EXAMPLES[region].example,
+                              locale: pseudoLocale(sourceLocale, "XC"),
+                            }}
+                          />
+                        }
                       >
-                        <input
-                          type="checkbox"
-                          className="size-4 shrink-0 border border-input accent-primary"
-                          checked={checked}
-                          disabled={locked}
-                          aria-describedby={locked ? deliveryHintId : undefined}
-                          onChange={(event) => setChecked(event.target.checked)}
-                        />
-                        <Text tagName="span" size="inherit">
-                          <FormattedMessage {...message} />
-                        </Text>
-                      </label>
-                      {locked ? (
-                        <Box id={deliveryHintId} paddingStart="3u">
-                          <Rows spacing="0.5u">
-                            <DeliveryNeeds requirement={heldBackUntil} />
-                            <Text size="small" tone="subtle">
-                              <FormattedMessage {...messages.deliveryHint} />
-                            </Text>
-                          </Rows>
-                        </Box>
-                      ) : null}
-                    </Rows>
-                  );
-                })}
-                {deliveryRequirement === "unknown" ? (
+                        {pseudoLocale(sourceLocale, region)}
+                      </RadioGroupItem>
+                    ))}
+                  </RadioGroup>
+                ) : (
+                  (
+                    [
+                      [approvedOnly, setApprovedOnly, messages.approvedOnly],
+                      [
+                        skipUntranslatedStrings,
+                        setSkipUntranslatedStrings,
+                        messages.skipUntranslatedStrings,
+                      ],
+                      [
+                        skipUntranslatedFiles,
+                        setSkipUntranslatedFiles,
+                        messages.skipUntranslatedFiles,
+                      ],
+                    ] as const
+                  ).map(([checked, setChecked, message]) => {
+                    const locked = message === messages.approvedOnly && heldBackUntil !== null;
+                    return (
+                      <Rows key={message.id} spacing="0.5u">
+                        <label
+                          className={cn(
+                            "flex items-center gap-2 text-sm",
+                            locked ? "cursor-not-allowed" : "cursor-pointer",
+                          )}
+                        >
+                          <input
+                            type="checkbox"
+                            className="size-4 shrink-0 border border-input accent-primary"
+                            checked={checked}
+                            disabled={locked}
+                            aria-describedby={locked ? deliveryHintId : undefined}
+                            onChange={(event) => setChecked(event.target.checked)}
+                          />
+                          <Text tagName="span" size="inherit">
+                            <FormattedMessage {...message} />
+                          </Text>
+                        </label>
+                        {locked ? (
+                          <Box id={deliveryHintId} paddingStart="3u">
+                            <Rows spacing="0.5u">
+                              <DeliveryNeeds requirement={heldBackUntil} />
+                              <Text size="small" tone="subtle">
+                                <FormattedMessage {...messages.deliveryHint} />
+                              </Text>
+                            </Rows>
+                          </Box>
+                        ) : null}
+                      </Rows>
+                    );
+                  })
+                )}
+                {deliveryRequirement === "unknown" && !isPseudo ? (
                   <Alert announce="polite" intent="warning" appearance="muted" size="compact">
                     <WarningIcon />
                     <AlertDescription>
@@ -461,7 +523,7 @@ export function DownloadTranslationsDialog({
                   </Alert>
                 ) : null}
                 <Text size="small" tone="subtle">
-                  <FormattedMessage {...messages.zipHint} />
+                  <FormattedMessage {...(isPseudo ? messages.pseudoZipHint : messages.zipHint)} />
                 </Text>
               </Rows>
             </Rows>

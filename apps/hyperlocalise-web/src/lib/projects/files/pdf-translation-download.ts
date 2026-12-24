@@ -72,6 +72,8 @@ export async function loadProjectPdfTranslationDownload(input: {
   approvedTranslationsOnly?: boolean;
   /** The file's branch; the default branch when left out. */
   branchName?: string | null;
+  /** Write a pseudo-translation of the source text instead of the translations. */
+  pseudo?: boolean;
 }): Promise<Result<ProjectPdfTranslationDownload | null, ProjectPdfTranslationDownloadError>> {
   const format = inferSupportedPdfTranslationFileFormat(input.sourcePath);
   if (!format) {
@@ -86,6 +88,7 @@ export async function loadProjectPdfTranslationDownload(input: {
     readyTranslationsOnly: true,
     approvedTranslationsOnly: input.approvedTranslationsOnly,
     branchName: input.branchName,
+    pseudo: input.pseudo,
   });
   if (translations.loadedKeyCount === 0) {
     return ok(null);

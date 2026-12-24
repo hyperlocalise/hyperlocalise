@@ -15,6 +15,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/pathresolver"
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/syncsvc"
 	"github.com/hyperlocalise/hyperlocalise/internal/csvsafe"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/pseudo"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/storage"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/pathguard"
@@ -505,7 +506,7 @@ func shouldIgnoreSourcePathForStatus(sourcePath, configRoot string, targetLocale
 		start = 0
 	}
 	for i := start; i < len(segments)-1; i++ {
-		if _, ok := targets[segments[i]]; ok {
+		if _, ok := targets[segments[i]]; ok || pseudo.IsLocale(segments[i]) {
 			return true
 		}
 	}
