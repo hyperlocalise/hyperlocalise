@@ -513,7 +513,9 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                 ...(fileName ? { fileName } : {}),
               },
             }),
-          messages.addFailed,
+          origin === "file"
+            ? dictionaryImportMessages.importFailed
+            : dictionaryImportMessages.addManyFailed,
         )
       ).import;
   }
