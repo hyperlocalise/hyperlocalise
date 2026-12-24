@@ -147,9 +147,7 @@ export const MixedConversationAndNotifications: Story = {
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("button", { name: "All" })).toBeInTheDocument();
-    await expect(
-      await canvas.findByRole("button", { name: /^Filter by type:/ }),
-    ).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "Filter" })).toBeInTheDocument();
     await expect(
       (await canvas.findAllByText("Translate homepage hero copy")).length,
     ).toBeGreaterThan(0);

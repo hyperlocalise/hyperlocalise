@@ -103,6 +103,8 @@ describe("resolveAutomationListItems", () => {
     expect(filter({ status: "draft" })).toEqual(["workflow"]);
     expect(filter({ type: "agent" }).toSorted()).toEqual(["agent", "paused"]);
     expect(filter({ query: "  RELEASE " })).toEqual(["workflow"]);
+    expect(filter({ projectId: "project-1" }).toSorted()).toEqual(["agent", "paused"]);
+    expect(filter({ projectId: null })).toEqual(["workflow"]);
   });
 
   it("carries each automation's project", () => {

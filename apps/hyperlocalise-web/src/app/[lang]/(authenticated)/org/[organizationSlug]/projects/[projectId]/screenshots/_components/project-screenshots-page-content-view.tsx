@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { DoneIcon, FailedIcon } from "@/components/ui/app-icons";
+import { DoneIcon, FailedIcon, ProjectFilesIcon } from "@/components/ui/app-icons";
 import { Grid } from "@/components/ui/layout/grid";
 import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
 import { Rows } from "@/components/ui/layout/rows";
@@ -20,13 +20,14 @@ import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
 import { LoadError } from "@/components/ui/load-error";
 import { FileDropArea } from "@/components/ui/file-drop-area";
-import { type ComponentProps, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   DotsThreeIcon,
   DownloadSimpleIcon,
   EyeIcon,
   FunnelSimpleIcon,
   GitBranchIcon,
+  LinkIcon,
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
@@ -82,6 +83,12 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { PageHeader } from "@/components/ui/page-header";
+import {
+  ViewToolbarActiveFilters,
+  ViewToolbarFilterMenu,
+  type ViewToolbarFilterCategory,
+} from "@/components/ui/view-toolbar";
+import { activeFiltersOf } from "@/components/ui/view-toolbar-filter-values";
 import { cn } from "@/lib/primitives/cn";
 import type { BulkProgress } from "@/lib/primitives/run-bulk/run-bulk";
 import type { ProjectScreenshotUploadRow } from "@/lib/visual-context/project-screenshot-uploads";
@@ -1003,6 +1010,62 @@ function MatchScopeSummary({ scope }: { scope: ProjectScreenshotMatchScope }) {
   }
 }
 
+type ScreenshotFilterField = "strings" | "source" | "file";
+
+function filterCategories(
+  intl: IntlShape,
+  files: readonly string[],
+): ViewToolbarFilterCategory<ScreenshotFilterField>[] {
+  return [
+    {
+      id: "strings",
+      label: intl.formatMessage(messages.stringsLabel),
+      icon: <LinkIcon className="size-4" aria-hidden />,
+      choice: "one",
+      options: [
+        { value: "unbound", label: intl.formatMessage(messages.filterUnbound) },
+        { value: "auto_matches", label: intl.formatMessage(messages.filterAutoMatches) },
+      ],
+    },
+    {
+      id: "source",
+      label: intl.formatMessage(messages.sourceLabel),
+      icon: <UploadSimpleIcon className="size-4" aria-hidden />,
+      choice: "one",
+      options: PROJECT_SCREENSHOT_SOURCES.map((source) => ({
+        value: source,
+        label: sourceLabel(source, intl),
+      })),
+    },
+    ...(files.length > 0
+      ? [
+          {
+            id: "file" as const,
+            label: intl.formatMessage(messages.fileLabel),
+            icon: <ProjectFilesIcon className="size-4" aria-hidden />,
+            choice: "one" as const,
+            options: files.map((file) => ({ value: file, label: file })),
+          },
+        ]
+      : []),
+  ];
+}
+
+/** What the query becomes with a field's value, or without one. */
+function queryWith(
+  field: ScreenshotFilterField,
+  value: string | null,
+): Partial<ProjectScreenshotsQueryState> {
+  switch (field) {
+    case "strings":
+      return { filter: (value ?? "all") as ProjectScreenshotsQueryState["filter"] };
+    case "source":
+      return { source: (value ?? "all") as ProjectScreenshotsQueryState["source"] };
+    case "file":
+      return { sourcePath: value };
+  }
+}
+
 function Toolbar({
   query,
   onQueryChange,
@@ -1020,99 +1083,65 @@ function Toolbar({
     { value: "most_strings", label: intl.formatMessage(messages.sortMostStrings) },
     { value: "fewest_strings", label: intl.formatMessage(messages.sortFewestStrings) },
   ];
-  const filterItems: Array<{ value: ProjectScreenshotsQueryState["filter"]; label: string }> = [
-    { value: "all", label: intl.formatMessage(messages.filterAll) },
-    { value: "unbound", label: intl.formatMessage(messages.filterUnbound) },
-    { value: "auto_matches", label: intl.formatMessage(messages.filterAutoMatches) },
-  ];
-  const sourceItems: Array<{ value: ProjectScreenshotsQueryState["source"]; label: string }> = [
-    { value: "all", label: intl.formatMessage(messages.sourceAll) },
-    ...PROJECT_SCREENSHOT_SOURCES.map((source) => ({
-      value: source,
-      label: sourceLabel(source, intl),
-    })),
-  ];
-  const fileItems = [
-    { value: "", label: intl.formatMessage(messages.fileAll) },
-    ...files.map((file) => ({ value: file, label: file })),
-  ];
+  const categories = filterCategories(intl, files);
+  const selected = {
+    strings: query.filter === "all" ? [] : [query.filter],
+    source: query.source === "all" ? [] : [query.source],
+    file: query.sourcePath ? [query.sourcePath] : [],
+  };
+  const activeFilters = activeFiltersOf(categories, selected);
+  const onToggleValue = (field: ScreenshotFilterField, value: string) =>
+    onQueryChange(queryWith(field, selected[field][0] === value ? null : value));
 
   return (
-    <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-      <SearchField
-        pageSearch
-        width="large"
-        value={query.search}
-        onValueChange={(search) => onQueryChange({ search })}
-        label={intl.formatMessage(messages.searchLabel)}
-        placeholder={intl.formatMessage(messages.searchPlaceholder)}
-      />
-      <LabeledSelect
-        label={intl.formatMessage(messages.filterLabel)}
-        value={query.filter}
-        items={filterItems}
-        onChange={(filter) => onQueryChange({ filter })}
-      />
-      <LabeledSelect
-        label={intl.formatMessage(messages.sourceLabel)}
-        value={query.source}
-        items={sourceItems}
-        onChange={(source) => onQueryChange({ source })}
-      />
-      {files.length > 0 ? (
-        <LabeledSelect
-          label={intl.formatMessage(messages.fileLabel)}
-          value={query.sourcePath ?? ""}
-          items={fileItems}
-          onChange={(sourcePath) => onQueryChange({ sourcePath: sourcePath || null })}
-          width="md"
+    <Rows spacing="1u">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+        <SearchField
+          pageSearch
+          width="large"
+          value={query.search}
+          onValueChange={(search) => onQueryChange({ search })}
+          label={intl.formatMessage(messages.searchLabel)}
+          placeholder={intl.formatMessage(messages.searchPlaceholder)}
         />
-      ) : null}
-      <Box pushToEnd>
-        <LabeledSelect
-          label={intl.formatMessage(messages.sortLabel)}
-          value={query.sort}
-          items={sortItems}
-          onChange={(sort) => onQueryChange({ sort })}
-        />
-      </Box>
-    </Row>
-  );
-}
-
-function LabeledSelect<T extends string>({
-  label,
-  value,
-  items,
-  onChange,
-  width,
-}: {
-  label: string;
-  value: T;
-  items: Array<{ value: T; label: string }>;
-  onChange: (value: T) => void;
-  width?: ComponentProps<typeof SelectTrigger>["width"];
-}) {
-  return (
-    <Select
-      value={value}
-      items={items}
-      onValueChange={(next) => {
-        const match = items.find((item) => item.value === next);
-        if (match) onChange(match.value);
-      }}
-    >
-      <SelectTrigger size="sm" aria-label={label} width={width}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {items.map((item) => (
-          <SelectItem key={item.value} value={item.value} label={item.label}>
-            {item.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+        <Row spacing="1u" pushToEnd alignY="center" width="auto">
+          <ViewToolbarFilterMenu<ScreenshotFilterField>
+            categories={categories}
+            selectedValues={selected}
+            onToggleValue={onToggleValue}
+            activeCount={activeFilters.length}
+          />
+          <Select
+            value={query.sort}
+            items={sortItems}
+            onValueChange={(next) => {
+              const sort = sortItems.find((item) => item.value === next)?.value;
+              if (sort) onQueryChange({ sort });
+            }}
+          >
+            <SelectTrigger size="sm" aria-label={intl.formatMessage(messages.sortLabel)}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {sortItems.map((item) => (
+                <SelectItem key={item.value} value={item.value} label={item.label}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Row>
+      </Row>
+      <ViewToolbarActiveFilters<ScreenshotFilterField>
+        filters={activeFilters}
+        categories={categories}
+        selectedValues={selected}
+        onToggleValue={onToggleValue}
+        onRemove={(field) => onQueryChange(queryWith(field, null))}
+        onClearAll={() => onQueryChange({ filter: "all", source: "all", sourcePath: null })}
+        variant="page"
+      />
+    </Rows>
   );
 }
 

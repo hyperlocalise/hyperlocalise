@@ -88,11 +88,6 @@ export const automationsPageViewMessages = defineMessages({
     id: "8mDbUiZ1Lc",
     description: "Status filter tab on the automations list that shows every automation",
   },
-  filterAllTypes: {
-    defaultMessage: "All types",
-    id: "6prHltOLvc",
-    description: "Type filter option on the automations list that shows agents and workflows",
-  },
   filterTypeLabel: {
     defaultMessage: "Type",
     id: "VQ6A5NjwLq",

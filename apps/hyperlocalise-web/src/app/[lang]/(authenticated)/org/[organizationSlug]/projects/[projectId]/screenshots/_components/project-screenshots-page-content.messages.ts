@@ -157,15 +157,10 @@ export const projectScreenshotsPageContentMessages = defineMessages({
     id: "j3m0A/s6cW",
     description: "Screenshot sort option: fewest strings bound first",
   },
-  filterLabel: {
-    defaultMessage: "Show",
-    id: "vHYE3GC6Xl",
-    description: "Accessible label of the screenshot binding filter",
-  },
-  filterAll: {
-    defaultMessage: "All screenshots",
-    id: "+H3qVflmJO",
-    description: "Screenshot filter option that shows every screenshot",
+  stringsLabel: {
+    defaultMessage: "Strings",
+    id: "8OK7QBTxoD",
+    description: "Screenshot filter field: whether a screenshot has strings linked to it",
   },
   filterUnbound: {
     defaultMessage: "No strings",
@@ -181,11 +176,6 @@ export const projectScreenshotsPageContentMessages = defineMessages({
     defaultMessage: "Source",
     id: "rb9cFuKdPT",
     description: "Accessible label of the screenshot source filter",
-  },
-  sourceAll: {
-    defaultMessage: "All sources",
-    id: "8VdTJi4Xw1",
-    description: "Screenshot source filter option that shows every source",
   },
   sourceUpload: {
     defaultMessage: "Upload",
@@ -211,11 +201,6 @@ export const projectScreenshotsPageContentMessages = defineMessages({
     defaultMessage: "File",
     id: "SBX/yBFhJH",
     description: "Accessible label of the screenshot file filter",
-  },
-  fileAll: {
-    defaultMessage: "All files",
-    id: "t0B2qLAB6q",
-    description: "Screenshot file filter option that shows every file",
   },
   total: {
     defaultMessage: "{count, plural, one {# screenshot} other {# screenshots}}",
