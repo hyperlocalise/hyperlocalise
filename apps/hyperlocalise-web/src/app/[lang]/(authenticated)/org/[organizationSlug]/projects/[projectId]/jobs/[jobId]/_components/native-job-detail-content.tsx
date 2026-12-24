@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { CancelledIcon } from "@/components/ui/app-icons";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { StatusPanel } from "@/components/ui/status-panel";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
@@ -32,7 +33,6 @@ import {
   CheckIcon,
   DotsThreeIcon,
   ListBulletsIcon,
-  ProhibitIcon,
   HandGrabbingIcon,
   ArrowCounterClockwiseIcon,
   ArrowUUpLeftIcon,
@@ -872,7 +872,7 @@ export function NativeJobDetailContent({
       ? [
           {
             id: "cancel",
-            icon: ProhibitIcon,
+            icon: CancelledIcon,
             label: <FormattedMessage {...messages.cancelJob} />,
             onSelect: () => setCancelDialogOpen(true),
           },
@@ -1063,7 +1063,7 @@ export function NativeJobDetailContent({
           <DropdownMenuContent align="end">
             {showCancel ? (
               <DropdownMenuItem onClick={() => setCancelDialogOpen(true)}>
-                <ProhibitIcon />
+                <CancelledIcon />
                 <FormattedMessage {...messages.cancelJob} />
               </DropdownMenuItem>
             ) : null}
@@ -1362,7 +1362,7 @@ export function NativeJobDetailContent({
                   pendingLabel={<FormattedMessage {...messages.cancelling} />}
                   onClick={() => cancelJob.mutate({ cascade: true })}
                 >
-                  <XCircleIcon data-icon="inline-start" />
+                  <CancelledIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.cancelWithLaterSteps} />
                 </Button>
               </>
@@ -1373,7 +1373,7 @@ export function NativeJobDetailContent({
                 pendingLabel={<FormattedMessage {...messages.cancelling} />}
                 onClick={() => cancelJob.mutate({ cascade: false })}
               >
-                <XCircleIcon data-icon="inline-start" />
+                <CancelledIcon data-icon="inline-start" />
                 <FormattedMessage {...messages.cancelJob} />
               </Button>
             )}

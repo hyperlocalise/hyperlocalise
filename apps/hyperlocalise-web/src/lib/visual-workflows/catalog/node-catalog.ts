@@ -10,14 +10,22 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  AutomationsIcon,
+  FailedIcon,
+  JobsIcon,
+  QaIcon,
+  TranslationMemoriesIcon,
+} from "@/components/ui/app-icons";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { Icon } from "@phosphor-icons/react";
 import {
-  BrainIcon,
+  HandTapIcon,
+  SlackLogoIcon,
   DownloadSimpleIcon,
   PaperPlaneTiltIcon,
   ScalesIcon,
   ClockIcon,
-  LightningIcon,
   GitBranchIcon,
   FolderIcon,
   GlobeIcon,
@@ -34,7 +42,6 @@ import {
   ChartBarIcon,
   SealCheckIcon,
   WebhooksLogoIcon,
-  ListChecksIcon,
   FilesIcon,
   FileMagnifyingGlassIcon,
   ListMagnifyingGlassIcon,
@@ -42,7 +49,6 @@ import {
   UsersThreeIcon,
   TextTIcon,
   StackIcon,
-  DatabaseIcon,
 } from "@phosphor-icons/react/ssr";
 
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -73,7 +79,7 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     type: "trigger.manual",
     category: "trigger",
     enabled: true,
-    icon: ClockIcon,
+    icon: HandTapIcon,
   },
   {
     type: "trigger.scheduled",
@@ -103,7 +109,7 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     type: "trigger.job_changed",
     category: "trigger",
     enabled: true,
-    icon: ListChecksIcon,
+    icon: JobsIcon,
   },
   {
     type: "action.http",
@@ -127,7 +133,7 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     type: "action.notify_slack",
     category: "action",
     enabled: true,
-    icon: EnvelopeIcon,
+    icon: SlackLogoIcon,
   },
   {
     type: "action.notify_email",
@@ -169,7 +175,7 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     type: "action.run_qa",
     category: "localization",
     enabled: true,
-    icon: SealCheckIcon,
+    icon: QaIcon,
   },
   {
     type: "action.list_source_files",
@@ -181,7 +187,7 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     type: "action.promote_to_master_tm",
     category: "localization",
     enabled: true,
-    icon: DatabaseIcon,
+    icon: TranslationMemoriesIcon,
   },
   {
     type: "action.list_review_work",
@@ -349,7 +355,7 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     type: "ai.agent",
     category: "ai",
     enabled: true,
-    icon: BrainIcon,
+    icon: UnicornIcon,
   },
   {
     type: "ai.decide",
@@ -403,7 +409,7 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     type: "flow.fail",
     category: "flow",
     enabled: true,
-    icon: LightningIcon,
+    icon: FailedIcon,
   },
   {
     type: "logic.merge",
@@ -440,7 +446,7 @@ export const VISUAL_CATALOG_CATEGORY_ORDER: readonly VisualCatalogCategory[] = [
   "flow",
 ];
 
-export const TRIGGER_BADGE_ICON = LightningIcon;
+export const TRIGGER_BADGE_ICON = AutomationsIcon;
 
 export function createDefaultConfig(type: VisualCatalogType): VisualNodeConfig {
   switch (type) {
