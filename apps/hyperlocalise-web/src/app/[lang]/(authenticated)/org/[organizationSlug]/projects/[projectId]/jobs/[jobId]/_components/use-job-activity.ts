@@ -101,10 +101,15 @@ export function useJobActivity({
     // Never another job's events.
     placeholderData: (previous, previousQuery) =>
       job && previousQuery?.queryKey[2] === job.id ? previous : undefined,
-    refetchInterval: (query) =>
-      isWaitingForEvents(query.state.data?.events)
-        ? livePollInterval(isLive, query, JOB_ACTIVITY_POLL_INTERVAL_MS)
-        : false,
+    refetchInterval: (query) => {
+      if (!job || !isWaitingForEvents(query.state.data?.events)) return false;
+      // The last event is saved after the job's final status, and live sync reports only the status.
+      return livePollInterval(
+        isLive && isJobStatusActive(job.status),
+        query,
+        JOB_ACTIVITY_POLL_INTERVAL_MS,
+      );
+    },
   });
 
   const events = eventsQuery.data?.events;

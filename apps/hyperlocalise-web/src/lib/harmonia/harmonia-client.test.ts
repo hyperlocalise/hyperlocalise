@@ -993,8 +993,17 @@ it("follows a project's status, and leaves nothing of it in the browser", async 
   await vi.waitFor(() => expect(last().jobs.get("job_1")?.status).toBe("succeeded"));
   send("c3", [
     { change: { case: "tombstone", value: { kind: EntityKind.JOB_STATUS, id: "job_1" } } },
+    { change: { case: "tombstone", value: { kind: EntityKind.QA_SCAN_STATUS, id: "scan" } } },
+    {
+      change: {
+        case: "tombstone",
+        value: { kind: EntityKind.SOURCE_IMPORT_STATUS, id: "version" },
+      },
+    },
   ]);
   await vi.waitFor(() => expect(last().jobs.size).toBe(0));
+  expect(last().scans.size).toBe(0);
+  expect(last().imports.size).toBe(0);
   expect((await new IndexedDbReplica().load(owner, status)).cursor).toBe("");
 });
 

@@ -360,6 +360,12 @@ function applyTombstone(
       return;
     case EntityKind.JOB_STATUS:
       cache.jobs.delete(id);
+      return;
+    case EntityKind.QA_SCAN_STATUS:
+      cache.scans.delete(id);
+      return;
+    case EntityKind.SOURCE_IMPORT_STATUS:
+      cache.imports.delete(id);
   }
 }
 
