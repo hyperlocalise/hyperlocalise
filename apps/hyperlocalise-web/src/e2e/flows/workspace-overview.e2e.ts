@@ -17,13 +17,16 @@ import type { Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
+import { dashboardPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/dashboard-page-content.messages";
 import { dashboardPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/dashboard-page-view.messages";
 import { overviewStateMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/overview-state.messages";
 import { projectDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-dialog.messages";
 import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
-import { db, schema } from "@/lib/database/client";
-import { insertJobs, updateJobs } from "@/lib/job-change-events/job-writes";
+import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
+import { db, schema } from "@/lib/database/client";
+import { WORKSPACE_FEATURE_UNAVAILABLE_REASON } from "@/lib/flags/workos-flag-entities";
+import { insertJobs, updateJobs } from "@/lib/job-change-events/job-writes";
 
 import { organizationDashboardPath } from "../constants";
 import {
@@ -34,6 +37,7 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
+import { seedUploadAutomation } from "../helpers/automation-fixture";
 import {
   editorRow,
   seedSourceFile,
@@ -46,13 +50,15 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
-import { jobPath, seedJobChain } from "../helpers/job-page-fixture";
+import { expectToast, jobPath, seedJobChain } from "../helpers/job-page-fixture";
+import { addTeammate, switchTo, type Teammate } from "../helpers/job-template-fixture";
 import { createTeam, localIds, setProjectTeam } from "../helpers/library-fixture";
-import { seedPersonTasks } from "../helpers/person-task-fixture";
+import { requestAs, seedPersonTasks } from "../helpers/person-task-fixture";
 import { pickUploadFile, uploadPickedFile } from "../helpers/project-files";
 import { languageName } from "../helpers/project-overview";
+import { addQuery } from "../helpers/query-fixture";
 import { seedTranslateTask } from "../helpers/reporting-fixture";
-import { uiText } from "../helpers/ui-text";
+import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -87,10 +93,7 @@ function row(page: Page, title: string) {
 
 /** The titles of a section's rows, from the top. */
 function rowTitles(page: Page, label: MessageDescriptor) {
-  return section(page, label)
-    .getByRole("listitem")
-    .getByRole("heading", { level: 3 })
-    .allTextContents();
+  return section(page, label).getByRole("listitem").getByRole("heading").allTextContents();
 }
 
 /** The button of a row, whose name also says which row it is. */
@@ -145,6 +148,9 @@ async function expectSetup(page: Page, done: number, steps: readonly (readonly [
 }
 
 type Step = "project" | "content" | "teammates";
+
+/** A query's own page, whose address has its number. */
+const isQueryPage = (url: URL) => /\/issues\/[^/]+$/.test(url.pathname);
 
 /** The jobs still open in these projects, as the database has them. */
 async function countOpenJobs(projectIds: readonly string[]) {
@@ -585,6 +591,322 @@ describe("workspace overview", () => {
       } finally {
         await page.unroute(isRisks);
       }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.overview.deliveries
+  it(
+    "puts failed deliveries first and counts what does not fit, until the delivery works",
+    async () => {
+      const { page, identity, slug, organizationId, userId } = await signInWithWorkspace();
+      const shop = await provisionNativeProjectFixture(identity, "Shop E2E");
+      await seedCheckoutFile(shop);
+      const { projectId } = shop;
+      const [sync] = await db
+        .insert(schema.projectContentSyncs)
+        .values({ organizationId, projectId, syncConfig: {} })
+        .returning({ id: schema.projectContentSyncs.id });
+      const finishSync = (status: "failed" | "succeeded") =>
+        db.insert(schema.projectContentSyncRuns).values({
+          syncId: sync!.id,
+          organizationId,
+          projectId,
+          trigger: "manual",
+          status,
+          completedAt: new Date(),
+        });
+      const [distribution] = await db
+        .insert(schema.otaDistributions)
+        .values({
+          organizationId,
+          projectId,
+          name: "Mobile app",
+          publicHash: randomUUID().replaceAll("-", ""),
+          locales: [FRENCH],
+          format: "json",
+        })
+        .returning({ id: schema.otaDistributions.id });
+      const finishRelease = (sequence: number, status: "failed" | "success") =>
+        db.insert(schema.otaReleases).values({
+          organizationId,
+          distributionId: distribution!.id,
+          sequence,
+          status,
+          manifest: {
+            schema_version: 1,
+            format: "json",
+            files: [],
+            languages: [FRENCH],
+            language_mapping: {},
+            timestamp: 0,
+            content: {},
+          },
+        });
+      await finishRelease(1, "failed");
+      await finishSync("failed");
+      await seedPersonTasks(shop, userId, [
+        { title: "Due soon review", ownerUserId: userId, dueAt: new Date(Date.now() + 3_600_000) },
+      ]);
+      await seedPersonTasks(shop, userId, [{ title: "Late review", dueAt: daysFromNow(-3) }]);
+
+      const syncTitle = uiText(messages.contentSyncFailed);
+      const releaseTitle = `Mobile app · ${languageName(FRENCH)}`;
+      const lateTitle = `Late review · ${languageName(FRENCH)}`;
+      const soonTitle = `Due soon review · ${languageName(FRENCH)}`;
+      const expectAttention = async (total: number, titles: readonly string[]) => {
+        await openOverview(page, slug);
+        await waitForText(
+          page,
+          total > titles.length
+            ? uiText(messages.attentionSummary, { count: total })
+            : uiText(messages.attentionSummaryInProjects, {
+                items: uiText(messages.attentionCount, { count: total }),
+                projects: uiText(messages.projectCount, { count: 1 }),
+              }),
+        );
+        await expect
+          .poll(() => rowTitles(page, messages.attentionLabel), { timeout: UI_TIMEOUT_MS })
+          .toEqual(titles);
+        await waitForSettledPage(page);
+      };
+      await expectAttention(4, [syncTitle, releaseTitle, lateTitle]);
+      await row(page, syncTitle)
+        .getByText(uiText(messages.syncBlocked), { exact: true })
+        .waitFor({ state: "visible" });
+      await row(page, releaseTitle)
+        .getByText(uiText(messages.releaseFailed), { exact: true })
+        .waitFor({ state: "visible" });
+      for (const [title, projectPage] of [
+        [syncTitle, "settings"],
+        [releaseTitle, "releases"],
+      ] as const) {
+        await rowAction(page, title, messages.viewError).click();
+        await page.waitForURL(
+          (url) => url.pathname.endsWith(`/projects/${projectId}/${projectPage}`),
+          { timeout: PAGE_TIMEOUT_MS },
+        );
+        await expectAttention(4, [syncTitle, releaseTitle, lateTitle]);
+      }
+
+      await finishSync("succeeded");
+      await expectAttention(3, [releaseTitle, lateTitle, soonTitle]);
+      await finishRelease(2, "success");
+      await expectAttention(2, [lateTitle, soonTitle]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.overview.feeds
+  it(
+    "shows a manager the latest jobs, projects, queries and automation runs, each with its page",
+    async () => {
+      const { page, identity, slug, organizationId, userId } = await signInWithWorkspace();
+      const shop = await provisionNativeProjectFixture(identity, "Shop E2E");
+      const help = await provisionNativeProjectFixture(identity, "Help E2E");
+      const shopFile = await seedCheckoutFile(shop);
+      const helpFile = await seedCheckoutFile(help);
+      const openId = await seedStringsTask(shop, {
+        ownerUserId: userId,
+        keyIds: [shopFile.keyIds["checkout.pay"]!],
+        title: "Checkout review",
+      });
+      const [failedId] = await seedJobChain(help, {
+        createdByUserId: userId,
+        keyIds: Object.values(helpFile.keyIds),
+        steps: [{ kind: "agent", status: "failed", title: "Help translation" }],
+      });
+      const query = await addQuery(shop, { title: "What is a cart?", priority: "P1" });
+      const automationId = await seedUploadAutomation(shop, "Translate uploads");
+      const pausedId = await seedUploadAutomation(shop, "Resting automation");
+      await db
+        .update(schema.workspaceAutomations)
+        .set({ status: "paused" })
+        .where(eq(schema.workspaceAutomations.id, pausedId));
+
+      const overview = page.getByTestId("page-dashboard");
+      const link = (path: string, text: string) =>
+        overview.locator(`a[href$="/org/${slug}${path}"]`).filter({ hasText: text });
+      const expectLink = (path: string, ...texts: string[]) =>
+        texts
+          .reduce((found, text) => found.filter({ hasText: text }), link(path, ""))
+          .first()
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      const automationsMetric = dashboardPageViewMessages.automationsMetric;
+
+      await openOverview(page, slug);
+      await expectMetric(
+        page,
+        automationsMetric,
+        2,
+        uiText(dashboardPageViewMessages.pausedCount, { count: 1 }),
+      );
+      await expectMetric(
+        page,
+        dashboardPageViewMessages.issuesMetric,
+        1,
+        uiText(dashboardPageViewMessages.p1Count, { count: 1 }),
+      );
+      await waitForText(page, uiText(dashboardPageViewMessages.automationsEmpty));
+
+      await db.insert(schema.workspaceAutomationRuns).values({
+        automationId,
+        organizationId,
+        triggerSource: "source_upload",
+        status: "failed",
+        completedAt: new Date(),
+      });
+      await openOverview(page, slug);
+      await expectMetric(page, automationsMetric, 2, uiText(messages.failedRuns, { count: 1 }));
+      const failed = uiText(dashboardPageViewMessages.runStatusFailed);
+      const count = (message: MessageDescriptor) => uiText(message, { count: 1 });
+      await expectLink(`/projects/${help.projectId}/jobs/${failedId}`, "Help translation", failed);
+      await expectLink(
+        `/projects/${shop.projectId}/jobs/${openId}`,
+        "Checkout review",
+        uiText(dashboardPageViewMessages.jobStatusWaiting),
+      );
+      await expectLink(
+        `/projects/${help.projectId}`,
+        help.projectName,
+        count(dashboardPageViewMessages.projectFailedCount),
+      );
+      await expectLink(
+        `/projects/${shop.projectId}`,
+        shop.projectName,
+        count(dashboardPageViewMessages.projectOpenCount),
+      );
+      await expectLink(
+        `/automations/${automationId}`,
+        "Translate uploads",
+        uiText(dashboardPageViewMessages.triggerSourceUpload),
+        failed,
+      );
+      await expectLink("/projects", uiText(dashboardPageViewMessages.viewAll));
+      await expectLink("/issues", uiText(dashboardPageViewMessages.viewBoard));
+      await expectLink("/automations", uiText(dashboardPageViewMessages.viewAutomations));
+
+      await waitForSettledPage(page);
+      await overview.getByRole("link").filter({ hasText: query.title }).click();
+      await page.waitForURL(isQueryPage, { timeout: PAGE_TIMEOUT_MS });
+      await page
+        .getByText(query.title)
+        .first()
+        .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+
+      // The button of the page starts a request to the assistant.
+      await openOverview(page, slug);
+      await waitForSettledPage(page);
+      await overview
+        .getByRole("button", { name: uiText(dashboardPageViewMessages.newRequest) })
+        .click();
+      await page
+        .getByPlaceholder(uiText(chatDockMessages.emptyComposer))
+        .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.overview.waiting
+  it(
+    "keeps a reviewer's question under Waiting on others until someone answers it",
+    async () => {
+      const { page, identity: owner, slug, organizationId, userId } = await signInWithWorkspace();
+      const project = await provisionNativeProjectFixture(owner, "Shop E2E");
+      const file = await seedCheckoutFile(project);
+      const admin = { identity: owner };
+      const reviewer = await addTeammate(owner, organizationId, "reviewer", {
+        firstName: "Rosa",
+        lastName: "Asks",
+      });
+      await seedStringsTask(project, {
+        ownerUserId: reviewer.userId,
+        keyIds: [file.keyIds["checkout.pay"]!],
+        title: "Checkout review",
+      });
+      const asked = await addQuery(
+        { ...project, userId: reviewer.userId },
+        { title: "Is Pay a verb here?", assigneeUserId: userId },
+      );
+      await addQuery(project, { title: "Someone else's question" });
+      const comment = async (person: Pick<Teammate, "identity">, body: string) => {
+        const path = `/projects/${project.projectId}/issue-sheet/${asked.id}/comments`;
+        expect((await requestAs(person, "POST", path, { body })).status).toBe(201);
+      };
+      const overview = page.getByTestId("page-dashboard");
+      const question = overview.getByRole("link").filter({ hasText: asked.title });
+      const queriesMetric = dashboardPageViewMessages.issuesMetric;
+
+      await switchTo(page, reviewer);
+      const expectWaiting = async () => {
+        await openOverview(page, slug);
+        await question
+          .filter({ hasText: uiPattern(messages.askedName) })
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await expectMetric(page, queriesMetric, 1, uiText(messages.awaitingReplies));
+        expect(await overview.getByText("Someone else's question").count()).toBe(0);
+      };
+      await expectWaiting();
+
+      await comment(admin, "Yes, it is a button.");
+      await openOverview(page, slug);
+      await waitForText(page, uiText(messages.waitingEmpty));
+      await expectMetric(page, queriesMetric, 0, uiText(messages.noReplies));
+      expect(await question.count()).toBe(0);
+
+      await comment(reviewer, "And on the receipt?");
+      await expectWaiting();
+      await waitForSettledPage(page);
+      await question.click();
+      await page.waitForURL(isQueryPage, { timeout: PAGE_TIMEOUT_MS });
+      await page
+        .getByText("And on the receipt?")
+        .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.overview.own
+  it(
+    "tells a translator that their work did not load, or that a page is not available to them",
+    async () => {
+      const { page, identity: owner, slug } = await signInWithWorkspace();
+      const { userId: translatorId } = await signInMember(page, owner, "translator");
+      const project = await provisionNativeProjectFixture(owner, "Shop E2E");
+      const file = await seedCheckoutFile(project);
+      await seedStringsTask(project, {
+        ownerUserId: translatorId,
+        keyIds: [file.keyIds["checkout.pay"]!],
+        title: "Checkout review",
+      });
+
+      const isJobs = (url: URL) => url.pathname === `/v1/orgs/${slug}/jobs`;
+      await page.route(isJobs, (route) => route.abort());
+      try {
+        await openOverview(page, slug);
+        const alert = section(page, messages.assignedLabel)
+          .getByRole("alert")
+          .filter({ hasText: uiText(messages.assignmentsError) });
+        await alert.waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+        await page.unroute(isJobs);
+        await alert
+          .getByRole("button", { name: uiText(loadErrorMessages.retry), exact: true })
+          .click();
+        await row(page, "Checkout review").waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await alert.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      } finally {
+        await page.unroute(isJobs);
+      }
+
+      // A page behind a switched off feature sends them here.
+      await openPage(
+        page,
+        `${organizationDashboardPath(slug)}?reason=${WORKSPACE_FEATURE_UNAVAILABLE_REASON}`,
+        "page-dashboard",
+      );
+      await expectToast(page, uiText(dashboardPageContentMessages.featureUnavailable));
+      // Once: the address no longer says so.
+      expect(new URL(page.url()).search).toBe("");
     },
     TEST_TIMEOUT_MS,
   );

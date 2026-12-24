@@ -321,6 +321,62 @@ func TestEditorCatImageEditMarkup(t *testing.T) {
 	require.Contains(t, rec.Body.String(), `"storedFileId"`)
 }
 
+// The edit is drawn on the picture the person saw, so it never replaces a colleague's newer one.
+func TestEditorCatImageEditRefusesAStaleBase(t *testing.T) {
+	for _, status := range []string{"needs_review", "approved"} {
+		t.Run(status, func(t *testing.T) {
+			api, scope := editorCatTestAPI(t, "translator")
+			provider := &stubIrisProvider{outputs: []irisProviderOutput{{
+				Bytes: []byte("edited-png"), Filename: "hero-fr.png", ContentType: "image/png",
+			}}}
+			api.ai = &irisGenerationAPI{provider: provider, meter: &stubIrisMeter{features: true, tokens: true}}
+			api.objects = visualContextObjectRegistry(t)
+			fileID := mustEditorCatSourceFile(t, scope, "hero.png")
+			image := mustVisualContextPNG(t, 6, 6)
+			theirs := mustEditorCatRepositoryImage(t, api, scope, fileID, "hero.png", image)
+			mustEditorCatImageVariant(t, scope, fileID, "hero.png", "fr-FR", status, theirs)
+			edit := func(base *string) *httptest.ResponseRecorder {
+				t.Helper()
+				fields := map[string]string{
+					"sourcePath": "hero.png", "targetLocale": "fr-FR", "kind": "markup", "instruction": "Brighten",
+				}
+				if status == "approved" {
+					fields["force"] = "true"
+				}
+				if base != nil {
+					fields["baseFileId"] = *base
+				}
+				return editorCatMultipartScope(t, api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/images/edit"),
+					fields, map[string][]byte{"image": image}, nil)
+			}
+			stored := func() string {
+				var id string
+				require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+                    select stored_file_id from project_image_variants
+                    where organization_id=$1 and project_id=$2 and source_path='hero.png' and target_locale='fr-FR'`,
+					scope.OrganizationID, scope.ProjectID).Scan(&id))
+				return id
+			}
+
+			for _, base := range []string{"file_older", ""} {
+				rec := edit(&base)
+				requireEditorCatError(t, rec, http.StatusConflict, "stale_base")
+				require.Contains(t, rec.Body.String(), theirs, "the answer names the newer picture")
+			}
+			require.Equal(t, 0, provider.calls, "a refused edit costs no AI call")
+			require.Equal(t, theirs, stored())
+
+			rec := edit(&theirs)
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			require.NotEqual(t, theirs, stored())
+
+			// An older client does not say what it started from, so its edit is accepted.
+			rec = edit(nil)
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		})
+	}
+}
+
 func requireEditorCatError(t *testing.T, rec *httptest.ResponseRecorder, status int, code string) {
 	t.Helper()
 	require.Equal(t, status, rec.Code, rec.Body.String())

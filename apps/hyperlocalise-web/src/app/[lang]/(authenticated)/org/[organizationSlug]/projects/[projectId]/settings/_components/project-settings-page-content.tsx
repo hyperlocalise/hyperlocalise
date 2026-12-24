@@ -918,6 +918,8 @@ export function ProjectSettingsPageContent({
             <ProjectNativeConnectCliPanel
               organizationSlug={organizationSlug}
               projectId={projectId}
+              sourceLocale={project.sourceLocale}
+              targetLocales={project.targetLocales ?? []}
             />
           ) : null}
 

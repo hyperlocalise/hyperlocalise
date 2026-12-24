@@ -31,6 +31,15 @@ import {
   AvatarImage,
 } from "./avatar";
 import { Badge } from "./badge";
+import {
+  Breadcrumb,
+  BreadcrumbEllipsis,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "./breadcrumb";
 import { ButtonGroupSeparator } from "./button-group";
 import {
   Card,
@@ -80,6 +89,15 @@ import {
   InputGroupText,
   InputGroupTextarea,
 } from "./input-group";
+import {
+  Message,
+  MessageAvatar,
+  MessageBubble,
+  MessageContent,
+  MessageFooter,
+  MessageGroup,
+  MessageHeader,
+} from "./message";
 import {
   Popover,
   PopoverClose,
@@ -134,7 +152,19 @@ import {
   FieldSet,
   FieldTitle,
 } from "./field";
-import { ItemSeparator } from "./item";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemFooter,
+  ItemGroup,
+  ItemHeader,
+  ItemMedia,
+  ItemSeparator,
+  ItemStack,
+  ItemTitle,
+} from "./item";
 import { Label } from "./label";
 import { ScrollArea, ScrollBar } from "./scroll-area";
 import {
@@ -229,6 +259,108 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a breadcrumb", () => {
+    render(
+      <IntlProvider locale="en">
+        {/* @ts-expect-error A breadcrumb takes no className */}
+        <Breadcrumb data-testid="breadcrumb" className="p-9" style={{ color: "red" }}>
+          {/* @ts-expect-error A breadcrumb list takes no className */}
+          <BreadcrumbList data-testid="list" className="p-9">
+            {/* @ts-expect-error A breadcrumb item takes no className */}
+            <BreadcrumbItem data-testid="item" className="p-9">
+              {/* @ts-expect-error A breadcrumb link takes no className */}
+              <BreadcrumbLink data-testid="link" href="/projects" className="p-9" />
+              {/* @ts-expect-error A breadcrumb page takes no className */}
+              <BreadcrumbPage data-testid="page" className="p-9" />
+              {/* @ts-expect-error A breadcrumb ellipsis takes no className */}
+              <BreadcrumbEllipsis data-testid="ellipsis" className="p-9" />
+            </BreadcrumbItem>
+            {/* @ts-expect-error A breadcrumb separator takes no className */}
+            <BreadcrumbSeparator data-testid="separator" className="p-9" />
+          </BreadcrumbList>
+        </Breadcrumb>
+      </IntlProvider>,
+    );
+
+    for (const id of ["breadcrumb", "list", "item", "link", "page", "ellipsis", "separator"]) {
+      expect(screen.getByTestId(id)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("breadcrumb")).not.toHaveAttribute("style");
+  });
+
+  it("ignores styling passed to the parts of an item", () => {
+    render(
+      // @ts-expect-error An item group takes no className
+      <ItemGroup data-testid="group" className="p-9">
+        <li>
+          {/* @ts-expect-error An item stack takes no className */}
+          <ItemStack data-testid="stack" className="p-9">
+            {/* @ts-expect-error An item takes no className */}
+            <Item data-testid="item" className="p-9" style={{ color: "red" }}>
+              {/* @ts-expect-error Item content takes no className */}
+              <ItemContent data-testid="content" className="p-9" />
+              {/* @ts-expect-error An item media takes no className */}
+              <ItemMedia data-testid="media" className="p-9" />
+              {/* @ts-expect-error An item title takes no className */}
+              <ItemTitle data-testid="title" className="p-9" />
+              {/* @ts-expect-error An item description takes no className */}
+              <ItemDescription data-testid="description" className="p-9" />
+              {/* @ts-expect-error An item actions takes no className */}
+              <ItemActions data-testid="actions" className="p-9" />
+              {/* @ts-expect-error An item header takes no className */}
+              <ItemHeader data-testid="header" className="p-9" />
+              {/* @ts-expect-error An item footer takes no className */}
+              <ItemFooter data-testid="footer" className="p-9" />
+            </Item>
+          </ItemStack>
+        </li>
+      </ItemGroup>,
+    );
+
+    for (const id of [
+      "group",
+      "stack",
+      "item",
+      "content",
+      "media",
+      "title",
+      "description",
+      "actions",
+      "header",
+      "footer",
+    ]) {
+      expect(screen.getByTestId(id)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("item")).not.toHaveAttribute("style");
+  });
+
+  it("ignores styling passed to the parts of a message", () => {
+    render(
+      // @ts-expect-error A message group takes no className
+      <MessageGroup data-testid="group" className="p-9">
+        {/* @ts-expect-error A message takes no className */}
+        <Message data-testid="message" className="p-9" style={{ color: "red" }}>
+          {/* @ts-expect-error A message avatar takes no className */}
+          <MessageAvatar data-testid="avatar" className="p-9" />
+          {/* @ts-expect-error Message content takes no className */}
+          <MessageContent data-testid="content" className="p-9">
+            {/* @ts-expect-error A message header takes no className */}
+            <MessageHeader data-testid="header" className="p-9" />
+            {/* @ts-expect-error A message bubble takes no className */}
+            <MessageBubble data-testid="bubble" className="p-9" />
+            {/* @ts-expect-error A message footer takes no className */}
+            <MessageFooter data-testid="footer" className="p-9" />
+          </MessageContent>
+        </Message>
+      </MessageGroup>,
+    );
+
+    for (const id of ["group", "message", "avatar", "content", "header", "bubble", "footer"]) {
+      expect(screen.getByTestId(id)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("message")).not.toHaveAttribute("style");
   });
 
   it("ignores styling passed to the parts of an empty state", () => {

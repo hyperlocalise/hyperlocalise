@@ -18,7 +18,9 @@
 //   data a test loaded for that token, so tests never see each other's projects or glossaries. An
 //   unknown token gets 401, as Crowdin does.
 // - Tests use the control API on plain HTTP port 4050:
-//     PUT    /connections/{token}           load { projects, glossaries, memories }, back to "normal".
+//     PUT    /connections/{token}           load { projects, glossaries, memories, userId }, back to "normal".
+//                                         `userId` is the member whose token it is: their own
+//                                         tasks are the ones that name them as an assignee.
 //                                         A project may hold members, branches, directories,
 //                                         files, strings, translations, approvals, comments and
 //                                         tasks, each a flat list
@@ -46,7 +48,7 @@ const MODES = new Set(["normal", "empty", "fail", "export-fail", "export-forbidd
 /** Where exported files are downloaded, on the API's host but outside the API. */
 const DOWNLOAD_PREFIX = "/downloads/";
 
-/** token -> { projects, glossaries, memories, exports, mode, requests } */
+/** token -> { projects, glossaries, memories, userId, exports, mode, requests } */
 const connections = new Map();
 
 /** Download id -> the exported file. The id is the only secret, as in Crowdin's signed links. */
@@ -1012,6 +1014,18 @@ function routeApi(connection, method, path, query, body, res) {
     return send(res, 200, page(connection.projects.map(projectResource), query, 25));
   }
 
+  if (path === "/user/tasks") {
+    const tasks = connection.projects
+      .filter((project) => (query.get("projectId") ?? String(project.id)) === String(project.id))
+      .flatMap((project) =>
+        project.tasks
+          .filter((task) => (task.assignees ?? []).some(({ id }) => id === connection.userId))
+          .map((task) => ({ ...taskResource(task, project), isArchived: false })),
+      )
+      .sort((left, right) => right.id - left.id);
+    return send(res, 200, page(tasks, query, 25));
+  }
+
   if (path === "/glossaries") {
     let glossaries = connection.mode === "empty" ? [] : connection.glossaries;
     const filter = query.get("filter")?.toLowerCase();
@@ -1124,6 +1138,7 @@ async function handleControl(req, res) {
       })),
       glossaries: body.glossaries ?? [],
       memories: body.memories ?? [],
+      userId: body.userId ?? null,
       exports: new Map(),
       mode: "normal",
       requests: [],

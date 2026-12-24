@@ -212,6 +212,23 @@ func TestQADatabase(t *testing.T) {
 	_, _, _, err = f.store.listQAFindings(ctx, f.actor, f.project, qaFindingFilters{RunID: uuid.NewString(), Status: "open", Limit: 10})
 	require.ErrorIs(t, err, errQARunNotFound)
 
+	// A string without a translation has no translation row to compare the finding with.
+	untranslated := f.createString(t, "", "qa.untranslated", "Thanks", nil)
+	f.exec(t, `INSERT INTO translation_qa_findings (run_id, organization_id, project_id, translation_key_id, key, target_locale,
+			check_type, severity, category, message, source_text, target_text)
+		VALUES ($1, $2, $3, $4, 'qa.untranslated', 'fr', 'missing_translation', 'error', 'completeness', 'Not translated', 'Thanks', '')`,
+		latest, f.actor.OrganizationID, f.project, untranslated.ID)
+	missing := qaFindingFilters{Status: "open", CheckType: "missing_translation", Limit: 10}
+	findings, _, _, err = f.store.listQAFindings(ctx, f.actor, f.project, missing)
+	require.NoError(t, err)
+	require.Len(t, findings, 1, "an untranslated string is still an error")
+	require.False(t, findings[0].Outdated)
+	_, err = f.store.putTranslation(ctx, f.actor, f.project, untranslated.ID, "fr", translationWrite{Text: "Merci", Status: "draft"})
+	require.NoError(t, err)
+	_, total, _, err = f.store.listQAFindings(ctx, f.actor, f.project, missing)
+	require.NoError(t, err)
+	require.Zero(t, total, "it is translated by now")
+
 	runs, total, err := f.store.listQARuns(ctx, f.actor, f.project, 10, 0)
 	require.NoError(t, err)
 	require.Equal(t, 2, total)

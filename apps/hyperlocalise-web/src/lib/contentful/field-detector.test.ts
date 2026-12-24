@@ -118,6 +118,24 @@ describe("contentful field detector", () => {
     expect(units[0]?.kind === "text" ? units[0].existingTranslations : []).toEqual([]);
   });
 
+  it("does not count text in another region or the source as a translation", () => {
+    const [unit] = detectContentfulTranslatableFields({
+      entry,
+      contentType,
+      sourceLocale: "en-US",
+      targetLocales: ["en-GB", "fr-FR", "fr-CA"],
+      fieldConfig: {
+        fieldMode: "configured",
+        fieldsByContentType: { helpCenterArticle: ["title"] },
+      },
+    });
+
+    expect(unit).toMatchObject({
+      kind: "text",
+      existingTranslations: [{ locale: "fr-FR", text: "Réinitialisez votre mot de passe" }],
+    });
+  });
+
   it("re-detects a filled target locale that the caller marks as stale", () => {
     const staleChecks: Array<Record<string, string>> = [];
     const units = detectContentfulTranslatableFields({

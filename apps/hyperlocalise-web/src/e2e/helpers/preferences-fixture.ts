@@ -32,9 +32,11 @@ export type SavedPreferences = {
   locale: string;
   timezone: string;
   hourCycle: string;
+  editorDensity: string;
+  editorOneLine: boolean;
 };
 
-type SelectSetting = "themeLabel" | "clockLabel";
+type SelectSetting = "themeLabel" | "clockLabel" | "densityLabel";
 
 /** What a person has saved in Settings → Preferences, or null before the app first saves it. */
 export async function readPreferences(userId: string): Promise<SavedPreferences | null> {
@@ -44,6 +46,8 @@ export async function readPreferences(userId: string): Promise<SavedPreferences 
       locale: schema.userPreferences.locale,
       timezone: schema.userPreferences.timezone,
       hourCycle: schema.userPreferences.hourCycle,
+      editorDensity: schema.userPreferences.editorDensity,
+      editorOneLine: schema.userPreferences.editorOneLine,
     })
     .from(schema.userPreferences)
     .where(eq(schema.userPreferences.userId, userId))

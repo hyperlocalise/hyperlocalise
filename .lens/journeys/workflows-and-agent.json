@@ -73,9 +73,7 @@
         {
           "id": "flow.approval",
           "title": "Wait until a person approves",
-          "who": "Reviewer",
-          "missing": "No test has a run that waits for an approval and then goes on.",
-          "ticket": "HL-1278"
+          "who": "Reviewer"
         },
         {
           "id": "flow.qa",
@@ -94,9 +92,7 @@
         {
           "id": "flow.waiting",
           "title": "Find work that waits for review, and pick who does it",
-          "who": "System",
-          "missing": "Pick assignee runs with a language rule only. No test runs List work to review, or shares work in turns or to the least busy person.",
-          "ticket": "HL-2107"
+          "who": "System"
         },
         {
           "id": "flow.crowdin",

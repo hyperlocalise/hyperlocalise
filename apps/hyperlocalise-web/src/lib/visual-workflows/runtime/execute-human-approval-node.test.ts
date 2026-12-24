@@ -75,9 +75,12 @@ function request(
   };
 }
 
-function execute(now = new Date("2026-10-30T10:00:00.000Z")) {
+function execute(
+  now = new Date("2026-10-30T10:00:00.000Z"),
+  config: Partial<typeof humanApprovalConfig> = {},
+) {
   return executeHumanApprovalNode({
-    node,
+    node: { ...node, config: { ...humanApprovalConfig, ...config } },
     organizationId: "organization-1",
     runId: "run-1",
     nodeRunId: "node-run-1",
@@ -89,6 +92,45 @@ function execute(now = new Date("2026-10-30T10:00:00.000Z")) {
 describe("executeHumanApprovalNode", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("counts the hours to decide in from each run's own start", async () => {
+    mocks.getRequest.mockResolvedValue(null);
+    mocks.createRequest.mockResolvedValue({ ok: true, value: request("pending") });
+    const hours = { deadline: undefined, dueInHours: 48 };
+
+    await execute(new Date("2026-10-01T10:00:00.000Z"), hours);
+    await execute(new Date("2026-10-20T10:00:00.000Z"), hours);
+
+    expect(mocks.createRequest.mock.calls.map(([created]) => created.expiresAt)).toEqual([
+      new Date("2026-10-03T10:00:00.000Z"),
+      new Date("2026-10-22T10:00:00.000Z"),
+    ]);
+  });
+
+  it("keeps the deadline of the request it made when it resumes", async () => {
+    mocks.getRequest.mockResolvedValue(request("pending"));
+
+    await expect(
+      execute(new Date("2026-10-30T10:00:00.000Z"), { deadline: undefined, dueInHours: 48 }),
+    ).resolves.toMatchObject({ error: { wakeAt: expiresAt.toISOString() } });
+    expect(mocks.createRequest).not.toHaveBeenCalled();
+  });
+
+  it("uses a fixed deadline before the hours", async () => {
+    mocks.getRequest.mockResolvedValue(null);
+    mocks.createRequest.mockResolvedValue({ ok: true, value: request("pending") });
+
+    await execute(new Date("2026-10-30T10:00:00.000Z"), { dueInHours: 1 });
+
+    expect(mocks.createRequest).toHaveBeenCalledWith(expect.objectContaining({ expiresAt }));
+  });
+
+  it("fails without a deadline or hours", async () => {
+    await expect(
+      execute(new Date("2026-10-30T10:00:00.000Z"), { deadline: undefined }),
+    ).resolves.toMatchObject({ ok: false, error: { code: "invalid_approval_deadline" } });
+    expect(mocks.createRequest).not.toHaveBeenCalled();
   });
 
   it("creates one durable request and yields until its deadline", async () => {

@@ -174,7 +174,8 @@ export async function persistExternalTmsProviderHealth(input: {
     .where(eq(schema.organizationExternalTmsProviderCredentials.id, input.credentialId));
 }
 
-async function validateExternalTmsCredential(input: {
+/** Asks the provider whether it accepts a credential, stored or about to be. */
+export async function validateExternalTmsCredential(input: {
   providerKind: ExternalTmsProviderKind;
   secretMaterial: string;
   baseUrl: string | null;
@@ -356,11 +357,17 @@ function buildValidationRequest(input: {
 
   if (input.providerKind === "smartling") {
     const credentials = parseSmartlingCredentials(input.secretMaterial);
-    const baseUrl = resolveSmartlingApiRoot(input.baseUrl);
+    let baseUrl: string;
+    try {
+      baseUrl = resolveSmartlingApiRoot(input.baseUrl);
+    } catch {
+      return null;
+    }
     return {
       url: `${baseUrl}/auth-api/v2/authenticate`,
       init: {
         method: "POST",
+        redirect: "error",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           userIdentifier: credentials.userIdentifier,
