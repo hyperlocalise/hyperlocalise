@@ -72,6 +72,11 @@ function connectorSyncedPath(input: { organizationId: string; projectId: string;
       join workspace_automations a on a.id = m.automation_id
       where m.organization_id = ${organizationId} and a.project_id = ${projectId}
         and m.source_path = ${sourcePath}
+    union all
+    select 1 from webflow_item_sync_states m
+      join workspace_automations a on a.id = m.automation_id
+      where m.organization_id = ${organizationId} and a.project_id = ${projectId}
+        and 'webflow/' || m.site_id || '/' || m.collection_id || '/' || m.slug || '.json' = ${sourcePath}
   ) as synced`;
 }
 

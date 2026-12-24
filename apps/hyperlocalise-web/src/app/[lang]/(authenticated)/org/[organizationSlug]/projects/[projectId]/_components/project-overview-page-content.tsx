@@ -36,6 +36,7 @@ import { useTmsUserConnectCta } from "../../../_hooks/use-tms-user-connect-cta";
 import { CreateJobDialog } from "../../../jobs/_components/create-job-dialog";
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 import type { ProjectListRow } from "../../_components/project-list";
+import { useProjectDeliveryRequirement } from "./use-project-delivery-requirement";
 import { DownloadTranslationsDialog } from "../files/_components/download-translations-dialog";
 
 import { buildLocaleEditorHref, withBranchParam } from "./project-locale-progress-list-model";
@@ -564,6 +565,11 @@ export function ProjectOverviewPageContent({
   const [noCredits, setNoCredits] = useState<TranslateTarget[] | null>(null);
   const [reconnectOpen, setReconnectOpen] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
+  const deliveryRequirement = useProjectDeliveryRequirement({
+    organizationSlug,
+    projectId,
+    enabled: downloadOpen,
+  });
 
   const projectQuery = useProjectPageQuery(organizationSlug, projectId);
   const project = projectQuery.data ?? null;
@@ -876,6 +882,7 @@ export function ProjectOverviewPageContent({
           initialSourcePath={sourcePaths[0]!}
           targetLocales={targetLocales}
           branch={selectedBranch}
+          deliveryRequirement={deliveryRequirement}
         />
       ) : null}
       <CreateJobDialog

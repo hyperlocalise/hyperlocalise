@@ -16,6 +16,11 @@
           "steps": [
             { "id": "deliver.file.approved", "title": "Only approved text", "who": "Manager" },
             {
+              "id": "deliver.file.reviews",
+              "title": "Only after the reviews the project asks for",
+              "who": "Manager"
+            },
+            {
               "id": "deliver.file.skip",
               "title": "Leave out what is not translated",
               "who": "Manager"

@@ -33,6 +33,8 @@ export class ContentEditorSegmentStore {
   drafts = new Map<string, ContentEditorSegmentDraft>();
   /** Saves and approvals in flight, so a segment cannot be written twice at once. */
   pendingWrites = new Map<string, ContentEditorSegmentWriteKind>();
+  /** Whether a save has failed since the last one began. */
+  hasFailedWrite = false;
 
   targetLoadingSegmentIds = new Set<string>();
   commentsLoadingSegmentIds = new Set<string>();
@@ -151,7 +153,12 @@ export class ContentEditorSegmentStore {
       return false;
     }
     this.pendingWrites.set(segmentId, kind);
+    this.hasFailedWrite = false;
     return true;
+  }
+
+  recordFailedWrite() {
+    this.hasFailedWrite = true;
   }
 
   endWrite(segmentId: string) {

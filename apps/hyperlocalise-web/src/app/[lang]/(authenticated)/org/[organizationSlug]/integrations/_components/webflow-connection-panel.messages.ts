@@ -52,6 +52,19 @@ export const webflowConnectionPanelMessages = defineMessages({
     defaultMessage: "Could not discover Webflow sites for this token.",
     description: "Error toast when Webflow site discovery fails.",
   },
+  tokenRejected: {
+    id: "G4hygQ2S9D",
+    defaultMessage:
+      "Webflow rejected the token. It may be wrong or expired. Create a new site token in Webflow, then test it here.",
+    description:
+      "Error under the site token field when Webflow answers that the token is not valid.",
+  },
+  noSites: {
+    id: "DRHDmve4nE",
+    defaultMessage:
+      "Webflow returned no site for this token. Check that the token has the sites:read permission, then test it again.",
+    description: "Error under the site token field when the token gives access to no Webflow site.",
+  },
   displayNameLabel: {
     id: "RL75YfYQnw",
     defaultMessage: "Display name",

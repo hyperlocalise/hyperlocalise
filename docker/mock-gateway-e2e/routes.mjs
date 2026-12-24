@@ -12,7 +12,7 @@ export const ROUTES = {
   // What go-svc calls as its AI gateway.
   "ai-gateway-mock.test": "http://ai-mock:4010",
   "api.hubapi.com": "http://hubspot-mock:4061",
-  "www.googleapis.com": "http://google-drive-mock:4221",
+  "www.googleapis.com": "http://google-drive-mock:4241",
   // TURBOPUFFER_REGION is e2e.
   "e2e.turbopuffer.com": "http://turbopuffer-mock:4040",
   "api.linear.app": "http://linear-mock:4081",
@@ -37,5 +37,6 @@ export const ROUTES = {
   "upload.contentful.com": "http://contentful-mock:4171",
   // Where the files of Contentful's assets are.
   "images.ctfassets.net": "http://contentful-mock:4171",
+  "api.webflow.com": "http://webflow-mock:4221",
   "zernio.com": null,
 };

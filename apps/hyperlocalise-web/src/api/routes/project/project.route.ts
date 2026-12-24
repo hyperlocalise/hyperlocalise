@@ -1701,6 +1701,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             externalStringId: body.externalStringId,
             externalResourceId: body.externalResourceId,
             text: body.text,
+            baseText: body.baseText,
           },
           { actorUserId: c.var.auth.user.localUserId },
         );
@@ -4362,6 +4363,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           locale: query.locale,
           fileStorageAdapter: options.fileStorageAdapter,
           branchName,
+          preview: query.preview,
           approvedOnly: query.approvedOnly,
           skipUntranslatedStrings: query.skipUntranslatedStrings,
           skipUntranslatedFiles: query.skipUntranslatedFiles,

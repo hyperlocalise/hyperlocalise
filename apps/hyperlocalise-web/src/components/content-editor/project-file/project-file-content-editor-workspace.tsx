@@ -27,6 +27,7 @@ import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branc
 import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
 import { invalidateContentEditorTargets } from "./live-sync/content-editor-live-registry";
 import { parseProjectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
+import { ContentEditorRefusedSaves } from "./content-editor-refused-saves";
 import { ContentEditorKeyTaskDialog } from "./content-editor-key-task-dialog";
 import { toastKeyTranslationJobProblem } from "./key-translation-job-toast";
 import { useKeyTranslationJobRefresh } from "./use-key-translation-job-refresh";
@@ -438,6 +439,7 @@ export function ProjectFileContentEditorWorkspace({
     enabled: !taskScoped,
   });
   const showLocaleSelector = !targetLocaleProp && (targetLocales?.length ?? 0) > 0;
+  const [refusedSaves] = useState(() => new ContentEditorRefusedSaves());
   // Decided before the queue loads so the grouped flag never flips the queue key mid-load.
   // A task owner groups identical strings within the task's file only: the group scope below
   // is this file, and the service refuses a wider one for them.
@@ -859,6 +861,7 @@ export function ProjectFileContentEditorWorkspace({
         }
       : null,
     liveSync,
+    refusedSaves,
     onApprovalSynced: () => {
       invalidateContentEditorIntercomPushQueries(queryClient, organizationSlug, projectId);
       invalidateContentEditorSanityPushQueries(queryClient, organizationSlug, projectId);
@@ -2586,6 +2589,7 @@ export function ProjectFileContentEditorWorkspace({
         <NativeTargetProvider
           loader={isNativeProject ? nativeTargetBatcher : null}
           liveSync={liveSync}
+          refusedSaves={refusedSaves}
         >
           <SpellcheckDictionaryProvider value={spellcheckDictionary}>
             <ContentEditorRepositoryMissingContext value={isRepositoryMissing}>

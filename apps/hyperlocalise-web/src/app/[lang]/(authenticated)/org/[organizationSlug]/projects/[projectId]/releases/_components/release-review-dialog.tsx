@@ -14,7 +14,17 @@
  */
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowSquareOutIcon, CheckCircleIcon, FlaskIcon, WarningIcon } from "@phosphor-icons/react";
+import {
+  ArrowsClockwiseIcon,
+  ArrowSquareOutIcon,
+  CheckCircleIcon,
+  CircleDashedIcon,
+  ClockIcon,
+  FlaskIcon,
+  type Icon,
+  UsersIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
@@ -103,11 +113,24 @@ const REMOVAL_REASON_MESSAGES = {
   locale_removed: messages.reasonLocaleRemoved,
 } as const satisfies Record<NonNullable<ReleaseReviewChange["removalReason"]>, MessageDescriptor>;
 
-const EXCLUSION_REASON_MESSAGES = {
-  untranslated: messages.reasonUntranslated,
-  not_approved: messages.reasonNotApproved,
-  source_outdated: messages.reasonSourceOutdated,
-} as const satisfies Record<ReleaseReviewExclusion["reason"], MessageDescriptor>;
+/** Amber needs a translator or approver, blue waits for reviewers, as in `DeliveryNeeds`. */
+const EXCLUSION_REASONS = {
+  untranslated: { message: messages.reasonUntranslated, intent: "neutral", Icon: CircleDashedIcon },
+  not_approved: { message: messages.reasonNotApproved, intent: "warning", Icon: ClockIcon },
+  waiting_for_reviews: {
+    message: messages.reasonWaitingForReviews,
+    intent: "info",
+    Icon: UsersIcon,
+  },
+  source_outdated: {
+    message: messages.reasonSourceOutdated,
+    intent: "warning",
+    Icon: ArrowsClockwiseIcon,
+  },
+} as const satisfies Record<
+  ReleaseReviewExclusion["reason"],
+  { message: MessageDescriptor; intent: "neutral" | "info" | "warning"; Icon: Icon }
+>;
 
 const BLOCKER_MESSAGES = {
   no_selection: messages.blockedNoSelection,
@@ -1104,7 +1127,7 @@ function ChangeRow({
               {change.exclusionReason ? (
                 <>
                   {" · "}
-                  <FormattedMessage {...EXCLUSION_REASON_MESSAGES[change.exclusionReason]} />
+                  <FormattedMessage {...EXCLUSION_REASONS[change.exclusionReason].message} />
                 </>
               ) : null}
             </Badge>
@@ -1131,15 +1154,14 @@ function ExclusionRow({
   exclusion: ReleaseReviewExclusion;
   editorHref: string | null;
 }) {
+  const { message, intent, Icon: ReasonIcon } = EXCLUSION_REASONS[exclusion.reason];
   return (
     <ListItem>
       <Rows spacing="1u">
         <RowHeader keyName={exclusion.key} locale={exclusion.locale} editorHref={editorHref}>
-          <Badge variant="outline">
-            <FormattedMessage {...messages.badgeExcluded} />
-          </Badge>
-          <Badge intent="neutral" appearance="muted">
-            <FormattedMessage {...EXCLUSION_REASON_MESSAGES[exclusion.reason]} />
+          <Badge intent={intent} appearance="muted" multiline>
+            <ReasonIcon aria-hidden />
+            <FormattedMessage {...message} />
           </Badge>
         </RowHeader>
       </Rows>

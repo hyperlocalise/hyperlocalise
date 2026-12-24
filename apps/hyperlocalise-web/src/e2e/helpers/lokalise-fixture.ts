@@ -170,6 +170,20 @@ export async function readLokaliseFrench(account: LokaliseAccount, key: Lokalise
   return projects[0]!.keys.find(({ id }) => id === key.id)!.translations[LOKALISE_TARGET_LOCALE];
 }
 
+/** Changes a French translation in Lokalise itself. */
+export async function translateInLokalise(
+  account: LokaliseAccount,
+  key: LokaliseKey,
+  translation: LokaliseTranslation,
+) {
+  await control("PUT", account, "/translations", {
+    projectId: account.projects[0]!.id,
+    keyId: key.id,
+    languageIso: LOKALISE_TARGET_LOCALE,
+    translation,
+  });
+}
+
 /** The writes Lokalise received from the app, oldest first. */
 export async function readLokaliseWrites(account: LokaliseAccount) {
   const response = await control("GET", account, "/requests");

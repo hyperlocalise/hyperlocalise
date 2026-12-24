@@ -2190,8 +2190,9 @@ paths:
         `sourceFile.fileId` (the original upload) or an `outputFiles[].fileId` (a translated file
         a finished file job wrote). A file in a project needs access to that project. A file in no
         project needs an admin or localization manager, or the person who uploaded it. Always an
-        attachment, never cached. Returns `503 file_storage_unavailable` when this service has no
-        Vercel Blob token.
+        attachment, never cached. Returns `409 translations_need_review` for an output file of a
+        project that delivers translations only after review: download the translated file instead.
+        Returns `503 file_storage_unavailable` when this service has no Vercel Blob token.
       responses:
         "200":
           description: The file's bytes.
@@ -2205,6 +2206,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/string-metadata-keys:
     get:
@@ -5011,6 +5013,10 @@ components:
         automaticallyGroupIdenticalStrings: { type: boolean }
         sourceTextEditable: { type: boolean }
         approvedTranslationsOnSourceChange: { type: string, enum: [stay_approved, needs_review] }
+        deliveryRequirement:
+          type: string
+          enum: [any, approved, one_review, two_reviews]
+          description: What a translation needs before new projects deliver it. The review values also need an approval.
         pretranslation: { $ref: "#/components/schemas/PretranslationInput" }
         memoryIds:
           type: array
@@ -5044,7 +5050,7 @@ components:
           items: { type: string, maxLength: 200 }
     ProjectTemplate:
       type: object
-      required: [id, name, description, sourceLocale, targetLocales, projectDescription, translationContext, teamId, automaticallyGroupIdenticalStrings, sourceTextEditable, approvedTranslationsOnSourceChange, pretranslation, memoryIds, glossaryIds, defaultJobTemplateId, qaCheckPolicy, qaScoringPolicy, placeholderPatterns, createdAt, updatedAt]
+      required: [id, name, description, sourceLocale, targetLocales, projectDescription, translationContext, teamId, automaticallyGroupIdenticalStrings, sourceTextEditable, approvedTranslationsOnSourceChange, deliveryRequirement, pretranslation, memoryIds, glossaryIds, defaultJobTemplateId, qaCheckPolicy, qaScoringPolicy, placeholderPatterns, createdAt, updatedAt]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -5057,6 +5063,10 @@ components:
         automaticallyGroupIdenticalStrings: { type: boolean }
         sourceTextEditable: { type: boolean }
         approvedTranslationsOnSourceChange: { type: string, enum: [stay_approved, needs_review] }
+        deliveryRequirement:
+          type: string
+          enum: [any, approved, one_review, two_reviews]
+          description: What a translation needs before new projects deliver it. The review values also need an approval.
         pretranslation: { $ref: "#/components/schemas/Pretranslation" }
         memoryIds: { type: array, items: { type: string, format: uuid } }
         glossaryIds: { type: array, items: { type: string, format: uuid } }

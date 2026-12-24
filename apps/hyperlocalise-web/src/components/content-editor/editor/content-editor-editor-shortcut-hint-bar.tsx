@@ -20,6 +20,7 @@ import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
+import { contentEditorEditorPanelMessages } from "../shared/content-editor.messages";
 import { getCatShortcutKeys } from "./content-editor-keyboard-shortcuts";
 
 /**
@@ -34,11 +35,7 @@ export function ContentEditorEditorShortcutHintBar({ isMac }: { isMac: boolean }
   const hints: Array<{ keys: string[]; label: string }> = [
     {
       keys: getCatShortcutKeys(isMac, "approve"),
-      label: intl.formatMessage({
-        defaultMessage: "Approve",
-        id: "AmCydzLSkw",
-        description: "Shortcut hint label for the approve action in the editor shortcut hint bar",
-      }),
+      label: intl.formatMessage(contentEditorEditorPanelMessages.approve),
     },
     {
       keys: getCatShortcutKeys(isMac, "previous"),
@@ -92,7 +89,7 @@ export function ContentEditorEditorShortcutHintBar({ isMac }: { isMac: boolean }
             textTone="subtle"
             width="auto"
           >
-            <KbdGroup aria-hidden="true" className="inline-flex items-center gap-1">
+            <KbdGroup aria-hidden="true">
               {keys.map((key, index) => (
                 <Kbd key={`${key}-${index}`}>{key}</Kbd>
               ))}

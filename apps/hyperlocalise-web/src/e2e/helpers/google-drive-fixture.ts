@@ -27,7 +27,7 @@ import { allowInSignInWindow, integrationRow, openIntegrations } from "./pipes-f
 import { uiText } from "./ui-text";
 
 /** The test controls of docker/google-drive-mock-e2e/server.mjs, published on the host. */
-const DRIVE_MOCK_CONTROL_URL = process.env.E2E_GOOGLE_DRIVE_MOCK_URL ?? "http://localhost:4220";
+const DRIVE_MOCK_CONTROL_URL = process.env.E2E_GOOGLE_DRIVE_MOCK_URL ?? "http://localhost:4240";
 const UI_WAIT = { timeout: 30_000 };
 
 export { GOOGLE_MIME };

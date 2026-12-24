@@ -9,8 +9,8 @@
 //   PATCH /upload/drive/v3/files/{id}    replace a file's content, and move it with addParents
 //
 // - docker/mock-gateway-e2e answers at the real https://www.googleapis.com and passes each call on
-//   to port 4221.
-// - Tests use the control API on plain HTTP port 4220. An account is a person's Google account; `id`
+//   to port 4241.
+// - Tests use the control API on plain HTTP port 4240. An account is a person's Google account; `id`
 //   is any name a test chooses. The WorkOS emulator makes the access token, so a test gives it here
 //   after it connected the account:
 //     PUT    /accounts/{id}                    { token, drives?, files? }, back to "normal"
@@ -32,8 +32,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 
-const API_PORT = 4221;
-const CONTROL_PORT = 4220;
+const API_PORT = 4241;
+const CONTROL_PORT = 4240;
 const API_PREFIX = "/drive/v3";
 const UPLOAD_PREFIX = "/upload/drive/v3";
 const FOLDER = "application/vnd.google-apps.folder";

@@ -353,7 +353,12 @@ export function diffOtaRelease(input: {
         empty: false,
         emptied: false,
         removedFromRelease: !proposedLocales.has(locale),
-        excluded: { untranslated: 0, not_approved: 0, source_outdated: 0 },
+        excluded: {
+          untranslated: 0,
+          not_approved: 0,
+          waiting_for_reviews: 0,
+          source_outdated: 0,
+        },
       };
       localeStats.set(locale, stat);
     }

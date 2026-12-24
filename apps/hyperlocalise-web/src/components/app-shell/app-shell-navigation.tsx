@@ -293,7 +293,7 @@ function ProjectNavigation({
                 tooltip={allProjectsLabel}
                 className="h-8 rounded-md px-2.5 text-sm font-medium text-subtle-foreground hover:text-sidebar-foreground group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center"
               >
-                <ArrowLeftIcon className="size-4" />
+                <ArrowLeftIcon className="size-4 rtl:rotate-180" />
                 <Text tagName="span" size="inherit">
                   <FormattedMessage {...appShellNavigationMessages.allProjects} />
                 </Text>
@@ -437,7 +437,7 @@ function ResourceScopedNavigation({
                 tooltip={backLabel}
                 className="h-8 rounded-md px-2.5 text-sm font-medium text-subtle-foreground hover:text-sidebar-foreground group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center"
               >
-                <ArrowLeftIcon className="size-4" />
+                <ArrowLeftIcon className="size-4 rtl:rotate-180" />
                 <Text tagName="span" size="inherit">
                   {backLabel}
                 </Text>
@@ -509,7 +509,7 @@ function HyperlabNavigation({
                 tooltip={workspaceLabel}
                 className="h-8 rounded-md px-2.5 text-sm font-medium text-subtle-foreground hover:text-sidebar-foreground group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center"
               >
-                <ArrowLeftIcon className="size-4" />
+                <ArrowLeftIcon className="size-4 rtl:rotate-180" />
                 <Text tagName="span" size="inherit">
                   <FormattedMessage {...appShellNavigationMessages.workspace} />
                 </Text>

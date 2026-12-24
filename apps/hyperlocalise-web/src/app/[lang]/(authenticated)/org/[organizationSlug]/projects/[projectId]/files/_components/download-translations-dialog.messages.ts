@@ -96,6 +96,18 @@ export const downloadTranslationsDialogMessages = defineMessages({
     id: "nHBg8n7axN",
     description: "Download option that exports only approved translations",
   },
+  deliveryHint: {
+    defaultMessage: "Set by this project. Other strings count as untranslated.",
+    id: "YvlnGg4tak",
+    description:
+      "Why the approved-only download option is fixed. Badges above it say what a translation needs, such as approval and two reviewers",
+  },
+  deliveryUnknown: {
+    defaultMessage: "Couldn't check what this project delivers. Some strings may be left out.",
+    id: "ZQrPmPx/4C",
+    description:
+      "Warning in the download dialog when the project's delivery setting could not be loaded",
+  },
   skipUntranslatedStrings: {
     defaultMessage: "Leave out untranslated strings (JSON and YAML)",
     id: "R3LGW0E72R",

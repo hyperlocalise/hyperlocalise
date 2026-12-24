@@ -152,8 +152,8 @@ export const connectorSettingsMessages = defineMessages({
   },
   webflowCollectionsHint: {
     defaultMessage:
-      "Choose at least one collection. Only PlainText, RichText, and Option fields are imported.",
-    id: "EtCJr8B3RE",
+      "Choose at least one collection. Only plain text and rich text fields are imported.",
+    id: "KzV+dhSIEt",
     description:
       "Help text below the list of Webflow collections. PlainText, RichText and Option are Webflow field types.",
   },

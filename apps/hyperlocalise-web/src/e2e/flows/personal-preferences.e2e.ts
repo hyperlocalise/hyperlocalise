@@ -327,7 +327,7 @@ describe("personal preferences", () => {
       await openPreferences(page, slug);
       await chooseTimeZone(page, "Asia/Tokyo");
       await waitForPreferences(userId, { timezone: "Asia/Tokyo", hourCycle: "h12" });
-      await expectTimes({ entry: "Jan 5, 2026, 5:30 PM", glossary: "1/5/2026" });
+      await expectTimes({ entry: "Jan 5, 2026, 5:30 PM", glossary: "Jan 5, 2026" });
 
       await openPreferences(page, slug);
       await chooseTimeZone(page, PAGO_PAGO);
@@ -335,7 +335,7 @@ describe("personal preferences", () => {
       await choosePreference(page, "clockLabel", uiText(preferencesFormMessages.clock24));
       await waitForPreferences(userId, { timezone: PAGO_PAGO, hourCycle: "h23" });
       // The day before the one in UTC.
-      await expectTimes({ entry: "Jan 4, 2026, 21:30", glossary: "1/4/2026" });
+      await expectTimes({ entry: "Jan 4, 2026, 21:30", glossary: "Jan 4, 2026" });
     },
     TEST_TIMEOUT_MS,
   );

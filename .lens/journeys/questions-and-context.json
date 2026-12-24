@@ -228,8 +228,28 @@
               "id": "query.screenshot.html",
               "title": "Upload HTML previews of whole screens",
               "who": "Developer",
-              "missing": "No test uploads a preview bundle or opens one in the editor.",
-              "ticket": "HL-1648"
+              "steps": [
+                {
+                  "id": "query.screenshot.html.replace",
+                  "title": "Replace a screen with a new version, or delete it",
+                  "who": "Developer"
+                },
+                {
+                  "id": "query.screenshot.html.refused",
+                  "title": "A bundle with problems is refused",
+                  "who": "Developer"
+                },
+                {
+                  "id": "query.screenshot.html.bind",
+                  "title": "Pick the string of an element by hand",
+                  "who": "Developer"
+                },
+                {
+                  "id": "query.screenshot.html.roles",
+                  "title": "Members look, and change nothing",
+                  "who": "Anyone"
+                }
+              ]
             },
             {
               "id": "query.screenshot.send",

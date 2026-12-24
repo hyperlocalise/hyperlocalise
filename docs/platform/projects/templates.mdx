@@ -10,7 +10,7 @@ A project template is a saved starting point for new Hyperlocalise projects. Whe
 - Project description and translation context
 - Team
 - Translation memories and glossaries, in priority order, with each memory's [role](/platform/knowledge/translation-memory#working-master-and-reference-memories)
-- Editor settings: source text editing, grouping of identical strings, and what happens to approved translations when the source changes
+- Editor settings: source text editing, grouping of identical strings, what happens to approved translations when the source changes, and [when translations are delivered](/platform/projects/settings#choose-when-translations-are-delivered)
 - QA settings: which QA checks run and how severe they are, QA scoring, and custom placeholder patterns
 
 The project gets a copy of these values. Changing or deleting the template later doesn't change projects already created from it.
@@ -70,4 +70,4 @@ curl -X POST https://public-api.hyperlocalise.com/v1/projects \
   -d '{"name":"REQ-1042 Futures page","templateId":"'$TEMPLATE_ID'","targetLocales":["en-US","vi-VN"]}'
 ```
 
-Fields you send override the template's. `POST /v1/project-templates` accepts `fromProjectId` to copy an existing project. Templates also take `qaCheckPolicy`, `qaScoringPolicy` (each `null` for the project default) and `placeholderPatterns`. New projects count toward your plan's project limit.
+Fields you send override the template's. `POST /v1/project-templates` accepts `fromProjectId` to copy an existing project. Templates also take `deliveryRequirement` (`any`, `approved`, `one_review` or `two_reviews`), `qaCheckPolicy`, `qaScoringPolicy` (each `null` for the project default) and `placeholderPatterns`. New projects count toward your plan's project limit.

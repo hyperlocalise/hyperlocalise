@@ -452,7 +452,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                   disabled={!hasPreviousSegment || !onPrevious}
                   aria-label={intl.formatMessage(contentEditorFileViewMessages.previousFileAria)}
                 >
-                  <ArrowLeftIcon aria-hidden />
+                  <ArrowLeftIcon aria-hidden className="rtl:rotate-180" />
                 </Button>
                 <Button
                   variant="outline"
@@ -461,7 +461,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                   disabled={!hasNextSegment || !onNext}
                   aria-label={intl.formatMessage(contentEditorFileViewMessages.nextFileAria)}
                 >
-                  <ArrowRightIcon aria-hidden />
+                  <ArrowRightIcon aria-hidden className="rtl:rotate-180" />
                 </Button>
               </Row>
             </Column>

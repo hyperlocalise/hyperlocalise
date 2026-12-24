@@ -217,6 +217,38 @@ describe("WebflowConnectionPanel", () => {
     );
   });
 
+  it("says when Webflow rejects the token, and offers nothing to save", async () => {
+    mocks.discover.mockResolvedValue({
+      webflowDiscovery: {
+        ...webflowDiscoveryFixture,
+        sites: [],
+        site: null,
+        collections: [],
+        scopes: { sitesRead: false, cmsRead: false, cmsWrite: false, componentsRead: false },
+      },
+    });
+    const user = await openConnected();
+    await user.click(await screen.findByRole("button", { name: "Test token" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Webflow rejected the token.");
+    expect(screen.queryByRole("button", { name: "Save connection" })).not.toBeInTheDocument();
+  });
+
+  it("shows why the server refused a token", async () => {
+    mocks.create.mockRejectedValue(
+      new GoSvcClientError({
+        code: "webflow_validation_failed",
+        message: "Missing cms:read scope. Add CMS read access to the site token.",
+        status: 400,
+      }),
+    );
+    await connectWithToken();
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith(
+        "Missing cms:read scope. Add CMS read access to the site token.",
+      ),
+    );
+  });
+
   it("shows the plan limit in the server's words", async () => {
     mocks.create.mockRejectedValue(limitReached);
     await connectWithToken();

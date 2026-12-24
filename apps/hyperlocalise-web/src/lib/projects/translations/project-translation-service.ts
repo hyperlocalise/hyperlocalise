@@ -71,6 +71,10 @@ import { foldTranslationSourceText } from "@/lib/translation/normalizeTranslatio
 import { isMachineTranslationProvider } from "@/lib/providers/shared/model-preferences";
 import { parseGenerationProvenance } from "@/lib/translation/generation-provenance";
 import { writeApprovedTranslationsToProjectMemoriesSafely } from "@/lib/memory/write-approved-project-translations";
+import {
+  findDeliverableTranslationIds,
+  loadProjectDeliveryRequirement,
+} from "@/lib/projects/delivery/delivery-requirement";
 
 type ProjectKeysScopeInput = {
   organizationId: string;
@@ -1260,7 +1264,10 @@ export class ProjectTranslationService extends ProjectServiceBase {
     includeAllSourceKeys?: boolean;
     /** When true, omit source-text fallbacks and keep only ready translations. */
     readyTranslationsOnly?: boolean;
-    /** When true, keep only translations whose status is approved. */
+    /**
+     * When true, keep only the translations the project delivers: approved ones, with the
+     * finished reviews its `deliveryRequirement` asks for.
+     */
     approvedTranslationsOnly?: boolean;
     /**
      * When true, keep a translation in review that is a copy of its source. Jobs leave these out
@@ -1320,6 +1327,10 @@ export class ProjectTranslationService extends ProjectServiceBase {
       return emptyPrefill;
     }
 
+    const requirement = input.approvedTranslationsOnly
+      ? await loadProjectDeliveryRequirement(input, this.database)
+      : "any";
+
     const prefilled: Record<string, string> = {};
     const retryKeys: string[] = [];
     const approvedKeys: string[] = [];
@@ -1352,6 +1363,17 @@ export class ProjectTranslationService extends ProjectServiceBase {
       const translationByKeyId = new Map(
         translations.map((translation) => [translation.translationKeyId, translation]),
       );
+      const deliverableIds = input.approvedTranslationsOnly
+        ? await findDeliverableTranslationIds(
+            {
+              organizationId: input.organizationId,
+              projectId: input.projectId,
+              requirement: requirement === "any" ? "approved" : requirement,
+              translations,
+            },
+            this.database,
+          )
+        : null;
 
       for (const key of keys) {
         if (key.hiddenBySyncAt === null && isEditedSegmentKey(key.key)) {
@@ -1363,7 +1385,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
             targetText: translation?.text,
             status: translation?.status,
           }) &&
-          (!input.approvedTranslationsOnly || translation?.status === "approved");
+          (!deliverableIds || (translation !== undefined && deliverableIds.has(translation.id)));
 
         if (key.isHidden) {
           if (canPrefill) {

@@ -467,6 +467,52 @@ describe("useContentEditorMutations", () => {
     );
   });
 
+  it("sends the text a TMS string showed, and refreshes it when the TMS has another", async () => {
+    const queryClient = new QueryClient();
+    const { result } = renderCatMutations(undefined, undefined, queryClient);
+    const targetKey = projectFileCatSegmentTargetQueryKey({
+      ...contentEditorApiTestContext,
+      externalResourceId: createCatFileResponse().contentEditorFile.provider?.externalResourceId,
+      resourceType: createCatFileResponse().contentEditorFile.provider?.resourceType,
+      externalStringId: "segment-1",
+    });
+    const save = () =>
+      result.current.saveTranslation({ externalStringId: "segment-1", text: "Coucou" });
+    const sentBase = () => contentEditorTranslationsPostMock.mock.lastCall?.[0].json.baseText;
+    contentEditorTranslationsPostMock.mockImplementation(async () =>
+      jsonResponse({ translation: createCatTranslation({ text: "Coucou" }) }),
+    );
+
+    await act(async () => {
+      await save();
+    });
+    expect(contentEditorTranslationsPostMock.mock.lastCall?.[0].json).not.toHaveProperty(
+      "baseText",
+    );
+    queryClient.setQueryData(targetKey, null);
+    await act(async () => {
+      await save();
+    });
+    expect(sentBase()).toBe("");
+
+    queryClient.setQueryData(targetKey, createCatTranslation({ text: "Bonjour" }));
+    contentEditorTranslationsPostMock.mockImplementation(async () =>
+      jsonResponse({ error: "stale_base", message: "Changed in Lokalise" }, 409),
+    );
+    await act(async () => {
+      await expect(save()).rejects.toBeInstanceOf(ContentEditorStaleTranslationError);
+    });
+    expect(sentBase()).toBe("Bonjour");
+    expect(invalidateSegmentTargetMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ externalStringId: "segment-1", targetLocale: "fr" }),
+      { evenIfLive: true },
+    );
+    expect(toastWarningMock).toHaveBeenLastCalledWith(
+      expect.stringContaining("Someone changed this translation after you opened it."),
+      expect.anything(),
+    );
+  });
+
   it("asks the person to sign in again when the session has ended, in a new tab", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     const saveTranslation = vi

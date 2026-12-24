@@ -7,7 +7,7 @@
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock contentful-mock crowdin-mock github-mock gitlab-mock google-drive-mock hubspot-mock lara-mock linear-mock lokalise-mock phrase-mock resend-mock slack-mock smartling-mock turbopuffer-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
+#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock contentful-mock crowdin-mock github-mock gitlab-mock google-drive-mock hubspot-mock lara-mock linear-mock lokalise-mock phrase-mock resend-mock slack-mock smartling-mock turbopuffer-mock webflow-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -151,6 +151,8 @@ x-app: &app
     slack-mock:
       condition: service_healthy
     turbopuffer-mock:
+      condition: service_healthy
+    webflow-mock:
       condition: service_healthy
     webhook-receiver:
       condition: service_healthy
@@ -407,9 +409,9 @@ services:
       dockerfile: docker/google-drive-mock-e2e/Dockerfile
     init: true
     ports:
-      - "127.0.0.1:4220:4220"
+      - "127.0.0.1:4240:4240"
     healthcheck:
-      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4220/health"]
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4240/health"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -547,6 +549,22 @@ services:
       timeout: 5s
       retries: 30
 
+  # Stands in for Webflow, behind mock-gateway at https://api.webflow.com.
+  # docker/webflow-mock-e2e/server.mjs says how it answers. Tests load a site, edit its items as an
+  # editor and read what the app wrote on the published control port.
+  webflow-mock:
+    build:
+      context: .
+      dockerfile: docker/webflow-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4220:4220"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4220/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   # Stands in for a customer's server that receives webhooks, behind mock-gateway at
   # https://hooks.webhook-receiver.test/<inbox>. Tests open an inbox, choose how it answers and read the
   # requests it received on the published control port.
@@ -607,6 +625,7 @@ services:
           - api.contentful.com
           - upload.contentful.com
           - images.ctfassets.net
+          - api.webflow.com
           - zernio.com
           - gitlab.com
     healthcheck:

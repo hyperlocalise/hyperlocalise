@@ -526,7 +526,10 @@ function TranslationReadiness({
       <List variant="divided" density="compact" frame="outline" size="small">
         {reviewQuery.data.locales.map((locale) => {
           const missing = locale.excluded.untranslated;
-          const needReview = locale.excluded.not_approved + locale.excluded.source_outdated;
+          const needReview =
+            locale.excluded.not_approved +
+            locale.excluded.waiting_for_reviews +
+            locale.excluded.source_outdated;
           return (
             <ListItem key={locale.locale}>
               <Row spacing="1u" wrap="wrap" alignX="spaceBetween" alignY="center">

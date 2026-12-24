@@ -67,8 +67,8 @@ describe("formatRelativeTimestamp", () => {
   });
 
   it("gives the date in the chosen time zone after a month", () => {
-    expect(formatRelativeTimestamp("2026-01-05T08:30:00Z", inPagoPago, now)).toBe("1/4/2026");
-    expect(formatRelativeTimestamp("2026-01-05T08:30:00Z", spanish, now)).toBe("5/1/2026");
+    expect(formatRelativeTimestamp("2026-01-05T08:30:00Z", inPagoPago, now)).toBe("Jan 4, 2026");
+    expect(formatRelativeTimestamp("2026-01-05T08:30:00Z", spanish, now)).toBe("5 ene 2026");
   });
 
   it("returns text that is not a date as it is", () => {
@@ -104,6 +104,6 @@ describe("formatCompactRelativeTimestamp", () => {
   it("uses the chosen language, and the chosen time zone for an old date", () => {
     const spanish = createIntl({ locale: "es-ES", timeZone: "Pacific/Pago_Pago" });
     expect(formatCompactRelativeTimestamp(new Date(now).toISOString(), spanish, now)).toBe("ahora");
-    expect(formatCompactRelativeTimestamp("2026-01-05T08:30:00Z", spanish, now)).toBe("4/1/2026");
+    expect(formatCompactRelativeTimestamp("2026-01-05T08:30:00Z", spanish, now)).toBe("4 ene 2026");
   });
 });

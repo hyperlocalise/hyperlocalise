@@ -151,7 +151,6 @@ async function loadWebflowTargetTranslationPresence(input: {
   }
 
   const approved = translations.filter((row) => row.status === "approved");
-  const provenances = new Set(approved.map((row) => row.provenance));
   const approvedEntries: WebflowTranslationMap = {};
   for (const row of approved) {
     const key = keyById.get(row.translationKeyId);
@@ -163,8 +162,8 @@ async function loadWebflowTargetTranslationPresence(input: {
   return {
     pushReady: approved.length > 0,
     hasExistingTranslation: true,
-    importProvenanceOnly:
-      approved.length > 0 && [...provenances].every((value) => value === "import"),
+    // Drafts count too: they hold what somebody is working on.
+    importProvenanceOnly: translations.every((row) => row.provenance === "import"),
     contentHash: approved.length > 0 ? hashWebflowTranslationMap(approvedEntries) : null,
   };
 }

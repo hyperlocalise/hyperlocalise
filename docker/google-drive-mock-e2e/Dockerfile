@@ -3,6 +3,6 @@
 FROM node:24-alpine
 COPY docker/google-drive-mock-e2e/server.mjs /app/server.mjs
 USER node
-# 4221: Google Drive. 4220: the test controls.
-EXPOSE 4221 4220
+# 4241: Google Drive. 4240: the test controls.
+EXPOSE 4241 4240
 CMD ["node", "/app/server.mjs"]

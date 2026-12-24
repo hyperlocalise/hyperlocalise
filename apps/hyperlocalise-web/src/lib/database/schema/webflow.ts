@@ -104,6 +104,7 @@ export const webflowItemSyncStates = pgTable(
     sourceHash: text("source_hash").notNull(),
     lastImportedAt: timestamp("last_imported_at", { withTimezone: true }),
     lastPushedAt: timestamp("last_pushed_at", { withTimezone: true }),
+    /** Locale -> hash of the translation that an import or a push last saw in Webflow. */
     pushRecords: jsonb("push_records")
       .$type<Record<string, string>>()
       .notNull()

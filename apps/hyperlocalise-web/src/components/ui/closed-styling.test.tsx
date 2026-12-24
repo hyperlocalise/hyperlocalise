@@ -165,6 +165,7 @@ import {
   ItemStack,
   ItemTitle,
 } from "./item";
+import { Kbd, KbdGroup } from "./kbd";
 import { Label } from "./label";
 import { ScrollArea, ScrollBar } from "./scroll-area";
 import {
@@ -259,6 +260,22 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to keys", () => {
+    render(
+      // @ts-expect-error A key group takes no className
+      <KbdGroup data-testid="group" className="p-9">
+        {/* @ts-expect-error A key takes no className */}
+        <Kbd data-testid="key" className="p-9" style={{ color: "red" }}>
+          K
+        </Kbd>
+      </KbdGroup>,
+    );
+
+    expect(screen.getByTestId("group")).not.toHaveClass("p-9");
+    expect(screen.getByTestId("key")).not.toHaveClass("p-9");
+    expect(screen.getByTestId("key")).not.toHaveAttribute("style");
   });
 
   it("ignores styling passed to the parts of a breadcrumb", () => {

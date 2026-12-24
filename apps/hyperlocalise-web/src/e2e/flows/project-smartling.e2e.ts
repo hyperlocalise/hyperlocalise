@@ -17,6 +17,7 @@ import { eq } from "drizzle-orm";
 import type { Locator } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
+import { projectsTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-table.messages";
 import { projectFileCatPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-content-editor-page-content.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -164,13 +165,10 @@ describe("Smartling (HL-2024)", () => {
       await setSmartlingMode(account, "fail");
       await openPage(page, organizationProjectsPath(owner.organizationSlug), "page-projects");
       await shows(page.getByText(/Could not reach Smartling/));
-      // The page gives no reason here (HL-2162), so only the missing project is checked.
       await setSmartlingMode(account, "revoked");
-      const [refused] = await Promise.all([
-        page.waitForResponse((response) => response.url().endsWith("/tms/projects"), UI_WAIT),
-        openPage(page, organizationProjectsPath(owner.organizationSlug), "page-projects"),
-      ]);
-      expect(refused.status()).toBe(409);
+      await openPage(page, organizationProjectsPath(owner.organizationSlug), "page-projects");
+      await shows(page.getByText(/Smartling refused the saved credentials/));
+      expect(await page.getByText(uiText(projectsTableMessages.emptyTmsTitle)).count()).toBe(0);
       expect(await page.getByText(project.name).count()).toBe(0);
       await setSmartlingMode(account, "normal");
       await openPage(page, organizationProjectsPath(owner.organizationSlug), "page-projects");

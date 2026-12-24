@@ -2143,6 +2143,20 @@
       "when": 1798080964011,
       "tag": "0305_clear_variants_source_outdated",
       "breakpoints": true
+    },
+    {
+      "idx": 306,
+      "version": "7",
+      "when": 1798084661097,
+      "tag": "0306_delivery_requirement",
+      "breakpoints": true
+    },
+    {
+      "idx": 307,
+      "version": "7",
+      "when": 1798086278738,
+      "tag": "0307_project_template_delivery_requirement",
+      "breakpoints": true
     }
   ]
 }

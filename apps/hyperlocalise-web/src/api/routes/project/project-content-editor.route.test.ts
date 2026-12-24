@@ -1720,6 +1720,48 @@ describe("project file CAT routes", () => {
     trackSpy.mockRestore();
   });
 
+  it("answers a conflict when the translation changed in the TMS meanwhile", async () => {
+    const translator = projectFixture.createWorkosIdentityWithRole("translator");
+    getTmsProviderConnectionMock.mockResolvedValue({
+      providerKind: "crowdin",
+      displayName: "Crowdin",
+      validationStatus: "valid",
+      validationMessage: null,
+    });
+    saveTmsProviderLiveCatTranslationMock.mockResolvedValue(
+      err(new TmsProviderLiveError("stale_base", "This translation changed in Crowdin")),
+    );
+
+    const response = await client.api.orgs[":organizationSlug"].projects[
+      ":projectId"
+    ].files.detail.cat.translations.$post(
+      {
+        param: {
+          organizationSlug: translator.organization.slug ?? "missing-slug",
+          projectId: "ext:crowdin:42",
+        },
+        json: {
+          sourcePath: "crowdin/home.json",
+          targetLocale: "fr",
+          externalStringId: "1001",
+          text: "Salut",
+          baseText: "Bonjour",
+        },
+      },
+      { headers: await projectFixture.authHeadersFor(translator) },
+    );
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: "stale_base" });
+    expect(saveTmsProviderLiveCatTranslationMock).toHaveBeenCalledWith(
+      expect.any(String),
+      "42",
+      "crowdin/home.json",
+      expect.objectContaining({ text: "Salut", baseText: "Bonjour" }),
+      expect.anything(),
+    );
+  });
+
   it("denies CAT translation saves without write-back permission", async () => {
     const member = projectFixture.createWorkosIdentityWithRole("member");
 

@@ -78,42 +78,32 @@ const COLLAPSED_BY_DEFAULT = new Set<MyJobsIntent>(["stale", "completed"]);
 type SectionStyle = {
   icon: ComponentType<IconProps>;
   iconClassName: string;
-  borderClassName: string;
-  headerClassName: string;
   countIntent: SemanticIntent;
 };
 
 /*
- * Each section has its own hue so the page reads at a glance: amber for work that needs you, blue
- * for work under way, grey for idle, green for done. Icons carry the same meaning without color.
+ * Each section has its own hue on the icon and count: amber for work that needs you, blue for work
+ * under way, grey for idle, green for done. Icons carry the same meaning without color.
  */
 const sectionStyles: Record<MyJobsIntent, SectionStyle> = {
   attention: {
     icon: WarningCircleIcon,
     iconClassName: "text-warning",
-    borderClassName: "border-warning-border",
-    headerClassName: "bg-warning-muted hover:bg-warning-muted",
     countIntent: "warning",
   },
   in_progress: {
     icon: CircleHalfIcon,
     iconClassName: "text-info",
-    borderClassName: "border-info-border",
-    headerClassName: "bg-info-muted hover:bg-info-muted",
     countIntent: "info",
   },
   stale: {
     icon: ClockCounterClockwiseIcon,
     iconClassName: "text-subtle-foreground",
-    borderClassName: "border-border",
-    headerClassName: "bg-muted-faint hover:bg-accent-muted",
     countIntent: "neutral",
   },
   completed: {
     icon: CheckCircleIcon,
     iconClassName: "text-success",
-    borderClassName: "border-border",
-    headerClassName: "hover:bg-success-muted",
     countIntent: "success",
   },
 };
@@ -483,16 +473,13 @@ function MyJobsSectionCard({
 
   return (
     <section
-      className={cn("overflow-hidden rounded-xl border bg-card", style.borderClassName)}
+      className="overflow-hidden rounded-xl border border-border bg-card"
       data-my-jobs-section={section.intent}
       aria-label={title}
     >
       <button
         type="button"
-        className={cn(
-          "flex w-full items-center gap-2 px-3 py-2.5 text-start transition-colors",
-          style.headerClassName,
-        )}
+        className="flex w-full items-center gap-2 bg-muted-faint px-3 py-2.5 text-start transition-colors hover:bg-accent-muted"
         aria-expanded={!collapsed}
         onClick={() => setCollapsed((current) => !current)}
       >
