@@ -21,6 +21,7 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobStatusDialogsMessages } from "@/packages/completing-jobs/job-status-dialogs.messages";
 import { jobCatPageContentMessages as jobEditorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/strings/_components/job-content-editor-page-content.messages";
 import { projectFileDeleteDialogMessages as deleteMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-delete-dialog.messages";
 import { projectFileMoveDialogMessages as moveMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-move-dialog.messages";
@@ -299,7 +300,7 @@ describe("a person's task when something around it changes", () => {
       await markDone(page);
       await page
         .getByRole("alertdialog")
-        .getByRole("link", { name: uiText(jobMessages.showUntranslatedStrings) })
+        .getByRole("link", { name: uiText(jobStatusDialogsMessages.showUntranslatedStrings) })
         .click({ timeout: UI_TIMEOUT_MS });
       await page.waitForURL(/queueFilter=untranslated/, { timeout: UI_TIMEOUT_MS });
       await skipEditorIntroduction(page);
@@ -444,9 +445,11 @@ describe("a person's task when something around it changes", () => {
       await openTask(page, project, task);
       await markDone(page);
       const dialog = page.getByRole("alertdialog");
-      const warning = dialog.getByText(uiText(jobMessages.markTaskDoneOpenQueries, { count: 1 }));
+      const warning = dialog.getByText(
+        uiText(jobStatusDialogsMessages.markTaskDoneOpenQueries, { count: 1 }),
+      );
       await warning.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      await confirmInDialog(page, jobMessages.keepTaskOpen);
+      await confirmInDialog(page, jobStatusDialogsMessages.keepTaskOpen);
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect((await readJob(task.id)).status).toBe("waiting_for_review");
       expect(await requestAs(eve, "POST", `/jobs/${task.id}/mark-done`)).toMatchObject({
@@ -456,7 +459,7 @@ describe("a person's task when something around it changes", () => {
 
       await markDone(page);
       await warning.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      await confirmInDialog(page, jobMessages.markTaskDoneAnyway);
+      await confirmInDialog(page, jobStatusDialogsMessages.markTaskDoneAnyway);
       await expectStatus(task, "succeeded");
     },
     TEST_TIMEOUT_MS,

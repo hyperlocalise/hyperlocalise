@@ -13,33 +13,49 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, userEvent, within } from "storybook/test";
 
-import { CancelJobDialog, JobStatusChange, MarkTaskDoneDialog } from "./job-status-dialogs";
+import { Button } from "@/components/ui/button";
 
-const task = {
-  kind: "proofread",
-  status: "waiting_for_review",
-  assigneeType: "user",
-  ownerUserId: "user_ana",
-  inputPayload: { metadata: { workflowTaskStep: "proofread" } },
-} as const;
+import {
+  CancelJobDialog,
+  JobStatusChange,
+  MarkTaskDoneDialog,
+  type UntranslatedLinkRenderer,
+} from "./job-status-dialogs";
+
+const toDo = { status: "waiting_for_review", label: "To do" } as const;
+const done = { status: "succeeded", label: "Done" } as const;
+const cancelled = { status: "cancelled", label: "Cancelled" } as const;
+
+const renderUntranslatedLink: UntranslatedLinkRenderer = ({ kind, children }) => {
+  const href = "/org/acme/editor?queueFilter=untranslated";
+  return kind === "button" ? (
+    <Button autoFocus render={<a href={href} />}>
+      {children}
+    </Button>
+  ) : (
+    <a href={href} className="w-fit font-medium underline underline-offset-4">
+      {children}
+    </a>
+  );
+};
 
 const markDone = fn();
 const cancelJob = fn();
+
+const cancelChange = { from: toDo, to: cancelled };
 
 const dialog = {
   open: true,
   onOpenChange: () => {},
   name: "Proofread the checkout",
-  job: task,
   pending: false,
 };
 
 /** What a manager or a translator is asked before a job changes its status. */
 const meta = {
-  title: "App/Project/Jobs/Status dialogs",
+  title: "Packages/Completing jobs/Status dialogs",
   component: JobStatusChange,
-  parameters: { nextjs: { appDirectory: true } },
-  args: { name: dialog.name, job: task, to: "succeeded" },
+  args: { name: dialog.name, from: toDo, to: done },
 } satisfies Meta<typeof JobStatusChange>;
 
 export default meta;
@@ -47,9 +63,10 @@ type Story = StoryObj<typeof meta>;
 
 const markDoneProps = {
   ...dialog,
+  change: { from: toDo, to: done },
   block: null,
   canCompleteUntranslated: false,
-  untranslatedHref: "/org/acme/editor?queueFilter=untranslated",
+  renderUntranslatedLink,
   onMarkDone: markDone,
 };
 
@@ -81,6 +98,22 @@ export const Untranslated: Story = {
   },
 };
 
+/** Without an editor to go to, a translator still can't finish the task. */
+export const UntranslatedWithoutEditor: Story = {
+  render: () => (
+    <MarkTaskDoneDialog
+      {...markDoneProps}
+      renderUntranslatedLink={null}
+      block={{ kind: "untranslated", count: 12 }}
+    />
+  ),
+  play: async () => {
+    const panel = within(await screen.findByRole("alertdialog"));
+    await expect(panel.getByRole("button", { name: "Keep open" })).toBeInTheDocument();
+    await expect(panel.queryByRole("button", { name: "Complete anyway" })).toBeNull();
+  },
+};
+
 export const UntranslatedForManager: Story = {
   render: () => (
     <MarkTaskDoneDialog
@@ -92,7 +125,9 @@ export const UntranslatedForManager: Story = {
 };
 
 export const Cancel: Story = {
-  render: () => <CancelJobDialog {...dialog} laterCount={0} onCancelJob={cancelJob} />,
+  render: () => (
+    <CancelJobDialog {...dialog} change={cancelChange} laterCount={0} onCancelJob={cancelJob} />
+  ),
 };
 
 const longName =
@@ -100,7 +135,13 @@ const longName =
 
 export const CancelWithLaterTasks: Story = {
   render: () => (
-    <CancelJobDialog {...dialog} name={longName} laterCount={2} onCancelJob={cancelJob} />
+    <CancelJobDialog
+      {...dialog}
+      change={cancelChange}
+      name={longName}
+      laterCount={2}
+      onCancelJob={cancelJob}
+    />
   ),
   play: async () => {
     const panel = within(await screen.findByRole("alertdialog"));

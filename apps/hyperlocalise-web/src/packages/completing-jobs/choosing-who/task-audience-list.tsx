@@ -10,10 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PlusIcon, UserIcon } from "@phosphor-icons/react";
+import { PlusIcon, UserIcon, type Icon } from "@phosphor-icons/react";
 import { useIntl, type MessageDescriptor } from "react-intl";
 
-import { WORKSPACE_ROLE_ICONS } from "@/components/role-icons/role-icons";
 import { TeamsIcon } from "@/components/ui/app-icons";
 import { Box } from "@/components/ui/layout/box";
 import { OptionEntry, OptionMultiSelect } from "@/components/ui/option-row";
@@ -64,6 +63,7 @@ export type TaskAudienceChoices = {
 export function TaskAudienceList({
   value,
   choices,
+  roleIcons,
   max,
   loading = false,
   error,
@@ -72,6 +72,7 @@ export function TaskAudienceList({
 }: {
   value: readonly TaskAudienceEntry[];
   choices: TaskAudienceChoices;
+  roleIcons: Record<TaskAudienceRole, Icon>;
   /** The most entries that a task takes. */
   max: number;
   loading?: boolean;
@@ -110,6 +111,7 @@ export function TaskAudienceList({
           key={entry.key}
           entry={entry}
           choices={choices}
+          roleIcons={roleIcons}
           loading={loading || Boolean(error)}
           disabled={disabled}
           onRolesChange={(roles) =>
@@ -164,6 +166,7 @@ export function TaskAudienceList({
 function TaskAudienceEntryRow({
   entry,
   choices,
+  roleIcons,
   loading,
   disabled,
   onRolesChange,
@@ -171,6 +174,7 @@ function TaskAudienceEntryRow({
 }: {
   entry: TaskAudienceEntry;
   choices: TaskAudienceChoices;
+  roleIcons: Record<TaskAudienceRole, Icon>;
   loading: boolean;
   disabled: boolean;
   onRolesChange: (roles: TaskAudienceRole[]) => void;
@@ -186,7 +190,7 @@ function TaskAudienceEntryRow({
     : loading
       ? "…"
       : intl.formatMessage(entry.kind === "user" ? messages.personLeft : messages.teamDeleted);
-  const RoleIcon = entry.roles[0] ? WORKSPACE_ROLE_ICONS[entry.roles[0]] : null;
+  const RoleIcon = entry.roles[0] ? roleIcons[entry.roles[0]] : null;
 
   return (
     <OptionEntry
@@ -217,7 +221,7 @@ function TaskAudienceEntryRow({
         icon={RoleIcon ? <RoleIcon /> : <UserIcon />}
         disabled={disabled}
         options={ROLES.map((role) => {
-          const OptionIcon = WORKSPACE_ROLE_ICONS[role];
+          const OptionIcon = roleIcons[role];
           return {
             value: role,
             label: intl.formatMessage(ROLE_LABELS[role]),

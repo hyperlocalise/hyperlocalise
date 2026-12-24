@@ -25,7 +25,10 @@ import {
 } from "@/components/ui/status-panel";
 
 import { jobDetailViewMessages } from "./job-detail-view.messages";
-import { JobStatusControl, type JobStatusAction } from "./job-status-control";
+import {
+  JobStatusControl,
+  type JobStatusAction,
+} from "@/packages/completing-jobs/job-status-control";
 
 /** A field as it stands in the panel: something to change it with, or only its text. */
 export type JobPanelField =

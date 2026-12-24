@@ -29,7 +29,7 @@ import { jobDetailEditableTitleMessages } from "@/app/[lang]/(authenticated)/org
 import { jobDetailTaskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
 import { jobFailureNoticeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-failure-notice.messages";
 import { jobReferenceFilesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-reference-files.messages";
-import { jobStatusDialogsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-status-dialogs.messages";
+import { jobStatusDialogsMessages } from "@/packages/completing-jobs/job-status-dialogs.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { nativeJobDueDateFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-due-date-field.messages";
 import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
@@ -305,8 +305,8 @@ describe("the job page", () => {
       // Only this step: the proofread after it keeps waiting, even once the scheduled job runs.
       const [postEdit, proofread] = await chain("only");
       await openJobPage(page, project, postEdit!);
-      await chooseJobAction(page, jobMessages.cancelJob);
-      await confirmInDialog(page, jobMessages.cancelJob);
+      await chooseJobAction(page, jobStatusDialogsMessages.cancelJob);
+      await confirmInDialog(page, jobStatusDialogsMessages.cancelJob);
       await waitForDone(page, jobMessages.jobCancelled);
       await vi.waitFor(async () => {
         expect(await readStatuses([postEdit!, proofread!])).toEqual(["cancelled", "queued"]);
@@ -321,7 +321,7 @@ describe("the job page", () => {
       // This and later steps: both end, and the toast counts the later one.
       const [laterPostEdit, laterProofread] = await chain("later");
       await openJobPage(page, project, laterPostEdit!);
-      await chooseJobAction(page, jobMessages.cancelJob);
+      await chooseJobAction(page, jobStatusDialogsMessages.cancelJob);
       await page.getByRole("alertdialog").getByRole("checkbox").check({ timeout: UI_TIMEOUT_MS });
       await confirmInDialog(page, jobStatusDialogsMessages.cancelAll);
       await waitForDone(page, jobMessages.cancelledWithLaterSteps, { count: 1 });
@@ -553,8 +553,8 @@ describe("the job page", () => {
       const other = await page.context().newPage();
       try {
         await openJobPage(other, project, jobId!);
-        await chooseJobAction(other, jobMessages.cancelJob);
-        await confirmInDialog(other, jobMessages.cancelJob);
+        await chooseJobAction(other, jobStatusDialogsMessages.cancelJob);
+        await confirmInDialog(other, jobStatusDialogsMessages.cancelJob);
         await vi.waitFor(async () => {
           expect((await readJob(jobId!)).status).toBe("cancelled");
         }, SAVED);
@@ -570,8 +570,8 @@ describe("the job page", () => {
       await confirmInDialog(page, jobMessages.markFailedConfirm);
       await expectToastCount(page, closed, 2);
 
-      await chooseJobAction(page, jobMessages.cancelJob);
-      await confirmInDialog(page, jobMessages.cancelJob);
+      await chooseJobAction(page, jobStatusDialogsMessages.cancelJob);
+      await confirmInDialog(page, jobStatusDialogsMessages.cancelJob);
       await expectToastCount(page, closed, 3);
 
       // Nothing changed after the first cancel.
