@@ -21,8 +21,9 @@ export const guidelineUploadMessages = defineMessages({
     description: "Title for the dedicated guideline upload page",
   },
   description: {
-    defaultMessage: "Upload a document or write the guidance, then choose where it applies.",
-    id: "eZBI4zBlZX",
+    defaultMessage:
+      "Upload a document, add a Notion page or write the guidance, then choose where it applies.",
+    id: "izZh6/vvzr",
     description: "Description for the guideline upload page",
   },
   backToGuideline: {

@@ -226,6 +226,8 @@ function inboxTypeFilterLabel(type: Exclude<InboxTypeFilter, "all">, intl: IntlS
       return intl.formatMessage(inboxListMessages.filterTypeQa);
     case "glossary":
       return intl.formatMessage(inboxListMessages.filterTypeGlossary);
+    case "guidelines":
+      return intl.formatMessage(inboxListMessages.filterTypeGuidelines);
     case "approvals":
       return intl.formatMessage(inboxListMessages.filterTypeApprovals);
     case "automations":
@@ -506,6 +508,8 @@ export function notificationPreviewText(
       });
     case "run_failed":
       return intl.formatMessage(inboxBellMessages.runFailed);
+    case "guideline_source_failed":
+      return intl.formatMessage(inboxBellMessages.guidelineSourceFailed);
     default:
       if (isStringComment(notification)) {
         return notificationSecondaryText(

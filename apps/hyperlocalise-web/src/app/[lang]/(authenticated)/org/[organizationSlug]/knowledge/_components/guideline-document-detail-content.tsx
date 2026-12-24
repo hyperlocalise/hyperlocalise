@@ -54,6 +54,7 @@ import {
   guidelineDocumentDisplayStatus,
   guidelineDocumentsRefetchInterval,
 } from "./guideline-documents";
+import { GuidelineSourcePanel } from "./guideline-source-panel";
 import { GuidelineTextDocumentDialog } from "./guideline-text-document-dialog";
 
 function GuidelineStatusBadge({ status }: { status: GuidelineDocument["status"] }) {
@@ -201,8 +202,8 @@ export function GuidelineDocumentDetailContent({
         badge={<GuidelineStatusBadge status={guidelineDocumentDisplayStatus(document)} />}
         description={
           <>
-            {" "}
-            {document.filename} ·{" "}
+            {/* The file of a linked page is ours: people know the page, which is below. */}
+            {document.source ? null : <>{document.filename} · </>}
             <LanguageList
               locales={guidelineDocumentLocales(document)}
               empty={intl.formatMessage(messages.allLocales)}
@@ -253,6 +254,15 @@ export function GuidelineDocumentDetailContent({
           </Button>
         ) : null}
       </Row>
+
+      {document.source ? (
+        <GuidelineSourcePanel
+          organizationSlug={organizationSlug}
+          document={document}
+          source={document.source}
+          canUpdate={canEdit}
+        />
+      ) : null}
 
       <Rows tagName="section" spacing="1.5u">
         <Title tagName="h2" typographyRole="card-title" tone="content">
