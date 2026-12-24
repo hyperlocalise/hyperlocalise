@@ -412,14 +412,12 @@ describe("Spellcheck dictionaries", () => {
           exact: true,
         })
         .click();
-      const confirmRemove = page.getByRole("alertdialog");
-      await confirmRemove
+      await page
         .getByRole("button", {
-          name: uiText(dictionaryProjectsPanelMessages.confirm),
+          name: uiText(dictionaryProjectsPanelMessages.undoRemove, { name: project.projectName }),
           exact: true,
         })
-        .click();
-      await confirmRemove.waitFor({ state: "hidden", timeout: 30_000 });
+        .waitFor({ state: "visible", timeout: 30_000 });
       await expectEditorFlags(page, string, [PRODUCT, CONTROL]);
 
       await openDictionary(page, slug, deleted.id);

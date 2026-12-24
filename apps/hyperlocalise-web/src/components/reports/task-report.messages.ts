@@ -465,4 +465,15 @@ export const taskReportMessages = defineMessages({
     id: "VGKzroP5bQ",
     description: "Title of the notice when a time entry could not be deleted",
   },
+  deleteTimeTitle: {
+    defaultMessage: "Delete {time} on {date}?",
+    id: "S8n5mTkdZ+",
+    description:
+      "Question before a time entry is deleted; time is such as 1h 30m, date is the day of the work",
+  },
+  deleteTimeDescription: {
+    defaultMessage: "The time and its note are removed from this task and from the reports.",
+    id: "EGqa6oBIoz",
+    description: "What happens when a time entry is deleted",
+  },
 });

@@ -18,7 +18,8 @@ import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { useFailureNotice } from "@/components/ui/failure-notice";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
 import { writeDuration } from "@/lib/reporting/duration";
@@ -50,6 +51,7 @@ export function EditTimeDialog({
   const [note, setNote] = useState(entry.note ?? "");
   const [timeError, setTimeError] = useState<string>();
   const failure = useFailureNotice();
+  const [asking, setAsking] = useState(false);
   const busy = edit.isPending || remove.isPending;
 
   async function run(action: () => Promise<unknown>, done: string, failed: string) {
@@ -75,49 +77,80 @@ export function EditTimeDialog({
     );
   }
 
+  // A day without a time zone, so it is read and shown as the same day everywhere.
+  const entryDate = intl.formatDate(entry.workDate.slice(0, 10), {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  });
+
+  async function deleteEntry() {
+    try {
+      await remove.mutateAsync(entry.id);
+    } catch {
+      // The question shows why.
+      return;
+    }
+    toast.success(intl.formatMessage(messages.timeDeleted));
+    onClose();
+  }
+
   return (
-    <FormDialog
-      open
-      onOpenChange={(open) => (open || busy ? null : onClose())}
-      title={intl.formatMessage(messages.editTimeTitle)}
-      description={intl.formatMessage(messages.editTimeDescription)}
-      submitLabel={intl.formatMessage(messages.saveTime)}
-      submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
-      submitDisabled={remove.isPending}
-      pending={edit.isPending}
-      failure={failure.notice}
-      otherAction={
-        <Button
-          variant="destructive"
-          pending={remove.isPending}
-          disabled={edit.isPending}
-          onClick={() =>
-            void run(
-              () => remove.mutateAsync(entry.id),
-              intl.formatMessage(messages.timeDeleted),
-              intl.formatMessage(messages.timeDeleteFailed),
-            )
-          }
-        >
-          <TrashIcon data-icon="inline-start" />
-          {intl.formatMessage(messages.deleteTime)}
-        </Button>
-      }
-      onSubmit={save}
-    >
-      <Box>
-        <TimeEntryFields
-          workDate={workDate}
-          today={today}
-          time={time}
-          timeError={timeError}
-          disabled={busy}
-          onWorkDateChange={setWorkDate}
-          onTimeChange={setTime}
-          note={note}
-          onNoteChange={setNote}
-        />
-      </Box>
-    </FormDialog>
+    <>
+      <FormDialog
+        open
+        onOpenChange={(open) => (open || busy ? null : onClose())}
+        title={intl.formatMessage(messages.editTimeTitle)}
+        description={intl.formatMessage(messages.editTimeDescription)}
+        submitLabel={intl.formatMessage(messages.saveTime)}
+        submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
+        submitDisabled={remove.isPending}
+        pending={edit.isPending}
+        failure={failure.notice}
+        otherAction={
+          <Button variant="destructive" disabled={edit.isPending} onClick={() => setAsking(true)}>
+            <TrashIcon data-icon="inline-start" />
+            {intl.formatMessage(messages.deleteTime)}
+          </Button>
+        }
+        onSubmit={save}
+      >
+        <Box>
+          <TimeEntryFields
+            workDate={workDate}
+            today={today}
+            time={time}
+            timeError={timeError}
+            disabled={busy}
+            onWorkDateChange={setWorkDate}
+            onTimeChange={setTime}
+            note={note}
+            onNoteChange={setNote}
+          />
+        </Box>
+      </FormDialog>
+      <DeleteDialog
+        open={asking}
+        onOpenChange={(open) => {
+          setAsking(open);
+          if (!open) remove.reset();
+        }}
+        title={intl.formatMessage(messages.deleteTimeTitle, {
+          time: writeDuration(entry.minutes),
+          date: entryDate,
+        })}
+        description={intl.formatMessage(messages.deleteTimeDescription)}
+        confirmLabel={intl.formatMessage(messages.deleteTime)}
+        pending={remove.isPending}
+        failure={
+          remove.error ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.timeDeleteFailed)}
+              reason={remove.error.message}
+            />
+          ) : null
+        }
+        onConfirm={() => void deleteEntry()}
+      />
+    </>
   );
 }
