@@ -171,6 +171,18 @@ export const automationsCreatePageViewMessages = defineMessages({
     id: "sLaKcboN5o",
     description: "What the TEP workflow template does",
   },
+  workflowTemplateTwoStepReviewTitle: {
+    defaultMessage: "Two-step review: two different reviewers",
+    id: "Fl+LF7C252",
+    description:
+      "Title of the workflow template for AI translation followed by two human reviews by different people",
+  },
+  workflowTemplateTwoStepReviewDescription: {
+    defaultMessage:
+      "Translates each uploaded file with AI, then assigns a first and a second review task per language. The second opens when the first is done, and goes to someone else.",
+    id: "zhTHYZsnMt",
+    description: "What the two-step review workflow template does",
+  },
   workflowTemplateReviewDoneTitle: {
     defaultMessage: "Review done: QA, then fix or deliver",
     id: "M5yyhs+NHe",
@@ -217,6 +229,17 @@ export const automationsCreatePageViewMessages = defineMessages({
     defaultMessage: "Proofread",
     id: "CsN4Lwf+Xq",
     description: "Step in a featured workflow's flow: a person proofreads",
+  },
+  stepFirstReview: {
+    defaultMessage: "First review",
+    id: "IiMkfZy5HX",
+    description: "Step in a featured workflow's flow: a first person reviews the translation",
+  },
+  stepSecondReview: {
+    defaultMessage: "Second review",
+    id: "xLhyWnJ7dV",
+    description:
+      "Step in a featured workflow's flow: a second, different person reviews the translation",
   },
   stepTaskDone: {
     defaultMessage: "Task done",

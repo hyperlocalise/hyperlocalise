@@ -80,6 +80,29 @@ export const NoResults: Story = {
   ),
 };
 
+/** `frame="card"` for a message that has the whole page to itself. The actions sit side by side when there is room. */
+export const CardFrame: Story = {
+  render: () => (
+    <Empty frame="card">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <FileMagnifyingGlassIcon />
+        </EmptyMedia>
+        <EmptyTitle typographyRole="page-title">Page not found</EmptyTitle>
+        <EmptyDescription>
+          The page may have moved, or you may not have access to its project.
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button width="full-on-mobile">Go to overview</Button>
+        <Button width="full-on-mobile" variant="outline">
+          Contact support
+        </Button>
+      </EmptyContent>
+    </Empty>
+  ),
+};
+
 /** `size="compact"` for panels, tables and dialogs. A sentence can be enough. */
 export const Compact: Story = {
   render: () => (

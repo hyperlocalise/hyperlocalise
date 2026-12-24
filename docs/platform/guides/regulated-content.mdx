@@ -50,6 +50,8 @@ Create a workflow from the **AI translation with a QA gate** template under **Au
 
 Because the content domain is set, every run takes the review path. QA and the estimate still tell the reviewer which segments to look at first.
 
+If your rules ask for two reviews of every translation, for example for a medical device, use the **Two-step review** template instead. It gives each language a first and a second review after the AI translation, and nobody who did the first can do the second. For jobs you create by hand, a [job template](/platform/translation/job-templates) has the same starting point.
+
 To add a formal sign-off, such as a medical or legal reviewer approving a release, add a **Human approval** step after the review tasks. The run waits until the named person or team chooses **Approve**, **Reject**, or **Request changes** in **Inbox**. See [Pause for a reviewer](/platform/visual-workflows#pause-for-a-reviewer).
 
 ## 5. Limit who can approve

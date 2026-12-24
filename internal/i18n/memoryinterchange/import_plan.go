@@ -85,9 +85,10 @@ func PlanImportActions(
 }
 
 // PlanImportActionsWithMode plans an import. In add mode a unit whose source an existing entry
-// already holds is skipped, unless the unit's external key (TMX tuid) identifies that entry. In
-// overwrite mode the unit updates that entry instead. Either way, a source repeated within the
-// same file is imported once.
+// already holds is skipped, unless the unit's external key (TMX tuid) identifies that entry. An
+// entry without a key gets the unit's key if it has the same translation. In overwrite mode the
+// unit updates that entry instead. Either way, a source repeated within the same file is imported
+// once.
 func PlanImportActionsWithMode(
 	candidates []Candidate,
 	existingByExternalKey map[string]ExistingEntry,
@@ -128,7 +129,9 @@ func PlanImportActionsWithMode(
 		if owners.takenByOther(nextSourceKey, "") {
 			existing := existingBySourceKey[nextSourceKey]
 			ownerID := owners.byKey[nextSourceKey]
-			if candidate.ExternalKey != nil && *candidate.ExternalKey != "" && ownerID != "" && existing.ID != "" && existing.ID == ownerID && (existing.ExternalKey == nil || strings.TrimSpace(*existing.ExternalKey) == "") {
+			// An entry with no key of its own takes the unit's, but only for the same translation: add
+			// mode never changes a text the unit's key does not identify.
+			if candidate.ExternalKey != nil && *candidate.ExternalKey != "" && ownerID != "" && existing.ID != "" && existing.ID == ownerID && existing.TargetText == candidate.TargetText && (existing.ExternalKey == nil || strings.TrimSpace(*existing.ExternalKey) == "") {
 				planned = append(planned, PlannedImport{Candidate: candidate, Action: ImportActionUpdate, ExistingID: existing.ID})
 				reservedExternal[*candidate.ExternalKey] = struct{}{}
 				continue
