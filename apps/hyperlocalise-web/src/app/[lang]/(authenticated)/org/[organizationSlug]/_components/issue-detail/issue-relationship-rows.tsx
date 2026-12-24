@@ -23,7 +23,7 @@ import { buildIssueDetailHref, isClosedIssueStatus } from "./issue-detail-utils"
 import { IssueRelationshipKindIcon, relationshipKindLabel } from "./issue-relationship-kind";
 import { IssueRelationshipPicker } from "./issue-relationship-picker";
 import { issueRelationshipRowsMessages as messages } from "./issue-relationship-rows.messages";
-import { IssueStatusIcon } from "./issue-status-icon";
+import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
 import { useIssueRelationshipMutations } from "./use-issue-relationship-mutations";
 import type {
   IssueRelationship,

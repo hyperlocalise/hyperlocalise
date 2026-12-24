@@ -14,6 +14,7 @@ import (
 
 // statementHook runs a test's function once, just before a chosen statement is sent.
 type statementHook struct {
+	heldConnections
 	fragment string
 	nth      int64
 	seen     atomic.Int64
@@ -29,11 +30,8 @@ func PoolWithHook(t testing.TB, fragment string, nth int, hook func(*pgx.Conn)) 
 	config, err := pgxpool.ParseConfig(os.Getenv(EnvDatabaseURL))
 	require.NoError(t, err)
 	tracer := &statementHook{fragment: fragment, nth: int64(nth), run: hook}
-	config.ConnConfig.Tracer = tracer
-	pool, err := pgxpool.NewWithConfig(t.Context(), config)
-	require.NoError(t, err)
+	pool := newWatchedPool(t, config, tracer)
 	t.Cleanup(func() {
-		pool.Close()
 		if seen := tracer.seen.Load(); seen < tracer.nth {
 			t.Errorf("the hook did not run: %d of %d statements with %q were sent", seen, nth, fragment)
 		}

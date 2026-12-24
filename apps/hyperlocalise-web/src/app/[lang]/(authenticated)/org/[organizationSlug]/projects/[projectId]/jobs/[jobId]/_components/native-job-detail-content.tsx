@@ -1167,7 +1167,6 @@ export function NativeJobDetailContent({
                       organizationSlug={organizationSlug}
                       projectId={projectId}
                       showProviderMetadata={false}
-                      showAgentActions={false}
                     />
                   ) : null}
                 </>

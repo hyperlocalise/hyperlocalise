@@ -347,7 +347,7 @@ services:
       timeout: 5s
       retries: 30
 
-  # Stands in for the Crowdin API v2, behind mock-gateway. The Crowdin connections tests save have
+  # Stands in for Crowdin's sign-in and API v2, behind mock-gateway. The Crowdin connections tests save have
   # the base URL https://api.crowdin-mock.test/api/v2. docker/crowdin-mock-e2e/server.mjs keeps each
   # connection's projects, jobs and glossaries in memory, by its token. Tests load them, make Crowdin
   # fail or come back, and read the requests it received on the published control port.
@@ -430,15 +430,18 @@ services:
       timeout: 5s
       retries: 30
 
-  # Stands in for the HubSpot API, behind mock-gateway. docker/hubspot-mock-e2e/server.mjs holds one
-  # marketing email, the same for every account.
+  # Stands in for the HubSpot API, behind mock-gateway. docker/hubspot-mock-e2e/server.mjs keeps an
+  # account of marketing emails for each token. Tests load the emails, edit them as a marketer, make
+  # HubSpot fail, and read the emails back on the published control port.
   hubspot-mock:
     build:
       context: .
       dockerfile: docker/hubspot-mock-e2e/Dockerfile
     init: true
+    ports:
+      - "127.0.0.1:4062:4062"
     healthcheck:
-      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4061/health"]
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4062/health"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -692,6 +695,7 @@ services:
         # Every host in routes.mjs. The gateway does not start when one is missing.
         aliases:
           - api.crowdin.com
+          - accounts.crowdin.com
           - api.crowdin-mock.test
           - ai-gateway-mock.test
           - api.hubapi.com

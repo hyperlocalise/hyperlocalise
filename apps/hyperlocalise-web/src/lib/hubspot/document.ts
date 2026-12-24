@@ -173,6 +173,29 @@ export function applyStringTree(target: HubspotJson, tree: HubspotStringTree): v
   }
 }
 
+/**
+ * Where a preview entry keeps its text. HubSpot stores the preview text of an email as a widget:
+ * `{ "preview_text": { "type": "text", "body": { "value": "..." } } }`. Older content has the text
+ * right under the key.
+ */
+function previewTextSlot(
+  owner: { [key: string]: HubspotJson },
+  key: string,
+): { holder: { [key: string]: HubspotJson }; key: string; text: string } | null {
+  if (!PREVIEW_KEYS.has(key.trim().toLowerCase())) {
+    return null;
+  }
+  const entry = owner[key];
+  if (typeof entry === "string") {
+    return { holder: owner, key, text: entry };
+  }
+  if (!isHubspotJsonObject(entry) || !isHubspotJsonObject(entry.body)) {
+    return null;
+  }
+  const { value } = entry.body;
+  return typeof value === "string" ? { holder: entry.body, key: "value", text: value } : null;
+}
+
 function takePreviewText(widgets: HubspotJson): { previewText: string; widgets: HubspotJson } {
   const clone = structuredClone(widgets);
   let previewText = "";
@@ -187,14 +210,10 @@ function takePreviewText(widgets: HubspotJson): { previewText: string; widgets: 
       return;
     }
     for (const [key, value] of Object.entries(node)) {
-      if (
-        !previewText &&
-        PREVIEW_KEYS.has(key.trim().toLowerCase()) &&
-        typeof value === "string" &&
-        isCopyString(value)
-      ) {
-        previewText = value;
-        delete node[key];
+      const slot = previewText ? null : previewTextSlot(node, key);
+      if (slot && isCopyString(slot.text)) {
+        previewText = slot.text;
+        delete slot.holder[slot.key];
         continue;
       }
       visit(value);
@@ -216,8 +235,9 @@ export function writePreviewText(widgets: HubspotJson, previewText: string): voi
       return false;
     }
     for (const [key, value] of Object.entries(node)) {
-      if (PREVIEW_KEYS.has(key.trim().toLowerCase()) && typeof value === "string") {
-        node[key] = previewText;
+      const slot = previewTextSlot(node, key);
+      if (slot) {
+        slot.holder[slot.key] = previewText;
         return true;
       }
       if (visit(value)) {
@@ -243,6 +263,7 @@ const EMAIL_SETTING_KEYS = new Set([
   "corner_radius",
   "corner_radius_unit",
   "font",
+  "hs_wrapper_css",
   "line_type",
   "unsubscribe_link_type",
   "units",
@@ -251,10 +272,11 @@ const EMAIL_SETTING_KEYS = new Set([
 function stripEmailSettingKeys(tree: HubspotStringTree): HubspotStringTree {
   const out: HubspotStringTree = {};
   for (const [key, entry] of Object.entries(tree)) {
+    if (EMAIL_SETTING_KEYS.has(key.trim().toLowerCase())) {
+      continue;
+    }
     if (typeof entry === "string") {
-      if (!EMAIL_SETTING_KEYS.has(key.trim().toLowerCase())) {
-        out[key] = entry;
-      }
+      out[key] = entry;
       continue;
     }
     const nested = stripEmailSettingKeys(entry);
@@ -487,6 +509,19 @@ export function applyEmailDocument(
   }
   const subject = typeof translated.subject === "string" ? translated.subject : "";
   return { subject, widgets: nextWidgets };
+}
+
+/** Blocks with translated text that a copy does not have, so their text cannot be written to it. */
+export function countMissingEmailBlocks(
+  copyWidgets: HubspotJson,
+  translated: HubspotStringTree,
+): number {
+  const blocks = translated.widgets;
+  if (!blocks || typeof blocks === "string") {
+    return 0;
+  }
+  const existing = isHubspotJsonObject(copyWidgets) ? copyWidgets : {};
+  return Object.keys(blocks).filter((id) => !Object.hasOwn(existing, id)).length;
 }
 
 const FORM_FIELD_LABEL_KEYS = ["label", "placeholder", "description"] as const;

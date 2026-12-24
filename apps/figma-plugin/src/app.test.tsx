@@ -880,6 +880,32 @@ describe("Figma plugin UI", () => {
     expect(stored?.settings.appliedLocaleByPage).toEqual({});
   });
 
+  it("does not upload a page on which someone else applied a translation", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => figmaFetchHandler(input)),
+    );
+    const result = render(<App />);
+    const openWith = (projectId: string) =>
+      postToUi({
+        type: "ready",
+        settings: signedInSettings,
+        file: homeFile,
+        pages: filePages.map((page) => ({ ...page, appliedLocale: { projectId, locale: "es" } })),
+        binding: null,
+      });
+
+    const uploadIsDisabled = () =>
+      (result.getByRole("button", { name: "Upload" }) as HTMLButtonElement).disabled;
+
+    // A translation from another project says nothing about this one.
+    openWith("another-project");
+    await waitFor(() => expect(uploadIsDisabled()).toBe(false));
+
+    openWith(signedInSettings.projectId);
+    await waitFor(() => expect(uploadIsDisabled()).toBe(true));
+  });
+
   it("shows where each language stands for the selected pages", async () => {
     vi.stubGlobal(
       "fetch",

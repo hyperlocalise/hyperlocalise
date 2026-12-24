@@ -43,12 +43,15 @@ export type PhraseMemory = {
   segments: { id: string; texts: Record<string, string> }[];
 };
 
+type PhraseProject = { uid: string; name: string; sourceLang: string; targetLangs: string[] };
+
 /** A person in Phrase TMS, with one OAuth app and what they can open. */
 export type PhraseAccount = {
   id: string;
   clientId: string;
   clientSecret: string;
   user: { uid: string; userName: string; email: string; firstName: string; lastName: string };
+  projects: PhraseProject[];
   termBases: PhraseTermBase[];
   memories: PhraseMemory[];
   /** How long an access token lasts. An hour when left out. */
@@ -59,11 +62,13 @@ type PhraseRequest = {
   method: string;
   path: string;
   query: Record<string, string>;
-  /** The body of a write. */
+  /** The body of a write. An uploaded file as text. */
   body?: unknown;
+  /** An upload's languages and due date, which Phrase takes in a header. */
+  memsource?: { targetLangs: string[]; due?: string };
 };
 
-/** A Phrase TMS account with a term base and a translation memory. Phrase writes `fr_fr`. */
+/** A Phrase TMS account with a project, a term base and a translation memory. Phrase writes `fr_fr`. */
 export function buildPhraseAccount() {
   const suffix = randomUUID().slice(0, 8);
   const termBase: PhraseTermBase = {
@@ -109,6 +114,12 @@ export function buildPhraseAccount() {
       },
     ],
   };
+  const project: PhraseProject = {
+    uid: `phrase${suffix}`,
+    name: `Phrase storefront ${suffix}`,
+    sourceLang: "en_us",
+    targetLangs: ["fr_fr", "de_de"],
+  };
   const account: PhraseAccount = {
     id: `e2e-${randomUUID()}`,
     clientId: `phrase-app-${suffix}`,
@@ -120,10 +131,11 @@ export function buildPhraseAccount() {
       firstName: "Paula",
       lastName: "Phrase",
     },
+    projects: [project],
     termBases: [termBase],
     memories: [memory],
   };
-  return { account, termBase, memory };
+  return { account, project, termBase, memory };
 }
 
 async function control(method: "PUT" | "GET", account: PhraseAccount, action = "", body?: unknown) {
@@ -148,6 +160,14 @@ export async function loadPhraseAccount(account: PhraseAccount) {
  */
 export async function setPhraseMode(account: PhraseAccount, mode: "normal" | "fail" | "revoked") {
   await control("PUT", account, "/mode", { mode });
+}
+
+/** Completes a job, as its linguist and the project manager do, with this translated file. */
+export async function completePhraseJob(account: PhraseAccount, jobId: string, file: string) {
+  await control("PUT", account, `/jobs/${encodeURIComponent(jobId)}`, {
+    status: "COMPLETED",
+    file,
+  });
 }
 
 /** Every request Phrase received from the app, oldest first. */

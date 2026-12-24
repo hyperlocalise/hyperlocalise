@@ -29,7 +29,7 @@ import { RelativeTime } from "@/components/ui/relative-time";
 
 import { IssueAssigneeTableCell } from "./issue-detail/issue-assignee-table-cell";
 import { IssuePriorityIcon } from "./issue-detail/issue-priority-icon";
-import { IssueStatusIcon } from "./issue-detail/issue-status-icon";
+import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
 import {
   buildIssueDetailHref,
   issueStatusLabel,

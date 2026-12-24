@@ -23,11 +23,15 @@ import { qaMessages } from "@/components/qa/qa.messages";
 import { qaSendToLinearMenuMessages as messages } from "@/components/qa/qa-send-to-linear-menu.messages";
 import { LINEAR_QA_FINDING_ISSUES_MAX } from "@/lib/linear/qa-finding-issues-limits";
 
-import { e2eUrl } from "../constants";
-import { useE2eBrowser } from "../fixtures/browser";
+import { e2eUrl, organizationPath } from "../constants";
+import { openPage, useE2eBrowser } from "../fixtures/browser";
 import { toast } from "../helpers/bilingual-files";
 import { signInMember } from "../helpers/content-editor-fixture";
-import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
+import {
+  provisionNativeProjectFixture,
+  type NativeProjectFixture,
+} from "../helpers/issue-sheet-fixture";
+import { createTeam, setProjectTeam } from "../helpers/library-fixture";
 import {
   connectLinear,
   expireLinearConnection,
@@ -44,6 +48,7 @@ import {
   PROBLEM_KEYS,
   provisionQaProject,
   runScan,
+  seedScannedFinding,
   seedScannedFindings,
 } from "../helpers/qa-findings-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
@@ -215,12 +220,19 @@ describe("Linear issues from QA findings", () => {
       });
 
       const linear = await connectLinear(page, admin, [team]);
-      for (const [mode, status, error] of [
-        ["expired", 400, "linear_credentials_invalid"],
-        ["down", 503, "linear_request_failed"],
+      for (const [mode, status, error, menuSays, toastSays] of [
+        // Access was removed in Linear, which WorkOS does not know.
+        [
+          "expired",
+          400,
+          "linear_credentials_invalid",
+          messages.notConnected,
+          messages.notConnected,
+        ],
+        ["down", 503, "linear_request_failed", messages.loadError, messages.sendError],
       ] as const) {
         await setLinearMode(linear, mode);
-        await expectMenuSays(page, project, key, messages.loadError);
+        await expectMenuSays(page, project, key, menuSays);
         expect(await create()).toMatchObject({ status, body: { error } });
 
         // It breaks after the page has listed the teams.
@@ -231,7 +243,7 @@ describe("Linear issues from QA findings", () => {
         await teamItem(page, team).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         await setLinearMode(linear, mode);
         await teamItem(page, team).click();
-        await toast(page, uiPattern(messages.sendError)).waitFor({
+        await toast(page, uiPattern(toastSays)).waitFor({
           state: "visible",
           timeout: UI_TIMEOUT_MS,
         });
@@ -420,6 +432,172 @@ describe("Linear issues from QA findings", () => {
         issueTitle(KEYS[0]),
       ]);
       expect(await readLinearIssues(adminLinear)).toEqual([]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.linear.reconnect
+  it(
+    "connects Linear again from the menu after access was removed in Linear",
+    async () => {
+      const { page, admin, project } = await provisionQaProject();
+      const team = linearTeam("LOC", "Localization");
+      const before = await connectLinear(page, admin, [team]);
+      await seedScannedFindings(project, KEYS);
+      const [key] = KEYS;
+      await setLinearMode(before, "expired");
+
+      await openProjectQa(page, project);
+      await selectFindings(page, [key]);
+      await sendButton(page).click({ timeout: UI_TIMEOUT_MS });
+      // The page asks for the teams once the sign-in window has closed.
+      const askedAgain = page.waitForResponse((response) => response.url().endsWith(TEAMS_PATH), {
+        timeout: UI_TIMEOUT_MS,
+      });
+      await allowInSignInWindow(
+        page,
+        page.getByRole("menuitem", { name: uiText(messages.connect), exact: true }),
+      );
+      await askedAgain;
+      const after = await loadLinearTeams(admin, [team]);
+      expect(after.token).not.toBe(before.token);
+
+      // The finding is still selected.
+      await sendToTeam(page, team);
+      await toast(page, uiPattern(messages.sent, { count: 1, team: team.name })).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
+      expect((await readLinearIssues(after)).map(({ title }) => title)).toEqual([issueTitle(key)]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.linear.team
+  it(
+    "says when there is no team, and offers the teams again when the chosen one is gone",
+    async () => {
+      const { page, admin, project } = await provisionQaProject();
+      await seedScannedFindings(project, KEYS);
+      const [key] = KEYS;
+      await connectLinear(page, admin, []);
+      await expectMenuSays(page, project, key, messages.noTeams);
+
+      const removed = linearTeam("OLD", "Old team");
+      const kept = linearTeam("LOC", "Localization");
+      await loadLinearTeams(admin, [removed, kept]);
+      await openProjectQa(page, project);
+      await selectFindings(page, [key]);
+      await sendButton(page).click({ timeout: UI_TIMEOUT_MS });
+      await teamItem(page, removed).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      // Someone deletes the team in Linear while the menu is open.
+      const linear = await loadLinearTeams(admin, [kept]);
+      await teamItem(page, removed).click();
+      await toast(page, uiPattern(messages.sendError)).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
+      expect(await readLinearIssues(linear)).toEqual([]);
+
+      await sendToTeam(page, kept);
+      await toast(page, uiPattern(messages.sent, { count: 1, team: kept.name })).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
+      expect(await teamItem(page, removed).count()).toBe(0);
+      expect((await readLinearIssues(linear)).map(({ title }) => title)).toEqual([issueTitle(key)]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.linear.workspace
+  it(
+    "files findings of several projects from the workspace's QA page, each linked to its project",
+    async () => {
+      const { page, admin, project } = await provisionQaProject();
+      const other = await provisionNativeProjectFixture(admin, "Checkout E2E");
+      await seedScannedFindings(project, ["home.title"]);
+      await seedScannedFindings(other, ["cart.title"]);
+      const team = linearTeam("LOC", "Localization");
+      const linear = await connectLinear(page, admin, [team]);
+
+      await openPage(page, organizationPath(project.organizationSlug, "/qa"), "page-qa");
+      await selectFindings(page, ["home.title", "cart.title"]);
+      await sendToTeam(page, team);
+      const sent = toast(page, uiPattern(messages.sent, { count: 2, team: team.name }));
+      await sent.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+
+      const issues = await readLinearIssues(linear);
+      expect(issues.map(({ title }) => title)).toEqual(
+        ["cart.title", "home.title"].map(issueTitle),
+      );
+      for (const [index, { projectId, projectName }] of [other, project].entries()) {
+        const { description } = issues[index]!;
+        expect(description).toContain(projectName);
+        expect(description).toContain(
+          e2eUrl(`/org/${project.organizationSlug}/projects/${projectId}/qa`),
+        );
+      }
+
+      // The message opens the first new issue in Linear. The test only notes the address.
+      await page.evaluate(() => {
+        window.open = (url) => {
+          document.documentElement.dataset.openedUrl = String(url);
+          return null;
+        };
+      });
+      await sent.getByRole("button", { name: /LOC-\d+/ }).click();
+      const openedUrl = await page.evaluate(() => document.documentElement.dataset.openedUrl);
+      expect(issues.map(({ url }) => url)).toContain(openedUrl);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.linear.decided
+  it(
+    "files no issue for a finding someone ignored meanwhile, or in a project the person can't open",
+    async () => {
+      const { page, admin, project } = await provisionQaProject();
+      const { findingIds } = await seedScannedFindings(project, KEYS);
+      const hidden = await provisionNativeProjectFixture(admin, "Other team E2E");
+      await setProjectTeam(
+        hidden.projectId,
+        await createTeam(project.organizationId, "Other team"),
+      );
+      const { findingId: hiddenFindingId } = await seedScannedFinding(hidden, "hidden.title");
+      const [ignored, ...open] = KEYS;
+      const reviewer = await signInMember(page, admin, "reviewer");
+      const team = linearTeam("LOC", "Localization");
+      const linear = await connectLinear(page, reviewer.identity, [team]);
+
+      await openProjectQa(page, project);
+      await selectFindings(page, KEYS);
+      expect(
+        await requestAs({ identity: admin }, "PATCH", `/qa-reports/findings/${findingIds[0]}`, {
+          status: "ignored",
+          reason: "A brand name",
+        }),
+      ).toMatchObject({ status: 200 });
+      await sendToTeam(page, team);
+      await toast(
+        page,
+        uiPattern(messages.partlySent, {
+          count: open.length,
+          total: KEYS.length,
+          team: team.name,
+        }),
+      ).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      const titles = async () => (await readLinearIssues(linear)).map(({ title }) => title);
+      expect(await titles()).toEqual(open.map(issueTitle));
+      expect(await titles()).not.toContain(issueTitle(ignored));
+
+      expect(
+        await requestAs(reviewer, "POST", CREATE_PATH, {
+          teamId: team.id,
+          findingIds: [hiddenFindingId],
+        }),
+      ).toMatchObject({ status: 400, body: { error: "linear_findings_unavailable" } });
+      expect(await titles()).toHaveLength(open.length);
     },
     TEST_TIMEOUT_MS,
   );

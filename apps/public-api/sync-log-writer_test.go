@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -23,9 +23,7 @@ func TestSyncLogConcurrentWriter(t *testing.T) {
 		t.Skip("run by TestConcurrentWritersAcrossCodebases in apps/go-svc/internal/synclog")
 	}
 	ctx := t.Context()
-	pool, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
-	require.NoError(t, err)
-	defer pool.Close()
+	pool := testenv.NewPool(t)
 	store := &postgresStore{pool: pool, webhookSecrets: &stubWebhookSecretMinter{}}
 	actor := principal{TokenID: "sync-log", UserID: os.Getenv("SYNC_LOG_USER"), OrganizationID: os.Getenv("SYNC_LOG_ORG"), Role: "admin"}
 	keys := strings.Split(os.Getenv("SYNC_LOG_KEYS"), ",")

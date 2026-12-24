@@ -186,7 +186,7 @@ function IntegrationSetup({
           constrainChildren={false}
           width="auto"
         >
-          <Title tagName="h3" typographyRole="card-title">
+          <Title tagName="h3" typographyRole="group-title">
             <FormattedMessage {...messages.title} />
           </Title>
           <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
@@ -421,7 +421,7 @@ function LiveRelease({
   return (
     <Rows tagName="aside" spacing="2u" minWidth="0">
       <Row spacing="1u" alignY="center">
-        <Title tagName="h3" typographyRole="card-title">
+        <Title tagName="h3" typographyRole="group-title">
           <FormattedMessage {...messages.release} values={{ sequence: integration.sequence }} />
         </Title>
         <Badge intent="success">

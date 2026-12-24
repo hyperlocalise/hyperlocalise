@@ -242,7 +242,6 @@ function FinishedWordsChart({
     >
       <ChartContainer
         config={config}
-        className="aspect-auto h-56 w-full"
         role="img"
         aria-label={intl.formatMessage(messages.chartSummary, {
           finished: Math.round(finished),

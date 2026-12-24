@@ -103,7 +103,6 @@ import {
   projectNotFoundResponse,
   scheduleProjectNotFoundDiagnostics,
 } from "./project.shared";
-import { getJobProviderActionAvailability } from "@/lib/providers/jobs/job-provider-actions";
 import { resolveProviderSourceFilesForJob } from "@/lib/providers/jobs/job-provider-source-files";
 
 import {
@@ -254,24 +253,20 @@ async function enrichProviderBackedJob(
   const providerKind =
     job.externalProviderKind as (typeof schema.externalTmsProviderKindEnum.enumValues)[number];
 
-  const [providerSourceFiles, providerActions] = await Promise.all([
-    resolveProviderSourceFilesForJob({
-      organizationId: job.organizationId as string,
-      projectId: job.projectId as string,
-      providerKind,
-      providerPayload: (job.externalProviderPayload as Record<string, unknown> | null) ?? null,
-      jobId: job.id as string,
-      externalJobId: (job.externalJobId as string | null) ?? null,
-      externalTaskId: (job.externalTaskId as string | null) ?? null,
-      actorUserId: options?.actorUserId,
-    }),
-    Promise.resolve(getJobProviderActionAvailability(providerKind)),
-  ]);
+  const providerSourceFiles = await resolveProviderSourceFilesForJob({
+    organizationId: job.organizationId as string,
+    projectId: job.projectId as string,
+    providerKind,
+    providerPayload: (job.externalProviderPayload as Record<string, unknown> | null) ?? null,
+    jobId: job.id as string,
+    externalJobId: (job.externalJobId as string | null) ?? null,
+    externalTaskId: (job.externalTaskId as string | null) ?? null,
+    actorUserId: options?.actorUserId,
+  });
 
   return {
     ...job,
     providerSourceFiles,
-    providerActions,
   };
 }
 

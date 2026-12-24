@@ -454,6 +454,8 @@ export type IssueNotificationType =
   | "job_overdue"
   /** A reviewer sent a string back to the reader, its last translator (subject: the reason's comment). */
   | "sent_back"
+  /** Someone answered the reader's query about a string of their task (subject: the task). */
+  | "query_answered"
   /** A manager approved or rejected terms the reader proposed (subject: the glossary). */
   | "glossary_proposal_approved"
   | "glossary_proposal_rejected";
@@ -475,6 +477,8 @@ export type IssueNotificationPayload = {
   /** Why the terms were rejected: a preset reason and the reviewer's own words. */
   reasonCode?: string;
   reviewNote?: string;
+  /** The query a `query_answered` notification is about; its subject is the reader's task. */
+  queryId?: string;
   jobKind?: string;
   dueAt?: string | null;
   targetLocale?: string | null;

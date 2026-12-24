@@ -118,6 +118,11 @@ import type {
   CatSegmentEditResponse,
   CatSegmentSplitBody,
 } from "./go-svc-cat-segment-edit.types";
+import type {
+  CatAskQuestionBody,
+  CatAskQuestionResponse,
+  CatSegmentQuestionsResponse,
+} from "./go-svc-cat-questions.types";
 import type { CatSendBackBody, CatSendBackResponse } from "./go-svc-cat-send-back.types";
 import type {
   CatReplaceApplyBody,
@@ -1154,6 +1159,34 @@ export class GoSvcCatApi {
   ) {
     return this.request.json<GoSvcRecord>(
       catPath(organizationSlug, projectId, "segments", externalStringId, "treat-as-video"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** The queries this person asked about a string, with their answers. */
+  segmentQuestions(
+    organizationSlug: string,
+    projectId: string,
+    externalStringId: string,
+    query: ProjectFileContentEditorSegmentQuery,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatSegmentQuestionsResponse>(
+      catPath(organizationSlug, projectId, "segments", externalStringId, "questions"),
+      { ...options, query: { ...query, ...options.query } },
+    );
+  }
+
+  /** Asks the project's team about a string, as a query with the Context request template. */
+  askQuestion(
+    organizationSlug: string,
+    projectId: string,
+    externalStringId: string,
+    body: CatAskQuestionBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatAskQuestionResponse>(
+      catPath(organizationSlug, projectId, "segments", externalStringId, "questions"),
       { method: "POST", body, ...options },
     );
   }

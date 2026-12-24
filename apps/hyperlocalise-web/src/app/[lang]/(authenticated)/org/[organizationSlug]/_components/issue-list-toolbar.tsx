@@ -49,7 +49,7 @@ import {
 } from "@/lib/projects/issue-sheet/issue-list-constants";
 
 import { IssuePriorityIcon } from "./issue-detail/issue-priority-icon";
-import { IssueStatusIcon } from "./issue-detail/issue-status-icon";
+import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
 import {
   getIssueAssigneeFilterMessage,
   getIssueListSortMessage,

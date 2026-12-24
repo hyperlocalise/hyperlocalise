@@ -33,5 +33,8 @@ go_integration_test(
         "sweep_integration_test.go",
     ],
     embed = [":pipeline"],
-    deps = ["@com_github_jackc_pgx_v5//pgxpool"],
+    deps = [
+        "//internal/testenv",
+        "@com_github_jackc_pgx_v5//pgxpool",
+    ],
 )

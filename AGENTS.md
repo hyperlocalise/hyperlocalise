@@ -16,6 +16,17 @@
 - Two people saving the same translation: the second save is refused with 409 `stale_base`, never "last save wins". The same goes for whole files (`baseFileId`) and documents (`baseContent`). Keep them and `baseVersion` optional for older clients. See [`docs/adr/2026-12-21-content-editor-concurrent-saves-design.md`](docs/adr/2026-12-21-content-editor-concurrent-saves-design.md).
 - Linear connects with **OAuth only** (WorkOS Pipes slug `linear`); go-svc calls the Linear GraphQL API (`https://api.linear.app/graphql`) from [`apps/go-svc/integrations-linear.go`](apps/go-svc/integrations-linear.go), not the `@linear/sdk` package. See [`docs/platform/connections/linear.mdx`](docs/platform/connections/linear.mdx).
 
+## Go Rules
+
+Each of these comes from a bug we had.
+
+- **Transactions:** while a transaction or open rows are held, send every query through that transaction, never through the pool. go-svc has four connections per task, so requests that each hold one and wait for a second lock the service up. Pass the `pgx.Tx` to helpers.
+- **Many rows:** read and write rows in groups (`= any($1)`, `insert ... select from unnest(...)`), not with one query per row in a loop.
+- **Errors:** check error types and codes (`errors.Is`, `errors.AsType`, `isUniqueViolation`), never the error's text. Do not answer with an empty result when a query failed: only "no rows" means nothing is there.
+- **Work after the response:** start it with `backgroundWork.Go` in go-svc ([`internal/background`](internal/background)), not a bare `go`. A panic in a bare goroutine stops the whole service, and shutdown does not wait for it. Elsewhere, defer `background.Recover` first.
+- **Provider tests:** test how we handle an AI, TMS or other provider's errors with the real client against a local `httptest` server, not with an invented error text.
+- **Goroutines:** run `go test -race` on packages where you add or change goroutines.
+
 ## Commit Messages
 
 - Use conventional commit style when possible: `<type>(<scope>): <summary>`.

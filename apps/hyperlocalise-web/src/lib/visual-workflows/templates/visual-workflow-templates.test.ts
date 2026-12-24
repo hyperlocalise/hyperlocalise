@@ -38,6 +38,16 @@ function withPersonChoices(definition: VisualWorkflowV3Definition): VisualWorkfl
       if (node.config.kind === "action.notify_slack") {
         return { ...node, config: { ...node.config, channelId: "C0123" } };
       }
+      if (
+        node.config.kind === "action.tms_create_job" ||
+        node.config.kind === "action.tms_check_progress" ||
+        node.config.kind === "action.tms_get_translations"
+      ) {
+        return {
+          ...node,
+          config: { ...node.config, provider: "phrase", tmsProjectId: "tms_project" },
+        };
+      }
       if (node.config.kind === "action.pick_assignee") {
         return { ...node, config: { ...node.config, fallbackAssigneeIds: ["user_mock"] } };
       }
@@ -130,6 +140,22 @@ const PERSON_CHOICES: Record<VisualWorkflowTemplateId, string[]> = {
     "notify_slack_2.channelId",
     "notify_slack_3.channelId",
   ],
+  "translate-in-tms": [
+    "tms_create_job.tmsProjectId",
+    "tms_create_job.provider",
+    "tms_check_progress.tmsProjectId",
+    "tms_check_progress.provider",
+    "tms_get_translations.tmsProjectId",
+    "tms_get_translations.provider",
+    "notify_slack.channelId",
+    "notify_slack_2.channelId",
+    "notify_slack_3.channelId",
+  ],
+  "late-tms-jobs": [
+    "tms_check_progress.tmsProjectId",
+    "tms_check_progress.provider",
+    "notify_slack.channelId",
+  ],
 };
 
 describe("visual workflow templates", () => {
@@ -145,7 +171,9 @@ describe("visual workflow templates", () => {
     },
   );
 
-  it.each(VISUAL_WORKFLOW_TEMPLATE_IDS)("%s fills the trigger's project when given one", (id) => {
+  // A schedule belongs to no project.
+  const startsInProject = VISUAL_WORKFLOW_TEMPLATE_IDS.filter((id) => id !== "late-tms-jobs");
+  it.each(startsInProject)("%s fills the trigger's project when given one", (id) => {
     const definition = buildVisualWorkflowTemplate(id, { projectId: PROJECT_ID });
     const trigger = definition.nodes.find((node) => node.type.startsWith("trigger."));
 
@@ -363,6 +391,92 @@ describe("visual workflow templates", () => {
     expect(executed[4]?.config.message).toBe(
       "2 files are being translated with AI. Two people then review each language, one after the other:\n• fr-FR: 2 files\n• de-DE: 2 files",
     );
+  });
+
+  it("translate in your TMS opens a job, brings its translations back and checks them", async () => {
+    const { result, executed } = await runTemplate("translate-in-tms", {
+      triggerInput: sourceUpload,
+      mockOutputs: {
+        tms_create_job: {
+          jobIds: ["job_fr", "job_de"],
+          languageIds: ["fr", "de"],
+          dueAt: null,
+          projectUrl: null,
+        },
+      },
+    });
+
+    expect(result).toMatchObject({ ok: true });
+    const configOf = (id: string) => executed.find((node) => node.id === id)?.config;
+    const jobIds = JSON.stringify(["job_fr", "job_de"]);
+    expect(configOf("tms_create_job")).toMatchObject({
+      sourceFileId: "file_1",
+      title: "app.json",
+      dueAt: "+5d",
+      languageIds: "",
+    });
+    expect(configOf("tms_check_progress")).toMatchObject({ jobIds });
+    expect(configOf("tms_get_translations")).toMatchObject({
+      jobIds,
+      sourceFileId: "file_1",
+      importMode: "needs_review",
+    });
+    expect(configOf("run_qa")).toMatchObject({
+      projectId: PROJECT_ID,
+      sourceFileId: "file_1",
+      targetLocales: ["fr"],
+    });
+    expect(configOf("notify_slack")?.message).toContain("12 translations were imported");
+    expect(configOf("notify_slack_2")).toBeUndefined();
+  });
+
+  it("translate in your TMS imports nothing of a cancelled job", async () => {
+    const { result, ran } = await runTemplate("translate-in-tms", {
+      triggerInput: sourceUpload,
+      mockOutputs: {
+        tms_check_progress: {
+          openCount: 0,
+          lateCount: 0,
+          lateJobs: [],
+          projectUrl: null,
+          jobsDone: false,
+          jobsEnded: true,
+        },
+      },
+    });
+
+    expect(result).toMatchObject({ ok: true });
+    expect(ran).toContain("notify_slack_2");
+    expect(ran).not.toContain("tms_get_translations");
+  });
+
+  const lateJob = { title: "home.json", languages: "fr, de", daysLate: 2 };
+
+  it("late TMS jobs lists what is late", async () => {
+    const { executed } = await runTemplate("late-tms-jobs", {
+      triggerInput: { scheduledRunAt: "2026-11-24T09:00:00.000Z" },
+      mockOutputs: {
+        tms_check_progress: {
+          openCount: 4,
+          lateCount: 2,
+          lateJobs: [lateJob, { title: "faq.json", languages: "fr", daysLate: 0 }],
+          projectUrl: null,
+        },
+      },
+    });
+
+    expect(executed.at(-1)?.config.message).toBe(
+      "Late jobs in the TMS: 2\n• home.json (fr, de), days late: 2\n• faq.json (fr), days late: 0",
+    );
+  });
+
+  it("late TMS jobs says nothing when no job is late", async () => {
+    const { result, ran } = await runTemplate("late-tms-jobs", {
+      triggerInput: { scheduledRunAt: "2026-11-24T09:00:00.000Z" },
+    });
+
+    expect(result).toMatchObject({ ok: true });
+    expect(ran).not.toContain("notify_slack");
   });
 
   const reviewDone = {

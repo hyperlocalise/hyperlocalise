@@ -632,6 +632,15 @@ describe("project content sync routes", () => {
       const runsBody = (await runs.json()) as { contentSync: { runs: { trigger: string }[] } };
       expect(runsBody.contentSync.runs[0]?.trigger).toBe("push");
 
+      // A push during that run starts nothing now, and waits for the run to end.
+      expect((await signedPush(project.id, "main")).status).toBe(202);
+      expect(enqueue).toHaveBeenCalledTimes(1);
+      const [waiting] = await db
+        .select({ pushWaitingAt: schema.projectContentSyncs.pushWaitingAt })
+        .from(schema.projectContentSyncs)
+        .where(eq(schema.projectContentSyncs.projectId, project.id));
+      expect(waiting?.pushWaitingAt).toBeInstanceOf(Date);
+
       await db
         .update(schema.projectContentSyncRuns)
         .set({ status: "succeeded", completedAt: new Date() })

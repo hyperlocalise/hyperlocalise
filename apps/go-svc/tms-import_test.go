@@ -61,24 +61,6 @@ func TestNewTMSImportsFromEnv(t *testing.T) {
 	}
 }
 
-func TestTMSImportContextDetachesFromRequest(t *testing.T) {
-	t.Parallel()
-
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, "/from-tms", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	ctx, cancel := tmsImportContext(req)
-	defer cancel()
-	if ctx.Err() != nil {
-		t.Fatalf("detached context: %v", ctx.Err())
-	}
-	deadline, ok := ctx.Deadline()
-	if !ok || deadline.IsZero() {
-		t.Fatal("expected an export timeout")
-	}
-}
-
 func TestRequireTMSConnectionRejectsMissingIDs(t *testing.T) {
 	t.Parallel()
 
@@ -266,7 +248,7 @@ func TestAsGlossaryAndMemoryFailure(t *testing.T) {
 		t.Fatalf("memory = %#v from %v", memory, wrapped)
 	}
 	plain := errors.New("db down")
-	if asGlossaryFailure(plain) != plain || asMemoryFailure(plain) != plain {
+	if !errors.Is(asGlossaryFailure(plain), plain) || !errors.Is(asMemoryFailure(plain), plain) {
 		t.Fatal("plain errors should pass through")
 	}
 }

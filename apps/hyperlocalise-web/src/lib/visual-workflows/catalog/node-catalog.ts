@@ -13,6 +13,8 @@
 import type { Icon } from "@phosphor-icons/react";
 import {
   BrainIcon,
+  DownloadSimpleIcon,
+  PaperPlaneTiltIcon,
   ScalesIcon,
   ClockIcon,
   LightningIcon,
@@ -246,6 +248,24 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     category: "localization",
     enabled: true,
     icon: ChartBarIcon,
+  },
+  {
+    type: "action.tms_create_job",
+    category: "localization",
+    enabled: true,
+    icon: PaperPlaneTiltIcon,
+  },
+  {
+    type: "action.tms_check_progress",
+    category: "localization",
+    enabled: true,
+    icon: ChartBarIcon,
+  },
+  {
+    type: "action.tms_get_translations",
+    category: "localization",
+    enabled: true,
+    icon: DownloadSimpleIcon,
   },
   {
     type: "logic.if",
@@ -672,6 +692,38 @@ export function createDefaultConfig(type: VisualCatalogType): VisualNodeConfig {
         preTranslationId: "",
         onError: "stop",
       };
+    case "action.tms_create_job":
+      return {
+        kind: "action.tms_create_job",
+        provider: "",
+        tmsProjectId: "",
+        sourceFileId: "{{ trigger.sourceFileId }}",
+        languageIds: "",
+        title: "{{ trigger.fileName }}",
+        description: "",
+        dueAt: "",
+        assigneeIds: "",
+        onError: "stop",
+      };
+    case "action.tms_check_progress":
+      return {
+        kind: "action.tms_check_progress",
+        provider: "",
+        tmsProjectId: "",
+        jobIds: "",
+        onError: "stop",
+      };
+    case "action.tms_get_translations":
+      return {
+        kind: "action.tms_get_translations",
+        provider: "",
+        tmsProjectId: "",
+        jobIds: "",
+        sourceFileId: "{{ trigger.sourceFileId }}",
+        languageIds: "",
+        importMode: "needs_review",
+        onError: "stop",
+      };
     case "logic.if":
       return { kind: "logic.if", condition: "" };
     case "logic.switch":
@@ -1002,6 +1054,12 @@ export function resolveNodeSubtitle(config: VisualNodeConfig): string {
       return config.taskType === "translate" ? "Translate" : "Proofread";
     case "action.crowdin_check_progress":
       return config.taskIds.trim() ? "Tasks and strings" : "Strings";
+    case "action.tms_create_job":
+      return config.provider || "No TMS";
+    case "action.tms_check_progress":
+      return config.jobIds.trim() ? "Jobs" : "All open jobs";
+    case "action.tms_get_translations":
+      return config.importMode === "approve_changed" ? "Approve" : "To review";
     case "logic.if":
       return config.condition.trim() ? "1 condition" : "No condition";
     case "logic.switch":

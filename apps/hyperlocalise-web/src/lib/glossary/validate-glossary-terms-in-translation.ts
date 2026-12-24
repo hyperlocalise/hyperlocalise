@@ -177,10 +177,3 @@ export function validateGlossaryForTranslationUnits(
 
   return failuresByUnitKey;
 }
-
-export function translationUnitHasGlossaryViolations(
-  unit: GlossaryTranslationUnit,
-  terms: GlossaryTermConstraint[],
-) {
-  return validateGlossaryForTranslationUnits([unit], terms).size > 0;
-}

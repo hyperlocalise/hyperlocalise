@@ -695,7 +695,7 @@ func (api *issueSheetAPI) createIssue(ctx context.Context, actor issueSheetActor
 	if err := readIssueSheetBody(r, &body); err != nil {
 		return nil, 0, err
 	}
-	created, err := api.rules(r).Create(ctx, actor.shared(), project.shared(), queries.NewQuery{
+	created, err := api.createQuery(ctx, actor, project, r, queries.NewQuery{
 		Title: body.Title, Description: stringFromPtr(body.Description),
 		IssueType: stringFromPtr(body.IssueType), Status: stringFromPtr(body.Status),
 		TargetLocale: body.TargetLocale, SourcePath: body.SourcePath, SegmentID: body.SegmentID,
@@ -711,6 +711,16 @@ func (api *issueSheetAPI) createIssue(ctx context.Context, actor issueSheetActor
 	if err != nil {
 		return nil, 0, err
 	}
+	return map[string]any{"issue": issue}, 201, nil
+}
+
+// createQuery saves a query and records it in the workspace's activity log. r is used only to log a
+// failed notification.
+func (api *issueSheetAPI) createQuery(ctx context.Context, actor issueSheetActor, project issueSheetProject, r *http.Request, query queries.NewQuery) (queries.Created, error) {
+	created, err := api.rules(r).Create(ctx, actor.shared(), project.shared(), query)
+	if err != nil {
+		return queries.Created{}, err
+	}
 	api.publishActivity(ctx, activityLogEventInput{
 		ActorUserID:    actor.userID,
 		EventType:      "query_created",
@@ -725,7 +735,7 @@ func (api *issueSheetAPI) createIssue(ctx context.Context, actor issueSheetActor
 		TargetID:   created.ID,
 		TargetKind: "query",
 	})
-	return map[string]any{"issue": issue}, 201, nil
+	return created, nil
 }
 
 func (api *issueSheetAPI) updateIssue(ctx context.Context, actor issueSheetActor, project issueSheetProject, issueRef string, r *http.Request) (any, int, error) {

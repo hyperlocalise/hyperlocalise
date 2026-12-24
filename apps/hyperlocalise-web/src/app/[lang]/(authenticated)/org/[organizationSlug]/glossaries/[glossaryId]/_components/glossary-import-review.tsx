@@ -357,7 +357,7 @@ function ChangeList({ row }: { row: GlossaryImportPreviewRow }) {
                 alignY="baseline"
                 wrap="wrap"
               >
-                <Text tagName="span" size="xsmall" tone="subtle">
+                <Text tagName="span" size="small" tone="subtle">
                   {change.locale ? `${change.locale} · ${fieldLabel}` : fieldLabel}
                 </Text>
                 {change.before !== null ? (
