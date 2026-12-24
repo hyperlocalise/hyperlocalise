@@ -36,6 +36,8 @@ export const VISUAL_WORKFLOW_TEMPLATE_IDS = [
   "review-done-qa",
   "route-by-content-type",
   "approve-image-before-publish",
+  "translate-in-tms",
+  "late-tms-jobs",
 ] as const;
 
 export type VisualWorkflowTemplateId = (typeof VISUAL_WORKFLOW_TEMPLATE_IDS)[number];
@@ -57,6 +59,10 @@ const ROW_HEIGHT = 180;
 const WAIT_POLL_INTERVAL_MS = 60_000;
 const WAIT_TIMEOUT_MS = 90 * 60_000;
 const GATHER_MINUTES = 5;
+/** People work on a TMS job for days, so looking twice an hour is often enough. */
+const TMS_POLL_INTERVAL_MS = 30 * 60_000;
+const TMS_WAIT_DAYS = 30;
+const TMS_JOB_DUE_IN_DAYS = 5;
 
 type TemplateNode = {
   id: string;
@@ -768,6 +774,127 @@ function approveImageBeforePublish(options: VisualWorkflowTemplateOptions) {
   );
 }
 
+/**
+ * Send each new source file to the team's TMS, wait until its people are done, and bring the
+ * translations back for review. The TMS and its project are the person's to pick.
+ */
+function translateInTms(options: VisualWorkflowTemplateOptions) {
+  return buildDefinition(
+    "Translate in your TMS",
+    [
+      sourceUploadTrigger(options),
+      {
+        id: "tms_create_job",
+        type: "action.tms_create_job",
+        config: {
+          sourceFileId: "{{ trigger.sourceFileId }}",
+          languageIds: "",
+          title: "{{ trigger.fileName }}",
+          dueAt: `+${TMS_JOB_DUE_IN_DAYS}d`,
+        },
+        at: [1, 0],
+      },
+      {
+        id: "tms_check_progress",
+        type: "action.tms_check_progress",
+        config: { jobIds: "{{ nodes.tms_create_job.jobIds }}" },
+        at: [2, 0],
+      },
+      {
+        id: "wait",
+        type: "flow.wait",
+        config: {
+          mode: "condition",
+          condition: "{{ nodes.tms_check_progress.jobsEnded }}",
+          pollingIntervalMs: TMS_POLL_INTERVAL_MS,
+          timeoutMs: TMS_WAIT_DAYS * 24 * 60 * 60_000,
+        },
+        at: [3, 0],
+      },
+      {
+        id: "if",
+        type: "logic.if",
+        config: { condition: "{{ nodes.tms_check_progress.jobsDone }}" },
+        at: [4, 0],
+      },
+      {
+        id: "tms_get_translations",
+        type: "action.tms_get_translations",
+        config: {
+          jobIds: "{{ nodes.tms_create_job.jobIds }}",
+          sourceFileId: "{{ trigger.sourceFileId }}",
+          languageIds: "",
+          importMode: "needs_review",
+        },
+        at: [5, 0],
+      },
+      {
+        id: "run_qa",
+        type: "action.run_qa",
+        config: {
+          projectId: "{{ trigger.projectId }}",
+          sourceFileId: "{{ trigger.sourceFileId }}",
+          targetLocales: "{{ nodes.tms_get_translations.targetLocales }}",
+        },
+        at: [6, 0],
+      },
+      notifySlack(
+        "notify_slack",
+        "{{ trigger.sourcePath }} is back from the TMS and ready for review. {{ nodes.tms_get_translations.importedCount }} translations were imported, and QA found {{ nodes.run_qa.errorCount }} errors.",
+        [7, 0],
+      ),
+      notifySlack(
+        "notify_slack_2",
+        "The TMS job for {{ trigger.sourcePath }} was cancelled, so no translations were imported.",
+        [5, 1],
+      ),
+      notifySlack(
+        "notify_slack_3",
+        `The TMS job for {{ trigger.sourcePath }} is still open after ${TMS_WAIT_DAYS} days. This workflow no longer waits for it.`,
+        [4, 2],
+      ),
+    ],
+    [
+      ["trigger", "tms_create_job"],
+      ["tms_create_job", "tms_check_progress"],
+      ["tms_check_progress", "wait"],
+      ["wait", "if", "completed"],
+      ["wait", "notify_slack_3", "timed_out"],
+      ["if", "tms_get_translations", "true"],
+      ["if", "notify_slack_2", "false"],
+      ["tms_get_translations", "run_qa"],
+      ["run_qa", "notify_slack"],
+    ],
+  );
+}
+
+/** Look over the open jobs of a TMS project each morning, and list the late ones, if any. */
+function lateTmsJobs() {
+  return buildDefinition(
+    "Remind about late TMS jobs",
+    [
+      { id: "trigger", type: "trigger.scheduled", at: [0, 0] },
+      { id: "tms_check_progress", type: "action.tms_check_progress", at: [1, 0] },
+      {
+        id: "if",
+        type: "logic.if",
+        config: { condition: "{{ nodes.tms_check_progress.lateCount }} > 0" },
+        at: [2, 0],
+      },
+      notifySlack(
+        "notify_slack",
+        "Late jobs in the TMS: {{ nodes.tms_check_progress.lateCount }}\n{{#each nodes.tms_check_progress.lateJobs limit=10}}• {{ item.title }} ({{ item.languages }}), days late: {{ item.daysLate }}{{/each}}",
+        [3, 0],
+      ),
+    ],
+    [
+      ["trigger", "tms_check_progress"],
+      ["tms_check_progress", "if"],
+      ["if", "notify_slack", "true"],
+    ],
+  );
+}
+
 const TEMPLATE_BUILDERS: Record<
   VisualWorkflowTemplateId,
   (options: VisualWorkflowTemplateOptions) => VisualWorkflowV3Definition
@@ -780,6 +907,8 @@ const TEMPLATE_BUILDERS: Record<
   "ai-translate-qa-gate": aiTranslateQaGate,
   "route-by-content-type": routeByContentType,
   "approve-image-before-publish": approveImageBeforePublish,
+  "translate-in-tms": translateInTms,
+  "late-tms-jobs": lateTmsJobs,
 };
 
 export function buildVisualWorkflowTemplate(

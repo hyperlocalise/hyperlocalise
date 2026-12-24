@@ -103,6 +103,26 @@
           "title": "Go on when Crowdin says the work is done",
           "who": "System"
         },
+        {
+          "id": "flow.tms.job",
+          "title": "Send a file to Smartling, Phrase or Lokalise as a job",
+          "who": "System"
+        },
+        {
+          "id": "flow.tms.progress",
+          "title": "Wait until the TMS job is done or cancelled",
+          "who": "System"
+        },
+        {
+          "id": "flow.tms.translations",
+          "title": "Bring the TMS's translations back for review",
+          "who": "System"
+        },
+        {
+          "id": "flow.tms.late",
+          "title": "Report late TMS jobs in Slack",
+          "who": "System"
+        },
         { "id": "flow.http", "title": "Call another service", "who": "System" },
         {
           "id": "flow.decide",

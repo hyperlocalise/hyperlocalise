@@ -21,9 +21,9 @@ settings still apply.
 | Provider | Project/content connection | Content Editor | Notable boundary | Command-line workflows |
 | --- | --- | --- | --- | --- |
 | Crowdin | Supported | Supported | Actions depend on project access and provider permissions | [Crowdin CLI](/cli/commands/crowdin) |
-| Lokalise | Supported | Supported | Source writeback through this connector is unsupported | [Lokalise CLI](/cli/commands/lokalise) |
+| Lokalise | Supported | Supported | Source files are sent only by [workflow steps](/platform/visual-workflows#work-with-smartling-phrase-and-lokalise) | [Lokalise CLI](/cli/commands/lokalise) |
 | Phrase Strings | Supported | Supported | Source writeback and automated comment push are unsupported | [Phrase Strings CLI](/cli/commands/phrase) |
-| Smartling | Supported | Not supported by the current connector | Task creation and user-scoped authentication are unsupported | [Smartling CLI](/cli/commands/smartling) |
+| Smartling | Supported | Not supported by the current connector | Jobs are created only by [workflow steps](/platform/visual-workflows#work-with-smartling-phrase-and-lokalise); user-scoped authentication is unsupported | [Smartling CLI](/cli/commands/smartling) |
 
 This is a workspace overview, not a guarantee of every provider API operation.
 For example, a file API may be available even when the connector does not expose

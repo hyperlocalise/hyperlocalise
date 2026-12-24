@@ -163,6 +163,18 @@ export async function setLokaliseMode(
   await control("PUT", account, "/mode", { mode });
 }
 
+/** The keys of a file, as Lokalise holds them in the account's first project. */
+export async function readLokaliseKeys(account: LokaliseAccount, file: string) {
+  const response = await control("GET", account, "/projects");
+  const { projects } = (await response.json()) as { projects: LokaliseProject[] };
+  return projects[0]!.keys.filter((key) => key.file === file);
+}
+
+/** Closes a task, as its last translator does. */
+export async function completeLokaliseTask(account: LokaliseAccount, taskId: string) {
+  await control("PUT", account, `/tasks/${taskId}`, { status: "completed" });
+}
+
 /** What Lokalise holds in French for a key of the account's first project. */
 export async function readLokaliseFrench(account: LokaliseAccount, key: LokaliseKey) {
   const response = await control("GET", account, "/projects");
@@ -170,16 +182,17 @@ export async function readLokaliseFrench(account: LokaliseAccount, key: Lokalise
   return projects[0]!.keys.find(({ id }) => id === key.id)!.translations[LOKALISE_TARGET_LOCALE];
 }
 
-/** Changes a French translation in Lokalise itself. */
+/** Changes a translation in Lokalise itself, in French unless another language is given. */
 export async function translateInLokalise(
   account: LokaliseAccount,
   key: LokaliseKey,
   translation: LokaliseTranslation,
+  languageIso = LOKALISE_TARGET_LOCALE,
 ) {
   await control("PUT", account, "/translations", {
     projectId: account.projects[0]!.id,
     keyId: key.id,
-    languageIso: LOKALISE_TARGET_LOCALE,
+    languageIso,
     translation,
   });
 }
