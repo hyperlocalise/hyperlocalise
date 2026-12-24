@@ -32,6 +32,7 @@ export const VISUAL_WORKFLOW_TEMPLATE_IDS = [
   "ai-translate-on-upload",
   "mtpe-on-upload",
   "tep-on-upload",
+  "two-step-review-on-upload",
   "review-done-qa",
   "route-by-content-type",
   "approve-image-before-publish",
@@ -106,6 +107,7 @@ function buildDefinition(
 
 const POST_EDIT_DUE_IN_HOURS = 48;
 const TEP_STEP_DUE_IN_HOURS = 72;
+const REVIEW_STEP_DUE_IN_HOURS = 72;
 const QA_FIX_DUE_IN_HOURS = 24;
 const QA_GATE_REVIEW_DUE_IN_HOURS = 48;
 
@@ -294,50 +296,68 @@ function mtpeOnUpload(options: VisualWorkflowTemplateOptions) {
   );
 }
 
+type ChainStep = Pick<
+  Extract<VisualNodeConfig, { kind: "action.create_task" }>,
+  "step" | "title" | "dueInHours" | "differentReviewer"
+>;
+
+/**
+ * One task per language for each step, each opening when the one before it, for the same file and
+ * language, is done. Each task goes to a team, and the first of them to claim it does it.
+ */
+function claimTaskChain(
+  steps: readonly ChainStep[],
+  { afterJobId, column }: { afterJobId: string; column: number },
+): TemplateNode[] {
+  const idOf = (index: number) => (index === 0 ? "create_task" : `create_task_${index + 1}`);
+  return steps.map((step, index) => ({
+    id: idOf(index),
+    type: "action.create_task",
+    config: {
+      projectId: "{{ trigger.projectId }}",
+      sourceFileId: "",
+      targetLocales: "",
+      scope: ARRIVED_FILES,
+      split: "language",
+      assigneeWorkosUserId: "",
+      assignmentMode: "claim",
+      // The person picks the team before publishing.
+      assignTo: [{ id: "team", kind: "team", value: "" }],
+      ...step,
+      afterJobId: index === 0 ? afterJobId : `{{ nodes.${idOf(index - 1)}.jobIds }}`,
+    },
+    at: [column + index, 0],
+  }));
+}
+
 /**
  * Translate, edit and proofread what a sync or upload brought, with people. Five steps in a line.
- * Each task goes to a team, and the first of them to claim it does it; the editor and the
- * proofreader are never whoever had the task before. Each step's tasks open when the task before
- * them, for the same file and language, is done.
+ * The editor and the proofreader are never whoever had the task before.
  */
 function tepOnUpload(options: VisualWorkflowTemplateOptions) {
-  const steps = [
-    { suffix: "", step: "translate" },
-    { suffix: "_2", step: "edit" },
-    { suffix: "_3", step: "proofread" },
-  ] as const;
-
   return buildDefinition(
     "TEP: translate, edit, proofread",
     [
       sourceBatchTrigger(options),
-      ...steps.map(({ suffix, step }, index): TemplateNode => ({
-        id: `create_task${suffix}`,
-        type: "action.create_task",
-        config: {
-          projectId: "{{ trigger.projectId }}",
-          sourceFileId: "",
-          targetLocales: "",
-          scope: ARRIVED_FILES,
-          split: "language",
-          step,
-          assigneeWorkosUserId: "",
-          assignmentMode: "claim",
-          // The person picks the team before publishing.
-          assignTo: [{ id: "team", kind: "team", value: "" }],
+      ...claimTaskChain(
+        [
+          { step: "translate", title: "", dueInHours: TEP_STEP_DUE_IN_HOURS },
           // The editor is not the translator; the proofreader is neither of them.
-          ...(index === 0
-            ? {}
-            : {
-                differentReviewer: index === 1 ? ("previous" as const) : ("all_earlier" as const),
-              }),
-          title: "",
-          afterJobId:
-            index === 0 ? "" : `{{ nodes.create_task${steps[index - 1]!.suffix}.jobIds }}`,
-          dueInHours: TEP_STEP_DUE_IN_HOURS,
-        },
-        at: [1 + index, 0],
-      })),
+          {
+            step: "edit",
+            title: "",
+            dueInHours: TEP_STEP_DUE_IN_HOURS,
+            differentReviewer: "previous",
+          },
+          {
+            step: "proofread",
+            title: "",
+            dueInHours: TEP_STEP_DUE_IN_HOURS,
+            differentReviewer: "all_earlier",
+          },
+        ],
+        { afterJobId: "", column: 1 },
+      ),
       notifySlack(
         "notify_slack",
         `{{ trigger.count }} files are ready for translation. Translate, edit and proofread tasks are open to claim:\n${TASK_LINES}`,
@@ -349,6 +369,59 @@ function tepOnUpload(options: VisualWorkflowTemplateOptions) {
       ["create_task", "create_task_2"],
       ["create_task_2", "create_task_3"],
       ["create_task_3", "notify_slack"],
+    ],
+  );
+}
+
+/**
+ * Translate what a sync or upload brought with AI, then have two different people review each
+ * language, one after the other, as medical device rules ask. Five steps in a line. Both reviews
+ * are proofread tasks, so their titles tell them apart.
+ */
+function twoStepReviewOnUpload(options: VisualWorkflowTemplateOptions) {
+  return buildDefinition(
+    "Two-step review: AI translation, then two reviewers",
+    [
+      sourceBatchTrigger(options),
+      {
+        id: "machine_translate",
+        type: "action.machine_translate",
+        config: {
+          projectId: "{{ trigger.projectId }}",
+          sourceFileId: "",
+          targetLocales: "",
+          useTranslationMemory: true,
+          scope: ARRIVED_FILES,
+        },
+        at: [1, 0],
+      },
+      ...claimTaskChain(
+        [
+          { step: "proofread", title: "First review", dueInHours: REVIEW_STEP_DUE_IN_HOURS },
+          // Counted from when both tasks are made, so the second reviewer has as long as the first.
+          {
+            step: "proofread",
+            title: "Second review",
+            dueInHours: 2 * REVIEW_STEP_DUE_IN_HOURS,
+            differentReviewer: "all_earlier",
+          },
+        ],
+        {
+          afterJobId: "{{ nodes.machine_translate.jobIds }}",
+          column: 2,
+        },
+      ),
+      notifySlack(
+        "notify_slack",
+        `{{ trigger.count }} files are being translated with AI. Two people then review each language, one after the other:\n${TASK_LINES}`,
+        [4, 0],
+      ),
+    ],
+    [
+      ["trigger", "machine_translate"],
+      ["machine_translate", "create_task"],
+      ["create_task", "create_task_2"],
+      ["create_task_2", "notify_slack"],
     ],
   );
 }
@@ -702,6 +775,7 @@ const TEMPLATE_BUILDERS: Record<
   "ai-translate-on-upload": aiTranslateOnUpload,
   "mtpe-on-upload": mtpeOnUpload,
   "tep-on-upload": tepOnUpload,
+  "two-step-review-on-upload": twoStepReviewOnUpload,
   "review-done-qa": reviewDoneQa,
   "ai-translate-qa-gate": aiTranslateQaGate,
   "route-by-content-type": routeByContentType,
