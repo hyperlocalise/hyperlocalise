@@ -15,6 +15,7 @@ import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
+import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -102,6 +103,35 @@ export async function waitForAutomationRuns(automationId: string, count: number)
     }
     return runs.at(-1)!;
   }, BACKGROUND_WORK);
+}
+
+export const INSTRUCTIONS = "Do the planned work and nothing else.";
+
+/** Fills in a new automation's name, project and instructions on its page. */
+export async function startNewAutomation(page: Page, project: NativeProjectFixture, name: string) {
+  await openPage(
+    page,
+    organizationPath(project.organizationSlug, "/automations/new"),
+    "page-automation-new",
+  );
+  await waitForSettledPage(page);
+  await nameField(page).fill(name);
+  await chooseFormMenuItem(page, uiText(formMessages.selectProject), project.projectName);
+  // The instructions have no label.
+  await page.getByPlaceholder(uiText(formMessages.instructionsPlaceholder)).fill(INSTRUCTIONS);
+}
+
+/** Creates the filled-in automation and returns its id, from the page the app then opens. */
+export async function createAutomation(page: Page) {
+  await formButton(page, uiText(newPageMessages.createAutomation)).click();
+  await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
+  await page.getByTestId("page-automation").waitFor({ state: "visible", timeout: 30_000 });
+  await waitForSettledPage(page);
+  return new URL(page.url()).pathname.split("/").at(-1)!;
+}
+
+export function nameField(page: Page) {
+  return page.getByRole("textbox", { name: uiText(formMessages.automationNameLabel) });
 }
 
 /** Opens an automation's page and waits for it to hydrate. */

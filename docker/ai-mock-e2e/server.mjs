@@ -258,8 +258,11 @@ function automationToolCall(automationName, request) {
   if (!name) {
     return refuse("The AI mock only plays an automation whose tools are forced");
   }
-  const input =
-    name === "create_issue" ? { issues: [{ title: `Filed by ${automationName}` }] } : {};
+  const inputs = {
+    create_issue: { issues: [{ title: `Filed by ${automationName}` }] },
+    use_web_search: { objective: `What is new for ${automationName}?` },
+  };
+  const input = inputs[name] ?? {};
   return { toolCalls: [{ name, arguments: JSON.stringify(input) }] };
 }
 
