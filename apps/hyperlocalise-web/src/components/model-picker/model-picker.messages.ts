@@ -212,6 +212,27 @@ export const modelMessages = defineMessages({
     description:
       "Shown beside the model picker when Lara, a machine translation engine, is chosen: how it is charged and what it ignores",
   },
+  ownEngineLimits: {
+    defaultMessage:
+      "{engine} bills your account directly. It doesn’t use guidelines, custom instructions, glossary terms or screenshots.",
+    id: "JYS/ZwfCEr",
+    description:
+      "Shown beside the model picker when a machine translation engine on the workspace's own API key is chosen: who charges for it and what it ignores. {engine} is DeepL or Google Translate",
+  },
+  deeplKeyHelp: {
+    defaultMessage:
+      "Use the key of a DeepL API plan, Free or Pro. A DeepL Translator subscription has no API key.",
+    id: "d+iKv6f98m",
+    description:
+      "Under the field for a DeepL API key. DeepL API Free, DeepL API Pro and DeepL Translator are products of DeepL",
+  },
+  googleTranslateKeyHelp: {
+    defaultMessage:
+      "Use a Google Cloud API key from a project where the Cloud Translation API is enabled.",
+    id: "tun5FveRHi",
+    description:
+      "Under the field for a Google Translate API key. Cloud Translation API is the name of a Google Cloud service",
+  },
   laraEditorSuggestions: {
     defaultMessage:
       "Suggestions for strings in the Content Editor use it too, without an explanation.",

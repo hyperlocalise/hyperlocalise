@@ -13,10 +13,16 @@
 import { ModelNoOutputError, NO_TRANSLATION_PROBLEM } from "./model-failure";
 import {
   MACHINE_TRANSLATION_NOT_SUPPORTED,
+  TRANSLATION_MODEL_KEY_MISSING,
   withModelSource,
   type TranslationModelChoice,
 } from "./translation-model-choice";
-import { defaultChoice, gatewayId } from "@/lib/providers/shared/model-preferences";
+import {
+  defaultChoice,
+  gatewayId,
+  machineTranslationModelId,
+  type MachineTranslationChoice,
+} from "@/lib/providers/shared/model-preferences";
 import {
   generateText,
   NoOutputGeneratedError,
@@ -36,8 +42,9 @@ import {
   resolveProviderLanguageModel,
 } from "@/lib/providers/language-model";
 import { normalizePlaceholderPatterns } from "@/lib/i18n/placeholder-patterns";
+import { loadMachineTranslationKey } from "@/lib/providers/credentials/organization-machine-translation-keys";
 import { getManagedLaraClient } from "@/lib/providers/lara/managed-lara-client";
-import { laraModelId } from "@/lib/providers/lara/lara-engines";
+import { OwnKeyEngineClient } from "@/lib/providers/machine-translation/own-key-engine-client";
 import { loadLatestOrganizationProviderCredential } from "@/lib/providers/organization-language-model";
 import { providerModelAcceptsImages } from "@/lib/providers/shared/catalog";
 import { toVercelAiGatewayModelId } from "@/lib/providers/shared/vercel-ai-gateway-model-id";
@@ -50,7 +57,12 @@ import type {
   StringTranslationJobResult,
   StringTranslationVisualContext,
 } from "@/lib/translation/domain";
-import { LaraStringTranslationEngine } from "@/lib/translation/lara-string-translation";
+import { laraBackend } from "@/lib/translation/lara-string-translation";
+import {
+  MachineTranslationStringEngine,
+  type MachineTranslationBackend,
+} from "@/lib/translation/machine-translation-string-engine";
+import { ownKeyEngineBackend } from "@/lib/translation/own-key-engine-backend";
 
 function resolveCatRecommendationDisplayLocale(displayLocale?: string): string {
   const trimmed = displayLocale?.trim();
@@ -420,8 +432,26 @@ function normalizeAiSdkTokenUsage(
 export { resolveProviderLanguageModel } from "@/lib/providers/language-model";
 
 /**
+ * An engine a workspace chose, ready to translate. Null for Lara where our own key is not set, and
+ * for an engine whose key the workspace removed.
+ */
+async function loadMachineTranslationBackend(
+  organizationId: string,
+  choice: MachineTranslationChoice,
+): Promise<MachineTranslationBackend | null> {
+  if (choice.source === "managed") {
+    const lara = getManagedLaraClient();
+    return lara && laraBackend(lara, choice.id);
+  }
+  const apiKey = await loadMachineTranslationKey(organizationId, choice.provider);
+  return apiKey
+    ? ownKeyEngineBackend(new OwnKeyEngineClient({ provider: choice.provider, apiKey }))
+    : null;
+}
+
+/**
  * What a project's translations run on. `engine` says which: only an LLM has a `model` to prompt,
- * and only Lara reports languages that failed on their own (`failures`).
+ * and only a machine translation engine reports languages that failed on their own (`failures`).
  */
 export class OrganizationModelResolver {
   async resolve(
@@ -465,10 +495,11 @@ export class OrganizationModelResolver {
     };
 
     if (!loadedCredential.ok) {
-      const lara = "engineId" in loadedCredential ? getManagedLaraClient() : null;
-      if (lara && "engineId" in loadedCredential) {
-        const { engineId } = loadedCredential;
-        const engine = new LaraStringTranslationEngine(lara, engineId);
+      const choice = "engine" in loadedCredential ? loadedCredential.engine : null;
+      const backend =
+        choice && (await loadMachineTranslationBackend(project.organizationId, choice));
+      if (backend) {
+        const engine = new MachineTranslationStringEngine(backend);
         const projectSettings = {
           placeholderPatterns: normalizePlaceholderPatterns(project.placeholderPatterns),
         };
@@ -476,13 +507,21 @@ export class OrganizationModelResolver {
           engine.translate({ ...input, fileSettings: input.fileSettings ?? projectSettings });
         return {
           ok: true as const,
-          engine: "lara" as const,
+          engine: "machine_translation" as const,
           project: projectContext,
           organizationId: project.organizationId,
-          modelId: laraModelId(engineId),
-          credentialSource: "gateway" as const,
+          choice,
+          modelId: machineTranslationModelId(choice),
+          credentialSource: choice.source === "byok" ? ("byok" as const) : ("gateway" as const),
           acceptsImages: false,
           translateStringJob,
+        };
+      }
+      if (choice?.source === "byok") {
+        return {
+          ok: false as const,
+          code: "provider_credential_invalid" as const,
+          message: TRANSLATION_MODEL_KEY_MISSING,
         };
       }
       return {
@@ -547,17 +586,21 @@ export class OrganizationModelResolver {
   /**
    * What an editor suggestion runs on: the workspace's translation model. A request that a machine
    * translation can't answer, such as one to shorten a passage, needs an LLM, so there a workspace
-   * on Lara gets the managed model.
+   * on such an engine gets the managed model.
    */
   async resolveSuggestionModel(
     projectId: string,
     { acceptsMachineTranslation = false }: { acceptsMachineTranslation?: boolean } = {},
   ) {
     let setup = await this.resolve(projectId);
-    if (acceptsMachineTranslation && (!setup.ok || setup.engine === "lara")) {
+    if (acceptsMachineTranslation && (!setup.ok || setup.engine === "machine_translation")) {
       return setup;
     }
-    if (setup.ok ? setup.engine === "lara" : setup.code === MACHINE_TRANSLATION_NOT_SUPPORTED) {
+    if (
+      setup.ok
+        ? setup.engine === "machine_translation"
+        : setup.code === MACHINE_TRANSLATION_NOT_SUPPORTED
+    ) {
       setup = await this.resolve(projectId, undefined, defaultChoice);
     }
     if (!setup.ok) {

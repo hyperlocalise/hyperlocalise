@@ -238,5 +238,9 @@ func deeplTargetLanguageCode(locale string) string {
 			return candidate
 		}
 	}
+	// DeepL has Traditional Chinese by script only, so a region says which script is meant.
+	if script, _ := tag.Script(); code == "ZH" && script.String() == "Hant" {
+		return "ZH-HANT"
+	}
 	return code
 }

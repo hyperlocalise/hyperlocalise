@@ -15,8 +15,11 @@ import { eq } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import { loadLatestOrganizationProviderCredential } from "@/lib/providers/organization-language-model";
-import type { LaraEngineId } from "@/lib/providers/lara/lara-engines";
-import { isMachineTranslationChoice } from "@/lib/providers/shared/model-preferences";
+import { loadMachineTranslationKey } from "@/lib/providers/credentials/organization-machine-translation-keys";
+import {
+  isMachineTranslationChoice,
+  type MachineTranslationChoice,
+} from "@/lib/providers/shared/model-preferences";
 
 import { sandboxCliRunsLara } from "./sandbox-cli-version";
 import type { SandboxByokCredential, SandboxMachineTranslation } from "./sandbox-llm";
@@ -27,24 +30,34 @@ import {
   type TranslationModelChoice,
 } from "./translation-model-choice";
 
-/** Lara, or a failure while the pinned sandbox CLI cannot run it. It never switches to an LLM. */
-function sandboxMachineTranslation(engineId: LaraEngineId): SandboxMachineTranslation {
-  if (!sandboxCliRunsLara()) throw new Error(MACHINE_TRANSLATION_NOT_SUPPORTED);
-  return { managed: true, provider: "lara", engineId };
+/**
+ * The engine a job runs on: Lara, or a failure while the pinned sandbox CLI cannot run it, or
+ * another engine with the workspace's key. It never switches to an LLM.
+ */
+async function sandboxMachineTranslation(
+  organizationId: string,
+  choice: MachineTranslationChoice,
+): Promise<SandboxMachineTranslation> {
+  if (choice.source === "managed") {
+    if (!sandboxCliRunsLara()) throw new Error(MACHINE_TRANSLATION_NOT_SUPPORTED);
+    return { managed: true, provider: "lara", engineId: choice.id };
+  }
+  const apiKey = await loadMachineTranslationKey(organizationId, choice.provider);
+  if (!apiKey) throw new Error(TRANSLATION_MODEL_KEY_MISSING);
+  return { managed: false, provider: choice.provider, apiKey };
 }
 
 /**
  * The model key a translation runs with: the workspace default, or, when the job names a model,
  * the workspace's key for that model's provider with that model. A named model whose provider has
- * no key fails, so the job does not quietly run on another model. A machine translation engine
- * fails too: the sandbox only runs LLMs for now.
+ * no key fails, so the job does not quietly run on another model.
  */
 export async function loadSandboxByokCredential(
   organizationId: string,
   choice?: TranslationModelChoice | null,
 ): Promise<SandboxByokCredential | null> {
   if (choice && isMachineTranslationChoice(choice)) {
-    return sandboxMachineTranslation(choice.id);
+    return sandboxMachineTranslation(organizationId, choice);
   }
   if (choice?.source === "managed")
     return choice.id === hyperlocaliseAgentModelId
@@ -56,7 +69,7 @@ export async function loadSandboxByokCredential(
   );
   if (!loaded.ok) {
     if (loaded.code === MACHINE_TRANSLATION_NOT_SUPPORTED)
-      return sandboxMachineTranslation(loaded.engineId);
+      return sandboxMachineTranslation(organizationId, loaded.engine);
     throw new Error(loaded.message);
   }
   if (loaded.managed && loaded.managed.id !== hyperlocaliseAgentModelId)

@@ -33,6 +33,11 @@
             }
           ]
         },
+        {
+          "id": "tm.align",
+          "title": "Make entries from an old file and its translation",
+          "who": "Manager"
+        },
         { "id": "tm.delete", "title": "Delete a memory that a project uses", "who": "Manager" }
       ]
     },

@@ -1,7 +1,7 @@
 {
   "title": "Deliver",
   "order": 15,
-  "about": "Getting finished translations to the product: files, over the air, and experiments.",
+  "about": "Getting finished translations to the product: files and over the air.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
   "tickets": "https://linear.app/hyperlocalise/issue/",
   "stages": [
@@ -147,42 +147,6 @@
           ]
         },
         { "id": "deliver.access", "title": "The Releases pages for everyone", "who": "Anyone" }
-      ]
-    },
-    {
-      "id": "test",
-      "title": "Test two wordings",
-      "steps": [
-        {
-          "id": "deliver.experiment",
-          "title": "Set up an experiment on a release",
-          "who": "Manager",
-          "steps": [
-            {
-              "id": "deliver.experiment.release",
-              "title": "A release changes a running one",
-              "who": "Manager"
-            },
-            {
-              "id": "deliver.experiment.roles",
-              "title": "A translator reads and changes nothing",
-              "who": "Translator"
-            }
-          ]
-        },
-        {
-          "id": "deliver.visitors",
-          "title": "Each visitor stays in one version",
-          "who": "Developer",
-          "steps": [
-            { "id": "deliver.visitors.key", "title": "The site's key", "who": "Developer" },
-            {
-              "id": "deliver.visitors.change",
-              "title": "A version is removed, or a value changes",
-              "who": "Manager"
-            }
-          ]
-        }
       ]
     }
   ]

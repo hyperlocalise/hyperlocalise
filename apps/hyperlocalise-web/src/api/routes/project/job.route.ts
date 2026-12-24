@@ -423,11 +423,14 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
       if (payload.model && (await isUnavailableEngine(payload.model, c.var.auth)))
         return machineTranslationUnavailableResponse(c);
       if (forAgent) {
-        const { connections, preferences } = await modelSettings(
+        const { connections, engineConnections, preferences } = await modelSettings(
           c.var.auth.organization.localOrganizationId,
         );
         const model = payload.model ?? preferences.translation;
-        if (model.source === "byok" && !connections.some((k) => k.provider === model.provider))
+        if (
+          model.source === "byok" &&
+          ![...connections, ...engineConnections].some((k) => k.provider === model.provider)
+        )
           return badRequestResponse(
             c,
             "translation_model_key_missing",

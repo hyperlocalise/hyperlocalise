@@ -37,7 +37,7 @@ const mocks = vi.hoisted(() => ({
   validateSegment: vi.fn(),
   reuseFileTranslationMemoryEntries: vi.fn(),
   acceptsImages: true,
-  engine: "llm" as "llm" | "lara",
+  engine: "llm" as "llm" | "machine_translation",
   glossaryTerms: [] as Array<{
     sourceTerm: string;
     targetTerm: string;
@@ -106,7 +106,7 @@ vi.mock("@/lib/billing/usage-control", async (importOriginal) => ({
 }));
 
 import { StringTranslationOutputError } from "@/lib/translation/generation";
-import { LaraStringTranslationError } from "@/lib/translation/lara-string-translation";
+import { MachineTranslationStringError } from "@/lib/translation/machine-translation-string-engine";
 
 import {
   countKeyJobCharacters,
@@ -1153,13 +1153,13 @@ describe("translateKeyBatch when things change mid-run", () => {
   });
 
   it("never asks Lara again, and counts the characters it saved once", async () => {
-    mocks.engine = "lara";
+    mocks.engine = "machine_translation";
     const job = await createJob([{ key: "a" }, { key: "b" }], true);
     const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
     mocks.translateStringJob.mockImplementation(
       async ({ jobInput }: { jobInput: { translationKeyId: string } }) => {
         if (jobInput.translationKeyId === job.ids.b) {
-          throw new LaraStringTranslationError([
+          throw new MachineTranslationStringError([
             { locale: "fr-FR", cause: "model_rate_limited" },
             { locale: "de-DE", cause: "model_language_unsupported" },
           ]);

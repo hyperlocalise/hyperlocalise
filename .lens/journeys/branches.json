@@ -1,6 +1,6 @@
 {
   "title": "Branches",
-  "order": 16,
+  "order": 17,
   "about": "Working on the text of a feature apart from the main text.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
   "tickets": "https://linear.app/hyperlocalise/issue/",

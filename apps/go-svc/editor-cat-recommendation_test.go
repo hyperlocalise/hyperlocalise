@@ -197,7 +197,7 @@ func TestRecommendTranslationZero(t *testing.T) {
 
 	t.Run("grounds the prompt in project concordance", func(t *testing.T) {
 		api := &editorCatAPI{editorCatCore: editorCatCore{Pool: &scriptPool{steps: []dbStep{
-			{op: opQueryRow, scan: []any{false}}, // The workspace isn't on Lara.
+			{op: opQueryRow, scan: []any{false}}, // The workspace isn't on a machine translation engine.
 			{op: opQueryRow, scan: []any{"Checkout", "Selling shoes"}},
 			// id, source term, target term, forbidden, case sensitive, word forms, priority: the term must be in the source text.
 			{op: opQuery, table: [][]any{{"g1", "Hello", "Commander", false, false, true, 0}}},
@@ -226,7 +226,7 @@ func TestRecommendTranslationZero(t *testing.T) {
 	t.Run("prefers preloaded concordance over the database", func(t *testing.T) {
 		// Only the project row is scripted: any concordance query fails the test.
 		api := &editorCatAPI{editorCatCore: editorCatCore{Pool: &scriptPool{steps: []dbStep{
-			{op: opQueryRow, scan: []any{false}}, // The workspace isn't on Lara.
+			{op: opQueryRow, scan: []any{false}}, // The workspace isn't on a machine translation engine.
 			{op: opQueryRow, scan: []any{"Checkout", ""}},
 		}}}}
 		text := &stubIrisText{reply: `{"suggestion":"Commander","reasoning":"ok"}`}
@@ -241,14 +241,15 @@ func TestRecommendTranslationZero(t *testing.T) {
 	})
 }
 
-func TestEditorCatRecommendationFromLara(t *testing.T) {
+func TestEditorCatRecommendationFromMachineTranslation(t *testing.T) {
 	// The web app's answer, and what it was asked.
 	type webApp struct {
 		status int
 		answer string
 		calls  []map[string]any
 	}
-	recommend := func(t *testing.T, role string, web *webApp) *httptest.ResponseRecorder {
+	const laraThink = `{"source":"managed","provider":"lara","id":"lara-think-low"}`
+	recommend := func(t *testing.T, role, engine string, web *webApp) *httptest.ResponseRecorder {
 		t.Helper()
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			assert.Equal(t, projectWorkflowPath, r.URL.Path)
@@ -264,7 +265,7 @@ func TestEditorCatRecommendationFromLara(t *testing.T) {
 
 		api, scope := editorCatTestAPI(t, role)
 		_, err := scope.Pool.Exec(t.Context(), `insert into organization_model_preferences (organization_id, preferences)
-            values ($1, '{"translation":{"source":"managed","provider":"lara","id":"lara-think-low"}}')`, scope.OrganizationID)
+            values ($1, jsonb_build_object('translation', $2::text::jsonb))`, scope.OrganizationID, engine)
 		require.NoError(t, err)
 		// Its own model must stay unused, so nothing is charged here either.
 		text := &stubIrisText{reply: `{"suggestion":"LLM","reasoning":"LLM"}`}
@@ -287,15 +288,26 @@ func TestEditorCatRecommendationFromLara(t *testing.T) {
 
 	t.Run("returns the web app's suggestion with an empty reason", func(t *testing.T) {
 		web := &webApp{status: 200, answer: `{"result":{"aiSuggestion":"Bonjour"}}`}
-		rec := recommend(t, "translator", web)
+		rec := recommend(t, "translator", laraThink, web)
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 		require.JSONEq(t, `{"recommendation":{"aiSuggestion":"Bonjour","aiReasoning":""}}`, rec.Body.String())
 		require.Len(t, web.calls, 1)
 	})
 
+	for _, engine := range []string{
+		`{"source":"byok","provider":"deepl","id":"deepl"}`,
+		`{"source":"byok","provider":"google_translate","id":"google-translate"}`,
+	} {
+		t.Run("asks the web app for "+engine, func(t *testing.T) {
+			web := &webApp{status: 200, answer: `{"result":{"aiSuggestion":"Bonjour"}}`}
+			require.Equal(t, http.StatusOK, recommend(t, "translator", engine, web).Code)
+			require.Len(t, web.calls, 1)
+		})
+	}
+
 	t.Run("does not ask for someone who cannot edit", func(t *testing.T) {
 		web := &webApp{status: 200, answer: `{"result":{"aiSuggestion":"Bonjour"}}`}
-		require.Equal(t, http.StatusForbidden, recommend(t, "member", web).Code)
+		require.Equal(t, http.StatusForbidden, recommend(t, "member", laraThink, web).Code)
 		require.Empty(t, web.calls)
 	})
 
@@ -318,7 +330,7 @@ func TestEditorCatRecommendationFromLara(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			rec := recommend(t, "translator", &tc.web)
+			rec := recommend(t, "translator", laraThink, &tc.web)
 			require.Equal(t, tc.status, rec.Code)
 			require.JSONEq(t, tc.body, rec.Body.String())
 		})

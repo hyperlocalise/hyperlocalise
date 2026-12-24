@@ -26,6 +26,7 @@ import {
   type ModelChoice,
 } from "@/lib/providers/shared/model-preferences";
 
+import { engineNote } from "./engine-note";
 import {
   MachineTranslationEstimate,
   type MachineTranslationEstimateJob,
@@ -66,7 +67,10 @@ export function JobModelField({
   const settings = query.data;
   const current = value ?? settings.preferences.translation;
   const missing =
-    value?.source === "byok" && !settings.connections.some((k) => k.provider === value.provider);
+    value?.source === "byok" &&
+    ![...settings.connections, ...settings.engineConnections].some(
+      (k) => k.provider === value.provider,
+    );
   return (
     <Box display="flex" flexDirection="column" spacing="1u" paddingX="1u">
       <Row spacing="1u" alignY="center" alignX="spaceBetween" collapseBelow="small">
@@ -93,7 +97,11 @@ export function JobModelField({
                 provider: choiceProviderLabel(value.provider),
               })}
       </Text>
-      {isMachineTranslationChoice(current) ? (
+      {!isMachineTranslationChoice(current) ? null : current.source === "byok" ? (
+        <Text size="small" tone="subtle">
+          {engineNote(t, [current])}
+        </Text>
+      ) : (
         <MachineTranslationEstimate
           organizationSlug={organizationSlug}
           projectId={projectId}
@@ -101,7 +109,7 @@ export function JobModelField({
           jobs={estimateJobs}
           chosen={value !== null}
         />
-      ) : null}
+      )}
     </Box>
   );
 }

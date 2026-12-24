@@ -44,21 +44,34 @@ export async function readBilledUsage(organizationId: string, featureId: string)
 
 /** Spends all of a workspace's allowance of a feature, such as `guideline_checks`. */
 export async function spendAllowance(organizationId: string, featureId: string) {
+  // More than any allowance of the mock's plans.
+  if ((await trackUsage(organizationId, featureId, 1_000_000)) !== 0) {
+    throw new Error(`The workspace's plan has no allowance of ${featureId} to spend`);
+  }
+}
+
+/** Spends a workspace's allowance of a feature until only this much is left. */
+export async function spendAllowanceDownTo(
+  organizationId: string,
+  featureId: string,
+  left: number,
+) {
+  // Tracking nothing says what is left.
+  const remaining = await trackUsage(organizationId, featureId, 0);
+  await trackUsage(organizationId, featureId, remaining - left);
+}
+
+/** Charges a workspace for a feature, and returns what is left of its allowance. */
+async function trackUsage(organizationId: string, featureId: string, value: number) {
   const response = await fetch(`${AUTUMN_MOCK_URL}/v1/balances.track`, {
     method: "POST",
     headers: { authorization: "Bearer e2e-mock", "content-type": "application/json" },
-    // More than any allowance of the mock's plans.
-    body: JSON.stringify({
-      customer_id: organizationId,
-      feature_id: featureId,
-      value: 1_000_000,
-    }),
+    body: JSON.stringify({ customer_id: organizationId, feature_id: featureId, value }),
   });
   if (!response.ok) {
     throw new Error(`The Autumn mock answered ${response.status}: ${await response.text()}`);
   }
   const { balance } = (await response.json()) as { balance: { remaining: number } | null };
-  if (balance?.remaining !== 0) {
-    throw new Error(`The workspace's plan has no allowance of ${featureId} to spend`);
-  }
+  if (!balance) throw new Error(`The workspace's plan has no allowance of ${featureId}`);
+  return balance.remaining;
 }

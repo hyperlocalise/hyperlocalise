@@ -1,6 +1,6 @@
 {
   "title": "For developers",
-  "order": 19,
+  "order": 22,
   "about": "The command line, the public API, webhooks and AI assistants (MCP).",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
   "tickets": "https://linear.app/hyperlocalise/issue/",

@@ -25,10 +25,8 @@ import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { assembleStringTranslationContextSnapshot } from "@/lib/translation/context";
 import { failureCauseMessage } from "@/lib/job-events/failure-cause";
 import { loadOrganizationTranslationGenerator } from "@/lib/translation/generation";
-import {
-  billLaraUsage,
-  reportingEveryLaraFailure,
-} from "@/lib/translation/lara-string-translation";
+import { billLaraUsage } from "@/lib/translation/lara-string-translation";
+import { reportingEveryEngineFailure } from "@/lib/translation/machine-translation-string-engine";
 import type { StringTranslationGenerator } from "@/lib/translation/domain";
 
 import { createLogger, serializeErrorForLog } from "@/lib/log";
@@ -375,7 +373,7 @@ export async function translateTextUnit(input: {
     };
   }
 
-  const result = await reportingEveryLaraFailure(
+  const result = await reportingEveryEngineFailure(
     input.translateStringJob({
       projectName: input.projectName,
       projectTranslationContext: input.projectTranslationContext,

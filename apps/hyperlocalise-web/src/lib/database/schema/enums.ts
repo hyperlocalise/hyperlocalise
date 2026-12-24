@@ -104,6 +104,13 @@ export const llmProviderEnum = pgEnum("llm_provider", [
   "mistral",
 ]);
 /**
+ * Lists the machine translation engines a workspace can connect with its own API key.
+ */
+export const machineTranslationProviderEnum = pgEnum("machine_translation_provider", [
+  "deepl",
+  "google_translate",
+]);
+/**
  * Lists supported external translation management systems that can back connected projects, files, memories, glossaries, jobs, and webhooks.
  */
 export const externalTmsProviderKindEnum = pgEnum("external_tms_provider_kind", [
