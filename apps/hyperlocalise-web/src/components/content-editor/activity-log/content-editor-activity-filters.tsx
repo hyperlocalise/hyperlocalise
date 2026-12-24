@@ -11,9 +11,11 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId } from "react";
+import { KeyIcon } from "@phosphor-icons/react";
+import { useId, type ReactNode } from "react";
 import { useIntl, type MessageDescriptor } from "react-intl";
 
+import { JobsIcon } from "@/components/ui/app-icons";
 import { Grid } from "@/components/ui/layout/grid";
 import { Rows } from "@/components/ui/layout/rows";
 import {
@@ -23,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { WriterIcon } from "@/components/ui/written-by";
 import type { CatRevisionActorKind } from "@/lib/go-svc/go-svc-cat-revisions.types";
 
 import { contentEditorActivityFiltersMessages as messages } from "./content-editor-activity-filters.messages";
@@ -30,12 +33,13 @@ import { contentEditorActivityFiltersMessages as messages } from "./content-edit
 const ANY = "any";
 const HOUR_MS = 60 * 60 * 1000;
 
-const ACTOR_OPTIONS: { value: CatRevisionActorKind; label: MessageDescriptor }[] = [
-  { value: "user", label: messages.actorUser },
-  { value: "agent", label: messages.actorAgent },
-  { value: "api_key", label: messages.actorApiKey },
-  { value: "system", label: messages.actorSystem },
-];
+const ACTOR_OPTIONS: { value: CatRevisionActorKind; label: MessageDescriptor; icon: ReactNode }[] =
+  [
+    { value: "user", label: messages.actorUser, icon: <WriterIcon writer="person" /> },
+    { value: "agent", label: messages.actorAgent, icon: <WriterIcon writer="ai" /> },
+    { value: "api_key", label: messages.actorApiKey, icon: <KeyIcon aria-hidden /> },
+    { value: "system", label: messages.actorSystem, icon: <JobsIcon aria-hidden /> },
+  ];
 
 const EVENT_GROUPS = {
   translation: { label: messages.eventTranslation, types: ["string_segment_translation_updated"] },
@@ -120,6 +124,7 @@ export function ActivityFilterBar({
         items={ACTOR_OPTIONS.map((option) => ({
           value: option.value,
           label: intl.formatMessage(option.label),
+          icon: option.icon,
         }))}
         onValueChange={(value) =>
           onChange({ ...filters, actorKind: value as CatRevisionActorKind | undefined })
@@ -174,7 +179,7 @@ function FilterSelect({
   label: string;
   value?: string;
   anyLabel: string;
-  items: { value: string; label: string }[];
+  items: { value: string; label: string; icon?: ReactNode }[];
   onValueChange: (value: string | undefined) => void;
 }) {
   const labels = new Map(items.map((item) => [item.value, item.label]));
@@ -193,7 +198,7 @@ function FilterSelect({
         <SelectContent>
           <SelectItem value={ANY}>{anyLabel}</SelectItem>
           {items.map((item) => (
-            <SelectItem key={item.value} value={item.value}>
+            <SelectItem key={item.value} value={item.value} leading={item.icon}>
               {item.label}
             </SelectItem>
           ))}

@@ -55,21 +55,6 @@ export const createJobDialogMessages = defineMessages({
     id: "LKmO3hc5Vz",
     description: "Placeholder for the job title field",
   },
-  taskTypeLabel: {
-    defaultMessage: "Task type",
-    id: "AIsMxGkzgi",
-    description: "Label for the job task type select",
-  },
-  taskTypeTranslation: {
-    defaultMessage: "Translation",
-    id: "EYRqZtZx0G",
-    description: "Job task type option for translation",
-  },
-  taskTypeProofread: {
-    defaultMessage: "Proofread",
-    id: "kV6HE87ScC",
-    description: "Job task type option for proofread",
-  },
   descriptionLabel: {
     defaultMessage: "Description",
     id: "evmQYH9X0j",
@@ -90,60 +75,10 @@ export const createJobDialogMessages = defineMessages({
     id: "iVnVwwFFdq",
     description: "Chip placeholder when no target locales are selected",
   },
-  selectAll: {
-    defaultMessage: "Select all",
-    id: "rGfiaZLTZ0",
-    description: "Button to select all target locales",
-  },
-  clear: {
-    defaultMessage: "Clear",
-    id: "mAyP67aqS8",
-    description: "Button to clear all selected target locales",
-  },
   noTargetLocalesConfigured: {
     defaultMessage: "Add target locales in project settings before creating jobs.",
     id: "Ho5CjjaEBq",
     description: "Hint when the project has no target locales configured",
-  },
-  filesLabel: {
-    defaultMessage: "Files",
-    id: "1ToGNDd6TO",
-    description: "Label for the files selection list",
-  },
-  filesSelectedCount: {
-    defaultMessage: "{count, number} of {total, number}",
-    id: "n3nNm8vj4I",
-    description: "After the heading Files in the New job dialog: how many of all files are picked",
-  },
-  searchFiles: {
-    defaultMessage: "Search files…",
-    id: "hZtUjyTrTe",
-    description: "Search placeholder in the files picker",
-  },
-  filesSearchEmpty: {
-    defaultMessage: "No files match this search.",
-    id: "q0vQCpRAVI",
-    description: "Empty state when the create job file tree search has no matches",
-  },
-  expandFolder: {
-    defaultMessage: "Expand {folder}",
-    id: "lwgrrpA8Lf",
-    description: "Accessible label to expand a folder in the create job file tree",
-  },
-  collapseFolder: {
-    defaultMessage: "Collapse {folder}",
-    id: "b7iFjKUEa6",
-    description: "Accessible label to collapse a folder in the create job file tree",
-  },
-  selectFolder: {
-    defaultMessage: "Select all files in {folder}",
-    id: "8HnJuAO7Ry",
-    description: "Accessible label to select every file in a folder",
-  },
-  noFilesAvailable: {
-    defaultMessage: "No files available in this project.",
-    id: "izy21loiHb",
-    description: "Empty state when the project has no selectable files",
   },
   assigneesLabel: {
     defaultMessage: "Assignees",
@@ -169,11 +104,6 @@ export const createJobDialogMessages = defineMessages({
     defaultMessage: "No organization members available.",
     id: "vvT35LUoRE",
     description: "Empty state when organization members cannot be listed",
-  },
-  loading: {
-    defaultMessage: "Loading…",
-    id: "iD0GLTqlIQ",
-    description: "Loading label inside create job property pickers",
   },
   submit: {
     defaultMessage: "Create job",
@@ -245,11 +175,6 @@ export const createJobDialogMessages = defineMessages({
     id: "A092Ky6Vt8",
     description: "Fallback toast when job creation fails without an error message",
   },
-  loadFilesFailed: {
-    defaultMessage: "Couldn't load files",
-    id: "lbfdm9CCE9",
-    description: "Fallback error when native project files fail to load",
-  },
   loadProviderFilesFailed: {
     defaultMessage: "Couldn't load provider files",
     id: "7GAGi7eqfD",
@@ -280,77 +205,12 @@ export const createJobDialogMessages = defineMessages({
     id: "iLbMGcVxAu",
     description: "Create job dialog due date chip with the picked date",
   },
-  scopeLabel: {
-    defaultMessage: "Strings",
-    id: "x6LjHwe2fK",
-    description: "Create job dialog string scope picker label",
-  },
-  scopeAll: {
-    defaultMessage: "All strings",
-    id: "iGzuILkk3L",
-    description: "String scope: every string of the picked files",
-  },
-  scopeUntranslated: {
-    defaultMessage: "Untranslated only",
-    id: "ndylEFLrbk",
-    description: "String scope: strings missing a translation in a picked language",
-  },
-  scopeUnapproved: {
-    defaultMessage: "Not approved yet",
-    id: "X25q1Cuo1f",
-    description: "String scope: strings not approved in a picked language",
-  },
-  scopeAllHint: {
-    defaultMessage: "One job per file",
-    id: "9BvLDSnpzf",
-    description: "Hint under the All strings scope option",
-  },
-  scopeFilteredHint: {
-    defaultMessage: "One job holding just these strings",
-    id: "bXzbTgctxE",
-    description: "Hint under the filtered string scope options",
-  },
-  reviewStepLabel: {
-    defaultMessage: "Then proofread",
-    id: "SXBUHRjqVN",
-    description: "Create job dialog toggle that adds a proofread task after the AI translation",
-  },
-  reviewStepHint: {
-    defaultMessage: "Opens once translation is done",
-    id: "2aMkeJ/l4y",
-    description: "Hint explaining when the follow-up proofread task opens",
-  },
-  reviewerLabel: {
-    defaultMessage: "Proofreader",
-    id: "zTcWRWpUvb",
-    description: "Create job dialog picker for who proofreads after translation",
-  },
   reviewerTranslates: {
     defaultMessage:
       "The proofreader also translates these files, so they would review their own work. Choose a different proofreader.",
     id: "Q29mI2DSh1",
     description:
       "Error when the create-job dialog's proofreader is also one of the people who translate the files",
-  },
-  fileStringCount: {
-    defaultMessage: "{count, plural, one {# string} other {# strings}}",
-    id: "0Mx1Va0gEb",
-    description: "Number of strings in a file in the create job file tree",
-  },
-  fileInOpenJob: {
-    defaultMessage: "In a job",
-    id: "Jx3ULBkV9G",
-    description: "Badge on a file that already has an open job",
-  },
-  fileInOpenJobTitle: {
-    defaultMessage: "This file already has an open job",
-    id: "XfNjZY+QT6",
-    description: "Tooltip on the In a job badge",
-  },
-  retryFiles: {
-    defaultMessage: "Try again",
-    id: "wwrKT2bwIr",
-    description: "Button that loads the files of the New job dialog again after that failed",
   },
   openJobsWarning: {
     defaultMessage: "{count, plural, one {# file is} other {# files are}} already in an open job.",
@@ -368,12 +228,6 @@ export const createJobDialogMessages = defineMessages({
     id: "Yxy5OZO+Rp",
     description:
       "Notice after creating a job for the strings left to do, when some already belong to another unfinished task",
-  },
-  splitByWordsLabel: {
-    defaultMessage: "Split by words",
-    id: "LlNP/7x6yd",
-    description:
-      "Create job dialog toggle that gives each picked person a part of the files' strings with about as many words, instead of whole files",
   },
   summaryJobs: {
     defaultMessage: "{count, plural, one {# job} other {# jobs}}",
@@ -441,69 +295,6 @@ export const createJobDialogMessages = defineMessages({
     defaultMessage: "Assign people",
     id: "JXfST+P6Ud",
     description: "Value of the Assignees field of the New job dialog while nobody is assigned",
-  },
-  searchTaskTypes: {
-    defaultMessage: "Change task type…",
-    id: "zGP7W5zJR+",
-    description: "Search field above the task types in the New job dialog",
-  },
-  taskTypeTranslationHint: {
-    defaultMessage: "Write the text in other languages",
-    id: "wXdUVVJFLz",
-    description: "Under the task type Translation in the New job dialog",
-  },
-  taskTypeProofreadHint: {
-    defaultMessage: "Check and approve translations",
-    id: "Eq9tYzHfIz",
-    description: "Under the task type Proofread in the New job dialog",
-  },
-  searchScopes: {
-    defaultMessage: "Change strings…",
-    id: "9DEmkigg6Z",
-    description: "Search field above the choice of strings in the New job dialog",
-  },
-  searchReviewers: {
-    defaultMessage: "Search people and teams",
-    id: "qsXju+lfqk",
-    description: "Search field above who can proofread in the New job dialog",
-  },
-  noReviewStep: {
-    defaultMessage: "No proofread step",
-    id: "zQ8NofzfTA",
-    description:
-      "First choice of the proofreader in the New job dialog: nobody proofreads after the translation",
-  },
-  reviewBy: {
-    defaultMessage: "Then proofread by {name}",
-    id: "2ttFqLODi6",
-    description:
-      "Value of the proofreader field in the New job dialog. {name} is a person or a team, such as French reviewers (first to claim)",
-  },
-  splitLabel: {
-    defaultMessage: "Split",
-    id: "xCbi5ce5Mx",
-    description:
-      "Name of the field in the New job dialog that says how several people share the work",
-  },
-  splitByFiles: {
-    defaultMessage: "Split by files",
-    id: "M8DMAgzKuT",
-    description: "Way to share a job between several people: each gets whole files",
-  },
-  splitByFilesHint: {
-    defaultMessage: "Whole files, about as many strings each",
-    id: "ojIA6EG1/Q",
-    description: "Under Split by files in the New job dialog",
-  },
-  splitByWordsHint: {
-    defaultMessage: "In file order, about as many words each",
-    id: "Fi7puacvQW",
-    description: "Under Split by words in the New job dialog. A file can be cut in parts",
-  },
-  searchSplits: {
-    defaultMessage: "Change how it is split…",
-    id: "9nS39Zfu8B",
-    description: "Search field above the ways to share a job in the New job dialog",
   },
   unfinishedTitle: {
     defaultMessage: "Couldn't create every job: {createdCount} of {totalCount} created",

@@ -11,23 +11,23 @@
  * Version 2.0 or later.
  */
 
-export type CreateJobFileTreeFile = {
+export type FileTreeFileNode = {
   type: "file";
   id: string;
   name: string;
   path: string;
 };
 
-export type CreateJobFileTreeFolder = {
+export type FileTreeFolderNode = {
   type: "folder";
   name: string;
   path: string;
-  children: CreateJobFileTreeNode[];
+  children: FileTreeEntry[];
 };
 
-export type CreateJobFileTreeNode = CreateJobFileTreeFile | CreateJobFileTreeFolder;
+export type FileTreeEntry = FileTreeFileNode | FileTreeFolderNode;
 
-export type CreateJobFileTreeItem = {
+export type JobFile = {
   id: string;
   label: string;
 };
@@ -35,19 +35,19 @@ export type CreateJobFileTreeItem = {
 type DraftFolder = {
   name: string;
   path: string;
-  files: CreateJobFileTreeFile[];
+  files: FileTreeFileNode[];
   folders: Map<string, DraftFolder>;
 };
 
-function compareNodes(left: CreateJobFileTreeNode, right: CreateJobFileTreeNode) {
+function compareNodes(left: FileTreeEntry, right: FileTreeEntry) {
   if (left.type !== right.type) {
     return left.type === "folder" ? -1 : 1;
   }
   return left.name.localeCompare(right.name);
 }
 
-function freezeFolder(folder: DraftFolder): CreateJobFileTreeFolder {
-  const children: CreateJobFileTreeNode[] = [
+function freezeFolder(folder: DraftFolder): FileTreeFolderNode {
+  const children: FileTreeEntry[] = [
     ...[...folder.folders.values()].map(freezeFolder),
     ...folder.files,
   ].toSorted(compareNodes);
@@ -59,9 +59,9 @@ function freezeFolder(folder: DraftFolder): CreateJobFileTreeFolder {
   };
 }
 
-export function buildCreateJobFileTree(files: CreateJobFileTreeItem[]): CreateJobFileTreeNode[] {
+export function buildFileTree(files: JobFile[]): FileTreeEntry[] {
   const rootFolders = new Map<string, DraftFolder>();
-  const rootFiles: CreateJobFileTreeFile[] = [];
+  const rootFiles: FileTreeFileNode[] = [];
 
   function folderAt(parent: Map<string, DraftFolder>, name: string, path: string) {
     const existing = parent.get(name);
@@ -112,21 +112,21 @@ export function buildCreateJobFileTree(files: CreateJobFileTreeItem[]): CreateJo
   return [...[...rootFolders.values()].map(freezeFolder), ...rootFiles].toSorted(compareNodes);
 }
 
-export function collectCreateJobFileIds(node: CreateJobFileTreeNode): string[] {
+export function collectFileIds(node: FileTreeEntry): string[] {
   if (node.type === "file") {
     return [node.id];
   }
-  return node.children.flatMap(collectCreateJobFileIds);
+  return node.children.flatMap(collectFileIds);
 }
 
-export function folderFileIdsByPath(nodes: CreateJobFileTreeNode[]): Map<string, string[]> {
+export function folderFileIdsByPath(nodes: FileTreeEntry[]): Map<string, string[]> {
   const idsByPath = new Map<string, string[]>();
 
-  function walk(node: CreateJobFileTreeNode) {
+  function walk(node: FileTreeEntry) {
     if (node.type === "file") {
       return;
     }
-    idsByPath.set(node.path, collectCreateJobFileIds(node));
+    idsByPath.set(node.path, collectFileIds(node));
     for (const child of node.children) {
       walk(child);
     }
@@ -160,26 +160,23 @@ export function folderSelectionState(
   return "some";
 }
 
-export function topLevelFolderPaths(nodes: CreateJobFileTreeNode[]): string[] {
+export function topLevelFolderPaths(nodes: FileTreeEntry[]): string[] {
   return nodes.flatMap((node) => (node.type === "folder" ? [node.path] : []));
 }
 
-export function allFolderPaths(nodes: CreateJobFileTreeNode[]): string[] {
+export function allFolderPaths(nodes: FileTreeEntry[]): string[] {
   return nodes.flatMap((node) =>
     node.type === "folder" ? [node.path, ...allFolderPaths(node.children)] : [],
   );
 }
 
-export function filterCreateJobFileTree(
-  nodes: CreateJobFileTreeNode[],
-  query: string,
-): CreateJobFileTreeNode[] {
+export function filterFileTree(nodes: FileTreeEntry[], query: string): FileTreeEntry[] {
   const normalized = query.trim().toLowerCase();
   if (!normalized) {
     return nodes;
   }
 
-  function matchNode(node: CreateJobFileTreeNode): CreateJobFileTreeNode | null {
+  function matchNode(node: FileTreeEntry): FileTreeEntry | null {
     if (node.type === "file") {
       return node.name.toLowerCase().includes(normalized) ||
         node.path.toLowerCase().includes(normalized)

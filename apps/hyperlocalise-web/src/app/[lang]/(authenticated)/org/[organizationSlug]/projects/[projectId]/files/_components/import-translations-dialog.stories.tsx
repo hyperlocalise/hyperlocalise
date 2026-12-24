@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import type { TranslationFileImportState } from "@/lib/projects/files/translation-file-import-state-schema";
 
@@ -134,7 +134,7 @@ export const BilingualFiles: Story = {
     ]);
     const body = within(document.body);
     await waitFor(() => expect(body.getByText("French (France)")).toBeVisible());
-    await waitFor(() => expect(body.getByText("2 of 3 units translated")).toBeVisible());
+    await waitFor(() => expect(body.getAllByText("2 of 3 units translated")[0]).toBeVisible());
     await waitFor(() =>
       expect(body.getByText(/isn't a target locale\. Choose one\./)).toBeVisible(),
     );
@@ -146,12 +146,63 @@ export const MissingLocale: Story = {
   play: async () => {
     await addFiles([new File(['{"greeting":"Salut"}'], "home.json")]);
     const body = within(document.body);
-    await userEvent.click(await body.findByRole("button", { name: "Import file" }));
     await waitFor(() =>
-      expect(
-        body.getByText("Choose a source file and a target locale for each file."),
-      ).toBeVisible(),
+      expect(body.getByText("The file doesn't say its locale. Choose one.")).toBeVisible(),
     );
+    await expect(body.getByRole("button", { name: "Import file" })).toBeDisabled();
+    await userEvent.click(body.getByRole("button", { name: "Target locale: Choose a locale" }));
+    await userEvent.click(await screen.findByRole("option", { name: /French/ }));
+    await waitFor(() => expect(body.getByRole("button", { name: "Import file" })).toBeEnabled());
+  },
+};
+
+const LONG_SOURCE =
+  "apps/ios/Hyperlocalise/Resources/en.lproj/Localizable-onboarding-experiment-variant-b.strings";
+
+/** Long paths, a file for another format, one for no locale, and a phrase of many locales. */
+export const WorstCase: Story = {
+  args: {
+    sourcePaths: [LONG_SOURCE, "checkout/acme-checkout.xliff", "locales/en.json"],
+    targetLocales: ["de-DE", "es-419", "fr-FR", "ar-AE", "zh-Hant-HK", "pt-BR"],
+  },
+  play: async () => {
+    const strings = new File(
+      ['"save" = "儲存";'],
+      "Localizable-onboarding-experiment-variant-b.strings",
+    );
+    Object.defineProperty(strings, "webkitRelativePath", {
+      value:
+        "Hyperlocalise/Resources/zh-Hant-HK.lproj/Localizable-onboarding-experiment-variant-b.strings",
+    });
+    await addFiles([
+      strings,
+      new File([BILINGUAL_XLIFF], "acme-checkout.fr.xliff"),
+      new File([BILINGUAL_XLIFF.replace("fr-FR", "en-GB")], "acme-checkout.en-GB.xliff"),
+      new File(['msgid "a"'], "a.po"),
+      new File(
+        ['{"greeting":"Salut"}'],
+        "Q3 übersetzung — FINAL (revised) v12 [approved by legal].json",
+      ),
+    ]);
+    const body = within(document.body);
+    await waitFor(() => expect(body.getAllByRole("listitem")).toHaveLength(5));
+    await waitFor(() => expect(body.getByText(/^Files that need a choice/)).toBeVisible());
+  },
+};
+
+export const CannotApprove: Story = {
+  args: { canApprove: false },
+  play: async () => {
+    await waitFor(() =>
+      expect(screen.getByText(/Imported translations wait for review/)).toBeVisible(),
+    );
+  },
+};
+
+export const NoTargetLocales: Story = {
+  args: { targetLocales: [] },
+  play: async () => {
+    await waitFor(() => expect(screen.getByText(/^Add target locales/)).toBeVisible());
   },
 };
 

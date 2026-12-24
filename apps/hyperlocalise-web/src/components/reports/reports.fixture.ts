@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SavedViewRecord } from "@/lib/go-svc/go-svc-saved-view-api";
 import { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type {
   ActivityReport,
@@ -893,6 +894,7 @@ export type ReportsApiState = {
   statuses?: Record<string, number>;
   /** Requests ("post time-entries") that wait for a promise before answering. */
   holds?: Record<string, Promise<void>>;
+  savedViews?: SavedViewRecord[];
 };
 
 /**
@@ -907,6 +909,8 @@ export function reportsGoSvcClient(state: ReportsApiState) {
       const url = new URL(input instanceof Request ? input.url : String(input));
       if (/^\/v1\/orgs\/[^/]+\/members$/.test(url.pathname))
         return Response.json({ members: reportsMembers });
+      if (/^\/v1\/orgs\/[^/]+\/saved-views$/.test(url.pathname))
+        return Response.json({ savedViews: state.savedViews ?? [] });
       const match = /^\/v1\/orgs\/([^/]+)\/reports\/(.+)$/.exec(url.pathname);
       if (!match) throw new Error(`Unexpected go-svc request: ${url.pathname}`);
       const param: Record<string, string> = { organizationSlug: decodeURIComponent(match[1]) };

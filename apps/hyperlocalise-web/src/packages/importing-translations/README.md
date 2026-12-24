@@ -2,13 +2,17 @@
 
 The choices someone makes before a file of translations is imported.
 
-- `translation-import-status-toggle.tsx`: `TranslationImportStatusToggle`, whether the import approves the rows
-- `translation-import-protection-options.tsx`: `TranslationImportProtectionOptions`, what the import may replace, and `TranslationImportReviewOnlyNote`, for people who can't approve
+- `translation-import-options.tsx`: `TranslationImportOptions`, the rows of a dialog: which rows the import approves, and what it may replace. It tells people who can't approve that their rows wait for review
 - `importing-translations.types.ts`: the values of both
 
 ```tsx
-<TranslationImportStatusToggle value={status} onChange={setStatus} canApprove={canApprove} />
-<TranslationImportProtectionOptions value={protections} onChange={setProtections} canApprove={canApprove} />
+<TranslationImportOptions
+  status={status}
+  onStatusChange={setStatus}
+  protections={protections}
+  onProtectionsChange={setProtections}
+  canApprove={canApprove}
+/>
 ```
 
 The app reads the file and runs the import. It passes `canApprove`, and calls

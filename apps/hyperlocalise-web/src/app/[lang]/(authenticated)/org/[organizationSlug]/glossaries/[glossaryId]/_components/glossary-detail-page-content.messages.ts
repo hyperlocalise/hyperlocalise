@@ -218,17 +218,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "M66Lw6ds7d",
     description: "Button to delete the current glossary",
   },
-  confirmDeleteGlossaryTitle: {
-    defaultMessage: "Delete this glossary?",
-    id: "vDWu8NEPDA",
-    description: "Title of the glossary deletion confirmation dialog",
-  },
-  confirmDeleteGlossaryDescription: {
-    defaultMessage:
-      "This permanently deletes {glossaryName} and all of its concepts and terms. This action cannot be undone.",
-    id: "TwXDgIzwCq",
-    description: "Description of the glossary deletion confirmation dialog",
-  },
   deleteGlossaryFailed: {
     defaultMessage: "Couldn't delete the glossary",
     id: "iXzEPtAu3O",

@@ -186,6 +186,21 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: the Urgency story in [`due-date.stories.tsx`](apps/hyperlocalise-web/src/components/ui/due-date.stories.tsx).
   <!-- 2026-12-24: "work on all 5", about five suggested patterns; this is the third -->
 
+- **Who wrote a translation is an icon and a word: [`WrittenBy`](apps/hyperlocalise-web/src/components/ui/written-by.tsx). There are four writers, with the same icon, color and word on every screen.**
+
+  | Writer             | Looks like           | Means                                                       |
+  | ------------------ | -------------------- | ----------------------------------------------------------- |
+  | AI                 | The unicorn          | An AI model wrote it, whether a job or the agent ran it     |
+  | Translation memory | Teal, the menu icon  | It was filled in from the translation memory                |
+  | Person             | Blue, a person       | A person wrote it                                           |
+  | Import             | Pink, an upload      | It came with a file that doesn't say who wrote it           |
+
+  AI text that a person then changed is "AI, edited". Never "Machine", "Human", "Manual" or "Unknown". In a chart, each writer keeps its color.
+  Who saved or approved a translation is another question. Show that person's avatar and name beside it, or `AgentAvatar` for the agent.
+  Why: a reviewer reads AI text differently from a colleague's, and has to see which one it is without learning a new word on each screen.
+  Example: the Versions story in [`content-editor-segment-revisions.stories.tsx`](apps/hyperlocalise-web/src/components/content-editor/activity-log/content-editor-segment-revisions.stories.tsx).
+  <!-- 2026-12-24: "work on all 5", about five suggested rules; this is the fourth (HL-2404) -->
+
 - **AI features carry the unicorn, never a sparkle. Use [`UnicornIcon`](apps/hyperlocalise-web/src/components/unicorn-icon/unicorn-icon.tsx), or an icon for the action itself when AI is not the point. The unicorn keeps its own colours, so when colour also carries meaning, such as severity, put it next to the coloured icon instead of replacing it.**
   Why: a sparkle says "AI" the way every other product does, and the unicorn is ours in both the web app and Iris.
   Lint: `hyperlocalise/no-sparkles-icon`. Icons people pick for themselves, such as project and column icons, may still offer a sparkle.
@@ -248,6 +263,16 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Why: people are looking at the control they pressed. A message in the corner makes them look away, and is gone if they don't.
   Example: [`email-integration-row.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/email-integration-row.tsx) for a switch, and [`semrush-connection-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/semrush-connection-panel.tsx) for a list.
   <!-- 2026-12-24: "it's anti pattern to have toast appear elsewhere rather at the action", then "Build as proposed" -->
+
+- **Deleting works one way. If it can come back, do it at once and offer Undo where it was. If it can't, ask first with [`DeleteDialog`](apps/hyperlocalise-web/src/components/ui/delete-dialog.tsx). Only a whole project, translation memory or glossary asks people to type its name.**
+  - The title is the question with its name: "Delete Brand names?". The button repeats the verb and the kind of thing: "Delete dictionary", never only "Delete" or "Yes".
+  - The description says what goes with it, with numbers. The dialog adds "You can't undo this." beside an amber icon. Set `warning` when something more exact is true, such as "To connect again, you need the API key".
+  - What stops working, such as the projects that use it, is a list with icons (`DeleteDialogAffected`). The button stays off until that list has loaded.
+  - A way to keep it, such as Archive instead or Export first, is in the dialog too.
+
+  Why: a question before everything is a question nobody reads. When it is rare and names what is lost, people stop at it.
+  Example: [`delete-glossary-dialog.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/delete-glossary-dialog.tsx).
+  <!-- 2026-12-24: "work on all 5", about "Asking before deleting: offer Undo when it can come back and a question when it can't. Typing the name is only for a whole project, memory or glossary" -->
 
 - **Use a toast only when the place is gone: Undo after its page closed, a result people need now on another page, or a shortcut that changed something out of view. Show one at a time, with a button or a link, and never make it the only place for the news.**
   Why: when toasts are rare, the one that appears gets read.

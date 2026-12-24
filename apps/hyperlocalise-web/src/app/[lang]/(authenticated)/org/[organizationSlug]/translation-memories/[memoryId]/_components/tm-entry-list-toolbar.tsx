@@ -50,29 +50,13 @@ import { languageFilterOption } from "@/components/ui/view-toolbar-language-opti
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { tmEntryExplorerMessages as messages } from "./tm-entry-explorer.messages";
+import { tmEntryOriginOption } from "./tm-entry-origin";
 import {
   TM_ENTRY_ORIGINS,
   TM_ENTRY_PROVIDERS,
   type TmEntryListUrlState,
   type TmEntryReviewStatus,
 } from "../store/tm-entry-list-state";
-
-function originLabel(intl: IntlShape, origin: string): string {
-  switch (origin) {
-    case "manual":
-      return intl.formatMessage(messages.originManual);
-    case "import":
-      return intl.formatMessage(messages.originImport);
-    case "sync":
-      return intl.formatMessage(messages.originSync);
-    case "file_job":
-      return intl.formatMessage(messages.originFileJob);
-    case "approved_job":
-      return intl.formatMessage(messages.originApprovedJob);
-    default:
-      return origin;
-  }
-}
 
 type ReviewView = "all" | TmEntryReviewStatus;
 
@@ -224,7 +208,7 @@ function filterCategories({
       choice: "one",
       options: TM_ENTRY_ORIGINS.map((origin) => ({
         value: origin,
-        label: originLabel(intl, origin),
+        ...tmEntryOriginOption(intl, origin),
       })),
     },
     {

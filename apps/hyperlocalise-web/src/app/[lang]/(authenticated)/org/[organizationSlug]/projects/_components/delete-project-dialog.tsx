@@ -12,144 +12,48 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { TrashIcon } from "@phosphor-icons/react";
-import { useId, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { FailureNotice } from "@/components/ui/failure-notice";
 
-import { deleteProjectDialogMessages } from "./delete-project-dialog.messages";
+import { deleteProjectDialogMessages as messages } from "./delete-project-dialog.messages";
 import type { ProjectListRow } from "./project-list";
 
-/** True when the typed text matches the project name, ignoring surrounding whitespace. */
-export function projectDeleteConfirmationMatches(typedName: string, projectName: string): boolean {
-  const typed = typedName.trim();
-  return typed !== "" && typed === projectName.trim();
-}
-
+/** Asks people to type the name of a project before it is deleted with everything in it. */
 export function DeleteProjectDialog({
   project,
   isDeleting,
+  error,
   onOpenChange,
   onDelete,
 }: {
+  /** The project to delete, or null while the dialog is closed. */
   project: ProjectListRow | null;
   isDeleting: boolean;
+  /** Why it was not deleted. */
+  error?: string;
   onOpenChange: (open: boolean) => void;
   onDelete: (input: { projectId: string; confirmName: string }) => void;
 }) {
-  // The last chosen project stays on show while the dialog closes.
-  const [shownProject, setShownProject] = useState(project);
-  if (project !== null && project !== shownProject) {
-    setShownProject(project);
-  }
-
-  return (
-    <AlertDialog open={project !== null} onOpenChange={onOpenChange}>
-      {/* Not keyed: replacing it while it closes leaves an invisible overlay over the page. */}
-      <AlertDialogContent>
-        {/* Keyed by project so the typed name resets whenever another project is chosen. */}
-        <DeleteProjectDialogBody
-          key={shownProject?.id ?? "none"}
-          project={shownProject}
-          isDeleting={isDeleting}
-          onDelete={(input) => {
-            // A click that lands while the dialog closes must not delete again.
-            if (project !== null) {
-              onDelete(input);
-            }
-          }}
-        />
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-}
-
-function DeleteProjectDialogBody({
-  project,
-  isDeleting,
-  onDelete,
-}: {
-  project: ProjectListRow | null;
-  isDeleting: boolean;
-  onDelete: (input: { projectId: string; confirmName: string }) => void;
-}) {
   const intl = useIntl();
-  const inputId = useId();
-  const [typedName, setTypedName] = useState("");
-  const confirmed = project !== null && projectDeleteConfirmationMatches(typedName, project.name);
-
+  const projectName = project?.name ?? "";
   return (
-    <>
-      <AlertDialogHeader>
-        <AlertDialogTitle>
-          <FormattedMessage {...deleteProjectDialogMessages.title} />
-        </AlertDialogTitle>
-        <AlertDialogDescription>
-          {project
-            ? intl.formatMessage(deleteProjectDialogMessages.descriptionWithName, {
-                projectName: project.name,
-              })
-            : intl.formatMessage(deleteProjectDialogMessages.descriptionWithoutName)}
-        </AlertDialogDescription>
-      </AlertDialogHeader>
-      {project ? (
-        <form
-          className="flex flex-col gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (confirmed && !isDeleting) {
-              onDelete({ projectId: project.id, confirmName: typedName });
-            }
-          }}
-        >
-          <Label htmlFor={inputId}>
-            {intl.formatMessage(deleteProjectDialogMessages.confirmNameLabel, {
-              projectName: project.name,
-            })}
-          </Label>
-          <Input
-            id={inputId}
-            autoComplete="off"
-            spellCheck={false}
-            value={typedName}
-            disabled={isDeleting}
-            placeholder={project.name}
-            aria-label={intl.formatMessage(deleteProjectDialogMessages.confirmNameAriaLabel)}
-            onChange={(event) => setTypedName(event.target.value)}
-          />
-        </form>
-      ) : null}
-      <AlertDialogFooter>
-        <AlertDialogCancel disabled={isDeleting}>
-          <FormattedMessage {...deleteProjectDialogMessages.cancel} />
-        </AlertDialogCancel>
-        <Button
-          variant="destructive"
-          pending={isDeleting}
-          pendingLabel={<FormattedMessage {...deleteProjectDialogMessages.deleting} />}
-          disabled={!confirmed}
-          onClick={() => {
-            if (project && confirmed) {
-              onDelete({ projectId: project.id, confirmName: typedName });
-            }
-          }}
-        >
-          <TrashIcon data-icon="inline-start" />
-          <FormattedMessage {...deleteProjectDialogMessages.delete} />
-        </Button>
-      </AlertDialogFooter>
-    </>
+    <DeleteDialog
+      open={project !== null}
+      onOpenChange={onOpenChange}
+      title={<FormattedMessage {...messages.title} values={{ projectName }} />}
+      description={<FormattedMessage {...messages.description} />}
+      typeName={projectName}
+      confirmLabel={<FormattedMessage {...messages.delete} />}
+      pending={isDeleting}
+      failure={
+        error ? <FailureNotice title={intl.formatMessage(messages.failed)} reason={error} /> : null
+      }
+      // The server compares the name too, and wants it exactly as it is saved.
+      onConfirm={() => {
+        if (project) onDelete({ projectId: project.id, confirmName: project.name });
+      }}
+    />
   );
 }

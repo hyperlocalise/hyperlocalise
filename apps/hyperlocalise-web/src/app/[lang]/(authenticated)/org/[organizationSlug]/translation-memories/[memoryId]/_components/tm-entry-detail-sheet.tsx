@@ -41,12 +41,13 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { Language } from "@/components/ui/language";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 
+import { TmEntryOrigin } from "./tm-entry-origin";
 import { tmEntryDetailMessages as messages } from "./tm-entry-detail.messages";
 import {
   fetchTmEntryDetail,
@@ -445,7 +446,9 @@ export function TmEntryDetailSheet({
 
                 <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                   <TmEntryReviewBadge status={detail.memoryEntry.reviewStatus} />
-                  <Badge variant="outline">{detail.provenance.origin}</Badge>
+                  <Text tagName="span" size="xsmall">
+                    <TmEntryOrigin origin={detail.provenance.origin} />
+                  </Text>
                   {detail.provenance.provider ? (
                     <Badge variant="outline">{detail.provenance.provider}</Badge>
                   ) : null}
@@ -575,7 +578,9 @@ export function TmEntryDetailSheet({
                       <TypographyP size="xsmall" weight="medium" tone="subtle">
                         <FormattedMessage {...messages.originLabel} />
                       </TypographyP>
-                      <TypographyP size="small">{detail.provenance.origin}</TypographyP>
+                      <Text tagName="span" size="small">
+                        <TmEntryOrigin origin={detail.provenance.origin} />
+                      </Text>
                     </Box>
                     {detail.provenance.provider ? (
                       <Box display="grid" spacing="0.25u">

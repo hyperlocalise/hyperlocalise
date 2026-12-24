@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const contentEditorTranslatedByMessages = defineMessages({
   agent: {
-    defaultMessage: "Agent",
-    id: "8C+frVtyEL",
+    defaultMessage: "AI",
+    id: "kSkez+7e8v",
     description:
       "CAT queue 'Translated by' filter option: strings whose current translation the AI agent or an AI translation job wrote",
   },
