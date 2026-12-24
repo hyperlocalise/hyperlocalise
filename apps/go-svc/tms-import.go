@@ -172,6 +172,11 @@ func tmsTokenFailure(conn tmsConnection, err error) error {
 		if message == "" {
 			message = fmt.Sprintf("Reconnect %s in Integrations, then try again", conn.DisplayName)
 		}
+		// Kept apart from "no TMS": the lists of a workspace with no TMS are simply empty, but
+		// one whose saved credentials stopped working has to be told.
+		if strings.HasSuffix(mintErr.Code, "_auth_invalid") {
+			return &tmsFailure{http.StatusConflict, mintErr.Code, message}
+		}
 		return &tmsFailure{http.StatusConflict, "tms_not_connected", message}
 	}
 	slog.Error("tms_token_mint_failed", "provider", conn.ProviderKind, "error", err)
