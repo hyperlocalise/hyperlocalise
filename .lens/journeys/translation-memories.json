@@ -77,7 +77,8 @@
               "id": "tm.import.system",
               "title": "Copy a memory from Crowdin, Phrase or Smartling",
               "who": "Manager",
-              "missing": "No test copies a memory from another system."
+              "missing": "No test copies a memory from another system.",
+              "ticket": "HL-2106"
             },
             {
               "id": "tm.import.overwrite",

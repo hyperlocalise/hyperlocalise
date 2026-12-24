@@ -88,13 +88,15 @@
           "id": "flow.waiting",
           "title": "Find work that waits for review, and pick who does it",
           "who": "System",
-          "missing": "No test runs List work to review or Pick assignee."
+          "missing": "Pick assignee runs with a language rule only. No test runs List work to review, or shares work in turns or to the least busy person.",
+          "ticket": "HL-2107"
         },
         {
           "id": "flow.crowdin",
           "title": "Create tasks and pre-translate in Crowdin",
           "who": "System",
-          "missing": "No test runs a Crowdin step."
+          "missing": "No test runs a Crowdin step.",
+          "ticket": "HL-2108"
         },
         { "id": "flow.http", "title": "Call another service", "who": "System" },
         {

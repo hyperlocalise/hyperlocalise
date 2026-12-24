@@ -205,7 +205,8 @@
               "id": "query.screenshot.html",
               "title": "Upload HTML previews of whole screens",
               "who": "Developer",
-              "missing": "No test uploads a preview bundle or opens one in the editor."
+              "missing": "No test uploads a preview bundle or opens one in the editor.",
+              "ticket": "HL-1648"
             },
             {
               "id": "query.screenshot.send",

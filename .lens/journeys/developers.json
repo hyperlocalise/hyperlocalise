@@ -173,7 +173,8 @@
               "id": "dev.hook.content",
               "title": "Hear about new strings and approved translations",
               "who": "Developer",
-              "missing": "Only job events are tested. None of the content events is."
+              "missing": "Only job events are tested. None of the content events is.",
+              "ticket": "HL-2105"
             },
             {
               "id": "dev.hook.off",

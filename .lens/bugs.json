@@ -2,21 +2,6 @@
   "tickets": "https://linear.app/hyperlocalise/issue/",
   "bugs": [
     {
-      "ticket": "HL-2057",
-      "title": "A template's first task stays waiting after its failed AI translation is retried automatically and succeeds",
-      "steps": ["ai.failed.auto"]
-    },
-    {
-      "ticket": "HL-2055",
-      "title": "Reports drops a proofreader's approval that reaches the activity log late when the post-editor already has credit",
-      "steps": ["after.pay", "report.words"]
-    },
-    {
-      "ticket": "HL-2074",
-      "title": "Nobody is recorded as the maker of tasks when a visual workflow applies a job template",
-      "steps": ["start.workflow", "flow.people"]
-    },
-    {
       "ticket": "HL-2081",
       "title": "An archived project still accepts uploads and new jobs through the public API",
       "steps": ["project.archive", "dev.project"]
@@ -42,21 +27,6 @@
       "steps": ["guide.upload.refused"]
     },
     {
-      "ticket": "HL-2096",
-      "title": "A new source image does not mark its translated images as outdated",
-      "steps": ["document.image.source"]
-    },
-    {
-      "ticket": "HL-2097",
-      "title": "Comments on an image file fail, though the editor offers them",
-      "steps": ["document.image.comment"]
-    },
-    {
-      "ticket": "HL-2098",
-      "title": "The preview of a Lottie animation never shows in the editor",
-      "steps": ["document.lottie"]
-    },
-    {
       "ticket": "HL-1979",
       "title": "QA reports one empty or only-spaces translation as two or three problems",
       "steps": ["qa.check"]
@@ -80,11 +50,6 @@
       "ticket": "HL-1194",
       "title": "GitLab and Bitbucket delivery reopens an empty pull request every run for .xls files",
       "steps": ["connect.gitlab"]
-    },
-    {
-      "ticket": "HL-1126",
-      "title": "Projects with more than 100 memories lose fuzzy matching in file jobs",
-      "steps": ["tm.assign", "translate.file.memory"]
     },
     {
       "ticket": "HL-1237",

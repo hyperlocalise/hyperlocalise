@@ -75,7 +75,8 @@
               "id": "deliver.release.history",
               "title": "See past releases, and what each one changed",
               "who": "Manager",
-              "missing": "No test opens a release's history or its changes."
+              "missing": "No test opens a release's history or its changes.",
+              "ticket": "HL-2103"
             },
             { "id": "deliver.release.move", "title": "Move to another address", "who": "Manager" }
           ]
@@ -99,7 +100,8 @@
               "id": "deliver.app.mapping",
               "title": "Send one language to another, such as es-419 to es-ES",
               "who": "Manager",
-              "missing": "No test sets a language mapping."
+              "missing": "No test sets a language mapping.",
+              "ticket": "HL-2104"
             },
             {
               "id": "deliver.app.language",
