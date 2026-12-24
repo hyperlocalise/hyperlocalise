@@ -40,6 +40,8 @@ import {
 } from "@/lib/projects/files/source-file-ingest-state";
 import { formatBytes } from "./project-files-shared";
 import { projectFileDetailPanelMessages as messages } from "./project-file-detail-panel.messages";
+import { getJobStatusMessage } from "../../../../jobs/_components/jobs-page-view.messages";
+import { JOB_STATUS_INTENTS } from "./project-file-job-status";
 import { SourceFileIngestStatus } from "./source-file-ingest-status";
 import { CreateTranslationJobDialog } from "./create-translation-job-dialog";
 import { ImportTranslationsDialog } from "./import-translations-dialog";
@@ -401,7 +403,7 @@ export function ProjectFileDetailPanelView({
             <Badge variant="outline" size="sm">
               <FormattedMessage
                 {...messages.latestJob}
-                values={{ status: file.latestJob.status }}
+                values={{ status: intl.formatMessage(getJobStatusMessage(file.latestJob.status)) }}
               />
             </Badge>
           ) : (
@@ -516,8 +518,8 @@ export function ProjectFileDetailPanelView({
                         <Text tagName="span" font="mono" size="xsmall" tone="content">
                           {job.id}
                         </Text>
-                        <Badge variant="outline" size="sm">
-                          {job.status}
+                        <Badge intent={JOB_STATUS_INTENTS[job.status]} appearance="muted" size="sm">
+                          {intl.formatMessage(getJobStatusMessage(job.status))}
                         </Badge>
                       </Link>
                     </ListItem>

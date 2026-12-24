@@ -79,7 +79,10 @@ describe("translation as source sent mark", () => {
         { jobStatus: "failed", metadata: "12 KB" },
         intl,
       ),
-    ).toMatchObject({ text: "failed · Sent", parts: [{ text: "failed · " }, { text: "Sent" }] });
+    ).toMatchObject({
+      text: "Failed · Sent",
+      parts: [{ text: "Failed · ", color: "var(--destructive)" }, { text: "Sent" }],
+    });
   });
 
   it("marks a file changed since any of its sends, and says which project to send it to", () => {
@@ -131,9 +134,9 @@ describe("translation as source sent mark", () => {
     );
 
     expect(decoration).toMatchObject({
-      text: "failed · From Customer support articl… · Changed since sent",
+      text: "Failed · From Customer support articl… · Changed since sent",
       parts: [
-        { text: "failed · " },
+        { text: "Failed · ", color: "var(--destructive)" },
         { text: "From Customer support articl… · " },
         { text: "Changed since sent", color: "var(--warning)" },
       ],

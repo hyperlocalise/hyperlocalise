@@ -22,6 +22,7 @@ import {
 } from "@/lib/projects/branches/project-branch-name";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
+import { type ProjectFileJobStatus, projectFileJobStatusMark } from "./project-file-job-status";
 import { translationAsSourceSentMarkMessages as messages } from "./translation-as-source-sent-mark.messages";
 
 const CHANGED_COLOR = "var(--warning)";
@@ -116,7 +117,7 @@ export async function fetchTranslationAsSourceSends(
  */
 export function buildTranslationAsSourceSentDecoration(
   sends: readonly TranslationAsSourceSend[],
-  file: { jobStatus: string | null; metadata: string },
+  file: { jobStatus: ProjectFileJobStatus | null; metadata: string },
   intl: IntlShape,
   receipt?: TranslationAsSourceReceipt,
 ): FileTreeRowDecoration {
@@ -131,7 +132,7 @@ export function buildTranslationAsSourceSentDecoration(
     .join("\n");
   const marks: { text: string; color?: string }[] = [];
   if (file.jobStatus) {
-    marks.push({ text: file.jobStatus });
+    marks.push(projectFileJobStatusMark(file.jobStatus, intl));
   }
   if (receipt) {
     marks.push({ text: receivedMark(receipt, intl) });

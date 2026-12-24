@@ -219,7 +219,7 @@ describe("ProjectFilesTree sent mark", () => {
 
     const { container, rerender } = render(tree());
     // The file's latest job status until the sends arrive.
-    await waitFor(() => expect(row()?.textContent).toContain("running"));
+    await waitFor(() => expect(row()?.textContent).toContain("Running"));
 
     rerender(
       tree(
@@ -242,7 +242,7 @@ describe("ProjectFilesTree sent mark", () => {
       ),
     );
 
-    await waitFor(() => expect(row()?.textContent).toContain("running · Changed since sent"));
+    await waitFor(() => expect(row()?.textContent).toContain("Running · Changed since sent"));
     expect(row()?.innerHTML).toContain("Sent to Requests (English) on");
   });
 
