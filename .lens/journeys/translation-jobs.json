@@ -94,6 +94,7 @@
       "id": "ai",
       "title": "AI translates",
       "steps": [
+        { "id": "ai.progress", "title": "Watch its progress, language by language", "who": "Manager" },
         { "id": "ai.done", "title": "AI finishes every language, and the next step opens", "who": "System" },
         {
           "id": "ai.partly",

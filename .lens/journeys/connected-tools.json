@@ -346,6 +346,13 @@
       "title": "Search and websites",
       "steps": [
         {
+          "id": "connect.domain",
+          "title": "Claim a domain and verify it",
+          "who": "Admin",
+          "missing": "No test verifies a domain by DNS, file or tag.",
+          "ticket": "HL-1281"
+        },
+        {
           "id": "connect.seo",
           "title": "Research keywords and follow rankings",
           "who": "Manager",
