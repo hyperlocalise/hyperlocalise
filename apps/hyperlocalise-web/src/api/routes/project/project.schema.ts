@@ -901,12 +901,21 @@ export const projectFileCatConcordanceTranslationMemoryMatchSchema = z.object({
   id: z.string(),
   sourceText: z.string(),
   targetText: z.string(),
+  originalTargetText: z.string().optional(),
   matchPercent: z.number(),
   contextLabel: z.string().optional(),
   needsReview: z.boolean().optional(),
   canEdit: z.boolean().optional(),
   canDelete: z.boolean().optional(),
   segmentRef: projectFileCatTmSegmentRefSchema.optional(),
+});
+
+export const projectFileCatConcordanceTranslationMemoryFragmentSchema = z.object({
+  id: z.string(),
+  sourceText: z.string(),
+  targetText: z.string(),
+  contextLabel: z.string().optional(),
+  needsReview: z.boolean().optional(),
 });
 
 export const projectFileCatTmSegmentRecordSchema = z.object({
@@ -964,6 +973,9 @@ export const projectFileCatConcordanceResponseSchema = z.object({
   concordance: z.object({
     glossaryTerms: z.array(projectFileCatConcordanceGlossaryTermSchema),
     translationMemoryMatches: z.array(projectFileCatConcordanceTranslationMemoryMatchSchema),
+    translationMemoryFragments: z
+      .array(projectFileCatConcordanceTranslationMemoryFragmentSchema)
+      .optional(),
   }),
 });
 

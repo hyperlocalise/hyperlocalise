@@ -171,7 +171,9 @@ export function PageHeaderTitle({
       typographyRole="page-title"
       data-slot="page-header-title"
       wrapStyle="balance"
-      className={cn(visibility === "shell" ? "sr-only" : "min-w-0 break-words")}
+      minWidth="0"
+      breakBehavior="word"
+      visuallyHidden={visibility === "shell"}
     >
       {children}
     </Title>

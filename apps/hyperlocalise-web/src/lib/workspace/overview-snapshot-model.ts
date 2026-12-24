@@ -67,6 +67,8 @@ export type OverviewProjectItem = {
   failedCount: number;
   /** The soonest due date still ahead among the project's open jobs. */
   nextDueAt?: string | null;
+  /** When the whole project is due, also once that has passed. */
+  dueAt?: string | null;
   /** The latest content sync or release failed. */
   deliveryFailed?: boolean;
   href: string;
@@ -379,6 +381,7 @@ export function overviewProjectFromLiveSource(
     openCount: extras?.openCount ?? project.openJobCount ?? 0,
     failedCount: extras?.failedCount ?? 0,
     nextDueAt: extras?.nextDueAt ?? null,
+    dueAt: extras?.dueAt ?? null,
     deliveryFailed: extras?.deliveryFailed ?? false,
     href: extras?.href ?? `/org/${organizationSlug}/projects/${encodeURIComponent(project.id)}`,
   };

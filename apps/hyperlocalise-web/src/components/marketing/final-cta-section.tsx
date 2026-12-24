@@ -17,17 +17,14 @@ import { FormattedMessage } from "react-intl";
 import { finalCtaSectionMessages } from "./final-cta-section.messages";
 import { MarketingConversionCtaButtons } from "./marketing-conversion-cta-buttons";
 import { Box } from "@/components/ui/layout/box";
-import { TypographyH2 } from "@/components/ui/typography";
+import { Title } from "@/components/ui/typography";
 
 export function FinalCtaSection() {
   return (
     <Box tagName="section" textAlign="center">
-      <TypographyH2
-        className="pb-0 text-4xl leading-[1.04] tracking-[-0.04em] normal-case sm:text-5xl"
-        weight="bold"
-      >
+      <Title weight="bold" tagName="h2" typographyRole="marketing-section">
         <FormattedMessage {...finalCtaSectionMessages.headline} />
-      </TypographyH2>
+      </Title>
       <MarketingConversionCtaButtons className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row" />
     </Box>
   );

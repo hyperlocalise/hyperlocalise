@@ -73,29 +73,35 @@ export function JobDetailEditableTitle({
   };
 
   return (
-    <Textarea
-      value={draft}
-      onChange={(event) => setDraft(event.currentTarget.value)}
-      onBlur={() => {
-        void commit();
-      }}
-      onKeyDown={(event) => {
-        if (isComposing(event)) return;
-        if (event.key === "Enter" && !event.shiftKey) {
-          event.preventDefault();
-          event.currentTarget.blur();
-        }
-        if (event.key === "Escape") {
-          event.preventDefault();
-          setDraft(title);
-          event.currentTarget.blur();
-        }
-      }}
-      disabled={disabled || isSaving}
-      aria-label={intl.formatMessage(messages.titleAriaLabel)}
-      rows={1}
-      variant="title"
-      titleSize="lg"
-    />
+    <>
+      {/* The field shows the title, but only a heading gives the page its title for screen readers. */}
+      <Title tagName="h1" typographyRole="page-title" visuallyHidden>
+        {title}
+      </Title>
+      <Textarea
+        value={draft}
+        onChange={(event) => setDraft(event.currentTarget.value)}
+        onBlur={() => {
+          void commit();
+        }}
+        onKeyDown={(event) => {
+          if (isComposing(event)) return;
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            event.currentTarget.blur();
+          }
+          if (event.key === "Escape") {
+            event.preventDefault();
+            setDraft(title);
+            event.currentTarget.blur();
+          }
+        }}
+        disabled={disabled || isSaving}
+        aria-label={intl.formatMessage(messages.titleAriaLabel)}
+        rows={1}
+        variant="title"
+        titleSize="lg"
+      />
+    </>
   );
 }

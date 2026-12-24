@@ -14,6 +14,7 @@ import type {
   ContentEditorGlossaryConcept,
   ContentEditorGlossaryConceptTerm,
   ContentEditorGlossaryTerm,
+  ContentEditorTranslationMemoryFragment,
   ContentEditorTranslationMemoryMatch,
 } from "@/components/content-editor/shared/types";
 import { inferTmMatchKind } from "@/components/content-editor/intelligence/tm-match-quality";
@@ -41,6 +42,9 @@ import {
 } from "@/lib/glossary/glossary-concordance";
 import { filterByGlossaryLocale } from "@/lib/glossary/glossary-term-match";
 import type { NormalizedTranslationMemoryMatch } from "@/lib/providers/contracts/translation-memory-match";
+import { adaptMemoryTranslation } from "@/lib/translation/adapt-memory-translation";
+import { findMemoryFragments } from "@/lib/translation/memory-fragments";
+import { EXACT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
 import { catTranslationMemorySegmentAccess } from "@/lib/translation/content-editor-tm-segment";
 import { searchLiveConcordance } from "@/lib/providers/capabilities/live-concordance";
 import { defaultTranslationMemoryMatchResolution } from "@/lib/providers/capabilities/match-resolution";
@@ -83,6 +87,8 @@ export type ContentEditorSegmentConcordance = {
   glossaryTerms: ContentEditorGlossaryTerm[];
   glossaryConcepts?: ContentEditorGlossaryConcept[];
   translationMemoryMatches: ContentEditorTranslationMemoryMatch[];
+  /** Translations of parts of the string. Left out for the projects of a connected TMS. */
+  translationMemoryFragments?: ContentEditorTranslationMemoryFragment[];
 };
 
 /**
@@ -332,11 +338,17 @@ function toCatTranslationMemoryMatch(
   querySourceText: string,
 ): ContentEditorTranslationMemoryMatch {
   const matchPercent = match.matchScore ?? 0;
+  const adapted = adaptMemoryTranslation({
+    source: querySourceText,
+    entrySource: match.sourceText,
+    entryTarget: match.targetText,
+  });
 
   return {
     id: match.id,
     sourceText: match.sourceText,
-    targetText: match.targetText,
+    targetText: adapted ?? match.targetText,
+    ...(adapted === null ? {} : { originalTargetText: match.targetText }),
     matchPercent,
     matchKind: inferTmMatchKind(matchPercent, querySourceText, match.sourceText),
     contextLabel: match.memoryName,
@@ -426,6 +438,12 @@ export class ContentEditorConcordanceService {
       }),
     ]);
 
+    // A translation of the whole string leaves nothing to put together from parts.
+    const hasExactMatch = translationMemoryMatches.some(
+      (match) => (match.matchScore ?? 0) >= EXACT_MEMORY_MATCH_SCORE,
+    );
+    const fragments = hasExactMatch ? [] : await findMemoryFragments(input);
+
     return {
       glossaryTerms: toCatSegmentGlossaryTerms(
         glossaryMatches,
@@ -436,6 +454,11 @@ export class ContentEditorConcordanceService {
       translationMemoryMatches: translationMemoryMatches.map((match) =>
         toCatTranslationMemoryMatch(match, input.sourceText),
       ),
+      translationMemoryFragments: fragments.map(({ memoryName, needsReview, ...fragment }) => ({
+        ...fragment,
+        contextLabel: memoryName,
+        ...(needsReview ? { needsReview } : {}),
+      })),
     };
   }
 }

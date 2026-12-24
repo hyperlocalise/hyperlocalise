@@ -62,6 +62,12 @@ export const appShellNavigationMessages = defineMessages({
     description:
       "Sidebar QA badge description with the number of errors in the latest completed QA scans",
   },
+  unreadBadge: {
+    defaultMessage: "{count, number} unread",
+    id: "8RhJpVwj06",
+    description:
+      "What the dot on the sidebar's Inbox item means, for its tooltip and screen readers: the number of unread notifications",
+  },
   previewBadge: {
     defaultMessage: "Preview",
     id: "qiPX0q5vvf",

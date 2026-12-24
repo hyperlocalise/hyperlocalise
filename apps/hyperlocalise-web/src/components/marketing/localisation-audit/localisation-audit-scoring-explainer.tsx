@@ -132,7 +132,7 @@ export function LocalisationAuditScoringExplainer({ copy }: { copy: Localisation
       id="how-scoring-works"
       className="scroll-mt-24 border-t border-border px-5 py-16 sm:px-8 sm:py-20 lg:px-10"
     >
-      <TypographyH2 className="pb-0">{copy.scoringHeading}</TypographyH2>
+      <TypographyH2>{copy.scoringHeading}</TypographyH2>
       <Box paddingTop="2u">
         <TypographyP maxWidth="42rem" size="large" tone="subtle">
           {copy.scoringSubcopy}

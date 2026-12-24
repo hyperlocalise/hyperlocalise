@@ -1071,6 +1071,30 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     description:
       "Beside a translation memory match's score, when the project's match penalty for the memory lowered it; {penalty} is the percentage points taken off",
   },
+  tmMatchAdapted: {
+    defaultMessage: "Numbers and tags updated",
+    id: "BfOJqrQyOV",
+    description:
+      "Beside a translation memory match's score, when the match differs from the string only in numbers, tags, placeholders or links and the string's own were put into the translation",
+  },
+  tmFragmentsTitle: {
+    defaultMessage: "Parts of this string",
+    id: "LRQeUfmsPg",
+    description:
+      "Heading above translation memory entries that translate only a part of the string, in the Translation memory section",
+  },
+  tmFragmentInsert: {
+    defaultMessage: "Insert",
+    id: "FvGvoU92B/",
+    description:
+      "Button that puts the translation of a part of the string at the cursor in the target field",
+  },
+  tmFragmentInsertAria: {
+    defaultMessage: "Insert the translation of “{part}”",
+    id: "/TjIrYyXBw",
+    description:
+      "Accessible name of the Insert button for the translation of a part of the string; {part} is that part of the source text",
+  },
   tmMatchShowMore: {
     defaultMessage: "Show more",
     id: "MO6eEwVkO9",

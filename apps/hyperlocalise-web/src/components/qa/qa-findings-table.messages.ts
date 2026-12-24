@@ -26,6 +26,16 @@ export const qaFindingsTableMessages = defineMessages({
     id: "s+yC80PD+i",
     description: "Label in a QA finding's details before the link to its issue in Linear",
   },
+  jiraIssueBadge: {
+    defaultMessage: "Jira {identifier}",
+    id: "G/Ntdjzy8R",
+    description: "Badge on a QA finding that was sent to Jira, with the number of its issue there",
+  },
+  jiraIssue: {
+    defaultMessage: "Jira issue",
+    id: "RUGwSQUwjx",
+    description: "Label in a QA finding's details before the link to its issue in Jira",
+  },
   project: {
     defaultMessage: "Project",
     id: "gIYL8jZILC",

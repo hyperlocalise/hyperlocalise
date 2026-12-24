@@ -79,7 +79,7 @@ export function LocalisationAuditLeaderboard({
         id="leaderboard"
         className="flex flex-col gap-4 scroll-mt-24 border-t border-border px-5 py-16 sm:px-8 lg:px-10"
       >
-        <TypographyH2 className="pb-0">{copy.leaderboardHeading}</TypographyH2>
+        <TypographyH2>{copy.leaderboardHeading}</TypographyH2>
         <TypographyP maxWidth="42rem" tone="subtle">
           {copy.leaderboardEmpty}
         </TypographyP>
@@ -92,7 +92,7 @@ export function LocalisationAuditLeaderboard({
       id="leaderboard"
       className="scroll-mt-24 border-t border-border px-5 py-16 sm:px-8 lg:px-10"
     >
-      <TypographyH2 className="pb-0">{copy.leaderboardHeading}</TypographyH2>
+      <TypographyH2>{copy.leaderboardHeading}</TypographyH2>
       <Box paddingTop="2u">
         <TypographyP maxWidth="42rem" tone="subtle">
           {copy.leaderboardSubcopy}

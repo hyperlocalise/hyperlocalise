@@ -138,6 +138,11 @@
           "steps": [
             { "id": "editor.suggest.memory", "title": "From the memory", "who": "Translator" },
             {
+              "id": "editor.suggest.parts",
+              "title": "From the memory, for a part of the string",
+              "who": "Translator"
+            },
+            {
               "id": "editor.suggest.ai",
               "title": "From AI, or ask the AI chat about the string",
               "who": "Translator"

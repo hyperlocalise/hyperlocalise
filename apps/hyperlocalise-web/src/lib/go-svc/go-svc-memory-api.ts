@@ -20,6 +20,8 @@ import type {
   MemoryEntryDetail,
   MemoryEntryListQuery,
   MemoryEntryPage,
+  MemoryEntryReplacePreview,
+  MemoryEntryReplaceRequest,
   MemoryEntryReviewSummary,
   MemoryExportJob,
   MemoryExportQuery,
@@ -269,6 +271,35 @@ export class GoSvcMemoryEntriesApi {
       orgPath(organizationSlug, "translation-memories", memoryId, "entries", "bulk-delete"),
       { method: "POST", body, ...options },
     );
+  }
+
+  /** What a find and replace would change. It writes nothing. */
+  previewReplace(
+    organizationSlug: string,
+    memoryId: string,
+    body: MemoryEntryReplaceRequest,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ replacePreview: MemoryEntryReplacePreview }>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "entries", "replace", "preview"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Replaces in one batch of entries. Send each batch's nextCursor with the next one. */
+  replace(
+    organizationSlug: string,
+    memoryId: string,
+    body: MemoryEntryReplaceRequest & { asOf: string; cursor?: string; limit?: number },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{
+      replace: { updated: number; skipped: number; nextCursor: string | null };
+    }>(orgPath(organizationSlug, "translation-memories", memoryId, "entries", "replace"), {
+      method: "POST",
+      body,
+      ...options,
+    });
   }
 
   import(

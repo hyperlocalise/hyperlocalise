@@ -16,7 +16,7 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 import { Box } from "@/components/ui/layout/box";
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Title, TypographyP } from "@/components/ui/typography";
 
 import type { HomepageFaqItem } from "@/components/marketing/homepage-faq-content";
 import { HomepageFaqSection } from "@/components/marketing/homepage-faq-section";
@@ -67,13 +67,9 @@ function MoreInfo({
           <TypographyP tagName="span" tone="subtlest">
             {label}
           </TypographyP>
-          <TypographyH2
-            tagName="span"
-            weight="medium"
-            className="pb-0 text-xl tracking-tight group-hover:text-primary md:text-2xl"
-          >
-            {title}
-          </TypographyH2>
+          <Title weight="medium" tagName="span" typographyRole="marketing-item">
+            <span className="group-hover:text-primary">{title}</span>
+          </Title>
         </span>
         <CaretDownIcon aria-hidden className="size-5 text-primary group-open:rotate-180" />
       </summary>

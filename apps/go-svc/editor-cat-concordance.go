@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/glossarymatch"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryadapt"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 )
 
@@ -28,10 +29,13 @@ type editorCatTmSegmentRef struct {
 }
 
 type editorCatMemoryMatch struct {
-	ID           string `json:"id"`
-	SourceText   string `json:"sourceText"`
-	TargetText   string `json:"targetText"`
-	MatchPercent int    `json:"matchPercent"`
+	ID         string `json:"id"`
+	SourceText string `json:"sourceText"`
+	TargetText string `json:"targetText"`
+	// OriginalTargetText is the entry's translation as the memory has it, when TargetText has the
+	// string's own numbers, tags or placeholders swapped in.
+	OriginalTargetText string `json:"originalTargetText,omitempty"`
+	MatchPercent       int    `json:"matchPercent"`
 	// MatchPenalty is how much the project's match penalty for the memory took off MatchPercent.
 	MatchPenalty int    `json:"matchPenalty,omitempty"`
 	ContextLabel string `json:"contextLabel,omitempty"`
@@ -74,6 +78,11 @@ func (api *editorCatAPI) loadConcordance(r *http.Request, actor editorCatActor, 
 		memoryinterchange.ContextKey(body.Key, body.Context), true)
 	if err != nil {
 		return nil, 0, err
+	}
+	for i, match := range memoryMatches {
+		if adapted, ok := memoryadapt.Adapt(sourceText, match.SourceText, match.TargetText); ok {
+			memoryMatches[i].TargetText, memoryMatches[i].OriginalTargetText = adapted, match.TargetText
+		}
 	}
 	return map[string]any{"concordance": map[string]any{
 		"glossaryTerms":            glossaryTerms,

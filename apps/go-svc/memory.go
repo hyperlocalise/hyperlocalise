@@ -153,6 +153,8 @@ func (api *memoryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+m+"/{memoryId}/entries/review-summary", owned((*memoryAPI).memoryEntryReviewSummaryHandler))
 	route("POST "+m+"/{memoryId}/entries/bulk-review", owned((*memoryAPI).bulkReviewMemoryEntriesHandler))
 	route("POST "+m+"/{memoryId}/entries/bulk-delete", owned((*memoryAPI).bulkDeleteMemoryEntriesHandler))
+	route("POST "+m+"/{memoryId}/entries/replace/preview", owned((*memoryAPI).previewMemoryEntryReplaceHandler))
+	route("POST "+m+"/{memoryId}/entries/replace", owned((*memoryAPI).replaceMemoryEntriesHandler))
 	route("GET "+m+"/{memoryId}/entries/{entryId}", owned((*memoryAPI).getMemoryEntryHandler))
 	route("PATCH "+m+"/{memoryId}/entries/{entryId}", owned((*memoryAPI).patchMemoryEntryHandler))
 	route("DELETE "+m+"/{memoryId}/entries/{entryId}", owned((*memoryAPI).deleteMemoryEntryHandler))

@@ -217,7 +217,7 @@ function Card({ children, className }: { children: ReactNode; className?: string
 function SectionHeading({ title, subcopy }: { title: string; subcopy?: string }) {
   return (
     <Rows spacing="1u">
-      <TypographyH2 className="pb-0">{title}</TypographyH2>
+      <TypographyH2>{title}</TypographyH2>
       {subcopy ? (
         <TypographyP maxWidth="42rem" tone="subtle">
           {subcopy}

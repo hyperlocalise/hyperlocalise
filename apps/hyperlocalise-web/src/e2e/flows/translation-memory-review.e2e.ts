@@ -23,6 +23,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { tmEntryDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-detail.messages";
 import { tmEntryExplorerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.messages";
+import { tmFindReplaceMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-find-replace.messages";
 import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
 import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { db, schema } from "@/lib/database/client";
@@ -80,6 +81,7 @@ import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 const pageMessages = translationMemoryDetailPageContentMessages;
 const listMessages = tmEntryExplorerMessages;
 const detailMessages = tmEntryDetailMessages;
+const replaceMessages = tmFindReplaceMessages;
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -480,6 +482,72 @@ describe("translation memory entries", () => {
       await deleteSelected.click();
       await confirmDelete(page, 2);
       expect(await snapshotEntries(memory.id)).toEqual(without(before, entryIds.slice(0, 2)));
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey tm.replace
+  it(
+    "finds a word in the translations of the filtered entries, shows each change, and replaces it",
+    async () => {
+      const page = getE2ePage();
+      const { slug, memory, entryIds } = await signInWithMemory(page, [
+        { sourceText: "Open your basket", targetText: "Ouvrir votre panier" },
+        { sourceText: "Your basket is empty", targetText: "Panier vide", reviewStatus: "pending" },
+        // Not the whole word.
+        { sourceText: "Basket maker", targetText: "Panieriste" },
+        { sourceText: "Save changes", targetText: "Enregistrer" },
+        { sourceText: "Old basket", targetText: "Ancien panier", reviewStatus: "rejected" },
+      ]);
+      const before = await snapshotEntries(memory.id);
+
+      await openMemoryPage(page, slug, memory.id);
+      const openReplace = async () => {
+        await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.findReplaceAction));
+        const dialog = page.getByRole("dialog", {
+          name: uiText(replaceMessages.title),
+          exact: true,
+        });
+        await textField(dialog, uiText(replaceMessages.findLabel)).fill("panier");
+        await textField(dialog, uiText(replaceMessages.replaceLabel)).fill("sac");
+        await dialog.getByRole("checkbox", { name: uiText(replaceMessages.wholeWord) }).click();
+        await dialog
+          .getByRole("button", { name: uiText(replaceMessages.find), exact: true })
+          .click();
+        return dialog;
+      };
+      const replaceIn = (count: number) => uiText(replaceMessages.replace, { count });
+
+      // With the list on its drafts, only the draft changes.
+      await openReviewView(page, uiText(listMessages.reviewTabDrafts, { count: 1 }), {
+        shown: 1,
+        total: 1,
+      });
+      let dialog = await openReplace();
+      await dialog.getByText("sac vide", { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
+      expect(await snapshotEntries(memory.id), "finding changes nothing").toEqual(before);
+      await dialog.getByRole("button", { name: replaceIn(1), exact: true }).click();
+      await waitForToast(page, uiText(replaceMessages.replaced, { count: 1 }));
+
+      dialog = await openReplace();
+      await dialog
+        .getByRole("checkbox", { name: uiText(replaceMessages.onlyFiltered), exact: true })
+        .click();
+      await dialog.getByRole("button", { name: uiText(replaceMessages.find), exact: true }).click();
+      await dialog.getByRole("button", { name: replaceIn(2), exact: true }).click();
+      await waitForToast(page, uiText(replaceMessages.replaced, { count: 2 }));
+
+      const after = await snapshotEntries(memory.id);
+      expect(entryIds.map((id) => [after[id]?.targetText, after[id]?.reviewStatus])).toEqual([
+        ["Ouvrir votre sac", "approved"],
+        ["sac vide", "pending"],
+        ["Panieriste", "approved"],
+        ["Enregistrer", "approved"],
+        ["Ancien sac", "rejected"],
+      ]);
+      expect(entryIds.slice(2, 4).map((id) => after[id])).toEqual(
+        entryIds.slice(2, 4).map((id) => before[id]),
+      );
     },
     TEST_TIMEOUT_MS,
   );

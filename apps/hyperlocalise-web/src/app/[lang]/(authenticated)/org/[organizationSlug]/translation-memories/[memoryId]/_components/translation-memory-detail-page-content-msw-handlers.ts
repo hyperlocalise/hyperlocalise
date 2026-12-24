@@ -251,6 +251,37 @@ export function createTranslationMemoryDetailMswHandlers({
         return HttpResponse.json({ memoryEntry: created }, { status: 201 });
       },
     ),
+    http.post(
+      "*/v1/orgs/:organizationSlug/translation-memories/:memoryId/entries/replace/preview",
+      async ({ request }) => {
+        const { find, replace } = (await request.json()) as { find: string; replace: string };
+        const matching = currentEntries.filter((entry) => entry.targetText.includes(find));
+        return HttpResponse.json({
+          replacePreview: {
+            matching: matching.length,
+            skipped: 0,
+            truncated: false,
+            asOf: new Date().toISOString(),
+            samples: matching.map((entry) => ({
+              ...entry,
+              replacedText: entry.targetText.replaceAll(find, replace),
+            })),
+          },
+        });
+      },
+    ),
+    http.post(
+      "*/v1/orgs/:organizationSlug/translation-memories/:memoryId/entries/replace",
+      async ({ request }) => {
+        const { find, replace } = (await request.json()) as { find: string; replace: string };
+        const updated = currentEntries.filter((entry) => entry.targetText.includes(find)).length;
+        currentEntries = currentEntries.map((entry) => ({
+          ...entry,
+          targetText: entry.targetText.replaceAll(find, replace),
+        }));
+        return HttpResponse.json({ replace: { updated, skipped: 0, nextCursor: null } });
+      },
+    ),
     http.delete(
       "*/v1/orgs/:organizationSlug/translation-memories/:memoryId/entries/:entryId",
       ({ params }) => {

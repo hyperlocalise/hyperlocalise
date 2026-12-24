@@ -207,6 +207,11 @@ export const projects = pgTable(
     pretranslationStrictTerminology: boolean("pretranslation_strict_terminology")
       .notNull()
       .default(false),
+    /**
+     * When the whole project is due. New jobs start with it, and open jobs due on the same moment
+     * move along when it changes. Native projects only.
+     */
+    dueAt: timestamp("due_at", { withTimezone: true }),
     qaScanLastRunAt: timestamp("qa_scan_last_run_at", { withTimezone: true }),
     /**
      * Custom placeholder regular expressions every file uses unless it sets its own

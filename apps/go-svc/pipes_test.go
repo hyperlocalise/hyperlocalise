@@ -291,14 +291,14 @@ func TestPipesWriteRequiresCapability(t *testing.T) {
 	require.Equal(t, http.StatusForbidden, rec.Code)
 }
 
-// A reviewer files QA findings in Linear as themselves, so they manage that one connection.
-func TestPipesReviewerConnectsOnlyLinear(t *testing.T) {
+// A reviewer sends QA findings to Linear and Jira as themselves, so they manage those connections.
+func TestPipesReviewerConnectsOnlyIssueTrackers(t *testing.T) {
 	oauth := []workos.ConnectedAccountAuthMethod{workos.ConnectedAccountAuthMethodOAuth}
 	newAccounts := func() *stubPipesAccounts {
 		return &stubPipesAccounts{
 			accounts:     map[string]*workos.ConnectedAccount{"linear": {State: workos.ConnectedAccountStateConnected}},
-			availability: map[string]*workos.DataIntegration{"linear": {Enabled: true}, "notion": {Enabled: true}},
-			methods:      map[string][]workos.ConnectedAccountAuthMethod{"linear": oauth, "notion": oauth},
+			availability: map[string]*workos.DataIntegration{"linear": {Enabled: true}, "jira": {Enabled: true}, "notion": {Enabled: true}},
+			methods:      map[string][]workos.ConnectedAccountAuthMethod{"linear": oauth, "jira": oauth, "notion": oauth},
 			authorizeURL: "https://workos.test/authorize",
 		}
 	}
@@ -317,6 +317,8 @@ func TestPipesReviewerConnectsOnlyLinear(t *testing.T) {
 	rec = pipesRequest(t, h, reviewer, http.MethodDelete, reviewer.OrgPath("/pipes/linear"), "")
 	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
 	require.Equal(t, []string{"linear"}, accounts.deleted)
+	rec = pipesRequest(t, h, reviewer, http.MethodGet, reviewer.OrgPath("/pipes/jira/authorize-url"), "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 
 	refused := func(scope *testenv.Scope, h *handler, provider string) {
 		t.Helper()
@@ -610,7 +612,7 @@ func TestPipesGoogleDriveWriteRequiresCapability(t *testing.T) {
 func TestPipesProviderSlugsMatchWebProviders(t *testing.T) {
 	webProviders := []string{
 		"ahrefs", "atlassian", "bitbucket", "braze", "customer-io", "gitlab", "google-drive",
-		"google-search-console", "hubspot", "intercom", "iterable", "linear", "loops", "mailchimp",
+		"google-search-console", "hubspot", "intercom", "iterable", "jira", "linear", "loops", "mailchimp",
 		"notion", "resend", "sanity", "sendgrid", "similarweb", "storyblok", "webflow",
 	}
 	for _, provider := range webProviders {

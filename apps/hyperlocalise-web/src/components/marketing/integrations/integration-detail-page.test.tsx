@@ -86,6 +86,8 @@ describe("IntegrationDetailPage", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Sign in to workspace" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Jira Coming soon/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /^Jira logo Jira Keep localisation/ }),
+    ).toBeInTheDocument();
   });
 });

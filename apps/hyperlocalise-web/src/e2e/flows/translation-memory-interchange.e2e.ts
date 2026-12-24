@@ -625,6 +625,7 @@ describe("translation memory import and export", () => {
       await menuItem(uiText(pageMessages.exportAction)).waitFor({ state: "visible" });
       expect(await menuItem(uiText(pageMessages.importAction)).count()).toBe(0);
       expect(await menuItem(uiText(pageMessages.alignAction)).count()).toBe(0);
+      expect(await menuItem(uiText(pageMessages.findReplaceAction)).count()).toBe(0);
 
       await openPage(
         page,

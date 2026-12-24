@@ -70,3 +70,18 @@ export function formatLanguageList(locales: readonly string[], intl: IntlShape) 
     count: names.length - VISIBLE_LANGUAGES,
   });
 }
+
+/**
+ * The date to show for a project: its own once that has passed with jobs still open, else the
+ * soonest of its own and its jobs' dates still ahead.
+ */
+export function overviewProjectDueAt(
+  project: { dueAt?: string | null; nextDueAt?: string | null; openCount: number },
+  now: number,
+): string | null {
+  const dueAt = project.dueAt ?? null;
+  const nextDueAt = project.nextDueAt ?? null;
+  if (!dueAt) return nextDueAt;
+  if (Date.parse(dueAt) < now) return project.openCount > 0 ? dueAt : nextDueAt;
+  return nextDueAt && Date.parse(nextDueAt) < Date.parse(dueAt) ? nextDueAt : dueAt;
+}

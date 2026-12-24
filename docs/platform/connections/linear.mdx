@@ -40,9 +40,15 @@ Hyperlocalise does not sync issue status back into QA. Close or reopen findings 
 
 A finding with an issue shows its number, such as **Linear ENG-12**, on the QA page. Its details link to the issue. **Send to Linear** leaves out findings that have one, also when a colleague created it, so no finding gets two issues. The number stays with the finding in later scans until a scan no longer finds the problem. If the problem comes back after that, you can send it again.
 
+## Send a query to Linear
+
+Open the query and choose **Send to Linear** under **Links** in its side panel, then pick the Linear team. The issue gets the query's title, description, project, string, language and source text, and a link back to the query. Priority **P0** becomes **Urgent** in Linear, **P1** **High** and **P2** **Medium**.
+
+Afterwards the panel links to the issue, for everyone who can open the query, and it can't be sent a second time. A query created from a QA finding shares one issue with that finding. You need a role that can approve translations, as for findings, and the query must be open or in progress.
+
 ## File issues without a person
 
-The connection above only files the findings that a person selects. To create issues automatically, use your own Linear API key with one of these:
+The connection above only sends what a person chooses. To create issues automatically, use your own Linear API key with one of these:
 
 - **A visual workflow.** After **Run QA** and an **If** step, add an **HTTP Request** step that sends an `issueCreate` mutation to `https://api.linear.app/graphql`. Save the API key as a workflow credential, choose the **API key** authentication, and set the header name to `Authorization`. If Linear refuses the request, the run stops and needs attention, so that no issue is made twice. See [visual workflows](/platform/visual-workflows).
 - **An automation.** Connect Linear's MCP server, `https://mcp.linear.app/mcp`, under [MCP server connections](/platform/integrations#mcp-server-connections). An admin ticks the tools it may call, such as the one that creates issues.

@@ -35,6 +35,7 @@ import { listHiddenProjectTranslationKeysForSourcePath } from "@/lib/projects/tr
 import { isSameAsSourceMemoryPrefill } from "@/lib/projects/translations/should-retry-same-as-source-prefill";
 import { memoryMatchScore, type MemoryMatch } from "@/lib/reporting/memory-match-index";
 import { findBestMemoryMatches } from "@/lib/reporting/memory-matches";
+import { adaptMemoryTranslation } from "@/lib/translation/adapt-memory-translation";
 import {
   memoryEntryContextKey,
   type MemoryUnitContext,
@@ -325,12 +326,18 @@ export class FileTranslationMemoryStore {
           ? penalizedMemoryMatchScore(memoryMatchScore(unit.sourceText, row.sourceText), penalty)
           : match.score;
       if (score < threshold || score <= (result.scoresByKey[unit.key] ?? 0)) continue;
-      if (
-        isSameAsSourceMemoryPrefill({ sourceText: unit.sourceText, targetText: row.targetText })
-      ) {
+      // The entry's numbers, tags and placeholders become the string's own where that is certain.
+      // The score stays that of the entry, so a person still checks it.
+      const targetText =
+        adaptMemoryTranslation({
+          source: unit.sourceText,
+          entrySource: row.sourceText,
+          entryTarget: row.targetText,
+        }) ?? row.targetText;
+      if (isSameAsSourceMemoryPrefill({ sourceText: unit.sourceText, targetText })) {
         continue;
       }
-      result.prefilled[unit.key] = row.targetText;
+      result.prefilled[unit.key] = targetText;
       result.matchesByKey[unit.key] = [toMatchUsage(row, score)];
       result.scoresByKey[unit.key] = score;
     }
