@@ -409,10 +409,12 @@ describe("creating jobs for part of a project's strings", () => {
       // One job takes both languages: a string goes in when either lacks it, and the agent
       // writes only the language that does.
       const missing = await createAgentJob(scopeUntranslated, [FRENCH, GERMAN]);
-      expect(missing.strings).toEqual(["brand", "pay", "tax"]);
+      // A rejected translation counts as missing.
+      expect(missing.strings).toEqual(["brand", "pay", "refund", "tax"]);
       const frenchFilled = {
         ...frenchBefore,
         pay: { text: "[fr-FR] Pay now", status: "needs_review" },
+        refund: { text: "[fr-FR] Refund", status: "needs_review" },
       };
       const germanFilled = {
         ...germanBefore,
@@ -427,7 +429,6 @@ describe("creating jobs for part of a project's strings", () => {
       expect(await readTranslations(projectId, FRENCH)).toEqual({
         ...frenchFilled,
         tax: { text: "[fr-FR] Tax included", status: "needs_review" },
-        refund: { text: "[fr-FR] Refund", status: "needs_review" },
       });
       expect(await readTranslations(projectId, GERMAN)).toEqual(germanFilled);
       expect(await readProjectJobs(projectId)).toHaveLength(2);
@@ -471,12 +472,10 @@ describe("creating jobs for part of a project's strings", () => {
         ["pay", "ship"],
       ]);
 
-      // The first strings are translated, and their task is still open.
-      await seedTranslations(project, FRENCH, {
-        pay: { text: "Payer", status: "draft" },
-        ship: { text: "Expédier", status: "draft" },
-      });
-      await createJob("New string", 1);
+      // Nobody has translated the first strings yet. Their open task keeps them, and the new job
+      // takes only the string that no task has.
+      await createJob("New string", 3);
+      await expectToast(page, uiText(createJobDialogMessages.skippedStrings, { count: 2 }));
       const jobs = await readProjectJobs(projectId);
       expect(jobs.map(({ strings }) => strings)).toEqual([["pay", "ship"], ["later"]]);
       expect(jobs.map(({ status }) => status)).toEqual([
