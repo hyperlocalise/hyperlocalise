@@ -68,11 +68,15 @@ export function toNativeJobRows(jobs: JobRow[]): JobRow[] {
 export const NATIVE_JOBS_LIMIT = 100;
 
 /**
- * The person's unfinished assignments, failed ones included. Finished work is left out by the
- * service, so it cannot push an older open assignment past the limit.
+ * The person's unfinished assignments, or the unfinished jobs they created, failed ones included.
+ * Finished work is left out by the service, so it cannot push an older open job past the limit.
  */
-export async function fetchUnfinishedAssignments(jobApi: GoSvcJobApi, organizationSlug: string) {
-  const query = { limit: NATIVE_JOBS_LIMIT, relationship: "assigned" } as const;
+export async function fetchUnfinishedJobs(
+  jobApi: GoSvcJobApi,
+  organizationSlug: string,
+  relationship: "assigned" | "created",
+) {
+  const query = { limit: NATIVE_JOBS_LIMIT, relationship } as const;
   const [open, failed] = await Promise.all([
     jobApi.list<JobListResponse>(organizationSlug, { ...query, open: true }),
     jobApi.list<JobListResponse>(organizationSlug, { ...query, status: "failed" }),
@@ -83,6 +87,29 @@ export async function fetchUnfinishedAssignments(jobApi: GoSvcJobApi, organizati
     jobs: [...jobs.values()],
     isCapped: open.jobs.length >= NATIVE_JOBS_LIMIT || failed.jobs.length >= NATIVE_JOBS_LIMIT,
   };
+}
+
+/**
+ * One list of My jobs: the person's most recently updated jobs. The service returns at most 100, so
+ * when it returns that many, unfinished and failed work is read on its own too. Otherwise a hundred
+ * finished jobs would hide an older one that is still open.
+ */
+export async function fetchMyNativeJobs(
+  jobApi: GoSvcJobApi,
+  organizationSlug: string,
+  statusFilter: JobsStatusFilter,
+  relationship: "assigned" | "created",
+) {
+  const recent = await fetchNativeWorkspaceJobs(
+    jobApi,
+    organizationSlug,
+    statusFilter,
+    relationship,
+  );
+  if (statusFilter !== "all" || recent.length < NATIVE_JOBS_LIMIT) return recent;
+  const unfinished = await fetchUnfinishedJobs(jobApi, organizationSlug, relationship);
+  // The newer answer wins for a job that both have.
+  return [...new Map([...recent, ...unfinished.jobs].map((job) => [job.id, job])).values()];
 }
 
 export async function fetchNativeWorkspaceJobs(
