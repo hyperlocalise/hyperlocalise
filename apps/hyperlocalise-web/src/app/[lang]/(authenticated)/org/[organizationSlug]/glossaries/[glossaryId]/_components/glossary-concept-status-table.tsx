@@ -397,7 +397,12 @@ export function GlossaryConceptStatusTable({
   const stop = (event: MouseEvent) => event.stopPropagation();
   return (
     <Box overflow="hidden" borderRadius="panel" border="standard">
-      <Table layout="fixed" minWidth={targetLanguages.length > 1 ? "xlarge" : "none"} rowHover>
+      <Table
+        layout="fixed"
+        minWidth={targetLanguages.length > 1 ? "xlarge" : "none"}
+        rowHover
+        stackBelow="small"
+      >
         <TableHeader background="muted">
           <TableRow>
             {selectable ? (
@@ -439,7 +444,7 @@ export function GlossaryConceptStatusTable({
                 onClick={() => onOpen(concept.id)}
               >
                 {selectable ? (
-                  <TableCell onClick={stop}>
+                  <TableCell stackAtStart onClick={stop}>
                     <Checkbox
                       aria-label={intl.formatMessage(messages.selectConcept, {
                         term: concept.primaryTerm,
@@ -472,11 +477,11 @@ export function GlossaryConceptStatusTable({
                   ) : null}
                 </TableRowHeader>
                 {targetLanguages.map((language) => (
-                  <TableCell key={language.locale}>
+                  <TableCell key={language.locale} label={language.name}>
                     <TermCell terms={termsFor(language.locale)} />
                   </TableCell>
                 ))}
-                <TableCell>
+                <TableCell label={intl.formatMessage(messages.reviewColumn)}>
                   <ReviewBadge status={concept.reviewStatus} />
                 </TableCell>
                 <TableCell align="end" onClick={stop}>
