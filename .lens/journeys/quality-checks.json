@@ -179,9 +179,7 @@
             {
               "id": "qa.dictionary.file",
               "title": "Import and export a word list",
-              "who": "Manager",
-              "missing": "Only a text file. No test imports a CSV or a .dic file.",
-              "ticket": "HL-2052"
+              "who": "Manager"
             },
             {
               "id": "qa.dictionary.remove",
@@ -190,17 +188,28 @@
             },
             {
               "id": "qa.dictionary.manage",
-              "title": "Draft and archive it, add many words, move words",
-              "who": "Manager",
-              "missing": "No test changes a dictionary's status, adds many words or moves them to another language.",
-              "ticket": "HL-2052"
+              "title": "Draft, activate, archive and restore it",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.dictionary.many",
+              "title": "Paste many words and see which are new",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.dictionary.move",
+              "title": "Move or delete ticked words, and see who did",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.dictionary.copy",
+              "title": "Start a new one from a copy",
+              "who": "Manager"
             },
             {
               "id": "qa.dictionary.editor",
               "title": "Add a word from the editor's warning",
-              "who": "Reviewer",
-              "missing": "No test adds a word from the editor.",
-              "ticket": "HL-2041"
+              "who": "Reviewer"
             },
             {
               "id": "qa.dictionary.roles",

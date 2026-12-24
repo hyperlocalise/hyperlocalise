@@ -204,7 +204,8 @@ export function getE2ePage() {
   return sharedContext.page;
 }
 
-function trackIdentity(identity: EmulatorIdentity) {
+/** Has the suite delete this identity's person and workspace at the end. */
+export function trackIdentity(identity: EmulatorIdentity) {
   if (!sharedContext) {
     return;
   }

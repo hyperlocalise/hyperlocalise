@@ -78,6 +78,19 @@ func normalizeDictionaryWord(raw string) (normalizedDictionaryWord, bool) {
 	return normalizedDictionaryWord{word, englishLowerCaser.String(word)}, true
 }
 
+// invalidDictionaryWord says why raw can't be an accepted word. The code is that
+// of any other invalid payload, which installed clients know.
+func invalidDictionaryWord(raw string) error {
+	text := dictionaryEntryText(raw)
+	switch {
+	case text == "":
+		return invalidDictionary()
+	case utf16Length(text) > dictionaryMaxWordLength:
+		return dictionaryFailure(400, "invalid_dictionary_payload", "Words and phrases can have up to 64 characters.")
+	}
+	return dictionaryFailure(400, "invalid_dictionary_payload", "Words and phrases can only have letters, digits, spaces, apostrophes, hyphens, dots and ampersands.")
+}
+
 func parseDictionaryWords(content string) []normalizedDictionaryWord {
 	// BOLT OPTIMIZATION: Pre-allocate result and seen map based on line count hint.
 	linesCount := strings.Count(content, "\n") + 1
@@ -522,7 +535,7 @@ func (api *dictionaryAPI) writeDictionaryWords(r *http.Request, actor dictionary
 	}
 	word, ok := normalizeDictionaryWord(payload.Word)
 	if !ok || utf16Length(word.word) > dictionaryMaxWordLength {
-		return nil, 0, invalidDictionary()
+		return nil, 0, invalidDictionaryWord(payload.Word)
 	}
 	var created dictionaryWordRecord
 	err = api.withDictionaryWords(ctx, actor, d.ID, func(tx pgx.Tx) error {
@@ -531,7 +544,7 @@ func (api *dictionaryAPI) writeDictionaryWords(r *http.Request, actor dictionary
 			return err
 		}
 		if count >= dictionaryMaxWords {
-			return invalidDictionary()
+			return dictionaryFailure(400, "dictionary_full", "This dictionary is full. It can hold 20,000 words.")
 		}
 		created, err = scanDictionaryWord(tx.QueryRow(ctx, `with w as (insert into spellcheck_word_library_words (library_id,locale,word,word_normalized,created_by_user_id,match_case) values ($1,$2,$3,$4,$5,$6) returning *) select `+dictionaryWordSelect+` from w left join users u on u.id=w.created_by_user_id`, d.ID, locale, word.word, word.folded, actor.userID, payload.MatchCase))
 		if err != nil {
