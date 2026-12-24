@@ -29,6 +29,7 @@ export const ROUTES = {
   "github.com": "http://github-mock:4140",
   // GitLab's REST API, and Git over HTTPS for the repositories go-svc clones.
   "gitlab.com": "http://gitlab-mock:4151",
+  "api.bitbucket.org": "http://bitbucket-mock:4251",
   // A customer's own S3-compatible storage: Floci, which checks the keys. Buckets go in the path.
   "storage.customer-bucket.test": "http://floci:4566",
   // A customer's own server that receives webhooks.

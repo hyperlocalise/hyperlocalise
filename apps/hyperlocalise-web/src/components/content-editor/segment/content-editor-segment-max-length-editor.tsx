@@ -228,6 +228,8 @@ export function ContentEditorSegmentMaxLengthEditor({
               variant="inline"
               unit={false}
               countOnly={showEditor}
+              // As tall as the label's line, so they stay level without the buttons beside it.
+              className="h-5"
             />
           ) : showEditor ? null : (
             <Text tagName="span" size="small" tone="subtlest">

@@ -18,6 +18,9 @@
 // - A pull request from a branch that does not exist, or a second one from the same branch, is
 //   refused, as on GitHub. The emulator would make the branch.
 // - The app's webhooks, each with an id of its own, and the push event after a `git push`.
+// - The files of a pull request, a person's permission on a repository, and reactions to comments.
+// - The commits of a pull request's branch are also in the repository it goes to, as
+//   refs/pull/{number}/head, for one from a fork too.
 // - The API's own ways to change files and branches are refused with 501, as they would change the
 //   emulator's records and not the Git repository.
 //
@@ -33,9 +36,22 @@
 //                          Sends the push event, and answers { commit, deliveries }
 //   POST /_e2e/repositories/{owner}/{name}/pulls/{number}/merge   by a reviewer. Sends the events, and
 //                          answers { commit, deliveries }
+//   POST /_e2e/repositories/{owner}/{name}/people   { login, permission, bot }. Permission is `admin`,
+//                          `maintain`, `write`, `triage`, `read`, or null for someone outside
+//   POST /_e2e/repositories/{owner}/{name}/pulls    { author, branch, title, files, draft, fork } opens
+//                          a pull request to the default branch, with one commit. With `fork`, the
+//                          branch is in the author's copy. Answers { number, commit, deliveries }
+//   POST /_e2e/repositories/{owner}/{name}/pulls/{number}/commits   { files } adds a commit
+//   PATCH /_e2e/repositories/{owner}/{name}/pulls/{number}          { state, draft } closes or reopens
+//                          it, or marks it ready. Both answer { commit, deliveries }
+//   GET  /_e2e/repositories/{owner}/{name}/pulls/{number}/comments  every comment, with its author,
+//                          reactions, and file when it is on a line
+//   POST /_e2e/repositories/{owner}/{name}/pulls/{number}/comments  { author, body, path, line }. With
+//                          a path, on a line of the change. Answers { id, deliveries }
 //   POST /_e2e/deliveries/{id}/redeliver   sends an event again, as the button on GitHub does
 //
 // A delivery is { id, event, body, signature, status, response }, with what the app answered.
+import { AsyncLocalStorage } from "node:async_hooks";
 import { execFile } from "node:child_process";
 import { createHmac, randomInt, randomUUID } from "node:crypto";
 import { createServer as createHttpServer } from "node:http";
@@ -69,7 +85,13 @@ const APP_PERMISSIONS = {
   metadata: "read",
   pull_requests: "write",
 };
-const APP_EVENTS = ["installation", "pull_request", "push"];
+const APP_EVENTS = [
+  "installation",
+  "issue_comment",
+  "pull_request",
+  "pull_request_review_comment",
+  "push",
+];
 /** The API's ways to change files and branches. */
 const GIT_WRITE_PATH = /^\/repos\/[^/]+\/[^/]+\/(contents|git|merges|branches|pulls\/\d+\/merge)(\/|$)/;
 
@@ -81,6 +103,8 @@ function setting(name) {
 
 const APP_ID = Number(setting("GITHUB_APP_ID"));
 const APP_SLUG = setting("GITHUB_APP_SLUG");
+/** The account that the app writes comments with. */
+const BOT_LOGIN = `${APP_SLUG}[bot]`;
 const WEBHOOK_SECRET = setting("GITHUB_APP_WEBHOOK_SECRET");
 const WEBHOOK_URL = setting("GITHUB_WEBHOOK_URL");
 /** Where GitHub sends a person who has installed the app. */
@@ -90,6 +114,10 @@ const gitRoot = await temporaryGitRoot();
 const git = new GitServer(gitRoot);
 /** id -> an event sent to the app */
 const deliveries = new Map();
+/** While a control runs, the events it sends. */
+const sentEvents = new AsyncLocalStorage();
+/** comment's id -> the reactions to it, as { content, login } */
+const reactions = new Map();
 /** repository's full name -> the last copy to the emulator. They run one after the other. */
 const copies = new Map();
 
@@ -155,9 +183,63 @@ const pluginWithInstallationCalls = {
       });
       return c.body(null, 204);
     });
+    registerPullRequestCalls(app);
     githubPlugin.register(app, store, webhooks, baseUrl, tokenMap, ...rest);
   },
 };
+
+/** The calls that the emulator answers in another way than GitHub, or not at all. */
+function registerPullRequestCalls(app) {
+  const repositoryOf = (c) => findRepository(`${c.req.param("owner")}/${c.req.param("repo")}`);
+  const missing = (c) => c.json({ message: "Not Found" }, 404);
+  app.get("/repos/:owner/:repo/collaborators/:username/permission", (c) => {
+    const repository = repositoryOf(c);
+    const access = c.get("authUser")?.installation;
+    const user = gh.users.findOneBy("login", c.req.param("username"));
+    if (!repository || !access || !covers(access, repository) || !user) return missing(c);
+    const role = roleOf(repository, user);
+    // `permission` knows only four words. The exact role is in `role_name`.
+    const permission = { maintain: "write", triage: "read" }[role] ?? role;
+    return c.json({ permission, role_name: role, user: { login: user.login, id: user.id } });
+  });
+  app.get("/repos/:owner/:repo/pulls/:number/files", async (c) => {
+    const repository = repositoryOf(c);
+    const access = c.get("authUser")?.installation;
+    const pull = repository && findPull(repository, Number(c.req.param("number")));
+    if (!pull || !access || !covers(access, repository)) return missing(c);
+    const size = Math.min(Number(c.req.query("per_page") ?? 30), 100);
+    const page = Number(c.req.query("page") ?? 1);
+    const statuses = { A: "added", D: "removed", M: "modified" };
+    const files = await pullChanges(repository, pull);
+    return c.json(
+      files
+        .slice((page - 1) * size, page * size)
+        .map(({ status, path: filename }) => ({ filename, status: statuses[status] })),
+    );
+  });
+  app.post("/repos/:owner/:repo/pulls/:number/comments/:id/replies", async (c) => {
+    const { body } = await c.req.json();
+    const comments = c.req.url.replace(/\/[^/]+\/replies$/, "");
+    return app.fetch(
+      new Request(comments, {
+        method: "POST",
+        headers: { authorization: c.req.header("Authorization") ?? "" },
+        body: JSON.stringify({ body, in_reply_to_id: Number(c.req.param("id")) }),
+      }),
+    );
+  });
+  for (const kind of ["issues", "pulls"]) {
+    app.post(`/repos/:owner/:repo/${kind}/comments/:id/reactions`, async (c) => {
+      const id = Number(c.req.param("id"));
+      const comment = gh.comments.get(id);
+      const access = c.get("authUser")?.installation;
+      if (!access || comment?.repo_id !== repositoryOf(c)?.id) return missing(c);
+      const { content } = await c.req.json();
+      reactions.set(id, [...(reactions.get(id) ?? []), { content, login: BOT_LOGIN }]);
+      return c.json({ id, content }, 201);
+    });
+  }
+}
 
 let appKeyResolver;
 const { app, store, webhooks, tokenMap } = createEmulator(pluginWithInstallationCalls, {
@@ -171,6 +253,7 @@ const gh = getGitHubStore(store);
 seedFromConfig(store, GITHUB_URL, {
   // As on GitHub, a token nobody issued gets 401.
   strict_scopes: true,
+  users: [{ login: BOT_LOGIN, name: "Hyperlocalise" }],
   apps: [
     {
       app_id: APP_ID,
@@ -182,6 +265,8 @@ seedFromConfig(store, GITHUB_URL, {
     },
   ],
 });
+
+gh.users.update(gh.users.findOneBy("login", BOT_LOGIN).id, { type: "Bot" });
 
 // The emulator's own deliveries can share an id, and nobody sees what the app answered.
 webhooks.dispatch = async (event, _action, payload, owner, name) => {
@@ -197,6 +282,18 @@ function findRepository(fullName) {
   return gh.repos
     .all()
     .find((repository) => repository.full_name.toLowerCase() === fullName.toLowerCase());
+}
+
+function findPull(repository, number) {
+  return gh.pullRequests.findBy("repo_id", repository.id).find((pull) => pull.number === number);
+}
+
+/** A person's role on a repository. Each person is given one by a control, or has none. */
+function roleOf(repository, user) {
+  const collaborator = gh.collaborators
+    .findBy("repo_id", repository.id)
+    .find((candidate) => candidate.user_id === user.id);
+  return collaborator?.permission ?? "none";
 }
 
 /** Whether an installation, or its token, reaches a repository. */
@@ -239,7 +336,9 @@ function deliver(event, payload) {
   const digest = createHmac("sha256", WEBHOOK_SECRET).update(body).digest("hex");
   const delivery = { id: randomUUID(), event, body, signature: `sha256=${digest}` };
   deliveries.set(delivery.id, delivery);
-  return send(delivery);
+  const sent = send(delivery);
+  sentEvents.getStore()?.push(sent);
+  return sent;
 }
 
 /** Sends an event of a repository to the app, once for each installation that covers it. */
@@ -319,14 +418,30 @@ function knownIds(collection, repository) {
   return new Set(collection.findBy("repo_id", repository.id).map(({ sha }) => sha));
 }
 
-async function rootTree(repository, commit) {
-  const directory = path.join(gitRoot, `${repository.full_name}.git`);
-  const { stdout } = await promisify(execFile)("git", [
-    `--git-dir=${directory}`,
-    "rev-parse",
-    `${commit}^{tree}`,
-  ]);
+const gitDirectory = (repository) => path.join(gitRoot, `${repository.full_name}.git`);
+
+async function runGit(...args) {
+  const { stdout } = await promisify(execFile)("git", args);
   return stdout.trim();
+}
+
+function rootTree(repository, commit) {
+  return runGit(`--git-dir=${gitDirectory(repository)}`, "rev-parse", `${commit}^{tree}`);
+}
+
+/** What a pull request changes, as { status, path }, since it left the branch it goes to. */
+async function pullChanges(repository, pull) {
+  const output = await runGit(
+    `--git-dir=${gitDirectory(repository)}`,
+    "diff",
+    "--no-renames",
+    "--name-status",
+    `${pull.base_ref}...${pull.head_sha}`,
+  );
+  return output
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => ({ status: line[0], path: line.split("\t")[1] }));
 }
 
 async function copyFiles(repository, commit, treeId) {
@@ -407,7 +522,14 @@ async function copyCommits(repository, head) {
 function copyToEmulator(repository) {
   const copy = async () => {
     const heads = await git.branches(repository.full_name);
-    for (const head of new Set(Object.values(heads))) await copyCommits(repository, head);
+    const pulls = gh.pullRequests.findBy("repo_id", repository.id);
+    // The commits of a fork are not on a branch here.
+    const forkHeads = pulls
+      .filter((pull) => pull.head_repo_id !== repository.id)
+      .map((pull) => pull.head_sha);
+    for (const head of new Set([...Object.values(heads), ...forkHeads])) {
+      await copyCommits(repository, head);
+    }
 
     const branches = gh.branches.findBy("repo_id", repository.id);
     const refs = gh.refs.findBy("repo_id", repository.id);
@@ -433,8 +555,9 @@ function copyToEmulator(repository) {
       }
     }
     // An open pull request follows its branch. A merged or closed one keeps its last commit.
-    for (const pull of gh.pullRequests.findBy("repo_id", repository.id)) {
-      if (pull.state === "open" && heads[pull.head_ref]) {
+    for (const pull of pulls) {
+      const isHere = pull.head_repo_id === repository.id;
+      if (isHere && pull.state === "open" && heads[pull.head_ref]) {
         gh.pullRequests.update(pull.id, { head_sha: heads[pull.head_ref] });
       }
     }
@@ -578,7 +701,7 @@ async function sendPushedBranches(repository, before) {
       branch,
       before: before[branch],
       after: after[branch],
-      sender: `${APP_SLUG}[bot]`,
+      sender: BOT_LOGIN,
     });
   }
 }
@@ -664,6 +787,291 @@ async function mergePull(repository, number) {
   return { commit, deliveries: [...push, ...closed] };
 }
 
+/** Runs a control, and answers with the events it sent and what the app said to each. */
+async function withDeliveries(control) {
+  const sent = [];
+  const result = await sentEvents.run(sent, control);
+  return { ...result, deliveries: await Promise.all(sent) };
+}
+
+/** Makes a person or bot, or gives them another role on the repository. */
+function setPerson(repository, { login, permission = null, bot = false }) {
+  if (!gh.users.findOneBy("login", login)) {
+    seedFromConfig(store, GITHUB_URL, { users: [{ login }] });
+    if (bot) gh.users.update(gh.users.findOneBy("login", login).id, { type: "Bot" });
+  }
+  const user = gh.users.findOneBy("login", login);
+  const current = gh.collaborators
+    .findBy("repo_id", repository.id)
+    .find((collaborator) => collaborator.user_id === user.id);
+  if (current) gh.collaborators.delete(current.id);
+  if (permission) {
+    gh.collaborators.insert({ repo_id: repository.id, user_id: user.id, permission });
+  }
+  return { id: user.id, login };
+}
+
+function findPerson(login) {
+  const user = gh.users.findOneBy("login", login);
+  if (!user) throw new HttpError(422, `${login} is not a person here`);
+  return user;
+}
+
+const senderJson = ({ id, login, type }) => ({ id, login, type });
+
+function deliverPull(repository, pull, action, sender) {
+  const headRepository = gh.repos.get(pull.head_repo_id);
+  return deliverForRepository("pull_request", repository, {
+    action,
+    number: pull.number,
+    pull_request: {
+      number: pull.number,
+      state: pull.state,
+      draft: pull.draft,
+      merged: pull.merged,
+      title: pull.title,
+      html_url: `${GITHUB_URL}/${repository.full_name}/pull/${pull.number}`,
+      user: senderJson(gh.users.get(pull.user_id)),
+      head: { ref: pull.head_ref, sha: pull.head_sha, repo: repositoryJson(headRepository) },
+      base: { ref: pull.base_ref, sha: pull.base_sha, repo: repositoryJson(repository) },
+    },
+    repository: repositoryJson(repository),
+    sender: senderJson(sender),
+  });
+}
+
+/** The author's own copy of a repository, which the app is not installed on. */
+async function forkFor(repository, author) {
+  const fullName = `${author.login}/${repository.name}`;
+  const existing = findRepository(fullName);
+  if (existing) return existing;
+  seedFromConfig(store, GITHUB_URL, {
+    repos: [
+      {
+        owner: author.login,
+        name: repository.name,
+        private: repository.private,
+        default_branch: repository.default_branch,
+        auto_init: false,
+      },
+    ],
+  });
+  const fork = findRepository(fullName);
+  gh.repos.update(fork.id, { fork: true, forked_from_id: repository.id });
+  await runGit("clone", "--quiet", "--bare", gitDirectory(repository), gitDirectory(fork));
+  return findRepository(fullName);
+}
+
+/** Commits to the branch of a pull request, which may be in a fork. */
+async function commitToPullBranch(repository, headRepository, { branch, message, files, author }) {
+  if (headRepository.id === repository.id) {
+    const { commit } = await commitFiles(repository, { branch, message, files });
+    return commit;
+  }
+  const name = headRepository.full_name;
+  return git.commit(name, {
+    branch,
+    from:
+      (await git.branchHead(name, branch)) ??
+      (await git.branchHead(name, headRepository.default_branch)),
+    message,
+    changes: Object.entries(files).map(([file, content]) => ({ path: file, content })),
+    author: { name: author.login },
+  });
+}
+
+/** Keeps the pull request's commits in the repository it goes to, as GitHub does. */
+function keepPullCommits(repository, headRepository, branch, number) {
+  return runGit(
+    `--git-dir=${gitDirectory(repository)}`,
+    "fetch",
+    "--quiet",
+    gitDirectory(headRepository),
+    `+refs/heads/${branch}:refs/pull/${number}/head`,
+  );
+}
+
+async function openPull(repository, input) {
+  const { branch, title, files, draft = false, fork = false } = input;
+  const author = findPerson(input.author);
+  const headRepository = fork ? await forkFor(repository, author) : repository;
+  const commit = await commitToPullBranch(repository, headRepository, {
+    branch,
+    message: title,
+    files,
+    author,
+  });
+  await copyToEmulator(headRepository);
+  await copyToEmulator(repository);
+  const now = new Date().toISOString();
+  const number =
+    1 + Math.max(0, ...gh.issues.findBy("repo_id", repository.id).map((issue) => issue.number));
+  const shared = {
+    node_id: `PR_${repository.id}_${number}`,
+    number,
+    repo_id: repository.id,
+    title,
+    body: null,
+    state: "open",
+    locked: false,
+    user_id: author.id,
+    assignee_ids: [],
+    label_ids: [],
+    milestone_id: null,
+    comments: 0,
+    closed_at: null,
+    created_at: now,
+    updated_at: now,
+  };
+  gh.issues.insert({
+    ...shared,
+    state_reason: null,
+    active_lock_reason: null,
+    closed_by_id: null,
+    is_pull_request: true,
+  });
+  const pull = gh.pullRequests.insert({
+    ...shared,
+    head_ref: branch,
+    head_sha: commit,
+    head_repo_id: headRepository.id,
+    base_ref: repository.default_branch,
+    base_sha: await git.branchHead(repository.full_name, repository.default_branch),
+    base_repo_id: repository.id,
+    merged: false,
+    merged_at: null,
+    merged_by_id: null,
+    merge_commit_sha: null,
+    mergeable: true,
+    mergeable_state: "clean",
+    review_comments: 0,
+    commits: 1,
+    additions: 0,
+    deletions: 0,
+    changed_files: Object.keys(files).length,
+    draft,
+    requested_reviewer_ids: [],
+    requested_team_ids: [],
+    auto_merge: null,
+  });
+  await keepPullCommits(repository, headRepository, branch, number);
+  await copyToEmulator(repository);
+  await deliverPull(repository, pull, "opened", author);
+  return { number, commit };
+}
+
+async function commitToPull(repository, number, { files }) {
+  const pull = findPull(repository, number);
+  if (!pull) throw notFound();
+  const author = gh.users.get(pull.user_id);
+  const headRepository = gh.repos.get(pull.head_repo_id);
+  const commit = await commitToPullBranch(repository, headRepository, {
+    branch: pull.head_ref,
+    message: "Update",
+    files,
+    author,
+  });
+  if (pull.state === "open") {
+    await keepPullCommits(repository, headRepository, pull.head_ref, number);
+    const updated = gh.pullRequests.update(pull.id, { head_sha: commit });
+    await copyToEmulator(headRepository);
+    await copyToEmulator(repository);
+    await deliverPull(repository, updated, "synchronize", author);
+  }
+  return { commit };
+}
+
+async function changePull(repository, number, { state, draft }) {
+  const pull = findPull(repository, number);
+  if (!pull || pull.merged) throw notFound();
+  const author = gh.users.get(pull.user_id);
+  if (state && state !== pull.state) {
+    const change = { state, closed_at: state === "closed" ? new Date().toISOString() : null };
+    const issue = gh.issues.findBy("repo_id", repository.id).find((row) => row.number === number);
+    gh.issues.update(issue.id, change);
+    const updated = gh.pullRequests.update(pull.id, change);
+    await deliverPull(repository, updated, state === "closed" ? "closed" : "reopened", author);
+  }
+  if (draft !== undefined && draft !== pull.draft) {
+    const updated = gh.pullRequests.update(pull.id, { draft });
+    const action = draft ? "converted_to_draft" : "ready_for_review";
+    await deliverPull(repository, updated, action, author);
+  }
+  return { commit: pull.head_sha };
+}
+
+/** Writes a comment on a pull request, or on a line of its change. */
+async function commentOnPull(repository, number, { author: login, body, path: file, line }) {
+  const pull = findPull(repository, number);
+  if (!pull) throw notFound();
+  const author = findPerson(login);
+  const now = new Date().toISOString();
+  const comment = gh.comments.insert({
+    node_id: `C_${randomUUID()}`,
+    repo_id: repository.id,
+    issue_number: file ? null : number,
+    pull_number: file ? number : null,
+    commit_sha: file ? pull.head_sha : null,
+    body,
+    user_id: author.id,
+    in_reply_to_id: null,
+    path: file ?? null,
+    position: null,
+    line: line ?? null,
+    side: file ? "RIGHT" : null,
+    subject_type: file ? "line" : null,
+    comment_type: file ? "review" : "issue",
+    review_id: null,
+  });
+  const pullUrl = `${GITHUB_URL}/${repository.full_name}/pull/${number}`;
+  const payload = {
+    action: "created",
+    comment: {
+      id: comment.id,
+      body,
+      user: senderJson(author),
+      created_at: now,
+      updated_at: now,
+      html_url: `${pullUrl}#${file ? "discussion_r" : "issuecomment-"}${comment.id}`,
+      ...(file ? { path: file, line, side: "RIGHT", commit_id: pull.head_sha } : {}),
+    },
+    repository: repositoryJson(repository),
+    sender: senderJson(author),
+  };
+  if (file) {
+    await deliverForRepository("pull_request_review_comment", repository, {
+      ...payload,
+      pull_request: {
+        number,
+        title: pull.title,
+        head: { ref: pull.head_ref, sha: pull.head_sha },
+        base: { ref: pull.base_ref, sha: pull.base_sha },
+      },
+    });
+  } else {
+    await deliverForRepository("issue_comment", repository, {
+      ...payload,
+      issue: { number, title: pull.title, state: pull.state, pull_request: { html_url: pullUrl } },
+    });
+  }
+  return { id: comment.id };
+}
+
+function pullComments(repository, number) {
+  return gh.comments
+    .findBy("repo_id", repository.id)
+    .filter((comment) => (comment.issue_number ?? comment.pull_number) === number)
+    .map((comment) => ({
+      id: comment.id,
+      author: gh.users.get(comment.user_id)?.login,
+      body: comment.body,
+      path: comment.path,
+      line: comment.line,
+      inReplyTo: comment.in_reply_to_id,
+      reactions: reactions.get(comment.id) ?? [],
+    }));
+}
+
 async function describeRepository(repository) {
   await copyToEmulator(repository);
   return {
@@ -706,9 +1114,30 @@ async function handleControl(request, url, body) {
   if (method === "POST" && rest === "commits") {
     return Response.json(await commitFiles(repository, input()), { status: 201 });
   }
-  const pullNumber = /^pulls\/(\d+)\/merge$/.exec(rest)?.[1];
-  if (method === "POST" && pullNumber) {
-    return Response.json(await mergePull(repository, Number(pullNumber)));
+  if (method === "POST" && rest === "people") {
+    return Response.json(setPerson(repository, input()), { status: 201 });
+  }
+  if (method === "POST" && rest === "pulls") {
+    return Response.json(await withDeliveries(() => openPull(repository, input())), {
+      status: 201,
+    });
+  }
+  const [, pullNumber, action = ""] = /^pulls\/(\d+)(?:\/(\w+))?$/.exec(rest) ?? [];
+  const number = Number(pullNumber);
+  if (method === "GET" && action === "comments") {
+    return Response.json({ comments: pullComments(repository, number) });
+  }
+  const pullControl = {
+    "POST merge": () => mergePull(repository, number),
+    "POST commits": () => commitToPull(repository, number, input()),
+    "POST comments": () => commentOnPull(repository, number, input()),
+    "PATCH ": () => changePull(repository, number, input()),
+  }[`${method} ${action}`];
+  if (pullNumber && pullControl) {
+    return Response.json(
+      // A merge says itself which event came first.
+      action === "merge" ? await pullControl() : await withDeliveries(pullControl),
+    );
   }
   throw notFound();
 }

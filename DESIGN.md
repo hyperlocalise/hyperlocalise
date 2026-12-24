@@ -8,7 +8,65 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Why: the app should still feel like ours, and a mock-up of things that exist can be built as drawn.
   <!-- 2026-12-23: "try to reflect and stay close to the design/feature we have", then about Linear "don't need to match 100%", approved with "write all" -->
 
+## Typography
+
+- **A title and the text under it come as a pair. Pick one row of this table, and don't mix two.**
+
+  | Title for                      | Title                   | Text with it          | Gap |
+  | ------------------------------ | ----------------------- | --------------------- | --- |
+  | A page                         | 24px semibold           | 14px grey             | 4px |
+  | A section of a page            | 18px semibold           | 14px grey             | 4px |
+  | A card, dialog or sheet        | 16px semibold           | 14px grey             | 4px |
+  | A group in a section or form   | 14px semibold           | 14px grey             | 2px |
+  | A row in a list or table       | 14px medium             | 12px grey             | 2px |
+  | A group in a side panel        | 14px grey               | 14px dark values      | 8px |
+  | A number on a card             | 30px semibold, tabular  | 12px medium label     | 8px |
+
+  Why: people read the size of a title as its place on the page, so one size has to mean one thing everywhere.
+  Example: [`PageHeader`](apps/hyperlocalise-web/src/components/ui/page-header.tsx) and [`Section`](apps/hyperlocalise-web/src/components/ui/section.tsx) set the pair for you, and [`composition.stories.tsx`](apps/hyperlocalise-web/src/components/ui/composition.stories.tsx) shows all seven.
+  <!-- 2026-12-24: "missing the taste, and the composition rules to make great design system like typography pairings, spacing rules etc", approved with "Rules, Section and the fixes" -->
+
+- **A page uses at most six text styles, counting each size and weight together.**
+  Why: with more, nothing stands out. Colour and space can still tell two texts of one style apart.
+  <!-- 2026-12-24: same request as the type pairs -->
+
+- **What a translator reads is dark. Grey is only for text that supports something dark beside it, and 11px only for badges and counts.**
+  Why: translators read the app all day, and grey small text costs them time on every string.
+  <!-- 2026-12-24: same request as the type pairs -->
+
+- **Keys and code are one size smaller than the text beside them.**
+  Why: the code font looks larger than the text font at the same size.
+  <!-- 2026-12-24: same request as the type pairs -->
+
 ## Spacing & layout
+
+- **Space shows what belongs together. The space around a group is at least twice the space inside it.**
+
+  | Between                                                                | Space    |
+  | ---------------------------------------------------------------------- | -------- |
+  | The lines of one thing, such as a title and its text                   | 2 to 4px |
+  | The parts of one control or row, or a group's title and its content    | 8px      |
+  | Items in dense lists and the content editor                            | 12px     |
+  | Fields, a section's title and its content, and the edge of a small card | 16px     |
+  | Groups in a card, panel or section, and the edge of a large card       | 24px     |
+  | Sections of a page                                                     | 32px     |
+
+  Features use only these steps. 6, 10 and 20px are for the inside of design system components.
+  Why: when every gap is the same, people have to read the text to find where a group ends.
+  Example: the Space By Relation story in [`composition.stories.tsx`](apps/hyperlocalise-web/src/components/ui/composition.stories.tsx).
+  <!-- 2026-12-24: same request as the type pairs -->
+
+- **Save space by tightening the inside of groups, never by shrinking text or hiding details.**
+  Why: translators want as much as possible at a glance, and still have to read it.
+  <!-- 2026-12-24: same request as the type pairs -->
+
+- **Separate two things in one way: space first, then a line, then a box. Never put a card inside a card.**
+  Why: each extra line or frame is one more thing to look past.
+  <!-- 2026-12-24: same request as the type pairs -->
+
+- **Everything in a column starts on one left edge. A button without a border lines up by its text, not by its hidden padding.**
+  Why: a single edge lets the eye move straight down, and even a few pixels off look like a mistake.
+  <!-- 2026-12-24: same request as the type pairs -->
 
 - **In grid surfaces (Side by side, Grid + context, Review, All languages), an editor for a message with parts (plural forms, `select` cases) never replaces the row with stacked cards. It shows one line per part: the source part in the source cell and its field in the target cell, with each pair lined up. Stacked cards, with the source above each field, are only for the Edit string panel.**
   Why: translators compare the source and translation line by line in the grid. Stacked cards break that comparison and make the row much taller.
@@ -49,6 +107,11 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   <!-- 2026-12-23: "maybe in the overview and finish line is great, but add language flavor", then "probably just say good morning/afternoon/evening in different locale" -->
 
 ## Interaction
+
+- **A view has one solid blue button, for what most people do next. In a list that repeats an action, only one row's button is solid. The other actions are outlined or quiet.**
+  Why: the solid button answers "what now?", and two of them ask the question again.
+  Example: the One Solid Button story in [`composition.stories.tsx`](apps/hyperlocalise-web/src/components/ui/composition.stories.tsx).
+  <!-- 2026-12-24: same request as the type pairs -->
 
 - **A field changes where it is shown, and each field appears once on a page. A side panel is never a read-only summary with the same fields repeated below it. People who may not change a field see the same row as plain text.**
   Why: people act where they look, and two copies of one field leave them to work out which one counts.

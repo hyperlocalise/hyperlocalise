@@ -46,12 +46,15 @@ export function ContentEditorKeyContextEditor({
   segmentId,
   context,
   title,
+  emptyAction,
   children,
 }: {
   segmentId?: string;
   context?: string;
   /** Names the note. The buttons that change it sit at the end of its line. */
   title: ReactNode;
+  /** Shown under an empty note, to everyone: another way to find out about the string. */
+  emptyAction?: ReactNode;
   children: ReactNode;
 }) {
   const intl = useIntl();
@@ -71,6 +74,7 @@ export function ContentEditorKeyContextEditor({
       <Rows spacing="0.75u">
         {title}
         {children}
+        {current || !emptyAction ? null : <Row spacing="0">{emptyAction}</Row>}
       </Rows>
     );
   }
@@ -261,11 +265,12 @@ export function ContentEditorKeyContextEditor({
       {children}
       {current ? null : (
         // On its own line: beside the title it would push the title onto two lines.
-        <Row spacing="0">
+        <Row spacing="1u" wrap="wrap" constrainChildren={false}>
           <Button variant="outline" size="xs" disabled={isBusy} onClick={startEditing}>
             <PlusIcon />
             <FormattedMessage {...messages.addContext} />
           </Button>
+          {emptyAction}
         </Row>
       )}
       {error ? (

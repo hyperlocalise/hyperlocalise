@@ -33,6 +33,7 @@ import {
   seedSourceFile,
 } from "../helpers/content-editor-fixture";
 import { openPanel } from "../helpers/editor-actions";
+import { runSync } from "../helpers/content-sync-fixture";
 import { addSourceFile, signInToNewWorkspace } from "../helpers/file-job-fixture";
 import {
   connectGithub,
@@ -41,12 +42,7 @@ import {
   pushToGithub,
   readGithubPullRequests,
 } from "../helpers/github-fixture";
-import {
-  provisionGitLabSync,
-  readGitLabFiles,
-  readGitLabProject,
-  runSync,
-} from "../helpers/gitlab-fixture";
+import { provisionGitLabSync, readGitLabFiles, readGitLabProject } from "../helpers/gitlab-fixture";
 import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,

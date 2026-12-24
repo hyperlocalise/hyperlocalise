@@ -1,5 +1,5 @@
 # Production-mode stack for browser e2e: web app (`next start`), go-svc, public-api, harmonia, the WorkOS
-# emulator, AI, Autumn, Vercel Blob, Crowdin, GitHub, GitLab, HubSpot, Lara, Linear, Resend, Slack and
+# emulator, AI, Autumn, Bitbucket, Vercel Blob, Crowdin, GitHub, GitLab, HubSpot, Lara, Linear, Resend, Slack and
 # turbopuffer mocks, a webhook receiver, a gateway for services with a fixed HTTPS address, Postgres
 # behind PgBouncer, Valkey and Floci (local AWS: S3, SQS and the worker Lambdas).
 # Playwright runs on the host and drives http://localhost:3000.
@@ -7,7 +7,7 @@
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock contentful-mock crowdin-mock github-mock gitlab-mock google-drive-mock hubspot-mock lara-mock linear-mock lokalise-mock phrase-mock resend-mock slack-mock smartling-mock turbopuffer-mock webflow-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
+#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock contentful-mock crowdin-mock github-mock gitlab-mock google-drive-mock hubspot-mock lara-mock linear-mock lokalise-mock phrase-mock resend-mock slack-mock smartling-mock turbopuffer-mock webflow-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -121,6 +121,8 @@ x-app: &app
     ai-mock:
       condition: service_healthy
     autumn-mock:
+      condition: service_healthy
+    bitbucket-mock:
       condition: service_healthy
     blob-mock:
       condition: service_healthy
@@ -446,6 +448,26 @@ services:
       timeout: 5s
       retries: 30
 
+  # Stands in for Bitbucket Cloud's REST API, behind mock-gateway at https://api.bitbucket.org, with
+  # real Git repositories. docker/bitbucket-mock-e2e/server.mjs lets each access token reach only its
+  # repositories, and sends signed push webhooks to web. Tests load the repositories, act as a
+  # colleague or a reviewer, make Bitbucket fail, and read branches and pull requests on the
+  # published control port.
+  bitbucket-mock:
+    build:
+      context: .
+      dockerfile: docker/bitbucket-mock-e2e/Dockerfile
+    init: true
+    environment:
+      WEBHOOK_ORIGIN: http://web:3000
+    ports:
+      - "127.0.0.1:4250:4250"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4250/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   # Stands in for Lara Translate, behind mock-gateway at https://api.laratranslate.com, for web and the
   # `hl` in its sandboxes. docker/lara-mock-e2e/server.mjs says how it answers. Tests read the texts it
   # received, and how they were sent, on the published control port.
@@ -628,6 +650,7 @@ services:
           - api.webflow.com
           - zernio.com
           - gitlab.com
+          - api.bitbucket.org
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4070/health"]
       interval: 2s
