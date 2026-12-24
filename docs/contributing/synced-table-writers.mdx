@@ -176,7 +176,7 @@ These paths skip a rule. Each is either exempt, with the reason, or an open gap 
 
 **Open gaps:**
 
-- Deleting a string clears `translation_key_id` on its queries without a record, so a synced query names the deleted string until its next change.
+- Changing or deleting a string records no change for its queries, so a synced query keeps the old source text, or names the deleted string, until its next change. The web page of a query about a string reads REST once a minute for this.
 - HTML trim and sentence carry during ingest, and integration imports, do not check segment locks.
 
 ## Add a writer

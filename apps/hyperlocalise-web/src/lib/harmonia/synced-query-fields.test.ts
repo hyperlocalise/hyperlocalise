@@ -15,7 +15,7 @@ import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { expect, it } from "vite-plus/test";
 
 import { QuerySchema } from "./gen/harmonia/v1/entities_pb";
-import { syncedIssueFields, withSyncedFields } from "./synced-query-fields";
+import { isoTime, syncedIssueFields, withSyncedFields } from "./synced-query-fields";
 
 it("gives a query's fields as REST does", () => {
   const fields = syncedIssueFields(
@@ -30,8 +30,8 @@ it("gives a query's fields as REST does", () => {
     status: "resolved",
     targetLocale: null,
     assigneeUserId: null,
-    updatedAt: "2026-12-24T09:01:00.000Z",
-    resolvedAt: "2026-12-24T09:01:00.000Z",
+    updatedAt: "2026-12-24T09:01:00.000000Z",
+    resolvedAt: "2026-12-24T09:01:00.000000Z",
     values: { priority: "P0", broken: null },
   });
 });
@@ -45,4 +45,11 @@ it("patches only the rows of a list that are newer", () => {
   const patched = withSyncedFields(rows, (id) => (id === "a" ? newer : undefined), 0);
   expect(patched[0]).toMatchObject({ status: "resolved", isWatching: true });
   expect(patched[1]).toBe(rows[1]);
+});
+
+it("writes times to the microsecond, as REST does", () => {
+  const seconds = BigInt(Date.UTC(2026, 11, 24, 9, 1) / 1000);
+  const time = { ...timestampFromDate(new Date(0)), seconds, nanos: 123_456_000 };
+  expect(isoTime(time)).toBe("2026-12-24T09:01:00.123456Z");
+  expect(isoTime({ ...time, nanos: 7_000 })).toBe("2026-12-24T09:01:00.000007Z");
 });

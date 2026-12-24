@@ -28,6 +28,11 @@ import type { IssueDetailIssue } from "./issue-detail-utils";
  * other's changes.
  */
 const REFRESH_MS = 15_000;
+/**
+ * The same with live sync, for a query about a string. An edit of the string's source text, which
+ * the query shows, is not a change to the query, so live sync does not report it.
+ */
+const LIVE_STRING_REFRESH_MS = 60_000;
 
 export function issueDetailQueryKey(organizationSlug: string, projectId: string, issueId: string) {
   return ["issue-detail", organizationSlug, projectId, issueId] as const;
@@ -65,7 +70,9 @@ export function useIssueDetailQuery({
   return useQuery({
     queryKey,
     enabled: enabled && Boolean(projectId && issueId),
-    refetchInterval: (query) => livePollInterval(isLive, query, REFRESH_MS),
+    refetchInterval: (query) =>
+      livePollInterval(isLive, query, REFRESH_MS) ||
+      (query.state.data?.translationKeyId ? LIVE_STRING_REFRESH_MS : false),
     refetchOnWindowFocus: "always",
     select: (issue): IssueDetailIssue => {
       const synced = queryAfter(queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0);

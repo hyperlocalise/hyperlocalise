@@ -15,9 +15,12 @@ import { type Timestamp, timestampMs } from "@bufbuild/protobuf/wkt";
 import type { Query } from "./gen/harmonia/v1/entities_pb";
 import type { NewerQuery } from "./use-synced-queries";
 
-/** Times as REST gives them. */
-export const isoTime = (time: Timestamp | undefined) =>
-  new Date(time ? timestampMs(time) : 0).toISOString();
+/** Times as REST gives them, to the microsecond, so that the two compare as text. */
+export function isoTime(time: Timestamp | undefined) {
+  const toMillisecond = new Date(time ? timestampMs(time) : 0).toISOString().slice(0, -1);
+  const microseconds = Math.floor((time?.nanos ?? 0) / 1000) % 1000;
+  return `${toMillisecond}${String(microseconds).padStart(3, "0")}Z`;
+}
 
 function parseValue(json: string): unknown {
   try {

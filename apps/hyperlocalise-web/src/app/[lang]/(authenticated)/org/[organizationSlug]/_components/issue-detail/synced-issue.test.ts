@@ -98,6 +98,17 @@ describe("feedWithReplies", () => {
     expect(ids(pages[0].items)).toEqual(["a1", "in", "a2"]);
   });
 
+  it("keeps the last thread of a page, whose time REST gives to the microsecond", () => {
+    const createdAt = "2026-12-24T09:03:00.123456Z";
+    const last = reply("last", 3);
+    last.createdAt = { ...last.createdAt!, nanos: 123_456_000 };
+    const later = reply("later", 3);
+    later.createdAt = { ...later.createdAt!, nanos: 123_457_000 };
+    const data = feed(page([activity("a1", 1), thread("last", 3, { createdAt })], "cursor"));
+    const { pages } = feedWithReplies(data, [last, later], context);
+    expect(ids(pages[0].items)).toEqual(["a1", "last"]);
+  });
+
   it("shows an unsent reply last in its thread, as the person's own, and locked until it is sent", () => {
     const { pages } = feedWithReplies(
       feed(page([thread("root", 1, { canEdit: true, canDelete: true })])),
