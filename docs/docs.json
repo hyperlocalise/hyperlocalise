@@ -727,6 +727,7 @@
                         "root": "changelog",
                         "directory": "accordion",
                         "pages": [
+                          "changelog/v1-21-0",
                           "changelog/v1-20-0",
                           "changelog/v1-19-1",
                           "changelog/v1-19-0",
