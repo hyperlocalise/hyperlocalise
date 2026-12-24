@@ -18,6 +18,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Rows } from "@/components/ui/layout/rows";
 import { Button } from "@/components/ui/button";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { Row } from "@/components/ui/layout/row";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -87,6 +89,9 @@ export function IssueSheetPageContent({
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [importFormat, setImportFormat] = useState<IssueSheetImportFormat>("csv");
 
+  const created = useDoneMark();
+  const [createdIssueId, setCreatedIssueId] = useState<string | null>(null);
+
   const requestFailed = intl.formatMessage(messages.requestFailed);
   const savedViews = useWorkspaceSavedViews({
     organizationSlug,
@@ -149,6 +154,8 @@ export function IssueSheetPageContent({
     isPending: isBulkPending,
     pendingCount,
     countedProgress,
+    actionResult,
+    actionFailure,
   } = useIssueBulkActions({
     organizationSlug,
     onSettled: selection.applyBulkResult,
@@ -183,12 +190,21 @@ export function IssueSheetPageContent({
                   }}
                 />
                 {canManageColumns ? (
-                  <Button variant="quiet" size="compact" onClick={() => setColumnDialogOpen(true)}>
+                  <Button
+                    variant="quiet"
+                    size="compact"
+                    done={created.labelAt("column")}
+                    onClick={() => setColumnDialogOpen(true)}
+                  >
                     <PlusIcon data-icon="inline-start" />
                     <FormattedMessage {...messages.column} />
                   </Button>
                 ) : null}
-                <Button size="compact" onClick={() => setCreateDialogOpen(true)}>
+                <Button
+                  size="compact"
+                  done={created.labelAt("query")}
+                  onClick={() => setCreateDialogOpen(true)}
+                >
                   <PlusIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.issue} />
                 </Button>
@@ -209,6 +225,7 @@ export function IssueSheetPageContent({
           selectionDisabled={isBulkPending}
           disableInlineEdits={!canEditIssues || selection.someSelected || isBulkPending}
           onIssueSelectionChange={(issue, checked) => selection.toggleIssue(issue, checked)}
+          newIssueId={created.labelAt("query") ? createdIssueId : null}
           onIssueActivate={(issue) => {
             router.push(
               buildIssueDetailHref({
@@ -232,6 +249,8 @@ export function IssueSheetPageContent({
             isPending={isBulkPending}
             pendingCount={pendingCount}
             countedProgress={countedProgress}
+            actionResult={actionResult}
+            actionFailure={actionFailure}
             onSelectAllLoaded={selection.selectAllLoaded}
             onClearSelection={selection.clearSelection}
             onAssign={(assigneeUserId) =>
@@ -256,7 +275,11 @@ export function IssueSheetPageContent({
         onOpenChange={setCreateDialogOpen}
         organizationSlug={organizationSlug}
         projectId={projectId}
-        onCreated={refresh}
+        onCreated={async (issue) => {
+          await refresh();
+          setCreatedIssueId(issue.id);
+          created.show(intl.formatMessage(doneMarkMessages.created), "query");
+        }}
       />
       <IssueSheetCreateColumnDialog
         open={columnDialogOpen}
@@ -264,7 +287,10 @@ export function IssueSheetPageContent({
         organizationSlug={organizationSlug}
         projectId={projectId}
         existingKeys={(data?.columns ?? []).map((column) => column.key)}
-        onCreated={refresh}
+        onCreated={async () => {
+          await refresh();
+          created.show(intl.formatMessage(doneMarkMessages.added), "column");
+        }}
       />
       <IssueSheetImportDialog
         open={importDialogOpen}

@@ -1,11 +1,15 @@
 package lilt
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
+	"net/http"
 	"os"
-	"sort"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -17,8 +21,13 @@ const (
 	defaultTokenEnvName = "LILT_API_TOKEN"
 )
 
+// documentPrefix starts the name of each document that sync makes. It leaves other documents alone.
+const documentPrefix = "hyperlocalise-"
+
 type Config struct {
-	ProjectID       string   `json:"projectID"`
+	// ProjectID and ProjectIDs name LILT projects. A project has one target language.
+	ProjectID       string   `json:"projectID,omitempty"`
+	ProjectIDs      []string `json:"projectIDs,omitempty"`
 	APIToken        string   `json:"-"`
 	APITokenEnv     string   `json:"apiTokenEnv,omitempty"`
 	TargetLanguages []string `json:"targetLanguages,omitempty"`
@@ -27,42 +36,14 @@ type Config struct {
 	MaxPolls        int      `json:"maxPolls,omitempty"`
 }
 
-type ExportedFile struct {
-	Name string
-	Data []byte
-}
-
-type PullInput struct {
-	ProjectID string
-	APIToken  string
-	Locales   []string
-}
-
-type PullOutput struct {
-	FilesByLocale map[string][]ExportedFile
-	Revision      string
-}
-
-type UploadFile struct {
-	Locale   string
-	Filename string
-	Data     []byte
-}
-
-type PushInput struct {
-	ProjectID string
-	APIToken  string
-	Files     []UploadFile
-}
-
-type PushOutput struct {
-	Revision string
-	JobIDs   []string
-}
-
-type Client interface {
-	PullTranslations(ctx context.Context, in PullInput) (PullOutput, error)
-	PushTranslations(ctx context.Context, in PushInput) (PushOutput, error)
+func (c Config) projectIDs() []string {
+	ids := make([]string, 0, len(c.ProjectIDs)+1)
+	for _, id := range append([]string{c.ProjectID}, c.ProjectIDs...) {
+		if id = strings.TrimSpace(id); id != "" && !slices.Contains(ids, id) {
+			ids = append(ids, id)
+		}
+	}
+	return ids
 }
 
 type Adapter struct {
@@ -125,8 +106,14 @@ func ParseConfig(raw json.RawMessage) (Config, error) {
 }
 
 func validateConfig(cfg Config) error {
-	if strings.TrimSpace(cfg.ProjectID) == "" {
-		return fmt.Errorf("lilt config: projectID is required")
+	ids := cfg.projectIDs()
+	if len(ids) == 0 {
+		return fmt.Errorf("lilt config: projectID or projectIDs is required")
+	}
+	for _, id := range ids {
+		if _, err := strconv.ParseInt(id, 10, 64); err != nil {
+			return fmt.Errorf("lilt config: project ID %q is not a number", id)
+		}
 	}
 	if strings.TrimSpace(cfg.APIToken) == "" {
 		return fmt.Errorf("lilt config: API token is required (%s)", defaultTokenEnvName)
@@ -137,150 +124,266 @@ func validateConfig(cfg Config) error {
 func (a *Adapter) Name() string { return AdapterName }
 
 func (a *Adapter) Capabilities() storage.Capabilities {
-	return storage.Capabilities{SupportsContext: true}
+	return storage.Capabilities{}
 }
 
 func (a *Adapter) Pull(ctx context.Context, req storage.PullRequest) (storage.PullResult, error) {
-	locales := req.Locales
-	if len(locales) == 0 && len(a.cfg.TargetLanguages) > 0 {
-		locales = append([]string(nil), a.cfg.TargetLanguages...)
-	}
-
-	out, err := a.client.PullTranslations(ctx, PullInput{ProjectID: a.cfg.ProjectID, APIToken: a.cfg.APIToken, Locales: locales})
+	projects, err := a.readyProjects(ctx)
 	if err != nil {
 		return storage.PullResult{}, fmt.Errorf("lilt pull: %w", err)
 	}
+	locales := req.Locales
+	if len(locales) == 0 {
+		locales = a.cfg.TargetLanguages
+	}
+	if len(locales) == 0 {
+		for _, project := range projects {
+			locales = append(locales, project.targetTag())
+		}
+	}
 
 	now := time.Now().UTC()
-	latestByID := map[storage.EntryID]storage.Entry{}
-	for locale, files := range out.FilesByLocale {
-		trimmedLocale := strings.TrimSpace(locale)
-		for _, file := range files {
-			entries, parseErr := ParseArtifact(file.Name, trimmedLocale, file.Data)
-			if parseErr != nil {
-				return storage.PullResult{}, fmt.Errorf("lilt pull parse %s/%s: %w", locale, file.Name, parseErr)
+	entries := []storage.Entry{}
+	for _, locale := range locales {
+		project, err := projectFor(projects, locale)
+		if err != nil {
+			return storage.PullResult{}, fmt.Errorf("lilt pull: %w", err)
+		}
+		units, err := a.readUnits(ctx, project, false)
+		if err != nil {
+			return storage.PullResult{}, fmt.Errorf("lilt pull %s: %w", locale, err)
+		}
+		for key, item := range units {
+			if strings.TrimSpace(item.Target) == "" {
+				continue
 			}
-			for _, entry := range entries {
-				key := strings.TrimSpace(entry.Key)
-				locale := strings.TrimSpace(entry.Locale)
-				value := strings.TrimSpace(entry.Value)
-				if key == "" || locale == "" || value == "" {
-					continue
-				}
-				entry.Key = key
-				entry.Locale = locale
-				entry.Provenance = storage.EntryProvenance{Origin: storage.OriginHuman, State: storage.StateCurated, UpdatedAt: now}
-				entry.Remote = storage.RemoteMeta{Adapter: AdapterName, Revision: out.Revision}
-				latestByID[entry.ID()] = entry
-			}
+			entries = append(entries, storage.Entry{
+				Key:        key,
+				Locale:     locale,
+				Value:      item.Target,
+				Provenance: storage.EntryProvenance{Origin: storage.OriginHuman, State: storage.StateCurated, UpdatedAt: now},
+				Remote:     storage.RemoteMeta{Adapter: AdapterName},
+			})
 		}
 	}
-
-	entries := make([]storage.Entry, 0, len(latestByID))
-	for _, entry := range latestByID {
-		entries = append(entries, entry)
-	}
-	sort.Slice(entries, func(i, j int) bool {
-		if entries[i].Locale != entries[j].Locale {
-			return entries[i].Locale < entries[j].Locale
-		}
-		if entries[i].Key != entries[j].Key {
-			return entries[i].Key < entries[j].Key
-		}
-		return entries[i].Context < entries[j].Context
-	})
-
-	retrievedAt := now
-	return storage.PullResult{Snapshot: storage.CatalogSnapshot{Entries: entries, Revision: out.Revision, RetrievedAt: &retrievedAt}}, nil
+	slices.SortFunc(entries, func(a, b storage.Entry) int { return compareIDs(a.ID(), b.ID()) })
+	return storage.PullResult{Snapshot: storage.CatalogSnapshot{Entries: entries, RetrievedAt: &now}}, nil
 }
 
+// Push changes the segments of strings that LILT has, and uploads the other strings as a new XLIFF
+// document in the project of their language.
 func (a *Adapter) Push(ctx context.Context, req storage.PushRequest) (storage.PushResult, error) {
-	latestByID := map[storage.EntryID]storage.Entry{}
-	skippedSet := map[storage.EntryID]struct{}{}
+	result := storage.PushResult{}
+	byLocale := map[string][]storage.Entry{}
+	missingSource := 0
 	for _, entry := range req.Entries {
-		key := strings.TrimSpace(entry.Key)
-		locale := strings.TrimSpace(entry.Locale)
-		value := strings.TrimSpace(entry.Value)
-		if key == "" || locale == "" || value == "" {
-			skippedSet[entry.ID()] = struct{}{}
+		usable := strings.TrimSpace(entry.Key) != "" && strings.TrimSpace(entry.Locale) != "" &&
+			strings.TrimSpace(entry.Value) != "" && entry.Context == ""
+		if usable && strings.TrimSpace(entry.Source) == "" {
+			missingSource++
+			usable = false
+		}
+		if !usable {
+			result.Skipped = append(result.Skipped, entry.ID())
 			continue
 		}
-		entry.Key = key
-		entry.Locale = locale
-		entry.Value = value
-		latestByID[entry.ID()] = entry
+		byLocale[entry.Locale] = append(byLocale[entry.Locale], entry)
 	}
-	// Remove IDs from skippedSet that ended up being applied
-	for id := range latestByID {
-		delete(skippedSet, id)
+	if missingSource > 0 {
+		result.Warnings = append(result.Warnings, storage.Warning{
+			Code:    "lilt_missing_source_text",
+			Message: fmt.Sprintf("%d string(s) were not sent, because the source locale file does not have them", missingSource),
+		})
+	}
+	slices.SortFunc(result.Skipped, compareIDs)
+	if len(byLocale) == 0 {
+		return result, nil
 	}
 
-	filesByLocale := map[string][]flatRecord{}
-	applied := make([]storage.EntryID, 0, len(latestByID))
-	for _, entry := range latestByID {
-		filesByLocale[entry.Locale] = append(filesByLocale[entry.Locale], flatRecord{Key: entry.Key, Context: entry.Context, Value: entry.Value})
+	projects, err := a.readyProjects(ctx)
+	if err != nil {
+		return result, fmt.Errorf("lilt push: %w", err)
+	}
+	for _, locale := range slices.Sorted(maps.Keys(byLocale)) {
+		// Before any write, so that a missing project does not leave half of the languages sent.
+		if _, err := projectFor(projects, locale); err != nil {
+			return result, fmt.Errorf("lilt push: %w", err)
+		}
+	}
+	for _, locale := range slices.Sorted(maps.Keys(byLocale)) {
+		project, _ := projectFor(projects, locale)
+		applied, err := a.pushLocale(ctx, project, byLocale[locale])
+		result.Applied = append(result.Applied, applied...)
+		if err != nil {
+			return result, fmt.Errorf("lilt push %s: %w", locale, err)
+		}
+	}
+	slices.SortFunc(result.Applied, compareIDs)
+	return result, nil
+}
+
+func (a *Adapter) pushLocale(ctx context.Context, project Project, entries []storage.Entry) ([]storage.EntryID, error) {
+	known, err := a.readUnits(ctx, project, true)
+	if hasStatus(err, http.StatusBadRequest) {
+		// LILT gives no segment IDs to an organization that hides personal data. A new document works.
+		known, err = nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	applied := make([]storage.EntryID, 0, len(entries))
+	uploads := make([]unit, 0, len(entries))
+	uploaded := make([]storage.EntryID, 0, len(entries))
+	for _, entry := range entries {
+		item, ok := known[entry.Key]
+		if !ok || item.Source != entry.Source || len(item.SegmentIDs) != 1 {
+			uploads = append(uploads, unit{Key: entry.Key, Source: entry.Source, Target: entry.Value})
+			uploaded = append(uploaded, entry.ID())
+			continue
+		}
+		if err := a.client.UpdateSegment(ctx, item.SegmentIDs[0], entry.Value); err != nil {
+			return applied, err
+		}
 		applied = append(applied, entry.ID())
 	}
-	sort.Slice(applied, func(i, j int) bool {
-		if applied[i].Locale != applied[j].Locale {
-			return applied[i].Locale < applied[j].Locale
-		}
-		if applied[i].Key != applied[j].Key {
-			return applied[i].Key < applied[j].Key
-		}
-		return applied[i].Context < applied[j].Context
-	})
-
-	files := make([]UploadFile, 0, len(filesByLocale))
-	for locale, records := range filesByLocale {
-		raw, err := json.Marshal(records)
-		if err != nil {
-			return storage.PushResult{}, fmt.Errorf("lilt push: marshal %s payload: %w", locale, err)
-		}
-		files = append(files, UploadFile{Locale: locale, Filename: fmt.Sprintf("hyperlocalise-%s.json", locale), Data: raw})
-	}
-	sort.Slice(files, func(i, j int) bool { return files[i].Locale < files[j].Locale })
-
-	if len(files) == 0 {
-		return storage.PushResult{Skipped: sortedIDs(skippedSet), Revision: time.Now().UTC().Format(time.RFC3339Nano)}, nil
+	if len(uploads) == 0 {
+		return applied, nil
 	}
 
-	out, err := a.client.PushTranslations(ctx, PushInput{ProjectID: a.cfg.ProjectID, APIToken: a.cfg.APIToken, Files: files})
+	slices.SortFunc(uploads, func(a, b unit) int { return strings.Compare(a.Key, b.Key) })
+	name := fmt.Sprintf("%s%s-%s.xliff", documentPrefix, project.targetTag(), time.Now().UTC().Format("20060102T150405"))
+	data := writeXLIFF(name, project.sourceTag(), project.targetTag(), uploads)
+	document, err := a.client.UploadDocument(ctx, project.ID, name, data)
 	if err != nil {
-		return storage.PushResult{Applied: applied, Skipped: sortedIDs(skippedSet)}, fmt.Errorf("lilt push: %w", err)
+		return applied, err
 	}
-
-	revision := strings.TrimSpace(out.Revision)
-	if revision == "" && len(out.JobIDs) > 0 {
-		revision = "jobs:" + strings.Join(out.JobIDs, ",")
+	if err := a.waitForImport(ctx, project.ID, document.ID); err != nil {
+		return applied, err
 	}
-	warnings := make([]storage.Warning, 0, len(out.JobIDs))
-	for _, jobID := range out.JobIDs {
-		trimmed := strings.TrimSpace(jobID)
-		if trimmed == "" {
-			continue
-		}
-		warnings = append(warnings, storage.Warning{Code: "lilt_import_job", Message: fmt.Sprintf("lilt import job %s", trimmed)})
-	}
-	return storage.PushResult{Applied: applied, Skipped: sortedIDs(skippedSet), Revision: revision, Warnings: warnings}, nil
+	return append(applied, uploaded...), nil
 }
 
-func sortedIDs(set map[storage.EntryID]struct{}) []storage.EntryID {
-	if len(set) == 0 {
-		return nil
-	}
-	out := make([]storage.EntryID, 0, len(set))
-	for id := range set {
-		out = append(out, id)
-	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Locale != out[j].Locale {
-			return out[i].Locale < out[j].Locale
+// readUnits reads the strings that sync sent to a project, by key. LILT documents can't be replaced,
+// so a string whose source text changed is in several. The newest one counts.
+func (a *Adapter) readUnits(ctx context.Context, project Project, withSegmentIDs bool) (map[string]unit, error) {
+	documents := slices.Clone(project.Documents)
+	slices.SortFunc(documents, func(a, b Document) int { return cmp.Compare(a.ID, b.ID) })
+	byKey := map[string]unit{}
+	for _, document := range documents {
+		if !document.ImportSucceeded || !strings.HasPrefix(document.Name, documentPrefix) {
+			continue
 		}
-		if out[i].Key != out[j].Key {
-			return out[i].Key < out[j].Key
+		data, err := a.client.DownloadDocument(ctx, document.ID, withSegmentIDs)
+		if err != nil {
+			return nil, err
 		}
-		return out[i].Context < out[j].Context
+		units, err := parseXLIFF(data)
+		if err != nil {
+			return nil, fmt.Errorf("document %d: %w", document.ID, err)
+		}
+		for _, item := range units {
+			byKey[item.Key] = item
+		}
+	}
+	return byKey, nil
+}
+
+// readyProjects reads the configured projects once LILT has finished with the documents of sync.
+func (a *Adapter) readyProjects(ctx context.Context) ([]Project, error) {
+	var projects []Project
+	err := a.poll(ctx, func() (bool, error) {
+		var err error
+		projects, err = a.client.Projects(ctx, a.cfg.projectIDs())
+		for _, project := range projects {
+			for _, document := range project.Documents {
+				if document.busy() && strings.HasPrefix(document.Name, documentPrefix) {
+					return false, err
+				}
+			}
+		}
+		return true, err
 	})
-	return out
+	return projects, err
+}
+
+func (a *Adapter) waitForImport(ctx context.Context, projectID, documentID int64) error {
+	return a.poll(ctx, func() (bool, error) {
+		projects, err := a.client.Projects(ctx, []string{strconv.FormatInt(projectID, 10)})
+		if err != nil {
+			return false, err
+		}
+		for _, project := range projects {
+			for _, document := range project.Documents {
+				if document.ID != documentID || document.busy() {
+					continue
+				}
+				if !document.ImportSucceeded {
+					return false, fmt.Errorf("LILT could not import document %d: %s", documentID, document.ImportErrorMessage)
+				}
+				return true, nil
+			}
+		}
+		return false, nil
+	})
+}
+
+func (a *Adapter) poll(ctx context.Context, done func() (bool, error)) error {
+	polls := max(a.cfg.MaxPolls, 1)
+	for attempt := range polls {
+		if ok, err := done(); ok || err != nil {
+			return err
+		}
+		if attempt == polls-1 {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(time.Duration(a.cfg.PollIntervalMS) * time.Millisecond):
+		}
+	}
+	return fmt.Errorf("LILT is still working on a document after %d checks. Try again later, or raise maxPolls", polls)
+}
+
+func (p Project) sourceTag() string { return cmp.Or(p.SourceLanguageTag, p.SourceLanguage) }
+func (p Project) targetTag() string { return cmp.Or(p.TargetLanguageTag, p.TargetLanguage) }
+
+// projectFor finds the project of a locale. A locale without a region also fits a project with one,
+// and the other way round, but fr-CA never fits fr-FR.
+func projectFor(projects []Project, locale string) (Project, error) {
+	normalize := func(tag string) string {
+		return strings.ToLower(strings.ReplaceAll(strings.TrimSpace(tag), "_", "-"))
+	}
+	language := func(tag string) string {
+		base, _, _ := strings.Cut(tag, "-")
+		return base
+	}
+	wanted := normalize(locale)
+	var exact, related []Project
+	for _, project := range projects {
+		tag := normalize(project.targetTag())
+		switch {
+		case tag == wanted:
+			exact = append(exact, project)
+		case language(tag) == language(wanted) && (tag == language(tag) || wanted == language(wanted)):
+			related = append(related, project)
+		}
+	}
+	found := exact
+	if len(found) == 0 {
+		found = related
+	}
+	switch len(found) {
+	case 0:
+		return Project{}, fmt.Errorf("none of the configured LILT projects translates to %s; a LILT project has one target language, so list one for each in projectIDs", locale)
+	case 1:
+		return found[0], nil
+	default:
+		return Project{}, fmt.Errorf("LILT projects %d and %d both translate to %s; keep one of them in projectIDs", found[0].ID, found[1].ID, locale)
+	}
+}
+
+func compareIDs(a, b storage.EntryID) int {
+	return cmp.Or(strings.Compare(a.Locale, b.Locale), strings.Compare(a.Key, b.Key), strings.Compare(a.Context, b.Context))
 }

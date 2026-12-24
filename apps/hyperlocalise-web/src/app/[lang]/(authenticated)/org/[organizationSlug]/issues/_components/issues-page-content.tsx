@@ -11,11 +11,13 @@
  * Version 2.0 or later.
  */
 "use client";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useIntl } from "react-intl";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import type { OrganizationIssuesListQuery } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -163,12 +165,17 @@ export function IssuesPageContent({
     isPending: isBulkPending,
     pendingCount,
     countedProgress,
+    actionResult,
+    actionFailure,
   } = useIssueBulkActions({
     organizationSlug,
     onSettled: selection.applyBulkResult,
   });
 
   const bulkIssues = selection.selectedTargets;
+
+  const created = useDoneMark();
+  const [createdIssueId, setCreatedIssueId] = useState<string | null>(null);
 
   const refreshIssues = async () => {
     await queryClient.invalidateQueries({
@@ -215,6 +222,8 @@ export function IssuesPageContent({
             isPending={isBulkPending}
             pendingCount={pendingCount}
             countedProgress={countedProgress}
+            actionResult={actionResult}
+            actionFailure={actionFailure}
             onSelectAllLoaded={selection.selectAllLoaded}
             onClearSelection={selection.clearSelection}
             onAssign={(assigneeUserId) =>
@@ -233,6 +242,7 @@ export function IssuesPageContent({
           />
         ) : null
       }
+      newIssueId={created.labelAt() ? createdIssueId : null}
       onIssueRowClick={openIssueRow}
       filterBar={
         <IssueListToolbar
@@ -247,7 +257,16 @@ export function IssuesPageContent({
           searchPlaceholder={intl.formatMessage(issuesPageViewMessages.searchPlaceholder)}
           actions={
             canEditIssues ? (
-              <IssuesActions organizationSlug={organizationSlug} onIssuesChanged={refreshIssues} />
+              <IssuesActions
+                organizationSlug={organizationSlug}
+                onIssuesChanged={refreshIssues}
+                createdLabel={created.labelAt()}
+                onIssueCreated={async (issue) => {
+                  await refreshIssues();
+                  setCreatedIssueId(issue.id);
+                  created.show(intl.formatMessage(doneMarkMessages.created));
+                }}
+              />
             ) : null
           }
         />

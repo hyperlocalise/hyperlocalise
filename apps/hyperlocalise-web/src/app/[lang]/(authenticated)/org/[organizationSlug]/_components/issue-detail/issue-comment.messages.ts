@@ -215,11 +215,6 @@ export const issueCommentMessages = defineMessages({
     id: "CJ1Pudssld",
     description: "Toast after posting an issue comment",
   },
-  updated: {
-    defaultMessage: "Comment updated",
-    id: "TMJ+v5h6o1",
-    description: "Toast after updating an issue comment",
-  },
   agentName: {
     defaultMessage: "Agent",
     id: "+BIG9LZ8QO",

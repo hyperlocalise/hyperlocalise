@@ -35,6 +35,7 @@ export const ROUTES = {
   // Phrase Strings, which only the hl command line calls.
   "api.phrase.com": "http://phrase-mock:4202",
   "api.poeditor.com": "http://poeditor-mock:4381",
+  "api.lilt.com": "http://lilt-mock:4391",
   "slack.com": "http://slack-mock:4120",
   "api.github.com": "http://github-mock:4140",
   // Where the `git` in a sandbox clones and pushes.
@@ -68,7 +69,7 @@ export const ROUTES = {
   // Where Mailchimp says which data center an account is in, and the one that tests have.
   "login.mailchimp.com": "http://mailchimp-mock:4341",
   "us21.api.mailchimp.com": "http://mailchimp-mock:4341",
-  "api.notion.com": "http://notion-mock:4391",
+  "api.notion.com": "http://notion-mock:4491",
   // Zendesk has a host for each account and each brand. Tests have these, and nobody uses the third.
   "harbour-e2e.zendesk.com": "http://zendesk-mock:4371",
   "harbour-shop-e2e.zendesk.com": "http://zendesk-mock:4371",

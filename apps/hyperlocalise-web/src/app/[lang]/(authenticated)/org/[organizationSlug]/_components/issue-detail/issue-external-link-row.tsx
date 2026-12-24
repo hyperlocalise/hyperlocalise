@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { LinkIcon, PencilSimpleIcon, PlusIcon } from "@phosphor-icons/react";
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -119,11 +119,14 @@ export function IssueExternalLinkRow({
   link,
   canEdit,
   disabled,
+  done,
   onChange,
 }: {
   link: IssueExternalLink | null;
   canEdit: boolean;
   disabled: boolean;
+  /** The `markAt()` of `useDoneMark`, for a link that was saved. */
+  done?: ReactNode;
   onChange: (link: IssueExternalLink | null) => void;
 }) {
   const intl = useIntl();
@@ -144,7 +147,7 @@ export function IssueExternalLinkRow({
 
   if (!link) {
     return (
-      <StatusPanelControl>
+      <StatusPanelControl detail={done}>
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger
             render={<PropertyPill icon={<PlusIcon aria-hidden />} empty disabled={disabled} />}
@@ -165,6 +168,7 @@ export function IssueExternalLinkRow({
           {link.label || <FormattedMessage {...messages.open} />}
         </IssuePanelLink>
       }
+      detail={done}
       action={
         canEdit ? (
           <Popover open={open} onOpenChange={setOpen}>

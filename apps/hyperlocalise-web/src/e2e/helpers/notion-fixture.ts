@@ -21,7 +21,7 @@ import { createEmulatorWorkosClient } from "./emulator-client";
 import type { EmulatorIdentity } from "./emulator-identity";
 
 /** The test controls of docker/notion-mock-e2e/server.mjs, published on the host. */
-const NOTION_MOCK_CONTROL_URL = process.env.E2E_NOTION_MOCK_URL ?? "http://localhost:4390";
+const NOTION_MOCK_CONTROL_URL = process.env.E2E_NOTION_MOCK_URL ?? "http://localhost:4490";
 const NOTION_PIPES_SLUG = "notion";
 /** Longer than go-svc waits before it reads a linked page again (`guidelineSourceCheckEvery`). */
 const CHECK_IS_DUE_MS = 2 * 60 * 60 * 1000;
