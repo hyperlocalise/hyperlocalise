@@ -38,12 +38,6 @@
           "id": "qa.settings",
           "title": "Set the level of each check",
           "who": "Admin",
-          "bugs": [
-            {
-              "ticket": "HL-2129",
-              "title": "Raising the estimate threshold gives findings that say \"No issues found\""
-            }
-          ],
           "steps": [
             { "id": "qa.settings.block", "title": "Ask before saving", "who": "Translator" },
             {

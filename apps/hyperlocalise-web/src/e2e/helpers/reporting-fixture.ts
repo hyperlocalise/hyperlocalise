@@ -659,20 +659,30 @@ export async function downloadPaid(page: Page): Promise<PaidLine[]> {
 /** A line of the cost estimate: the rate card that prices it, its words and their cost. */
 export type EstimateLine = { pricedBy: string; words: number; costUsd: number };
 
-/** The lines of the open cost estimate, by rate card, without the shares paid and the total. */
-export async function readEstimateTable(page: Page): Promise<EstimateLine[]> {
+/** The rows of the open cost estimate as shown, without the shares paid and the total. */
+export async function readEstimateRows(page: Page) {
   const table = page.getByRole("table", {
     name: uiText(costEstimateTabMessages.tableLabel),
     exact: true,
   });
   await table.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-  const rows = await readTable(table);
+  const cell = (row: Record<string, string>, heading: Parameters<typeof uiText>[0]) =>
+    row[uiText(heading)]!;
+  return (await readTable(table)).map((row) => ({
+    language: cell(row, costEstimateTabMessages.languageColumn),
+    words: cell(row, reportsPageMessages.unitWords),
+    weighted: cell(row, costEstimateTabMessages.weightedColumn),
+    rate: cell(row, costEstimateTabMessages.rateColumn),
+    pricedBy: cell(row, costEstimateTabMessages.pricedByColumn),
+    cost: cell(row, costEstimateTabMessages.costColumn),
+  }));
+}
+
+/** The lines of the open cost estimate, by rate card. Every line must have a cost. */
+export async function readEstimateTable(page: Page): Promise<EstimateLine[]> {
+  const rows = await readEstimateRows(page);
   return rows
-    .map((row) => ({
-      pricedBy: row[uiText(costEstimateTabMessages.pricedByColumn)]!,
-      words: count(row[uiText(reportsPageMessages.unitWords)]),
-      costUsd: usd(row[uiText(costEstimateTabMessages.costColumn)]),
-    }))
+    .map(({ pricedBy, words, cost }) => ({ pricedBy, words: count(words), costUsd: usd(cost) }))
     .sort(byText((line) => line.pricedBy));
 }
 

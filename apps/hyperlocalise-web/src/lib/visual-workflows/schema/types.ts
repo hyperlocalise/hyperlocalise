@@ -833,7 +833,10 @@ export type VisualNodeConfig =
       prompt: string;
       artifactReference?: string;
       jobReference?: string;
+      /** A fixed date and time. Wins over `dueInHours` when both are set. */
       deadline?: string;
+      /** Hours to decide in, counted from when the run asks for the approval. */
+      dueInHours?: number;
     }
   | {
       kind: "flow.wait";

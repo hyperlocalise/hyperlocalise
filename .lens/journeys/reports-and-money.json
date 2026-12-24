@@ -52,9 +52,7 @@
         {
           "id": "report.quote",
           "title": "Estimate a job and make a quote",
-          "who": "Manager",
-          "missing": "One agency project is tested. A fixed fee, strings without a match and a language that has no price are not.",
-          "ticket": "HL-1672"
+          "who": "Manager"
         },
         {
           "id": "report.rates",
