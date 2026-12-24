@@ -30,21 +30,21 @@ describe("summarizeBulkJobResults", () => {
     ]);
     expect(summary.changedIds).toEqual(["a"]);
     expect(summary.skipped).toEqual([
-      [messages.cancelSkippedToast, 2],
-      [messages.notFoundSkippedToast, 1],
-      [messages.ownerSkippedToast, 1],
-      [messages.tmsSkippedToast, 1],
-      [messages.updateSkippedToast, 1],
+      [messages.cancelSkipped, 2],
+      [messages.notFoundSkipped, 1],
+      [messages.ownerSkipped, 1],
+      [messages.tmsSkipped, 1],
+      [messages.updateSkipped, 1],
     ]);
   });
 
   it("reads job_action_unavailable by action", () => {
     const failed = [{ id: "a", outcome: "failed" as const, error: "job_action_unavailable" }];
     expect(summarizeBulkJobResults("cancel", failed).skipped).toEqual([
-      [messages.cancelSkippedToast, 1],
+      [messages.cancelSkipped, 1],
     ]);
     expect(summarizeBulkJobResults("delete", failed).skipped).toEqual([
-      [messages.deleteSkippedToast, 1],
+      [messages.deleteSkipped, 1],
     ]);
   });
 

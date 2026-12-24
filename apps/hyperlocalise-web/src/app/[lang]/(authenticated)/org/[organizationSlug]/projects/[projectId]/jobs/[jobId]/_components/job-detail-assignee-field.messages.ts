@@ -30,11 +30,6 @@ export const jobDetailAssigneeFieldMessages = defineMessages({
     id: "R6n/KCAp4a",
     description: "Toast when job assignee save fails",
   },
-  saveSuccess: {
-    defaultMessage: "Assignees updated",
-    id: "uHbVM9Pw9Y",
-    description: "Toast when job assignees are saved",
-  },
   unassigned: {
     defaultMessage: "Unassigned",
     id: "FlKUTB/6A0",

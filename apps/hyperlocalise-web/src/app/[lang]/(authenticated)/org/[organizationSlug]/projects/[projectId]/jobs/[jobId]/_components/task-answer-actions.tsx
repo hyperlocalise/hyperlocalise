@@ -16,7 +16,6 @@ import { useId, useState } from "react";
 import { CheckIcon, XCircleIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { FailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
 import {
@@ -86,9 +85,6 @@ export function TaskAnswerActions({
     onSuccess: async (next) => {
       setOpen(false);
       setReason("");
-      toast.success(
-        intl.formatMessage(next === "accepted" ? messages.accepted : messages.declined),
-      );
       await onAnswered(next);
     },
     onError: async (error, next) => {

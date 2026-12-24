@@ -22,6 +22,7 @@ import { db, schema } from "@/lib/database/client";
 import { taskOverlapErrorMessages } from "@/lib/projects/jobs/task-overlap-error.messages";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
+import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -266,7 +267,7 @@ describe("creating a job from files with steps picked by hand", () => {
       await pickProofreader(page, dialog, proofreader.displayName);
       await submitCreateJob(dialog);
       await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
-      await expectToast(page, uiText(createJobDialogMessages.createSuccessMany, { count: 6 }));
+      await waitForDone(page, createJobDialogMessages.createSuccessMany, { count: 6 });
 
       const pairs = pairsByFile(await readJobs(projectId));
       expect([...pairs.keys()].sort()).toEqual(pickedFileIds);

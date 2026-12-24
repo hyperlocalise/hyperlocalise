@@ -31,6 +31,7 @@ import { updateJobs } from "@/lib/job-change-events/job-writes";
 import type { JobTemplateBody } from "@/lib/projects/job-templates/job-template-types";
 
 import { waitForDone } from "../helpers/done-mark";
+import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl } from "../constants";
 import { getE2ePage, loginAsAdmin, openDialog, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -980,7 +981,7 @@ describe("job templates of any shape", () => {
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await submitCreateJob(dialog);
       await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
-      await expectToast(page, uiText(createJobDialogMessages.createSuccessMany, { count: 12 }));
+      await waitForDone(page, createJobDialogMessages.createSuccessMany, { count: 12 });
 
       const chains = await readTemplateChains(project.projectId);
       const covers = ([task]: readonly TemplateTask[]) =>

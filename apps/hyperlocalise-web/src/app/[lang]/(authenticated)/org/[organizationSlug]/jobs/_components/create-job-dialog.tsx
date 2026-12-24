@@ -78,7 +78,10 @@ import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/
 
 import { jobReferenceFilesMessages } from "../../projects/[projectId]/jobs/[jobId]/_components/job-reference-files.messages";
 import { uploadJobReferenceFile } from "../../projects/[projectId]/jobs/[jobId]/_components/job-reference-files-upload";
-import { useAddReferenceFiles } from "../../projects/[projectId]/jobs/[jobId]/_components/use-add-reference-files";
+import {
+  addReferenceFilesProblem,
+  useAddReferenceFiles,
+} from "../../projects/[projectId]/jobs/[jobId]/_components/use-add-reference-files";
 import { createJobDialogMessages } from "./create-job-dialog.messages";
 import { CreateJobFileTree, type CreateJobFileTreeMeta } from "./create-job-file-tree";
 import {
@@ -153,6 +156,7 @@ type CreateJobDialogProps = {
   /** When the whole project is due. A new job starts with that date while it is still ahead. */
   projectDueAt?: string | null;
   /** Called with the ids of the jobs created, when the response gave them. */
+  /** Runs once there are new jobs. The page says so beside its button and points them out. */
   onCreated?: (jobIds: readonly string[]) => void;
 };
 
@@ -644,6 +648,25 @@ export function CreateJobDialog({
   const failure = useFailureNotice();
   const createRun = useBulkRun<"upload" | "create" | "attach">();
   const addReferenceFiles = useAddReferenceFiles(organizationSlug, projectId);
+  /** From a toast, because the dialog is closed by then. */
+  const addLeftOutFiles = async (files: File[], jobIds: string[]) => {
+    const result = await addReferenceFiles.add(files, jobIds);
+    if (result.failed.length === 0) {
+      toast.success(
+        intl.formatMessage(jobReferenceFilesMessages.added, { count: result.succeeded.length }),
+      );
+      return;
+    }
+    toast.error(addReferenceFilesProblem(intl, result), {
+      duration: PARTIAL_CREATE_TOAST_MS,
+      action: {
+        label: intl.formatMessage(operationProgressMessages.retryFailed),
+        onClick: () => void addLeftOutFiles(result.failed, jobIds),
+      },
+    });
+  };
+  /** What was left when people pressed Stop, in the footer of the dialog that is still open. */
+  const [stoppedNote, setStoppedNote] = useState<string | null>(null);
   type CreateResult = {
     count: number;
     jobIds: string[];
@@ -953,7 +976,10 @@ export function CreateJobDialog({
   }
 
   const createJob = useMutation({
-    onMutate: failure.clear,
+    onMutate: () => {
+      failure.clear();
+      setStoppedNote(null);
+    },
     mutationFn: async (): Promise<CreateResult & { notAttached: File[] }> => {
       // Sent first, so that a file that can't be uploaded leaves no job without it.
       const uploads = new Map<File, string>();
@@ -1013,7 +1039,7 @@ export function CreateJobDialog({
             duration: PARTIAL_CREATE_TOAST_MS,
             action: {
               label: intl.formatMessage(operationProgressMessages.retryFailed),
-              onClick: () => void addReferenceFiles.add(result.notAttached, result.jobIds),
+              onClick: () => void addLeftOutFiles(result.notAttached, result.jobIds),
             },
           },
         );
@@ -1021,13 +1047,13 @@ export function CreateJobDialog({
       if (result.unfinished) {
         const { total, filesWithJob, filesLeft, errorMessage } = result.unfinished;
         if (errorMessage === null) {
-          toast.info(
-            intl.formatMessage(createJobDialogMessages.createStopped, {
-              createdCount: result.count,
-              totalCount: total,
-              filesLeft,
-            }),
-          );
+          const stopped = intl.formatMessage(createJobDialogMessages.createStopped, {
+            createdCount: result.count,
+            totalCount: total,
+            filesLeft,
+          });
+          if (filesLeft === 0) toast.info(stopped);
+          else setStoppedNote(stopped);
         } else {
           const title = intl.formatMessage(createJobDialogMessages.unfinishedTitle, {
             createdCount: result.count,
@@ -1049,16 +1075,11 @@ export function CreateJobDialog({
         if (filesLeft === 0) onOpenChange(false);
         return;
       }
-      toast.success(
-        result.count === 1
-          ? intl.formatMessage(createJobDialogMessages.createSuccessOne)
-          : intl.formatMessage(createJobDialogMessages.createSuccessMany, { count: result.count }),
-      );
       onOpenChange(false);
     },
     onError: async (error) => {
       if (error instanceof UploadStoppedError) {
-        toast.info(intl.formatMessage(jobReferenceFilesMessages.uploadStopped));
+        setStoppedNote(intl.formatMessage(jobReferenceFilesMessages.uploadStopped));
         return;
       }
       if (error instanceof PartialCreateJobsError && error.createdCount > 0) {
@@ -1119,6 +1140,7 @@ export function CreateJobDialog({
     );
 
   function footerNote() {
+    if (stoppedNote) return stoppedNote;
     if (titleRequired && !title.trim()) {
       return <FormattedMessage {...createJobDialogMessages.needTitleHint} />;
     }
@@ -1278,6 +1300,7 @@ export function CreateJobDialog({
       onOpenChange={(next) => {
         if (!next && createJob.isPending) return;
         failure.clear();
+        setStoppedNote(null);
         onOpenChange(next);
       }}
       title={<FormattedMessage {...createJobDialogMessages.title} />}
@@ -1412,7 +1435,10 @@ export function CreateJobDialog({
         <CreateJobFileTree
           files={fileOptions}
           selectedIds={selectedFileIds}
-          onSelectedIdsChange={setSelectedFileIds}
+          onSelectedIdsChange={(ids) => {
+            setStoppedNote(null);
+            setSelectedFileIds(ids);
+          }}
           isLoading={filesQuery.isLoading}
           loadError={filesQuery.error?.message}
           onRetry={() => void filesQuery.refetch()}

@@ -121,6 +121,8 @@ type BoardColumnData = {
 
 type CardSharedProps = {
   buildJobDetailHref: typeof buildJobDetailHref;
+  /** Jobs just created here, which flash once. */
+  newJobIds?: ReadonlySet<string>;
   now?: number;
   organizationSlug: string;
   projectId?: string;
@@ -292,6 +294,7 @@ export function JobAssignees({ job }: { job: JobRow }) {
 function JobBoardCard({
   buildJobDetailHref: buildDetailHref,
   job,
+  newJobIds,
   now,
   organizationSlug,
   projectId,
@@ -326,6 +329,7 @@ function JobBoardCard({
         job.status === "failed"
           ? "border-destructive-border hover:border-destructive-border"
           : "border-border hover:border-foreground/25",
+        newJobIds?.has(job.id) && "animate-suggestion-flash motion-reduce:animate-none",
       )}
     >
       {detailHref
@@ -700,6 +704,7 @@ export function JobsKanbanBoard({
   emptyLabel,
   isLoading,
   jobs,
+  newJobIds,
   now,
   organizationSlug,
   projectId,
@@ -709,6 +714,8 @@ export function JobsKanbanBoard({
   emptyLabel: string;
   isLoading: boolean;
   jobs: JobRow[];
+  /** Jobs just created here, which flash once. */
+  newJobIds?: ReadonlySet<string>;
   now?: number;
   organizationSlug: string;
   projectId?: string;
@@ -779,6 +786,7 @@ export function JobsKanbanBoard({
                 setExpandedLimitColumns((current) => toggleInSet(current, column.key))
               }
               buildJobDetailHref={buildDetailHref}
+              newJobIds={newJobIds}
               now={now}
               organizationSlug={organizationSlug}
               projectId={projectId}

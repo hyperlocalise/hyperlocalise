@@ -138,72 +138,73 @@ export const jobsBulkActionBarMessages = defineMessages({
     id: "lh2h7mAqSw",
     description: "Confirms deleting the selected jobs",
   },
-  updatedToast: {
+  updated: {
     defaultMessage: "{count, plural, one {# job updated} other {# jobs updated}}",
-    id: "GctUQc8Q5V",
-    description: "Toast after a bulk assign or due date change",
+    id: "RY6gqSs7mh",
+    description: "In the bar for selected jobs, after a bulk assign or due date change",
   },
-  cancelledToast: {
+  cancelled: {
     defaultMessage: "{count, plural, one {# job cancelled} other {# jobs cancelled}}",
-    id: "cCA+HcNKzl",
-    description: "Toast after cancelling selected jobs",
+    id: "bRTZ37f7FD",
+    description: "In the bar for selected jobs, after cancelling selected jobs",
   },
-  deletedToast: {
+  deleted: {
     defaultMessage: "{count, plural, one {# job deleted} other {# jobs deleted}}",
-    id: "cN91bLLr5O",
-    description: "Toast after deleting selected jobs",
+    id: "j5Ie1SdLpL",
+    description: "In the bar for selected jobs, after deleting selected jobs",
   },
-  cancelledWithLaterToast: {
+  cancelledWithLater: {
     defaultMessage:
       "{count, plural, one {# job cancelled, counting the later tasks} other {# jobs cancelled, counting the later tasks}}",
-    id: "KNbyH1Ea55",
+    id: "OepRY70QjM",
     description:
-      "Toast after cancelling selected jobs together with the later tasks the cancel also cancelled; the count includes those tasks",
+      "In the bar for selected jobs, after cancelling selected jobs together with the later tasks the cancel also cancelled; the count includes those tasks",
   },
-  notFoundSkippedToast: {
+  notFoundSkipped: {
     defaultMessage:
       "{count, plural, one {# job wasn't found. It may have been deleted} other {# jobs weren't found. They may have been deleted}}",
     id: "xI+7C5yyyt",
     description:
       "Warning after a bulk action when some selected jobs no longer exist or are out of reach",
   },
-  ownerSkippedToast: {
+  ownerSkipped: {
     defaultMessage:
       "{count, plural, one {# job can't be given to this person and is still selected} other {# jobs can't be given to this person and are still selected}}",
     id: "fK9ghpgd1x",
     description:
       "Warning after a bulk assign when the chosen member cannot hold some of the selected jobs",
   },
-  tmsSkippedToast: {
+  tmsSkipped: {
     defaultMessage:
       "{count, plural, one {# job is from a connected TMS and is still selected} other {# jobs are from a connected TMS and are still selected}}",
     id: "umkzRN5g9C",
     description: "Warning after a bulk change when some selected jobs come from a connected TMS",
   },
-  updateSkippedToast: {
+  updateSkipped: {
     defaultMessage:
       "{count, plural, one {# job couldn't take this change and is still selected} other {# jobs couldn't take this change and are still selected}}",
     id: "VCQH9APoU5",
     description:
       "Warning after a bulk assign or due date change when some jobs could not be changed",
   },
-  cancelSkippedToast: {
+  cancelSkipped: {
     defaultMessage:
       "{count, plural, one {# job was already finished and is still selected} other {# jobs were already finished and are still selected}}",
     id: "izLEWYdYz4",
     description: "Warning after a bulk cancel when some selected jobs were not open",
   },
-  deleteSkippedToast: {
+  deleteSkipped: {
     defaultMessage:
       "{count, plural, one {# job is running or from a connected TMS and is still selected} other {# jobs are running or from a connected TMS and are still selected}}",
     id: "4UcveL+/Ux",
     description: "Warning after a bulk delete when some selected jobs could not be deleted",
   },
-  stoppedToast: {
+  stopped: {
     defaultMessage:
       "{count, plural, one {Stopped. # job was changed. The rest are still selected.} other {Stopped. # jobs were changed. The rest are still selected.}}",
-    id: "XGJmaQCv8v",
-    description: "Toast after the person stops a bulk change to jobs part way",
+    id: "Qi5ych4Pn9",
+    description:
+      "In the bar for selected jobs, after the person stops a bulk change to jobs part way",
   },
   actionFailed: {
     defaultMessage: "Couldn't update the selected jobs",

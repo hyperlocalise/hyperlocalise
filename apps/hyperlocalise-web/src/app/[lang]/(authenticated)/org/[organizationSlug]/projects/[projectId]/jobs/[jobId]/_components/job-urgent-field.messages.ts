@@ -35,16 +35,6 @@ export const jobUrgentFieldMessages = defineMessages({
     id: "M42JOneDH+",
     description: "Accessible label of the button that takes the urgent mark off a file in a job",
   },
-  marked: {
-    defaultMessage: "Marked as urgent",
-    id: "KRE34OvEGm",
-    description: "Toast after marking a job, or a file in a job, as urgent",
-  },
-  unmarked: {
-    defaultMessage: "No longer urgent",
-    id: "NhzwnJm4q7",
-    description: "Toast after taking the urgent mark off a job, or a file in a job",
-  },
   saveFailed: {
     defaultMessage: "Couldn't change the urgent mark",
     id: "puEXGKViku",

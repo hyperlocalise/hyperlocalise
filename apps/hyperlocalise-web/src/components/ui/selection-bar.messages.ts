@@ -45,6 +45,12 @@ export const selectionBarMessages = defineMessages({
     description:
       "In the bar for selected rows: selects every row loaded so far, while the list can load more",
   },
+  dismissResult: {
+    defaultMessage: "Dismiss",
+    id: "2PKiI6ZM02",
+    description:
+      "In the bar for selected rows: closes the message that says what a bulk action changed and why some rows stayed as they were",
+  },
   toggleAll: {
     defaultMessage: "Select all rows",
     id: "lULT9YdN0G",
