@@ -75,6 +75,16 @@ export const domainsPageContentMessages = defineMessages({
     id: "hBm/PWp/+S",
     description: "Domains list column for audit score",
   },
+  columnStatus: {
+    defaultMessage: "Status",
+    id: "MYPE2fyjbm",
+    description: "Domains list column for whether the domain is verified",
+  },
+  columnActions: {
+    defaultMessage: "Actions",
+    id: "oiAmeHPTS8",
+    description: "Domains list column of buttons, read out by screen readers only",
+  },
   openDomain: {
     defaultMessage: "Open",
     id: "NBDQ/KtIXb",
