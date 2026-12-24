@@ -423,6 +423,7 @@ export async function persistKeyJobTranslations(input: {
   }
   const targetLocales = candidates.map((translation) => translation.locale);
   const addedLocales = new Set<string>();
+  const approvedLocales = new Set<string>();
 
   const result = await writeProjectTranslations(
     db,
@@ -469,7 +470,7 @@ export async function persistKeyJobTranslations(input: {
         database: tx,
       });
       const plannedAt = new Date(input.plannedAt);
-      const writable = candidates.filter((translation) => {
+      const accepted = candidates.filter((translation) => {
         const existing = current.get(translation.locale);
         const changedSincePlan = changedSinceJobStarted(existing, {
           jobId: input.jobId,
@@ -490,10 +491,18 @@ export async function persistKeyJobTranslations(input: {
           )
         );
       });
-      if (writable.length === 0) {
+      if (accepted.length === 0) {
         return { status: "saved", locales: [], repeatedLocales: [] };
       }
+      // Someone rejected the text before it, so a person checks what replaces it, even an exact
+      // memory match the project confirms.
+      const writable = accepted.map((translation) =>
+        input.replaceRejected && current.get(translation.locale)?.status === "rejected"
+          ? { ...translation, approved: false, lock: false }
+          : translation,
+      );
       for (const translation of writable) {
+        if (translation.approved) approvedLocales.add(translation.locale);
         if (!current.get(translation.locale)?.text.trim()) {
           addedLocales.add(translation.locale);
         }
@@ -579,9 +588,6 @@ export async function persistKeyJobTranslations(input: {
   }
   const written = result.locales;
   if (written.length > 0 && input.activity?.sourcePath) {
-    const approvedLocales = new Set(
-      candidates.flatMap((translation) => (translation.approved ? [translation.locale] : [])),
-    );
     for (const nextStatus of ["needs_review", "approved"] as const) {
       const locales = written.filter(
         (locale) => approvedLocales.has(locale) === (nextStatus === "approved"),

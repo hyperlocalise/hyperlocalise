@@ -378,6 +378,7 @@ func (q jobCreateRequest) plan(sourceLocale string, files []nativejob.SourceStor
 		jobs := []*newJob{q.keyJob(sourceLocale, fileIDs, "translation", q.needing, q.ownerID)}
 		if q.reviewStep {
 			// Nothing the translation takes is approved yet, so this picks the same strings.
+			// SkipStringsInOpenTasks leaves out what another open task is still translating.
 			review := q.keyJob(sourceLocale, fileIDs, "proofread", "approval", q.reviewerID)
 			review.waitFor(jobs[0])
 			jobs = append(jobs, review)

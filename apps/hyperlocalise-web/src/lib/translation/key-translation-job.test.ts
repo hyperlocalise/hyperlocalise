@@ -574,6 +574,7 @@ describe("key jobs and the project's pre-translation settings", () => {
       organizationId: job.organizationId,
       sourceLocale: "en-US",
       overwriteUnapproved: false,
+      replaceRejected: plan!.replaceRejected,
       knowledgeMemoryEnabled: false,
       strictTerminology: plan!.strictTerminology,
       pretranslation: plan!.pretranslation,
@@ -709,6 +710,53 @@ describe("key jobs and the project's pre-translation settings", () => {
     expect(mocks.enqueueAgentTranslationActivities).toHaveBeenCalledWith(
       expect.objectContaining({ segmentId: ids.exact, modelId: null, nextStatus: "approved" }),
     );
+  });
+
+  it("leaves an exact match that replaces a rejected text for review, unlocked", async () => {
+    const pretranslation = { confirmExactMatches: true, lockExactMatches: true };
+    const job = await createJob(
+      [
+        { key: "rejected", translations: { "fr-FR": { text: "Non", status: "rejected" } } },
+        { key: "empty" },
+      ],
+      false,
+      [],
+      pretranslation,
+    );
+    await db
+      .update(schema.jobs)
+      .set({
+        inputPayload: {
+          sourceLocale: "en-US",
+          targetLocales: ["fr-FR"],
+          replaceRejected: true,
+          pretranslation,
+        },
+      })
+      .where(eq(schema.jobs.id, job.jobId));
+    const { ids } = job;
+    memoryFor({
+      "fr-FR": {
+        [ids.rejected!]: { text: "Oui", score: 100 },
+        [ids.empty!]: { text: "Vide", score: 100 },
+      },
+    });
+    echoModel();
+
+    await runBatch(job, [ids.rejected!, ids.empty!]);
+
+    await expect(readTranslation(ids.rejected!, "fr-FR")).resolves.toMatchObject({
+      text: "Oui",
+      status: "needs_review",
+    });
+    expect(await readLockedLocales(ids.rejected!)).toEqual([]);
+    expect(mocks.enqueueAgentTranslationActivities).toHaveBeenCalledWith(
+      expect.objectContaining({ segmentId: ids.rejected, nextStatus: "needs_review" }),
+    );
+    await expect(readTranslation(ids.empty!, "fr-FR")).resolves.toMatchObject({
+      status: "approved",
+    });
+    expect(await readLockedLocales(ids.empty!)).toEqual(["fr-FR"]);
   });
 
   it("confirms in-context matches, keeps fuzzy ones for review, and labels memory fills as memory", async () => {

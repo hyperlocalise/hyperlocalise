@@ -67,11 +67,11 @@ func keysInFilesSQL(holder, file, alias string) string {
 		holder, file, alias, taskFilesSQL(file, alias+"f"))
 }
 
-// openTaskOfStepSQL is whether the job o is an unfinished task for people, of the step of n.
+// openTaskSQL is whether the job o is an unfinished job for people, outside the chain of n.
 // Jobs in n's own chain (after_job_id), earlier or later, never count: a second proofread after
 // the first works the same strings on purpose, and only opens once the first is done. Later jobs
 // matter when strings are added to a task that already has one chained after it.
-var openTaskOfStepSQL = `o.status in ('queued', 'running', 'waiting_for_review')
+const openTaskSQL = `o.status in ('queued', 'running', 'waiting_for_review')
       and o.id not in (
         with recursive earlier(id, depth) as (
           select n.after_job_id, 1 where n.after_job_id is not null
@@ -91,7 +91,10 @@ var openTaskOfStepSQL = `o.status in ('queued', 'running', 'waiting_for_review')
         select id from later
       )
       and (o.assignee_type is null or o.assignee_type <> 'agent')
-      and not exists (select 1 from external_job_details ox where ox.job_id = o.id)
+      and not exists (select 1 from external_job_details ox where ox.job_id = o.id)`
+
+// openTaskOfStepSQL is whether the job o is an unfinished task for people, of the step of n.
+var openTaskOfStepSQL = openTaskSQL + `
       and ` + TaskStepSQL("o") + ` = ` + TaskStepSQL("n")
 
 // taskClashSQL is the clash rule between the task n and another job o, both rows of jobs.
@@ -195,6 +198,52 @@ const skipStringsInOpenTasksEndSQL = `
     )
     select count(*)::int from skipped`
 
+// leaveOutUntranslatedSQL takes the strings that open translate tasks hold out of a task that comes
+// after another job, unless that job has them too. It takes the job and the workspace.
+var leaveOutUntranslatedSQL = `
+    with others as materialized (
+      select o.id
+      from jobs n
+      join jobs o on o.organization_id = n.organization_id and o.project_id = n.project_id
+        and o.id <> n.id
+      where n.id = $1 and n.organization_id = $2
+        and n.after_job_id is not null
+        and ` + openTaskSQL + `
+        and ` + TaskStepSQL("o") + ` = 'translate'
+        and exists (
+          select 1 from ` + targetLocalesSQL("o", "ol") + ` olc
+          join ` + targetLocalesSQL("n", "nl") + ` nlc on nlc.locale = olc.locale
+        )
+    ),
+    held as (
+      select tk.translation_key_id as key_id
+      from others o
+      join translation_job_keys tk on tk.job_id = o.id
+      union
+      select fk.id
+      from others o
+      join translation_job_details d on d.job_id = o.id
+      join repository_source_file_versions v on v.id = d.source_file_version_id
+      join project_translation_keys fk on fk.repository_source_file_id = v.repository_source_file_id
+    ),
+    early as (
+      select nk.translation_key_id as key_id
+      from translation_job_keys nk
+      join jobs n on n.id = nk.job_id
+      join held h on h.key_id = nk.translation_key_id
+      where nk.job_id = $1
+        and not exists (
+          select 1 from translation_job_keys before
+          where before.job_id = n.after_job_id
+            and before.translation_key_id = nk.translation_key_id
+        )
+    )
+    delete from translation_job_keys nk
+    using early e
+    where nk.job_id = $1 and nk.translation_key_id = e.key_id
+      and (select count(*) from early)
+        < (select count(*) from translation_job_keys own where own.job_id = $1)`
+
 // SkipStringsInOpenTasks takes out of a new task, already written in tx, the strings that other
 // unfinished tasks of its step already cover, so strings added since can be given out alone. It
 // returns how many it took out. leftToDoSQL is whether the string k is left to do in the language
@@ -202,11 +251,17 @@ const skipStringsInOpenTasksEndSQL = `
 //
 // A string goes only when every language it is left to do in is covered: otherwise its other
 // languages would be lost, so it stays and RefuseTaskSharingStrings refuses the task. A task with
-// nothing else in it keeps its strings, and is refused the same way. This is the web app's
-// skipStringsInOpenTasks.
+// nothing else in it keeps its strings, and is refused the same way.
+//
+// A task that comes after another job first loses the strings that job does not have and an open
+// translate task does: it opens when the job before it ends, maybe before they are translated. Those
+// are not counted. This is the web app's skipStringsInOpenTasks.
 func SkipStringsInOpenTasks(ctx context.Context, tx pgx.Tx, organizationID, projectID, jobID string, locales []string, leftToDoSQL string) (int, error) {
 	if err := lockProjectTasks(ctx, tx, projectID); err != nil {
 		return 0, err
+	}
+	if _, err := tx.Exec(ctx, leaveOutUntranslatedSQL, jobID, organizationID); err != nil {
+		return 0, fmt.Errorf("leave out strings still being translated: %w", err)
 	}
 	var skipped int
 	if err := tx.QueryRow(ctx, skipStringsInOpenTasksSQL+leftToDoSQL+skipStringsInOpenTasksEndSQL,

@@ -1123,7 +1123,8 @@ export function CreateJobDialog({
         skippedStrings += skipped;
         for (const file of files) filesWithJob.add(file.id);
         if (reviewStep) {
-          // Everything the translation step takes is not approved yet, so this matches it.
+          // Everything the translation step takes is not approved yet, so this matches it. The server
+          // leaves out what another open task is still translating.
           await postJob({
             type: "keys",
             ...reviewFields,

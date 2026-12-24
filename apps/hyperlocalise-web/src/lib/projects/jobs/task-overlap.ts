@@ -104,8 +104,8 @@ function keysInFilesSql(holder: string, file: string, alias: string): string {
       and ${alias}p.repository_source_file_id in (select file_id from ${taskFilesSql(file, `${alias}f`)} ${alias}ff))`;
 }
 
-/** Whether the job `o` is an unfinished task for people, of the step of `n` and outside its chain. */
-const OPEN_TASK_OF_STEP_SQL = `o.status in ('queued', 'running', 'waiting_for_review')
+/** Whether the job `o` is an unfinished job for people, outside the chain of `n`. */
+const OPEN_TASK_SQL = `o.status in ('queued', 'running', 'waiting_for_review')
       and o.id not in (
         with recursive earlier(id, depth) as (
           select n.after_job_id, 1 where n.after_job_id is not null
@@ -125,7 +125,10 @@ const OPEN_TASK_OF_STEP_SQL = `o.status in ('queued', 'running', 'waiting_for_re
         select id from later
       )
       and (o.assignee_type is null or o.assignee_type <> 'agent')
-      and not exists (select 1 from external_job_details ox where ox.job_id = o.id)
+      and not exists (select 1 from external_job_details ox where ox.job_id = o.id)`;
+
+/** Whether the job `o` is an unfinished task for people, of the step of `n` and outside its chain. */
+const OPEN_TASK_OF_STEP_SQL = `${OPEN_TASK_SQL}
       and ${taskStepSql("o")} = ${taskStepSql("n")}`;
 
 /**
@@ -203,6 +206,10 @@ export async function refuseTaskSharingStrings(
  * A string goes only when every language it is left to do in is covered: otherwise its other
  * languages would be lost, so it stays and `refuseTaskSharingStrings` refuses the task. A task
  * with nothing else in it keeps its strings, and is refused the same way.
+ *
+ * A task that comes after another job first loses the strings that job does not have and an open
+ * translate task does: it opens when the job before it ends, maybe before they are translated.
+ * Those are not counted.
  */
 export async function skipStringsInOpenTasks(
   tx: DatabaseClient,
@@ -215,6 +222,50 @@ export async function skipStringsInOpenTasks(
   },
 ): Promise<number> {
   await lockProjectTasks(tx, input.projectId);
+  await tx.execute(sql`
+    with others as materialized (
+      select o.id
+      from jobs n
+      join jobs o on o.organization_id = n.organization_id and o.project_id = n.project_id
+        and o.id <> n.id
+      where n.id = ${input.jobId} and n.organization_id = ${input.organizationId}
+        and n.after_job_id is not null
+        and ${sql.raw(OPEN_TASK_SQL)}
+        and ${sql.raw(taskStepSql("o"))} = 'translate'
+        and exists (
+          select 1 from ${sql.raw(targetLocalesSql("o", "ol"))} olc
+          join ${sql.raw(targetLocalesSql("n", "nl"))} nlc on nlc.locale = olc.locale
+        )
+    ),
+    held as (
+      select tk.translation_key_id as key_id
+      from others o
+      join translation_job_keys tk on tk.job_id = o.id
+      union
+      select fk.id
+      from others o
+      join translation_job_details d on d.job_id = o.id
+      join repository_source_file_versions v on v.id = d.source_file_version_id
+      join project_translation_keys fk on fk.repository_source_file_id = v.repository_source_file_id
+    ),
+    early as (
+      select nk.translation_key_id as key_id
+      from translation_job_keys nk
+      join jobs n on n.id = nk.job_id
+      join held h on h.key_id = nk.translation_key_id
+      where nk.job_id = ${input.jobId}
+        and not exists (
+          select 1 from translation_job_keys before
+          where before.job_id = n.after_job_id
+            and before.translation_key_id = nk.translation_key_id
+        )
+    )
+    delete from translation_job_keys nk
+    using early e
+    where nk.job_id = ${input.jobId} and nk.translation_key_id = e.key_id
+      and (select count(*) from early)
+        < (select count(*) from translation_job_keys own where own.job_id = ${input.jobId})
+  `);
   const result = await tx.execute<{ skipped: number }>(sql`
     with others as materialized (
       select o.id, ol.locale
