@@ -913,6 +913,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       data-slot="cell-actions"
       className="flex h-(--editor-line-height) shrink-0 items-center gap-0.5"
     >
+      <ContentEditorApproveSourceButton segment={segment} />
       {compactLock}
       {showReviewActions && onApprove ? (
         <Tooltip>
@@ -1002,7 +1003,11 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         </Text>
       ) : (
         <Text size={isCompact ? "editor" : "small"} tone="subtle">
-          <FormattedMessage {...contentEditorSideBySidePanelMessages.noTranslation} />
+          <FormattedMessage
+            {...(isCompact && segment.sourceReviewPending
+              ? contentEditorSourceReviewMessages.badge
+              : contentEditorSideBySidePanelMessages.noTranslation)}
+          />
         </Text>
       )}
     </div>
@@ -1622,11 +1627,15 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     <Row spacing="1u" alignY="center">
                       <TranslateIcon className="size-4" aria-hidden />
                       <Text size="editor" tone="subtle">
-                        <FormattedMessage
-                          defaultMessage="Click to translate"
-                          id="G3IbmWT2r1"
-                          description="Placeholder when a side-by-side row has no translation yet"
-                        />
+                        {segment.sourceReviewPending ? (
+                          <FormattedMessage {...contentEditorSourceReviewMessages.badge} />
+                        ) : (
+                          <FormattedMessage
+                            defaultMessage="Click to translate"
+                            id="G3IbmWT2r1"
+                            description="Placeholder when a side-by-side row has no translation yet"
+                          />
+                        )}
                       </Text>
                     </Row>
                   </div>

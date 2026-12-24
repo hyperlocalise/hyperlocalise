@@ -191,7 +191,7 @@ func TestSourceReviewTurnedOnApprovesWhatIsTranslated(t *testing.T) {
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 		return body["sourceReview"]
 	}
-	require.Equal(t, map[string]any{"required": false, "waitingCount": 0.0, "canReview": false}, read())
+	require.Equal(t, map[string]any{"required": false, "waitingCount": 0.0, "blocksTranslation": false, "canReview": false}, read())
 
 	rec := projectMutationRequest(api, scope, http.MethodPatch, project+"/content-editor-behavior", map[string]any{"sourceReviewRequired": true})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
@@ -199,7 +199,15 @@ func TestSourceReviewTurnedOnApprovesWhatIsTranslated(t *testing.T) {
 	require.Contains(t, rec.Body.String(), `"canReviewSource":true`)
 	require.Equal(t, "nobody named", sourceApprover(t, scope, translated))
 	require.Equal(t, "waits", sourceApprover(t, scope, fresh))
-	require.Equal(t, map[string]any{"required": true, "waitingCount": 1.0, "canReview": true}, read())
+	// "hello" has French, and no other language is asked for: only the waiting string is left.
+	setTargets := func(locales string) {
+		_, err := scope.Pool.Exec(t.Context(), `update projects set target_locales=$2::jsonb where id=$1`, scope.ProjectID, locales)
+		require.NoError(t, err)
+	}
+	setTargets(`["fr"]`)
+	require.Equal(t, map[string]any{"required": true, "waitingCount": 1.0, "blocksTranslation": true, "canReview": true}, read())
+	setTargets(`["fr","de"]`)
+	require.Equal(t, map[string]any{"required": true, "waitingCount": 1.0, "blocksTranslation": false, "canReview": true}, read())
 }
 
 func TestSourceReviewRefusesAJobWithNothingApproved(t *testing.T) {

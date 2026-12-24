@@ -1355,6 +1355,8 @@ export type ApprovedTranslationsOnSourceChange = "stay_approved" | "needs_review
 export type ProjectSourceReview = {
   required: boolean;
   waitingCount: number;
+  /** Every string left to translate waits, so there is no translation to start. */
+  blocksTranslation: boolean;
   /** Whether this person may approve source text. */
   canReview: boolean;
 };

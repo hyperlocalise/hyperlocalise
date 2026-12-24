@@ -36,9 +36,27 @@ Under **Translation & Content Editor behavior**, use **Automatically merge ident
 
 **Allow source text editing** lets source text in JSON, JSONC and ARB files be edited in the Content Editor and through the API, and makes uploads and repository syncs keep those edits; a GitLab sync sends them back in its merge request. See [Edit source text in Hyperlocalise](/platform/guides/update-source-content#edit-source-text-in-hyperlocalise).
 
+**Review source text before translation** keeps new and changed strings from translators, AI and automations until someone has approved their source text. See [Review the source text first](#review-the-source-text-first).
+
 **Deliver translations** decides what a translation needs before it leaves the project. See [Choose when translations are delivered](#choose-when-translations-are-delivered).
 
 For tone and terminology, configure [guidelines, glossaries, and translation memories](/platform/knowledge).
+
+## Review the source text first
+
+A mistake in the source text ends up in every language. Under **Translation & Content Editor behavior**, turn on **Review source text before translation** on a native project to have each string checked before anyone translates it. Admins and localization managers can change it, it is off by default, and a [project template](/platform/projects/templates) can set it for new projects.
+
+While it is on:
+
+- A new string waits until an admin, a localization manager or a developer approves its source text in the [Content Editor](/platform/cat#review-source-text). Correcting the source text approves it too.
+- Nobody can translate a waiting string, and its translations can't be saved through the API or MCP (`409 source_review_pending`). It can still be part of a job for people.
+- An AI job leaves waiting strings out. If all its strings wait, the job is refused.
+- An uploaded file with waiting strings does not start automations. They start by themselves, within a few minutes, once all of the file's strings are approved.
+- When the source text of an approved string changes, for example in a new upload, the string waits again. Its translations stay as they are.
+
+The project's **Overview** shows how many strings wait, with a link to them. When you turn the setting on, strings that already have a translation count as approved, and the others wait. When you turn it off, nothing waits any more, and held uploads start their automations.
+
+Importing existing translations is still allowed. Images and videos don't wait for a review.
 
 ## Choose when translations are delivered
 

@@ -1278,7 +1278,9 @@ paths:
         status of an approved translation, also requires `translations:approve` (admins,
         localization managers and reviewers). Native projects only.
         Creates or replaces the translation and records a revision attributed to the token owner.
-        Locked segments return `409`, text longer than the string's `maxLength` returns `422`, and
+        Locked segments return `409`, and so does a string whose source text waits for review
+        (`source_review_pending`) in a project whose "Review source text before translation" setting
+        is on. Text longer than the string's `maxLength` returns `422`, and
         so does text that fails a QA check the project requires fixing (`qa_must_fix_failed`).
         Without `origin`, the saved text is labelled as a person's: `human`, or
         `machine_post_edited` when it changes machine text, and unchanged text keeps its origin.
@@ -1401,7 +1403,8 @@ paths:
         projects only. Approves the picked strings' translations that wait for review or are
         drafts, when they have text, recording the token owner as reviewer. Blank translations,
         rejected translations, texts over the string's `maxLength`, texts that fail a QA check
-        the project requires fixing and segments locked in the content editor are left alone. A selection includes hidden strings.
+        the project requires fixing, strings whose source text waits for review and segments locked
+        in the content editor are left alone. A selection includes hidden strings.
       parameters:
         - $ref: "#/components/parameters/ProjectId"
       requestBody:

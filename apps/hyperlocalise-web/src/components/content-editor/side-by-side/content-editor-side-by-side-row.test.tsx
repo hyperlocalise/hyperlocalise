@@ -1314,6 +1314,35 @@ describe("ContentEditorSideBySideRow", () => {
 });
 
 describe("ContentEditorSideBySideRow in Compact density", () => {
+  it("says that a string waits for source review, open or closed, and approves it in one click", async () => {
+    const user = userEvent.setup();
+    const approve = vi.fn(async () => undefined);
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const segment = {
+      ...state.segments!.find((item) => item.id === "seg-02")!,
+      targetText: "",
+      sourceReviewPending: true,
+    };
+    const { unmount } = renderRow({
+      segment,
+      density: "compact",
+      isDirty: false,
+      isFocused: false,
+    });
+    expect(screen.getByRole("button", { name: "Source to review" })).toBeInTheDocument();
+    expect(screen.queryByText("Click to translate")).not.toBeInTheDocument();
+    unmount();
+
+    renderRow({ segment, density: "compact", isDirty: false }, (row) => (
+      <ContentEditorSourceReviewContext.Provider value={{ isPending: false, approve }}>
+        {row}
+      </ContentEditorSourceReviewContext.Provider>
+    ));
+    expect(screen.getByText("Source to review")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Approve source" }));
+    expect(approve).toHaveBeenCalledWith(["seg-02"]);
+  });
+
   it("says that an open string is locked at the end of the row, and unlocks it there", async () => {
     const user = userEvent.setup();
     const onToggleLocked = vi.fn();

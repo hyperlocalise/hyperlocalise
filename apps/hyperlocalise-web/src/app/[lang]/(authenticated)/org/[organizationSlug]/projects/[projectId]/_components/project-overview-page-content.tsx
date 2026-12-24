@@ -433,7 +433,13 @@ export function ProjectOverviewPageContentView({
       />
     ) : null;
 
-  const focusPanel = (
+  // Offers no translation to start while everything left to translate waits for the review.
+  const reviewIsFocus =
+    sourceReview?.blocksTranslation === true &&
+    (focus.kind === "work-to-translate" || focus.kind === "source-updated");
+  const focusPanel = reviewIsFocus ? (
+    sourceReviewNotice
+  ) : (
     <ProjectOverviewFocusPanel
       focus={focus}
       organizationSlug={organizationSlug}
@@ -484,7 +490,7 @@ export function ProjectOverviewPageContentView({
             // Fades in over the skeleton swap; opacity only, since this page opens many times a day.
             <Box entrance="fade">
               <Rows spacing="4u">
-                {sourceReviewNotice}
+                {reviewIsFocus ? null : sourceReviewNotice}
                 <Box hideBelow="medium">
                   <Columns spacing="4u" collapseBelow="large" alignY="start">
                     <Column width="fluid">{focusPanel}</Column>

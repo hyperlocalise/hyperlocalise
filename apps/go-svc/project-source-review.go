@@ -28,7 +28,7 @@ func (api *projectAPI) sourceReviewHandler(r *http.Request, actor projectActor) 
 	if err != nil {
 		return nil, 0, fmt.Errorf("get project source review: %w", err)
 	}
-	waiting := 0
+	waiting, blocks := 0, false
 	if behavior.sourceReviewRequired {
 		if err := api.pool.QueryRow(r.Context(), `
 			select count(*)::int
@@ -40,10 +40,32 @@ func (api *projectAPI) sourceReviewHandler(r *http.Request, actor projectActor) 
 			return nil, 0, fmt.Errorf("count strings waiting for source review: %w", err)
 		}
 	}
+	if waiting > 0 {
+		if err := api.pool.QueryRow(r.Context(), `
+			select not exists (
+				select 1
+				from project_translation_keys k
+				join projects p on p.id = k.project_id
+				join repository_source_files f on f.id = k.repository_source_file_id and not f.is_hidden
+				cross join lateral jsonb_array_elements_text(p.target_locales) as target(locale)
+				where k.organization_id = $1 and k.project_id = $2 and k.branch_name = $3
+					and k.source_approved_at is not null and not k.is_hidden and not k.plural_target_only
+					and btrim(k.source_text) <> ''
+					and not exists (
+						select 1 from project_translations t
+						where t.translation_key_id = k.id and t.target_locale = target.locale and btrim(t.text) <> ''
+					)
+			)`,
+			actor.organizationID, projectID, branch).Scan(&blocks); err != nil {
+			return nil, 0, fmt.Errorf("find approved strings left to translate: %w", err)
+		}
+	}
 	return map[string]any{"sourceReview": map[string]any{
 		"required":     behavior.sourceReviewRequired,
 		"waitingCount": waiting,
-		"canReview":    behavior.canReviewSource(actor),
+		// Every string left to translate waits, so there is nothing to start.
+		"blocksTranslation": blocks,
+		"canReview":         behavior.canReviewSource(actor),
 	}}, http.StatusOK, nil
 }
 

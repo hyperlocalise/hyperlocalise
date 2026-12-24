@@ -126,15 +126,18 @@ describe("source text reviewed before it is translated", () => {
       );
       await page
         .getByText(uiText(overviewMessages.title, { count: 4 }), { exact: true })
+        .filter({ visible: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      const link = page.getByRole("link", { name: uiText(overviewMessages.review), exact: true });
+      const link = page
+        .getByRole("link", { name: uiText(overviewMessages.review), exact: true })
+        .filter({ visible: true });
       expect(await link.getAttribute("href")).toContain("queueFilter=source_review");
 
       await openContentEditor(page, project, CART);
       const title = editorRow(page, STRINGS.title);
       await openRow(title);
       await title
-        .getByText(uiText(reviewMessages.banner), { exact: true })
+        .getByRole("button", { name: uiText(reviewMessages.banner), exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await rowTextBox(title).count()).toBe(0);
 
