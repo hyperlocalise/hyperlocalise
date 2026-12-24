@@ -117,6 +117,7 @@ export function createTranslationMemoryDetailMswHandlers({
           writable?: boolean;
           role?: MemoryProjectRecord["role"];
           autoPromote?: boolean;
+          matchPenalty?: number;
         };
         const project = projects.find((item) => item.id === body.projectId);
         if (currentAttachedProjects.some((item) => item.projectId === body.projectId)) {
@@ -127,6 +128,7 @@ export function createTranslationMemoryDetailMswHandlers({
               ...item,
               role,
               writable: role === "working",
+              matchPenalty: body.matchPenalty ?? item.matchPenalty,
               autoPromote:
                 role === "master" ? (body.autoPromote ?? item.autoPromote ?? true) : false,
             };
@@ -141,6 +143,7 @@ export function createTranslationMemoryDetailMswHandlers({
               writable: body.writable ?? false,
               role: body.writable ? "working" : "reference",
               autoPromote: false,
+              matchPenalty: 0,
               sourceLocale: "en-US",
               targetLocales: ["fr-FR"],
             },
