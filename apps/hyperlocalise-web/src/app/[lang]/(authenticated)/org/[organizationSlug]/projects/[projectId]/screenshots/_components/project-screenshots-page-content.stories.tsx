@@ -121,6 +121,16 @@ export const Populated: Story = {
   },
 };
 
+export const FilterBySource: Story = {
+  play: async ({ canvas, canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(canvas.getByRole("button", { name: "Filter" }));
+    await userEvent.click(await body.findByRole("menuitem", { name: "Source" }));
+    await userEvent.click(await body.findByRole("menuitemradio", { name: "Figma" }));
+    await expect(args.onQueryChange).toHaveBeenCalledWith({ source: "figma" });
+  },
+};
+
 export const Empty: Story = {
   args: {
     screenshots: [],
@@ -163,7 +173,9 @@ export const NoResults: Story = {
   },
   play: async ({ canvas, args }) => {
     await expect(canvas.getByText("No screenshots match")).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
+    await expect(canvas.getByRole("button", { name: /^Strings.*No strings/ })).toBeInTheDocument();
+    // The empty list's own, below the one in the row of active filters.
+    await userEvent.click(canvas.getAllByRole("button", { name: "Clear filters" }).at(-1)!);
     await expect(args.onQueryChange).toHaveBeenCalledWith({
       search: "",
       filter: "all",
