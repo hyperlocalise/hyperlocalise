@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
+	guidelinepg "github.com/hyperlocalise/hyperlocalise/internal/guidelines/postgres"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -314,18 +315,16 @@ func deleteGuidelineDocument(ctx context.Context, db dictionaryDB, scope guideli
 // listGuidelineDocumentsToSweep selects rows whose ingest message may have been
 // lost: processing past the grace period, ready but not indexed at the current
 // revision, or failed after a transient enqueue error. A ready document waits while
-// AI is switched off, because indexing it needs a model.
+// AI is switched off, because indexing it needs a model, and so does an image or a scan
+// that only a model can read.
 func listGuidelineDocumentsToSweep(ctx context.Context, db dictionaryDB, olderThan time.Duration, limit int) ([]guidelineDocumentRecord, error) {
 	rows, err := db.Query(ctx, `select `+guidelineDocumentColumns+` from guideline_documents d
 		where d.enqueued_at < now() - make_interval(secs => $1)
 			and (d.status = 'processing'
 				or (d.status = 'ready' and d.indexed_revision_id is distinct from d.revision_id
-					and coalesce((select `+aipolicy.Level("o", "t", "p")+`
-						from organizations o
-						left join projects p on p.id = d.project_id and p.organization_id = o.id
-						left join teams t on t.id = p.team_id
-						where o.id = d.organization_id), '') = '')
-				or (d.status = 'failed' and d.error_code = 'guideline_ingest_enqueue_failed'))
+					and not `+guidelinepg.AIOffSQL("d")+`)
+				or (d.status = 'failed' and d.error_code = 'guideline_ingest_enqueue_failed')
+				or (d.status = 'failed' and d.error_code = '`+aipolicy.CodeDisabled+`' and not `+guidelinepg.AIOffSQL("d")+`))
 		order by d.enqueued_at limit $2`, olderThan.Seconds(), limit)
 	if err != nil {
 		return nil, fmt.Errorf("list guideline documents to sweep: %w", err)
@@ -366,8 +365,8 @@ func countGuidelineDocumentSweep(ctx context.Context, db dictionaryDB, id, revis
 func touchGuidelineDocumentEnqueued(ctx context.Context, db dictionaryDB, id, revisionID string) error {
 	_, err := db.Exec(ctx, `update guideline_documents set
 			enqueued_at = now(),
-			status = case when status = 'failed' and error_code = 'guideline_ingest_enqueue_failed' then 'processing' else status end,
-			error_code = case when status = 'failed' and error_code = 'guideline_ingest_enqueue_failed' then null else error_code end,
+			status = case when status = 'failed' and error_code in ('guideline_ingest_enqueue_failed', '`+aipolicy.CodeDisabled+`') then 'processing' else status end,
+			error_code = case when status = 'failed' and error_code in ('guideline_ingest_enqueue_failed', '`+aipolicy.CodeDisabled+`') then null else error_code end,
 			updated_at = now()
 		where id = $1 and revision_id = $2`, id, revisionID)
 	return err

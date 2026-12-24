@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines/ingest"
 	guidelinepg "github.com/hyperlocalise/hyperlocalise/internal/guidelines/postgres"
@@ -43,8 +44,9 @@ type documentStore interface {
 	MarkReady(ctx context.Context, documentID, revisionID, content string, truncated bool) (bool, error)
 	MarkFailed(ctx context.Context, documentID, revisionID, errorCode string) error
 	MarkIndexed(ctx context.Context, documentID, revisionID string) error
-	// AIDisabled tells whether AI is switched off for the document's workspace, team or project.
-	AIDisabled(ctx context.Context, organizationID, projectID string) (bool, error)
+	// AIDisabled tells whether AI is switched off for the workspace, or for every project the
+	// document applies to.
+	AIDisabled(ctx context.Context, organizationID, documentID string) (bool, error)
 }
 
 type guidelineIndexer interface {
@@ -144,6 +146,10 @@ func (p *processor) extractIndex(ctx context.Context, message ingest.Message) (o
 	default:
 		return outcomeStale, nil
 	}
+	aiDisabled, err := p.store.AIDisabled(ctx, doc.OrganizationID, doc.ID)
+	if err != nil {
+		return "", err
+	}
 	err = p.indexer.IndexDocument(ctx, guidelines.Document{
 		ID:         guidelinepg.UploadedDocumentID(doc.ID),
 		RevisionID: doc.RevisionID,
@@ -151,6 +157,7 @@ func (p *processor) extractIndex(ctx context.Context, message ingest.Message) (o
 		Scope:      guidelines.Scope{OrganizationID: doc.OrganizationID, ProjectID: doc.ProjectID, Locale: doc.Locale},
 		Content:    doc.Content,
 		Mandatory:  doc.Mandatory,
+		AIDisabled: aiDisabled,
 	})
 	if errors.Is(err, guidelines.ErrAIDisabled) {
 		return outcomeNotIndexed, nil
@@ -167,7 +174,7 @@ func (p *processor) extractIndex(ctx context.Context, message ingest.Message) (o
 // extract returns a permanent error code for documents that cannot succeed on
 // retry, and an error for transient failures.
 func (p *processor) extract(ctx context.Context, doc storedDocument) (string, bool, string, error) {
-	aiDisabled, err := p.store.AIDisabled(ctx, doc.OrganizationID, doc.ProjectID)
+	aiDisabled, err := p.store.AIDisabled(ctx, doc.OrganizationID, doc.ID)
 	if err != nil {
 		return "", false, "", err
 	}
@@ -193,6 +200,9 @@ func permanentExtractionCode(err error) string {
 	switch {
 	case err == nil:
 		return ""
+	case errors.Is(err, textextract.ErrVisionOff):
+		// The sweep tries the document again after AI is switched on.
+		return aipolicy.CodeDisabled
 	case errors.Is(err, textextract.ErrNoText):
 		return "no_text"
 	case errors.Is(err, textextract.ErrUnsupportedFormat):

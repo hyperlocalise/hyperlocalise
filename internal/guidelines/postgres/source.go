@@ -53,8 +53,8 @@ func (s *Source) Close() {
 // NULL locale means all locales; an empty array with locale set means that
 // locale only. An empty project scope ($2 = ”) keeps org rows for org-level
 // checks. An empty locale ($3 = ”) keeps only all-locale rows.
-const currentQuery = `
-        SELECT 'doc:' || d.id::text, d.revision_id::text, d.version, d.content, '', d.locales, d.mandatory
+var currentQuery = `
+        SELECT 'doc:' || d.id::text, d.revision_id::text, d.version, d.content, '', d.locales, d.mandatory, ` + AIOffSQL("d") + `
         FROM guideline_documents d
         WHERE d.organization_id::text = $1 AND d.status = 'ready'
           AND (
@@ -97,7 +97,7 @@ func (s *Source) Current(ctx context.Context, scope guidelines.Scope) ([]guideli
 		doc := guidelines.Document{Scope: guidelines.Scope{OrganizationID: scope.OrganizationID}}
 		var projectDummy string
 		var localesArr []string
-		if err := rows.Scan(&doc.ID, &doc.RevisionID, &doc.Version, &doc.Content, &projectDummy, &localesArr, &doc.Mandatory); err != nil {
+		if err := rows.Scan(&doc.ID, &doc.RevisionID, &doc.Version, &doc.Content, &projectDummy, &localesArr, &doc.Mandatory, &doc.AIDisabled); err != nil {
 			return nil, fmt.Errorf("read guideline document: %w", err)
 		}
 		// Multi-locale docs store an array; the caller fans out per locale, so

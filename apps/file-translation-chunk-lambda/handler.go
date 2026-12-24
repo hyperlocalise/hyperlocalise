@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"time"
 
@@ -116,7 +117,7 @@ func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessag
 		answers = refuseStrings(items, aipolicy.CodeDisabled)
 	} else {
 		translateCtx, cancel := context.WithTimeout(ctx, chunkTimeout)
-		answers = translateAndReview(translateCtx, h.translate, work, items, h.concurrency)
+		answers = translateAndReview(translateCtx, h.translateWhileOn(work), work, items, h.concurrency)
 		cancel()
 	}
 	modelDuration := h.now().Sub(modelStarted)
@@ -259,6 +260,24 @@ func (h *chunkHandler) sendFinish(ctx context.Context, jobID, runID, organizatio
 	if err != nil {
 		// The finish request is saved: the sweeper sends it again.
 		h.logger.WarnContext(ctx, "file_translation.run.finish_send_failed", "error_code", "sqs")
+	}
+}
+
+// errAIDisabled means that AI was switched off while the chunk was being translated.
+var errAIDisabled = errors.New("AI is switched off")
+
+// translateWhileOn reads the switches before every call to the model, so that a chunk in progress
+// stops at its next call: the next string, retry or correction.
+func (h *chunkHandler) translateWhileOn(work chunkWork) translateFunc {
+	return func(ctx context.Context, req translator.Request) (string, error) {
+		disabledBy, err := h.store.AIDisabledBy(ctx, work)
+		if err != nil {
+			return "", err
+		}
+		if disabledBy != aipolicy.On {
+			return "", errAIDisabled
+		}
+		return h.translate(ctx, req)
 	}
 }
 

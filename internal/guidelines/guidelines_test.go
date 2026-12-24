@@ -264,3 +264,26 @@ func TestAIPolicyThatCannotBeReadStopsRetrieval(t *testing.T) {
 	require.Error(t, service.IndexDocument(t.Context(), doc))
 	require.Empty(t, index.writes)
 }
+
+// A workspace-wide read or sync covers documents of projects that have AI off.
+func TestDocumentsOfProjectsWithAIOffStayFromModels(t *testing.T) {
+	doc := fixtureDocument()
+	hidden := fixtureDocument()
+	hidden.ID, hidden.AIDisabled = "hidden", true
+	doc.Scope.ProjectID, hidden.Scope.ProjectID = "", ""
+	index := &fakeIndex{hits: append(Chunks(doc), Chunks(hidden)...)}
+	service := NewService(&fakeSource{docs: []Document{doc, hidden}}, index)
+	scope := doc.Scope
+
+	result, err := service.Retrieve(t.Context(), scope, "voice", 5)
+	require.NoError(t, err)
+	require.Equal(t, []Document{doc}, result.Mandatory)
+	require.NotEmpty(t, result.Passages)
+	for _, passage := range result.Passages {
+		require.Equal(t, doc.ID, passage.DocumentID)
+	}
+	require.NoError(t, service.Sync(t.Context(), scope))
+	require.Len(t, index.writes, 1)
+	require.ErrorIs(t, service.IndexDocument(t.Context(), hidden), ErrAIDisabled)
+	require.Len(t, index.writes, 1)
+}

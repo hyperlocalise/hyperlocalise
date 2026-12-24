@@ -21,6 +21,9 @@ var (
 	ErrNoText            = errors.New("document contains no extractable text")
 	ErrEncrypted         = errors.New("document is encrypted")
 	ErrMalformed         = errors.New("document is malformed")
+	// ErrVisionOff means only the vision recognizer can read the document, and the caller kept
+	// the document from it. The same document may be readable later.
+	ErrVisionOff = errors.New("document needs vision, which is switched off")
 )
 
 // Format is the detected document type, independent of the declared MIME type.
@@ -56,7 +59,8 @@ type Input struct {
 	Filename    string
 	ContentType string
 	Body        io.Reader
-	// NoVision keeps the document from the vision recognizer, as if none were configured.
+	// NoVision keeps the document from the vision recognizer. An image or a scanned PDF then
+	// returns ErrVisionOff.
 	NoVision bool
 }
 
@@ -158,13 +162,16 @@ func (e *Extractor) Extract(ctx context.Context, in Input) (Result, error) {
 		text, result.Pages, scanned, err = e.pdf.extract(ctx, data, e.maxPages)
 		// One sparse page is enough: a text-heavy neighbour must not hide it.
 		// Replace the layer only when a recognizer can transcribe the scan.
-		if err == nil && e.vision != nil && !in.NoVision && scanned {
+		if err == nil && e.vision != nil && scanned {
+			if in.NoVision {
+				return Result{}, ErrVisionOff
+			}
 			text, cut, err = e.recognize(ctx, in.Filename, mediaType, data)
 			result.Method = MethodVision
 		}
 	case FormatImage:
-		if in.NoVision {
-			return Result{}, ErrNoText
+		if in.NoVision && e.vision != nil {
+			return Result{}, ErrVisionOff
 		}
 		text, cut, err = e.recognize(ctx, in.Filename, mediaType, data)
 		result.Method = MethodVision

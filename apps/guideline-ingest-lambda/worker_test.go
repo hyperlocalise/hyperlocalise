@@ -251,14 +251,29 @@ func TestHandleReportsOnlyFailedRecords(t *testing.T) {
 	require.Len(t, indexer.syncs, 1)
 }
 
+// An image or a scan has no text without a model. It isn't an empty document: the sweep tries it
+// again after AI is switched on.
+func TestExtractIndexKeepsAScanForWhenAIIsBackOn(t *testing.T) {
+	store := &fakeStore{doc: processingDoc(), aiOff: true}
+	indexer := &fakeIndexer{}
+	p := &processor{store: store, indexer: indexer, extractor: fakeExtractor{err: textextract.ErrVisionOff}, objects: fakeObjects{}}
+	result, err := p.process(t.Context(), extractMessage())
+	require.NoError(t, err)
+	require.Equal(t, outcomeFailed, result)
+	require.Equal(t, []string{"ai_disabled"}, store.failed)
+	require.Empty(t, indexer.docs)
+}
+
 func TestExtractIndexWhileAIIsSwitchedOff(t *testing.T) {
 	store := &fakeStore{doc: processingDoc(), readyHit: true, aiOff: true}
 	var input textextract.Input
-	p := &processor{store: store, indexer: &fakeIndexer{err: guidelines.ErrAIDisabled}, extractor: fakeExtractor{text: "rules", input: &input}, objects: fakeObjects{}}
+	indexer := &fakeIndexer{err: guidelines.ErrAIDisabled}
+	p := &processor{store: store, indexer: indexer, extractor: fakeExtractor{text: "rules", input: &input}, objects: fakeObjects{}}
 	result, err := p.process(t.Context(), extractMessage())
 	require.NoError(t, err)
 	require.Equal(t, outcomeNotIndexed, result)
 	require.True(t, input.NoVision)
+	require.True(t, indexer.docs[0].AIDisabled)
 	require.Equal(t, []string{testRevID + ":rules"}, store.ready)
 	// Left unindexed, so that the sweep indexes it after AI is switched on again.
 	require.Empty(t, store.indexed)

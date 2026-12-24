@@ -17,6 +17,7 @@ go_library(
         "//internal/aipolicy",
         "//internal/guidelines",
         "//internal/postgres",
+        "@com_github_jackc_pgx_v5//:pgx",
         "@com_github_jackc_pgx_v5//pgxpool",
     ],
 )

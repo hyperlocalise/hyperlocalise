@@ -184,6 +184,17 @@ func TestExtractSparsePDFKeepsNativeTextWithoutVision(t *testing.T) {
 	}
 }
 
+func TestExtractScannedPDFWithVisionOff(t *testing.T) {
+	vision := &fakeRecognizer{text: "unused"}
+	if _, err := extract(t, Options{Vision: vision}, Input{Filename: "label.pdf", NoVision: true}, buildPDF("Hello")); !errors.Is(err, ErrVisionOff) {
+		t.Fatalf("scan err = %v", err)
+	}
+	got, err := extract(t, Options{Vision: vision}, Input{Filename: "brand.pdf", NoVision: true}, buildPDF("Always write product names in English."))
+	if err != nil || got.Method != MethodNative || len(vision.calls) != 0 {
+		t.Fatalf("got %+v, err %v, vision calls %d", got, err, len(vision.calls))
+	}
+}
+
 func TestExtractMixedPDFRecognizesSparsePages(t *testing.T) {
 	// 32 letters on the text page meet the old document-wide threshold for two
 	// pages, so an average would skip the empty or caption page.
@@ -302,7 +313,7 @@ func TestExtractImage(t *testing.T) {
 	if got.Format != FormatImage || got.MediaType != "image/png" || got.Method != MethodVision || got.Text != "Do not translate: Hyperlocalise" {
 		t.Fatalf("got %+v", got)
 	}
-	if _, err := extract(t, Options{Vision: vision}, Input{Filename: "chart.png", NoVision: true}, pngHeader); !errors.Is(err, ErrNoText) {
+	if _, err := extract(t, Options{Vision: vision}, Input{Filename: "chart.png", NoVision: true}, pngHeader); !errors.Is(err, ErrVisionOff) {
 		t.Fatalf("with NoVision err = %v", err)
 	}
 	vision.err = errors.New("gateway down")

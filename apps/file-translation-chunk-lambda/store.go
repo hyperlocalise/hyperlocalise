@@ -111,11 +111,17 @@ type chunkStore interface {
 	LoadChunk(ctx context.Context, chunkID string) (chunkWork, bool, error)
 	MarkReceived(ctx context.Context, chunkID string) error
 	PendingStrings(ctx context.Context, work chunkWork) ([]pendingString, error)
+	// AIDisabledBy reads the switches again, before each call to the model.
+	AIDisabledBy(ctx context.Context, work chunkWork) (aipolicy.DisabledBy, error)
 	Settle(ctx context.Context, outcome chunkOutcome) (settleResult, error)
 }
 
 type postgresStore struct {
 	pool *pgxpool.Pool
+}
+
+func (s *postgresStore) AIDisabledBy(ctx context.Context, work chunkWork) (aipolicy.DisabledBy, error) {
+	return aipolicy.Read(ctx, s.pool, work.OrganizationID, work.ProjectID)
 }
 
 var loadChunkSQL = `

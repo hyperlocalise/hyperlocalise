@@ -72,7 +72,52 @@ export async function assertAiSwitchedOn(input: {
   if (disabledBy) throw new AiDisabledError(disabledBy);
 }
 
-/** The same for a queued job about to call a model: AI may have been switched off since. */
+/**
+ * The widest switch that has AI off for any of these projects, or for a project that one of these
+ * stored files or jobs belongs to. Null when AI is on for all of them. For work that puts content
+ * of several projects into one model call.
+ */
+export async function readAiDisabledByAny(input: {
+  organizationId: string;
+  projectIds: readonly string[];
+  fileIds: readonly string[];
+  jobIds: readonly string[];
+}): Promise<AiDisabledBy | null> {
+  const ids = (values: readonly string[]) => sql`any(${sql.param([...values])}::text[])`;
+  const [row] = await db
+    .select({
+      workspace: schema.organizations.aiDisabled,
+      team: sql<boolean>`coalesce(bool_or(${schema.teams.aiDisabled}), false)`,
+      project: sql<boolean>`coalesce(bool_or(${schema.projects.aiDisabled}), false)`,
+    })
+    .from(schema.organizations)
+    .leftJoin(
+      schema.projects,
+      and(
+        eq(schema.projects.organizationId, schema.organizations.id),
+        sql`(
+          ${schema.projects.id} = ${ids(input.projectIds)}
+          or ${schema.projects.id} in (
+            select file.project_id from ${schema.storedFiles} file
+            where file.organization_id = ${input.organizationId} and file.id = ${ids(input.fileIds)}
+          )
+          or ${schema.projects.id} in (
+            select job.project_id from ${schema.jobs} job
+            where job.organization_id = ${input.organizationId} and job.id = ${ids(input.jobIds)}
+          )
+        )`,
+      ),
+    )
+    .leftJoin(schema.teams, eq(schema.teams.id, schema.projects.teamId))
+    .where(eq(schema.organizations.id, input.organizationId))
+    .groupBy(schema.organizations.id);
+  if (row?.workspace) return "workspace";
+  if (row?.team) return "team";
+  if (row?.project) return "project";
+  return null;
+}
+
+/** `assertAiSwitchedOn` for a queued job about to call a model: AI may have been switched off since. */
 export async function assertAiSwitchedOnForJob(jobId: string): Promise<void> {
   const [job] = await db
     .select({ organizationId: schema.jobs.organizationId, projectId: schema.jobs.projectId })
