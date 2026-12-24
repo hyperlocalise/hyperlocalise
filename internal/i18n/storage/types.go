@@ -26,6 +26,8 @@ type Entry struct {
 	Provenance EntryProvenance   `json:"provenance,omitempty"`
 	Remote     RemoteMeta        `json:"remote,omitempty"`
 	Metadata   map[string]string `json:"metadata,omitempty"`
+	// Source is set by a local store: the source text, where the source locale file has the key.
+	Source string `json:"-"`
 	// SyncedHash is set by a local store: the hash of the text that both sides had after the last sync.
 	SyncedHash string `json:"-"`
 }

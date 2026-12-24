@@ -35,6 +35,7 @@ export const ROUTES = {
   // Phrase Strings, which only the hl command line calls.
   "api.phrase.com": "http://phrase-mock:4202",
   "api.poeditor.com": "http://poeditor-mock:4381",
+  "api.lilt.com": "http://lilt-mock:4391",
   "slack.com": "http://slack-mock:4120",
   "api.github.com": "http://github-mock:4140",
   // Where the `git` in a sandbox clones and pushes.
