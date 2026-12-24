@@ -44,6 +44,7 @@ import {
 import {
   bandLabel,
   formatCount,
+  TIER_COLORS,
   formatShare,
   joinSentences,
   taskStepLabel,
@@ -73,15 +74,6 @@ const TIER_MESSAGES = {
   low: messages.tierLow,
   new: messages.tierNew,
 } as const satisfies Record<BandTier, unknown>;
-
-/** Band tiers in one hue, the strongest match most prominent; new work, with no match, in grey. */
-const TIER_COLORS: Record<BandTier, string> = {
-  exact: "var(--chart-band-1)",
-  high: "var(--chart-band-2)",
-  fuzzy: "var(--chart-band-3)",
-  low: "var(--chart-band-4)",
-  new: "var(--chart-band-new)",
-};
 
 /**
  * Each task step keeps its colour whichever steps a chart shows, so any of them can be

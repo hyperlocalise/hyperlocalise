@@ -105,6 +105,7 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "translationMemoryImport",
   "translationMemoryAlign",
   "translationMemorySettings",
+  "translationMemoryAnalysis",
   "visualWorkflowDetail",
   "visualWorkflows",
 ] as const;
@@ -1221,6 +1222,18 @@ const AUTHENTICATED_ROUTE_COPY = {
       defaultMessage: "Set how a translation memory makes suggestions and what projects add to it.",
       id: "TmS41dscR8",
       description: "Document description for the settings page of a translation memory",
+    },
+  },
+  translationMemoryAnalysis: {
+    title: {
+      defaultMessage: "Match analysis",
+      id: "TmA38ttlQ1",
+      description: "Document title for the match analysis page of a translation memory",
+    },
+    description: {
+      defaultMessage: "See how much of a file the translation memory already translates.",
+      id: "TmA38dscR2",
+      description: "Document description for the match analysis page of a translation memory",
     },
   },
   visualWorkflowDetail: {

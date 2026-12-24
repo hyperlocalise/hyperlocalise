@@ -19,6 +19,7 @@ import { observer } from "mobx-react-lite";
 import { useRouter } from "next/navigation";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import {
+  ChartBarIcon,
   ClockIcon,
   ColumnsIcon,
   DotsThreeIcon,
@@ -177,6 +178,7 @@ const TranslationMemoryDetailPageContentView = observer(
     const isLiveProviderMemory = Boolean(parseLiveProviderMemoryId(memoryId));
     const canEdit = memory?.capabilities?.edit.allowed ?? false;
     const alignHref = `/org/${organizationSlug}/translation-memories/${memoryId}/align`;
+    const analysisHref = `/org/${organizationSlug}/translation-memories/${memoryId}/analysis`;
     const settingsHref = `/org/${organizationSlug}/translation-memories/${memoryId}/settings`;
     const canFindReplace = memory?.capabilities?.bulk_mutation?.allowed ?? false;
     const canReview = memory?.capabilities?.review.allowed ?? false;
@@ -359,6 +361,12 @@ const TranslationMemoryDetailPageContentView = observer(
                       <DropdownMenuItem onClick={() => pageStore.openDialog("projects")}>
                         <FolderSimpleIcon className="size-4" />
                         <FormattedMessage {...messages.manageProjects} />
+                      </DropdownMenuItem>
+                    ) : null}
+                    {!isLiveProviderMemory ? (
+                      <DropdownMenuItem render={<OrgNavLink href={analysisHref} />}>
+                        <ChartBarIcon className="size-4" />
+                        <FormattedMessage {...messages.analysisAction} />
                       </DropdownMenuItem>
                     ) : null}
                     {canEdit ? (

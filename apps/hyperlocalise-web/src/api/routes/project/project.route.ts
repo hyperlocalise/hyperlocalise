@@ -306,6 +306,7 @@ import {
   translationBuildAccessCoversSource,
 } from "./project-translation-build-access";
 import { createJobRoutes } from "./job.route";
+import { createFileMatchAnalysisRoutes } from "./file-match-analysis.route";
 import { createMachineTranslationEstimateRoutes } from "./machine-translation-estimate.route";
 import { createProjectAssetRoutes } from "./project-assets.route";
 import { createTranslationAsSourceRoutes } from "./translation-as-source.route";
@@ -1303,6 +1304,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
     })
     .route("/:projectId/jobs", createJobRoutes({ jobQueue }))
     .route("/:projectId/machine-translation-estimates", createMachineTranslationEstimateRoutes())
+    .route("/:projectId/match-analysis", createFileMatchAnalysisRoutes())
     .route("/:projectId/qa-reports", createProjectQaReportScanRoutes({ translationQaScanQueue }))
     .route(
       "/:projectId/content-sync",

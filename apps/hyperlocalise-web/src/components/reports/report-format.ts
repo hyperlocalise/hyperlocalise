@@ -15,7 +15,13 @@
 import type { IntlShape } from "react-intl";
 
 import type { ReportChange } from "@/lib/reporting/report-period";
-import type { RateBasis, ReportStep, ReportUnit, TaskStep } from "@/lib/reporting/report-units";
+import type {
+  BandTier,
+  RateBasis,
+  ReportStep,
+  ReportUnit,
+  TaskStep,
+} from "@/lib/reporting/report-units";
 import type { MatchBucket } from "@/lib/reporting/word-analysis";
 
 import { costEstimateTabMessages } from "./cost-estimate-tab.messages";
@@ -157,6 +163,15 @@ const BAND_MESSAGES = {
   new: messages.band_new,
   unavailable: messages.band_unavailable,
 } as const satisfies Record<MatchBucket, unknown>;
+
+/** Band tiers in one hue, the strongest match most prominent; new work, with no match, in grey. */
+export const TIER_COLORS: Record<BandTier, string> = {
+  exact: "var(--chart-band-1)",
+  high: "var(--chart-band-2)",
+  fuzzy: "var(--chart-band-3)",
+  low: "var(--chart-band-4)",
+  new: "var(--chart-band-new)",
+};
 
 export function bandLabel(intl: IntlShape, bucket: MatchBucket) {
   return intl.formatMessage(BAND_MESSAGES[bucket]);
