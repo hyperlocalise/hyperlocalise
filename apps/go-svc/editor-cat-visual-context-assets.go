@@ -4,15 +4,11 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
-	"regexp"
-	"sort"
-	"strings"
 
-	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/visualcapture"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -22,125 +18,39 @@ import (
 // are bound to a revision through occurrences. Screenshots and their bindings are a
 // separate, older model and keep working unchanged.
 
-const (
-	visualContextAssetMaxImageBytes  = visualContextMaxBytes
-	visualContextAssetMaxHTMLBytes   = 25 * 1024 * 1024
-	visualContextAssetMaxVideoBytes  = 200 * 1024 * 1024
-	visualContextAssetMaxOccurrences = 5000
-	visualContextAssetMaxIDLen       = 512
-	visualContextAssetMaxNodeIDLen   = 256
-	visualContextAssetMaxKeyLen      = 2048
-	visualContextAssetMaxLocaleLen   = 35
-	visualContextAssetMaxViewport    = 10_000
-	// About 24 hours, which keeps millisecond offsets inside a Postgres integer.
-	visualContextAssetMaxDurationMs = 24 * 60 * 60 * 1000
-
-	visualContextMediaImage = "image"
-	visualContextMediaHTML  = "html"
-	visualContextMediaVideo = "video"
-
-	visualContextOccurrenceImageRegion = "image_region"
-	visualContextOccurrenceHTMLNode    = "html_node"
-	visualContextOccurrenceVideoRange  = "video_range"
-
-	visualContextKeyNotFound  = "not_found"
-	visualContextKeyAmbiguous = "ambiguous"
+// The capture model and its writes live in internal/visualcapture, which public-api uses too.
+type (
+	editorCatVisualContextViewport        = visualcapture.Viewport
+	editorCatVisualContextAssetBody       = visualcapture.Asset
+	editorCatVisualContextOccurrenceInput = visualcapture.Occurrence
+	editorCatVisualContextRevisionBody    = visualcapture.RevisionInput
+	editorCatVisualContextCapture         = visualcapture.Capture
 )
 
-var visualContextSHA256Pattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
+const (
+	visualContextMediaImage = visualcapture.MediaImage
+	visualContextMediaHTML  = visualcapture.MediaHTML
+	visualContextMediaVideo = visualcapture.MediaVideo
+)
 
-// visualContextAssetContentTypes lists the content types each media type accepts, with
-// the object name the bytes are stored under. HTML is a portable bundle (a zip archive).
-// Video is MP4 only: it is the one container finalize can check (internal/mp4probe).
-var visualContextAssetContentTypes = map[string]map[string]string{
-	visualContextMediaImage: {"image/png": "image.png", "image/jpeg": "image.jpg", "image/webp": "image.webp"},
-	visualContextMediaHTML:  {"application/zip": "bundle.zip"},
-	visualContextMediaVideo: {"video/mp4": "video.mp4"},
+func (api *editorCatAPI) visualCaptures() visualcapture.Store {
+	return visualcapture.Store{Pool: api.Pool, Objects: api.objects}
 }
 
-var visualContextAssetMaxBytes = map[string]int64{
-	visualContextMediaImage: visualContextAssetMaxImageBytes,
-	visualContextMediaHTML:  visualContextAssetMaxHTMLBytes,
-	visualContextMediaVideo: visualContextAssetMaxVideoBytes,
+func visualCaptureScope(actor editorCatActor, project editorCatProject, branch visualContextBranch) visualcapture.Scope {
+	return visualcapture.Scope{
+		OrganizationID: actor.OrganizationID, ProjectID: project.ID, UserID: actor.UserID,
+		BranchID: branch.id, Branch: branch.name,
+	}
 }
 
-var visualContextOccurrenceKindForMedia = map[string]string{
-	visualContextMediaImage: visualContextOccurrenceImageRegion,
-	visualContextMediaHTML:  visualContextOccurrenceHTMLNode,
-	visualContextMediaVideo: visualContextOccurrenceVideoRange,
-}
-
-var visualContextCaptureSources = map[string]struct{}{
-	"storybook": {}, "upload": {}, "figma": {}, "extension": {}, "api": {},
-}
-
-type editorCatVisualContextViewport struct {
-	Width  int `json:"width"`
-	Height int `json:"height"`
-}
-
-type editorCatVisualContextAssetBody struct {
-	MediaType     string `json:"mediaType"`
-	ContentType   string `json:"contentType"`
-	ContentSHA256 string `json:"contentSha256"`
-	ByteSize      int64  `json:"byteSize"`
-	DurationMs    *int   `json:"durationMs"`
-}
-
-// editorCatVisualContextOccurrenceInput names a string by key and, when the key is not
-// unique in the project branch, by the source file path that holds it.
-type editorCatVisualContextOccurrenceInput struct {
-	Key        string                        `json:"key"`
-	SourcePath *string                       `json:"sourcePath"`
-	Region     *editorCatVisualContextMarker `json:"region"`
-	NodeID     *string                       `json:"nodeId"`
-	StartMs    *int                          `json:"startMs"`
-	EndMs      *int                          `json:"endMs"`
-}
-
-type editorCatVisualContextRevisionBody struct {
-	Source               string                                  `json:"source"`
-	SourceInstance       string                                  `json:"sourceInstance"`
-	ScreenID             string                                  `json:"screenId"`
-	Locale               string                                  `json:"locale"`
-	Viewport             editorCatVisualContextViewport          `json:"viewport"`
-	Variant              *string                                 `json:"variant"`
-	Title                *string                                 `json:"title"`
-	Asset                editorCatVisualContextAssetBody         `json:"asset"`
-	FallbackScreenshotID *string                                 `json:"fallbackScreenshotId"`
-	Occurrences          []editorCatVisualContextOccurrenceInput `json:"occurrences"`
-}
-
-type editorCatVisualContextCapture struct {
-	ID             string                         `json:"id"`
-	Source         string                         `json:"source"`
-	SourceInstance string                         `json:"sourceInstance"`
-	ScreenID       string                         `json:"screenId"`
-	Locale         string                         `json:"locale"`
-	Viewport       editorCatVisualContextViewport `json:"viewport"`
-	Variant        string                         `json:"variant"`
-	Title          *string                        `json:"title"`
-}
-
-type editorCatVisualContextRevision struct {
-	ID                   string  `json:"id"`
-	Revision             int     `json:"revision"`
-	MediaType            string  `json:"mediaType"`
-	ContentType          string  `json:"contentType"`
-	Status               string  `json:"status"`
-	FallbackScreenshotID *string `json:"fallbackScreenshotId"`
-	DurationMs           *int    `json:"durationMs"`
-	OccurrenceCount      int     `json:"occurrenceCount"`
-}
-
-// editorCatVisualContextUnresolvedKey reports an occurrence the import could not bind.
-// Index is the occurrence's position in the request.
-type editorCatVisualContextUnresolvedKey struct {
-	Index       int      `json:"index"`
-	Key         string   `json:"key"`
-	SourcePath  *string  `json:"sourcePath"`
-	Reason      string   `json:"reason"`
-	SourcePaths []string `json:"sourcePaths,omitempty"`
+// visualCaptureFailure turns a refusal of internal/visualcapture into the editor's own error.
+func visualCaptureFailure(err error) error {
+	var refusal *visualcapture.Error
+	if errors.As(err, &refusal) {
+		return editorCatFailure(refusal.Status, refusal.Code, refusal.Message)
+	}
+	return err
 }
 
 type editorCatVisualContextOccurrence struct {
@@ -174,181 +84,6 @@ type editorCatVisualContextAsset struct {
 	Occurrences       []editorCatVisualContextOccurrence `json:"occurrences"`
 }
 
-// visualContextKeyCandidate is a string with a given key on the capture's branch.
-type visualContextKeyCandidate struct {
-	id         string
-	sourcePath *string
-}
-
-// visualContextKeyRef is an occurrence's string reference.
-type visualContextKeyRef struct {
-	key        string
-	sourcePath *string
-}
-
-// resolveVisualContextKeyRefs binds each reference to one string. A reference with a
-// source path must match a string in that file. One without a path binds only when the
-// key exists once on the branch; otherwise it is ambiguous and lists the files to choose.
-func resolveVisualContextKeyRefs(refs []visualContextKeyRef, candidates map[string][]visualContextKeyCandidate) ([]string, []editorCatVisualContextUnresolvedKey) {
-	resolved := make([]string, len(refs))
-	unresolved := []editorCatVisualContextUnresolvedKey{}
-	for i, ref := range refs {
-		matches := candidates[ref.key]
-		if ref.sourcePath != nil {
-			filtered := matches[:0:0]
-			for _, candidate := range matches {
-				if candidate.sourcePath != nil && *candidate.sourcePath == *ref.sourcePath {
-					filtered = append(filtered, candidate)
-				}
-			}
-			matches = filtered
-		}
-		switch len(matches) {
-		case 1:
-			resolved[i] = matches[0].id
-		case 0:
-			unresolved = append(unresolved, editorCatVisualContextUnresolvedKey{
-				Index: i, Key: ref.key, SourcePath: ref.sourcePath, Reason: visualContextKeyNotFound,
-			})
-		default:
-			paths := make([]string, 0, len(matches))
-			for _, candidate := range matches {
-				if candidate.sourcePath != nil {
-					paths = append(paths, *candidate.sourcePath)
-				}
-			}
-			sort.Strings(paths)
-			unresolved = append(unresolved, editorCatVisualContextUnresolvedKey{
-				Index: i, Key: ref.key, SourcePath: ref.sourcePath, Reason: visualContextKeyAmbiguous, SourcePaths: paths,
-			})
-		}
-	}
-	return resolved, unresolved
-}
-
-// normalizeVisualContextRevisionBody validates the request and fills defaults. It returns
-// the object name the asset is stored under.
-func normalizeVisualContextRevisionBody(body *editorCatVisualContextRevisionBody) (string, error) {
-	invalid := func(message string) error {
-		return editorCatFailure(400, "invalid_project_payload", message)
-	}
-	body.Source = trimEditorCat(body.Source)
-	if _, ok := visualContextCaptureSources[body.Source]; !ok {
-		return "", invalid("Capture source must be storybook, upload, figma, extension or api")
-	}
-	body.SourceInstance = trimEditorCat(body.SourceInstance)
-	body.ScreenID = trimEditorCat(body.ScreenID)
-	body.Locale = trimEditorCat(body.Locale)
-	if body.SourceInstance == "" || len(body.SourceInstance) > visualContextAssetMaxIDLen ||
-		body.ScreenID == "" || len(body.ScreenID) > visualContextAssetMaxIDLen {
-		return "", invalid("A capture needs a sourceInstance and screenId of at most 512 bytes")
-	}
-	if body.Locale == "" || len(body.Locale) > visualContextAssetMaxLocaleLen {
-		return "", invalid("A capture needs a locale")
-	}
-	if body.Viewport.Width < 1 || body.Viewport.Width > visualContextAssetMaxViewport ||
-		body.Viewport.Height < 1 || body.Viewport.Height > visualContextAssetMaxViewport {
-		return "", invalid("Viewport width and height must be between 1 and 10000")
-	}
-	variant := "default"
-	if body.Variant != nil {
-		if trimmed := trimEditorCat(*body.Variant); trimmed != "" {
-			variant = trimmed
-		}
-	}
-	if len(variant) > visualContextAssetMaxIDLen {
-		return "", invalid("Variant must be at most 512 bytes")
-	}
-	body.Variant = &variant
-	body.Title = optionalTrimmedVisualContextName(body.Title)
-
-	asset := &body.Asset
-	asset.MediaType = trimEditorCat(asset.MediaType)
-	contentTypes, ok := visualContextAssetContentTypes[asset.MediaType]
-	if !ok {
-		return "", invalid("Asset mediaType must be image, html or video")
-	}
-	asset.ContentType = strings.ToLower(trimEditorCat(asset.ContentType))
-	objectName, ok := contentTypes[asset.ContentType]
-	if !ok {
-		return "", editorCatFailure(415, "visual_context_asset_unsupported_type", "Unsupported content type for this asset media type")
-	}
-	asset.ContentSHA256 = strings.ToLower(trimEditorCat(asset.ContentSHA256))
-	if !visualContextSHA256Pattern.MatchString(asset.ContentSHA256) {
-		return "", invalid("Asset contentSha256 must be a hex SHA-256 digest")
-	}
-	if asset.ByteSize <= 0 || asset.ByteSize > visualContextAssetMaxBytes[asset.MediaType] {
-		return "", editorCatFailure(413, "visual_context_upload_too_large", "The asset is empty or exceeds the size limit for its media type")
-	}
-	if asset.MediaType == visualContextMediaVideo {
-		if asset.DurationMs == nil || *asset.DurationMs <= 0 || *asset.DurationMs > visualContextAssetMaxDurationMs {
-			return "", invalid("A video asset needs a positive durationMs")
-		}
-	} else if asset.DurationMs != nil {
-		return "", invalid("Only video assets have a durationMs")
-	}
-
-	if len(body.Occurrences) > visualContextAssetMaxOccurrences {
-		return "", invalid("A revision has at most 5000 occurrences")
-	}
-	kind := visualContextOccurrenceKindForMedia[asset.MediaType]
-	for i := range body.Occurrences {
-		if err := normalizeVisualContextOccurrence(&body.Occurrences[i], kind, asset.DurationMs); err != nil {
-			return "", err
-		}
-	}
-	return objectName, nil
-}
-
-func normalizeVisualContextOccurrence(occurrence *editorCatVisualContextOccurrenceInput, kind string, durationMs *int) error {
-	invalid := func(message string) error {
-		return editorCatFailure(400, "invalid_project_payload", message)
-	}
-	occurrence.Key = trimEditorCat(occurrence.Key)
-	if occurrence.Key == "" || len(occurrence.Key) > visualContextAssetMaxKeyLen {
-		return invalid("Each occurrence needs a key")
-	}
-	if occurrence.SourcePath != nil {
-		path := trimEditorCat(*occurrence.SourcePath)
-		if len(path) > 2048 {
-			return invalid("Occurrence sourcePath is too long")
-		}
-		if path == "" {
-			occurrence.SourcePath = nil
-		} else {
-			occurrence.SourcePath = &path
-		}
-	}
-	hasRegion := occurrence.Region != nil
-	hasNode := occurrence.NodeID != nil
-	hasRange := occurrence.StartMs != nil || occurrence.EndMs != nil
-	switch kind {
-	case visualContextOccurrenceImageRegion:
-		if !hasRegion || hasNode || hasRange {
-			return invalid("Image occurrences need a region and nothing else")
-		}
-		return validateVisualContextMarker(occurrence.Region)
-	case visualContextOccurrenceHTMLNode:
-		if !hasNode || hasRegion || hasRange {
-			return invalid("HTML occurrences need a nodeId and nothing else")
-		}
-		node := trimEditorCat(*occurrence.NodeID)
-		if node == "" || len(node) > visualContextAssetMaxNodeIDLen {
-			return invalid("Occurrence nodeId must be 1 to 256 bytes")
-		}
-		occurrence.NodeID = &node
-	case visualContextOccurrenceVideoRange:
-		if occurrence.StartMs == nil || occurrence.EndMs == nil || hasRegion || hasNode {
-			return invalid("Video occurrences need startMs and endMs and nothing else")
-		}
-		if *occurrence.StartMs < 0 || *occurrence.EndMs <= *occurrence.StartMs ||
-			(durationMs != nil && *occurrence.EndMs > *durationMs) {
-			return invalid("Video occurrences need 0 <= startMs < endMs <= durationMs")
-		}
-	}
-	return nil
-}
-
 // registerVisualContextRevision records a capture revision with its string occurrences and
 // returns a signed upload for the bytes. Sending the same content again for the same
 // capture returns the existing revision, so retries are safe. Occurrences whose key cannot
@@ -367,9 +102,9 @@ func (api *editorCatAPI) registerVisualContextRevision(r *http.Request, actor ed
 	if err := readEditorCatJSON(r, &body); err != nil {
 		return nil, 0, err
 	}
-	objectName, err := normalizeVisualContextRevisionBody(&body)
+	objectName, err := visualcapture.NormalizeRevision(&body)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, visualCaptureFailure(err)
 	}
 	branch, err := api.resolveVisualContextBranch(r, actor, project)
 	if err != nil {
@@ -384,24 +119,24 @@ func (api *editorCatAPI) registerVisualContextRevision(r *http.Request, actor ed
 	if _, err := objects.Presigner(objects.DefaultLocationID()); err != nil {
 		return nil, 0, editorCatFailure(503, "object_storage_signing_unavailable", "Visual context object storage signing is unavailable")
 	}
-	stored, err := api.recordVisualContextRevision(r, actor, project, branch, objectName, body)
+	stored, err := api.visualCaptures().RecordRevision(r.Context(), visualCaptureScope(actor, project, branch), objectName, body)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, visualCaptureFailure(err)
 	}
 
 	response := map[string]any{
-		"capture":    stored.capture,
-		"revision":   stored.revision,
-		"unresolved": stored.unresolved,
+		"capture":    stored.Capture,
+		"revision":   stored.Revision,
+		"unresolved": stored.Unresolved,
 	}
-	if stored.revision.Status == "upload_pending" {
-		signer, err := objects.Presigner(stored.location)
+	if stored.Revision.Status == "upload_pending" {
+		signer, err := objects.Presigner(stored.Location)
 		if err != nil {
 			return nil, 0, editorCatFailure(503, "object_storage_signing_unavailable", "Visual context object storage signing is unavailable")
 		}
 		signed, signErr := signer.PresignUpload(r.Context(), objectstore.Upload{
-			Key:           stored.objectKey,
-			ContentType:   stored.revision.ContentType,
+			Key:           stored.ObjectKey,
+			ContentType:   stored.Revision.ContentType,
 			ContentLength: body.Asset.ByteSize,
 			IfAbsent:      true,
 		}, visualContextUploadTTL)
@@ -415,346 +150,10 @@ func (api *editorCatAPI) registerVisualContextRevision(r *http.Request, actor ed
 			"expiresAt": signed.ExpiresAt,
 		}
 	}
-	if stored.created {
+	if stored.Created {
 		return response, http.StatusCreated, nil
 	}
 	return response, http.StatusOK, nil
-}
-
-// visualContextRecordedRevision is a capture revision in the database, new or found by its
-// content, with where its bytes are stored.
-type visualContextRecordedRevision struct {
-	capture             editorCatVisualContextCapture
-	revision            editorCatVisualContextRevision
-	unresolved          []editorCatVisualContextUnresolvedKey
-	location, objectKey string
-	created             bool
-}
-
-// recordVisualContextRevision binds the occurrences and stores the capture and revision rows
-// of a normalized body. The same content for the same capture finds the existing revision.
-// A new revision waits for its bytes (`upload_pending`).
-func (api *editorCatAPI) recordVisualContextRevision(
-	r *http.Request, actor editorCatActor, project editorCatProject, branch visualContextBranch,
-	objectName string, body editorCatVisualContextRevisionBody,
-) (visualContextRecordedRevision, error) {
-	var none visualContextRecordedRevision
-	keyIDs, unresolved, err := api.resolveVisualContextOccurrenceKeys(r, actor, project, branch, body.Occurrences)
-	if err != nil {
-		return none, err
-	}
-	location := api.objects.ObjectStorage().DefaultLocationID()
-	tx, err := api.Pool.Begin(r.Context())
-	if err != nil {
-		return none, err
-	}
-	defer func() { _ = tx.Rollback(r.Context()) }()
-	// The upsert locks the capture row until commit, so concurrent revisions of one
-	// capture number one after another and identical retries see each other.
-	capture := editorCatVisualContextCapture{
-		Source: body.Source, SourceInstance: body.SourceInstance, ScreenID: body.ScreenID,
-		Locale: body.Locale, Viewport: body.Viewport, Variant: *body.Variant,
-	}
-	err = tx.QueryRow(r.Context(), `
-        insert into project_visual_context_captures (
-            organization_id, project_id, branch_id, source, source_instance, screen_id,
-            locale, viewport_width, viewport_height, variant, title, created_by_user_id
-        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
-        on conflict on constraint project_visual_context_captures_identity do update
-            set title = coalesce(excluded.title, project_visual_context_captures.title),
-                updated_at = now()
-        returning id::text, source, title`,
-		actor.OrganizationID, project.ID, branch.id, body.Source, body.SourceInstance, body.ScreenID,
-		body.Locale, body.Viewport.Width, body.Viewport.Height, *body.Variant, body.Title, actor.UserID,
-	).Scan(&capture.ID, &capture.Source, &capture.Title)
-	if err != nil {
-		return none, err
-	}
-
-	revision, storedLocation, objectKey, err := loadVisualContextRevisionByContent(r, tx, capture.ID, body.Asset.ContentSHA256)
-	created := false
-	switch {
-	case errors.Is(err, pgx.ErrNoRows):
-		created = true
-		storedLocation = location
-		// chosenFor holds, for occurrences that carry a person's choice from the previous
-		// revision, the node key it was made for; the import resolved the others itself.
-		chosenFor := make([]*string, len(body.Occurrences))
-		if body.Asset.MediaType == visualContextMediaHTML {
-			if unresolved, err = carryOverVisualContextBindings(r, tx, capture.ID, body.Occurrences, keyIDs, chosenFor, unresolved); err != nil {
-				return none, err
-			}
-		}
-		revision, objectKey, err = insertVisualContextRevision(r, tx, actor, project, capture.ID, location, objectName, body, keyIDs, chosenFor)
-		if err != nil {
-			return none, err
-		}
-	case err != nil:
-		return none, err
-	case body.Asset.MediaType == visualContextMediaHTML:
-		// The revision already exists: its stored occurrences hold the bindings carried
-		// over when it was created and those people made since, so a node bound there is
-		// not unresolved whatever the key lookup says now.
-		if unresolved, err = dropStoredVisualContextBindings(r, tx, revision.ID, body.Occurrences, unresolved); err != nil {
-			return none, err
-		}
-	}
-	if err = tx.Commit(r.Context()); err != nil {
-		return none, err
-	}
-
-	return visualContextRecordedRevision{
-		capture: capture, revision: revision, unresolved: unresolved,
-		location: storedLocation, objectKey: objectKey, created: created,
-	}, nil
-}
-
-// loadVisualContextRevisionByContent finds the capture's revision with this content. The
-// location it returns is the one the bytes are stored at.
-func loadVisualContextRevisionByContent(r *http.Request, tx pgx.Tx, captureID, sha string) (editorCatVisualContextRevision, string, string, error) {
-	var revision editorCatVisualContextRevision
-	var location, key string
-	err := tx.QueryRow(r.Context(), `
-        select v.id::text, v.revision, v.media_type, v.content_type, v.status,
-               v.fallback_screenshot_id::text, v.duration_ms, v.object_location, v.object_key,
-               (select count(*) from project_visual_context_occurrences o where o.revision_id = v.id)
-        from project_visual_context_asset_revisions v
-        where v.capture_id = $1 and v.content_sha256 = $2`, captureID, sha,
-	).Scan(&revision.ID, &revision.Revision, &revision.MediaType, &revision.ContentType, &revision.Status,
-		&revision.FallbackScreenshotID, &revision.DurationMs, &location, &key, &revision.OccurrenceCount)
-	return revision, location, key, err
-}
-
-func insertVisualContextRevision(
-	r *http.Request, tx pgx.Tx, actor editorCatActor, project editorCatProject,
-	captureID, location, objectName string, body editorCatVisualContextRevisionBody, keyIDs []string, chosenFor []*string,
-) (editorCatVisualContextRevision, string, error) {
-	revision := editorCatVisualContextRevision{
-		ID:                   uuid.NewString(),
-		MediaType:            body.Asset.MediaType,
-		ContentType:          body.Asset.ContentType,
-		Status:               "upload_pending",
-		FallbackScreenshotID: body.FallbackScreenshotID,
-		DurationMs:           body.Asset.DurationMs,
-	}
-	objectKey := fmt.Sprintf("visual-context/%s/%s/captures/%s/%s/%s",
-		actor.OrganizationID, project.ID, captureID, revision.ID, objectName)
-	err := tx.QueryRow(r.Context(), `
-        insert into project_visual_context_asset_revisions (
-            id, organization_id, project_id, capture_id, revision, media_type, content_type,
-            content_sha256, byte_size, object_location, object_key, status,
-            fallback_screenshot_id, duration_ms, created_by_user_id
-        )
-        select $1, $2, $3, $4,
-               coalesce((select max(revision) from project_visual_context_asset_revisions where capture_id = $4), 0) + 1,
-               $5, $6, $7, $8, $9, $10, 'upload_pending', $11, $12, $13
-        returning revision`,
-		revision.ID, actor.OrganizationID, project.ID, captureID, body.Asset.MediaType, body.Asset.ContentType,
-		body.Asset.ContentSHA256, body.Asset.ByteSize, location, objectKey,
-		body.FallbackScreenshotID, body.Asset.DurationMs, actor.UserID,
-	).Scan(&revision.Revision)
-	if err != nil {
-		return revision, "", err
-	}
-	rows := make([][]any, 0, len(body.Occurrences))
-	for i, occurrence := range body.Occurrences {
-		if keyIDs[i] == "" {
-			continue
-		}
-		var left, top, width, height *float64
-		if occurrence.Region != nil {
-			left, top, width, height = &occurrence.Region.Left, &occurrence.Region.Top, &occurrence.Region.Width, &occurrence.Region.Height
-		}
-		rows = append(rows, []any{
-			uuid.NewString(), actor.OrganizationID, project.ID, revision.ID, keyIDs[i], len(rows),
-			visualContextOccurrenceKindForMedia[body.Asset.MediaType],
-			left, top, width, height, occurrence.NodeID, occurrence.StartMs, occurrence.EndMs, chosenFor[i],
-		})
-	}
-	if len(rows) > 0 {
-		_, err = tx.CopyFrom(r.Context(), pgx.Identifier{"project_visual_context_occurrences"}, []string{
-			"id", "organization_id", "project_id", "revision_id", "translation_key_id", "position", "kind",
-			"region_left", "region_top", "region_width", "region_height", "node_id", "start_ms", "end_ms", "chosen_for_key",
-		}, pgx.CopyFromRows(rows))
-		if err != nil {
-			return revision, "", err
-		}
-	}
-	revision.OccurrenceCount = len(rows)
-	return revision, objectKey, nil
-}
-
-// carryOverVisualContextBindings keeps the choices people made in the Screenshots library.
-// An HTML occurrence the import could not resolve is bound to the string the capture's
-// latest ready revision binds to the same node, when that node showed the same key and
-// named the same file there. When the occurrence names a file, a binding the import made
-// is carried only while its string is still in that file; a person's choice is carried
-// whatever file its string is in, since they chose it for this node and file.
-// It fills keyIDs, records in chosenFor the node key a carried choice was made for (the
-// chosen string can have another key) and returns the occurrences still unresolved.
-func carryOverVisualContextBindings(
-	r *http.Request, tx pgx.Tx, captureID string, occurrences []editorCatVisualContextOccurrenceInput,
-	keyIDs []string, chosenFor []*string, unresolved []editorCatVisualContextUnresolvedKey,
-) ([]editorCatVisualContextUnresolvedKey, error) {
-	if len(unresolved) == 0 {
-		return unresolved, nil
-	}
-	rows, err := tx.Query(r.Context(), `
-        with previous as (
-            select id, preview_manifest
-            from project_visual_context_asset_revisions
-            where capture_id = $1 and status = 'ready' and preview_manifest is not null
-            order by revision desc
-            limit 1
-        )
-        select o.node_id, n.node->>'key', nullif(n.node->>'sourcePath', ''),
-               o.translation_key_id::text, o.chosen_for_key is not null, f.source_path
-        from previous p
-        cross join lateral jsonb_array_elements(p.preview_manifest->'nodes') as n(node)
-        join project_visual_context_occurrences o on o.revision_id = p.id and o.node_id = n.node->>'id'
-        join project_translation_keys k on k.id = o.translation_key_id
-        left join repository_source_files f on f.id = k.repository_source_file_id
-        order by o.position`, captureID)
-	if err != nil {
-		return nil, err
-	}
-	type choice struct {
-		// nodeSourcePath is the file the previous manifest named for the node.
-		nodeSourcePath *string
-		keyID          string
-		manual         bool
-		// stringSourcePath is the file of the bound string.
-		stringSourcePath *string
-	}
-	chosen := map[[2]string]choice{}
-	for rows.Next() {
-		var nodeID, key string
-		var value choice
-		if err := rows.Scan(&nodeID, &key, &value.nodeSourcePath, &value.keyID, &value.manual, &value.stringSourcePath); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		if _, ok := chosen[[2]string{nodeID, key}]; !ok {
-			chosen[[2]string{nodeID, key}] = value
-		}
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	remaining := make([]editorCatVisualContextUnresolvedKey, 0, len(unresolved))
-	for _, entry := range unresolved {
-		occurrence := occurrences[entry.Index]
-		if occurrence.NodeID != nil {
-			value, ok := chosen[[2]string{*occurrence.NodeID, occurrence.Key}]
-			// A node that now names another file refers to another string.
-			if ok && !sameOptionalString(value.nodeSourcePath, occurrence.SourcePath) {
-				ok = false
-			}
-			// The import's binding must still be in the file the node names.
-			if ok && !value.manual && occurrence.SourcePath != nil &&
-				!sameOptionalString(value.stringSourcePath, occurrence.SourcePath) {
-				ok = false
-			}
-			if ok {
-				keyIDs[entry.Index] = value.keyID
-				if value.manual {
-					key := occurrence.Key
-					chosenFor[entry.Index] = &key
-				}
-				continue
-			}
-		}
-		remaining = append(remaining, entry)
-	}
-	return remaining, nil
-}
-
-// dropStoredVisualContextBindings removes from unresolved the HTML occurrences whose node
-// the stored revision already binds to a string.
-func dropStoredVisualContextBindings(
-	r *http.Request, tx pgx.Tx, revisionID string, occurrences []editorCatVisualContextOccurrenceInput,
-	unresolved []editorCatVisualContextUnresolvedKey,
-) ([]editorCatVisualContextUnresolvedKey, error) {
-	if len(unresolved) == 0 {
-		return unresolved, nil
-	}
-	rows, err := tx.Query(r.Context(), `
-        select distinct node_id from project_visual_context_occurrences
-        where revision_id = $1 and node_id is not null`, revisionID)
-	if err != nil {
-		return nil, err
-	}
-	bound := map[string]struct{}{}
-	for rows.Next() {
-		var nodeID string
-		if err := rows.Scan(&nodeID); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		bound[nodeID] = struct{}{}
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	remaining := make([]editorCatVisualContextUnresolvedKey, 0, len(unresolved))
-	for _, entry := range unresolved {
-		if nodeID := occurrences[entry.Index].NodeID; nodeID != nil {
-			if _, ok := bound[*nodeID]; ok {
-				continue
-			}
-		}
-		remaining = append(remaining, entry)
-	}
-	return remaining, nil
-}
-
-// resolveVisualContextOccurrenceKeys loads the branch's strings with the requested keys and
-// binds each occurrence to one of them.
-func (api *editorCatAPI) resolveVisualContextOccurrenceKeys(
-	r *http.Request, actor editorCatActor, project editorCatProject, branch visualContextBranch,
-	occurrences []editorCatVisualContextOccurrenceInput,
-) ([]string, []editorCatVisualContextUnresolvedKey, error) {
-	refs := make([]visualContextKeyRef, len(occurrences))
-	keys := make([]string, 0, len(occurrences))
-	seen := map[string]struct{}{}
-	for i, occurrence := range occurrences {
-		refs[i] = visualContextKeyRef{key: occurrence.Key, sourcePath: occurrence.SourcePath}
-		if _, ok := seen[occurrence.Key]; !ok {
-			seen[occurrence.Key] = struct{}{}
-			keys = append(keys, occurrence.Key)
-		}
-	}
-	candidates := map[string][]visualContextKeyCandidate{}
-	if len(keys) > 0 {
-		rows, err := api.Pool.Query(r.Context(), `
-            select k.id::text, k.key, f.source_path
-            from project_translation_keys k
-            left join repository_source_files f on f.id = k.repository_source_file_id
-            where k.organization_id = $1 and k.project_id = $2 and k.branch_name = $3
-              and k.key = any($4::text[])
-            order by f.source_path, k.id`,
-			actor.OrganizationID, project.ID, branch.name, keys,
-		)
-		if err != nil {
-			return nil, nil, err
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var key string
-			var candidate visualContextKeyCandidate
-			if err := rows.Scan(&candidate.id, &key, &candidate.sourcePath); err != nil {
-				return nil, nil, err
-			}
-			candidates[key] = append(candidates[key], candidate)
-		}
-		if err := rows.Err(); err != nil {
-			return nil, nil, err
-		}
-	}
-	resolved, unresolved := resolveVisualContextKeyRefs(refs, candidates)
-	return resolved, unresolved, nil
 }
 
 // requireVisualContextFallback accepts a ready screenshot on the capture's branch, or on
@@ -803,7 +202,7 @@ func (api *editorCatAPI) finalizeVisualContextRevision(r *http.Request, actor ed
 	var location, key, sha, status, mediaType string
 	var byteSize int64
 	var durationMs *int
-	bundle := visualContextBundleRevision{id: revisionID}
+	bundle := visualcapture.BundleRevision{ID: revisionID}
 	err = api.Pool.QueryRow(r.Context(), `
         select v.object_location, v.object_key, v.content_sha256, v.byte_size, v.status, v.media_type, v.duration_ms,
                c.screen_id, c.locale, c.variant, c.viewport_width, c.viewport_height
@@ -812,7 +211,7 @@ func (api *editorCatAPI) finalizeVisualContextRevision(r *http.Request, actor ed
         where v.id = $1 and v.organization_id = $2 and v.project_id = $3`,
 		revisionID, actor.OrganizationID, project.ID,
 	).Scan(&location, &key, &sha, &byteSize, &status, &mediaType, &durationMs,
-		&bundle.screenID, &bundle.locale, &bundle.variant, &bundle.width, &bundle.height)
+		&bundle.ScreenID, &bundle.Locale, &bundle.Variant, &bundle.Viewport.Width, &bundle.Viewport.Height)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, editorCatFailure(404, "visual_context_revision_not_found", "Visual context revision not found")
 	}
@@ -827,8 +226,8 @@ func (api *editorCatAPI) finalizeVisualContextRevision(r *http.Request, actor ed
 		return nil, 0, editorCatFailure(503, "object_storage_unavailable", "Visual context object storage is unavailable")
 	}
 	if mediaType == visualContextMediaHTML {
-		bundle.location, bundle.key, bundle.sha, bundle.byteSize = location, key, sha, byteSize
-		return api.finalizeVisualContextBundle(r, store, bundle)
+		bundle.Location, bundle.Key, bundle.SHA256, bundle.ByteSize = location, key, sha, byteSize
+		return api.finalizeVisualContextBundle(r.Context(), store, bundle)
 	}
 	if mediaType == visualContextMediaVideo && durationMs != nil {
 		return api.finalizeVisualContextVideo(r, store, visualContextVideoRevision{

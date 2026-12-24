@@ -745,7 +745,10 @@ export function capturePage(options = {}) {
     const isModal = name === "dialog" && element.matches(":modal");
     const isPopover = element.hasAttribute("popover") && element.matches(":popover-open");
     if (isModal || isPopover) {
-      report("top_layer_unsupported", `${describe(element)} is drawn above the page by the browser; its position is approximate and its backdrop is missing`);
+      // Toast libraries keep an empty popover open, which shows nothing.
+      if ([element, ...element.querySelectorAll("*")].some((child) => child.getBoundingClientRect().width > 0)) {
+        report("top_layer_unsupported", `${describe(element)} is drawn above the page by the browser; its position is approximate and its backdrop is missing`);
+      }
       const box = element.getBoundingClientRect();
       for (const [property, value] of Object.entries({
         position: "fixed", inset: "auto", left: px(box.left), top: px(box.top), margin: "0",

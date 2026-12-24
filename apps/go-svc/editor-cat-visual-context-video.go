@@ -15,6 +15,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/mp4probe"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/previewbundle"
+	"github.com/hyperlocalise/hyperlocalise/internal/visualcapture"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -82,7 +83,7 @@ func (api *editorCatAPI) finalizeVisualContextVideo(r *http.Request, store objec
 
 	var posterKey *string
 	if poster != nil {
-		key := visualContextSiblingKey(revision.key, visualContextPosterObjectName)
+		key := visualcapture.SiblingKey(revision.key, visualContextPosterObjectName)
 		if _, err := store.Put(r.Context(), objectstore.PutInput{
 			Key: key, Body: bytes.NewReader(poster), Size: int64(len(poster)), ContentType: "image/jpeg",
 		}); err != nil {
@@ -216,7 +217,7 @@ func visualContextVideoProblem(err error) *previewbundle.Problem {
 func (api *editorCatAPI) refuseVisualContextVideo(r *http.Request, revision visualContextVideoRevision, problem previewbundle.Problem) (any, int, error) {
 	api.deleteVisualContextObject(r, revision.location, revision.key)
 	problems := []previewbundle.Problem{problem}
-	if err := api.recordVisualContextProblems(r, revision.id, problems); err != nil {
+	if err := api.visualCaptures().RecordProblems(r.Context(), revision.id, problems); err != nil {
 		return nil, 0, err
 	}
 	return map[string]any{
@@ -309,7 +310,7 @@ func (api *editorCatAPI) loadVisualContextVideo(r *http.Request, actor editorCat
 		return nil, 0, notFound
 	}
 	targetLocale := trimEditorCat(r.URL.Query().Get("targetLocale"))
-	if len(targetLocale) > visualContextAssetMaxLocaleLen {
+	if len(targetLocale) > visualcapture.MaxLocaleLen {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT query")
 	}
 	var video editorCatVisualContextVideo
@@ -609,7 +610,7 @@ func (api *editorCatAPI) addVisualContextVideoRange(r *http.Request, actor edito
 			return keyNotFound
 		case rangeExists:
 			return nil
-		case count >= visualContextAssetMaxOccurrences:
+		case count >= visualcapture.MaxOccurrences:
 			return editorCatFailure(409, "visual_context_range_limit", "A video has at most 5000 ranges")
 		}
 		_, err := tx.Exec(r.Context(), `
