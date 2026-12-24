@@ -114,7 +114,7 @@ describe("WorkspaceAutomationStoryblokSettings", () => {
       { connectionId: storyblokConnectionFixture.id, spaceId: "101" },
       { signal: expect.any(AbortSignal) },
     );
-    expect(screen.getByText(/French.*→ French \(fr\)/)).toBeInTheDocument();
+    expect(screen.getByText(/→ French \(fr\)$/)).toBeInTheDocument();
     expect(screen.getByText(/No matching Storyblok language, skipped/)).toBeInTheDocument();
   });
 

@@ -42,6 +42,7 @@ import { readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
 import { List, ListItem } from "@/components/ui/list";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { LanguageList } from "@/components/ui/language";
 
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 
@@ -247,7 +248,7 @@ export function FailedJobSheet({
             ...(file ? [{ label: <FormattedMessage {...messages.fieldFile} />, value: file }] : []),
             {
               label: <FormattedMessage {...messages.fieldLanguages} />,
-              value: intl.formatList(locales),
+              value: <LanguageList locales={localeIds} />,
             },
             ...(canRetryLeft
               ? [
@@ -340,7 +341,7 @@ export function ReviewSheet({
   if (!job) return null;
 
   const jobHref = `${buildProjectPath(organizationSlug, projectId, "jobs")}/${encodeURIComponent(job.id)}`;
-  const locales = getJobTargetLocaleIds(job).map((id) => formatLocaleDisplayName(intl, id));
+  const locales = getJobTargetLocaleIds(job);
   const file = jobFileName(job);
   const due = job.dueAt ?? job.externalDueDate;
 
@@ -382,7 +383,7 @@ export function ReviewSheet({
             ...(file ? [{ label: <FormattedMessage {...messages.fieldFile} />, value: file }] : []),
             {
               label: <FormattedMessage {...messages.fieldScope} />,
-              value: intl.formatList(locales),
+              value: <LanguageList locales={locales} />,
             },
           ]}
         />

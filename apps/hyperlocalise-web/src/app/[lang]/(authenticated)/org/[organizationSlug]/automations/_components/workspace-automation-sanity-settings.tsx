@@ -46,6 +46,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { LanguageFlag } from "@/components/ui/language";
 import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
@@ -886,6 +887,7 @@ export function WorkspaceAutomationSanitySettings({
                         paddingY="0.25u"
                         textSize="xsmall"
                       >
+                        <LanguageFlag locale={entry.tag} />{" "}
                         {formatSanityLocaleLabel(intl, entry.tag, localeTitleByTag)}
                       </Box>
                     ))}
@@ -1113,6 +1115,7 @@ export function WorkspaceAutomationSanitySettings({
                 value={locale}
                 label={formatSanityLocaleLabel(intl, locale, localeTitleByTag)}
               >
+                <LanguageFlag locale={locale} />
                 {formatSanityLocaleLabel(intl, locale, localeTitleByTag)}
               </SelectItem>
             ))}

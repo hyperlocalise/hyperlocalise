@@ -11,20 +11,13 @@
  * Version 2.0 or later.
  */
 import { Badge } from "@/components/ui/badge";
-import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
-import { Text } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 
 /** A small pill with the locale's flag and code, such as "🇩🇪 de-DE". */
 export function InboxLocaleChip({ locale }: { locale: string }) {
-  const flag = getLocaleFlagEmoji(locale);
   return (
     <Badge intent="neutral" appearance="muted">
-      {flag ? (
-        <Text tagName="span" aria-hidden="true" size="xsmall" lineHeight="none">
-          {flag}
-        </Text>
-      ) : null}
-      {locale}
+      <Language locale={locale} show="code" />
     </Badge>
   );
 }

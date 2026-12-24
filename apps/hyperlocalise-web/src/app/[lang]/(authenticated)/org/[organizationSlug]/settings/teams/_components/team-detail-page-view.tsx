@@ -72,6 +72,7 @@ import { AddTeamMemberDialog } from "./add-team-member-dialog";
 import { TeamDialog } from "./team-dialog";
 import type { TeamProjectGrant } from "@/lib/go-svc/go-svc-project-grant-api";
 import { List, ListItem } from "@/components/ui/list";
+import { LanguageList } from "@/components/ui/language";
 
 import type { OrganizationMemberDirectoryEntry, TeamDetail, TeamMemberRow } from "./teams-api";
 import { createTeamFormFromSummary } from "./team-form";
@@ -575,9 +576,12 @@ export function TeamDetailPageView({
                     {shared.projectName}
                   </OrgNavLink>
                   <Text tagName="span" size="small" tone="subtle">
-                    {shared.locales.length === 0
-                      ? intl.formatMessage(teamDetailPageViewMessages.sharedProjectsAllLanguages)
-                      : shared.locales.join(", ")}
+                    <LanguageList
+                      locales={shared.locales}
+                      empty={intl.formatMessage(
+                        teamDetailPageViewMessages.sharedProjectsAllLanguages,
+                      )}
+                    />
                   </Text>
                 </Row>
               </ListItem>

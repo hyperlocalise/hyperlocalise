@@ -69,7 +69,7 @@ import { pngWithText, textInPng } from "../helpers/image-file";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { addTeammate, chooseOption, switchTo } from "../helpers/job-template-fixture";
 import { openIntegrations } from "../helpers/pipes-fixture";
-import { uiText } from "../helpers/ui-text";
+import { languageOptionText, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -239,7 +239,7 @@ describe("Contentful", () => {
         "Help articles",
       );
       const locales = page.getByRole("group", { name: uiText(formMessages.targetLocalesLabel) });
-      await locales.getByRole("button", { name: `${getLocaleLabel("fr-FR")} (fr-FR)` }).click();
+      await locales.getByRole("button", { name: languageOptionText("fr-FR") }).click();
       await formButton(page, uiText(newPageMessages.createAutomation)).click();
       await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
       const automationId = new URL(page.url()).pathname.split("/").at(-1)!;

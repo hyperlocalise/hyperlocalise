@@ -22,10 +22,10 @@ import { Box } from "@/components/ui/layout/box";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Title } from "@/components/ui/typography";
+import { LanguageList } from "@/components/ui/language";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 
 import {
-  formatLocaleList,
   getCrowdinLanguageLabel,
   getCrowdinTargetLocales,
   getProviderPayloadString,
@@ -138,12 +138,16 @@ export function JobProviderDetailSectionView({
                 />
                 <DetailRow
                   label={intl.formatMessage(messages.labelTargetLocales)}
-                  value={formatLocaleList(
-                    getCrowdinTargetLocales(
-                      job.externalProviderPayload,
-                      job.externalTargetLocales ?? [],
-                    ),
-                  )}
+                  value={
+                    <LanguageList
+                      locales={getCrowdinTargetLocales(
+                        job.externalProviderPayload,
+                        job.externalTargetLocales ?? [],
+                      )}
+                      show="full"
+                      empty={intl.formatMessage(messages.emptyValue)}
+                    />
+                  }
                 />
                 <div className="grid gap-1 py-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4">
                   <dt className="text-sm text-muted-foreground">
@@ -164,7 +168,11 @@ export function JobProviderDetailSectionView({
             ) : (
               <DetailRow
                 label={intl.formatMessage(messages.labelTargetLocales)}
-                value={job.externalTargetLocales?.join(", ")}
+                value={
+                  job.externalTargetLocales?.length ? (
+                    <LanguageList locales={job.externalTargetLocales} show="full" />
+                  ) : null
+                }
               />
             )}
             <DetailRow

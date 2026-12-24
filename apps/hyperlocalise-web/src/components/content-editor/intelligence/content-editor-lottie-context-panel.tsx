@@ -27,6 +27,7 @@ import {
 } from "@/lib/translation/lottie/lottie-preview-load";
 import { Text, Title } from "@/components/ui/typography";
 import { Rows } from "@/components/ui/layout/rows";
+import { Language } from "@/components/ui/language";
 
 import { ContentEditorLottiePlayer } from "./content-editor-lottie-player";
 
@@ -106,7 +107,7 @@ function ContentEditorLottieContextPanelContent({
           <figcaption className="text-xs font-medium text-muted-foreground">
             <FormattedMessage
               {...contentEditorLottieContextPanelMessages.sourcePreview}
-              values={{ locale: sourceLocale }}
+              values={{ locale: <Language locale={sourceLocale} show="code" /> }}
             />
           </figcaption>
           <ContentEditorLottiePlayer
@@ -120,7 +121,7 @@ function ContentEditorLottieContextPanelContent({
           <figcaption className="text-xs font-medium text-muted-foreground">
             <FormattedMessage
               {...contentEditorLottieContextPanelMessages.targetPreview}
-              values={{ locale: targetLocale }}
+              values={{ locale: <Language locale={targetLocale} show="code" /> }}
             />
           </figcaption>
           <ContentEditorLottiePlayer

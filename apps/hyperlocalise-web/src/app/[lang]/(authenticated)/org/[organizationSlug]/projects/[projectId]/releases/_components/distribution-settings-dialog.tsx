@@ -42,6 +42,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
+import { Language, LanguageList } from "@/components/ui/language";
 
 import { distributionSettingsDialogMessages as messages } from "./distribution-settings-dialog.messages";
 import {
@@ -424,7 +425,7 @@ export function DistributionSettingsDialog({
                         update({ locales: toggleValue(draft.locales, locale) })
                       }
                     />
-                    {locale}
+                    <Language locale={locale} />
                   </label>
                 ))}
               </Row>
@@ -432,7 +433,7 @@ export function DistributionSettingsDialog({
                 <FieldDescription tone="warning">
                   <FormattedMessage
                     {...messages.removedLocales}
-                    values={{ locales: intl.formatList(removedLocales, { type: "conjunction" }) }}
+                    values={{ locales: <LanguageList locales={removedLocales} /> }}
                   />
                 </FieldDescription>
               ) : null}

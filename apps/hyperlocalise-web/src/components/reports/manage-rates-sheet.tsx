@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Grid } from "@/components/ui/layout/grid";
 import { CopyIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
@@ -44,6 +45,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Language } from "@/components/ui/language";
 import { isApiResponseErrorCode } from "@/lib/api-error";
 import {
   RATE_BASES,
@@ -404,8 +406,12 @@ export function ManageRatesSheet({
                             />
                           ) : (
                             <TableRow key={line.key}>
-                              <TableCell>{line.sourceLocale}</TableCell>
-                              <TableCell>{line.targetLocale}</TableCell>
+                              <TableCell>
+                                <Language locale={line.sourceLocale} show="code" />
+                              </TableCell>
+                              <TableCell>
+                                <Language locale={line.targetLocale} show="code" />
+                              </TableCell>
                               <TableCell>{stepLabel(intl, line.step)}</TableCell>
                               <TableCell>
                                 {intl.formatMessage(BASIS_MESSAGES[line.basis])}
@@ -496,7 +502,11 @@ function EditableLine({
           hideLabel
           label={intl.formatMessage(messages.sourceColumn)}
           value={line.sourceLocale}
-          options={locales.sources.map((locale) => ({ value: locale, label: locale }))}
+          options={locales.sources.map((locale) => ({
+            value: locale,
+            label: formatLocaleOptionLabel(intl, locale),
+            content: <Language locale={locale} />,
+          }))}
           onChange={(sourceLocale) => onChange({ sourceLocale })}
         />
       </TableCell>
@@ -506,7 +516,11 @@ function EditableLine({
           hideLabel
           label={intl.formatMessage(messages.targetColumn)}
           value={line.targetLocale}
-          options={locales.targets.map((locale) => ({ value: locale, label: locale }))}
+          options={locales.targets.map((locale) => ({
+            value: locale,
+            label: formatLocaleOptionLabel(intl, locale),
+            content: <Language locale={locale} />,
+          }))}
           onChange={(targetLocale) => onChange({ targetLocale })}
         />
       </TableCell>

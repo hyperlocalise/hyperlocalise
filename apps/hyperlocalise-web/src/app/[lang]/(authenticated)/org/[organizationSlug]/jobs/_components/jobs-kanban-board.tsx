@@ -37,6 +37,8 @@ import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { LanguageList } from "@/components/ui/language";
+import { formatLocaleNameList } from "@/lib/i18n/locale-display-names.messages";
 import { cn } from "@/lib/primitives/cn";
 import {
   formatJobFailureReason,
@@ -68,7 +70,6 @@ import {
 import { JobUrgentBadge } from "./urgent-badge";
 import { jobsKanbanBoardMessages } from "./jobs-kanban-board.messages";
 import { getJobStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
-import { formatLocaleList } from "./provider-crowdin-job-display";
 
 export type ColumnKey = KanbanStatus | "other";
 
@@ -197,41 +198,6 @@ function getInitials(name: string) {
     .join("");
 }
 
-function LocaleChips({ localeIds }: { localeIds: string[] }) {
-  const intl = useIntl();
-  const visible = localeIds.slice(0, MAX_VISIBLE_LOCALES);
-  const hiddenCount = localeIds.length - visible.length;
-
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Box
-            tagName="span"
-            display="flex"
-            minWidth="0"
-            alignY="center"
-            spacing="0.5u"
-            overflow="hidden"
-          />
-        }
-      >
-        {visible.map((localeId) => (
-          <Badge key={localeId} variant="secondary" size="xs" font="mono">
-            {localeId}
-          </Badge>
-        ))}
-        {hiddenCount > 0 ? (
-          <Text tagName="span" flexSize="fixed" size="xxsmall" lineHeight="none" tone="subtle">
-            {intl.formatMessage(jobsKanbanBoardMessages.moreLocales, { count: hiddenCount })}
-          </Text>
-        ) : null}
-      </TooltipTrigger>
-      <TooltipContent>{formatLocaleList(localeIds)}</TooltipContent>
-    </Tooltip>
-  );
-}
-
 export function DueChip({ job, now }: { job: JobRow; now?: number }) {
   const intl = useIntl();
   const dueDate = jobDueDate(job);
@@ -343,7 +309,7 @@ function JobBoardCard({
     failureDetails.reason ? formatJobFailureReason(failureDetails.reason) : null,
     failureDetails.failedLocales.length > 0
       ? intl.formatMessage(jobsPageViewMessages.unfinishedLocales, {
-          locales: failureDetails.failedLocales.join(", "),
+          locales: formatLocaleNameList(intl, failureDetails.failedLocales),
         })
       : null,
   ]
@@ -441,7 +407,11 @@ function JobBoardCard({
 
       {hasMeta ? (
         <Box display="flex" alignY="center" spacing="1u" paddingTop="1u">
-          {localeIds.length > 0 ? <LocaleChips localeIds={localeIds} /> : null}
+          {localeIds.length > 0 ? (
+            <Text tagName="span" minWidth="0" size="xsmall" tone="subtle">
+              <LanguageList locales={localeIds} show="code" limit={MAX_VISIBLE_LOCALES} />
+            </Text>
+          ) : null}
           {!projectId ? (
             <Text tagName="span" minWidth="0" lineClamp={1} size="xxsmall" tone="subtle">
               {job.projectName ??

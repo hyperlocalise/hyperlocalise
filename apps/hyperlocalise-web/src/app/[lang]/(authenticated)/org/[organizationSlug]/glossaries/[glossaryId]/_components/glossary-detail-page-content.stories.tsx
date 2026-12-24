@@ -469,7 +469,7 @@ export const ConceptDetail: Story = {
     await userEvent.type(sourceTermInput, "Agency updated");
     await expect(primaryTermInput).toHaveValue("Agency updated");
     await expect(await canvas.findByDisplayValue("Đại lý")).toBeInTheDocument();
-    await expect(await canvas.findByText("vi-VN")).toBeInTheDocument();
+    await expect(await canvas.findAllByText("vi-VN")).not.toHaveLength(0);
     await expect(await canvas.findByText("SOURCE")).toBeInTheDocument();
     await expect(await canvas.findAllByText("Draft")).not.toHaveLength(0);
     const addTermButtons = await canvas.findAllByRole("button", { name: "Add term" });
@@ -649,6 +649,49 @@ export const TermStatuses: Story = {
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete 2 concepts" }));
     await waitFor(() => expect(canvas.queryByText("Se connecter")).not.toBeInTheDocument());
     await expect(canvas.getByText("Paramètres de facturation")).toBeInTheDocument();
+  },
+};
+
+const savedView = {
+  list: "glossary-concepts",
+  projectId: null,
+  description: "",
+  createdAt: "2026-12-24T00:00:00Z",
+  updatedAt: "2026-12-24T00:00:00Z",
+};
+
+/** The person's views sit above the term statuses, and hold a status, the search and the filters. */
+export const SavedViews: Story = {
+  parameters: {
+    ...ConceptList.parameters,
+    msw: {
+      handlers: createGlossaryDetailMswHandlers({
+        glossary: glossaryFixture,
+        concepts: conceptsFixture,
+        savedViews: [
+          {
+            ...savedView,
+            id: "view_replace",
+            name: "Terms to replace",
+            icon: { type: "icon", name: "warning", color: "butter" },
+            state: { usageStatus: "deprecated" },
+          },
+          // This glossary has no Welsh, so its view doesn't show.
+          { ...savedView, id: "view_welsh", name: "Welsh", icon: null, state: { locale: "cy" } },
+        ],
+      }),
+    },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Terms to replace" }));
+    await expect(
+      await canvas.findByRole("button", { name: "Terms to replace", pressed: true }),
+    ).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /^Deprecated/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(canvas.queryByRole("button", { name: "Welsh" })).toBeNull();
   },
 };
 

@@ -70,6 +70,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import {
   GenderDisplay,
   GenderPicker,
@@ -83,7 +84,6 @@ import {
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { getLocaleLabel } from "@/lib/i18n/locales";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
 import { cn } from "@/lib/primitives/cn";
 import { glossaryTermStatusValues } from "@/lib/glossary/glossary";
@@ -692,12 +692,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                             }
                           }}
                         >
-                          <Text tagName="span" size="inherit">
-                            {getLocaleLabel(locale)}
-                          </Text>
-                          <Text tagName="span" size="xsmall" tone="subtle">
-                            {locale}
-                          </Text>
+                          <Language locale={locale} />
                         </Button>
                       ))}
                     </Box>
@@ -730,10 +725,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                               background="faint"
                             >
                               <Text tagName="span" size="inherit">
-                                {getLocaleLabel(group.locale)}{" "}
-                                <Text tagName="span" size="xsmall" tone="subtle">
-                                  {group.locale}
-                                </Text>
+                                <Language locale={group.locale} />
                                 {isSource ? " " : null}
                                 {isSource ? (
                                   <Badge intent="success" appearance="outline">
@@ -1051,10 +1043,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                           background="faint"
                         >
                           <Text tagName="span" size="inherit">
-                            {getLocaleLabel(group.locale)}{" "}
-                            <Text tagName="span" size="xsmall" tone="subtle">
-                              {group.locale}
-                            </Text>
+                            <Language locale={group.locale} />
                             {isSource ? " " : null}
                             {isSource ? (
                               <Badge intent="success" appearance="outline">
@@ -1583,7 +1572,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                   </Badge>
                 </Row>
                 <Text size="xsmall" tone="subtle">
-                  {getLocaleLabel(reviewTerm.locale)} · {reviewTerm.locale}
+                  <Language locale={reviewTerm.locale} />
                 </Text>
                 <Text size="small" weight="medium" tone="content">
                   {reviewDraft.term || intl.formatMessage(messages.termLabel)}

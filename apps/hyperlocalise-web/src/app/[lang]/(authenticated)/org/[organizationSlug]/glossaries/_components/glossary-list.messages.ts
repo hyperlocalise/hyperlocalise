@@ -25,12 +25,6 @@ export const glossaryListMessages = defineMessages({
     id: "u4dBI5XABY",
     description: "Fallback when a glossary has no locale coverage",
   },
-  localeCoverageOverflow: {
-    defaultMessage: "{locales} +{count}",
-    id: "B+FxSZUvzp",
-    description:
-      "Locale coverage summary showing the first locales plus how many more are not listed",
-  },
   unknownTermCount: {
     defaultMessage: "Unknown",
     id: "jy07sgszKV",

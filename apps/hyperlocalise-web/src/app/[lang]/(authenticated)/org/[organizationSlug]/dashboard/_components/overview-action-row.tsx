@@ -61,7 +61,7 @@ export function OverviewActionRow({
   icon: Icon;
   tone: OverviewRowTone;
   title: string;
-  detail: string;
+  detail: ReactNode;
   status?: string | null;
   statusTone?: OverviewRowTone;
   action?: OverviewRowAction | null;

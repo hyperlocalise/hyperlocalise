@@ -332,7 +332,7 @@ export const TaskNotificationSelected: Story = {
       within(panel).getByRole("heading", { name: "Post-edit page-1-0-1.json" }),
     ).toBeInTheDocument();
     await expect(within(panel).getByText("Overdue by 6h")).toBeInTheDocument();
-    await expect(within(panel).getByText("🇩🇪 German (Germany)")).toBeInTheDocument();
+    await expect(within(panel).getAllByText("German (Germany)")).not.toHaveLength(0);
     await expect(within(panel).getByText("Otto Klein")).toBeInTheDocument();
     await expect(within(panel).getByRole("link", { name: "Open task" })).toBeInTheDocument();
     await expect(within(panel).getByRole("heading", { name: "History" })).toBeInTheDocument();

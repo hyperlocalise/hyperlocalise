@@ -312,8 +312,8 @@ describe("Reports page", () => {
     // Initials stand in for the pictures nobody has here.
     expect(rows.map((row) => row.textContent)).toEqual([
       "PersonLanguagesFinishedKept unchangedHeavily editedTime loggedPaid",
-      "MPMina Parkde-DE, ja-JP6,2002,1001,1004 h 00 m$512.40",
-      "TWTom Weberde-DE1,40004001 h 30 m$168.00",
+      "MPMina Park🇩🇪de-DEGerman (Germany)🇯🇵ja-JPJapanese (Japan)6,2002,1001,1004 h 00 m$512.40",
+      "TWTom Weber🇩🇪de-DEGerman (Germany)1,40004001 h 30 m$168.00",
     ]);
     expect(screen.getByText("Paid for people's work")).toBeInTheDocument();
     expect(screen.getByText("3 strings have no rate")).toBeInTheDocument();

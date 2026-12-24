@@ -59,6 +59,7 @@ import {
   TableRowHeader,
 } from "@/components/ui/table";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
+import { Language } from "@/components/ui/language";
 
 import { deleteMapping, deliveryQueryKey, saveMapping, useDeliveryQuery } from "./delivery-api";
 import { DeliveryLoadState } from "./distribution-delivery";
@@ -381,7 +382,7 @@ function MappingRow({
           constrainChildren={false}
           width="auto"
         >
-          {localeName(target)}
+          <Language locale={target} />
           {isTargetOff ? (
             <Badge intent="warning">
               <FormattedMessage {...messages.targetOff} />
@@ -549,13 +550,13 @@ function MappingDialog({
                 aria-invalid={targetError !== null}
               >
                 <SelectValue placeholder={intl.formatMessage(messages.targetPlaceholder)}>
-                  {target ? localeName(target) : null}
+                  {target ? <Language locale={target} /> : null}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {locales.map((locale) => (
                   <SelectItem key={locale} value={locale} label={localeName(locale)}>
-                    {localeName(locale)}
+                    <Language locale={locale} />
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -712,7 +713,7 @@ function ResolutionName({ rules, requested }: { rules: OtaLocaleRules; requested
     { languages: rules.languages, language_mapping: rules.languageMapping },
     requested,
   );
-  return locale ? localeName(locale) : <FormattedMessage {...messages.resultBundled} />;
+  return locale ? <Language locale={locale} /> : <FormattedMessage {...messages.resultBundled} />;
 }
 
 const STEP_MESSAGES = {

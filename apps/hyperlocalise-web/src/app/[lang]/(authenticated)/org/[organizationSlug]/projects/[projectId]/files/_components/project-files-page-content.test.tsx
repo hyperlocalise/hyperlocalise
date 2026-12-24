@@ -238,7 +238,7 @@ describe("ProjectFilesPageContent source language check", () => {
   ])("blocks %s in another source language", async (_name, padding) => {
     const upload = await pick(sourceOnlyXliff("de-DE", padding));
 
-    expect(await screen.findByText(/source language is de-DE/)).toBeInTheDocument();
+    expect(await screen.findByText(/source language is/)).toHaveTextContent("de-DE");
     expect(upload).toBeDisabled();
   });
 

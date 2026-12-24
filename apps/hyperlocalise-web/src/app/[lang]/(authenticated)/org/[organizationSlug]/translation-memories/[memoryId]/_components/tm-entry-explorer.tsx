@@ -66,6 +66,7 @@ import {
   TableRowHeader,
 } from "@/components/ui/table";
 import { Text, TypographyP, Title } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { MemoryEntryBulkReviewStatus } from "@/lib/go-svc/go-svc-memory-api";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
@@ -755,7 +756,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                   {localePair ? (
                     <FormattedMessage
                       {...messages.sourceColumnWithLocale}
-                      values={{ locale: localePair.sourceLocale }}
+                      values={{ locale: <Language locale={localePair.sourceLocale} show="code" /> }}
                     />
                   ) : (
                     <FormattedMessage {...messages.sourceColumn} />
@@ -766,7 +767,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                   {localePair ? (
                     <FormattedMessage
                       {...messages.targetColumnWithLocale}
-                      values={{ locale: localePair.targetLocale }}
+                      values={{ locale: <Language locale={localePair.targetLocale} show="code" /> }}
                     />
                   ) : (
                     <FormattedMessage {...messages.targetColumn} />

@@ -31,24 +31,19 @@ import {
 } from "@/components/ui/combobox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { InputGroupAddon } from "@/components/ui/input-group";
-import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Language, LanguageFlag } from "@/components/ui/language";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
-import {
-  canonicalizeLocale,
-  COMMON_LOCALES,
-  getLocaleFlagEmoji,
-  isValidLocaleInput,
-} from "@/lib/i18n/locales";
+import { canonicalizeLocale, COMMON_LOCALES, isValidLocaleInput } from "@/lib/i18n/locales";
 
 import { workspaceSetupMessages as messages } from "./workspace-setup.messages";
 
 export type SetupLocaleOption = {
   code: string;
   label: string;
-  flag: string | null;
+
   /** Name and code together, so either one finds the language. */
   searchValue: string;
   /** A typed code that is not in the list yet. */
@@ -60,7 +55,7 @@ export function toSetupLocaleOption(intl: IntlShape, code: string): SetupLocaleO
   return {
     code,
     label,
-    flag: getLocaleFlagEmoji(code),
+
     searchValue: `${label} ${code}`.toLocaleLowerCase(),
   };
 }
@@ -72,29 +67,6 @@ function sortByLabel(options: SetupLocaleOption[]) {
 function matchesQuery({ value: option }: { value: SetupLocaleOption }, query: string) {
   const needle = query.trim().toLocaleLowerCase();
   return option.custom || needle === "" || option.searchValue.includes(needle);
-}
-
-/** A flag that names its language for assistive tech through the text beside it. */
-export function LocaleFlag({ flag, className }: { flag: string | null; className?: string }) {
-  return (
-    <span aria-hidden="true" className={className ?? "inline-flex w-4 justify-center leading-none"}>
-      {flag ?? "🌐"}
-    </span>
-  );
-}
-
-function LocaleOptionRow({ option }: { option: SetupLocaleOption }) {
-  return (
-    <Box tagName="span" display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u">
-      <LocaleFlag flag={option.flag} />
-      <Text tagName="span" size="small" lineClamp={1} minWidth="0" flexSize="grow">
-        {option.label}
-      </Text>
-      <Text tagName="span" size="xsmall" tone="subtlest" font="mono">
-        {option.code}
-      </Text>
-    </Box>
-  );
 }
 
 export function SetupSourceLocaleField({
@@ -138,7 +110,7 @@ export function SetupSourceLocaleField({
           disabled={disabled}
         >
           <InputGroupAddon align="inline-start">
-            <LocaleFlag flag={selected?.flag ?? null} />
+            {selected ? <LanguageFlag locale={selected.code} /> : null}
           </InputGroupAddon>
         </ComboboxInput>
         <ComboboxContent>
@@ -148,7 +120,7 @@ export function SetupSourceLocaleField({
           <ComboboxList>
             {(option: SetupLocaleOption) => (
               <ComboboxItem key={option.code} value={option}>
-                <LocaleOptionRow option={option} />
+                <Language locale={option.code} />
               </ComboboxItem>
             )}
           </ComboboxList>
@@ -237,7 +209,7 @@ export function SetupTargetLocalesField({
                     />
                   }
                 >
-                  <LocaleFlag flag={option.flag} />
+                  <LanguageFlag locale={option.code} />
                   {option.label}
                 </TooltipTrigger>
                 <TooltipContent>{option.code}</TooltipContent>
@@ -273,7 +245,7 @@ export function SetupTargetLocalesField({
                     </Text>
                   </Row>
                 ) : (
-                  <LocaleOptionRow option={option} />
+                  <Language locale={option.code} />
                 )}
               </ComboboxItem>
             )}
@@ -299,7 +271,7 @@ export function SetupTargetLocalesField({
                 aria-label={intl.formatMessage(messages.addLocale, { language: option.label })}
                 onClick={() => onChange([...value, code])}
               >
-                <LocaleFlag flag={option.flag} />
+                <LanguageFlag locale={option.code} />
                 {option.label}
               </Button>
             );

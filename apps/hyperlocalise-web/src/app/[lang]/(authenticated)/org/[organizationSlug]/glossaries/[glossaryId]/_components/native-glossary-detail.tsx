@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Language } from "@/components/ui/language";
 import { PageHeaderTitle } from "@/components/ui/page-header";
 import { toastBulkResult } from "@/components/ui/bulk-result-toast";
 import { OperationProgress } from "@/components/ui/operation-progress";
@@ -74,12 +75,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Text } from "@/components/ui/typography";
 import { ExpandingSearchField } from "@/components/ui/search-field";
 import { readApiError } from "@/lib/api-error";
-import { getLocaleLabel } from "@/lib/i18n/locales";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 
+import { GlossaryConceptSavedViews } from "./glossary-concept-saved-views";
 import {
   GlossaryConceptActiveFilters,
   GlossaryConceptFilterMenu,
@@ -569,7 +571,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
     /** Alternative terms, which keep their own statuses. */
     alternativesKept: number;
   }) => {
-    const language = getLocaleLabel(input.locale);
+    const language = formatLocaleDisplayName(intl, input.locale);
     if (input.terms.length === 0) {
       toast.info(intl.formatMessage(tableMessages.noTermsToChange, { language }));
       return;
@@ -673,11 +675,8 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
     store.goToPreviousConceptPage();
   };
 
-  const sourceLanguageLabel = glossary.languages.find((language) => language.isSource)?.name;
+  const headerSource = glossary.languages.find((language) => language.isSource)?.locale;
   const metaLine = [
-    sourceLanguageLabel
-      ? intl.formatMessage(tableMessages.subtitleSourceLocale, { language: sourceLanguageLabel })
-      : null,
     intl.formatMessage(messages.targetLanguageCount, { count: targetLanguages.length }),
     glossary.controlLevel === "team" ? teamControlLevelDisplayLabel(glossary, intl) : null,
   ]
@@ -696,7 +695,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           label: isBulkDeleting
             ? intl.formatMessage(tableMessages.deleting)
             : intl.formatMessage(tableMessages.changingStatus, {
-                language: getLocaleLabel(changingLocale),
+                language: formatLocaleDisplayName(intl, changingLocale),
               }),
           ...bulkRun.progress,
           onStop: bulkRun.stop,
@@ -772,6 +771,15 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               </Text>
             ) : null}
             <Text size="small" tone="subtle">
+              {headerSource ? (
+                <>
+                  <FormattedMessage
+                    {...tableMessages.subtitleSourceLocale}
+                    values={{ language: <Language locale={headerSource} show="name" /> }}
+                  />
+                  {" · "}
+                </>
+              ) : null}
               {metaLine}
             </Text>
           </Box>
@@ -982,6 +990,10 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           <VisuallyHidden tagName="h2" id="glossary-terms-heading">
             <FormattedMessage {...tableMessages.termsTitle} />
           </VisuallyHidden>
+          <GlossaryConceptSavedViews
+            organizationSlug={organizationSlug}
+            locales={glossary.languages.map((language) => language.locale)}
+          />
           <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
             <GlossaryTermStatusChips
               active={store.conceptUsageStatus}

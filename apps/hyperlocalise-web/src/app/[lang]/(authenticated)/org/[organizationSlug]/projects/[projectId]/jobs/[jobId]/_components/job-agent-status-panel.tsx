@@ -22,6 +22,7 @@ import {
   StatusPanelRow,
   type StatusPanelStatus,
 } from "@/components/ui/status-panel";
+import { Language } from "@/components/ui/language";
 
 import {
   isJobStatusActive,
@@ -138,7 +139,7 @@ function LocalesRow({
               )
             }
           >
-            {item.locale}
+            <Language locale={item.locale} />
           </StatusPanelItem>
         );
       })}

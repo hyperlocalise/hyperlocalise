@@ -38,6 +38,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Language } from "@/components/ui/language";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -144,7 +145,9 @@ export function GlossaryProposeTermPopover({
             </FieldLabel>
             <Select value={locale} onValueChange={(value) => setPickedLocale(value)}>
               <SelectTrigger id={`${id}-locale`} width="full">
-                <SelectValue>{formatLocaleDisplayName(intl, locale)}</SelectValue>
+                <SelectValue>
+                  <Language locale={locale} show="name" />
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {locales.map((option) => (
@@ -153,7 +156,7 @@ export function GlossaryProposeTermPopover({
                     value={option}
                     label={formatLocaleDisplayName(intl, option)}
                   >
-                    {formatLocaleDisplayName(intl, option)}
+                    <Language locale={option} show="name" />
                   </SelectItem>
                 ))}
               </SelectContent>

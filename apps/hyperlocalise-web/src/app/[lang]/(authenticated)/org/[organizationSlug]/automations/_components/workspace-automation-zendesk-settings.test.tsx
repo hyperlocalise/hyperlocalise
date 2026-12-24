@@ -101,7 +101,7 @@ describe("WorkspaceAutomationZendeskSettings", () => {
     expect(mocks.helpCenter).toHaveBeenCalledWith({
       param: { organizationSlug: "acme", connectionId: zendeskConnectionFixture.id },
     });
-    expect(screen.getByText(/France.*→ fr$/)).toBeInTheDocument();
+    expect(screen.getByText(/→ fr$/)).toBeInTheDocument();
     expect(screen.getAllByText(/skipped/)).not.toHaveLength(0);
   });
 

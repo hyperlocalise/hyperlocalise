@@ -37,6 +37,7 @@ import {
 } from "../helpers/glossary-search-fixture";
 import { localIds, seedGlossary } from "../helpers/library-fixture";
 import { chooseListFilter, listFilterButton, removeListFilter } from "../helpers/list-filters";
+import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/saved-views";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
@@ -132,7 +133,15 @@ async function openSearchFixture(page: Page) {
     organizationPath(identity.organizationSlug, `/glossaries/${glossary.id}`),
     "page-glossary",
   );
-  const fixture = { glossaryId: glossary.id, seeded, ordered, orderedIds, termById };
+  const fixture = {
+    identity,
+    organizationId,
+    glossaryId: glossary.id,
+    seeded,
+    ordered,
+    orderedIds,
+    termById,
+  };
   await expectPage(page, fixture, 0);
   return fixture;
 }
@@ -236,6 +245,46 @@ describe("glossary search, filters and pagination", () => {
       const seenIds = seen.map((term) => fixture.seeded[term]!.id);
       expect(seenIds).toEqual(fixture.orderedIds);
       expect(new Set(seenIds).size).toBe(PRIMARY_TERMS.length);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey term.find.save
+  it(
+    "saves a status, a search and a filter as a view, and opens it in another glossary",
+    async () => {
+      const page = getE2ePage();
+      const fixture = await openSearchFixture(page);
+      await searchConcepts(page, "sign");
+      await chooseStatusChip(page, "forbidden");
+      await chooseListFilter(page, messages.filterPartOfSpeechLabel, enumLabel("verb"));
+      const found = ["signin", "signup"];
+      await expectOnlyResults(page, inOrder(fixture, found));
+
+      await saveViewButton(page).click();
+      const newView = viewForm(page);
+      await newView.name.fill("Forbidden verbs");
+      await pickViewIcon(page, { icon: "warning", color: "Butter" });
+      await newView.create.click();
+      await savedView(page, "Forbidden verbs", { open: true }).waitFor();
+
+      const other = await seedGlossary(fixture.organizationId, {
+        sourceLocale: SOURCE,
+        localeCoverage: [FRENCH],
+      });
+      await seedConcepts(
+        other.id,
+        CONCEPTS.filter(({ primaryTerm }) => ["signal", "signup"].includes(primaryTerm)),
+      );
+      await openPage(
+        page,
+        organizationPath(fixture.identity.organizationSlug, `/glossaries/${other.id}`),
+        "page-glossary",
+      );
+      await expectConceptRows(page, PRIMARY_TERMS, ["signal", "signup"]);
+      await savedView(page, "Forbidden verbs").click();
+      await savedView(page, "Forbidden verbs", { open: true }).waitFor();
+      await expectOnlyResults(page, ["signup"]);
     },
     TEST_TIMEOUT_MS,
   );

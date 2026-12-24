@@ -34,6 +34,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { Text } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 
 import type { DictionaryImportSummary } from "../store/dictionary-detail-store";
 import { dictionaryImportMessages as messages } from "./dictionary-import.messages";
@@ -203,7 +204,10 @@ function AddManyForm({
           <FormattedMessage {...messages.addManyTitle} />
         </DialogTitle>
         <DialogDescription>
-          <FormattedMessage {...messages.addManyDescription} values={{ locale }} />
+          <FormattedMessage
+            {...messages.addManyDescription}
+            values={{ locale: <Language locale={locale} show="code" /> }}
+          />
         </DialogDescription>
       </DialogHeader>
       <Box display="grid" spacing="1u">

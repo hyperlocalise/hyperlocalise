@@ -46,8 +46,8 @@ import {
   selectedDatePeriod,
   toggleDatePeriod,
 } from "@/components/ui/view-toolbar-filter-values";
+import { languageFilterOption } from "@/components/ui/view-toolbar-language-option";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 
 import { tmEntryExplorerMessages as messages } from "./tm-entry-explorer.messages";
 import {
@@ -200,10 +200,7 @@ function filterCategories({
   usage?: MemoryEntryUsageInfo;
   onStateChange: (patch: Partial<TmEntryListUrlState>) => void;
 }): ViewToolbarFilterCategory<TmEntryFilterField>[] {
-  const locales = localeOptions.map((locale) => ({
-    value: locale,
-    label: formatLocaleOptionLabel(intl, locale),
-  }));
+  const locales = localeOptions.map((locale) => languageFilterOption(intl, locale));
   const creator = state.createdByUserId;
   return [
     {

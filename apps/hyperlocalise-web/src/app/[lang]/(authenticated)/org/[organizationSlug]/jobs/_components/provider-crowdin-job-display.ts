@@ -38,14 +38,6 @@ export function formatLocaleLabel(localeId: string) {
   return `${getLocaleLabel(localeId)} (${localeId})`;
 }
 
-export function formatLocaleList(localeIds: string[]) {
-  if (localeIds.length === 0) {
-    return "—";
-  }
-
-  return localeIds.map((localeId) => formatLocaleLabel(localeId)).join(", ");
-}
-
 export function getCrowdinTaskTypeLabel(payload: Record<string, unknown> | null) {
   switch (getProviderPayloadNumber(payload, "type")) {
     case 0:

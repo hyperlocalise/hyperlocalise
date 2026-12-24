@@ -23,6 +23,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Language } from "@/components/ui/language";
 import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
@@ -72,7 +73,7 @@ export const ContentEditorEditorVideoSourceSection = observer(
           <Title tagName="h3" typographyRole="label-title" tone="subtle">
             <FormattedMessage
               {...contentEditorEditorPanelMessages.sourceHeading}
-              values={{ locale: segment.sourceLocale }}
+              values={{ locale: <Language locale={segment.sourceLocale} show="code" /> }}
             />
           </Title>
         </Rows>
@@ -162,7 +163,7 @@ export const ContentEditorEditorVideoTargetSection = observer(
         <Title tagName="h3" typographyRole="label-title" tone="subtle">
           <FormattedMessage
             {...contentEditorEditorPanelMessages.targetHeading}
-            values={{ locale: segment.targetLocale }}
+            values={{ locale: <Language locale={segment.targetLocale} show="code" /> }}
           />
         </Title>
 

@@ -36,6 +36,7 @@ import {
 import { Rows } from "@/components/ui/layout/rows";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Text } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
@@ -309,14 +310,14 @@ export function TranslateConfirmDialog({
             fields={[
               {
                 label: <FormattedMessage {...messages.fieldSource} />,
-                value: formatLocaleDisplayName(intl, sourceLocale),
+                value: <Language locale={sourceLocale} />,
               },
               ...(branch
                 ? [{ label: <FormattedMessage {...messages.fieldBranch} />, value: branch }]
                 : []),
               { label: <FormattedMessage {...messages.fieldFiles} />, value: filesValue },
               ...targets.map((target) => ({
-                label: formatLocaleDisplayName(intl, target.locale),
+                label: <Language locale={target.locale} />,
                 value: (
                   <FormattedMessage {...messages.wordsValue} values={{ count: target.words }} />
                 ),

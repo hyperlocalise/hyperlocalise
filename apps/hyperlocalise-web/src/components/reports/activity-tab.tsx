@@ -52,6 +52,7 @@ import { chartDayLabel, spansYears } from "./report-chart";
 import { ReportSection, ReportSectionState, DownloadCsvButton } from "./report-section";
 import { Stat, StatGroup, StatGroupSkeleton } from "@/components/ui/stat";
 import { Sparkline } from "@/components/ui/sparkline";
+import { Language } from "@/components/ui/language";
 import { reportsPageMessages as pageMessages } from "./reports-page.messages";
 import { useReportCsv, useActivityReport, useStepTimes } from "./reports-queries";
 import { stepTimesQuery, type SectionInput } from "./reports-section-queries";
@@ -309,13 +310,13 @@ function FinishedByLanguage({ data }: { data: ActivityData }) {
             <Grid
               tagName="li"
               key={row.targetLocale}
-              columns={["4.5rem", "fill", "auto"]}
+              columns={["6.5rem", "fill", "auto"]}
               spacing="1.5u"
               alignY="center"
               textSize="small"
             >
-              <Text tagName="span" tone="subtle" size="inherit">
-                {row.targetLocale}
+              <Text tagName="span" size="inherit">
+                <Language locale={row.targetLocale} show="code" />
               </Text>
               <span aria-hidden className="h-2 overflow-hidden rounded-full bg-muted">
                 <span
