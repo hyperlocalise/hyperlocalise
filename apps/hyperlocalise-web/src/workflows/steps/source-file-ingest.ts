@@ -386,6 +386,20 @@ export async function ensureImageVariantsForSourceFileStep(input: {
   return ensureImageVariantsForSourceFile(input);
 }
 
+export async function markFileVariantsSourceOutdatedStep(input: {
+  kind: "image" | "video";
+  organizationId: string;
+  projectId: string;
+  sourcePath: string;
+  repositorySourceFileId: string;
+  sourceFileVersionId: string;
+}) {
+  "use step";
+  const { markFileVariantsSourceOutdated } =
+    await import("@/lib/projects/files/file-variant-source-outdated");
+  return markFileVariantsSourceOutdated(input);
+}
+
 export async function ensureVideoVariantsForSourceFileStep(input: {
   organizationId: string;
   projectId: string;

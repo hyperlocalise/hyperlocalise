@@ -20,7 +20,12 @@ import { useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import type { FieldControlSize } from "@/components/ui/control-size";
 import type { Input } from "@/components/ui/input";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  type InputGroupStyleProps,
+} from "@/components/ui/input-group";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
 import { shortcutsMessages } from "@/components/ui/shortcuts/shortcuts.messages";
@@ -30,14 +35,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/primitives/cn";
 
 import { searchFieldMessages as messages } from "./search-field.messages";
-
-/** Every width but `full` applies from the `sm` breakpoint: on a phone the field takes the row. */
-const WIDTHS = {
-  full: "w-full",
-  small: "w-full sm:w-52",
-  medium: "w-full sm:w-64",
-  large: "w-full sm:w-80",
-} as const;
 
 export type SearchFieldProps = Omit<
   ComponentProps<typeof Input>,
@@ -59,7 +56,7 @@ export type SearchFieldProps = Omit<
   label?: string;
   /** `compact` is the round field of list toolbars. */
   size?: Exclude<FieldControlSize, "lg">;
-  width?: keyof typeof WIDTHS;
+  width?: InputGroupStyleProps["width"];
   /** `plain` has no border, for the top of a popup or panel that has its own. */
   variant?: "outline" | "plain";
   /** Shows that results for the current text are on their way. */
@@ -126,16 +123,13 @@ export function SearchField({
       render={
         <InputGroup
           size={size}
-          className={cn(
-            WIDTHS[width],
-            compact && "rounded-full",
-            variant === "plain" &&
-              "rounded-none border-0 bg-transparent has-[[data-slot=input-group-control]:focus-visible]:ring-0",
-          )}
+          variant={variant}
+          width={width}
+          shape={compact ? "pill" : "rounded"}
         />
       }
     >
-      <InputGroupAddon className={cn(compact && "ps-2.5")}>
+      <InputGroupAddon>
         {pending ? (
           <Spinner size={compact ? "sm" : "md"} />
         ) : (
@@ -154,7 +148,7 @@ export function SearchField({
         onChange={(event) => onValueChange(event.target.value)}
         aria-label={label}
       />
-      <InputGroupAddon align="inline-end" className={cn(compact ? "pe-1.5" : "pe-2")}>
+      <InputGroupAddon align="inline-end">
         {pageSearch && value === "" ? (
           <Shortcut
             keys={PAGE_SEARCH_SHORTCUT}

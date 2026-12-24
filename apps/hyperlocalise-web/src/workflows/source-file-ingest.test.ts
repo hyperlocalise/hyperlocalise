@@ -31,6 +31,7 @@ const mocks = vi.hoisted(() => ({
   stopSourceIngestSandboxStep: vi.fn(),
   ensureImageVariantsForSourceFileStep: vi.fn(),
   ensureVideoVariantsForSourceFileStep: vi.fn(),
+  markFileVariantsSourceOutdatedStep: vi.fn(),
   getProjectTargetLocalesStep: vi.fn(),
   getProjectSourceLocaleStep: vi.fn(),
   applyFigmaKeyMetadataStep: vi.fn(),
@@ -40,6 +41,9 @@ const cliRelease = vi.hoisted(() => ({ parsesOffice: false }));
 vi.mock("workflow", () => ({ getWorkflowMetadata: () => ({ workflowRunId: "run" }) }));
 vi.mock("./steps/source-file-ingest", () => mocks);
 vi.mock("./steps/translation-job", () => ({ getStoredFileContentStep: vi.fn(async () => "{}") }));
+vi.mock("@/lib/translation/mp4-duration", () => ({
+  assertMp4DurationSupported: () => ({ ok: true }),
+}));
 vi.mock("@/lib/translation/sandbox-cli-version", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/translation/sandbox-cli-version")>()),
   sandboxCliParsesOffice: () => cliRelease.parsesOffice,
@@ -281,6 +285,30 @@ describe("sourceFileIngestWorkflow documents", () => {
     expect(mocks.ensureImageVariantsForSourceFileStep).toHaveBeenCalled();
     expect(mocks.extractSourceIngestEntriesStep).not.toHaveBeenCalled();
     expect(mocks.reconcileSourceFileTranslationKeysStep).not.toHaveBeenCalled();
+  });
+
+  it("marks translated images and videos outdated on a new source file", async () => {
+    mocks.getProjectTargetLocalesStep.mockResolvedValue(["fr"]);
+    await sourceFileIngestWorkflow({ ...event, sourcePath: "hero.png" });
+    expect(mocks.markFileVariantsSourceOutdatedStep).toHaveBeenLastCalledWith({
+      kind: "image",
+      organizationId: "org",
+      projectId: "project",
+      sourcePath: "hero.png",
+      repositorySourceFileId: "file",
+      sourceFileVersionId: "version",
+    });
+    await sourceFileIngestWorkflow({ ...event, sourcePath: "intro.mp4" });
+    expect(mocks.markFileVariantsSourceOutdatedStep).toHaveBeenLastCalledWith(
+      expect.objectContaining({ kind: "video", sourcePath: "intro.mp4" }),
+    );
+  });
+
+  it("marks nothing outdated when a file is read again or holds strings", async () => {
+    mocks.getProjectTargetLocalesStep.mockResolvedValue(["fr"]);
+    await sourceFileIngestWorkflow({ ...event, sourcePath: "hero.png", reingest: true });
+    await sourceFileIngestWorkflow(event);
+    expect(mocks.markFileVariantsSourceOutdatedStep).not.toHaveBeenCalled();
   });
 });
 

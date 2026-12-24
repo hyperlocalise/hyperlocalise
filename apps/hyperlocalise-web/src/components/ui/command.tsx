@@ -152,7 +152,7 @@ function CommandInput({
 }) {
   return (
     <div data-slot="command-input-wrapper" className="p-1 pb-0">
-      <InputGroup className="h-9 bg-input/30">
+      <InputGroup>
         <SDK.CommandInput
           placeholder={placeholder}
           aria-label={placeholder}

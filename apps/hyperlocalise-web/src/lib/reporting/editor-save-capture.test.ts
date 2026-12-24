@@ -1344,4 +1344,131 @@ describe("captureEditorSaves", () => {
     });
     expect(again.lateApprovalsRecorded).toBe(0);
   });
+
+  it.each([
+    { holder: "someone else", sameHolder: false },
+    { holder: "the same person", sameHolder: true },
+  ])(
+    "records a late approval on the proofread task when $holder has the post-edit's credit",
+    async ({ sameHolder }) => {
+      const {
+        organization,
+        project,
+        user: postEditor,
+        keyIds,
+      } = await createProjectWithSavedOccurrences();
+      const [other] = await db
+        .insert(schema.users)
+        .values({ workosUserId: `user_${randomUUID()}`, email: `${randomUUID()}@example.com` })
+        .returning();
+      const proofreader = sameHolder ? postEditor : other!;
+      const minutesAgo = (minutes: number) => minutesFromNow(-minutes);
+      await db
+        .update(schema.reportingCaptureCursors)
+        .set({ startedAt: minutesAgo(120), lastEventCreatedAt: minutesAgo(120) })
+        .where(eq(schema.reportingCaptureCursors.organizationId, organization.id));
+      const tasks = {
+        organizationId: organization.id,
+        projectId: project.id,
+        userId: postEditor.id,
+        createdAt: minutesAgo(100),
+      };
+      const postEdit = await createProofreadTask({
+        ...tasks,
+        ownerUserId: postEditor.id,
+        completedAt: minutesAgo(80),
+      });
+      const proofread = await createProofreadTask({
+        ...tasks,
+        ownerUserId: proofreader.id,
+        afterJobId: postEdit.id,
+      });
+      const save = {
+        organizationId: organization.id,
+        projectId: project.id,
+        segmentId: keyIds[0]!,
+      };
+      const run = () => captureEditorSaves({ organizationIds: [organization.id] });
+      await insertSaveEvent({ ...save, actorUserId: postEditor.id, createdAt: minutesAgo(90) });
+      expect((await run()).eventsProcessed).toBe(1);
+
+      // Reaches the activity log after the run above passed its time.
+      await insertSaveEvent({
+        ...save,
+        actorUserId: proofreader.id,
+        eventType: "string_segment_approved",
+        createdAt: minutesAgo(70),
+      });
+      expect((await run()).lateApprovalsRecorded).toBe(1);
+      const completions = () =>
+        db
+          .select({
+            jobId: schema.reportingActivity.jobId,
+            actorUserId: schema.reportingActivity.actorUserId,
+          })
+          .from(schema.reportingActivity)
+          .where(
+            and(
+              eq(schema.reportingActivity.organizationId, organization.id),
+              eq(schema.reportingActivity.kind, "completion"),
+            ),
+          );
+      const expected = [
+        { jobId: postEdit.id, actorUserId: postEditor.id },
+        { jobId: proofread.id, actorUserId: proofreader.id },
+      ];
+      const recorded = await completions();
+      const again = await run();
+      const recordedAgain = await completions();
+      await db.delete(schema.users).where(eq(schema.users.id, other!.id));
+
+      expect(recorded).toHaveLength(2);
+      expect(recorded).toEqual(expect.arrayContaining(expected));
+      expect(again.lateApprovalsRecorded).toBe(0);
+      expect(recordedAgain).toHaveLength(2);
+    },
+  );
+
+  it("records an approval once when a task that had ended is opened again after it", async () => {
+    const { organization, project, user, keyIds } = await createProjectWithSavedOccurrences();
+    const minutesAgo = (minutes: number) => minutesFromNow(-minutes);
+    await db
+      .update(schema.reportingCaptureCursors)
+      .set({ startedAt: minutesAgo(120), lastEventCreatedAt: minutesAgo(120) })
+      .where(eq(schema.reportingCaptureCursors.organizationId, organization.id));
+    const task = await createProofreadTask({
+      organizationId: organization.id,
+      projectId: project.id,
+      userId: user.id,
+      createdAt: minutesAgo(100),
+      completedAt: minutesAgo(80),
+    });
+    await insertSaveEvent({
+      organizationId: organization.id,
+      projectId: project.id,
+      actorUserId: user.id,
+      segmentId: keyIds[0]!,
+      eventType: "string_segment_approved",
+      createdAt: minutesAgo(70),
+    });
+    const run = () => captureEditorSaves({ organizationIds: [organization.id] });
+    expect((await run()).eventsProcessed).toBe(1);
+
+    // Open again, the task reads as covering the approval that no task covered when it was made.
+    await db
+      .update(schema.jobs)
+      .set({ status: "waiting_for_review", completedAt: null })
+      .where(eq(schema.jobs.id, task.id));
+    expect((await run()).lateApprovalsRecorded).toBe(0);
+    const completions = await db
+      .select({ jobId: schema.reportingActivity.jobId })
+      .from(schema.reportingActivity)
+      .where(
+        and(
+          eq(schema.reportingActivity.organizationId, organization.id),
+          eq(schema.reportingActivity.kind, "completion"),
+        ),
+      );
+    expect(completions).toEqual([{ jobId: null }]);
+  });
 });

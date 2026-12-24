@@ -629,6 +629,7 @@ func editorCatQueueFilterBindsLocale(filter string) bool {
 type editorCatWholeFileSubject struct {
 	contentKind string
 	hasTarget   bool
+	hasComments bool
 	status      string
 	createdAt   time.Time
 	updatedAt   time.Time
@@ -647,7 +648,10 @@ func editorCatWholeFileMatchesAdvanced(subject editorCatWholeFileSubject, filter
 	if !editorCatWholeFileApprovalMatches(subject.hasTarget, subject.status, filter.ApprovalStatus) {
 		return false
 	}
-	if filter.QaIssues == "with" || filter.QaIssueType != "" || filter.Comments == "with" {
+	if filter.QaIssues == "with" || filter.QaIssueType != "" {
+		return false
+	}
+	if (filter.Comments == "with" && !subject.hasComments) || (filter.Comments == "without" && subject.hasComments) {
 		return false
 	}
 	// A whole file has no strings to bind to a screenshot.

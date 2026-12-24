@@ -15,6 +15,7 @@ import {
   type AnyPgColumn,
   bigint,
   boolean,
+  check,
   foreignKey,
   index,
   integer,
@@ -334,9 +335,15 @@ export const projectTranslationComments = pgTable(
     projectId: text("project_id")
       .notNull()
       .references(() => projects.id, { onDelete: "cascade" }),
-    translationKeyId: uuid("translation_key_id")
-      .notNull()
-      .references(() => projectTranslationKeys.id, { onDelete: "cascade" }),
+    /** The commented string. Null for a comment on a whole file, such as an image or a video. */
+    translationKeyId: uuid("translation_key_id").references(() => projectTranslationKeys.id, {
+      onDelete: "cascade",
+    }),
+    /** The commented file, when the file is translated as a whole and has no strings. */
+    repositorySourceFileId: uuid("repository_source_file_id").references(
+      () => repositorySourceFiles.id,
+      { onDelete: "cascade" },
+    ),
     targetLocale: text("target_locale").notNull(),
     type: projectTranslationCommentTypeEnum("type").notNull().default("comment"),
     status: text("status"),
@@ -369,6 +376,13 @@ export const projectTranslationComments = pgTable(
     index("idx_project_translation_comments_key_locale").on(
       table.translationKeyId,
       table.targetLocale,
+    ),
+    index("idx_project_translation_comments_file_locale")
+      .on(table.repositorySourceFileId, table.targetLocale)
+      .where(sql`${table.repositorySourceFileId} is not null`),
+    check(
+      "project_translation_comments_string_or_file",
+      sql`num_nonnulls(${table.translationKeyId}, ${table.repositorySourceFileId}) = 1`,
     ),
     index("idx_project_translation_comments_project").on(table.projectId),
     index("idx_project_translation_comments_parent").on(table.parentId),

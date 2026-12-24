@@ -111,6 +111,72 @@ func (api *Editor) RequireTranslationKey(r *http.Request, actor Actor, project P
 	return found, err
 }
 
+// CommentTarget is what a comment is about: a string, or a file translated as a whole, such as an
+// image or a video. One of the ids is set.
+type CommentTarget struct {
+	KeyID, FileID string
+}
+
+// SegmentID is the id the editor knows the string or file by.
+func (t CommentTarget) SegmentID() string {
+	if t.KeyID != "" {
+		return t.KeyID
+	}
+	return t.FileID
+}
+
+// RequireCommentTarget finds the string or whole file a segment id names. A whole file's segment
+// id is its source file id.
+func (api *Editor) RequireCommentTarget(r *http.Request, actor Actor, project Project, sourcePath, externalStringID string) (CommentTarget, error) {
+	keyID, err := api.RequireTranslationKey(r, actor, project, sourcePath, externalStringID)
+	if err == nil {
+		return CommentTarget{KeyID: keyID}, nil
+	}
+	var failure *Error
+	if !errors.As(err, &failure) || failure.Code != "cat_segment_not_found" || uuid.Validate(Trim(externalStringID)) != nil {
+		return CommentTarget{}, err
+	}
+	branch := ""
+	if actor.TaskScope != nil {
+		branch = actor.Branch
+	}
+	var fileID string
+	fileErr := api.Pool.QueryRow(r.Context(), `
+        select f.id::text from repository_source_files f
+        where f.id=$1 and f.organization_id=$2 and f.project_id=$3
+            and ($4 = '*' or f.source_path=$4) and ($5 = '' or f.branch_name=$5)
+            and not exists (select 1 from project_translation_keys k where k.repository_source_file_id = f.id)`,
+		Trim(externalStringID), actor.OrganizationID, project.ID, Trim(sourcePath), branch).Scan(&fileID)
+	if errors.Is(fileErr, pgx.ErrNoRows) {
+		return CommentTarget{}, err
+	}
+	if fileErr != nil {
+		return CommentTarget{}, fileErr
+	}
+	return CommentTarget{FileID: fileID}, nil
+}
+
+// rejectProtectedCommentTarget refuses a comment on a protected branch.
+func (api *Editor) rejectProtectedCommentTarget(ctx context.Context, projectID string, target CommentTarget) error {
+	if target.KeyID != "" {
+		return api.RejectProtectedKey(ctx, projectID, target.KeyID)
+	}
+	var protected bool
+	err := api.Pool.QueryRow(ctx, `
+		select exists (
+			select 1
+			from repository_source_files f
+			join project_branches b
+				on b.project_id = f.project_id and b.name = f.branch_name
+				and b.status = 'active' and b.is_protected
+			where f.project_id = $1 and f.id = $2
+		)`, projectID, target.FileID).Scan(&protected)
+	if err != nil || !protected {
+		return err
+	}
+	return Failure(http.StatusConflict, "protected_branch", "This branch is protected.")
+}
+
 func FormatAuthor(first, last, email *string) *string {
 	parts := make([]string, 0, 2)
 	if first != nil && Trim(*first) != "" {
@@ -642,15 +708,15 @@ func (api *Editor) ApplyComment(r *http.Request, actor Actor, project Project, b
 	if text == "" || len(text) > 16384 {
 		return nil, 0, Failure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
-	keyID, err := api.RequireTranslationKey(r, actor, project, Trim(body.SourcePath), body.ExternalStringID)
+	target, err := api.RequireCommentTarget(r, actor, project, Trim(body.SourcePath), body.ExternalStringID)
 	if err != nil {
 		return nil, 0, err
 	}
-	if err := api.RejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
+	if err := api.rejectProtectedCommentTarget(r.Context(), project.ID, target); err != nil {
 		return nil, 0, err
 	}
 	targetLocale := Trim(body.TargetLocale)
-	parentID, err := api.requireCommentThreadRoot(r.Context(), actor, project, keyID, targetLocale, body.ParentCommentID)
+	parentID, err := api.requireCommentThreadRoot(r.Context(), actor, project, target, targetLocale, body.ParentCommentID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -669,10 +735,10 @@ func (api *Editor) ApplyComment(r *http.Request, actor Actor, project Project, b
 		return tx.QueryRow(r.Context(), `
             insert into project_translation_comments (
                 organization_id, project_id, translation_key_id, target_locale, type, status, text, author_user_id,
-                parent_id, mentioned_user_ids, id
-            ) values ($1,$2,$3,$4,'comment',null,$5,$6,$7,$8::jsonb,$9) on conflict (id) do nothing
+                parent_id, mentioned_user_ids, id, repository_source_file_id
+            ) values ($1,$2,nullif($3,'')::uuid,$4,'comment',null,$5,$6,$7,$8::jsonb,$9,nullif($10,'')::uuid) on conflict (id) do nothing
             returning id, type, status, text, created_at, target_locale`,
-			actor.OrganizationID, project.ID, keyID, targetLocale, text, actor.UserID, parentID, string(mentionedJSON), body.CommentID,
+			actor.OrganizationID, project.ID, target.KeyID, targetLocale, text, actor.UserID, parentID, string(mentionedJSON), body.CommentID, target.FileID,
 		).Scan(&comment.ExternalCommentID, &comment.Type, &comment.Status, &comment.Text, &created, &locale)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -693,7 +759,7 @@ func (api *Editor) ApplyComment(r *http.Request, actor Actor, project Project, b
 	comment.Author = FormatAuthor(first, last, email)
 	api.RecordSegmentActivity(r, actor, project, SegmentActivity{
 		EventType:    "string_segment_commented",
-		SegmentID:    keyID,
+		SegmentID:    target.SegmentID(),
 		SourcePath:   Trim(body.SourcePath),
 		TargetLocale: Trim(body.TargetLocale),
 	})
@@ -703,7 +769,7 @@ func (api *Editor) ApplyComment(r *http.Request, actor Actor, project Project, b
 		actorUserID:      actor.UserID,
 		commentID:        comment.ExternalCommentID,
 		threadRootID:     ThreadRootID(parentID, comment.ExternalCommentID),
-		translationKeyID: keyID,
+		target:           target,
 		sourcePath:       Trim(body.SourcePath),
 		targetLocale:     targetLocale,
 		text:             text,
@@ -765,7 +831,7 @@ func (api *Editor) RecordSegmentActivity(r *http.Request, actor Actor, project P
 	}
 	if groupID, err := QueryGroupID(r.Context(), api.Pool, actor.OrganizationID, project.ID, activity.SegmentID); err == nil && groupID != "" {
 		payload["groupId"] = groupID
-	} else if err != nil {
+	} else if err != nil && !errors.Is(err, pgx.ErrNoRows) { // A whole file is in no group.
 		slog.ErrorContext(r.Context(), "editor_cat_activity_group_id_failed", "event_type", activity.EventType)
 	}
 	encoded, err := json.Marshal(payload)
