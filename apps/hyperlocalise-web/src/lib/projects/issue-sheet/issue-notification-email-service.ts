@@ -82,6 +82,8 @@ type NotificationEmailRow = {
     errorsChange?: number;
     dueAt?: string | null;
     previousDueAt?: string | null;
+    urgent?: boolean;
+    urgentFiles?: { id: string; path: string }[];
     threadCommentId?: string;
   };
   recipientUserId: string;
@@ -225,6 +227,7 @@ function toEmailItem(row: NotificationEmailRow, organizationSlug: string): Email
     errorsChange: row.payload.errorsChange ?? null,
     dueAt: row.payload.dueAt ?? null,
     previousDueAt: row.payload.previousDueAt ?? null,
+    urgentFiles: row.payload.urgent ? [] : row.payload.urgentFiles?.map((file) => file.path),
   };
 }
 

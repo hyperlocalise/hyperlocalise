@@ -59,6 +59,7 @@ export {
   CircleDashedIcon as QueuedIcon,
   CircleHalfIcon as InProgressIcon,
   EyeIcon as NeedsReviewIcon,
+  FireIcon as UrgentIcon,
   ProhibitIcon as CancelledIcon,
   WarningCircleIcon as ProblemIcon,
   XCircleIcon as FailedIcon,

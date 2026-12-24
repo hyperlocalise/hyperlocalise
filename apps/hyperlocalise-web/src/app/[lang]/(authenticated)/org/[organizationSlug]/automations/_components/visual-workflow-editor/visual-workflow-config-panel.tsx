@@ -6895,6 +6895,7 @@ const JOB_CHANGE_EVENT_LABELS: Record<JobChangeEventType, MessageDescriptor> = {
   "job.status_changed": messages.jobChangedEventStatusChanged,
   "job.assignee_changed": messages.jobChangedEventAssigneeChanged,
   "job.due_date_changed": messages.jobChangedEventDueDateChanged,
+  "job.urgency_changed": messages.jobChangedEventUrgencyChanged,
   "job.details_changed": messages.jobChangedEventDetailsChanged,
 };
 const JOB_KIND_LABELS: Record<VisualJobChangedJobKind, MessageDescriptor> = {

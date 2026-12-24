@@ -1202,6 +1202,12 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "wPTA4YSzzl",
     description: "Checkbox on the job changed trigger for runs when a job's due date changes",
   },
+  jobChangedEventUrgencyChanged: {
+    defaultMessage: "Marked as urgent or not",
+    id: "8I8ZXoUXME",
+    description:
+      "Checkbox on the job changed trigger for runs when a job or a file in it is marked as urgent, or no longer is",
+  },
   jobChangedEventDetailsChanged: {
     defaultMessage: "Title or description changed",
     id: "9VyHOZMJ55",

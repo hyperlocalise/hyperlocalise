@@ -73,6 +73,7 @@ const FILTER_BY_NOTIFICATION_TYPE: Record<InboxIssueNotification["type"], InboxT
   job_due_soon: "tasks",
   job_overdue: "tasks",
   job_due_changed: "tasks",
+  job_marked_urgent: "tasks",
   job_late: "tasks",
   job_failed: "tasks",
   sent_back: "tasks",

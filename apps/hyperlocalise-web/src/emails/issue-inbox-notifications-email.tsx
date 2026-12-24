@@ -56,6 +56,8 @@ export type EmailNotificationItem = {
   errorsChange?: number | null;
   dueAt?: string | null;
   previousDueAt?: string | null;
+  /** `job_marked_urgent`: its urgent files, when only those are urgent. */
+  urgentFiles?: string[];
 };
 
 export type IssueInboxNotificationsEmailProps = {
@@ -131,6 +133,8 @@ export function actionVerb(type: IssueNotificationType): string {
       return "is overdue:";
     case "job_due_changed":
       return "has a new due date:";
+    case "job_marked_urgent":
+      return "is urgent:";
     case "job_late":
       return "is late with the task";
     case "job_failed":
@@ -169,6 +173,7 @@ function isJobNotification(item: EmailNotificationItem): boolean {
     item.type === "job_due_soon" ||
     item.type === "job_overdue" ||
     item.type === "job_due_changed" ||
+    item.type === "job_marked_urgent" ||
     item.type === "job_late" ||
     item.type === "job_failed"
   );
@@ -218,6 +223,16 @@ function dueDateChangeSummary({ dueAt, previousDueAt }: EmailNotificationItem): 
     : `This task is now due ${emailDate(dueAt)}.`;
 }
 
+function urgentSummary({ urgentFiles = [] }: EmailNotificationItem): string {
+  const [file, ...others] = urgentFiles;
+  if (!file) {
+    return "This task is now urgent. Please do it first.";
+  }
+  return others.length === 0
+    ? `${file} in this task is now urgent. Please do it first.`
+    : `${urgentFiles.length} files in this task are urgent. Please do them first.`;
+}
+
 export function jobNotificationSummary(item: EmailNotificationItem): string {
   switch (item.type) {
     case "job_assigned":
@@ -244,6 +259,8 @@ export function jobNotificationSummary(item: EmailNotificationItem): string {
       return "This task is past its due date.";
     case "job_due_changed":
       return dueDateChangeSummary(item);
+    case "job_marked_urgent":
+      return urgentSummary(item);
     case "job_late":
       return `${item.actorName} has not finished this task, and it is past its due date.`;
     case "job_failed":

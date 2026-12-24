@@ -29,6 +29,7 @@ import { dateInputMessages } from "@/components/ui/date-input.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
+import { updateJobs } from "@/lib/job-change-events/job-writes";
 
 import { e2eUrl, organizationPath, organizationProjectsPath } from "../constants";
 import {
@@ -806,10 +807,10 @@ describe("creating, editing and finding projects", () => {
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       // The job is finished or still open, depending on how fast the agent is: keep it open.
-      await db
-        .update(schema.jobs)
-        .set({ status: "waiting_for_review" })
-        .where(eq(schema.jobs.projectId, projectId));
+      await updateJobs(db, {
+        set: { status: "waiting_for_review" },
+        where: eq(schema.jobs.projectId, projectId),
+      });
       await setDate(new RegExp(uiText(projectDueDateMessages.label)), `${year}-04-20`, 1);
       const moved = await readDates();
       expect(moved.project!.getTime()).toBeGreaterThan(first!.getTime());

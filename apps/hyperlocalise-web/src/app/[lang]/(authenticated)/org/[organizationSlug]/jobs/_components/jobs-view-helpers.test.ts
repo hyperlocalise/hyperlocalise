@@ -99,6 +99,9 @@ describe("sortBoardJobs", () => {
       dueAt?: string | null;
       updatedAt?: string;
       completedAt?: string | null;
+      status?: string;
+      urgent?: boolean;
+      urgentFileCount?: number;
     },
   ) => ({
     id,
@@ -106,6 +109,24 @@ describe("sortBoardJobs", () => {
     dueAt: overrides.dueAt,
     updatedAt: overrides.updatedAt ?? "2026-06-01T00:00:00.000Z",
     completedAt: overrides.completedAt ?? null,
+    status: overrides.status ?? "queued",
+    urgent: overrides.urgent,
+    urgentFileCount: overrides.urgentFileCount,
+  });
+
+  it("puts work marked as urgent before work that is due sooner, while it is open", () => {
+    const jobs = [
+      job("sooner", { due: "2026-06-03T00:00:00.000Z" }),
+      job("urgent-file", { urgentFileCount: 1 }),
+      job("urgent", { urgent: true, due: "2026-06-10T00:00:00.000Z" }),
+      job("closed", { urgent: true, status: "succeeded" }),
+    ];
+    expect(sortBoardJobs("queued", jobs).map((item) => item.id)).toEqual([
+      "urgent",
+      "urgent-file",
+      "sooner",
+      "closed",
+    ]);
   });
 
   it("orders open work by soonest due date, undated jobs last", () => {

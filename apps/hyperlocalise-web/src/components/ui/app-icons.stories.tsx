@@ -119,6 +119,7 @@ export const Statuses: Story = {
         named("FailedIcon", "Failed"),
         named("CancelledIcon", "Cancelled"),
         named("OverdueIcon", "Overdue"),
+        named("UrgentIcon", "Urgent"),
         named("ProblemIcon", "A problem to fix"),
       ]}
     />

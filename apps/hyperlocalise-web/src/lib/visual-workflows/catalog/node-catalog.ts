@@ -965,6 +965,7 @@ const JOB_CHANGED_EVENT_LABELS: Record<string, string> = {
   "job.status_changed": "Status changed",
   "job.assignee_changed": "Assignee changed",
   "job.due_date_changed": "Due date changed",
+  "job.urgency_changed": "Marked as urgent or not",
   "job.details_changed": "Title or description changed",
 };
 

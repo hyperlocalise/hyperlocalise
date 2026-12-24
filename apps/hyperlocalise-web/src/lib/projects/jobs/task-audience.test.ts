@@ -661,6 +661,34 @@ describe("due date notices", () => {
     });
   });
 
+  it("tells the owner that a task is urgent, once for each time it is marked", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const jobId = await t.task([], {
+      assignmentMode: "direct",
+      ownerUserId: ana,
+      assigneeType: "user",
+    });
+    const mark = async (...marks: boolean[]) => {
+      for (const isUrgent of marks) {
+        await updateJobs(db, {
+          set: { isUrgent },
+          where: eq(schema.jobs.id, jobId),
+          actorUserId: t.creatorId,
+        });
+      }
+      await dispatchJobChangeEvents();
+      return t.noticesFor(jobId);
+    };
+
+    expect(await mark(true)).toMatchObject([{ type: "job_marked_urgent", recipientUserId: ana }]);
+    expect(await mark(true)).toHaveLength(1);
+    expect(await mark(false)).toHaveLength(1);
+    expect(await mark(true)).toHaveLength(2);
+    // Marked, taken off and marked again before anyone was told: they hear of it once.
+    expect(await mark(false, true, false, true)).toHaveLength(3);
+  });
+
   it("tells the maker once that someone is late, and not when the task is their own", async () => {
     const t = await setup();
     const ana = await t.member("reviewer");

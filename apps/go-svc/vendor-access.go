@@ -203,6 +203,7 @@ func redactJobForVendor(job *jobWithProjectRecord) {
 	// Who else may claim the task is the workspace's business.
 	job.Audience = json.RawMessage(`[]`)
 	job.DeclinedBy = nil
+	job.Files = nil
 	// Vendors cannot cancel, and the rest of the chain is the workspace's business.
 	job.LaterOpenJobCount = nil
 	job.OutcomeKind = nil
