@@ -175,7 +175,11 @@ export function AiEnginePageContent({
                             ? [
                                 connection.maskedApiKeySuffix,
                                 connection.lastValidatedAt
-                                  ? t(m.verified, { date: formatDate(connection.lastValidatedAt) })
+                                  ? t(m.verified, {
+                                      date: formatDate(connection.lastValidatedAt, {
+                                        dateStyle: "medium",
+                                      }),
+                                    })
                                   : t(m.connected),
                               ]
                                 .filter(Boolean)
