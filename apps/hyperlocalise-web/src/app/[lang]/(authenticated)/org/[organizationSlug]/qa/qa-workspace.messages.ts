@@ -193,4 +193,23 @@ export const qaWorkspaceMessages = defineMessages({
     id: "2gXms8/KyM",
     description: "Toast when the workspace QA findings export could not be prepared",
   },
+  scanFailed: {
+    defaultMessage: "Failed",
+    id: "HVJc35pF4L",
+    description: "Workspace QA: projects whose latest scan failed, in the scanned projects graph",
+  },
+  findingsMetric: {
+    defaultMessage: "Findings",
+    id: "NnJA7wDkl8",
+    description: "Workspace QA overview card title for errors and warnings together",
+  },
+  findingsByProject: {
+    defaultMessage: "Findings by project",
+    id: "dGtFKgxghK",
+    description: "Workspace QA overview card title for findings per project",
+  },
+  projectSettings: {
+    defaultMessage: "Settings", id: '6oSsdpcnnj',
+    description: "Workspace QA projects table: opens the project's QA settings",
+  },
 });

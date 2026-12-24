@@ -10,11 +10,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
 import { delay, http, HttpResponse } from "msw";
 
 import { MQM_SEVERITY_WEIGHTS, type MqmSeverity } from "@/lib/qa/mqm";
 import type { ProjectQaReport, WorkspaceQaFinding } from "@/lib/qa/qa-report-client";
 
+import {
+  qaDemoFindings,
+  qaDemoProjectFindings,
+  qaDemoProjectReports,
+  qaDemoWorkspaceReports,
+  qaWorstCaseFindings,
+  qaWorstCaseProjectReports,
+  qaWorstCaseWorkspaceReports,
+} from "./qa-worst-case.fixture";
 import {
   createQaProjectSettings,
   createQaReport,
@@ -530,4 +540,22 @@ export const qaProjectMqmMswHandlers = createQaMswHandlers({
   projectReports: [qaMqmReport],
   projectFindings: qaMqmFindings,
   settings: createQaProjectSettings(),
+});
+
+export const qaDemoMswHandlers = createQaMswHandlers({
+  workspaceReports: qaDemoWorkspaceReports,
+  workspaceFindings: qaDemoFindings,
+  projectReports: qaDemoProjectReports,
+  projectFindings: qaDemoProjectFindings,
+  settings: createQaProjectSettings({
+    checks: { ...DEFAULT_QA_POLICY, numbers_mismatch: { enabled: true, severity: "error" } },
+    targetLocales: ["de-DE", "fr-FR"],
+  }),
+});
+
+export const qaWorstCaseMswHandlers = createQaMswHandlers({
+  workspaceReports: qaWorstCaseWorkspaceReports,
+  workspaceFindings: qaWorstCaseFindings,
+  projectReports: qaWorstCaseProjectReports,
+  projectFindings: qaWorstCaseFindings,
 });

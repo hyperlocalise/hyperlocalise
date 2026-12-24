@@ -84,3 +84,25 @@ export function qaFileName(sourcePath: string | null | undefined): string | null
   if (!sourcePath) return null;
   return sourcePath.split("/").filter(Boolean).at(-1) ?? sourcePath;
 }
+
+const EXCERPT_CHARS = 420;
+const EXCERPT_LINES = 8;
+const EXCERPT_LEAD = 120;
+
+/** A long text cut to the part around the first word a check named, so the problem still shows. */
+export function qaExcerpt(text: string, tokens: readonly string[]): string {
+  if (text.length <= EXCERPT_CHARS && text.split("\n").length <= EXCERPT_LINES) return text;
+  const found = tokens.filter(Boolean).map((token) => text.indexOf(token));
+  const first = Math.min(...found.filter((index) => index >= 0), Number.POSITIVE_INFINITY);
+  let start =
+    Number.isFinite(first) && first > EXCERPT_CHARS - EXCERPT_LEAD ? first - EXCERPT_LEAD : 0;
+  // Start on a word where the script has spaces.
+  const space = start > 0 ? text.indexOf(" ", start) : -1;
+  if (space >= 0 && space < first) start = space + 1;
+  let end = Math.min(text.length, start + EXCERPT_CHARS);
+  const lines = text.slice(start, end).split("\n");
+  if (lines.length > EXCERPT_LINES) end = start + lines.slice(0, EXCERPT_LINES).join("\n").length;
+  const cut = end < text.length ? text.lastIndexOf(" ", end) : -1;
+  if (cut > end - 40 && cut > start) end = cut;
+  return `${start > 0 ? "…" : ""}${text.slice(start, end)}${end < text.length ? "…" : ""}`;
+}

@@ -13,12 +13,18 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
-import { SHOW_CHARTS_STORAGE_KEY } from "@/components/qa/qa-overview-cards";
+import {
+  AppShellStoryFrame,
+  buildAppShellStoryProjectNavigationGroups,
+} from "@/components/app-shell/app-shell.stories.fixture";
+import { autumnMswHandlers } from "@/components/billing/autumn-msw-handlers";
 import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
 import { qaOrganizationSlug, qaWebsiteProjectId } from "@/components/qa/qa.fixture";
 import { DISABLED_WORKSPACE_FEATURE_FLAGS } from "@/lib/flags/workos-flag-entities";
 import {
   createQaMswHandlers,
+  qaDemoMswHandlers,
+  qaWorstCaseMswHandlers,
   qaProjectCleanMswHandlers,
   qaProjectErrorMswHandlers,
   qaProjectFailedMswHandlers,
@@ -40,8 +46,6 @@ import {
 import { QaProjectPageContent } from "./qa-project-page-content";
 
 const meta = {
-  // The page remembers whether its charts are open, so one story would change the next.
-  beforeEach: () => window.localStorage.removeItem(SHOW_CHARTS_STORAGE_KEY),
   title: "App/QA/Project",
   component: QaProjectPageContent,
   parameters: {
@@ -537,4 +541,33 @@ export const MqmScoring: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Add error · −5 points" }));
     await expect(await canvas.findByText("Wrong number of days")).toBeInTheDocument();
   },
+};
+
+/** Findings as a specialist meets them: one string can fail several checks. */
+export const Demo: Story = {
+  parameters: { msw: { handlers: qaDemoMswHandlers } },
+};
+
+/** The longest names and texts, the largest counts and the languages that break layouts. */
+export const WorstCase: Story = {
+  parameters: { msw: { handlers: qaWorstCaseMswHandlers } },
+};
+
+/** The page inside the app, for pictures. */
+export const InApp: Story = {
+  parameters: {
+    nextjs: {
+      appDirectory: true,
+      navigation: { pathname: "/org/acme/projects/project_website/qa" },
+    },
+    msw: { handlers: [...autumnMswHandlers(), ...qaDemoMswHandlers] },
+  },
+  args: { organizationSlug: "acme", projectId: "project_website" },
+  decorators: [
+    (Story) => (
+      <AppShellStoryFrame navigationGroups={buildAppShellStoryProjectNavigationGroups()}>
+        <Story />
+      </AppShellStoryFrame>
+    ),
+  ],
 };

@@ -126,4 +126,94 @@ export const qaFindingsTableMessages = defineMessages({
     id: "Av1VSeJAzF",
     description: "Accessible label of the checkbox that selects every open finding of one string",
   },
+  showFullText: {
+    defaultMessage: "Show full text",
+    id: "vcBauiHzmk",
+    description: "QA findings list: show all of a long source and translation",
+  },
+  showLessText: {
+    defaultMessage: "Show less",
+    id: "UKEn7tAcEd",
+    description: "QA findings list: shorten a long source and translation again",
+  },
+  file: {
+    defaultMessage: "File",
+    id: "YyLHTc5q2K",
+    description: "QA finding details: the source file",
+  },
+  checked: {
+    defaultMessage: "Checked",
+    id: "DFW+jGh5uS",
+    description: "QA finding details: when it was checked",
+  },
+  score: {
+    defaultMessage: "Score",
+    id: "ecZKnO1AUL",
+    description: "QA finding details: what it costs in the score",
+  },
+  previousFinding: {
+    defaultMessage: "Previous finding",
+    id: "o4qJ85amcd",
+    description: "QA finding details: button that shows the finding above in the list",
+  },
+  nextFinding: {
+    defaultMessage: "Next finding",
+    id: "Ci8MvLneRz",
+    description: "QA finding details: button that shows the finding below in the list",
+  },
+  closeDetails: {
+    defaultMessage: "Close details",
+    id: "CV+1GeGPyQ",
+    description: "QA finding details: button that closes the panel",
+  },
+  position: {
+    defaultMessage: "{position} of {count}",
+    id: "/NoOIiitaX",
+    description: "QA finding details: place of the finding in the loaded list",
+  },
+  detailsLabel: {
+    defaultMessage: "Finding details",
+    id: "B/808gr50o",
+    description: "QA finding details: name of the panel for screen readers",
+  },
+  checkSetting: {
+    defaultMessage: "Check setting",
+    id: "fP2O2W6Upg",
+    description: "QA finding details: title of the card with the level of the finding's check",
+  },
+  checkSettingLocale: {
+    defaultMessage: "Level set for {language}",
+    id: "obw1uFmJS7",
+    description: "QA finding details: the check has its own level in this language",
+  },
+  checkSettingAll: {
+    defaultMessage: "Same level for all languages",
+    id: "EsRWNp6lXj",
+    description: "QA finding details: the check has one level for every language",
+  },
+  changeSetting: {
+    defaultMessage: "Change setting",
+    id: "0RovhZD2hb",
+    description: "QA finding details: button that opens the QA settings at this check",
+  },
+  settingOff: {
+    defaultMessage: "Off",
+    id: "uI9uBFN1JB",
+    description: "QA finding details: the check is turned off, from the next scan",
+  },
+  settingWarning: {
+    defaultMessage: "Warning",
+    id: "Ykn0ghJOSv",
+    description: "QA finding details: check level",
+  },
+  settingBlocking: {
+    defaultMessage: "Blocking",
+    id: "1AyvbbxW/R",
+    description: "QA finding details: check level",
+  },
+  settingMustFix: {
+    defaultMessage: "Must fix",
+    id: "UyaOfAEJZP",
+    description: "QA finding details: check level",
+  },
 });

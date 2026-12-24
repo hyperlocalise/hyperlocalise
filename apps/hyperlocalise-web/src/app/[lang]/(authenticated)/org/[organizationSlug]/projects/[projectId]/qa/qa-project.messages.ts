@@ -421,4 +421,8 @@ export const qaProjectMessages = defineMessages({
     id: "qodhPbECWl",
     description: "Project QA overview: languages that did not pass the quality threshold",
   },
+  pageDescription: {
+    defaultMessage: "Find and fix translation errors before they ship.", id: 'CsdakfPKOF',
+    description: "Project QA page description under its title",
+  },
 });
