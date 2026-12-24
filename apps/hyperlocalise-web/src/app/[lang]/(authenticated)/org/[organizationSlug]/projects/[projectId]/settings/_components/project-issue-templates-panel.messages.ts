@@ -58,11 +58,6 @@ export const projectIssueTemplatesPanelMessages = defineMessages({
     id: "hrkn2K1Geg",
     description: "Button label while issue template settings are saving",
   },
-  saveSuccess: {
-    defaultMessage: "Issue template settings saved",
-    id: "/n68ooQLr1",
-    description: "Toast after issue template settings save successfully",
-  },
   saveError: {
     defaultMessage: "Couldn't save the issue template settings",
     id: "H88xvLYMbZ",

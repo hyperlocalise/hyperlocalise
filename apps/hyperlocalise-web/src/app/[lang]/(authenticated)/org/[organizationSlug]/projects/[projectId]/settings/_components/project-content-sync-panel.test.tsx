@@ -28,8 +28,6 @@ const api = vi.hoisted(() => ({
   delete: vi.fn(),
 }));
 
-vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
-
 vi.mock("@/components/app-shell/org-nav-link", () => ({
   OrgNavLink: (props: { href: string }) => <a {...props} />,
 }));

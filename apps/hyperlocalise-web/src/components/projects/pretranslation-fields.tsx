@@ -24,7 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import {
   MAX_PRETRANSLATION_MEMORY_THRESHOLD,
   PRETRANSLATION_MEMORY_THRESHOLD_OPTIONS,
@@ -44,12 +44,15 @@ export function PretranslationFields({
   value,
   disabled,
   hideExactMatchApproval,
+  markAt,
   onChange,
 }: {
   idPrefix: string;
   value: PretranslationPolicy;
   disabled?: boolean;
   hideExactMatchApproval?: boolean;
+  /** "Saved" beside the setting that changed, where each change saves by itself. */
+  markAt?: (setting: keyof PretranslationPolicy) => ReactNode;
   onChange: (change: Partial<PretranslationPolicy>) => void;
 }) {
   const intl = useIntl();
@@ -66,6 +69,7 @@ export function PretranslationFields({
     <Box display="grid" spacing="1.5u">
       <Row
         id={`${idPrefix}-threshold`}
+        done={markAt?.("memoryThreshold")}
         label={<FormattedMessage {...pretranslationFieldsMessages.thresholdLabel} />}
         description={<FormattedMessage {...pretranslationFieldsMessages.thresholdDescription} />}
       >
@@ -96,6 +100,7 @@ export function PretranslationFields({
         <>
           <Row
             id={`${idPrefix}-confirm`}
+            done={markAt?.("confirmExactMatches")}
             label={<FormattedMessage {...pretranslationFieldsMessages.confirmLabel} />}
             description={<FormattedMessage {...pretranslationFieldsMessages.confirmDescription} />}
           >
@@ -114,6 +119,7 @@ export function PretranslationFields({
           </Row>
           <Row
             id={`${idPrefix}-lock`}
+            done={markAt?.("lockExactMatches")}
             label={<FormattedMessage {...pretranslationFieldsMessages.lockLabel} />}
             description={<FormattedMessage {...pretranslationFieldsMessages.lockDescription} />}
           >
@@ -128,6 +134,7 @@ export function PretranslationFields({
       )}
       <Row
         id={`${idPrefix}-ai-fill`}
+        done={markAt?.("aiFill")}
         label={<FormattedMessage {...pretranslationFieldsMessages.aiFillLabel} />}
         description={<FormattedMessage {...pretranslationFieldsMessages.aiFillDescription} />}
       >
@@ -140,6 +147,7 @@ export function PretranslationFields({
       </Row>
       <Row
         id={`${idPrefix}-strict-terminology`}
+        done={markAt?.("strictTerminology")}
         label={<FormattedMessage {...pretranslationFieldsMessages.strictTerminologyLabel} />}
         description={
           <FormattedMessage {...pretranslationFieldsMessages.strictTerminologyDescription} />
@@ -159,11 +167,13 @@ export function PretranslationFields({
 function Row({
   id,
   label,
+  done,
   description,
   children,
 }: {
   id: string;
   label: ReactNode;
+  done?: ReactNode;
   description: ReactNode;
   children: ReactNode;
 }) {
@@ -180,9 +190,12 @@ function Row({
       padding="2u"
     >
       <Box minWidth="0">
-        <label htmlFor={id} className="text-sm font-medium">
-          {label}
-        </label>
+        <Text tagName="div" size="small">
+          <label htmlFor={id} className="text-sm font-medium">
+            {label}
+          </label>{" "}
+          {done}
+        </Text>
         <Box paddingTop="0.5u">
           <TypographyP maxWidth="42rem" size="small" tone="subtle">
             {description}

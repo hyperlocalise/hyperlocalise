@@ -26,8 +26,6 @@ const apiMocks = vi.hoisted(() => ({
   updateContentEditorBehavior: vi.fn(),
 }));
 
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({
     client: {

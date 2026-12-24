@@ -17,6 +17,7 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
 import { issueSheetCreateIssueDialogMessages as createMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
 import { issueSheetImportDialogMessages as importMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-import-dialog.messages";
@@ -26,6 +27,7 @@ import { projectIssueColumnsSettingsMessages as columnMessages } from "@/app/[la
 import { projectIssueTemplatesPanelMessages as templateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-issue-templates-panel.messages";
 import { issueSheetTemplateMessages } from "@/lib/projects/issue-sheet/issue-sheet-templates.messages";
 
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import { openPage, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
@@ -499,7 +501,7 @@ describe("query import, columns and templates", () => {
         button(columnRow(reordering, "Contact"), columnMessages.moveUp).click(),
       );
       expect(moved.ok()).toBe(true);
-      await expectToast(page, uiText(columnMessages.toastReordered));
+      await waitForDone(page, doneMarkMessages.saved);
 
       const columns = await readColumns(project.projectId);
       expect(columns.map(({ key }) => key)).toEqual([
@@ -561,7 +563,7 @@ describe("query import, columns and templates", () => {
         button(settings, templateMessages.saveButton).click(),
       );
       expect(saved.status()).toBe(200);
-      await expectToast(page, uiText(templateMessages.saveSuccess));
+      await waitForDone(page, doneMarkMessages.saved);
 
       const dialog = await openNewQuery(page, project, template);
       await expectAssignee(dialog, translator.displayName);

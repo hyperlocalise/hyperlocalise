@@ -57,11 +57,6 @@ export const projectRepositoriesPanelMessages = defineMessages({
     id: "Bi7IG3drE/",
     description: "Error toast when saving the project's code repositories failed",
   },
-  saved: {
-    defaultMessage: "Code repositories saved",
-    id: "p8kpoQg2mL",
-    description: "Toast after the project's code repositories were saved",
-  },
   emptyTitle: {
     defaultMessage: "No repositories linked yet",
     id: "IPjG9EWFvQ",

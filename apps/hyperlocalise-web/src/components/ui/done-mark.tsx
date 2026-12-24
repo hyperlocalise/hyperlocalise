@@ -36,7 +36,7 @@ export function DoneMark({ children }: { children: ReactNode }) {
     <span
       ref={ref}
       data-slot="done-mark"
-      className="inline-flex scroll-my-6 shrink-0 animate-in items-center gap-1 text-sm font-medium whitespace-nowrap text-foreground duration-feedback ease-out-quint fade-in-0"
+      className="inline-flex scroll-my-6 shrink-0 animate-in items-center gap-1 align-top text-sm font-medium whitespace-nowrap text-foreground duration-feedback ease-out-quint fade-in-0"
     >
       <CheckCircleIcon weight="fill" className="size-4 shrink-0 text-success" aria-hidden />
       {children}

@@ -167,6 +167,7 @@ export const MatchPenalty: Story = {
         "5% penalty",
       ),
     );
+    await expect(canvas.getByText("Brand master TM").parentElement).toHaveTextContent("Saved");
   },
 };
 
@@ -179,6 +180,7 @@ export const PromoteNow: Story = {
       expect(within(dialog).getByText(/1 other project uses this memory/)).toBeVisible(),
     );
     await userEvent.click(within(dialog).getByRole("button", { name: "Promote now" }));
+    await expect(await canvas.findByText("Promoted 12 entries")).toBeInTheDocument();
     await waitFor(async () => expect(await canvas.findByText("Up to date")).toBeVisible());
   },
 };

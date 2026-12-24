@@ -15,6 +15,7 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { issueSheetCreateIssueDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
 import { issueSheetPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-page-content.messages";
 import { projectSettingsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-settings-page-content.messages";
@@ -33,6 +34,7 @@ import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 
+import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl, organizationPath, organizationProjectsPath } from "../constants";
 import {
   getE2ePage,
@@ -216,7 +218,7 @@ async function saveIdentifier(page: Page, project: NativeProjectFixture, identif
   );
   expect(answer).toEqual({ status: 200, error: undefined });
   // Until the page says so, leaving it asks first.
-  await waitForToast(page, uiText(projectSettingsPageContentMessages.generalSaved));
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 /** Opens a project by its link in the list and waits for its page to show the name. */

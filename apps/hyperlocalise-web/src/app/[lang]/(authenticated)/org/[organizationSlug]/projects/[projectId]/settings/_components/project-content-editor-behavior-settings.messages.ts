@@ -127,11 +127,6 @@ export const projectContentEditorBehaviorMessages = defineMessages({
     id: "HtM5Jg2cRQ",
     description: "Confirm disabling identical string merging",
   },
-  saved: {
-    defaultMessage: "Content Editor behavior updated",
-    id: "jX3Wpfqfza",
-    description: "Content Editor behavior save success",
-  },
   loadError: {
     defaultMessage: "Couldn't load the Content Editor behavior",
     id: "oEAkPAoRan",
