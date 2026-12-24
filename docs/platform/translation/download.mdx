@@ -23,7 +23,21 @@ String files such as CSV, YAML, XLIFF, PO, `.strings` and properties download in
 
 A project can hold text back until it is approved, or until one or two people have reviewed it. The dialog then says so, and **Approved translations only** stays ticked. See [Choose when translations are delivered](/platform/projects/settings#choose-when-translations-are-delivered).
 
-You need source files and at least one target locale. Check the generated files in the destination application, including placeholders and formatting, before publishing them. A downloadable file is not a guarantee that every segment has been reviewed.
+You need source files. Without a target locale, you can only download a pseudo-translation. Check the generated files in the destination application, including placeholders and formatting, before publishing them. A downloadable file is not a guarantee that every segment has been reviewed.
+
+## Test layouts with a pseudo-translation
+
+Find text that is cut off or doesn't fit before you translate. A pseudo-translation is your source text, changed but still readable. For example, `Pay now` becomes `မြ······Ṕâẏ ńŏẘ······မြ`.
+
+1. Open the project’s files view and select **Download translations**.
+2. Select the **Source files**.
+3. Under **Target locale**, choose **Pseudo-translation**.
+4. Choose a **Pseudo-locale**. `en-XA` only adds accents, `en-XB` also adds brackets, `en-XC` makes text much longer, and `en-XD` is a version of `en-XC` that is easier to read.
+5. Select **Download**, then load the files in your app as a test language.
+
+The codes start with your source language, such as `fr-XC` in a French project. Placeholders, tags and plural rules stay as they are. Hidden strings keep their source text, and in a PDF many letters stay plain. Images and videos are left out.
+
+Nothing is saved in the project, and it uses no AI credits. Developers can do the same with [`hyperlocalise pseudo`](/cli/commands/pseudo) in a repository.
 
 ## Export a filtered queue
 

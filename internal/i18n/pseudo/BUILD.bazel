@@ -1,0 +1,16 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "pseudo",
+    srcs = ["pseudo.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/pseudo",
+    visibility = ["//:__subpackages__"],
+    deps = ["//internal/i18n/segmentvalidate"],
+)
+
+go_test(
+    name = "pseudo_test",
+    srcs = ["pseudo_test.go"],
+    embed = [":pseudo"],
+    deps = ["//internal/i18n/segmentvalidate"],
+)

@@ -1,0 +1,73 @@
+---
+title: "pseudo"
+description: "Write pseudo-translated files to test your layouts before real translations exist."
+---
+
+`hyperlocalise pseudo` writes a pseudo-translation of every source file in your i18n config: your source text, changed but still readable. Load it in your app like any other language to find:
+
+- text that is cut off: a mark at one end is missing
+- text that overflows or wraps badly in longer languages
+- text that is not translatable yet: it has no accents
+- sentences put together from parts: with `en-XB`, they have brackets in the middle
+
+There are four pseudo-locales. `Pay now` becomes:
+
+| Pseudo-locale | Text | What it tests |
+| --- | --- | --- |
+| `en-XA` | `Ṕâẏ ńŏẘ` | Accents: untranslatable text, missing characters and line height |
+| `en-XB` | `[!! Ṕâẏẏẏ ńŏŏŏẘ !!]` | Accents, repeated letters and brackets: cut-off text and sentences made of parts |
+| `en-XC` (default) | `မြ······Ṕâẏ ńŏẘ······မြ` | Accents and much longer text between tall letters: overflow and line height |
+| `en-XD` | `မြ······Pâẏ nŏw······မြ` | Like `en-XC`, but easier to read, also for people with dyslexia |
+
+They are the same as in our JavaScript package [`pseudolocalise`](https://github.com/hyperlocalise/pseudolocalise), which changes `react-intl` messages while your app runs. Short texts get the most extra length, as they do in real translations.
+
+Nothing is sent to an AI provider or to Hyperlocalise, so you need no API key.
+
+<Note>
+`pseudo` needs a CLI release later than v1.20.0. Run `hyperlocalise version` to see yours, and [upgrade the CLI](/cli/getting-started/install) if the command is unknown.
+</Note>
+
+## Usage
+
+```bash
+hyperlocalise pseudo [flags]
+```
+
+## Test your app
+
+1. Preview the files with `hyperlocalise pseudo --dry-run`.
+2. Write them with `hyperlocalise pseudo`.
+3. Add the pseudo-locale, such as `en-XC`, to your app's development build and switch to it.
+4. Fix what breaks, then run the command again whenever your source text changes.
+
+Files go where your config's `to` paths put translations, with the pseudo-locale in place of the target locale. With `to: locales/{{target}}.json`, you get `locales/en-XC.json`. Add these files to `.gitignore` if you don't want to commit them.
+
+## Behavior
+
+- **Locale**: your source language with one of the regions, such as `en-XC` or `fr-XC`. Your app then uses the plural rules and formats of the source language.
+- **Kept as it is**: placeholders, ICU plural and select syntax, HTML tags, Markdown links, inline code, URLs and email addresses. Strings without letters don't change. If a changed text would fail the [checks](/cli/commands/check) for these, it gets accents only, or stays unchanged.
+- **Your files are safe**: the command refuses a locale that is in your config, and a path that is also the source file or another language's file. It doesn't read or change the lockfile.
+- **Every run starts again**: strings you removed from the source leave the pseudo-translated file too.
+- **Other commands**: `run`, `sync push`, `status` and `check` ignore folders named after a pseudo-locale.
+- **Images** are listed as skipped.
+
+## Flags
+
+- `--config <path>`: path to the i18n config
+- `--locale <locale>`: pseudo-locale to write: the source language with region `XA`, `XB`, `XC` or `XD`. Default: region `XC`
+- `--bucket <name>`: only write files of this bucket
+- `--file <path>`: only write this source file, repeatable
+- `--dry-run`: list the files without writing them
+- `--output <format>`: `text` or `json`. Default: `text`
+
+## Examples
+
+Find sentences made of parts in one file:
+
+```bash
+hyperlocalise pseudo --locale en-XB --file src/locales/en.json
+```
+
+## Files in a Hyperlocalise project
+
+To pseudo-translate the files of a project instead of your folder, use [`sync build --pseudo`](/cli/commands/sync-pull#build-a-zip) or [**Download translations**](/platform/translation/download#test-layouts-with-a-pseudo-translation) in the app.

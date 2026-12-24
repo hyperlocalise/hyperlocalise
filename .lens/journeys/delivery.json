@@ -50,6 +50,11 @@
             },
             { "id": "deliver.zip.branch", "title": "From a branch", "who": "Manager" }
           ]
+        },
+        {
+          "id": "deliver.pseudo",
+          "title": "Test layouts with a pseudo-translation",
+          "who": "Developer"
         }
       ]
     },
