@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { createContext, useContext, useId, useRef, useState } from "react";
+import { isComposing } from "@ui-sdk/core";
 import {
   ArrowUpRightIcon,
   CodeIcon,
@@ -394,6 +395,7 @@ function KeyTags({
                 onKeyDown={(event) => {
                   // Keep the editor's own shortcuts from acting on this field's keys.
                   event.stopPropagation();
+                  if (isComposing(event)) return;
                   if (event.key === "Escape") {
                     event.preventDefault();
                     cancel();
@@ -540,6 +542,7 @@ function DesignLink({
               }}
               onKeyDown={(event) => {
                 event.stopPropagation();
+                if (isComposing(event)) return;
                 if (event.key === "Escape") {
                   event.preventDefault();
                   cancel();

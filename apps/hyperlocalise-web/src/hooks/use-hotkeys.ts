@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import type { DependencyList } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { matchesShortcut } from "@ui-sdk/core/shortcuts";
 import { activeKeys } from "@/components/ui/shortcuts/shortcut-keys";
 import { shortcutStore } from "@/components/ui/shortcuts/shortcut-store";
@@ -67,6 +68,8 @@ export function useHotkeys(
     {
       ...options,
       ignoreEventWhen: (event) =>
+        // The key belongs to the word an input method is composing, such as a Japanese one.
+        isComposing(event) ||
         !matchesShortcut(
           event,
           activeKeys(shortcut, shortcutStore.singleKeysEnabled),

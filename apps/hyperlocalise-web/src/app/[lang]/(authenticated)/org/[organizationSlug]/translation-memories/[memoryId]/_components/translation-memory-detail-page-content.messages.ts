@@ -262,13 +262,13 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     description: "Empty state when no projects are assigned to a translation memory",
   },
   projectWritableUpdated: {
-    defaultMessage: "Memory role updated",
-    id: "DRlgqFe9LP",
+    defaultMessage: "Memory settings updated for the project",
+    id: "TRlu8IgBxc",
     description: "Toast after changing how a project uses a translation memory",
   },
   projectWritableUpdateFailed: {
-    defaultMessage: "Unable to update the memory role",
-    id: "HQttEq8w6Y",
+    defaultMessage: "Unable to update how the project uses this memory",
+    id: "aLndlDjuup",
     description: "Fallback error when changing how a project uses a translation memory fails",
   },
   languageCount: {

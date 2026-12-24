@@ -124,6 +124,8 @@ export class GoSvcMemoryProjectsApi {
       writable?: boolean;
       role?: MemoryAttachmentRole;
       autoPromote?: boolean;
+      /** Points taken off the memory's match scores in this project, 0 to 50. */
+      matchPenalty?: number;
     },
     options: GoSvcRequestOptions = {},
   ) {

@@ -21,6 +21,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
@@ -143,6 +144,7 @@ export function ImageLightboxEditLayer({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (isComposing(event)) return;
       const current = editRef.current;
       if (event.key === "Escape") {
         // Also from the string search, which takes focus once a box is drawn. The dialog

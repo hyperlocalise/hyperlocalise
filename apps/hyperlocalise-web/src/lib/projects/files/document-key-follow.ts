@@ -13,13 +13,16 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { schema, type DatabaseTransaction } from "@/lib/database/client";
+import { isWordPressPluginSourcePath } from "@/lib/projects/files/plugin-document-source-path";
+import { isSanityCatSourcePath } from "@/lib/sanity/segment-file";
 import { inferSupportedTranslationFileFormat } from "@/lib/translation/file-formats";
 
 /**
  * Document formats key each segment by its place in the file: HTML and Markdown by tag path and
  * occurrence (`md.p`, `md.p.2`), AsciiDoc likewise (`adoc.paragraph.3`), plain text by paragraph
- * number (`txt.0004`) and PDF by page and block (`page-2#5`). A paragraph added or removed above
- * another moves it to a new key. On re-import the stored key rows are renamed to follow their
+ * number (`txt.0004`) and PDF by page and block (`page-2#5`). Our WordPress plugin and Sanity key
+ * a document's text by block number (`content.3.0.0`, `sanity.k.body.3.children.0.text`). A
+ * paragraph added or removed above another moves it to a new key. On re-import the stored key rows are renamed to follow their
  * text, so translations, history and comments stay with the text they translate instead of the
  * position.
  */
@@ -86,8 +89,55 @@ const PDF_LAYOUT: DocumentKeyLayout = {
   matchText: whitespaceInsensitiveText,
 };
 
+const BLOCK_NUMBER_LEVELS = 5;
+/** Leaves room for a thousand blocks inside each block; the outermost level has room for more. */
+const BLOCKS_PER_LEVEL = 1_000;
+
+/** Nested block numbers, outermost first, as one number that keeps document order. */
+function blockOccurrence(numbers: readonly number[]): number {
+  let occurrence = 0;
+  for (let level = 0; level < BLOCK_NUMBER_LEVELS; level += 1) {
+    // Counted from 1, so a block sorts before the blocks inside it.
+    const number = level < numbers.length ? numbers[level]! + 1 : 0;
+    const limit = level === 0 ? BLOCKS_PER_LEVEL * 8 : BLOCKS_PER_LEVEL - 1;
+    occurrence = occurrence * BLOCKS_PER_LEVEL + Math.min(number, limit);
+  }
+  return occurrence;
+}
+
+/** `content.<block>-<inner block>.<part>.<paragraph>`; the title, excerpt and meta keep their keys. */
+const WORDPRESS_LAYOUT: DocumentKeyLayout = {
+  owns: (key) => /^content\.\d/.test(key),
+  slotOf: (key) => ({
+    path: "content",
+    occurrence: blockOccurrence((key.split("~")[0]!.match(/\d+/g) ?? []).map(Number)),
+  }),
+  matchText: whitespaceInsensitiveText,
+};
+
+/** `sanity.k.<field path>`, where a list item's place is a number. Fields outside lists keep their keys. */
+const SANITY_LAYOUT: DocumentKeyLayout = {
+  owns: (key) => /^sanity\.k\..*\.\d+(?:[.~]|$)/.test(key),
+  slotOf: (key) => {
+    const numbers: number[] = [];
+    const path = key
+      .split("~")[0]!
+      .split(".")
+      .map((part) => {
+        if (!/^\d+$/.test(part)) return part;
+        numbers.push(Number(part));
+        return "#";
+      })
+      .join(".");
+    return { path, occurrence: blockOccurrence(numbers) };
+  },
+  matchText: whitespaceInsensitiveText,
+};
+
 /** The key layout of a source path whose segments are keyed by position, other than HTML. */
 export function documentKeyLayoutForSourcePath(sourcePath: string): DocumentKeyLayout | undefined {
+  if (isWordPressPluginSourcePath(sourcePath)) return WORDPRESS_LAYOUT;
+  if (isSanityCatSourcePath(sourcePath)) return SANITY_LAYOUT;
   switch (inferSupportedTranslationFileFormat(sourcePath)) {
     case "markdown":
     case "mdx":

@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { DefaultChatTransport, readUIMessageStream, type UIMessage } from "ai";
+import { isComposing } from "@ui-sdk/core";
 import { ImageSquareIcon, PaperPlaneTiltIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -380,7 +381,7 @@ export function WebChatPage({
                 minHeight="line"
                 maxHeight="small"
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
+                  if (event.key === "Enter" && !event.shiftKey && !isComposing(event)) {
                     event.preventDefault();
                     handleSubmit();
                   }

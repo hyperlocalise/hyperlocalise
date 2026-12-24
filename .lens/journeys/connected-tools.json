@@ -441,16 +441,12 @@
         {
           "id": "connect.plugin.wordpress",
           "title": "Use the WordPress plugin",
-          "who": "Developer",
-          "missing": "No test runs it against the API.",
-          "ticket": "HL-2043"
+          "who": "Developer"
         },
         {
           "id": "connect.plugin.sanity",
           "title": "Use the Sanity Studio plugin",
-          "who": "Developer",
-          "missing": "No test runs it against the API.",
-          "ticket": "HL-2043"
+          "who": "Developer"
         },
         {
           "id": "connect.plugin.hubspot",
@@ -462,9 +458,7 @@
         {
           "id": "connect.plugin.storybook",
           "title": "Use the Storybook addon",
-          "who": "Developer",
-          "missing": "No test runs it against the API.",
-          "ticket": "HL-2043"
+          "who": "Developer"
         }
       ]
     },
@@ -628,65 +622,60 @@
         {
           "id": "connect.domain.dns",
           "title": "Claim a domain, and verify it by DNS",
-          "who": "Admin",
-          "missing": "No test.",
-          "ticket": "HL-1281"
+          "who": "Admin"
         },
         {
           "id": "connect.domain.file",
           "title": "Verify it by a file",
-          "who": "Admin",
-          "missing": "No test.",
-          "ticket": "HL-1281"
+          "who": "Admin"
         },
         {
           "id": "connect.domain.tag",
           "title": "Verify it by a tag",
-          "who": "Admin",
-          "missing": "No test.",
-          "ticket": "HL-1281"
+          "who": "Admin"
         },
         {
           "id": "connect.domain.taken",
           "title": "Another team's domain can't be claimed or seen",
-          "who": "Admin",
-          "missing": "No test.",
-          "ticket": "HL-1281"
+          "who": "Admin"
         },
         {
           "id": "connect.seo.keywords",
           "title": "Research keywords for a market",
-          "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2038"
+          "who": "Manager"
         },
         {
           "id": "connect.seo.ranks",
           "title": "Follow the rankings of saved keywords",
-          "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2038"
+          "who": "Manager"
         },
         {
           "id": "connect.seo.prompts",
           "title": "See whether AI answers name the brand",
           "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2038"
+          "missing": "No test. The page has no data source yet.",
+          "ticket": "HL-817",
+          "bugs": [
+            {
+              "ticket": "HL-817",
+              "title": "AI visibility shows 0% for every engine, although nothing was measured"
+            }
+          ]
         },
         {
           "id": "connect.seo.console",
           "title": "Connect Search Console and see its queries",
-          "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2038"
+          "who": "Manager"
         },
         {
           "id": "connect.audit",
           "title": "Check a website's localisation from its address",
-          "who": "Anyone",
-          "missing": "No test goes from the address to the report.",
-          "ticket": "HL-2039"
+          "who": "Anyone"
+        },
+        {
+          "id": "connect.audit.deep",
+          "title": "Check every page of a claimed domain, and see what changed",
+          "who": "Manager"
         }
       ]
     }

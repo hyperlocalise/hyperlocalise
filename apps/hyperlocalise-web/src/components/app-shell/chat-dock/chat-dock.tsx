@@ -95,7 +95,11 @@ export const ChatDockBridge = observer(function ChatDockBridge({
       // (type: 'active') would silently skip and leave pre-stream messages until staleTime.
       await queryClient.invalidateQueries({ queryKey: messagesQueryKey(conversationId) });
       await queryClient.invalidateQueries({ queryKey: conversationsQueryKey(organizationSlug) });
-      chatDock.clearStreamSnapshot(conversationId);
+      // The server saves no message for a failed reply, so its snapshot is all that says so. The
+      // next message replaces it.
+      if (chatDock.getStreamSnapshot(conversationId)?.status !== "error") {
+        chatDock.clearStreamSnapshot(conversationId);
+      }
 
       // A stopped turn holds the queue; the user sends or edits the queued messages themselves.
       if (info.cancelled) {

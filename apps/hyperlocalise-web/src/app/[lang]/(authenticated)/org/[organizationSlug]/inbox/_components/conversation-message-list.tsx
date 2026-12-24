@@ -215,17 +215,21 @@ function renderMessageItems({
   organizationSlug?: string;
 }) {
   let renderedStream = false;
+  let keptFailedReply = false;
   const isActiveStreamStreaming = isStreaming && activeStream?.status === "streaming";
 
   const items = messages.map((message, index) => {
     const previousMessage = messages[index - 1];
     const itemKey = getMessageItemKey(message, previousMessage);
 
-    if (
-      activeStream &&
+    const isStreamedReply =
+      activeStream !== null &&
       message.senderType === "agent" &&
-      activeStream.responseToMessageId === previousMessage?.id
-    ) {
+      activeStream.responseToMessageId === previousMessage?.id;
+    if (isStreamedReply && activeStream.status === "error") {
+      // What the reply had before it failed stays, and the error goes below it.
+      keptFailedReply = true;
+    } else if (isStreamedReply) {
       renderedStream = true;
       return (
         <MessageScrollerItem key={itemKey} messageId={message.id}>
@@ -260,10 +264,12 @@ function renderMessageItems({
     );
   });
 
-  if (activeStream && !renderedStream && messages.at(-1)?.id === activeStream.responseToMessageId) {
+  const answeredMessage = messages.at(keptFailedReply ? -2 : -1);
+  if (activeStream && !renderedStream && answeredMessage?.id === activeStream.responseToMessageId) {
+    const replyKey = replyItemKey(activeStream.responseToMessageId);
     items.push(
       <MessageScrollerItem
-        key={replyItemKey(activeStream.responseToMessageId)}
+        key={keptFailedReply ? `${replyKey}-error` : replyKey}
         messageId={activeStream.message.id}
       >
         <AssistantStreamMessage

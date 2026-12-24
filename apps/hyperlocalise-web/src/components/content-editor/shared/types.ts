@@ -336,6 +336,8 @@ export interface ContentEditorTranslationMemoryMatch {
   sourceText: string;
   targetText: string;
   matchPercent: number;
+  /** Points the project's match penalty for the memory took off `matchPercent`. */
+  matchPenalty?: number;
   matchKind?: ContentEditorTmMatchKind;
   contextLabel?: string;
   /** From a memory entry pending review: shown, but marked, and never used to pre-translate. */

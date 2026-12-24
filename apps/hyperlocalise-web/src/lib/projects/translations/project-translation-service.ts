@@ -61,6 +61,7 @@ import { shouldRetrySameAsSourcePrefill } from "@/lib/projects/translations/shou
 import { shouldPrefillTranslation } from "@/lib/projects/translations/translation-prefill";
 import { inlineTagsMatch } from "@/lib/projects/translations/inline-tag-match";
 import { isEditedSegmentKey } from "@/lib/projects/files/segment-edits";
+import { isPluginDocumentSourcePath } from "@/lib/projects/files/plugin-document-source-path";
 import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
 import {
   findMustFixViolations,
@@ -979,6 +980,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       .select({
         id: schema.projectTranslationKeys.id,
         key: schema.projectTranslationKeys.key,
+        importedSourceText: schema.projectTranslationKeys.importedSourceText,
         sourceText: schema.projectTranslationKeys.sourceText,
         context: schema.projectTranslationKeys.context,
         type: schema.projectTranslationKeys.type,
@@ -1239,6 +1241,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
             text: schema.projectTranslations.text,
             status: schema.projectTranslations.status,
             provenance: schema.projectTranslations.provenance,
+            sourceOutdated: schema.projectTranslations.sourceOutdated,
             updatedAt: schema.projectTranslations.updatedAt,
           })
           .from(schema.projectTranslations)
@@ -1335,6 +1338,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
     const retryKeys: string[] = [];
     const approvedKeys: string[] = [];
     const editedSegmentSources: Record<string, string> = {};
+    const retranslatesOutdated =
+      Boolean(input.jobId?.trim()) && isPluginDocumentSourcePath(input.sourcePath);
     let loadedKeyCount = 0;
     let translatedKeyCount = 0;
     let offset = 0;
@@ -1407,11 +1412,18 @@ export class ProjectTranslationService extends ProjectServiceBase {
             status: translation!.status,
           });
 
-        if (retrySameAsSource) {
+        const retryOutdated =
+          retranslatesOutdated &&
+          canPrefill &&
+          translation!.sourceOutdated &&
+          translation!.status !== "approved";
+        const retry = retrySameAsSource || retryOutdated;
+
+        if (retry) {
           retryKeys.push(key.key);
         }
 
-        if (canPrefill && !retrySameAsSource) {
+        if (canPrefill && !retry) {
           prefilled[key.key] = translation!.text;
           translatedKeyCount += 1;
           if (translation!.status === "approved") approvedKeys.push(key.key);

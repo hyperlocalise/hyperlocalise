@@ -1,5 +1,5 @@
 {
-  "id": "7f890751-5868-4785-aba8-faaee17485b0",
+  "id": "5bab14fa-64c6-480d-a02e-4bf431134e50",
   "prevId": "e54b30ce-9546-437e-a98e-1ea42f036801",
   "version": "7",
   "dialect": "postgresql",
@@ -7969,6 +7969,13 @@
           "notNull": true,
           "default": "'none'"
         },
+        "match_penalty": {
+          "name": "match_penalty",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -8110,6 +8117,10 @@
         "project_memories_master_not_writable": {
           "name": "project_memories_master_not_writable",
           "value": "not (\"project_memories\".\"master_promotion\" <> 'none' and \"project_memories\".\"writable\")"
+        },
+        "project_memories_match_penalty_check": {
+          "name": "project_memories_match_penalty_check",
+          "value": "\"project_memories\".\"match_penalty\" between 0 and 50"
         }
       },
       "isRLSEnabled": false
@@ -29868,217 +29879,6 @@
           "tableTo": "users",
           "columnsFrom": [
             "reviewed_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.linear_issue_links": {
-      "name": "linear_issue_links",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "project_id": {
-          "name": "project_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "finding_id": {
-          "name": "finding_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "translation_key_id": {
-          "name": "translation_key_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "target_locale": {
-          "name": "target_locale",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "check_type": {
-          "name": "check_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "identifier": {
-          "name": "identifier",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "url": {
-          "name": "url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_by_user_id": {
-          "name": "created_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "linear_issue_links_finding": {
-          "name": "linear_issue_links_finding",
-          "columns": [
-            {
-              "expression": "finding_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_linear_issue_links_segment": {
-          "name": "idx_linear_issue_links_segment",
-          "columns": [
-            {
-              "expression": "project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "translation_key_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "target_locale",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "check_type",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_linear_issue_links_key": {
-          "name": "idx_linear_issue_links_key",
-          "columns": [
-            {
-              "expression": "translation_key_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "linear_issue_links_organization_id_organizations_id_fk": {
-          "name": "linear_issue_links_organization_id_organizations_id_fk",
-          "tableFrom": "linear_issue_links",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "linear_issue_links_project_id_projects_id_fk": {
-          "name": "linear_issue_links_project_id_projects_id_fk",
-          "tableFrom": "linear_issue_links",
-          "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "linear_issue_links_finding_id_translation_qa_findings_id_fk": {
-          "name": "linear_issue_links_finding_id_translation_qa_findings_id_fk",
-          "tableFrom": "linear_issue_links",
-          "tableTo": "translation_qa_findings",
-          "columnsFrom": [
-            "finding_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "linear_issue_links_translation_key_id_project_translation_keys_id_fk": {
-          "name": "linear_issue_links_translation_key_id_project_translation_keys_id_fk",
-          "tableFrom": "linear_issue_links",
-          "tableTo": "project_translation_keys",
-          "columnsFrom": [
-            "translation_key_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "linear_issue_links_created_by_user_id_users_id_fk": {
-          "name": "linear_issue_links_created_by_user_id_users_id_fk",
-          "tableFrom": "linear_issue_links",
-          "tableTo": "users",
-          "columnsFrom": [
-            "created_by_user_id"
           ],
           "columnsTo": [
             "id"

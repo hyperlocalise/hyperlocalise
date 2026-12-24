@@ -135,6 +135,17 @@ func TestDomainResearchProductLifecycle(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), `"ranks"`)
 
+	// A keyword that was typed in has no volume, so it keeps the one of its research.
+	for _, device := range []string{"desktop", "mobile"} {
+		_, err = scope.Pool.Exec(t.Context(), `delete from domain_research_tracked_keywords where linked_domain_id=$1 and device='mobile'`, linkedDomainID)
+		require.NoError(t, err)
+		rec = workspaceRequest(t, h, scope, http.MethodPost, base+"/ranks", `{"marketId":"france-fr","device":"`+device+`","keywords":[{"keyword":"seo tools"}]}`)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var volume int
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select volume from domain_research_tracked_keywords where linked_domain_id=$1 and device=$2`, linkedDomainID, device).Scan(&volume))
+		require.Equal(t, 1200, volume, device)
+	}
+
 	rec = workspaceRequest(t, h, scope, http.MethodPost, base+"/ranks/refresh", `{"marketId":"france-fr","device":"desktop"}`)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 

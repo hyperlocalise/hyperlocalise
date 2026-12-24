@@ -240,15 +240,20 @@ func TestArchiveWorkspaceScripted(t *testing.T) {
 	_, _, err := (&workspaceSettingsAPI{pool: &scriptPool{}}).archiveWorkspace(r, workspaceUnitActor("member"))
 	requireWorkspaceFailure(t, err, http.StatusForbidden, "forbidden")
 
-	_, _, err = (&workspaceSettingsAPI{pool: &scriptPool{steps: []dbStep{{op: opQueryRow, err: pgx.ErrNoRows}}}}).archiveWorkspace(r, workspaceUnitActor("admin"))
+	_, _, err = (&workspaceSettingsAPI{pool: &scriptPool{steps: []dbStep{{op: opBegin}, {op: opQueryRow, err: pgx.ErrNoRows}}}}).archiveWorkspace(r, workspaceUnitActor("admin"))
 	requireWorkspaceFailure(t, err, http.StatusNotFound, "workspace_not_found")
 
 	boom := errors.New("boom")
-	_, _, err = (&workspaceSettingsAPI{pool: &scriptPool{steps: []dbStep{{op: opQueryRow, err: boom}}}}).archiveWorkspace(r, workspaceUnitActor("admin"))
+	_, _, err = (&workspaceSettingsAPI{pool: &scriptPool{steps: []dbStep{{op: opBegin}, {op: opQueryRow, err: boom}}}}).archiveWorkspace(r, workspaceUnitActor("admin"))
 	require.ErrorIs(t, err, boom)
 
 	activity := &recordingActivityLogPublisher{}
-	pool := &scriptPool{steps: []dbStep{{op: opQueryRow, scan: []any{workspaceUnitOrganizationID}}}}
+	pool := &scriptPool{steps: []dbStep{
+		{op: opBegin},
+		{op: opQueryRow, scan: []any{workspaceUnitOrganizationID}},
+		{op: opExec},
+		{op: opExec},
+	}}
 	value, status, err := (&workspaceSettingsAPI{pool: pool, activityLog: activity}).archiveWorkspace(r, workspaceUnitActor("admin"))
 	require.NoError(t, err)
 	require.Nil(t, value)
