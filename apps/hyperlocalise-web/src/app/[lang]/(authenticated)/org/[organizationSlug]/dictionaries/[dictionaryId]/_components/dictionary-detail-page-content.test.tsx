@@ -329,10 +329,83 @@ describe("DictionaryDetailPageContent", () => {
     );
     await user.click(await within(dialog).findByRole("button", { name: "Import words" }));
 
-    const alert = await within(dialog).findByRole("alert");
-    expect(alert).toHaveTextContent("1 word was added, then some failed.");
-    expect(alert).toHaveTextContent("Words already added are skipped.");
+    await waitFor(() => expect(apiMocks.toastError).toHaveBeenCalledTimes(1));
+    const [message] = apiMocks.toastError.mock.calls[0] as [string];
+    expect(message).toContain("1 word was added, then some failed.");
+    expect(message).toContain("Words already added are skipped.");
     expect(apiMocks.importWords).toHaveBeenCalledTimes(2);
+  });
+
+  it("notifies once when an import fails, and keeps the file and locale to try again", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    apiMocks.importWords.mockRejectedValueOnce(new Error("The server is busy."));
+    apiMocks.importWords.mockResolvedValue({
+      import: { imported: 2, skipped: 0, duplicates: 0, invalid: 0, skippedLines: [] },
+    });
+    renderDetailPage({ canWriteDictionaries: true });
+
+    await user.click(await screen.findByRole("button", { name: "Import" }));
+    const dialog = await screen.findByRole("dialog", { name: "Import words" });
+    await user.upload(
+      dialog.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(["locale,word\nen-US,AuthKit\nfr-FR,Paiement\n"], "brand.csv", {
+        type: "text/csv",
+      }),
+    );
+    await user.click(await within(dialog).findByRole("radio", { name: /en-US only/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Import words" }));
+
+    await waitFor(() => {
+      expect(apiMocks.toastError).toHaveBeenCalledWith("Could not import those words.", {
+        description: "The server is busy.",
+      });
+    });
+    expect(apiMocks.toastError).toHaveBeenCalledTimes(1);
+    expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+    expect(within(dialog).getByText("brand.csv")).toBeInTheDocument();
+    expect(within(dialog).getByRole("radio", { name: /en-US only/ })).toBeChecked();
+
+    await user.click(within(dialog).getByRole("button", { name: "Import words" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Imported 2 words");
+    const [first, second] = apiMocks.importWords.mock.calls.map(([args]) => args.json);
+    expect(second).toEqual(first);
+  });
+
+  it("explains a bad import file in the dialog and never submits the one before it", async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    renderDetailPage({ canWriteDictionaries: true });
+
+    await user.click(await screen.findByRole("button", { name: "Import" }));
+    const dialog = await screen.findByRole("dialog", { name: "Import words" });
+    const input = dialog.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const submit = within(dialog).getByRole("button", { name: "Import words" });
+    const tooLarge = new File(["AuthKit"], "large.txt");
+    Object.defineProperty(tooLarge, "size", { value: 10 * 1024 * 1024 + 1 });
+    const unreadable = new File(["AuthKit"], "unreadable.txt");
+    Object.defineProperty(unreadable, "text", {
+      value: () => Promise.reject(new Error("NotReadableError")),
+    });
+
+    for (const [file, message] of [
+      [new File(["%PDF"], "words.pdf"), "Choose a .txt, .csv or .dic file."],
+      [tooLarge, "That file is larger than 10 MB."],
+      [new File(["\n"], "empty.txt"), "That file has no words."],
+      [unreadable, "Could not read that file."],
+    ] as const) {
+      await user.upload(input, new File(["AuthKit"], "good.txt"));
+      await waitFor(() => expect(submit).toBeEnabled());
+      expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+
+      await user.upload(input, file);
+      await waitFor(() => expect(within(dialog).getByRole("alert")).toHaveTextContent(message));
+      expect(within(dialog).queryByText("good.txt")).not.toBeInTheDocument();
+      expect(submit).toBeDisabled();
+    }
+    expect(apiMocks.importWords).not.toHaveBeenCalled();
+    expect(apiMocks.toastError).not.toHaveBeenCalled();
   });
 
   it("searches the words of a large locale and deletes the selected ones with undo", async () => {

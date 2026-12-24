@@ -50,6 +50,7 @@ import {
   waitForDictionary,
   waitForFlaggedWords,
 } from "../helpers/dictionary-fixture";
+import { failRequests } from "../helpers/failing-requests";
 import { callGoSvc, captureGoSvcAuth, goSvcOrgUrl } from "../helpers/glossary-access-fixture";
 import { downloadWith, UI_WAIT } from "../helpers/glossary-interchange-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
@@ -399,6 +400,91 @@ describe("Managing a spellcheck dictionary", () => {
       ]);
       await expectEditorFlags(page, string, [CONTROL]);
       await expectEditorFlags(page, { ...string, locale: "de-DE" }, [CONTROL]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.dictionary.file
+  it(
+    "says once that an import failed, and imports the same file when tried again",
+    async () => {
+      const { page, project, slug, organizationId } = await provisionWorld([
+        { key: KEY, sourceText: SOURCE_TEXT },
+      ]);
+      const dictionary = await seedDictionary(organizationId, {
+        words: [{ locale: "fr-FR", word: PRODUCT }],
+        projects: [project],
+      });
+      await openDictionary(page, slug, dictionary.id);
+      const dialog = await openImport(page);
+      const file = dialog.locator('input[type="file"]');
+      const submit = button(dialog, uiText(dictionaryImportMessages.importWords));
+      const good = csvFile("names.csv", [
+        "locale,word",
+        "fr-FR,Quuxify",
+        "de-DE,Krandova",
+        'fr-FR,"C++, C#"',
+      ]);
+
+      // A file that cannot be imported is explained in the dialog, and replaces the good one.
+      for (const [bad, message] of [
+        [{ name: "words.pdf", content: "%PDF-1.7" }, "unsupportedFile"],
+        [{ name: "empty.txt", content: "\n" }, "emptyFile"],
+        [{ name: "large.txt", content: "mot\n".repeat(2_700_000) }, "fileTooLarge"],
+      ] as const) {
+        await file.setInputFiles(good);
+        await dialog.getByText("names.csv").waitFor({ state: "visible", ...UI_WAIT });
+        await file.setInputFiles({
+          name: bad.name,
+          mimeType: "text/plain",
+          buffer: Buffer.from(bad.content),
+        });
+        await dialog
+          .getByRole("alert")
+          .filter({ hasText: uiText(dictionaryImportMessages[message]) })
+          .waitFor({ state: "visible", ...UI_WAIT });
+        expect(await submit.isDisabled()).toBe(true);
+        expect(await dialog.getByText("names.csv").count()).toBe(0);
+      }
+
+      await file.setInputFiles(good);
+      const oneLocale = dialog.getByRole("radio", {
+        name: uiText(dictionaryImportMessages.localeOnly, { locale: "fr-FR" }),
+      });
+      await oneLocale.click();
+      const broken = await failRequests(page, "POST", (url) =>
+        url.pathname.endsWith(`/dictionaries/${dictionary.id}/words/import`),
+      );
+      try {
+        await submit.click();
+        const failure = page.getByText(uiText(dictionaryImportMessages.importFailed), {
+          exact: true,
+        });
+        await failure.waitFor({ state: "visible", ...UI_WAIT });
+        // Only the notification says so.
+        expect(await failure.count()).toBe(1);
+        expect(await dialog.getByRole("alert").count()).toBe(0);
+        expect(await dialog.getByText("names.csv").count()).toBe(1);
+        expect(await oneLocale.isChecked()).toBe(true);
+        expect(await readWords(organizationId, dictionary.name)).toEqual([`fr-FR ${PRODUCT}`]);
+
+        broken.recover();
+        const result = await importChosenFile(page, dialog, 2);
+        await skippedLine(
+          result,
+          4,
+          "C++, C#",
+          uiText(dictionaryImportMessages.reasonInvalid),
+        ).waitFor({ state: "visible", ...UI_WAIT });
+      } finally {
+        await broken.stop();
+      }
+      // Both words went to the chosen language, not to the ones in the file.
+      expect(await readWords(organizationId, dictionary.name)).toEqual([
+        "fr-FR Krandova",
+        "fr-FR Quuxify",
+        `fr-FR ${PRODUCT}`,
+      ]);
     },
     TEST_TIMEOUT_MS,
   );
