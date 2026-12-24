@@ -14,13 +14,13 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   allFolderPaths,
-  buildCreateJobFileTree,
-  collectCreateJobFileIds,
-  filterCreateJobFileTree,
+  buildFileTree,
+  collectFileIds,
+  filterFileTree,
   folderFileIdsByPath,
   folderSelectionState,
   topLevelFolderPaths,
-} from "./create-job-file-tree-model";
+} from "./file-tree";
 
 const files = [
   { id: "home", label: "marketing/home.json" },
@@ -30,9 +30,9 @@ const files = [
   { id: "readme", label: "README.json" },
 ];
 
-describe("buildCreateJobFileTree", () => {
+describe("buildFileTree", () => {
   it("nests files under collapsible folders and keeps root files at the top level", () => {
-    const tree = buildCreateJobFileTree(files);
+    const tree = buildFileTree(files);
 
     expect(tree).toEqual([
       {
@@ -90,11 +90,11 @@ describe("buildCreateJobFileTree", () => {
   });
 
   it("collects descendant file ids and folder paths", () => {
-    const tree = buildCreateJobFileTree(files);
+    const tree = buildFileTree(files);
     const marketing = tree.find((node) => node.type === "folder" && node.path === "marketing");
 
     expect(marketing).toBeDefined();
-    expect(collectCreateJobFileIds(marketing!)).toEqual(["spring", "home", "pricing"]);
+    expect(collectFileIds(marketing!)).toEqual(["spring", "home", "pricing"]);
     expect(topLevelFolderPaths(tree)).toEqual(["legal", "marketing"]);
     expect(allFolderPaths(tree)).toEqual(["legal", "marketing", "marketing/campaigns"]);
     expect(Object.fromEntries(folderFileIdsByPath(tree))).toEqual({
@@ -115,10 +115,10 @@ describe("folderSelectionState", () => {
   });
 });
 
-describe("filterCreateJobFileTree", () => {
+describe("filterFileTree", () => {
   it("keeps matching files and ancestor folders", () => {
-    const tree = buildCreateJobFileTree(files);
-    const filtered = filterCreateJobFileTree(tree, "spring");
+    const tree = buildFileTree(files);
+    const filtered = filterFileTree(tree, "spring");
 
     expect(filtered).toEqual([
       {
@@ -145,7 +145,7 @@ describe("filterCreateJobFileTree", () => {
   });
 
   it("returns the original tree when the query is empty", () => {
-    const tree = buildCreateJobFileTree(files);
-    expect(filterCreateJobFileTree(tree, "  ")).toBe(tree);
+    const tree = buildFileTree(files);
+    expect(filterFileTree(tree, "  ")).toBe(tree);
   });
 });

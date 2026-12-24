@@ -26,10 +26,10 @@ import { JobsIcon, NeedsReviewIcon, QueuedIcon, TeamsIcon } from "@/components/u
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { PropertyMenu, type PropertyMenuOption } from "@/components/ui/property-menu";
 
-import { createJobDialogMessages as messages } from "./create-job-dialog.messages";
-import type { CreateJobStringScope } from "./create-job-plan";
+import { jobPropertiesMessages as messages } from "./job-properties.messages";
+import type { JobStringScope } from "./job-plan";
 
-export type CreateJobKind = "translation" | "proofread";
+export type JobKind = "translation" | "proofread";
 
 type Choice<Value extends string> = {
   value: Value;
@@ -38,7 +38,7 @@ type Choice<Value extends string> = {
   icon: ReactNode;
 };
 
-const KINDS: readonly Choice<CreateJobKind>[] = [
+const KINDS: readonly Choice<JobKind>[] = [
   {
     value: "translation",
     label: messages.taskTypeTranslation,
@@ -53,7 +53,7 @@ const KINDS: readonly Choice<CreateJobKind>[] = [
   },
 ];
 
-const SCOPES: readonly Choice<CreateJobStringScope>[] = [
+const SCOPES: readonly Choice<JobStringScope>[] = [
   {
     value: "all",
     label: messages.scopeAll,
@@ -134,7 +134,7 @@ function ChoiceProperty<Value extends string>({
   );
 }
 
-export function TaskTypeProperty(props: FieldProps<CreateJobKind>) {
+export function TaskTypeProperty(props: FieldProps<JobKind>) {
   return (
     <ChoiceProperty
       {...props}
@@ -145,7 +145,7 @@ export function TaskTypeProperty(props: FieldProps<CreateJobKind>) {
   );
 }
 
-export function StringScopeProperty(props: FieldProps<CreateJobStringScope>) {
+export function StringScopeProperty(props: FieldProps<JobStringScope>) {
   return (
     <ChoiceProperty
       {...props}
@@ -167,7 +167,7 @@ export function SplitProperty(props: FieldProps<"files" | "words">) {
   );
 }
 
-export type CreateJobReviewer = {
+export type JobReviewer = {
   id: string;
   name: string;
   description?: string;
@@ -186,7 +186,7 @@ export function ReviewerProperty({
   loading,
   disabled,
 }: {
-  reviewers: readonly CreateJobReviewer[];
+  reviewers: readonly JobReviewer[];
   withReviewStep: boolean;
   /** Null while nobody is assigned to the step. */
   reviewerId: string | null;
@@ -199,7 +199,7 @@ export function ReviewerProperty({
   const stepLabel = intl.formatMessage(messages.reviewStepLabel);
   const stepIcon = <JobsIcon className={withReviewStep ? "text-category-2" : undefined} />;
   const chosen = withReviewStep ? reviewers.find(({ id }) => id === reviewerId) : undefined;
-  const reviewerIcon = (reviewer: CreateJobReviewer) =>
+  const reviewerIcon = (reviewer: JobReviewer) =>
     reviewer.isTeam ? (
       <TeamsIcon />
     ) : (

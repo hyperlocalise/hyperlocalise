@@ -13,6 +13,7 @@
 import { asc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { jobFileTreeMessages } from "@/packages/creating-jobs/job-file-tree.messages";
 import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { db, schema } from "@/lib/database/client";
@@ -732,7 +733,7 @@ describe("sharing a project's files between people", () => {
 
       const fileNames = ["whole.json", "part.json", "free.json"];
       const dialog = await openCreateJobDialog(page, project, fileNames);
-      const inAJob = uiText(createJobDialogMessages.fileInOpenJob);
+      const inAJob = uiText(jobFileTreeMessages.fileInOpenJob);
       for (const name of ["whole.json", "part.json"]) {
         await dialogFileRow(dialog, name)
           .getByText(inAJob, { exact: true })
