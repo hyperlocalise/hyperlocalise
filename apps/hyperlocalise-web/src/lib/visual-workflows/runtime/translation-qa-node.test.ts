@@ -87,6 +87,19 @@ describe("inline Translation QA workflow node", () => {
     });
   });
 
+  it("fails a translation of only spaces when only missing translations are checked", () => {
+    const result = evaluateInlineTranslationQa({
+      ...base,
+      translation: "   ",
+      selectedChecks: ["not_localized"],
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      output: { passed: false, findings: [{ checkType: "not_localized", severity: "error" }] },
+    });
+  });
+
   it("applies bounded project policy inputs", () => {
     const result = evaluateInlineTranslationQa({
       ...base,

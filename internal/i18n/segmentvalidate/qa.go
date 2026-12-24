@@ -1,6 +1,9 @@
 package segmentvalidate
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 const (
 	QAModeSameAsSource      = "same_as_source"
@@ -33,15 +36,11 @@ func qaChecks(checks []Check, req Request) []Check {
 	}
 
 	// Parse active modes with local flags to avoid allocating a mode set.
-	var hasNotLocalized, hasWhitespaceOnly, hasSameAsSource, hasEscapedChar bool
+	var hasSameAsSource, hasEscapedChar bool
 	var hasNumbers, hasPunctuation, hasCase, hasUnreachablePlural bool
 	for _, mode := range req.Modes {
 		mode = strings.TrimSpace(mode)
 		switch mode {
-		case QAModeNotLocalized:
-			hasNotLocalized = true
-		case QAModeWhitespaceOnly:
-			hasWhitespaceOnly = true
 		case QAModeSameAsSource:
 			hasSameAsSource = true
 		case QAModeEscapedChar:
@@ -57,22 +56,12 @@ func qaChecks(checks []Check, req Request) []Check {
 		}
 	}
 
-	if !hasNotLocalized && !hasWhitespaceOnly && !hasSameAsSource && !hasEscapedChar && !hasNumbers && !hasPunctuation && !hasCase && !hasUnreachablePlural {
+	if !hasSameAsSource && !hasEscapedChar && !hasNumbers && !hasPunctuation && !hasCase && !hasUnreachablePlural {
 		return checks
 	}
 
 	// BOLT OPTIMIZATION: Append directly into destination slice to avoid secondary
 	// slice allocation and copying.
-	if hasNotLocalized {
-		if check, include := notLocalizedCheck(req.SourceText, req.TargetText); include {
-			checks = append(checks, check)
-		}
-	}
-	if hasWhitespaceOnly {
-		if check, include := whitespaceOnlyCheck(req.TargetText); include {
-			checks = append(checks, check)
-		}
-	}
 	if hasSameAsSource {
 		if check, include := sameAsSourceCheck(req.SourceText, req.TargetText); include {
 			checks = append(checks, check)
@@ -121,12 +110,27 @@ func unreachablePluralCheck(locale, target string) (Check, bool) {
 	}, true
 }
 
-func notLocalizedCheck(source, target string) (Check, bool) {
-	if strings.TrimSpace(target) != "" {
+// blankTargetCheck reports a translation with no text once: only spaces as whitespace-only, and
+// an empty one as not localized. With the whitespace-only mode off, only spaces are not localized
+// either. It reports nothing when the target has text or no mode covers it.
+func blankTargetCheck(req Request) (Check, bool) {
+	if len(req.Modes) == 0 || strings.TrimSpace(req.TargetText) != "" {
+		return Check{}, false
+	}
+	if req.TargetText != "" && hasMode(req.Modes, QAModeWhitespaceOnly) {
+		return Check{
+			ID:       "qa-whitespace-only",
+			Label:    "Whitespace",
+			Status:   StatusWarn,
+			Message:  "Target value contains only whitespace.",
+			Category: "qa",
+		}, true
+	}
+	if !hasMode(req.Modes, QAModeNotLocalized) {
 		return Check{}, false
 	}
 	message := "Target value is empty."
-	if strings.TrimSpace(source) == "" {
+	if strings.TrimSpace(req.SourceText) == "" {
 		message = "Target value is empty while source is also empty."
 	}
 	return Check{
@@ -138,17 +142,10 @@ func notLocalizedCheck(source, target string) (Check, bool) {
 	}, true
 }
 
-func whitespaceOnlyCheck(target string) (Check, bool) {
-	if target == "" || strings.TrimSpace(target) != "" {
-		return Check{}, false
-	}
-	return Check{
-		ID:       "qa-whitespace-only",
-		Label:    "Whitespace",
-		Status:   StatusWarn,
-		Message:  "Target value contains only whitespace.",
-		Category: "qa",
-	}, true
+func hasMode(modes []string, want string) bool {
+	return slices.ContainsFunc(modes, func(mode string) bool {
+		return strings.TrimSpace(mode) == want
+	})
 }
 
 func sameAsSourceCheck(source, target string) (Check, bool) {
