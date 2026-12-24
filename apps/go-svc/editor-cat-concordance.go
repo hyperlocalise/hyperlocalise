@@ -220,8 +220,9 @@ func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCa
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	// Equal scores put approved entries before pending ones; past that, stable keeps the query's
-	// order: the entry sharing the most words, then the most recently updated.
+	// Equal scores put approved entries before pending ones, then the memory that comes first in the
+	// project's order, as pre-translation picks. Past that, stable keeps the query's order: the entry
+	// sharing the most words, then the most recently updated.
 	slices.SortStableFunc(matches, func(left, right editorCatMemoryMatch) int {
 		if left.MatchPercent != right.MatchPercent {
 			return right.MatchPercent - left.MatchPercent
@@ -232,7 +233,7 @@ func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCa
 			}
 			return -1
 		}
-		return 0
+		return slices.Index(memories.ids, left.SegmentRef.MemoryID) - slices.Index(memories.ids, right.SegmentRef.MemoryID)
 	})
 	if len(matches) > editorCatConcordanceMemoryLimit {
 		matches = matches[:editorCatConcordanceMemoryLimit]

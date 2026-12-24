@@ -62,8 +62,8 @@ func loadEditorCatMemoryQueries(ctx context.Context, db dictionaryPool, sourceTe
 	return queries, err
 }
 
-// editorCatMemories are the native memories attached to a project, with each one's match penalty
-// at the same position.
+// editorCatMemories are the native memories attached to a project in its priority order, with each
+// one's match penalty at the same position.
 type editorCatMemories struct {
 	ids       []string
 	penalties []int32
@@ -82,8 +82,8 @@ func (memories editorCatMemories) penalty(memoryID string) int {
 func loadEditorCatMemories(ctx context.Context, db dictionaryPool, organizationID, projectID string) (editorCatMemories, error) {
 	var memories editorCatMemories
 	err := db.QueryRow(ctx, `
-        select coalesce(array_agg(m.id::text order by m.id), '{}'),
-            coalesce(array_agg(pm.match_penalty order by m.id), '{}')
+        select coalesce(array_agg(m.id::text order by pm.priority, pm.created_at, m.id), '{}'),
+            coalesce(array_agg(pm.match_penalty order by pm.priority, pm.created_at, m.id), '{}')
         from project_memories pm
         join memories m on m.id = pm.memory_id
         where pm.project_id = $2 and m.organization_id = $1 and m.source = 'native'`,

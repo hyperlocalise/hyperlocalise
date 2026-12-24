@@ -32,17 +32,6 @@ describe("TranslationMemoryDetailStore", () => {
     expect(store.canSubmitEntry).toBe(false);
   });
 
-  it("clears the selected project after a successful attach", () => {
-    const store = new TranslationMemoryDetailStore();
-    store.setProjectsOpen(true);
-    store.setSelectedProjectId("proj_docs");
-
-    expect(store.selectedProjectId).toBe("proj_docs");
-    store.clearSelectedProject();
-    expect(store.selectedProjectId).toBe("");
-    expect(store.projectsOpen).toBe(true);
-  });
-
   it("toggles explorer selection and replaces it with the visible page", () => {
     const store = new TranslationMemoryDetailStore();
     store.toggleEntryId("entry_1", true);

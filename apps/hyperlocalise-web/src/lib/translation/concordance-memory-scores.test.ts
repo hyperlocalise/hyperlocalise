@@ -76,6 +76,47 @@ async function createProjectWithMemory(matchPenalty = 0) {
 }
 
 describe("content editor memory match scores", () => {
+  it("lists the memory that is first in the project's order first on an equal score", async () => {
+    const { organization, project } = await createProjectWithMemory();
+    const [memory] = await db
+      .insert(schema.memories)
+      .values({ organizationId: organization.id, name: "Second TM" })
+      .returning();
+    await db.insert(schema.projectMemories).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      memoryId: memory!.id,
+      priority: 1,
+    });
+    await db.insert(schema.memoryEntries).values({
+      memoryId: memory!.id,
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      sourceText: "US",
+      normalizedSourceText: normalizeTranslationMemorySourceText("US"),
+      targetText: "USA",
+      reviewStatus: "approved",
+      matchScore: 100,
+    });
+    const targets = async () => {
+      const concordance = await loadContentEditorSegmentConcordance({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourceLocale: "en-US",
+        targetLocale: "fr-FR",
+        sourceText: "US",
+      });
+      return concordance.translationMemoryMatches.map((match) => match.targetText);
+    };
+
+    expect(await targets()).toEqual(["États-Unis", "USA"]);
+    await db
+      .update(schema.projectMemories)
+      .set({ priority: -1 })
+      .where(eq(schema.projectMemories.memoryId, memory!.id));
+    expect(await targets()).toEqual(["USA", "États-Unis"]);
+  });
+
   it("keeps 'US' and 'us' apart and shows only the identical source as 100%", async () => {
     const { organization, project } = await createProjectWithMemory();
 

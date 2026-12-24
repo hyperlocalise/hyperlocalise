@@ -12,7 +12,7 @@ You need the **Admin** or **Localization manager** role.
 
 1. Open **Translation Memories** in the workspace sidebar and select **Create translation memory**.
 2. Name it. Optionally upload a TMX, XLIFF, XLSX, or CSV file to start from your existing translations.
-3. On the memory page, select **Assign to project** for each project that should use it, and choose its [role](#working-master-and-reference-memories) in that project.
+3. On the memory page, select **Used by 0 projects**. Search for each project that should use the memory, add it, and choose its [role](#working-master-and-reference-memories) in that project. Then select **Save changes**.
 
 A memory is used only by the projects listed on its page. One memory can serve many projects, which is useful when products share wording.
 
@@ -31,9 +31,15 @@ Every role is searched for matches, in the memory's priority order. Use a Master
 Set the role in either place. You need the **Admin** or **Localization manager** role.
 
 - In the project, open **Settings** → **Translation memories**. Each attached memory shows its role.
-- On the memory's page, the **Projects** list shows the memory's role in each project.
+- On the memory's page, select **Used by … projects** to see and change the memory's role in each project. Nothing changes until you select **Save changes**.
 
 Only an active memory of your workspace can be Working or Master. A [provider memory](#provider-memories) is always Reference. When a project has a Master memory but no Working memory, **Translation memories** warns you: approvals then reach a memory only when they're promoted.
+
+### Choose which memory wins
+
+Each project keeps its memories in order. A better match always comes first. When two memories have an equally good match, the one higher in the project's order wins: jobs use it, and the editor lists it first. A memory you add to a project goes last.
+
+To change the order, open the memory's page and select **Used by … projects**. Select the priority next to a project, such as **Priority 2 of 3**, then drag the memories or use the up and down buttons. The order belongs to that project, so it doesn't change in your other projects.
 
 ### Promote approved translations to a Master memory
 

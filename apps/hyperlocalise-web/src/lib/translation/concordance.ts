@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
@@ -268,7 +268,12 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
       })
       .from(schema.projectMemories)
       .innerJoin(schema.memories, eq(schema.projectMemories.memoryId, schema.memories.id))
-      .where(eq(schema.projectMemories.projectId, projectId));
+      .where(eq(schema.projectMemories.projectId, projectId))
+      .orderBy(
+        asc(schema.projectMemories.priority),
+        asc(schema.projectMemories.createdAt),
+        asc(schema.memories.id),
+      );
   }
 
   protected async loadSynced(query: ConcordanceQuery, attached: AttachedMemoryRecord[]) {
@@ -281,6 +286,7 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
     }
 
     const memoryById = new Map(attached.map((memory) => [memory.id, memory]));
+    const memoryRank = new Map(attached.map((memory, index) => [memory.id, index]));
     const normalized = normalizeTranslationMemorySourceText(query.sourceText);
     const matchableReviewStatuses: Array<"approved" | "pending"> = query.includePendingReview
       ? ["approved", "pending"]
@@ -374,7 +380,8 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
         memoryById.get(entry.memoryId)?.matchPenalty ?? 0,
       );
     };
-    // Equal scores rank an approved entry above one pending review. Beside an exact match, an
+    // Equal scores rank an approved entry above one pending review, then the memory that comes first
+    // in the project's order, as pre-translation picks. Beside an exact match, an
     // entry that shares words but scores under the lowest band (0) is only noise.
     const scored = dbMatches
       .map((entry) => ({ ...entry, matchScore: scoreOf(entry) }))
@@ -382,7 +389,8 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
       .toSorted(
         (left, right) =>
           right.matchScore - left.matchScore ||
-          Number(left.reviewStatus !== "approved") - Number(right.reviewStatus !== "approved"),
+          Number(left.reviewStatus !== "approved") - Number(right.reviewStatus !== "approved") ||
+          memoryRank.get(left.memoryId)! - memoryRank.get(right.memoryId)!,
       )
       .slice(0, limit);
 

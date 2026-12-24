@@ -391,6 +391,8 @@ type memoryProjectRecord struct {
 	MatchPenalty  int      `json:"matchPenalty"`
 	SourceLocale  *string  `json:"sourceLocale"`
 	TargetLocales []string `json:"targetLocales"`
+	// Memories are all the memories the project uses, first the one that wins.
+	Memories []memoryProjectMemory `json:"memories"`
 }
 
 func (api *memoryAPI) memoryProjects(ctx context.Context, actor memoryActor, memoryID string) ([]memoryProjectRecord, error) {
@@ -420,7 +422,21 @@ func (api *memoryAPI) memoryProjects(ctx context.Context, actor memoryActor, mem
 
 func (api *memoryAPI) listMemoryProjects(r *http.Request, actor memoryActor, m memoryRecord) (any, int, error) {
 	projects, err := api.memoryProjects(r.Context(), actor, m.ID)
-	return map[string]any{"projects": projects}, 200, err
+	if err != nil {
+		return nil, 0, err
+	}
+	ids := make([]string, len(projects))
+	for i, project := range projects {
+		ids[i] = project.ProjectID
+	}
+	orders, err := api.projectMemoryOrders(r.Context(), actor, ids)
+	if err != nil {
+		return nil, 0, err
+	}
+	for i := range projects {
+		projects[i].Memories = orders[projects[i].ProjectID]
+	}
+	return map[string]any{"projects": projects}, 200, nil
 }
 
 func (api *memoryAPI) attachMemoryProject(r *http.Request, actor memoryActor, m memoryRecord) (any, int, error) {
@@ -473,17 +489,7 @@ func (api *memoryAPI) attachMemoryProject(r *http.Request, actor memoryActor, m 
 	if err != nil {
 		return nil, 0, err
 	}
-	api.publishActivity(ctx, activityLogEventInput{
-		ActorUserID:    actor.userID,
-		EventType:      "translation_memory_project_attached",
-		OrganizationID: actor.organizationID,
-		Payload: map[string]any{
-			"projectId":  projectID,
-			"resourceId": m.ID,
-		},
-		TargetID:   projectID,
-		TargetKind: "project",
-	})
+	api.publishMemoryProjectActivity(ctx, actor, m.ID, projectID, "translation_memory_project_attached")
 	return api.listMemoryProjects(r, actor, m)
 }
 
@@ -500,17 +506,7 @@ func (api *memoryAPI) detachMemoryProject(r *http.Request, actor memoryActor, m 
 		return nil, 0, err
 	}
 	if tag.RowsAffected() > 0 {
-		api.publishActivity(r.Context(), activityLogEventInput{
-			ActorUserID:    actor.userID,
-			EventType:      "translation_memory_project_detached",
-			OrganizationID: actor.organizationID,
-			Payload: map[string]any{
-				"projectId":  projectID,
-				"resourceId": m.ID,
-			},
-			TargetID:   projectID,
-			TargetKind: "project",
-		})
+		api.publishMemoryProjectActivity(r.Context(), actor, m.ID, projectID, "translation_memory_project_detached")
 	}
 	return nil, 204, nil
 }

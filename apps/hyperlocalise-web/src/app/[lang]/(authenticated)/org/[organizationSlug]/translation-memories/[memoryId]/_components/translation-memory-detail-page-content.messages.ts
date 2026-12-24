@@ -45,16 +45,6 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     id: "6mapr/tpq/",
     description: "Fallback error when importing translation memory entries fails",
   },
-  assignProjectFailed: {
-    defaultMessage: "Unable to assign project",
-    id: "BJVuvQezV6",
-    description: "Fallback error when assigning a project to a translation memory fails",
-  },
-  removeProjectFailed: {
-    defaultMessage: "Unable to remove project",
-    id: "6/4F992ZiW",
-    description: "Fallback error when removing a project from a translation memory fails",
-  },
   entryUpdated: {
     defaultMessage: "Entry updated",
     id: "xo9RGrjKoZ",
@@ -74,16 +64,6 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     defaultMessage: "Imported {count, plural, one {# entry} other {# entries}}",
     id: "maIW2Vhxp8",
     description: "Toast after translation memory entries are imported from a file",
-  },
-  projectAssigned: {
-    defaultMessage: "Project assigned",
-    id: "vNt29KgOjZ",
-    description: "Toast after a project is assigned to a translation memory",
-  },
-  projectRemoved: {
-    defaultMessage: "Project removed",
-    id: "HQcx54morj",
-    description: "Toast after a project is removed from a translation memory",
   },
   loading: {
     defaultMessage: "Loading memory...",
@@ -241,46 +221,6 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     defaultMessage: "{sourceLocale} → {targetLocale}",
     id: "BjVwBrTuYP",
     description: "Locale pair shown under a translation memory entry",
-  },
-  assignedProjectsTitle: {
-    defaultMessage: "Assigned projects",
-    id: "4JNFWAJU6o",
-    description: "Section title for projects assigned to a translation memory",
-  },
-  assignedProjectsDescription: {
-    defaultMessage: "This memory is used only by the projects listed here.",
-    id: "ww1ZEpMIQj",
-    description: "Section description for projects assigned to a translation memory",
-  },
-  selectProjectPlaceholder: {
-    defaultMessage: "Select project",
-    id: "6Rp9Bt8T/L",
-    description: "Placeholder for the project selector on the translation memory detail page",
-  },
-  assignToProject: {
-    defaultMessage: "Assign to project",
-    id: "RtWhSzVewJ",
-    description: "Button to assign a project to a translation memory",
-  },
-  removeProject: {
-    defaultMessage: "Remove",
-    id: "VLmrLDJXnd",
-    description: "Button to remove a project from a translation memory",
-  },
-  noProjectsAssigned: {
-    defaultMessage: "No projects assigned yet.",
-    id: "Fqhf+2LVu/",
-    description: "Empty state when no projects are assigned to a translation memory",
-  },
-  projectWritableUpdated: {
-    defaultMessage: "Memory settings updated for the project",
-    id: "TRlu8IgBxc",
-    description: "Toast after changing how a project uses a translation memory",
-  },
-  projectWritableUpdateFailed: {
-    defaultMessage: "Unable to update how the project uses this memory",
-    id: "aLndlDjuup",
-    description: "Fallback error when changing how a project uses a translation memory fails",
   },
   languageCount: {
     defaultMessage: "{count, plural, one {# language} other {# languages}}",

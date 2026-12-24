@@ -43,7 +43,6 @@ export function emptyTmEntryForm(): TmEntryForm {
 
 export class TranslationMemoryDetailStore {
   entryForm: TmEntryForm = emptyTmEntryForm();
-  selectedProjectId = "";
   addEntryOpen = false;
   projectsOpen = false;
   importHistoryOpen = false;
@@ -92,14 +91,6 @@ export class TranslationMemoryDetailStore {
 
   openAddEntry() {
     this.addEntryOpen = true;
-  }
-
-  setSelectedProjectId(selectedProjectId: string) {
-    this.selectedProjectId = selectedProjectId;
-  }
-
-  clearSelectedProject() {
-    this.selectedProjectId = "";
   }
 
   setProjectsOpen(open: boolean) {

@@ -27,6 +27,11 @@
           "who": "Manager",
           "steps": [
             {
+              "id": "tm.assign.order",
+              "title": "Choose which memory wins in a project",
+              "who": "Manager"
+            },
+            {
               "id": "tm.assign.failed",
               "title": "Assigning fails, and is tried again",
               "who": "Manager"
