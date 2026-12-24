@@ -21,6 +21,7 @@ const (
 	lineGapFactor          = 1.2
 	markerPaddingPercent   = 0.5
 	minMarkerPercent       = 0.1
+	rivalScoreMargin       = 0.05
 )
 
 var (
@@ -78,10 +79,42 @@ type scoredMatch struct {
 	score   float64
 }
 
+// groupMatch is the place in the image where a group's text was found.
+type groupMatch struct {
+	group int
+	score float64
+	box   ocrBox
+	// rivals are the groups that fit the same text almost as well. An exact match has none.
+	rivals []groupRival
+}
+
+type groupRival struct {
+	group int
+	score float64
+}
+
 // matchStrings binds candidate source strings to OCR text regions. Each key is
 // bound at most once and each OCR line is claimed by at most one string.
 func matchStrings(lines []ocrLine, candidates []matchCandidate) []stringMatch {
 	groups := groupCandidates(candidates)
+	matches := matchGroups(lines, groups)
+	if matches == nil {
+		return nil
+	}
+	out := make([]stringMatch, 0, len(matches))
+	for _, match := range matches {
+		out = append(out, stringMatch{
+			KeyIDs: groups[match.group].keyIDs,
+			Marker: markerFromBox(match.box),
+			Score:  match.score,
+		})
+	}
+	return out
+}
+
+// matchGroups is matchStrings for candidates that are already grouped, so many images can
+// be matched against the same strings.
+func matchGroups(lines []ocrLine, groups []candidateGroup) []groupMatch {
 	segments := buildSegments(lines)
 	if len(groups) == 0 || len(segments) == 0 {
 		return nil
@@ -168,7 +201,7 @@ func matchPlaceholderGroup(g int, group *candidateGroup, segments []ocrSegment) 
 	return matches
 }
 
-func assignMatches(scored []scoredMatch, groups []candidateGroup, segments []ocrSegment) []stringMatch {
+func assignMatches(scored []scoredMatch, groups []candidateGroup, segments []ocrSegment) []groupMatch {
 	sort.SliceStable(scored, func(i, j int) bool {
 		if scored[i].score != scored[j].score {
 			return scored[i].score > scored[j].score
@@ -181,7 +214,7 @@ func assignMatches(scored []scoredMatch, groups []candidateGroup, segments []ocr
 	})
 	usedGroups := make(map[int]bool)
 	usedLines := make(map[int]bool)
-	out := make([]stringMatch, 0)
+	out := make([]groupMatch, 0)
 	for _, match := range scored {
 		if usedGroups[match.group] {
 			continue
@@ -201,13 +234,29 @@ func assignMatches(scored []scoredMatch, groups []candidateGroup, segments []ocr
 		for _, line := range segment.lines {
 			usedLines[line] = true
 		}
-		out = append(out, stringMatch{
-			KeyIDs: groups[match.group].keyIDs,
-			Marker: markerFromBox(segment.box),
-			Score:  match.score,
+		out = append(out, groupMatch{
+			group:  match.group,
+			score:  match.score,
+			box:    segment.box,
+			rivals: rivalsOf(match, scored, usedGroups),
 		})
 	}
 	return out
+}
+
+// rivalsOf lists the other groups that match the same segment nearly as well, best first.
+// Groups already placed on other text are not rivals.
+func rivalsOf(winner scoredMatch, scored []scoredMatch, placed map[int]bool) []groupRival {
+	if winner.score >= 1 {
+		return nil
+	}
+	var rivals []groupRival
+	for _, match := range scored {
+		if match.segment == winner.segment && !placed[match.group] && match.score >= winner.score-rivalScoreMargin {
+			rivals = append(rivals, groupRival{group: match.group, score: match.score})
+		}
+	}
+	return rivals
 }
 
 func groupCandidates(candidates []matchCandidate) []candidateGroup {
