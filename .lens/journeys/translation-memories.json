@@ -71,6 +71,23 @@
           ]
         },
         {
+          "id": "tm.analysis",
+          "title": "See how much of a file memory already translates",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.analysis.failed",
+              "title": "A language could not be compared, and is tried again",
+              "who": "Reviewer"
+            },
+            {
+              "id": "tm.analysis.empty",
+              "title": "No project uses the memory",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
           "id": "tm.align",
           "title": "Make entries from an old file and its translation",
           "who": "Manager"

@@ -139,6 +139,17 @@ Reports and cost estimates group scores into match bands:
 | Low | 50–74 |
 | New | Under 50, or no match |
 
+### See how much of a file is already translated
+
+Match analysis compares a project's file with its memories before you create a task.
+
+1. Open a memory, then choose **More > Match analysis**.
+2. Choose a project that uses the memory, then a file.
+
+You see how much of the file is reused in each target language, and the segments, words, and share in each match band. Words in the 101%, 100%, and 95–99% bands count as reused. Text that repeats earlier in the file counts as a repetition. All bands add up to the whole file.
+
+The analysis uses every memory of the project, with their match penalties, and counts words as Reports does. Anyone who can open the memory and the project can run it. Choose **Export analysis (CSV)** to save the breakdown of the language you are looking at. Provider memories and provider projects have no match analysis.
+
 ## Where matches are used
 
 - **Pre-translation.** Before AI runs, a job fills strings from the memory. By default it uses exact matches only. Lower the threshold to as far as 50% to also fill close matches. See [Pre-translation](/platform/projects/pre-translation).

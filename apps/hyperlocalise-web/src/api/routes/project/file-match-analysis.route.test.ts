@@ -193,6 +193,17 @@ describe("file match analysis", () => {
     expect([403, 404]).toContain(response.status);
   });
 
+  it("does not analyse a project synced from a provider", async () => {
+    const { scope, analyse } = await projectWithFile();
+    await db
+      .update(schema.projects)
+      .set({ source: "external_tms" })
+      .where(eq(schema.projects.id, scope.projectId));
+    const response = await analyse();
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: "analysis_not_supported" });
+  });
+
   it("says when the memory cannot be compared, instead of reporting no match", async () => {
     const { analyse } = await projectWithFile();
     vi.mocked(memoryMatches.findBestMemoryMatches).mockRejectedValue(

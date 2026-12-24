@@ -383,10 +383,7 @@ function Breakdown({
     saveGoSvcDownload(
       {
         blob: new Blob([csv], { type: "text/csv;charset=utf-8" }),
-        contentType: "text/csv",
         filename: `match-analysis-${file}-${analysis.targetLocale}.csv`,
-        extension: "csv",
-        warningCount: 0,
       },
       "match-analysis.csv",
     );
