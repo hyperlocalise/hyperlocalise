@@ -522,8 +522,53 @@
           "id": "connect.email.braze",
           "title": "Translate Braze emails and send them back",
           "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2022"
+          "steps": [
+            {
+              "id": "connect.email.braze.publish",
+              "title": "Connect Braze, import a template, approve its translation and push it back",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.braze.blocks",
+              "title": "Regional languages, the plain text version and Content Blocks",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.braze.existing",
+              "title": "Templates already have translations in Braze",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.braze.again",
+              "title": "The template changes, and only that is translated again",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.braze.teammate",
+              "title": "A teammate changes a copy in Braze, and a push leaves it alone",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.braze.trouble",
+              "title": "Braze is busy, fails half way, lost a copy or refuses the key",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.braze.campaigns",
+              "title": "Translate campaigns and Canvases",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.braze.template",
+              "title": "Use the ready-made automation from start to end",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.braze.disconnect",
+              "title": "Keep translators out, and keep the translations after disconnecting",
+              "who": "Admin"
+            }
+          ]
         },
         {
           "id": "connect.email.mailchimp",

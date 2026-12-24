@@ -12,7 +12,7 @@
  */
 import { useState, type CSSProperties } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, within } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import {
   conversationsFixture,
@@ -150,7 +150,6 @@ export const MixedConversationAndNotifications: Story = {
     await expect(
       await canvas.findByText("Otto Klein assigned you to Source string needs context"),
     ).toBeInTheDocument();
-    await expect(await canvas.findByText("Can you review the CTA wording?")).toBeInTheDocument();
     await expect(
       await canvas.findByRole("button", { name: "Mark all as read" }),
     ).toBeInTheDocument();
@@ -162,6 +161,8 @@ export const MixedConversationAndNotifications: Story = {
     await expect(
       await canvas.findByRole("link", { name: /Otto Klein assigned you/i }),
     ).toHaveAttribute("href", `/org/acme/inbox/notifications/${issueNotificationsFixture[0].id}`);
+    await userEvent.click(canvas.getByRole("radio", { name: "Needs you 1" }));
+    await expect(await canvas.findByText("Can you review the CTA wording?")).toBeInTheDocument();
   },
 };
 

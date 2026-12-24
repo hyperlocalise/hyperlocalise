@@ -17,6 +17,35 @@ import type { ContentEditorFormatCheck } from "@/components/content-editor/share
 export type QaCheckLevel = { enabled: boolean; severity: TranslationQaSeverity };
 
 /**
+ * A rule the project wrote itself: text a translation must not have, or must have. go-svc runs
+ * it and keeps the same shape and limits (`CustomCheck` in
+ * internal/i18n/segmentvalidate/custom_checks.go).
+ */
+export type QaCustomCheck = {
+  id: string;
+  name: string;
+  kind: "forbidden" | "required";
+  /** What the translation must not, or must, contain. */
+  pattern: string;
+  /** Limits the rule to strings whose source text contains it. */
+  sourcePattern?: string;
+  /** Reads both patterns as RE2 regular expressions instead of plain text. */
+  regex?: boolean;
+  matchCase?: boolean;
+  /** Limits the rule to these target locales (normalized). */
+  locales?: string[];
+  /** Tells the translator what to do. */
+  message?: string;
+};
+
+export const MAX_QA_CUSTOM_CHECKS = 50;
+export const MAX_QA_CUSTOM_CHECK_NAME_LENGTH = 80;
+export const MAX_QA_CUSTOM_CHECK_PATTERN_LENGTH = 300;
+export const MAX_QA_CUSTOM_CHECK_MESSAGE_LENGTH = 300;
+/** Starts the id of every go-svc check that a custom rule reports. */
+export const QA_CUSTOM_CHECK_ID_PREFIX = "qa-custom-check:";
+
+/**
  * One check's rule. go-svc keeps the same shape (`qaCheckSetting` in
  * apps/go-svc/qa-report-project.go).
  */
@@ -29,6 +58,8 @@ export type QaCheckSetting = QaCheckLevel & {
   dismissible?: boolean;
   /** Replaces `enabled` and `severity` for the target locales it names (normalized). */
   locales?: Record<string, QaCheckLevel>;
+  /** The project's own rules. Only `custom_check` has them. */
+  rules?: QaCustomCheck[];
 };
 export type QaCheckPolicy = Record<TranslationQaCheckType, QaCheckSetting>;
 
@@ -50,6 +81,8 @@ export const DEFAULT_QA_POLICY: QaCheckPolicy = {
   guideline: { enabled: false, severity: "warning" },
   quality_estimate: { enabled: false, severity: "warning" },
   whitespace_mismatch: { enabled: true, severity: "warning" },
+  // Finds nothing until the project adds a rule.
+  custom_check: { enabled: true, severity: "warning" },
 };
 
 /**
@@ -133,6 +166,7 @@ export function qaPolicyForLocale(policy: QaCheckPolicy, locale: string): QaChec
       {
         ...qaCheckLevelForLocale(setting, locale),
         ...(setting.dismissible === undefined ? {} : { dismissible: setting.dismissible }),
+        ...(setting.rules ? { rules: setting.rules } : {}),
       },
     ]),
   ) as QaCheckPolicy;
@@ -140,7 +174,8 @@ export function qaPolicyForLocale(policy: QaCheckPolicy, locale: string): QaChec
 
 /**
  * The checks to run when one pass covers several locales: a check runs if any locale has it on.
- * Callers drop or re-level each result with `applyQaPolicyForLocale`.
+ * Callers drop or re-level each result with `applyQaPolicyForLocale`. It leaves the custom
+ * rules out: a scan runs those on their own (`runCustomQaChecks`).
  */
 export function qaPolicyForAnyLocale(policy: QaCheckPolicy): QaCheckPolicy {
   return Object.fromEntries(
@@ -189,6 +224,12 @@ export function applyQaPolicyForLocale<T extends { checkType: string; severity: 
   });
 }
 
+/** The project's own rules to run, or none when the check is off. */
+export function activeQaCustomChecks(policy: QaCheckPolicy): readonly QaCustomCheck[] {
+  const setting = policy.custom_check;
+  return setting.enabled ? (setting.rules ?? []) : [];
+}
+
 const EDITOR_CHECK_TYPES: Record<string, TranslationQaCheckType> = {
   "qa-not-localized": "not_localized",
   "qa-whitespace-only": "whitespace_only",
@@ -210,17 +251,19 @@ export function applyEditorQaPolicy(
   return checks.flatMap((check) => {
     const type =
       EDITOR_CHECK_TYPES[check.id] ??
-      (check.category === "spelling"
-        ? "spelling"
-        : check.category === "glossary"
-          ? "glossary_violation"
-          : check.category === "placeholder"
-            ? "placeholder_mismatch"
-            : check.category === "length"
-              ? "length"
-              : check.category === "qa"
-                ? null
-                : "format");
+      (check.id.startsWith(QA_CUSTOM_CHECK_ID_PREFIX)
+        ? "custom_check"
+        : check.category === "spelling"
+          ? "spelling"
+          : check.category === "glossary"
+            ? "glossary_violation"
+            : check.category === "placeholder"
+              ? "placeholder_mismatch"
+              : check.category === "length"
+                ? "length"
+                : check.category === "qa"
+                  ? null
+                  : "format");
     if (!type) return [check];
     const setting = policy[type];
     if (!setting?.enabled) return [];

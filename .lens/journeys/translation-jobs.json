@@ -15,6 +15,7 @@
           "who": "Manager",
           "steps": [
             { "id": "start.files.shared", "title": "Share the files evenly between people, with a due date", "who": "Manager" },
+            { "id": "start.files.split", "title": "Split one large file between translators by words", "who": "Manager" },
             { "id": "start.files.languages", "title": "Pick only some files and languages", "who": "Manager" }
           ]
         },

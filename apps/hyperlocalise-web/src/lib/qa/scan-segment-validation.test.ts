@@ -13,15 +13,16 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { DEFAULT_QA_POLICY } from "./qa-policy";
-import { validateScanSegment } from "./scan-segment-validation";
+import { runCustomQaChecks, validateScanSegment } from "./scan-segment-validation";
 
-const { validateSegment } = vi.hoisted(() => ({
+const { runCustomChecks, validateSegment } = vi.hoisted(() => ({
+  runCustomChecks: vi.fn(),
   validateSegment: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
   createGoSvcServerClient: () => ({
-    qaReport: { validateSegment },
+    qaReport: { runCustomChecks, validateSegment },
   }),
 }));
 
@@ -202,5 +203,52 @@ describe("validateScanSegment", () => {
     expect(signal.aborted).toBe(false);
     controller.abort();
     expect(signal.aborted).toBe(true);
+  });
+});
+
+describe("runCustomQaChecks", () => {
+  const rule = { id: "cheap", name: "No cheap", kind: "forbidden" as const, pattern: "pas cher" };
+  const segment = { sourceText: "Cheap", targetText: "Pas cher", targetLocale: "fr-FR" };
+
+  beforeEach(() => {
+    runCustomChecks.mockReset();
+  });
+
+  it("asks nothing when the project has no rules", async () => {
+    await expect(runCustomQaChecks([], [segment, segment])).resolves.toEqual([[], []]);
+    expect(runCustomChecks).not.toHaveBeenCalled();
+  });
+
+  it("splits a large page and keeps the order of its segments", async () => {
+    runCustomChecks.mockImplementation(
+      async ({ segments }: { segments: { targetText: string }[] }) => ({
+        results: segments.map(({ targetText }) => [
+          { id: "qa-custom-check:cheap", status: "warn", message: targetText },
+        ]),
+      }),
+    );
+    const segments = Array.from({ length: 501 }, (_, index) => ({
+      ...segment,
+      targetText: `Text ${index}`,
+    }));
+    const results = await runCustomQaChecks([rule], segments);
+    expect(runCustomChecks).toHaveBeenCalledTimes(2);
+    expect(results.map(([check]) => check!.message)).toEqual(
+      segments.map(({ targetText }) => targetText),
+    );
+    expect(results[500]).toEqual([
+      {
+        checkType: "custom_check",
+        severity: "warning",
+        category: "qa",
+        message: "Text 500",
+        relatedTokens: [],
+      },
+    ]);
+  });
+
+  it("refuses an answer that misses a segment", async () => {
+    runCustomChecks.mockResolvedValue({ results: [] });
+    await expect(runCustomQaChecks([rule], [segment])).rejects.toThrow("invalid response");
   });
 });

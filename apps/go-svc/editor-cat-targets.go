@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/spellcheck"
+	"github.com/hyperlocalise/hyperlocalise/internal/qapolicy"
 	"golang.org/x/text/language"
 )
 
@@ -321,6 +322,7 @@ func (api *editorCatAPI) attachSegmentTargetQa(
 			}
 		}
 
+		customChecks := qapolicy.CustomChecks(policy, locale)
 		for i, cell := range localeCells {
 			limit := 0
 			if cell.maxLength != nil && *cell.maxLength > 0 {
@@ -335,6 +337,7 @@ func (api *editorCatAPI) attachSegmentTargetQa(
 				MessageFormat:       segmentvalidate.ParseMessageFormat(cell.messageFormat),
 				PlaceholderPatterns: cell.placeholderPatterns,
 				Modes:               modes,
+				CustomChecks:        customChecks,
 			})
 			if len(issueByWord) > 0 && len(cellWords) > i {
 				var cellIssues []SpellingIssue

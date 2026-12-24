@@ -15,6 +15,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   fileCountsFromProgress,
   planCreateJobGroups,
+  plannedSplitJobCount,
   plannedJobCount,
   type CreateJobPlanFile,
 } from "./create-job-plan";
@@ -103,5 +104,16 @@ describe("plannedJobCount", () => {
 
   it("doubles with a proofread step", () => {
     expect(plannedJobCount(groups, "all", true)).toBe(6);
+  });
+});
+
+describe("plannedSplitJobCount", () => {
+  it.each([
+    { people: 3, strings: 40, withReviewStep: false, jobs: 3 },
+    { people: 3, strings: 40, withReviewStep: true, jobs: 6 },
+    { people: 3, strings: 2, withReviewStep: true, jobs: 4 },
+    { people: 3, strings: null, withReviewStep: false, jobs: 3 },
+  ])("makes $jobs jobs for $people people and $strings strings", ({ jobs, ...input }) => {
+    expect(plannedSplitJobCount(input)).toBe(jobs);
   });
 });

@@ -13,6 +13,7 @@
 import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
 
 import { SCAN_FORMAT_CHECK_IDS } from "./map-finding-to-format-check";
+import { QA_CUSTOM_CHECK_ID_PREFIX } from "./qa-policy";
 
 const LIVE_UNAVAILABLE_CHECK_ID = "validation-unavailable";
 
@@ -33,6 +34,10 @@ for (const [checkType, id] of Object.entries(SCAN_FORMAT_CHECK_IDS)) {
 }
 
 function familyForCheck(check: ContentEditorFormatCheck) {
+  // Live checks carry the rule's id and scan findings do not, but both name it in the message.
+  if (check.id.startsWith(QA_CUSTOM_CHECK_ID_PREFIX)) {
+    return `custom_check:${check.message}`;
+  }
   if (CHECK_FAMILY_BY_ID[check.id]) {
     return CHECK_FAMILY_BY_ID[check.id];
   }

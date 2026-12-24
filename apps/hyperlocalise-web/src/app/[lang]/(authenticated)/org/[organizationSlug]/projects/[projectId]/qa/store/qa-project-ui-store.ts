@@ -27,6 +27,7 @@ import {
   normalizeQaLocale,
   type QaCheckLevel,
   type QaCheckPolicy,
+  type QaCustomCheck,
 } from "@/lib/qa/qa-policy";
 import type { MqmSeverity, QaScoringPolicy } from "@/lib/qa/qa-scoring";
 import type { TranslationQaCheckType } from "@/lib/qa/types";
@@ -58,6 +59,8 @@ export class QaProjectUiStore {
   draftCadence: QaCadence | null = null;
   draftPolicy: QaCheckPolicy | null = null;
   draftScoring: QaScoringPolicy | null = null;
+  /** The custom check in the open form. It joins `draftPolicy` when it is applied. */
+  customCheckDraft: QaCustomCheck | null = null;
 
   constructor(organizationSlug: string, projectId: string) {
     this.organizationSlug = organizationSlug;
@@ -190,8 +193,51 @@ export class QaProjectUiStore {
     };
   }
 
-  resetChecksToDefaults() {
-    this.draftPolicy = structuredClone(DEFAULT_QA_POLICY);
+  /** Puts every level back. The project's own rules stay: they have no default. */
+  resetChecksToDefaults(currentPolicy: QaCheckPolicy) {
+    const { rules } = currentPolicy.custom_check;
+    const defaults = structuredClone(DEFAULT_QA_POLICY);
+    this.draftPolicy = rules
+      ? { ...defaults, custom_check: { ...defaults.custom_check, rules } }
+      : defaults;
+  }
+
+  addCustomCheck() {
+    this.customCheckDraft = { id: crypto.randomUUID(), name: "", kind: "forbidden", pattern: "" };
+  }
+
+  editCustomCheck(rule: QaCustomCheck) {
+    this.customCheckDraft = { ...rule };
+  }
+
+  updateCustomCheck(change: Partial<Omit<QaCustomCheck, "id">>) {
+    if (!this.customCheckDraft) return;
+    this.customCheckDraft = { ...this.customCheckDraft, ...change };
+  }
+
+  cancelCustomCheck() {
+    this.customCheckDraft = null;
+  }
+
+  /** Adds the open custom check to the unsaved settings, or replaces the one it edits. */
+  applyCustomCheck(currentPolicy: QaCheckPolicy) {
+    const draft = this.customCheckDraft;
+    if (!draft) return;
+    const rule = { ...draft, name: draft.name.trim() };
+    const rules = currentPolicy.custom_check.rules ?? [];
+    this.updateRule(currentPolicy, "custom_check", {
+      rules: rules.some((entry) => entry.id === rule.id)
+        ? rules.map((entry) => (entry.id === rule.id ? rule : entry))
+        : [...rules, rule],
+    });
+    this.customCheckDraft = null;
+  }
+
+  /** An empty list stays in the policy: it tells go-svc to delete the saved rules. */
+  removeCustomCheck(currentPolicy: QaCheckPolicy, id: string) {
+    this.updateRule(currentPolicy, "custom_check", {
+      rules: (currentPolicy.custom_check.rules ?? []).filter((rule) => rule.id !== id),
+    });
   }
 
   updateScoring(currentScoring: QaScoringPolicy, change: Partial<QaScoringPolicy>) {
@@ -217,5 +263,6 @@ export class QaProjectUiStore {
     this.draftCadence = null;
     this.draftPolicy = null;
     this.draftScoring = null;
+    this.customCheckDraft = null;
   }
 }
