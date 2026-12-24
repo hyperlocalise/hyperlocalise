@@ -16,7 +16,6 @@ import {
   bestInlineTmMatch,
   inferTmMatchKind,
   requiresLowMatchConfirmation,
-  tmMatchBand,
 } from "./tm-match-quality";
 
 describe("inferTmMatchKind", () => {
@@ -41,15 +40,6 @@ describe("requiresLowMatchConfirmation", () => {
   it("requires confirmation below 70%", () => {
     expect(requiresLowMatchConfirmation(69)).toBe(true);
     expect(requiresLowMatchConfirmation(70)).toBe(false);
-  });
-});
-
-describe("tmMatchBand", () => {
-  it("bands matches at 100, 85–99 and below 85", () => {
-    expect(tmMatchBand(100)).toBe("full");
-    expect(tmMatchBand(99)).toBe("high");
-    expect(tmMatchBand(85)).toBe("high");
-    expect(tmMatchBand(84)).toBe("low");
   });
 });
 

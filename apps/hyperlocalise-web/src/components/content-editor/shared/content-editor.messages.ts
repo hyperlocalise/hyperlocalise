@@ -1087,12 +1087,6 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     id: "c8ULJQ9Qs8",
     description: "Translation memory match quality badge",
   },
-  matchPercentShort: {
-    defaultMessage: "{matchPercent}%",
-    id: "ANd4Aj25jq",
-    description:
-      "Chip on a translation memory match showing how close it is, coloured by band; {matchPercent} is a whole number",
-  },
   matchPenalty: {
     defaultMessage: "{penalty}% penalty",
     id: "1KwlJj3f8R",

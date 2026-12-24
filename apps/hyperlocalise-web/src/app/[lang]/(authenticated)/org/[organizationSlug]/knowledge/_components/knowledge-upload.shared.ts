@@ -17,7 +17,7 @@ export const KNOWLEDGE_UPLOAD_MAX_BYTES = 25 * 1024 * 1024;
 /** Every format the guideline extractor reads. */
 export const KNOWLEDGE_UPLOAD_ACCEPT = ".pdf,.docx,.md,.markdown,.txt";
 
-/** Google Drive, SharePoint, Notion, and website import on the upload page. */
+/** Google Drive, SharePoint, and website import on the upload page. */
 export const KNOWLEDGE_EXTERNAL_IMPORT_SOURCES_ENABLED = false;
 
 export type KnowledgeUploadActionId =

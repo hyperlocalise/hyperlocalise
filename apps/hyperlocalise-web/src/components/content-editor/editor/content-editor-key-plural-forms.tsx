@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useMemo, useRef, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
@@ -112,7 +113,9 @@ export function ContentEditorKeyPluralSourceForms({
       {forms.map((form) => (
         <PluralFormLine key={form.id} side="source" formKey={form.pluralCategory ?? ""}>
           <PluralFormKey>{form.pluralCategory}</PluralFormKey>
-          <PluralFormText>{form.sourceText}</PluralFormText>
+          <PluralFormText>
+            <MessageText text={form.sourceText} />
+          </PluralFormText>
         </PluralFormLine>
       ))}
     </PluralFormLines>
@@ -217,7 +220,11 @@ export const ContentEditorKeyPluralTargetForms = observer(
                   </ContentEditorPresenceField>
                 ) : (
                   <PluralFormText dir="auto" subtle={form.targetText.trim().length === 0}>
-                    {form.targetText.trim().length > 0 ? form.targetText : "—"}
+                    {form.targetText.trim().length > 0 ? (
+                      <MessageText text={form.targetText} source={form.sourceText} />
+                    ) : (
+                      "—"
+                    )}
                   </PluralFormText>
                 )}
                 {editable && form.outsideTask && !form.isLocked ? (
@@ -370,7 +377,7 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
         {form.outsideTask && !form.isLocked ? <ContentEditorOutsideTaskBadge size="sm" /> : null}
       </Row>
       <Text size="small" wrapStyle="pretty" tone="subtle" breakBehavior="anywhere">
-        {form.sourceText}
+        <MessageText text={form.sourceText} />
       </Text>
       <ContentEditorPresenceField segmentIds={[form.id]} targetLocale={form.targetLocale}>
         <textarea

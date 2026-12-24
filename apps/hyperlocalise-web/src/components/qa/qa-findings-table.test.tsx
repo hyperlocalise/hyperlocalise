@@ -296,9 +296,9 @@ describe("QaFindingsTable grouping", () => {
       }),
     ]);
 
-    expect(
-      screen.getByText(/^Declare it, for example `<html lang="fr-FR">`\./),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Declare it, for example `").parentElement?.textContent).toMatch(
+      /^Declare it, for example `<html lang="fr-FR">`\.$/,
+    );
     expect(screen.queryByText(/HLMDPH/)).not.toBeInTheDocument();
   });
 });

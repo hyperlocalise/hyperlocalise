@@ -27,7 +27,7 @@ import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { LoadError } from "@/components/ui/load-error";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
-
+import { GuidelineSourceSummary } from "@/components/guideline-source/guideline-source";
 import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
@@ -288,6 +288,11 @@ function GuidelineDocumentRow({
               ) : null}
               <GuidelineStatusBadge status={document.status} />
             </Box>
+            {document.source ? (
+              <Box paddingTop="0.5u">
+                <GuidelineSourceSummary source={document.source} />
+              </Box>
+            ) : null}
           </Box>
         </Box>
         <CollapsibleContent>

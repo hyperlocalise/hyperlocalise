@@ -21,8 +21,8 @@ import { CheckIcon, DatabaseIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
-import { ContentEditorTmMatchPercent } from "@/components/content-editor/intelligence/content-editor-tm-match-list";
-import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
+import { MatchScore } from "@/components/ui/match-score";
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import {
   contentEditorEditorPanelMessages,
   contentEditorIntelligencePanelMessages,
@@ -64,7 +64,7 @@ export function ContentEditorSideBySideTmSuggestion({
           <DatabaseIcon className="mt-0.5 size-3.5 text-success" aria-hidden />
         </Column>
         <Column width="content">
-          <ContentEditorTmMatchPercent matchPercent={match.matchPercent} size="xs" />
+          <MatchScore percent={match.matchPercent} size="xs" />
         </Column>
         {match.needsReview ? (
           <Column width="content">
@@ -73,7 +73,7 @@ export function ContentEditorSideBySideTmSuggestion({
         ) : null}
         <Column width="fluid">
           <Text size="xsmall" wrapStyle="pretty" lineClamp={2}>
-            {formatInternalMarkupForDisplay(match.targetText)}
+            <MessageText text={match.targetText} />
           </Text>
           <ContentEditorPluralSuggestionCoverage
             target={pluralTarget}

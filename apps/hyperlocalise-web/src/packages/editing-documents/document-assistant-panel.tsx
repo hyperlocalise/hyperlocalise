@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { List } from "@/components/ui/list";
+import { MatchScore } from "@/components/ui/match-score";
 import { ArrowClockwiseIcon, ProhibitIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -129,20 +130,7 @@ function ConcordanceResults({
             spacing="1u"
             paddingBottom="0.5u"
           >
-            <Box
-              tagName="span"
-              borderRadius="standard"
-              paddingX="1u"
-              textSize="xxsmall"
-              textWeight="medium"
-              textNumeric="tabular"
-              background={match.matchPercent >= 100 ? "positive" : "muted"}
-              textTone={match.matchPercent >= 100 ? "positive" : "subtle"}
-            >
-              {intl.formatMessage(messages.assistantMatchPercent, {
-                percent: Math.round(match.matchPercent),
-              })}
-            </Box>
+            <MatchScore percent={match.matchPercent} size="xs" />
             {canEdit ? (
               <Button
                 size="xs"

@@ -23,6 +23,7 @@ import { Kbd } from "@/components/ui/kbd";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { useTopLayerContainer } from "@/components/ui/popout-document";
+import { MatchScore } from "@/components/ui/match-score";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -56,15 +57,16 @@ const directionOf = (editor: Editor) =>
   getComputedStyle(editor.view.dom).direction === "rtl" ? "rtl" : "ltr";
 
 function OriginLabel({ suggestion }: { suggestion: WordSuggestion }) {
-  const intl = useIntl();
   const { Icon, label } = ORIGINS[suggestion.origin];
-  const percent = intl.formatNumber((suggestion.matchPercent ?? 0) / 100, { style: "percent" });
   return (
     <>
       <Icon className="size-3.5 shrink-0" aria-hidden />
       <Text tagName="span" size="xsmall" tone="subtle" lineClamp={1}>
-        <FormattedMessage {...label} values={{ term: suggestion.sourceTerm, percent }} />
+        <FormattedMessage {...label} values={{ term: suggestion.sourceTerm }} />
       </Text>
+      {suggestion.matchPercent === undefined ? null : (
+        <MatchScore percent={suggestion.matchPercent} size="xs" />
+      )}
     </>
   );
 }

@@ -226,6 +226,8 @@ function inboxTypeFilterLabel(type: Exclude<InboxTypeFilter, "all">, intl: IntlS
       return intl.formatMessage(inboxListMessages.filterTypeQa);
     case "glossary":
       return intl.formatMessage(inboxListMessages.filterTypeGlossary);
+    case "guidelines":
+      return intl.formatMessage(inboxListMessages.filterTypeGuidelines);
     case "approvals":
       return intl.formatMessage(inboxListMessages.filterTypeApprovals);
     case "automations":
@@ -297,11 +299,13 @@ function inboxFilterCategories(intl: IntlShape): ViewToolbarFilterCategory<Inbox
 
 function InboxListFiltersToolbar({
   filters,
+  savedViews,
   viewSwitch,
   onFiltersChange,
   onMarkAllRead,
 }: {
   filters: InboxListFilters;
+  savedViews?: ReactNode;
   viewSwitch: ReactNode;
   onFiltersChange: (filters: InboxListFilters) => void;
   onMarkAllRead?: () => void;
@@ -357,6 +361,7 @@ function InboxListFiltersToolbar({
           </Tooltip>
         ) : null}
       </Box>
+      {savedViews}
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <Row
           role="group"
@@ -503,6 +508,8 @@ export function notificationPreviewText(
       });
     case "run_failed":
       return intl.formatMessage(inboxBellMessages.runFailed);
+    case "guideline_source_failed":
+      return intl.formatMessage(inboxBellMessages.guidelineSourceFailed);
     default:
       if (isStringComment(notification)) {
         return notificationSecondaryText(
@@ -559,6 +566,7 @@ export const InboxList = memo(function InboxList({
   onMarkRead,
   onSelectItem,
   itemHref,
+  savedViews,
   selection,
   unreadNotificationCount,
 }: {
@@ -576,6 +584,8 @@ export const InboxList = memo(function InboxList({
   onMarkRead?: (notificationIds: string[]) => void;
   onSelectItem: (selection: InboxListItemSelection) => void;
   itemHref?: InboxItemHref;
+  /** The person's saved views, above the filters they hold. */
+  savedViews?: ReactNode;
   selection: InboxSelection;
   unreadNotificationCount: number;
 }) {
@@ -624,6 +634,7 @@ export const InboxList = memo(function InboxList({
     <section className="flex max-h-[40svh] min-h-0 shrink-0 flex-col overflow-hidden border-border lg:h-full lg:max-h-none lg:shrink lg:border-e">
       <InboxListFiltersToolbar
         filters={filters}
+        savedViews={savedViews}
         onFiltersChange={setFilters}
         onMarkAllRead={showMarkAllRead ? onMarkAllRead : undefined}
         viewSwitch={

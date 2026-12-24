@@ -29,6 +29,7 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { useGuidelineDocumentUpload } from "../../_components/guideline-documents";
+import { GuidelineNotionDialog } from "../../_components/guideline-notion-dialog";
 import { GuidelineTextDocumentDialog } from "../../_components/guideline-text-document-dialog";
 import { KnowledgeUploadSection } from "../../_components/knowledge-upload-section";
 import {
@@ -104,12 +105,17 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
   // Set once the guideline is saved: sending the form again would save it twice.
   const [isSaved, setIsSaved] = useState(false);
 
-  const finishCreate = async (documentId: string | undefined) => {
+  const finishCreate = async (documentIds: string[]) => {
     setIsSaved(true);
     const result = await attachRun.run("attach", {
-      items: documentId ? store.projectIdsToAttach : [],
-      run: ([projectId]) =>
-        client.guidelines.attachDocumentProject(organizationSlug, documentId ?? "", projectId),
+      items: documentIds.flatMap((documentId) =>
+        store.projectIdsToAttach.map((projectId) => ({ documentId, projectId })),
+      ),
+      run: async ([assignment]) => {
+        if (!assignment) return;
+        const { documentId, projectId } = assignment;
+        await client.guidelines.attachDocumentProject(organizationSlug, documentId, projectId);
+      },
     });
     invalidateGuidelineLists();
     const succeeded = result.succeeded.length;
@@ -135,7 +141,7 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
       { file, title: file.name, locales: store.locales, isGlobal: store.isGlobal },
       {
         onSuccess: (document) => {
-          void finishCreate(document.id);
+          void finishCreate([document.id]);
         },
       },
     );
@@ -176,6 +182,9 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
         onStartMarkdownText={() => {
           if (!uploading) store.startMarkdownText();
         }}
+        onStartNotion={() => {
+          if (!uploading) store.startNotion();
+        }}
         onFilesSelected={(files) => store.stageFile(files[0] ?? null)}
       />
 
@@ -214,7 +223,18 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
         initialLocales={store.locales}
         initialIsGlobal={store.isGlobal}
         onSaved={(documentId) => {
-          void finishCreate(documentId);
+          void finishCreate(documentId ? [documentId] : []);
+        }}
+      />
+
+      <GuidelineNotionDialog
+        open={store.notionDialogOpen}
+        onOpenChange={(open) => store.setNotionDialogOpen(open)}
+        organizationSlug={organizationSlug}
+        locales={store.locales}
+        isGlobal={store.isGlobal}
+        onLinked={(documentIds) => {
+          void finishCreate(documentIds);
         }}
       />
     </Box>

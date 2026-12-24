@@ -362,6 +362,13 @@ export function getNotificationListItemVisual(
         badgeClassName: inboxBadgeIconRed,
         tone: "red",
       };
+    case "guideline_source_failed":
+      return {
+        typeIcon: FailedIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.guidelineSourceFailedType),
+        badgeClassName: inboxBadgeIconRed,
+        tone: "red",
+      };
     case "glossary_proposal_approved":
       return {
         typeIcon: DoneIcon,

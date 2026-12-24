@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
@@ -531,7 +532,9 @@ export function TmEntryDetailSheet({
                       <TypographyP size="xsmall" weight="medium" tone="subtle">
                         <FormattedMessage {...messages.sourceTextLabel} />
                       </TypographyP>
-                      <TypographyP size="small">{detail.memoryEntry.sourceText}</TypographyP>
+                      <TypographyP size="small">
+                        <MessageText text={detail.memoryEntry.sourceText} />
+                      </TypographyP>
                       <TypographyP size="xsmall" tone="subtle">
                         <Language locale={detail.memoryEntry.sourceLocale} />
                       </TypographyP>
@@ -540,7 +543,9 @@ export function TmEntryDetailSheet({
                       <TypographyP size="xsmall" weight="medium" tone="subtle">
                         <FormattedMessage {...messages.targetTextLabel} />
                       </TypographyP>
-                      <TypographyP size="small">{detail.memoryEntry.targetText}</TypographyP>
+                      <TypographyP size="small">
+                        <MessageText text={detail.memoryEntry.targetText} />
+                      </TypographyP>
                       <TypographyP size="xsmall" tone="subtle">
                         <Language locale={detail.memoryEntry.targetLocale} />
                       </TypographyP>
@@ -684,7 +689,7 @@ export function TmEntryDetailSheet({
                           />
                         </TypographyP>
                         <TypographyP size="xsmall" tone="subtle">
-                          {variant.targetText}
+                          <MessageText text={variant.targetText} />
                           {variant.context ? ` · ${variant.context}` : ""}
                         </TypographyP>
                       </button>

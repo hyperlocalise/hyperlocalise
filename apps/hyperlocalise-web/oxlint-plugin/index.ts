@@ -32,6 +32,7 @@ import requireCenteredScrollGutter from "./rules/require-centered-scroll-gutter.
 import requireFieldName from "./rules/require-field-name.ts";
 import requireFormatLocale from "./rules/require-format-locale.ts";
 import requireIconButtonName from "./rules/require-icon-button-name.ts";
+import messageTextChips from "./rules/message-text-chips.ts";
 import requireLanguageCue from "./rules/require-language-cue.ts";
 import requirePlural from "./rules/require-plural.ts";
 import requireTitleRole from "./rules/require-title-role.ts";
@@ -63,6 +64,7 @@ export default definePlugin({
     "require-field-name": requireFieldName,
     "require-format-locale": requireFormatLocale,
     "require-icon-button-name": requireIconButtonName,
+    "message-text-chips": messageTextChips,
     "require-language-cue": requireLanguageCue,
     "require-plural": requirePlural,
     "require-title-role": requireTitleRole,

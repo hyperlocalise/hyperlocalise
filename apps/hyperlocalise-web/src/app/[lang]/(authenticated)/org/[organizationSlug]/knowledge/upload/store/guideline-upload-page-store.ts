@@ -55,6 +55,7 @@ export class GuidelineUploadPageStore {
   selectedProjectIds: string[];
   showProjectRequiredError = false;
   textDialogOpen = false;
+  notionDialogOpen = false;
   localeQuery = "";
   projectQuery = "";
 
@@ -140,5 +141,16 @@ export class GuidelineUploadPageStore {
 
   setTextDialogOpen(open: boolean) {
     this.textDialogOpen = open;
+  }
+
+  /** Opens the Notion page picker when the scope is valid. */
+  startNotion() {
+    if (this.validateScope()) {
+      this.notionDialogOpen = true;
+    }
+  }
+
+  setNotionDialogOpen(open: boolean) {
+    this.notionDialogOpen = open;
   }
 }
