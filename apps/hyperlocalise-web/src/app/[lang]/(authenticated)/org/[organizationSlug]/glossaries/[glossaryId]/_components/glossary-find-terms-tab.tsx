@@ -1,0 +1,733 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { useState } from "react";
+import { EyeSlashIcon, PlusIcon } from "@phosphor-icons/react";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from "@tanstack/react-query";
+import { FormattedMessage, useIntl } from "react-intl";
+import { toast } from "sonner";
+
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "@/components/ui/combobox";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { FilterField, FilterSelectTrigger } from "@/components/ui/filter-field";
+import { Box } from "@/components/ui/layout/box";
+import { Grid } from "@/components/ui/layout/grid";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { LoadError } from "@/components/ui/load-error";
+import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import type { GlossaryProjectRecord } from "@/lib/glossary/glossary-api.schema";
+import type {
+  GlossaryTermCandidate,
+  GlossaryTermCandidateExample,
+  GlossaryTermCandidatesResponse,
+} from "@/lib/go-svc/go-svc-client.types";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+
+import { glossaryFindTermsMessages as messages } from "./glossary-find-terms.messages";
+import { GlossaryIgnoredTermsDialog } from "./glossary-ignored-terms-dialog";
+import { glossaryProjectsDialogMessages as projectsMessages } from "./glossary-projects-dialog.messages";
+import { invalidateGlossaryContents } from "./invalidate-glossary";
+
+const ALL_PROJECTS = "all";
+const MINIMUM_USES = [2, 3, 5, 10, 25, 50];
+const MAX_WORDS = [1, 2, 3, 4, 5, 6];
+/** The most files go-svc lists at once. */
+const FILE_LIMIT = 1000;
+
+type CandidateFilters = {
+  projectId: string;
+  sourcePath: string | null;
+  minOccurrences: number;
+  maxWords: number;
+};
+
+/** Finds words and phrases in the linked projects' source text, for people to add or ignore. */
+export function GlossaryFindTermsTab({
+  organizationSlug,
+  glossaryId,
+  projectsQuery,
+  canReview,
+  onManageProjects,
+}: {
+  organizationSlug: string;
+  glossaryId: string;
+  projectsQuery: UseQueryResult<GlossaryProjectRecord[]>;
+  /** Without it, added terms wait for a manager's review. */
+  canReview: boolean;
+  onManageProjects?: () => void;
+}) {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
+  const [filters, setFilters] = useState<CandidateFilters>({
+    projectId: ALL_PROJECTS,
+    sourcePath: null,
+    minOccurrences: 3,
+    maxWords: 4,
+  });
+  const [selectedTerms, setSelectedTerms] = useState<ReadonlySet<string>>(new Set());
+  const [ignoredOpen, setIgnoredOpen] = useState(false);
+
+  const projects = projectsQuery.data ?? [];
+  // The picked project may have been unlinked since.
+  const project = projects.find(({ projectId }) => projectId === filters.projectId);
+  const sourcePath = project ? filters.sourcePath : null;
+
+  const candidatesQuery = useQuery({
+    queryKey: [
+      "glossary-term-candidates",
+      organizationSlug,
+      glossaryId,
+      project?.projectId,
+      sourcePath,
+      filters.minOccurrences,
+      filters.maxWords,
+    ],
+    enabled: projects.length > 0,
+    queryFn: ({ signal }) =>
+      goSvcClient.glossary.termCandidates.find(
+        organizationSlug,
+        glossaryId,
+        {
+          minOccurrences: filters.minOccurrences,
+          maxWords: filters.maxWords,
+          ...(project ? { projectId: project.projectId } : {}),
+          ...(sourcePath ? { sourcePath } : {}),
+        },
+        { signal },
+      ),
+    placeholderData: keepPreviousData,
+  });
+
+  const changeFilters = (change: Partial<CandidateFilters>) => {
+    setFilters((current) => ({ ...current, ...change }));
+    setSelectedTerms(new Set());
+  };
+
+  /** Takes handled terms off the list at once. The search that follows fills it up again. */
+  const removeFromList = (terms: readonly string[]) => {
+    const handled = new Set(terms);
+    setSelectedTerms((current) => new Set([...current].filter((term) => !handled.has(term))));
+    queryClient.setQueriesData<GlossaryTermCandidatesResponse>(
+      { queryKey: ["glossary-term-candidates", organizationSlug, glossaryId] },
+      (data) => {
+        if (!data) return data;
+        const candidates = data.candidates.filter(({ term }) => !handled.has(term));
+        const removed = data.candidates.length - candidates.length;
+        return { ...data, candidates, total: data.total - removed };
+      },
+    );
+  };
+  const invalidate = () => invalidateGlossaryContents(queryClient, organizationSlug, glossaryId);
+
+  const add = useMutation({
+    mutationFn: (terms: readonly string[]) =>
+      goSvcClient.glossary.termCandidates.accept(organizationSlug, glossaryId, terms),
+    onSuccess: ({ added, skipped, proposed }, terms) => {
+      removeFromList(terms);
+      const skippedText =
+        skipped > 0 ? intl.formatMessage(messages.skipped, { count: skipped }) : undefined;
+      if (added === 0) {
+        toast.info(skippedText);
+        return;
+      }
+      toast.success(
+        intl.formatMessage(proposed ? messages.proposed : messages.added, { count: added }),
+        {
+          description:
+            skippedText ?? (proposed ? undefined : intl.formatMessage(messages.addedDescription)),
+        },
+      );
+    },
+    onError: (error) =>
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.addFailed))),
+    onSettled: invalidate,
+  });
+
+  const restore = useMutation({
+    mutationFn: (terms: readonly string[]) =>
+      goSvcClient.glossary.termCandidates.restore(organizationSlug, glossaryId, terms),
+    onError: (error) =>
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.restoreFailed))),
+    onSettled: invalidate,
+  });
+
+  const ignore = useMutation({
+    mutationFn: (terms: readonly string[]) =>
+      goSvcClient.glossary.termCandidates.ignore(organizationSlug, glossaryId, terms),
+    onSuccess: (_, terms) => {
+      removeFromList(terms);
+      toast.success(intl.formatMessage(messages.ignored, { count: terms.length }), {
+        action: {
+          label: intl.formatMessage(messages.undo),
+          onClick: () => restore.mutate(terms),
+        },
+      });
+    },
+    onError: (error) =>
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.ignoreFailed))),
+    onSettled: invalidate,
+  });
+
+  if (projectsQuery.isPending) return <CandidatesSkeleton />;
+  if (projectsQuery.isError) {
+    return (
+      <LoadError
+        title={<FormattedMessage {...messages.loadFailed} />}
+        description={projectsQuery.error.message}
+        onRetry={() => void projectsQuery.refetch()}
+        retrying={projectsQuery.isFetching}
+      />
+    );
+  }
+  if (projects.length === 0) {
+    return (
+      <Empty size="compact" frame="dashed">
+        <EmptyHeader>
+          <EmptyTitle>
+            <FormattedMessage {...messages.noProjectsTitle} />
+          </EmptyTitle>
+          <EmptyDescription>
+            <FormattedMessage {...messages.noProjectsDescription} />
+          </EmptyDescription>
+        </EmptyHeader>
+        {onManageProjects ? (
+          <EmptyContent>
+            <Button type="button" variant="outline" size="sm" onClick={onManageProjects}>
+              <FormattedMessage {...projectsMessages.manage} />
+            </Button>
+          </EmptyContent>
+        ) : null}
+      </Empty>
+    );
+  }
+
+  const data = candidatesQuery.data;
+  const candidates = data?.candidates ?? [];
+  const selected = candidates.filter(({ term }) => selectedTerms.has(term)).map(({ term }) => term);
+  const pending = add.isPending || ignore.isPending;
+  const toggle = (term: string) =>
+    setSelectedTerms((current) => {
+      const next = new Set(current);
+      if (!next.delete(term)) next.add(term);
+      return next;
+    });
+
+  return (
+    <Box
+      tagName="section"
+      display="grid"
+      spacing="2u"
+      aria-labelledby="glossary-find-terms-heading"
+    >
+      <VisuallyHidden tagName="h2" id="glossary-find-terms-heading">
+        <FormattedMessage {...messages.heading} />
+      </VisuallyHidden>
+      <Text size="small" tone="subtle" wrapStyle="pretty">
+        <FormattedMessage {...(canReview ? messages.intro : messages.introProposal)} />
+      </Text>
+      <Grid columns={{ base: 1, small: 2, large: 4 }} spacing="1.5u">
+        <FilterField
+          label={intl.formatMessage(messages.project)}
+          renderControl={(controlProps) => (
+            <Select
+              value={project?.projectId ?? ALL_PROJECTS}
+              onValueChange={(projectId) =>
+                changeFilters({ projectId: projectId ?? ALL_PROJECTS, sourcePath: null })
+              }
+            >
+              <FilterSelectTrigger {...controlProps}>
+                <SelectValue>
+                  {project?.projectName ?? intl.formatMessage(messages.allProjects)}
+                </SelectValue>
+              </FilterSelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_PROJECTS} label={intl.formatMessage(messages.allProjects)}>
+                  {intl.formatMessage(messages.allProjects)}
+                </SelectItem>
+                {projects.map(({ projectId, projectName }) => (
+                  <SelectItem key={projectId} value={projectId} label={projectName}>
+                    {projectName}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        />
+        {project ? (
+          <FileFilter
+            // A new project starts with an empty search field.
+            key={project.projectId}
+            organizationSlug={organizationSlug}
+            projectId={project.projectId}
+            value={sourcePath}
+            onChange={(next) => changeFilters({ sourcePath: next })}
+          />
+        ) : null}
+        <NumberFilter
+          label={intl.formatMessage(messages.minimumUses)}
+          value={filters.minOccurrences}
+          options={MINIMUM_USES}
+          format={(count) => intl.formatMessage(messages.minimumUsesValue, { count })}
+          onChange={(minOccurrences) => changeFilters({ minOccurrences })}
+        />
+        <NumberFilter
+          label={intl.formatMessage(messages.maxWords)}
+          value={filters.maxWords}
+          options={MAX_WORDS}
+          format={(count) => intl.formatMessage(messages.maxWordsValue, { count })}
+          onChange={(maxWords) => changeFilters({ maxWords })}
+        />
+      </Grid>
+
+      {candidatesQuery.isPending ? <CandidatesSkeleton /> : null}
+      {candidatesQuery.isError ? (
+        <LoadError
+          title={<FormattedMessage {...messages.loadFailed} />}
+          description={goSvcErrorMessage(candidatesQuery.error, "")}
+          onRetry={() => void candidatesQuery.refetch()}
+          retrying={candidatesQuery.isFetching}
+        />
+      ) : null}
+      {data && !candidatesQuery.isError ? (
+        <>
+          {data.truncated ? (
+            <Alert announce="polite">
+              <AlertTitle>
+                <FormattedMessage {...messages.truncatedTitle} />
+              </AlertTitle>
+              <AlertDescription>
+                <FormattedMessage {...messages.truncatedDescription} />
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+            <Text tagName="span" size="small" tone="subtle" role="status">
+              {selected.length > 0 ? (
+                <FormattedMessage {...messages.selected} values={{ count: selected.length }} />
+              ) : (
+                <FormattedMessage
+                  {...(data.total > candidates.length ? messages.totalShown : messages.total)}
+                  values={{ count: data.total, shown: candidates.length }}
+                />
+              )}
+            </Text>
+            {candidatesQuery.isFetching ? (
+              <Spinner
+                size="sm"
+                tone="subtle"
+                aria-label={intl.formatMessage(messages.refreshing)}
+              />
+            ) : null}
+            <Row spacing="1u" pushToEnd alignY="center" width="auto">
+              {selected.length > 0 ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSelectedTerms(new Set())}
+                  >
+                    <FormattedMessage {...messages.clearSelection} />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={pending}
+                    onClick={() => ignore.mutate(selected)}
+                  >
+                    <FormattedMessage {...messages.ignoreSelected} />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={pending}
+                    onClick={() => add.mutate(selected)}
+                  >
+                    <FormattedMessage {...messages.addSelected} />
+                  </Button>
+                </>
+              ) : data.ignoredCount > 0 ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIgnoredOpen(true)}
+                >
+                  <FormattedMessage
+                    {...messages.ignoredButton}
+                    values={{ count: data.ignoredCount }}
+                  />
+                </Button>
+              ) : null}
+            </Row>
+          </Row>
+          {candidates.length === 0 ? (
+            <Empty size="compact" frame="dashed">
+              <EmptyHeader>
+                <EmptyTitle>
+                  <FormattedMessage {...messages.emptyTitle} />
+                </EmptyTitle>
+                <EmptyDescription>
+                  <FormattedMessage
+                    {...(data.scannedStrings === 0
+                      ? messages.noTextDescription
+                      : messages.emptyDescription)}
+                  />
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <CandidatesTable
+              candidates={candidates}
+              busy={candidatesQuery.isPlaceholderData}
+              disabled={pending}
+              selectedCount={selected.length}
+              isSelected={(term) => selectedTerms.has(term)}
+              onToggle={toggle}
+              onToggleAll={() =>
+                setSelectedTerms(
+                  selected.length === candidates.length
+                    ? new Set()
+                    : new Set(candidates.map(({ term }) => term)),
+                )
+              }
+              onAdd={(term) => add.mutate([term])}
+              onIgnore={(term) => ignore.mutate([term])}
+            />
+          )}
+        </>
+      ) : null}
+      <GlossaryIgnoredTermsDialog
+        open={ignoredOpen}
+        onOpenChange={setIgnoredOpen}
+        organizationSlug={organizationSlug}
+        glossaryId={glossaryId}
+        restoring={restore.isPending}
+        onRestore={(term) => restore.mutate([term])}
+      />
+    </Box>
+  );
+}
+
+function CandidatesSkeleton() {
+  return (
+    <Box display="grid" spacing="1u" aria-busy="true">
+      {Array.from({ length: 6 }, (_, index) => (
+        <Skeleton key={index} height={14} width="full" />
+      ))}
+    </Box>
+  );
+}
+
+function NumberFilter({
+  label,
+  value,
+  options,
+  format,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  options: readonly number[];
+  format: (value: number) => string;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <FilterField
+      label={label}
+      renderControl={(controlProps) => (
+        <Select
+          value={String(value)}
+          onValueChange={(next) => {
+            if (next) onChange(Number(next));
+          }}
+        >
+          <FilterSelectTrigger {...controlProps}>
+            <SelectValue>{format(value)}</SelectValue>
+          </FilterSelectTrigger>
+          <SelectContent>
+            {options.map((option) => (
+              <SelectItem key={option} value={String(option)} label={format(option)}>
+                {format(option)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+    />
+  );
+}
+
+function FileFilter({
+  organizationSlug,
+  projectId,
+  value,
+  onChange,
+}: {
+  organizationSlug: string;
+  projectId: string;
+  value: string | null;
+  onChange: (sourcePath: string | null) => void;
+}) {
+  const intl = useIntl();
+  const { client: goSvcClient } = useGoSvcClient();
+  const filesQuery = useQuery({
+    queryKey: ["glossary-find-terms-files", organizationSlug, projectId],
+    queryFn: async ({ signal }) => {
+      const { files } = await goSvcClient.project.files(
+        organizationSlug,
+        projectId,
+        { limit: FILE_LIMIT, resourceType: "file" },
+        { signal },
+      );
+      return [...new Set(files.map((file) => file.sourcePath))];
+    },
+  });
+  return (
+    <FilterField
+      label={intl.formatMessage(messages.file)}
+      renderControl={(controlProps) => (
+        <Combobox
+          items={filesQuery.data ?? []}
+          itemToValue={(path) => path}
+          itemToLabel={(path) => path}
+          value={value}
+          onValueChange={(next) => onChange(next ?? null)}
+        >
+          <ComboboxInput
+            {...controlProps}
+            triggerLabel={intl.formatMessage(messages.file)}
+            placeholder={intl.formatMessage(messages.allFiles)}
+            showClear={value !== null}
+            clearLabel={intl.formatMessage(messages.clearFile)}
+          />
+          <ComboboxContent>
+            <ComboboxEmpty>
+              <FormattedMessage
+                {...(filesQuery.isError ? messages.filesFailed : messages.noFiles)}
+              />
+            </ComboboxEmpty>
+            <ComboboxList>
+              {(path: string) => (
+                <ComboboxItem key={path} value={path}>
+                  {path}
+                </ComboboxItem>
+              )}
+            </ComboboxList>
+          </ComboboxContent>
+        </Combobox>
+      )}
+    />
+  );
+}
+
+function CandidatesTable({
+  candidates,
+  busy,
+  disabled,
+  selectedCount,
+  isSelected,
+  onToggle,
+  onToggleAll,
+  onAdd,
+  onIgnore,
+}: {
+  candidates: readonly GlossaryTermCandidate[];
+  busy: boolean;
+  disabled: boolean;
+  selectedCount: number;
+  isSelected: (term: string) => boolean;
+  onToggle: (term: string) => void;
+  onToggleAll: () => void;
+  onAdd: (term: string) => void;
+  onIgnore: (term: string) => void;
+}) {
+  const intl = useIntl();
+  const allSelected = selectedCount === candidates.length;
+  return (
+    <Table
+      minWidth="xlarge"
+      frame="outline"
+      busy={busy}
+      aria-labelledby="glossary-find-terms-heading"
+    >
+      <TableHeader>
+        <TableRow>
+          <TableHead width="icon">
+            <Checkbox
+              checked={allSelected || (selectedCount > 0 && "indeterminate")}
+              onCheckedChange={onToggleAll}
+              aria-label={intl.formatMessage(messages.selectAll)}
+            />
+          </TableHead>
+          <TableHead>
+            <FormattedMessage {...messages.columnTerm} />
+          </TableHead>
+          <TableHead numeric>
+            <FormattedMessage {...messages.columnUses} />
+          </TableHead>
+          <TableHead>
+            <FormattedMessage {...messages.columnExample} />
+          </TableHead>
+          <TableHead hideLabel>
+            <FormattedMessage {...messages.columnActions} />
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {candidates.map(({ term, occurrences, examples }) => (
+          <TableRow key={term} selected={isSelected(term)} alignY="top">
+            <TableCell>
+              <Checkbox
+                checked={isSelected(term)}
+                onCheckedChange={() => onToggle(term)}
+                aria-label={intl.formatMessage(messages.selectTerm, { term })}
+              />
+            </TableCell>
+            <TableCell maxWidth="medium">
+              <Text weight="medium" breakBehavior="anywhere" size="inherit">
+                {term}
+              </Text>
+            </TableCell>
+            <TableCell numeric>{intl.formatNumber(occurrences)}</TableCell>
+            <TableCell maxWidth="large">
+              <CandidateExamples term={term} examples={examples} />
+            </TableCell>
+            <TableCell>
+              <Row spacing="1u" alignX="end" width="auto">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={disabled}
+                  aria-label={intl.formatMessage(messages.ignoreTerm, { term })}
+                  onClick={() => onIgnore(term)}
+                >
+                  <EyeSlashIcon data-icon="inline-start" />
+                  <FormattedMessage {...messages.ignore} />
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={disabled}
+                  aria-label={intl.formatMessage(messages.addTerm, { term })}
+                  onClick={() => onAdd(term)}
+                >
+                  <PlusIcon data-icon="inline-start" />
+                  <FormattedMessage {...messages.add} />
+                </Button>
+              </Row>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+function CandidateExamples({
+  term,
+  examples,
+}: {
+  term: string;
+  examples: readonly GlossaryTermCandidateExample[];
+}) {
+  const intl = useIntl();
+  const [expanded, setExpanded] = useState(false);
+  const more = examples.length - 1;
+  return (
+    <Rows spacing="1u">
+      {(expanded ? examples : examples.slice(0, 1)).map((example, index) => (
+        <Rows key={index} spacing="0.25u">
+          <Text size="inherit" breakBehavior="anywhere" wrapStyle="pretty">
+            {example.before}
+            <Text tagName="span" size="inherit" weight="semibold">
+              {example.match}
+            </Text>
+            {example.after}
+          </Text>
+          <Text size="xsmall" tone="subtle" breakBehavior="anywhere">
+            {example.sourcePath ? (
+              <FormattedMessage
+                {...messages.examplePlace}
+                values={{ project: example.projectName, file: example.sourcePath }}
+              />
+            ) : (
+              example.projectName
+            )}
+          </Text>
+        </Rows>
+      ))}
+      {more > 0 ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          width="content"
+          flushStart
+          aria-expanded={expanded}
+          aria-label={intl.formatMessage(
+            expanded ? messages.fewerExamplesFor : messages.moreExamplesFor,
+            { count: more, term },
+          )}
+          onClick={() => setExpanded(!expanded)}
+        >
+          <FormattedMessage
+            {...(expanded ? messages.fewerExamples : messages.moreExamples)}
+            values={{ count: more }}
+          />
+        </Button>
+      ) : null}
+    </Rows>
+  );
+}
