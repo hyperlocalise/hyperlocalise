@@ -68,12 +68,12 @@ When you add a file to the `deps` stage of `Dockerfile.e2e` or to `docker/e2e-ba
 
 ## Start the stack
 
-You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4110, 4120, 4130, 4140, 4150, 4160, 4170, 4180, 4200, 4210, 4220, 4230, 4240, 4250, 4260, 4566, 8080, 8081, 8082, 55432 and 56432 free.
+You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4110, 4120, 4130, 4140, 4150, 4160, 4170, 4180, 4200, 4210, 4220, 4230, 4240, 4250, 4260, 4270, 4566, 8080, 8081, 8082, 55432 and 56432 free.
 
 1. From the repository root, build the images:
 
    ```bash
-   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock contentful-mock crowdin-mock github-mock gitlab-mock google-drive-mock hubspot-mock lara-mock linear-mock lokalise-mock phrase-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
+   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock contentful-mock crowdin-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock lara-mock linear-mock lokalise-mock phrase-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
    docker compose -f docker-compose.e2e.yml build web
    ```
 
@@ -135,6 +135,7 @@ Local Workspace has the project "Marketing site" with the file `locales/en.json`
 | `http://localhost:4240` | Google Drive mock's test controls. `/accounts/<id>/files` lists an account's files, and `/requests` the requests it received. |
 | `http://localhost:4250` | Bitbucket mock's test controls. `/repositories/<path>` lists a repository's branches, pull requests and webhooks, and `/repositories/<path>/files?ref=<branch>` its files. Write the path as one part, such as `acme%2Fweb`. |
 | `http://localhost:4260` | Sanity mock's test controls. `/tokens/<token>/documents` lists the documents that a token reaches, with drafts. |
+| `http://localhost:4270` | Intercom mock's test controls. `/workspaces/<token>/articles` lists the articles of the workspace that a token reaches, with drafts. |
 | `http://localhost:4566` | Floci, the local AWS |
 | `localhost:55432` | Postgres. The user, password and database are all `hyperlocalise`. |
 | `localhost:56432` | PgBouncer. See [Connection pooler](#connection-pooler). |
@@ -184,6 +185,7 @@ Isolated flows run in parallel across 4 workers by default, sharing one Chromium
 | Webflow | Our mock, `docker/webflow-mock-e2e/server.mjs`, at `https://api.webflow.com` through the [mock gateway](#mock-gateway) | Only the Data API v2 calls the app makes: sites with their languages, collections, listing and reading items, adding or updating one language of an item, and publishing. It refuses what Webflow's docs say Webflow refuses, such as a slug with spaces. It was not compared with a real site. |
 | Storyblok | Our mock, `docker/storyblok-mock-e2e/server.mjs`, at `https://mapi.storyblok.com` and `https://api-us.storyblok.com` through the [mock gateway](#mock-gateway) | Only the Management API calls the app makes: spaces with their languages, listing stories and folders, and exporting and importing a story's translatable text in one language. A space answers on the host of its region only. It was not compared with a real space. |
 | Bitbucket Cloud | Our mock, `docker/bitbucket-mock-e2e/server.mjs`, at `https://api.bitbucket.org` through the [mock gateway](#mock-gateway) | See [Bitbucket](#bitbucket). |
+| Intercom | Our mock, `docker/intercom-mock-e2e/server.mjs`, at `https://api.intercom.io` and its European and Australian addresses through the [mock gateway](#mock-gateway) | One Help Center, `Harbour Help`, whose region, languages, collections and articles depend on the token. It lists, searches, reads and saves articles, and keeps a draft next to a published text as the `Preview` version of Intercom's API does. A search answers two articles at a time. It was not compared with a real workspace. |
 | Sanity | Our mock, `docker/sanity-mock-e2e/server.mjs`, at `https://api.sanity.io` and `https://harbour1.api.sanity.io` through the [mock gateway](#mock-gateway) | Projects and datasets, GROQ queries, and creating or replacing documents. Queries run through [groq-js](https://github.com/sanity-io/groq-js), Sanity's own library, with drafts or without. Every test has the project `harbour1`, whose documents depend on the token. Signing in with Sanity gives the emulator's token, which has no documents, so tests connect with an API token. It was not compared with a real project. |
 | GitLab.com | Our mock, `docker/gitlab-mock-e2e/server.mjs`, at `https://gitlab.com` through the [mock gateway](#mock-gateway) | See [GitLab](#gitlab). |
 | Google Drive | Our mock, `docker/google-drive-mock-e2e/server.mjs`, at `https://www.googleapis.com` through the [mock gateway](#mock-gateway) | The Drive API v3 calls the app makes: listing folders and shared drives, reading, downloading and exporting files, making folders and uploading files. Folders, the trash and `fields` work as in Drive. A test loads an account for the token of a connected person, changes, trashes or deletes files, makes Drive fail or refuse the token, and reads what the app wrote, with `helpers/google-drive-fixture.ts`. Any other call gets 404. |
@@ -262,6 +264,7 @@ Most clients call a fixed HTTPS address, such as `https://api.linear.app`. Insid
 | `api.contentful.com`, `upload.contentful.com`, `images.ctfassets.net` | Contentful mock, for its API, its uploads and its asset files |
 | `api.webflow.com` | Webflow mock |
 | `mapi.storyblok.com`, `api-us.storyblok.com` | Storyblok mock, for spaces in Europe and in the United States |
+| `api.intercom.io`, `api.eu.intercom.io`, `api.au.intercom.io` | Intercom mock, one host for each region |
 | `api.sanity.io`, `harbour1.api.sanity.io` | Sanity mock, for projects and for the one project that tests have |
 | `zernio.com` | No mock yet. The call gets 400. |
 
@@ -317,7 +320,7 @@ The emulator connects a provider without contacting it. Its sign-in window shows
 
 | Case | Here |
 | --- | --- |
-| Rows on the Integrations page that open the sign-in window themselves: HubSpot, Google Drive, Intercom, Mailchimp and Sanity | The sign-in window works. |
+| Rows on the Integrations page that open the sign-in window themselves: HubSpot, Google Drive, Intercom, Mailchimp and Sanity | The sign-in window works. Intercom opens it in the same tab. |
 | Rows that show the WorkOS Pipes widget, such as Linear, Notion, Ahrefs and Search Console | The widget does not work: it calls WorkOS itself at `api.workos.com`, and the emulator does not serve its routes. A test gets the sign-in address from go-svc instead, at `/v1/orgs/<slug>/pipes/<provider>/authorize-url`, and opens it. **Connect Linear** in the **Send to Linear** menu on a QA page has its own sign-in window, which works. |
 | Connecting with an API key | Works. The emulator has no such call, and none that says whether a provider is set up, so `docker/workos-emulator-e2e/server.mjs` adds both. Every provider is set up. The key a test types is the key the provider's stand-in gets. |
 | An expired connection | A test sets the state itself, with `expireLinearConnection` in `helpers/linear-fixture.ts`. The app then asks the person to connect again. |
@@ -639,6 +642,7 @@ Start from these helpers:
 | `helpers/bitbucket-fixture.ts` | Make a Bitbucket repository with files and an account for it, connect it on the Integrations page, push as a colleague, forge a push, review a pull request, make Bitbucket fail, and read its branches, files, pull requests, webhooks and calls. |
 | `helpers/content-sync-fixture.ts` | Set up a project's sync with GitLab or Bitbucket in the browser, run it there or through the API, wait for a run, and read the runs and the project's strings. |
 | `helpers/sanity-fixture.ts` | Make a Sanity project with documents, connect it, add an automation that imports it, start an import or a push, edit, publish or delete a document as an editor, make Sanity fail, and read the documents and drafts. |
+| `helpers/intercom-fixture.ts` | Fill an Intercom workspace with articles, connect it without the sign-in window, add an automation that imports it, start an import or a push, edit, publish or delete an article as an editor, make Intercom fail, and read the articles and drafts. |
 | `helpers/google-drive-fixture.ts` | Make a Google Drive with folders and files, connect it, add an automation that watches a folder, run the check for changed files, change or trash a file as a person in Drive, and read what the app wrote. |
 | `helpers/slack-fixture.ts` | Make a Slack workspace, connect it on the Integrations page, add the bot to a channel, post messages and files as a person, and read a thread, its files or the Slack Connect channel. |
 | `helpers/github-fixture.ts` | Make a GitHub repository, connect it on the Integrations page and set up its sync or its localization check, push or merge as a colleague, wait for the run it starts, and read the repository's files and pull requests. |
@@ -720,6 +724,7 @@ If you have Lens, run `lens journeys` to check the tags and `lens journeys --gap
 - **A new Webflow call:** add it to `docker/webflow-mock-e2e/server.mjs`, then rebuild `webflow-mock`. Until then the mock answers 404 and logs the call.
 - **A new Storyblok call:** add it to `docker/storyblok-mock-e2e/server.mjs`, then rebuild `storyblok-mock`. Until then the mock answers 404 and logs the call.
 - **A new Sanity call:** add it to `docker/sanity-mock-e2e/server.mjs`, then rebuild `sanity-mock`. Until then the mock answers 404 and logs the call. A new GROQ query needs nothing.
+- **A new Intercom call:** add it to `docker/intercom-mock-e2e/server.mjs`, then rebuild `intercom-mock`. Until then the mock answers 404 and logs the call.
 - **A new GitLab call:** add it to `docker/gitlab-mock-e2e/server.mjs`, then rebuild `gitlab-mock`. Until then the mock answers 404 and logs the call.
 - **A new Bitbucket call:** add it to `docker/bitbucket-mock-e2e/server.mjs`, then rebuild `bitbucket-mock`. Until then the mock answers 404 and logs the call.
 - **A new Google Drive call:** add it to `docker/google-drive-mock-e2e/server.mjs`, then rebuild `google-drive-mock`. Until then the mock answers 404 and logs the call.

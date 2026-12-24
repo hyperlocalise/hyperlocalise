@@ -412,82 +412,41 @@
               "id": "connect.cms.intercom",
               "title": "Translate Intercom articles",
               "who": "Manager",
-              "missing": "No test.",
-              "ticket": "HL-2021",
               "steps": [
                 {
                   "id": "connect.cms.intercom.connect",
                   "title": "Connect a workspace",
-                  "who": "Admin",
-                  "missing": "No test.",
-                  "ticket": "HL-2021"
+                  "who": "Admin"
                 },
                 {
                   "id": "connect.cms.intercom.publish",
                   "title": "Import an article, approve its translation and push it back",
-                  "who": "Manager",
-                  "missing": "No test.",
-                  "ticket": "HL-2021",
-                  "bugs": [
-                    {
-                      "ticket": "HL-2214",
-                      "title": "A push takes the published translation offline"
-                    },
-                    {
-                      "ticket": "HL-2216",
-                      "title": "A push can bring back old text, and \"Overwrite Intercom drafts\" off is unreliable"
-                    }
-                  ]
+                  "who": "Manager"
                 },
                 {
                   "id": "connect.cms.intercom.existing",
                   "title": "Articles already have translations in Intercom",
-                  "who": "Manager",
-                  "missing": "No test.",
-                  "ticket": "HL-2021",
-                  "bugs": [
-                    {
-                      "ticket": "HL-2179",
-                      "title": "\"Refresh imported\" overwrites a draft that somebody is working on"
-                    }
-                  ]
+                  "who": "Manager"
                 },
                 {
                   "id": "connect.cms.intercom.again",
                   "title": "The article changes, and only that is translated again",
-                  "who": "Manager",
-                  "missing": "No test.",
-                  "ticket": "HL-2021",
-                  "bugs": [
-                    { "ticket": "HL-2215", "title": "Later imports miss articles and translations" }
-                  ]
+                  "who": "Manager"
                 },
                 {
                   "id": "connect.cms.intercom.languages",
                   "title": "A language that Intercom does not have",
-                  "who": "System",
-                  "missing": "No test.",
-                  "ticket": "HL-2021"
+                  "who": "System"
                 },
                 {
                   "id": "connect.cms.intercom.trouble",
                   "title": "Intercom is busy, fails half way or lost the article",
-                  "who": "System",
-                  "missing": "No test.",
-                  "ticket": "HL-2021",
-                  "bugs": [
-                    {
-                      "ticket": "HL-2217",
-                      "title": "An expired connection and skipped articles give no useful message"
-                    }
-                  ]
+                  "who": "System"
                 },
                 {
                   "id": "connect.cms.intercom.disconnect",
                   "title": "Disconnect, and keep the translations",
-                  "who": "Admin",
-                  "missing": "No test.",
-                  "ticket": "HL-2021"
+                  "who": "Admin"
                 }
               ]
             }

@@ -45,5 +45,9 @@ export const ROUTES = {
   // Sanity has a host for each project. Tests have this one.
   "api.sanity.io": "http://sanity-mock:4261",
   "harbour1.api.sanity.io": "http://sanity-mock:4261",
+  // Intercom has a host for each region, and tells the token's region by which one accepts it.
+  "api.intercom.io": "http://intercom-mock:4271",
+  "api.eu.intercom.io": "http://intercom-mock:4271",
+  "api.au.intercom.io": "http://intercom-mock:4271",
   "zernio.com": null,
 };
