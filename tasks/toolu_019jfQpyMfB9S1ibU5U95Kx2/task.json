@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_019jfQpyMfB9S1ibU5U95Kx2",
+  "agent_id": "aae778450952ef776",
+  "subagent_type": "general-purpose",
+  "task_description": "TM entries: review, bulk, replace, history",
+  "token_usage": {
+    "input_tokens": 248,
+    "cache_creation_tokens": 1535006,
+    "cache_read_tokens": 28654042,
+    "output_tokens": 235460,
+    "api_call_count": 121
+  },
+  "started_at": "2026-12-24T23:43:50.189105+11:00",
+  "completed_at": "2026-12-25T00:32:43.284915+11:00"
+}
