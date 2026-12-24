@@ -559,7 +559,7 @@ export const reportsContributors: ContributorsReport = {
   financial: true,
   rows: [
     {
-      userId: "user_mina",
+      userId: "0f4c1b7a-6c1e-4a52-8d3a-7b9e5f2c4d01",
       person: "Mina Park",
       finished: 6_200,
       unchanged: 2_100,
@@ -571,7 +571,7 @@ export const reportsContributors: ContributorsReport = {
       unpriced: 0,
     },
     {
-      userId: "user_tom",
+      userId: "5b0d8a3e-2f64-4f0b-9a43-1c7e2d9f6b02",
       person: "Tom Weber",
       finished: 1_400,
       unchanged: 0,
@@ -623,6 +623,22 @@ export const reportsRateCards: RateCard[] = [
     ],
   },
   { name: "Agency B", defaultBasis: "character", lines: [] },
+];
+
+/** The workspace's members, as the Person filter lists them. */
+export const reportsMembers = [
+  {
+    userId: "0f4c1b7a-6c1e-4a52-8d3a-7b9e5f2c4d01",
+    displayName: "Mina Park",
+    avatarUrl: null,
+    status: "active",
+  },
+  {
+    userId: "5b0d8a3e-2f64-4f0b-9a43-1c7e2d9f6b02",
+    displayName: "Tom Weber",
+    avatarUrl: null,
+    status: "active",
+  },
 ];
 
 export const reportsTasks = [
@@ -889,6 +905,8 @@ export function reportsGoSvcClient(state: ReportsApiState) {
     getAccessToken: () => "test-access-token",
     fetch: async (input, init) => {
       const url = new URL(input instanceof Request ? input.url : String(input));
+      if (/^\/v1\/orgs\/[^/]+\/members$/.test(url.pathname))
+        return Response.json({ members: reportsMembers });
       const match = /^\/v1\/orgs\/([^/]+)\/reports\/(.+)$/.exec(url.pathname);
       if (!match) throw new Error(`Unexpected go-svc request: ${url.pathname}`);
       const param: Record<string, string> = { organizationSlug: decodeURIComponent(match[1]) };

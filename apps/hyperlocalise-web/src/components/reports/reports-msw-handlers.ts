@@ -21,6 +21,7 @@ import {
   createReportsWordSeries,
   reportsBandSeries,
   reportsEmails,
+  reportsMembers,
   reportsResponseBodies,
   reportsWordCountSeries,
   type ReportsEndpoint,
@@ -66,6 +67,9 @@ export function createReportsMswHandlers({
     ...(aiUsage ? { "ai-usage": { aiUsage } } : {}),
   };
   return [
+    http.get("*/v1/orgs/:organizationSlug/members", () =>
+      HttpResponse.json({ members: reportsMembers }),
+    ),
     ...GET_ENDPOINTS.map((endpoint) =>
       http.get(`*/v1/orgs/:organizationSlug/reports/${endpoint}`, async ({ request }) => {
         if (wait) await delay("infinite");
