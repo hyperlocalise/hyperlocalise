@@ -50,6 +50,37 @@ func seedLargeProject(tb testing.TB, scope *testenv.Scope, stringCount int) {
 	}
 }
 
+// seedLargeMemory attaches a memory of English and French entries to the scope's project and
+// returns its ID. Sources have 4 to 20 words, and as in real text a few short words are in many of
+// them. The entries are the same on every run.
+func seedLargeMemory(tb testing.TB, scope *testenv.Scope, entryCount int) string {
+	tb.Helper()
+	memoryID := scope.MustMemory(tb, "", "Large TM")
+	mustAttachMemory(tb, scope, scope.ProjectID, memoryID)
+	_, err := scope.Pool.Exec(tb.Context(), `
+		with vocabulary as materialized (
+			select rank, translate(left(md5(rank::text), 2 + least(9, ln(rank + 1)::int)), '0123456789', 'ghijklmnop') as word
+			from generate_series(0, 20000) rank
+		), picks as (
+			select n, i, floor(20000 * power((hashtext(n || ':' || i) & 1048575) / 1048576.0, 4))::int as rank
+			from generate_series(1, $3::int) n
+			cross join generate_series(1, 20) i
+			where i <= 4 + (n * 7919::bigint) % 17
+		), sources as (
+			select n, string_agg(word, ' ' order by i) as source
+			from picks join vocabulary using (rank)
+			group by n
+		)
+		insert into memory_entries (
+			memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text,
+			provenance, created_by_user_id, metadata
+		)
+		select $1, 'en', 'fr', source, source, 'x' || n, 'manual', $2, jsonb_build_object('segmentKey', 'key.' || n)
+		from sources`, memoryID, scope.UserID, entryCount)
+	require.NoError(tb, err)
+	return memoryID
+}
+
 // editorListRequests are the ways the editor asks for its list.
 var editorListRequests = []struct{ name, query string }{
 	{"open one file", "sourcePath=files/0.json"},

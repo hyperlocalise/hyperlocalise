@@ -22,13 +22,11 @@ const editorCatTmBestMatchCandidateLimit = 50
 // identical to the string's.
 const bestFuzzyMatchScore = memoryinterchange.ExactMatchScore - 1
 
-// editorCatTmBestMatchEntriesSQL selects the approved entries (e) of the project's native
-// memories for one locale pair: $1 organization, $2 project, $3 source and $4 target locale.
-const editorCatTmBestMatchEntriesSQL = `from project_memories pm
-            join memories m on m.id = pm.memory_id
-            join memory_entries e on e.memory_id = m.id
-            where pm.project_id=$2 and m.organization_id=$1 and m.source='native'
-              and e.source_locale=$3 and e.target_locale=$4
+// editorCatTmBestMatchEntriesSQL selects the approved entries (e) of some memories for one locale
+// pair: $1 memory ids, $2 source and $3 target locale.
+const editorCatTmBestMatchEntriesSQL = `from memory_entries e
+            where e.memory_id = any($1::uuid[])
+              and e.source_locale=$2 and e.target_locale=$3
               and e.review_status='approved'`
 
 // editorCatTmBestMatchQuery is a segment being scored, with its best score so far.
@@ -105,10 +103,17 @@ func (api *editorCatAPI) loadTmBestMatches(r *http.Request, actor editorCatActor
 	if len(segments) == 0 {
 		return map[string]any{"matches": matches}, http.StatusOK, nil
 	}
+	memoryIDs, err := loadEditorCatMemoryIDs(r.Context(), api.Pool, actor.OrganizationID, project.ID)
+	if err != nil {
+		return nil, 0, err
+	}
+	if len(memoryIDs) == 0 {
+		return map[string]any{"matches": matches}, http.StatusOK, nil
+	}
 	if err := api.loadTmBestMatchContextKeys(r.Context(), actor, project, segments); err != nil {
 		return nil, 0, err
 	}
-	if err := api.scoreTmExactMatches(r.Context(), actor, project, body.SourceLocale, body.TargetLocale, segments); err != nil {
+	if err := api.scoreTmExactMatches(r.Context(), memoryIDs, body.SourceLocale, body.TargetLocale, segments); err != nil {
 		return nil, 0, err
 	}
 	// No fuzzy match scores above bestFuzzyMatchScore, so the word search, which reads thousands
@@ -119,7 +124,7 @@ func (api *editorCatAPI) loadTmBestMatches(r *http.Request, actor editorCatActor
 			fuzzy = append(fuzzy, segment)
 		}
 	}
-	if err := api.scoreTmFuzzyMatches(r.Context(), actor, project, body.SourceLocale, body.TargetLocale, fuzzy); err != nil {
+	if err := api.scoreTmFuzzyMatches(r.Context(), memoryIDs, body.SourceLocale, body.TargetLocale, fuzzy); err != nil {
 		return nil, 0, err
 	}
 	for _, segment := range segments {
@@ -168,7 +173,7 @@ func (api *editorCatAPI) loadTmBestMatchContextKeys(ctx context.Context, actor e
 // scoreTmExactMatches scores each segment against the entry with its normalized source that
 // scores highest: the identical source in the segment's context, then the identical source, then
 // one that differs only in spacing or character form.
-func (api *editorCatAPI) scoreTmExactMatches(ctx context.Context, actor editorCatActor, project editorCatProject, sourceLocale, targetLocale string, segments []*editorCatTmBestMatchQuery) error {
+func (api *editorCatAPI) scoreTmExactMatches(ctx context.Context, memoryIDs []string, sourceLocale, targetLocale string, segments []*editorCatTmBestMatchQuery) error {
 	positions := make([]int32, len(segments))
 	sources := make([]string, len(segments))
 	normalized := make([]string, len(segments))
@@ -181,7 +186,7 @@ func (api *editorCatAPI) scoreTmExactMatches(ctx context.Context, actor editorCa
 	}
 	return api.scoreTmCandidates(ctx, segments, `
         with requested as (
-            select * from unnest($5::int[], $6::text[], $7::text[], $8::text[]) as r(position, source, normalized, context_key)
+            select * from unnest($4::int[], $5::text[], $6::text[], $7::text[]) as r(position, source, normalized, context_key)
         )
         select r.position, candidate.source_text, candidate.context_key
         from requested r
@@ -191,12 +196,12 @@ func (api *editorCatAPI) scoreTmExactMatches(ctx context.Context, actor editorCa
               and e.normalized_source_text = r.normalized
             order by (e.source_text = r.source) desc, (e.context_key = r.context_key) desc
             limit 1
-        ) candidate`, actor.OrganizationID, project.ID, sourceLocale, targetLocale,
+        ) candidate`, memoryIDs, sourceLocale, targetLocale,
 		positions, sources, normalized, contextKeys)
 }
 
 // scoreTmFuzzyMatches scores each segment against the entries sharing the most words with it.
-func (api *editorCatAPI) scoreTmFuzzyMatches(ctx context.Context, actor editorCatActor, project editorCatProject, sourceLocale, targetLocale string, segments []*editorCatTmBestMatchQuery) error {
+func (api *editorCatAPI) scoreTmFuzzyMatches(ctx context.Context, memoryIDs []string, sourceLocale, targetLocale string, segments []*editorCatTmBestMatchQuery) error {
 	if len(segments) == 0 {
 		return nil
 	}
@@ -208,20 +213,25 @@ func (api *editorCatAPI) scoreTmFuzzyMatches(ctx context.Context, actor editorCa
 		sources[i] = segment.source
 		lengths[i] = int32(utf8.RuneCountInString(segment.source))
 	}
+	queries, err := loadEditorCatMemoryQueries(ctx, api.Pool, sources)
+	if err != nil {
+		return err
+	}
 	return api.scoreTmCandidates(ctx, segments, `
         with requested as (
-            select * from unnest($5::int[], $6::text[], $7::int[]) as r(position, source, length)
+            select r.position, r.search::tsquery, r.rank::tsquery, r.length
+            from unnest($4::int[], $5::text[], $6::text[], $7::int[]) as r(position, search, rank, length)
         )
         select r.position, candidate.source_text, candidate.context_key
         from requested r
         cross join lateral (
             select e.source_text, e.context_key
             `+editorCatTmBestMatchEntriesSQL+`
-              and `+editorCatMemoryFuzzyCandidateSQL("r.source", "r.length")+`
-            order by `+editorCatMemoryWordRankSQL("r.source")+` desc, e.updated_at desc, e.id
+              and `+editorCatMemoryFuzzyCandidateSQL("r.search", "r.length")+`
+            order by ts_rank(e.search_vector, r.rank) desc, e.updated_at desc, e.id
             limit $8
-        ) candidate`, actor.OrganizationID, project.ID, sourceLocale, targetLocale,
-		positions, sources, lengths, editorCatTmBestMatchCandidateLimit)
+        ) candidate`, memoryIDs, sourceLocale, targetLocale,
+		positions, queries.search, queries.rank, lengths, editorCatTmBestMatchCandidateLimit)
 }
 
 // scoreTmCandidates runs a query returning candidate entries as (index into segments, source
