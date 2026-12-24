@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { ListIcon, PlusIcon, TextAlignLeftIcon, TextTIcon, UserIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -24,6 +24,7 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { uniqueIssueSheetColumnKey } from "@/lib/projects/issue-sheet/issue-sheet-csv-import";
 
+import { IssueSheetColumnTypeIcon } from "./issue-sheet-column-type-icon";
 import { issueSheetCreateColumnDialogMessages as messages } from "./issue-sheet-create-column-dialog.messages";
 import { issueSheetSharedMessages as sharedMessages } from "./issue-sheet-shared.messages";
 
@@ -50,7 +51,7 @@ export function IssueSheetCreateColumnDialog({
   organizationSlug: string;
   projectId: string;
   existingKeys: readonly string[];
-  onCreated: () => Promise<void>;
+  onCreated: (columnId: string) => Promise<void>;
 }) {
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
@@ -101,9 +102,9 @@ export function IssueSheetCreateColumnDialog({
       }
     },
     onMutate: failure.clear,
-    onSuccess: async () => {
-      // The new column shows in the table behind the dialog.
-      await onCreated();
+    onSuccess: async ({ column: created }) => {
+      // The new column shows in the list behind the dialog.
+      await onCreated(created.id);
       changeOpen(false);
     },
     onError: (error) => failure.show(intl.formatMessage(messages.createFailed), error.message),
@@ -154,22 +155,22 @@ export function IssueSheetCreateColumnDialog({
             {
               value: "text",
               label: intl.formatMessage(sharedMessages.columnTypeText),
-              icon: <TextTIcon aria-hidden className="size-3.5" />,
+              icon: <IssueSheetColumnTypeIcon type="text" />,
             },
             {
               value: "long_text",
               label: intl.formatMessage(sharedMessages.columnTypeLongText),
-              icon: <TextAlignLeftIcon aria-hidden className="size-3.5" />,
+              icon: <IssueSheetColumnTypeIcon type="long_text" />,
             },
             {
               value: "select",
               label: intl.formatMessage(sharedMessages.columnTypeSelect),
-              icon: <ListIcon aria-hidden className="size-3.5" />,
+              icon: <IssueSheetColumnTypeIcon type="select" />,
             },
             {
               value: "user",
               label: intl.formatMessage(messages.person),
-              icon: <UserIcon aria-hidden className="size-3.5" />,
+              icon: <IssueSheetColumnTypeIcon type="user" />,
             },
           ]}
         />

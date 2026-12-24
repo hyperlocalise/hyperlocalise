@@ -23,6 +23,7 @@ import { issueSheetCreateIssueDialogMessages as createMessages } from "@/app/[la
 import { issueSheetImportDialogMessages as importMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-import-dialog.messages";
 import { issueSheetImportMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-import-menu.messages";
 import { issueSheetPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-page-content.messages";
+import { issueSheetCreateColumnDialogMessages as createColumnMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-column-dialog.messages";
 import { projectIssueColumnsSettingsMessages as columnMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-issue-columns-settings.messages";
 import { projectIssueTemplatesPanelMessages as templateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-issue-templates-panel.messages";
 import { issueSheetTemplateMessages } from "@/lib/projects/issue-sheet/issue-sheet-templates.messages";
@@ -46,7 +47,6 @@ import {
 } from "../helpers/query-fixture";
 import { chooseProperty, propertyField } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
-import { expectFailure } from "../helpers/failure-notice";
 
 const UI_TIMEOUT_MS = 30_000;
 /** Several people sign in in turn. */
@@ -191,11 +191,16 @@ function settingsRow(settings: Locator, text: string, action: Locator) {
 }
 
 function columnRow(settings: Locator, label: string) {
-  // The built-in fields are listed too, without a way to rename them.
+  // The system fields are listed too, without a way to change them.
   return settings
     .getByRole("listitem")
     .filter({ has: settings.page().getByText(label, { exact: true }) })
-    .filter({ has: button(settings.page(), columnMessages.rename) });
+    .filter({
+      has: settings.page().getByRole("button", {
+        name: uiText(columnMessages.editColumn, { column: label }),
+        exact: true,
+      }),
+    });
 }
 
 /** The assignee picker of a template. It is an icon whose name also says who is chosen. */
@@ -209,22 +214,21 @@ function templateAssignee(settings: Locator, template: MessageDescriptor) {
 async function addColumn(
   page: Page,
   settings: Locator,
-  column: { label: string; key: string; type: MessageDescriptor; options?: string },
+  column: { label: string; type: MessageDescriptor; choices?: string },
 ) {
   await button(settings, columnMessages.addColumn).click();
   const dialog = page.getByRole("dialog", {
-    name: uiText(columnMessages.createTitle),
+    name: uiText(createColumnMessages.title),
     exact: true,
   });
   const field = (message: MessageDescriptor) =>
     dialog.getByRole("textbox", { name: uiText(message), exact: true });
-  await field(columnMessages.labelField).fill(column.label);
-  await field(columnMessages.keyField).fill(column.key);
+  await field(createColumnMessages.name).fill(column.label);
   await chooseOption(page, dialog.getByRole("combobox"), uiText(column.type));
-  if (column.options) {
-    await field(columnMessages.optionsField).fill(column.options);
+  if (column.choices) {
+    await field(createColumnMessages.choices).fill(column.choices);
   }
-  const response = await saveQuery(page, () => button(dialog, columnMessages.create).click());
+  const response = await saveQuery(page, () => button(dialog, createColumnMessages.submit).click());
   return { dialog, response };
 }
 
@@ -459,30 +463,25 @@ describe("query import, columns and templates", () => {
       const settings = await openSettings(page, project, "issue-columns");
       const area = await addColumn(page, settings, {
         label: "Product area",
-        key: "product_area",
         type: columnMessages.typeSelect,
-        options: "Checkout, Account",
+        choices: "Checkout, Account",
       });
       expect(area.response.status()).toBe(201);
       await area.dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       const contact = await addColumn(page, settings, {
         label: "Contact",
-        key: "contact",
         type: columnMessages.typeText,
       });
       expect(contact.response.status()).toBe(201);
       await contact.dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
 
-      // A key names one column, so a second one is refused and says why.
-      const again = await addColumn(page, settings, {
-        label: "Other contact",
+      // A key names one column, so a second one is refused. The dialog never sends such a key.
+      const again = await requestAs(admin, "POST", queriesApi(project, "/columns"), {
         key: "contact",
-        type: columnMessages.typeText,
+        label: "Other contact",
+        type: "text",
       });
-      expect(again.response.status()).toBe(409);
-      await expectFailure(page, "Another column already uses this key");
-      await page.keyboard.press("Escape");
-      await again.dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      expect(again.status).toBe(409);
 
       const labels = ["Product area", "Contact"];
       await openQuery(page, project, query);
@@ -625,11 +624,7 @@ describe("query import, columns and templates", () => {
         await switchTo(page, person);
         for (const section of ["issue-columns", "issue-templates"] as const) {
           const settings = await openSettings(page, project, section);
-          for (const message of [
-            columnMessages.addColumn,
-            columnMessages.rename,
-            templateMessages.saveButton,
-          ]) {
+          for (const message of [columnMessages.addColumn, templateMessages.saveButton]) {
             expect(await button(settings, message).count(), uiText(message)).toBe(0);
           }
         }

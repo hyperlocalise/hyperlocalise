@@ -10,50 +10,50 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-
 export type IssueSheetSelectOption = {
   id: string;
   label: string;
   color?: string;
 };
 
-export function parseOptionLabelsCsv(raw: string) {
-  return raw
-    .split(",")
-    .map((option) => option.trim())
-    .filter(Boolean);
+/** A choice while it is edited. A new one has no `option` yet. */
+export type ChoiceDraft = {
+  key: string;
+  label: string;
+  option?: IssueSheetSelectOption;
+};
+
+export function choiceDrafts(options: readonly IssueSheetSelectOption[]): ChoiceDraft[] {
+  return options.map((option) => ({ key: option.id, label: option.label, option }));
 }
 
-export function optionsToCsv(options: IssueSheetSelectOption[]) {
-  return options.map((option) => option.label).join(", ");
-}
-
-export function selectOptionsFromLabels(labels: string[]): IssueSheetSelectOption[] {
-  return labels.map((label) => ({ id: label, label }));
-}
-
-export function mergeSelectOptionsFromLabels(
-  existing: IssueSheetSelectOption[],
-  labels: string[],
-): IssueSheetSelectOption[] {
-  const unused = [...existing];
-  const matched = labels.map((label) => {
-    const index = unused.findIndex((option) => option.label === label);
-    if (index < 0) {
-      return label;
-    }
-    const [option] = unused.splice(index, 1);
-    return option;
+/**
+ * The choices to save. Queries refer to a choice by its id, so a renamed choice keeps its own, and
+ * a new choice never takes the id of another. A new line that was left empty is no choice.
+ */
+export function optionsFromDrafts(drafts: readonly ChoiceDraft[]): IssueSheetSelectOption[] {
+  const usedIds = new Set(drafts.flatMap(({ option }) => (option ? [option.id] : [])));
+  return drafts.flatMap(({ label: typed, option }) => {
+    const label = typed.trim();
+    if (option) return [{ ...option, label }];
+    if (!label) return [];
+    let id = label;
+    for (let suffix = 2; usedIds.has(id); suffix += 1) id = `${label} ${suffix}`;
+    usedIds.add(id);
+    return [{ id, label }];
   });
+}
 
-  return matched.map((entry) => {
-    if (typeof entry !== "string") {
-      return entry;
-    }
-    const leftover = unused.shift();
-    if (leftover) {
-      return { ...leftover, label: entry };
-    }
-    return { id: entry, label: entry };
-  });
+/** What is wrong with each choice, by its `key`. */
+export function choiceProblems(drafts: readonly ChoiceDraft[]) {
+  const problems = new Map<string, "empty" | "repeated">();
+  const labels = new Set<string>();
+  for (const { key, label: typed, option } of drafts) {
+    const label = typed.trim();
+    if (!label) {
+      if (option) problems.set(key, "empty");
+    } else if (labels.has(label.toLowerCase())) problems.set(key, "repeated");
+    else labels.add(label.toLowerCase());
+  }
+  return problems;
 }
