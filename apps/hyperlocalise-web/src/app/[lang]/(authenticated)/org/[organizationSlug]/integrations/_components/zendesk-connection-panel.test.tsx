@@ -159,6 +159,8 @@ describe("ZendeskConnectionPanel", () => {
     listed(zendeskConnectionFixture, zendeskBrandConnectionFixture);
     const user = await openConnected();
     await user.click(await screen.findByRole("button", { name: "Disconnect Acme Shop Help" }));
+    expect(mocks.remove).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Disconnect Zendesk" }));
     expect(
       await within(screen.getByTestId("integration-row")).findByText("Disconnected"),
     ).toBeInTheDocument();

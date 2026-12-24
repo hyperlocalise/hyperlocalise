@@ -51,11 +51,6 @@ export const zendeskConnectionPanelMessages = defineMessages({
     id: "pz4PCSDSoL",
     description: "Error when a workspace connects the same Zendesk help center twice",
   },
-  deleteFailed: {
-    defaultMessage: "Couldn't disconnect Zendesk.",
-    id: "o5DYghyHGu",
-    description: "Error when removing a Zendesk connection fails",
-  },
   secretSuffix: {
     defaultMessage: "{address} · Secret {suffix}",
     id: "o6iDkIccDW",
@@ -143,5 +138,16 @@ export const zendeskConnectionPanelMessages = defineMessages({
     defaultMessage: "Save connection",
     id: "nBEM+U2cH2",
     description: "Button that checks and saves a Zendesk connection",
+  },
+  disconnectBody: {
+    defaultMessage:
+      "Automations stop translating its articles, and translations can't be saved to it. Translations that are already here and in Zendesk stay.",
+    id: "cokiAI30rF",
+    description: "What happens after a Zendesk connection is removed, in the question before it",
+  },
+  disconnectWarning: {
+    defaultMessage: "To connect again, you need the OAuth client's identifier and secret.",
+    id: "+utZOKZtti",
+    description: "What people need to connect Zendesk again, in the question before it is removed",
   },
 });
