@@ -27,5 +27,7 @@ version everywhere.
    and the client does not ask again until `pollIntervalMs` has passed.
 6. **When the version's distribution can't be used** (revoked, another format, no such language, or
    unreachable with nothing saved): the default distribution, then the bundled strings.
-7. **Tell the app.** Change listeners run when the release or the distribution in use changes.
+7. **List languages** (`getLocales()`) from the default distribution, so the languages an app offers
+   do not depend on the visitor's version.
+8. **Tell the app.** Change listeners run when the release or the distribution in use changes.
    `getExperiment()` gives the flag, version, value and reason, for the app's own analytics.

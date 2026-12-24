@@ -74,6 +74,33 @@ const ota = createOtaClient({ hash, storage: AsyncStorage });
 createOtaClient({ hash, baseUrl: "https://cdn.example.com" });
 ```
 
+### Experiments
+
+In a [Hyperlab](https://hyperlocalise.dev/platform/hyperlab) experiment, each version can have its
+own distribution. Name the flag and the visitor, and the client loads the strings of the visitor's
+version. Everyone else gets `hash`.
+
+```ts
+const ota = createOtaClient({
+  hash,
+  experiment: {
+    apiKey: "hlk_...",
+    flagKey: "checkout-headline",
+    targetingKey: user.id, // stable, so people keep their version
+    attributes: { country: "JP", plan: "paid" },
+  },
+});
+
+const experiment = await ota.getExperiment(); // { variant: "new-headline", value: true, ... }
+analytics.track("experiment_seen", { variant: experiment?.variant });
+
+await ota.setVisitor(newUser.id, { plan: "free" }); // after sign-in
+```
+
+`subscribe` listeners also run when the visitor's distribution changes. When Hyperlab can't be
+reached, the visitor keeps the version they had. The rules the three SDKs share are in
+[test-vectors](https://github.com/hyperlocalise/hyperlocalise/tree/main/apps/ota-js/test-vectors).
+
 ## Options
 
 | Option             | Default                                    |                                                                                     |
@@ -85,6 +112,7 @@ createOtaClient({ hash, baseUrl: "https://cdn.example.com" });
 | `pollIntervalMs`   | 15 minutes                                 | How long a manifest is reused, and the polling interval. The minimum is 15 minutes. |
 | `timeoutMs`        | 10 seconds                                 | Per request.                                                                        |
 | `fallbackMessages` | `{}`                                       | Bundled strings by locale.                                                          |
+| `experiment`       |                                            | The Hyperlab flag and visitor. See [Experiments](#experiments).                     |
 | `onError`          |                                            | Called for errors the client recovers from.                                         |
 | `fetch`            | `globalThis.fetch`                         |                                                                                     |
 
