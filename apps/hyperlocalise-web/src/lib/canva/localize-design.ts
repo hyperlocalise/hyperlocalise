@@ -14,10 +14,9 @@ import { createHash, randomUUID } from "node:crypto";
 
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
-import {
-  resolveApiKeyTeamAccessContext,
-  getAccessibleProjectForApiKey,
-} from "@/api/auth/api-key-access";
+import { getAccessibleProjectForApiKey } from "@/api/auth/api-key-access";
+import { isProjectWriteAllowed } from "@/api/auth/capability-guards";
+import type { ApiAuthContext } from "@/api/auth/workos";
 import { db, schema } from "@/lib/database/client";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import {
@@ -41,6 +40,7 @@ import {
 import { isErr } from "@/lib/primitives/result/results";
 import type { JobQueue, TranslationJobEventData } from "@/lib/workflow/types";
 
+import { resolveTeamAccessForCanvaConnection } from "./connections";
 import { slugifyCanvaDesignTitle } from "./names";
 import {
   buildPageFileName,
@@ -360,7 +360,7 @@ function assertCanvaConnectionJobAccess(input: {
   projectId: string;
   apiKeyId: string;
 }) {
-  if (input.job.projectId !== input.projectId || input.job.apiKeyId !== input.apiKeyId) {
+  if (input.job.projectId !== input.projectId) {
     throw new Error("translation_job_not_found");
   }
 
@@ -369,7 +369,11 @@ function assertCanvaConnectionJobAccess(input: {
   }
 
   const storedConnectionId = readCanvaConnectionIdFromJobInput(input.job.inputPayload);
-  if (storedConnectionId && storedConnectionId !== input.canvaConnectionId) {
+  // The connection's key can change, for example when its owner leaves. Jobs stay with the connection.
+  const belongsToConnection = storedConnectionId
+    ? storedConnectionId === input.canvaConnectionId
+    : input.job.apiKeyId === input.apiKeyId;
+  if (!belongsToConnection) {
     throw new Error("translation_job_not_found");
   }
 }
@@ -480,11 +484,7 @@ export function resolveCanvaJobLocales(input: {
 }
 
 type CanvaWorkContext = {
-  apiKey: {
-    id: string;
-    organizationId: string;
-    createdByUserId: string | null;
-  };
+  auth: ApiAuthContext;
   project: {
     id: string;
     source: "native" | "external_tms";
@@ -496,41 +496,20 @@ type CanvaWorkContext = {
 async function resolveCanvaWorkContext(input: {
   organizationId: string;
   apiKeyId: string;
+  userId: string | null;
   projectId: string;
 }): Promise<CanvaWorkContext> {
-  const [apiKey] = await db
-    .select({
-      id: schema.organizationApiKeys.id,
-      organizationId: schema.organizationApiKeys.organizationId,
-      createdByUserId: schema.organizationApiKeys.createdByUserId,
-    })
-    .from(schema.organizationApiKeys)
-    .where(
-      and(
-        eq(schema.organizationApiKeys.id, input.apiKeyId),
-        eq(schema.organizationApiKeys.organizationId, input.organizationId),
-      ),
-    )
-    .limit(1);
-
-  if (!apiKey) {
-    throw new Error("canva_api_key_not_found");
-  }
-
-  const teamAccess = await resolveApiKeyTeamAccessContext({
-    organizationId: apiKey.organizationId,
-    createdByUserId: apiKey.createdByUserId,
-  });
-  if (!teamAccess) {
+  const auth = await resolveTeamAccessForCanvaConnection(input);
+  if (!auth) {
     throw new Error("canva_api_key_unauthorized");
   }
 
-  const project = await getAccessibleProjectForApiKey(teamAccess, input.projectId);
+  const project = await getAccessibleProjectForApiKey(auth, input.projectId);
   if (!project) {
     throw new Error("canva_project_not_found");
   }
 
-  return { apiKey, project };
+  return { auth, project };
 }
 
 function groupSegmentsByPage(segments: CanvaDesignSegment[]) {
@@ -836,6 +815,7 @@ function rollupLocaleStatus(
 export async function collectCanvaDesign(input: {
   organizationId: string;
   apiKeyId: string;
+  userId: string | null;
   canvaConnectionId: string;
   projectId: string;
   designId: string;
@@ -843,7 +823,10 @@ export async function collectCanvaDesign(input: {
   segments: CanvaDesignSegment[];
   fileStorageAdapter?: FileStorageAdapter;
 }): Promise<CollectCanvaDesignResult> {
-  const { apiKey, project } = await resolveCanvaWorkContext(input);
+  const { auth, project } = await resolveCanvaWorkContext(input);
+  if (!isProjectWriteAllowed(auth.membership.role)) {
+    throw new Error("source_upload_forbidden");
+  }
   if (await projectIsArchived(project.id)) {
     throw new Error(PROJECT_ARCHIVED_ERROR.code);
   }
@@ -874,7 +857,7 @@ export async function collectCanvaDesign(input: {
     const storedFile = await createStoredFile({
       organizationId: input.organizationId,
       projectId: project.id,
-      createdByUserId: apiKey.createdByUserId,
+      createdByUserId: auth.user.localUserId,
       role: "source",
       sourceKind: "repository_file",
       filename,
@@ -901,7 +884,7 @@ export async function collectCanvaDesign(input: {
       sourcePath,
       sourceHash,
       uploadedByApiKeyId: input.apiKeyId,
-      uploadedByUserId: apiKey.createdByUserId,
+      uploadedByUserId: auth.user.localUserId,
       uploadSurface: "canva_integration",
     });
 
@@ -1096,13 +1079,14 @@ async function createJobsForCollectedPages(input: {
 export async function generateCanvaLocaleJobs(input: {
   organizationId: string;
   apiKeyId: string;
+  userId: string | null;
   canvaConnectionId: string;
   projectId: string;
   designId: string;
   targetLocales: string[];
   jobQueue: JobQueue<TranslationJobEventData>;
 }): Promise<GenerateCanvaLocaleResult> {
-  const { apiKey, project } = await resolveCanvaWorkContext(input);
+  const { auth, project } = await resolveCanvaWorkContext(input);
   const locales = resolveCanvaJobLocales({
     project,
     requestedTargetLocales: input.targetLocales,
@@ -1131,7 +1115,7 @@ export async function generateCanvaLocaleJobs(input: {
     pages,
     generate: true,
     jobQueue: input.jobQueue,
-    createdByUserId: apiKey.createdByUserId,
+    createdByUserId: auth.user.localUserId,
   });
 
   return {
@@ -1144,6 +1128,7 @@ export async function generateCanvaLocaleJobs(input: {
 export async function listCanvaDesignLocaleStatuses(input: {
   organizationId: string;
   apiKeyId: string;
+  userId: string | null;
   canvaConnectionId: string;
   projectId: string;
   designId: string;
@@ -1325,6 +1310,18 @@ function readMetadataNumber(inputPayload: unknown, key: string): number | null {
   return null;
 }
 
+/** Jobs name their connection. Those that don't are found by the connection's API key. */
+function canvaJobBelongsToConnectionSql(input: { canvaConnectionId: string; apiKeyId: string }) {
+  const storedConnectionId = sql`coalesce(
+    ${schema.jobs.inputPayload}->'metadata'->>'canvaConnectionId',
+    ${schema.jobs.inputPayload}->'fileInput'->'metadata'->>'canvaConnectionId'
+  )`;
+  return sql`(
+    ${storedConnectionId} = ${input.canvaConnectionId}
+    OR (${storedConnectionId} IS NULL AND ${eq(schema.jobs.apiKeyId, input.apiKeyId)})
+  )`;
+}
+
 async function listCanvaDesignJobs(input: {
   organizationId: string;
   canvaConnectionId: string;
@@ -1341,7 +1338,7 @@ async function listCanvaDesignJobs(input: {
         eq(schema.jobs.organizationId, input.organizationId),
         eq(schema.jobs.kind, "translation"),
         eq(schema.jobs.projectId, input.projectId),
-        eq(schema.jobs.apiKeyId, input.apiKeyId),
+        canvaJobBelongsToConnectionSql(input),
         sql`(
           ${schema.jobs.inputPayload}->'metadata'->>'canvaDesignId' = ${input.designId}
           OR ${schema.jobs.inputPayload}->'fileInput'->'metadata'->>'canvaDesignId' = ${input.designId}
@@ -1350,13 +1347,7 @@ async function listCanvaDesignJobs(input: {
     )
     .orderBy(desc(schema.jobs.createdAt));
 
-  return rows.filter((job) => {
-    if (!canvaJobMatchesDesign(job.inputPayload, input.designId) || !job.projectId) {
-      return false;
-    }
-    const storedConnectionId = readCanvaConnectionIdFromJobInput(job.inputPayload);
-    return !storedConnectionId || storedConnectionId === input.canvaConnectionId;
-  });
+  return rows.filter((job) => canvaJobMatchesDesign(job.inputPayload, input.designId));
 }
 
 async function loadCanvaJobTranslationsByPage(input: {
@@ -1445,6 +1436,7 @@ export async function pullCanvaLocalePageTranslations(input: {
   canvaConnectionId: string;
   projectId: string;
   apiKeyId: string;
+  userId: string | null;
   designId: string;
   locale: string;
   pageIndex?: number;
@@ -1547,6 +1539,7 @@ export async function pullCanvaLocalePageTranslations(input: {
 export async function startCanvaLocalization(input: {
   organizationId: string;
   apiKeyId: string;
+  userId: string | null;
   canvaConnectionId: string;
   projectId: string;
   sourceLocale?: string;
@@ -1559,7 +1552,7 @@ export async function startCanvaLocalization(input: {
   fileStorageAdapter?: FileStorageAdapter;
 }): Promise<StartCanvaLocalizationResult> {
   const generate = input.generate ?? Boolean(input.jobQueue);
-  const { apiKey, project } = await resolveCanvaWorkContext(input);
+  const { auth, project } = await resolveCanvaWorkContext(input);
   const locales = resolveCanvaJobLocales({
     project,
     requestedTargetLocales: input.targetLocales,
@@ -1572,6 +1565,7 @@ export async function startCanvaLocalization(input: {
   const collected = await collectCanvaDesign({
     organizationId: input.organizationId,
     apiKeyId: input.apiKeyId,
+    userId: input.userId,
     canvaConnectionId: input.canvaConnectionId,
     projectId: input.projectId,
     designId: input.designId,
@@ -1590,7 +1584,7 @@ export async function startCanvaLocalization(input: {
     pages: collected.pages,
     generate,
     jobQueue: input.jobQueue,
-    createdByUserId: apiKey.createdByUserId,
+    createdByUserId: auth.user.localUserId,
   });
 
   const firstPage = collected.pages[0];
@@ -1613,9 +1607,11 @@ export async function generateCanvaLocalization(input: {
   canvaConnectionId: string;
   projectId: string;
   apiKeyId: string;
+  userId: string | null;
   jobId: string;
   jobQueue: JobQueue<TranslationJobEventData>;
 }): Promise<{ jobId: string }> {
+  await resolveCanvaWorkContext(input);
   const job = await getTranslationJobSnapshot({
     jobId: input.jobId,
     organizationId: input.organizationId,
@@ -1645,7 +1641,9 @@ export async function getCanvaLocalizationStatus(input: {
   canvaConnectionId: string;
   projectId: string;
   apiKeyId: string;
+  userId: string | null;
 }): Promise<CanvaLocalizationStatus> {
+  await resolveCanvaWorkContext(input);
   const job = await getTranslationJobSnapshot(input);
   assertCanvaConnectionJobAccess({
     job,
@@ -1676,7 +1674,7 @@ async function findLatestCanvaDesignJob(input: {
         eq(schema.jobs.organizationId, input.organizationId),
         eq(schema.jobs.kind, "translation"),
         eq(schema.jobs.projectId, input.projectId),
-        eq(schema.jobs.apiKeyId, input.apiKeyId),
+        canvaJobBelongsToConnectionSql(input),
         sql`(
           ${schema.jobs.inputPayload}->'metadata'->>'canvaDesignId' = ${input.designId}
           OR ${schema.jobs.inputPayload}->'fileInput'->'metadata'->>'canvaDesignId' = ${input.designId}
@@ -1686,20 +1684,7 @@ async function findLatestCanvaDesignJob(input: {
     .orderBy(desc(schema.jobs.createdAt))
     .limit(1);
 
-  if (!job || !canvaJobMatchesDesign(job.inputPayload, input.designId) || !job.projectId) {
-    return null;
-  }
-
-  if (job.projectId !== input.projectId || job.apiKeyId !== input.apiKeyId) {
-    return null;
-  }
-
-  const storedConnectionId = readCanvaConnectionIdFromJobInput(job.inputPayload);
-  if (storedConnectionId && storedConnectionId !== input.canvaConnectionId) {
-    return null;
-  }
-
-  return job;
+  return job && canvaJobMatchesDesign(job.inputPayload, input.designId) ? job : null;
 }
 
 export async function getCurrentCanvaDesignJob(input: {
@@ -1707,8 +1692,10 @@ export async function getCurrentCanvaDesignJob(input: {
   canvaConnectionId: string;
   projectId: string;
   apiKeyId: string;
+  userId: string | null;
   designId: string;
 }): Promise<CanvaCurrentJobResult> {
+  await resolveCanvaWorkContext(input);
   const job = await findLatestCanvaDesignJob(input);
   if (!job) {
     return { job: null };
@@ -1727,8 +1714,10 @@ export async function pullLatestCanvaTranslations(input: {
   canvaConnectionId: string;
   projectId: string;
   apiKeyId: string;
+  userId: string | null;
   designId: string;
 }): Promise<{ jobId: null; status: "not_found" } | CanvaDesignJob> {
+  await resolveCanvaWorkContext(input);
   const job = await findLatestCanvaDesignJob(input);
   if (!job) {
     return { jobId: null, status: "not_found" };

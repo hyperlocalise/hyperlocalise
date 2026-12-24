@@ -1,0 +1,173 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+
+import { shownLocaleByPage } from "../../../../figma-plugin/src/applied-page-locale";
+import { buildApplySourceByKey } from "../../../../figma-plugin/src/apply-translations";
+import { remapExtractedSegmentsToSource } from "../../../../figma-plugin/src/extract-source";
+import {
+  collectFigmaPage,
+  createFigmaJob,
+  fetchFigmaLocaleStatusesFromApi,
+  type FigmaResourceAuth,
+  generateFigmaLocaleJob,
+  getFigmaJob,
+  isFigmaPageJobPayload,
+  pullFigmaSourcePage,
+  pullFigmaTranslations,
+} from "../../../../figma-plugin/src/hyperlocalise-client";
+import { pickTranslationsForLocale } from "../../../../figma-plugin/src/locale-map";
+import { selectedPagesShowSourceLocale } from "../../../../figma-plugin/src/settings";
+import {
+  DEFAULT_UPLOAD_OPTIONS,
+  type UploadOptions,
+} from "../../../../figma-plugin/src/upload-options";
+import { E2E_BASE_URL } from "../constants";
+import { askFigma, type FigmaFile, type FigmaPage } from "../plugins/figma-app";
+
+/**
+ * The Figma plugin's window in an open file, for one signed-in person and one project. It makes the
+ * plugin's requests in the plugin's order (`store/translate-actions.ts`), with its own client and
+ * canvas code. Only the window's buttons are left out.
+ */
+export function openFigmaPlugin(
+  file: FigmaFile,
+  auth: FigmaResourceAuth,
+  projectId: string,
+  sourceLocale = "en-US",
+) {
+  const connection = { appUrl: E2E_BASE_URL, auth, projectId };
+
+  async function extract(page: FigmaPage, uploadOptions?: UploadOptions) {
+    return askFigma(
+      file,
+      { type: "extract", pageId: page.id, preserveFormatting: false, uploadOptions },
+      "extracted",
+    );
+  }
+
+  return {
+    /** Whether the plugin offers Upload for this page. */
+    async canUpload(page: FigmaPage) {
+      const { pages } = await askFigma(file, { type: "boot" }, "ready");
+      return selectedPagesShowSourceLocale(
+        shownLocaleByPage(pages, {}, projectId),
+        [page.id],
+        sourceLocale,
+      );
+    },
+
+    async upload(page: FigmaPage, options: Partial<UploadOptions> = {}) {
+      const uploadOptions = { ...DEFAULT_UPLOAD_OPTIONS, ...options };
+      const { segments, file: info } = await extract(page, uploadOptions);
+      return collectFigmaPage({
+        ...connection,
+        fileKey: info.fileKey,
+        pageId: page.id,
+        fileName: info.fileName,
+        pageName: info.pageName,
+        segments,
+        labels: uploadOptions.labels,
+        keepApprovedTranslations: uploadOptions.keepApprovedTranslations,
+      });
+    },
+
+    /** Starts AI translation of an uploaded page, and returns the job. */
+    async translate(page: FigmaPage, targetLocales: string[]) {
+      const { jobId } = await generateFigmaLocaleJob({
+        ...connection,
+        fileKey: file.fileKey,
+        pageId: page.id,
+        sourceLocale,
+        targetLocales,
+      });
+      return jobId;
+    },
+
+    /** Uploads and translates a page in one step, as Translate does for a page not yet uploaded. */
+    async uploadAndTranslate(page: FigmaPage, targetLocales: string[]) {
+      const { segments, file: info } = await extract(page);
+      const { jobId } = await createFigmaJob({
+        ...connection,
+        fileKey: info.fileKey,
+        pageId: page.id,
+        fileName: info.fileName,
+        pageName: info.pageName,
+        sourceLocale,
+        targetLocales,
+        segments,
+        generate: true,
+      });
+      return jobId;
+    },
+
+    readJob: (jobId: string) => getFigmaJob({ ...connection, jobId }),
+
+    /** Where a language stands on each of these pages. */
+    async statuses(pages: FigmaPage[], locale: string) {
+      const { locales } = await fetchFigmaLocaleStatusesFromApi({
+        ...connection,
+        fileKey: file.fileKey,
+        pageIds: pages.map(({ id }) => id),
+      });
+      const found = locales.find((entry) => entry.locale === locale)?.pages ?? [];
+      return pages.map(({ id }) => found.find((page) => page.pageId === id)?.status);
+    },
+
+    /** Writes a language onto a page, or onto a copy of it, and returns the page it wrote to. */
+    async apply(page: FigmaPage, locale: string, target: "original" | "copy" = "original") {
+      const place = { ...connection, fileKey: file.fileKey, pageId: page.id };
+      const source = await pullFigmaSourcePage({ ...place, locale: sourceLocale });
+      let translations: Record<string, string> | undefined;
+      if (locale === sourceLocale) {
+        translations = Object.fromEntries(source.entries.map(({ key, source: text }) => [key, text]));
+      } else {
+        const pulled = await pullFigmaTranslations({ ...place, locale });
+        translations = pickTranslationsForLocale(
+          isFigmaPageJobPayload(pulled) ? pulled.translationsByLocale : pulled,
+          locale,
+        );
+      }
+      if (!translations) {
+        throw new Error("No translations for the selected language.");
+      }
+      let canvasPageId = page.id;
+      if (target === "copy") {
+        const copy = await askFigma(
+          file,
+          { type: "locale-copy", pageId: page.id, locale, localeLabel: locale },
+          "locale-copy-ready",
+        );
+        canvasPageId = copy.copyPageId;
+      }
+      const { segments } = await askFigma(
+        file,
+        { type: "extract", pageId: canvasPageId, preserveFormatting: false, wholePage: true },
+        "extracted",
+      );
+      await askFigma(
+        file,
+        {
+          type: "apply",
+          pageId: canvasPageId,
+          translations,
+          sourceByKey: buildApplySourceByKey(remapExtractedSegmentsToSource(segments, source)),
+          projectId,
+          preserveFormatting: false,
+          format: { locale, sampleValues: {}, placeholders: target === "copy" },
+        },
+        "applied",
+      );
+      return file.find(canvasPageId) as FigmaPage;
+    },
+  };
+}

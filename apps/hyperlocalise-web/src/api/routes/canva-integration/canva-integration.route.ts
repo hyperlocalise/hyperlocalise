@@ -200,6 +200,17 @@ function localizeErrorResponse(c: Parameters<typeof badRequestResponse>[0], erro
     return conflictResponse(c, message, PROJECT_ARCHIVED_ERROR.message);
   }
 
+  if (message === "canva_api_key_unauthorized") {
+    return forbiddenResponse(c, message);
+  }
+  if (message === "source_upload_forbidden") {
+    return forbiddenResponse(
+      c,
+      message,
+      "Your role cannot add or change source text in Hyperlocalise. Ask an admin, localization manager or developer to upload this design.",
+    );
+  }
+
   const badRequestCodes = new Set([
     "canva_no_text_segments",
     "canva_design_not_collected",
@@ -327,6 +338,7 @@ export function createCanvaIntegrationRoutes(options: CreateCanvaIntegrationRout
           const session = await getCanvaConnectionSession({
             organizationId: connection.organizationId,
             connectionId: connection.id,
+            userId: connection.userId,
           });
           return c.json({ session }, 200);
         } catch (error) {
@@ -351,6 +363,7 @@ export function createCanvaIntegrationRoutes(options: CreateCanvaIntegrationRout
           const session = await bindCanvaConnectionProject({
             organizationId: connection.organizationId,
             connectionId: connection.id,
+            userId: connection.userId,
             projectId: payload.projectId,
           });
           return c.json({ session }, 200);
@@ -377,6 +390,7 @@ export function createCanvaIntegrationRoutes(options: CreateCanvaIntegrationRout
           const result = await collectCanvaDesign({
             organizationId: connection.organizationId,
             apiKeyId: connection.apiKeyId,
+            userId: connection.userId,
             canvaConnectionId: connection.id,
             projectId: requireBoundProject(connection),
             designId,
@@ -407,6 +421,7 @@ export function createCanvaIntegrationRoutes(options: CreateCanvaIntegrationRout
             canvaConnectionId: connection.id,
             projectId: requireBoundProject(connection),
             apiKeyId: connection.apiKeyId,
+            userId: connection.userId,
             designId,
           });
           return c.json(result, 200);
@@ -438,6 +453,7 @@ export function createCanvaIntegrationRoutes(options: CreateCanvaIntegrationRout
             const result = await startCanvaLocalization({
               organizationId: connection.organizationId,
               apiKeyId: connection.apiKeyId,
+              userId: connection.userId,
               canvaConnectionId: connection.id,
               projectId: requireBoundProject(connection),
               sourceLocale: payload.sourceLocale,
@@ -455,6 +471,7 @@ export function createCanvaIntegrationRoutes(options: CreateCanvaIntegrationRout
           const result = await generateCanvaLocaleJobs({
             organizationId: connection.organizationId,
             apiKeyId: connection.apiKeyId,
+            userId: connection.userId,
             canvaConnectionId: connection.id,
             projectId: requireBoundProject(connection),
             designId,
@@ -484,6 +501,7 @@ export function createCanvaIntegrationRoutes(options: CreateCanvaIntegrationRout
             canvaConnectionId: connection.id,
             projectId: requireBoundProject(connection),
             apiKeyId: connection.apiKeyId,
+            userId: connection.userId,
             designId,
           });
           return c.json(result, 200);
@@ -507,6 +525,7 @@ export function createCanvaIntegrationRoutes(options: CreateCanvaIntegrationRout
             canvaConnectionId: connection.id,
             projectId: requireBoundProject(connection),
             apiKeyId: connection.apiKeyId,
+            userId: connection.userId,
           });
           return c.json({ job: status }, 200);
         } catch (error) {
@@ -532,6 +551,7 @@ export function createCanvaIntegrationRoutes(options: CreateCanvaIntegrationRout
             canvaConnectionId: connection.id,
             projectId: requireBoundProject(connection),
             apiKeyId: connection.apiKeyId,
+            userId: connection.userId,
             jobId,
             jobQueue: options.jobQueue,
           });
@@ -559,6 +579,7 @@ export function createCanvaIntegrationRoutes(options: CreateCanvaIntegrationRout
               canvaConnectionId: connection.id,
               projectId: requireBoundProject(connection),
               apiKeyId: connection.apiKeyId,
+              userId: connection.userId,
               designId,
               locale: query.locale,
               pageIndex: query.pageIndex,
@@ -570,6 +591,7 @@ export function createCanvaIntegrationRoutes(options: CreateCanvaIntegrationRout
             canvaConnectionId: connection.id,
             projectId: requireBoundProject(connection),
             apiKeyId: connection.apiKeyId,
+            userId: connection.userId,
             designId,
           });
           return c.json({ translations }, 200);
@@ -596,6 +618,7 @@ export function createCanvaIntegrationRoutes(options: CreateCanvaIntegrationRout
           const result = await startCanvaLocalization({
             organizationId: connection.organizationId,
             apiKeyId: connection.apiKeyId,
+            userId: connection.userId,
             canvaConnectionId: connection.id,
             projectId: requireBoundProject(connection),
             sourceLocale: payload.sourceLocale,
@@ -636,6 +659,7 @@ export function createCanvaIntegrationRoutes(options: CreateCanvaIntegrationRout
             canvaConnectionId: connection.id,
             projectId: requireBoundProject(connection),
             apiKeyId: connection.apiKeyId,
+            userId: connection.userId,
           });
 
           return c.json(

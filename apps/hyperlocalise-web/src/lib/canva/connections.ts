@@ -16,6 +16,7 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 
 import { resolveApiKeyTeamAccessContext } from "@/api/auth/api-key-access";
 import { buildAccessibleProjectsWhere } from "@/api/auth/team-access";
+import type { ApiAuthContext } from "@/api/auth/workos";
 import {
   withWorkspaceResourceLimit,
   workspaceResourceFeatureIds,
@@ -27,6 +28,7 @@ import { insertWithAllocatedProjectIdentifier } from "@/lib/projects/issue-ident
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
 import { COMMON_LOCALES } from "@/lib/i18n/locales";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
+import { readConnectionKeyState } from "@/lib/security/connection-key-state";
 import { generateApiKey, getApiKeyPrefix, hashApiKey } from "@/lib/security/api-keys";
 import {
   ensureDefaultWorkspaceTeam,
@@ -79,7 +81,7 @@ function serializeConnection(connection: CanvaConnectionRow): CanvaConnectionSum
   };
 }
 
-async function assertApiKeyUsableForCanva(input: { organizationId: string; apiKeyId: string }) {
+export async function assertApiKeyUsableForCanva(input: { organizationId: string; apiKeyId: string }) {
   const [apiKey] = await db
     .select({
       id: schema.organizationApiKeys.id,
@@ -157,15 +159,25 @@ function serializeSessionProject(project: {
   };
 }
 
-export async function listCanvaAccessibleProjects(input: {
+/**
+ * The access a request from the Canva app has. A sign-in acts for the person who signed in, with
+ * the role they have now. A connection token belongs to no one person, so it acts for the person
+ * who created the connection's API key.
+ */
+export async function resolveTeamAccessForCanvaConnection(input: {
   organizationId: string;
   apiKeyId: string;
-}): Promise<CanvaSessionProject[]> {
+  userId: string | null;
+}): Promise<ApiAuthContext | null> {
+  if (input.userId) {
+    return resolveApiKeyTeamAccessContext({
+      organizationId: input.organizationId,
+      createdByUserId: input.userId,
+    });
+  }
+
   const [apiKey] = await db
-    .select({
-      id: schema.organizationApiKeys.id,
-      createdByUserId: schema.organizationApiKeys.createdByUserId,
-    })
+    .select({ createdByUserId: schema.organizationApiKeys.createdByUserId })
     .from(schema.organizationApiKeys)
     .where(
       and(
@@ -174,15 +186,22 @@ export async function listCanvaAccessibleProjects(input: {
       ),
     )
     .limit(1);
-
   if (!apiKey) {
-    return [];
+    return null;
   }
 
-  const teamAccess = await resolveApiKeyTeamAccessContext({
+  return resolveApiKeyTeamAccessContext({
     organizationId: input.organizationId,
     createdByUserId: apiKey.createdByUserId,
   });
+}
+
+async function listCanvaAccessibleProjects(input: {
+  organizationId: string;
+  apiKeyId: string;
+  userId: string | null;
+}): Promise<CanvaSessionProject[]> {
+  const teamAccess = await resolveTeamAccessForCanvaConnection(input);
   if (!teamAccess) {
     return [];
   }
@@ -205,6 +224,8 @@ export async function listCanvaAccessibleProjects(input: {
 export async function getCanvaConnectionSession(input: {
   organizationId: string;
   connectionId: string;
+  /** Who signed in from the Canva app. Null for a connection token. */
+  userId: string | null;
 }): Promise<CanvaConnectionSession> {
   const connection = await getCanvaConnection({
     organizationId: input.organizationId,
@@ -228,31 +249,11 @@ export async function getCanvaConnectionSession(input: {
   const projects = await listCanvaAccessibleProjects({
     organizationId: input.organizationId,
     apiKeyId: connection.apiKeyId,
+    userId: input.userId,
   });
 
-  let project =
-    connection.projectId == null
-      ? null
-      : (projects.find((entry) => entry.id === connection.projectId) ?? null);
-
-  if (!project && connection.projectId) {
-    const [boundProject] = await db
-      .select({
-        id: schema.projects.id,
-        name: schema.projects.name,
-        sourceLocale: schema.projects.sourceLocale,
-        targetLocales: schema.projects.targetLocales,
-      })
-      .from(schema.projects)
-      .where(
-        and(
-          eq(schema.projects.id, connection.projectId),
-          eq(schema.projects.organizationId, input.organizationId),
-        ),
-      )
-      .limit(1);
-    project = boundProject ? serializeSessionProject(boundProject) : null;
-  }
+  // The project can be one that this person may not open: the connection is shared.
+  const project = projects.find((entry) => entry.id === connection.projectId) ?? null;
 
   return {
     organization: {
@@ -274,6 +275,7 @@ export async function getCanvaConnectionSession(input: {
 export async function bindCanvaConnectionProject(input: {
   organizationId: string;
   connectionId: string;
+  userId: string | null;
   projectId: string;
 }): Promise<CanvaConnectionSession> {
   const connection = await getCanvaConnection({
@@ -291,6 +293,7 @@ export async function bindCanvaConnectionProject(input: {
   const accessible = await listCanvaAccessibleProjects({
     organizationId: input.organizationId,
     apiKeyId: connection.apiKeyId,
+    userId: input.userId,
   });
   if (!accessible.some((project) => project.id === input.projectId)) {
     throw new Error("canva_project_not_found");
@@ -318,6 +321,7 @@ export async function bindCanvaConnectionProject(input: {
   return getCanvaConnectionSession({
     organizationId: input.organizationId,
     connectionId: input.connectionId,
+    userId: input.userId,
   });
 }
 
@@ -353,9 +357,12 @@ export async function getCanvaConnection(input: {
   return connection ? serializeConnection(connection) : null;
 }
 
-async function createCanvaOAuthApiKey(input: { organizationId: string; userId: string }) {
+async function createCanvaOAuthApiKey(
+  input: { organizationId: string; userId: string },
+  database: DatabaseClient = db,
+) {
   const plainKey = generateApiKey();
-  const [apiKey] = await db
+  const [apiKey] = await database
     .insert(schema.organizationApiKeys)
     .values({
       organizationId: input.organizationId,
@@ -374,25 +381,79 @@ async function createCanvaOAuthApiKey(input: { organizationId: string; userId: s
   return apiKey;
 }
 
+/**
+ * Removing a member revokes their API keys, the one behind the workspace's Canva connection too.
+ * The plugin must go on for everyone else, so the connection gets a key of the person who asks.
+ * A key that someone revoked while its owner is still a member stays revoked.
+ *
+ * Returns the connection's usable key, or null when it has none.
+ */
+export async function renewCanvaConnectionKeyOfFormerMember(input: {
+  organizationId: string;
+  connectionId: string;
+  userId: string;
+}): Promise<string | null> {
+  return db.transaction(async (tx) => {
+    // The lock keeps requests at the same time from each making a key.
+    const [connection] = await tx
+      .select({ apiKeyId: schema.canvaConnections.apiKeyId })
+      .from(schema.canvaConnections)
+      .where(
+        and(
+          eq(schema.canvaConnections.id, input.connectionId),
+          eq(schema.canvaConnections.organizationId, input.organizationId),
+        ),
+      )
+      .limit(1)
+      .for("update");
+    if (!connection) {
+      return null;
+    }
+    const state = await readConnectionKeyState(tx, {
+      organizationId: input.organizationId,
+      apiKeyId: connection.apiKeyId,
+    });
+    if (state !== "owner_left") {
+      return state === "active" ? connection.apiKeyId : null;
+    }
+    const apiKey = await createCanvaOAuthApiKey(input, tx);
+    // The former member may still hold the connection token, so it must not work again.
+    const connectionToken = generateCanvaConnectionToken();
+    await tx
+      .update(schema.canvaConnections)
+      .set({
+        apiKeyId: apiKey.id,
+        connectionTokenHash: hashCanvaConnectionToken(connectionToken),
+        connectionTokenPrefix: getCanvaConnectionTokenPrefix(connectionToken),
+        updatedByUserId: input.userId,
+      })
+      .where(eq(schema.canvaConnections.id, input.connectionId));
+    return apiKey.id;
+  });
+}
+
 async function replaceUnusableCanvaConnection(input: {
   connection: CanvaConnectionSummary;
   userId: string;
 }): Promise<CanvaConnectionSummary> {
+  const { organizationId, id: connectionId } = input.connection;
+  await renewCanvaConnectionKeyOfFormerMember({ organizationId, connectionId, userId: input.userId });
+  const connection = (await getCanvaConnection({ organizationId, connectionId })) ?? input.connection;
   try {
     await assertApiKeyUsableForCanva({
-      organizationId: input.connection.organizationId,
-      apiKeyId: input.connection.apiKeyId,
+      organizationId,
+      apiKeyId: connection.apiKeyId,
     });
-    return input.connection;
+    return connection;
   } catch {
     const apiKey = await createCanvaOAuthApiKey({
-      organizationId: input.connection.organizationId,
+      organizationId,
       userId: input.userId,
     });
     const replaced = await updateCanvaConnection({
-      organizationId: input.connection.organizationId,
+      organizationId,
       userId: input.userId,
-      connectionId: input.connection.id,
+      connectionId,
       apiKeyId: apiKey.id,
     });
     if (!replaced) {
@@ -463,6 +524,7 @@ export async function ensureCanvaOauthDefaultProject(input: {
   const accessibleProjects = await listCanvaAccessibleProjects({
     organizationId: input.organizationId,
     apiKeyId: input.connection.apiKeyId,
+    userId: input.userId,
   });
 
   const hasNativeProjects = await organizationHasNativeProjects(input.organizationId);

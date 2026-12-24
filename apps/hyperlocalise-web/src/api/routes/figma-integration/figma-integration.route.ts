@@ -222,6 +222,13 @@ function localizeErrorResponse(
   if (message === "figma_api_key_unauthorized") {
     return forbiddenResponse(c, message);
   }
+  if (message === "source_upload_forbidden") {
+    return forbiddenResponse(
+      c,
+      message,
+      "Your role cannot add or change source text in Hyperlocalise. Ask an admin, localization manager or developer to upload this page.",
+    );
+  }
 
   const badRequestCodes = new Set([
     "figma_no_text_segments",
@@ -254,6 +261,7 @@ async function resolveConnectionAuth(connection: FigmaConnectionVariables["figma
   const auth = await resolveTeamAccessForFigmaConnection({
     organizationId: connection.organizationId,
     apiKeyId: connection.apiKeyId,
+    userId: connection.userId,
   });
   if (!auth) {
     throw new Error("figma_api_key_unauthorized");
@@ -285,6 +293,7 @@ export function createFigmaIntegrationRoutes(options: CreateFigmaIntegrationRout
         const session = await getFigmaConnectionSession({
           organizationId: connection.organizationId,
           connectionId: connection.id,
+          userId: connection.userId,
         });
         return c.json({ session }, 200);
       } catch (error) {
