@@ -232,8 +232,23 @@ describe("projects through the public API", () => {
       let row = await openProjectRow(page, slug, renamed);
       await row.getByText(inactiveBadge, { exact: true }).waitFor({ state: "visible" });
 
-      // Whether an archived project should refuse uploads and new jobs is an open question
-      // (HL-2081), so this only checks that everything in it is there again.
+      // While archived it takes no uploads and no new jobs, and keeps what it has.
+      const upload = () => {
+        const form = new FormData();
+        form.set("projectId", project.id);
+        form.set("sourcePath", "locales/late.json");
+        form.set(
+          "file",
+          new Blob([JSON.stringify({ late: "Late" })], { type: "application/json" }),
+          "late.json",
+        );
+        return { method: "POST", body: form } satisfies RequestInit;
+      };
+      const newJob = jsonRequest("POST", keyJob(project.id, ["greeting"], ["it-IT"]));
+      await expectRefused(secret, "/v1/files", upload(), 409, "project_archived");
+      await expectRefused(secret, "/v1/jobs", newJob, 409, "project_archived");
+      expect(await countProjectContent(project.id)).toEqual(content);
+
       expect(await changeProject(secret, project.id, { active: true })).toMatchObject({
         active: true,
         name: renamed,
@@ -248,6 +263,9 @@ describe("projects through the public API", () => {
       row = await openProjectRow(page, slug, renamed);
       await row.waitFor({ state: "visible" });
       expect(await row.getByText(inactiveBadge, { exact: true }).count()).toBe(0);
+      await publicApiJson(secret, "/v1/files", 201, upload());
+      await waitForStrings(secret, project.id, "locales/late.json", 1);
+      await publicApiJson(secret, "/v1/jobs", 201, newJob);
 
       await publicApiDelete(secret, `/v1/projects/${project.id}`);
       expect(await readProject(project.id)).toBeUndefined();

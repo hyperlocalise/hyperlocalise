@@ -153,6 +153,9 @@ func (api *projectAPI) nativeJobCreate(r *http.Request, actor projectActor) (any
 	if err != nil {
 		return nil, 0, err
 	}
+	if err := refuseArchivedProject(ctx, api.pool, projectID); err != nil {
+		return nil, 0, err
+	}
 	if err := api.assertProjectBranchWritable(r, actor, projectID, request.branch); err != nil {
 		return nil, 0, err
 	}
@@ -654,6 +657,9 @@ func (api *projectAPI) insertNewJobs(ctx context.Context, actor projectActor, pr
 			}
 			return err
 		}
+	}
+	if err := refuseArchivedProject(ctx, tx, projectID); err != nil {
+		return err
 	}
 	for _, job := range jobs {
 		if err := insertNewJob(ctx, tx, actor, projectID, request, job); err != nil {

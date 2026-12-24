@@ -370,6 +370,14 @@ describe("project job create", () => {
     const hiddenOnly = await request([keyRows[1]!.id]);
     expect(hiddenOnly.status).toBe(400);
     await expect(hiddenOnly.json()).resolves.toMatchObject({ error: "no_strings_matched" });
+
+    await db
+      .update(schema.projects)
+      .set({ isActive: false })
+      .where(eq(schema.projects.id, project.id));
+    const archived = await request([keyRows[0]!.id]);
+    expect(archived.status).toBe(409);
+    await expect(archived.json()).resolves.toMatchObject({ error: "project_archived" });
   });
 
   it("creates a key job from key names or tags and skips hidden or file-less strings", async () => {

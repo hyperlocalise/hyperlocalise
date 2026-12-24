@@ -38,6 +38,7 @@ import { enqueueActivityLogEvent } from "@/lib/activity-log/activity-log-writer"
 import { getBitbucketRepository, listBitbucketRepositories } from "@/lib/bitbucket/client";
 import { loadBitbucketAccess } from "@/lib/bitbucket/pipes";
 import { env } from "@/lib/env";
+import { PROJECT_ARCHIVED_ERROR } from "@/lib/projects/archived-project";
 import { reconcileBitbucketPushWebhook } from "@/lib/projects/content-sync/bitbucket-push-webhook";
 import type { BitbucketRepository } from "@/lib/bitbucket/types";
 import { db, schema } from "@/lib/database/client";
@@ -909,7 +910,13 @@ export function createProjectContentSyncRoutes(
         queue,
       });
       if (isErr(result)) {
-        return conflictResponse(c, result.error.code, "A sync is already running");
+        return conflictResponse(
+          c,
+          result.error.code,
+          result.error.code === PROJECT_ARCHIVED_ERROR.code
+            ? PROJECT_ARCHIVED_ERROR.message
+            : "A sync is already running",
+        );
       }
       return c.json({ run: serializeRun(result.value, syncProvider(sync)) }, 202);
     });

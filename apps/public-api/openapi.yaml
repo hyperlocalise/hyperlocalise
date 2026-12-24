@@ -356,7 +356,7 @@ paths:
         canonicalized (`pt-br` becomes `pt-BR`), duplicates are dropped, at most 50 are kept, and
         the source locale is rejected. `active: false` archives the project. Archived projects
         don't count toward the workspace's project limit and are hidden from the app's project
-        list. Only the API can restore them, with `active: true`, which needs a free project slot
+        list. They refuse source file uploads and new jobs with `409 project_archived`. Only the API can restore them, with `active: true`, which needs a free project slot
         (`403 workspace_resource_limit_reached` otherwise). `localeCodeMapping` replaces the export
         code mapping: at most 200 entries, each from a project locale to a code of 1 to 64 letters,
         digits, `_`, `+`, `.` or `-` (`400 invalid_locale_code_mapping` otherwise).
@@ -2096,8 +2096,8 @@ paths:
         `file.id` as a file job's `fileInput.sourceFileId`. The file must be 25 MiB or smaller
         (`413 file_upload_too_large`) and its `sourcePath` must end in a supported extension
         (`400 unsupported_file`). A project linked to another TMS returns `409 project_not_native`;
-        a protected branch `409 protected_branch`, and a branch the project does not have
-        `404 branch_not_found`. `sourceLocale` and `format` are accepted and ignored: a native
+        an archived project `409 project_archived`, a protected branch `409 protected_branch`, and a
+        branch the project does not have `404 branch_not_found`. `sourceLocale` and `format` are accepted and ignored: a native
         project's source locale is the project's, and the path's extension picks the format.
         Returns `503 file_upload_unavailable` when file storage is not configured.
 
@@ -3269,6 +3269,7 @@ paths:
         reserves its usage and starts it, so it returns `queued` and moves on to `running` and
         `succeeded` (poll `GET /v1/jobs/{jobId}` or register a webhook). Its errors are that
         route's, passed through, and `503 job_queue_unavailable` when the job cannot be queued.
+        An archived project returns `409 project_archived`.
         Upload a file job's source with `POST /v1/files` first. A `file` job with
         `fileInput.step` is a task for a person on that file instead: it starts as
         `waiting_for_review`, or as `queued` when `fileInput.after` names a job of the same project

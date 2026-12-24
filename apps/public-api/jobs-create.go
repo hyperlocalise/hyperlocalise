@@ -743,7 +743,7 @@ func writeJobCreateError(w http.ResponseWriter, err error) {
 	case errors.Is(err, errProjectNotNative):
 		writeError(w, http.StatusConflict, "project_not_native", "Tasks made of strings are for native projects")
 	default:
-		writeStoreError(w, err, "create job")
+		writeBranchStoreError(w, err, "create job")
 	}
 }
 

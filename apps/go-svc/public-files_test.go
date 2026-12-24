@@ -255,6 +255,19 @@ func TestPublicFileUploadAndDownload(t *testing.T) {
 		require.Equal(t, "noopen", rec.Header().Get("X-Download-Options"))
 	})
 
+	t.Run("refuses a file for an archived project", func(t *testing.T) {
+		calls := captureJobActions(t, nil)
+		f := newPublicFilesFixture(t)
+		_, err := f.scope.Pool.Exec(t.Context(), `update projects set is_active = false where id = $1`, f.scope.ProjectID)
+		require.NoError(t, err)
+		rec := publicFileCall(f.api, f.api.upload, f.admin, publicUploadRequest(t, map[string]string{
+			"projectId": f.scope.ProjectID, "sourcePath": "locales/en.json",
+		}, "en.json", []byte(`{}`)))
+		require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+		require.Contains(t, rec.Body.String(), "project_archived")
+		require.Empty(t, calls.all())
+	})
+
 	t.Run("refuses an unsupported file, a missing project and an unknown file", func(t *testing.T) {
 		f := newPublicFilesFixture(t)
 		rec := publicFileCall(f.api, f.api.upload, f.admin, publicUploadRequest(t, map[string]string{

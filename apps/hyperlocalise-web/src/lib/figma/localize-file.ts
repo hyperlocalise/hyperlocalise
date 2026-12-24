@@ -28,6 +28,7 @@ import { figmaProjectLocalesMatch, isProjectSourceLocale } from "@/lib/figma/fig
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 import { validateJobLocalesAgainstProject } from "@/lib/i18n/project-job-locales";
 import { isErr } from "@/lib/primitives/result/results";
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
 import {
   isSourceFileIngestInProgress,
@@ -666,6 +667,9 @@ export async function collectFigmaPage(input: {
   const project = await getAccessibleFigmaProject(input.auth, input.projectId);
   if (!project) {
     throw new Error("figma_project_not_found");
+  }
+  if (await projectIsArchived(project.id)) {
+    throw new Error(PROJECT_ARCHIVED_ERROR.code);
   }
 
   const organizationId = input.auth.organization.localOrganizationId;

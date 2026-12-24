@@ -29,6 +29,7 @@ import {
   getStoredFileContent,
   normalizeSourcePath,
 } from "@/lib/file-storage/records";
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import { sanityProjectLocalesMatch, isProjectSourceLocale } from "@/lib/sanity/sanity-locale-match";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 import { validateJobLocalesAgainstProject } from "@/lib/i18n/project-job-locales";
@@ -741,6 +742,9 @@ export async function collectSanityDocument(input: {
   const project = await getAccessibleSanityProject(input.auth, input.projectId);
   if (!project) {
     throw new Error("sanity_project_not_found");
+  }
+  if (await projectIsArchived(project.id)) {
+    throw new Error(PROJECT_ARCHIVED_ERROR.code);
   }
 
   const organizationId = input.auth.organization.localOrganizationId;

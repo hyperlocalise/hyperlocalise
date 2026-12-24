@@ -186,6 +186,25 @@ func TestNativeJobCreate(t *testing.T) {
 		require.Equal(t, 1, jobChangeCount(t, f.scope, jobs[0]["id"], "job.created"))
 	})
 
+	t.Run("refuses an archived project until it is restored", func(t *testing.T) {
+		f, api := setUp(t)
+		calls := captureJobActions(t, nil)
+		before := count(t, f)
+		setActive := func(active bool) {
+			_, err := f.scope.Pool.Exec(t.Context(), `update projects set is_active = $2 where id = $1`, f.scope.ProjectID, active)
+			require.NoError(t, err)
+		}
+		body := `{"fileIds":["` + f.path + `"],"targetLocales":["fr"],"assignToAgent":true}`
+		setActive(false)
+		_, err := createJobs(t, api, f.scope, body)
+		requireWorkflowFailure(t, err, http.StatusConflict, "project_archived")
+		require.Equal(t, before, count(t, f))
+		require.Empty(t, calls.all())
+		setActive(true)
+		_, err = createJobs(t, api, f.scope, body)
+		require.NoError(t, err)
+	})
+
 	t.Run("leaves no job behind when one of them is refused", func(t *testing.T) {
 		f, api := setUp(t)
 		calls := captureJobActions(t, nil)

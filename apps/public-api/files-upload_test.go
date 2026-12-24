@@ -375,6 +375,20 @@ func TestSourceFileUploadDatabase(t *testing.T) {
 		require.Empty(t, blobs.deleted, "nothing was stored, so nothing is cleaned up")
 	})
 
+	t.Run("refuses an archived project before storing", func(t *testing.T) {
+		f.exec(t, `UPDATE projects SET is_active = false WHERE id = $1`, f.project)
+		t.Cleanup(func() {
+			_, _ = f.pool.Exec(context.Background(), `UPDATE projects SET is_active = true WHERE id = $1`, f.project)
+		})
+		_, err := f.store.uploadSourceFile(ctx, f.actor, sourceUpload{
+			ProjectID: f.project, SourcePath: "en.json", Filename: "en.json", ContentType: "application/json", Content: []byte("{}"),
+		})
+		code, ok := nativeproject.AsError(err)
+		require.True(t, ok, err)
+		require.Equal(t, nativeproject.ArchivedCode, code)
+		require.Empty(t, blobs.deleted, "nothing was stored, so nothing is cleaned up")
+	})
+
 	t.Run("deletes the stored bytes when recording fails", func(t *testing.T) {
 		_, err := f.store.uploadSourceFile(ctx, f.actor, sourceUpload{
 			ProjectID: f.project, SourcePath: "en.json", Filename: "en.json", ContentType: "application/json",

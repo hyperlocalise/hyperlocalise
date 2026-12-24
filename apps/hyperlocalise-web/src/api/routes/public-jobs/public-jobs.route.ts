@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import {
   differentReviewerColumns,
   earlierOwnerUserIds,
@@ -470,6 +471,10 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
                 idempotency,
               );
             }
+          }
+
+          if (await projectIsArchived(project.id)) {
+            return conflictResponse(c, PROJECT_ARCHIVED_ERROR.code, PROJECT_ARCHIVED_ERROR.message);
           }
 
           // Callers cannot pin a model through metadata: the workspace preference decides it.

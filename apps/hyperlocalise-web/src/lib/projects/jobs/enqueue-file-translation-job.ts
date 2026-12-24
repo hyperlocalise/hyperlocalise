@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import type { PretranslationOverride } from "@/lib/projects/pretranslation-policy";
 import { randomUUID } from "node:crypto";
 
@@ -357,6 +358,9 @@ export async function createFileTranslationJob(
 
   if (!project) {
     return { ok: false, code: "project_not_found", message: "Project not found." };
+  }
+  if (await projectIsArchived(input.projectId)) {
+    return { ok: false, ...PROJECT_ARCHIVED_ERROR };
   }
 
   const aiFeatures = await ensureTranslationAiFeaturesAllowed({

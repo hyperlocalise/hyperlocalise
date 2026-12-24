@@ -19,6 +19,7 @@ import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { createLogger } from "@/lib/log";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import { cancelledSet } from "@/lib/projects/jobs/cancel-native-job";
 import {
   finishWorkflowTaskJob,
@@ -158,6 +159,7 @@ export async function applyJobTemplate(
   if (!project) {
     return err({ code: "project_not_found", message: "Choose a project in this organization." });
   }
+  if (await projectIsArchived(input.body.projectId)) return err(PROJECT_ARCHIVED_ERROR);
   const sourceLocale = input.body.sourceLocale ?? project.sourceLocale;
   if (!sourceLocale) {
     return err({
