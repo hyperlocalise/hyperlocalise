@@ -19,7 +19,7 @@ import {
   CheckCircleIcon,
   InfinityIcon,
 } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, FormattedNumber, useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
 
@@ -138,6 +138,7 @@ export function ContentEditorCharacterMeter({
   maxLength,
   variant = "panel",
   unit = true,
+  countOnly = false,
   className,
 }: {
   count: number;
@@ -146,6 +147,8 @@ export function ContentEditorCharacterMeter({
   variant?: "panel" | "compact" | "inline";
   /** Turn off where the label beside it already says these are characters. */
   unit?: boolean;
+  /** `inline` only: ends at the slash, for a field beside it that holds the limit. */
+  countOnly?: boolean;
   className?: string;
 }) {
   const intl = useIntl();
@@ -201,7 +204,13 @@ export function ContentEditorCharacterMeter({
           weight={state === "over" ? "medium" : undefined}
           tone={state === "over" ? "critical" : "subtle"}
         >
-          {countLabel}
+          {countOnly ? (
+            <>
+              <FormattedNumber value={count} /> /
+            </>
+          ) : (
+            countLabel
+          )}
         </Text>
       </div>
     );

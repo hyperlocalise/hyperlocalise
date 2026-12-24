@@ -271,8 +271,9 @@ describe("localisation manager in the editor", () => {
       await openContentEditor(page, project, file.sourcePath);
       await page.locator('[data-tab][data-tab-id="key"]').click();
       await button(page, "Set character limit").first().click();
-      await page.getByRole("spinbutton", { name: "Character limit" }).fill("32");
-      await button(page, "Save").click();
+      const limit = page.getByRole("textbox", { name: "Character limit" });
+      await limit.fill("32");
+      await limit.press("Enter");
       await expectKey(project.projectId, "cart", { maxLength: 32 });
       await button(page, "Add design link").click();
       const link = page.getByLabel("Design link", { exact: true });
