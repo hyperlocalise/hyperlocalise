@@ -1280,6 +1280,51 @@ describe("ContentEditorSideBySideRow", () => {
 });
 
 describe("ContentEditorSideBySideRow in Compact density", () => {
+  it("says that an open string is locked at the end of the row, and unlocks it there", async () => {
+    const user = userEvent.setup();
+    const onToggleLocked = vi.fn();
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const segment = { ...state.segments!.find((item) => item.id === "seg-02")!, isLocked: true };
+    const { container } = renderRow({
+      segment,
+      density: "compact",
+      isDirty: false,
+      onToggleLocked,
+    });
+
+    // A line under the text would make the row taller.
+    expect(screen.queryByText("This string is locked. Unlock it to edit.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Approve/i })).not.toBeInTheDocument();
+    const actions = container.querySelector<HTMLElement>('[data-slot="cell-actions"]')!;
+    await user.click(within(actions).getByRole("button", { name: "Unlock string to allow edits" }));
+
+    expect(onToggleLocked).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the unlock button for a locked plural message", () => {
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-06" });
+    const segment = { ...state.segments!.find((item) => item.id === "seg-06")!, isLocked: true };
+    renderRow({ segment, density: "compact", isDirty: false, onToggleLocked: vi.fn() });
+
+    expect(screen.getAllByRole("button", { name: "Unlock string to allow edits" })).toHaveLength(1);
+  });
+
+  it("says why a string outside the translator's task is read-only", () => {
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const segment = { ...state.segments!.find((item) => item.id === "seg-02")!, outsideTask: true };
+    renderRow({ segment, density: "compact", isDirty: false, onToggleLocked: vi.fn() });
+
+    expect(
+      screen.getByRole("button", {
+        name: "This string isn't in your task for this language, so you can only read it.",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Unlock string to allow edits" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("edits the focused row in its cell, with Approve and a menu at the end of the row", async () => {
     const user = userEvent.setup();
     const { container } = renderRow({ density: "compact" });
