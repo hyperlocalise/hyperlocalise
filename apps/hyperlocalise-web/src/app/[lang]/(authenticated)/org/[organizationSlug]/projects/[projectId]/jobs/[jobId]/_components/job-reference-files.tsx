@@ -19,9 +19,9 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { FilePickerButton, FileRow } from "@/components/ui/file-drop-area";
 import { formatFileSize } from "@/components/ui/format-file-size";
 import { Box } from "@/components/ui/layout/box";
@@ -207,7 +207,7 @@ export function JobReferenceFiles({
           </Rows>
         ))}
       </Rows>
-      <ConfirmDialog
+      <DeleteDialog
         open={removing !== null}
         onOpenChange={(open) => {
           if (open) return;
@@ -216,17 +216,15 @@ export function JobReferenceFiles({
         }}
         title={<FormattedMessage {...messages.removeTitle} values={{ name: removing?.filename }} />}
         description={<FormattedMessage {...messages.removeDescription} />}
-        cancelLabel={<FormattedMessage {...messages.cancel} />}
         confirmLabel={<FormattedMessage {...messages.removeConfirm} />}
-        destructive
         pending={remove.isPending}
-        error={
-          remove.error
-            ? goSvcErrorMessage(
-                remove.error,
-                intl.formatMessage(messages.removeFailed, { name: removing?.filename }),
-              )
-            : undefined
+        failure={
+          remove.error ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.removeFailed, { name: removing?.filename })}
+              reason={goSvcErrorMessage(remove.error, "")}
+            />
+          ) : null
         }
         onConfirm={() => {
           if (removing) remove.mutate(removing);
