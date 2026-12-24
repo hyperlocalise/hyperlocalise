@@ -5,6 +5,8 @@
 #   make spellcheck-quality           compare with the saved results
 #   make spellcheck-quality UPDATE=1  save the new results
 #   make bench-spellcheck             time the same checks in a QA scan (needs hunspell)
+#   make check-qa-validate-findings   compare the qa-validate Lambda's checks with "hl validate"
+#                                     (needs hunspell)
 #
 # Needs libhunspell-dev and pkg-config. Downloads are kept in the cache folder.
 set -euo pipefail
@@ -45,6 +47,12 @@ if [ -n "${BENCH:-}" ]; then
     command -v hunspell >/dev/null || { echo "spellcheck-quality: the benchmark needs the hunspell command" >&2; exit 1; }
     SPELLCHECK_QUALITY_DIR="$CACHE" CGO_ENABLED=1 \
         go test -tags cgo_hunspell -run '^$' -bench '^BenchmarkSpellcheck' -benchtime=1x -count=3 -timeout=30m ./apps/go-svc
+    exit
+fi
+if [ -n "${COMPARE:-}" ]; then
+    command -v hunspell >/dev/null || { echo "spellcheck-quality: the comparison needs the hunspell command" >&2; exit 1; }
+    SPELLCHECK_QUALITY_DIR="$CACHE" CGO_ENABLED=1 \
+        go test -tags cgo_hunspell -count=1 -v -run '^TestLoadedDictionariesFindWhatTheHunspellCommandFinds$' ./apps/go-svc
     exit
 fi
 SPELLCHECK_QUALITY_DIR="$CACHE" SPELLCHECK_QUALITY_UPDATE="${UPDATE:-}" CGO_ENABLED=1 \

@@ -148,7 +148,7 @@ function RoleText({ role, intl }: { role: OrganizationMembershipRole; intl: Memb
           </span>
         }
       />
-      <TooltipContent side="bottom" align="start" className="max-w-xs">
+      <TooltipContent side="bottom" align="start">
         {getRoleDescription(role, intl)}
       </TooltipContent>
     </Tooltip>

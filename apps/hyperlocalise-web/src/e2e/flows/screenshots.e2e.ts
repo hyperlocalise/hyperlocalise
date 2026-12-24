@@ -23,15 +23,7 @@ import { contentEditorVisualContextPanelMessages } from "@/components/content-ed
 import { db, schema } from "@/lib/database/client";
 import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
 
-import { organizationPath } from "../constants";
-import {
-  getE2ePage,
-  loginAsAdmin,
-  openDialog,
-  openPage,
-  useE2eBrowser,
-  waitForSettledPage,
-} from "../fixtures/browser";
+import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
 import {
   editorRow,
   openContentEditor,
@@ -44,7 +36,6 @@ import {
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import { openPanel } from "../helpers/editor-actions";
-import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import {
   confirmMerge,
   createBranch,
@@ -53,6 +44,19 @@ import {
   openMergeDialog,
 } from "../helpers/project-branches";
 import { readPlaywrightDownload } from "../helpers/project-files";
+import {
+  button,
+  card,
+  clearUploads,
+  closeEditMode,
+  expectListed,
+  expectUpload,
+  openEditMode,
+  openScreenshotsPage,
+  pickFiles,
+  uploadScreenshots,
+  type UploadFile,
+} from "../helpers/screenshot-fixture";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -69,7 +73,6 @@ const STRINGS = [
 type StringKey = (typeof STRINGS)[number]["key"];
 
 type ImageType = "image/png" | "image/jpeg" | "image/webp";
-type UploadFile = { name: string; mimeType: string; buffer: Buffer };
 
 const screenshots = schema.projectVisualContextScreenshots;
 
@@ -79,14 +82,6 @@ async function provision() {
   await page.context().clearCookies();
   const owner = await loginAsAdmin(page);
   return { page, owner, ...(await provisionEditorFixture(owner, STRINGS)) };
-}
-
-function button(
-  scope: Page | Locator,
-  message: MessageDescriptor,
-  values?: Record<string, string | number>,
-) {
-  return scope.getByRole("button", { name: uiText(message, values), exact: true });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -135,75 +130,6 @@ async function fetchImage(page: Page, url: string) {
 // The Screenshots page
 // ---------------------------------------------------------------------------------------------
 
-async function openScreenshotsPage(page: Page, project: NativeProjectFixture, branch?: string) {
-  const query = branch ? `?${new URLSearchParams({ branch })}` : "";
-  await openPage(
-    page,
-    organizationPath(
-      project.organizationSlug,
-      `/projects/${project.projectId}/screenshots${query}`,
-    ),
-    "page-project-screenshots",
-  );
-}
-
-function cards(page: Page) {
-  return page.getByTestId("project-screenshot");
-}
-
-function card(page: Page, name: string) {
-  return cards(page).filter({ has: page.getByText(name, { exact: true }) });
-}
-
-/** Waits until the page lists exactly these screenshots, in this order unless told otherwise. */
-async function expectListed(page: Page, names: string[], { anyOrder = false } = {}) {
-  const sorted = (labels: string[]) => (anyOrder ? labels.toSorted() : labels);
-  // Each card's checkbox names its screenshot.
-  const expected = names.map((name) => uiText(messages.selectScreenshot, { name }));
-  await vi.waitFor(
-    async () => {
-      const listed = await cards(page)
-        .getByRole("checkbox")
-        .evaluateAll((boxes) => boxes.map((box) => box.getAttribute("aria-label") ?? ""));
-      expect(sorted(listed)).toEqual(sorted(expected));
-    },
-    { timeout: UI_TIMEOUT_MS, interval: 250 },
-  );
-}
-
-/** Picks files in the upload dialog, and returns the list that says how each upload went. */
-async function pickFiles(page: Page, files: UploadFile[]) {
-  const dialog = await openDialog(
-    page,
-    button(page, messages.uploadButton),
-    uiText(messages.uploadButton),
-  );
-  await dialog.locator('input[type="file"]').setInputFiles(files);
-  await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
-  return page.getByRole("region", { name: uiText(messages.uploadQueueTitle), exact: true });
-}
-
-async function expectUpload(queue: Locator, filename: string, status: MessageDescriptor) {
-  await queue
-    .getByRole("listitem")
-    .filter({ hasText: filename })
-    .getByText(uiText(status), { exact: true })
-    .waitFor({ timeout: UI_TIMEOUT_MS });
-}
-
-/** Closes the list of uploads, which covers a corner of the page. */
-async function clearUploads(queue: Locator) {
-  await button(queue, messages.clearUploads).click({ timeout: UI_TIMEOUT_MS });
-  await queue.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
-}
-
-/** Uploads files on the open Screenshots page, to the branch it shows. */
-async function uploadScreenshots(page: Page, files: UploadFile[]) {
-  const queue = await pickFiles(page, files);
-  for (const { name } of files) await expectUpload(queue, name, messages.uploadDone);
-  await clearUploads(queue);
-}
-
 /** The signed link of a listed screenshot's image, once the browser has shown the image. */
 async function shownImageUrl(page: Page, name: string) {
   const image = card(page, name).locator("img");
@@ -217,16 +143,6 @@ async function shownImageUrl(page: Page, name: string) {
     SAVED,
   );
   return (await image.getAttribute("src"))!;
-}
-
-async function openEditMode(page: Page, name: string) {
-  return openDialog(page, button(card(page, name), messages.openEditMode, { name }), name);
-}
-
-/** Goes back from a screenshot to the page. */
-async function closeEditMode(dialog: Locator) {
-  await button(dialog, editMessages.backToScreenshots).click();
-  await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
 }
 
 /** Links a listed screenshot to a string by hand. The string is the one of the open branch. */

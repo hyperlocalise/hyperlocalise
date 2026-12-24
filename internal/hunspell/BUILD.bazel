@@ -25,7 +25,7 @@ go_library(
         ":cgo_hunspell": ["-lhunspell"],
         "//conditions:default": [],
     }),
-    importpath = "github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/hunspell",
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/hunspell",
     visibility = ["//visibility:public"],
     deps = [
         "@org_golang_x_text//encoding",

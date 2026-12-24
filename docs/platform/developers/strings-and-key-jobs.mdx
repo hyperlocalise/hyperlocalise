@@ -103,7 +103,7 @@ Custom metadata is only for API integrations. Linguists and machine translation 
 
 ```bash
 curl --fail-with-body \
-  -X POST "https://api.hyperlocalise.com/v1/projects/$PROJECT_ID/strings/search" \
+  -X POST "https://public-api.hyperlocalise.com/v1/projects/$PROJECT_ID/strings/search" \
   -H "x-api-key: $HYPERLOCALISE_API_KEY" \
   -H "content-type: application/json" \
   -d '{ "keys": ["checkout.title", "checkout.pay", "checkout.old"], "limit": 1000 }'
@@ -278,7 +278,7 @@ curl --fail-with-body \
   -H "x-api-key: $HYPERLOCALISE_API_KEY"
 ```
 
-Add visible strings (hidden strings and strings in no file are skipped):
+Add visible strings (hidden strings, strings in no file and strings on another branch are skipped):
 
 ```bash
 curl --fail-with-body \
@@ -287,6 +287,8 @@ curl --fail-with-body \
   -H "content-type: application/json" \
   -d '{ "tags": ["release-7"] }'
 ```
+
+In a task for people, a string that another unfinished task of the same step and language already holds is refused with `409 strings_in_active_task`, and so is a language added to the job. `details.jobIds` names the tasks in the way.
 
 Remove strings with `DELETE` on the same path and a selection body. A job must keep at least one string.
 
@@ -308,7 +310,7 @@ Add or remove target languages with `POST /v1/jobs/{jobId}/locales` and `DELETE 
 
 ```bash
 curl --fail-with-body \
-  -X POST "https://api.hyperlocalise.com/v1/jobs/bulk-update" \
+  -X POST "https://public-api.hyperlocalise.com/v1/jobs/bulk-update" \
   -H "x-api-key: $HYPERLOCALISE_API_KEY" \
   -H "content-type: application/json" \
   -d '{

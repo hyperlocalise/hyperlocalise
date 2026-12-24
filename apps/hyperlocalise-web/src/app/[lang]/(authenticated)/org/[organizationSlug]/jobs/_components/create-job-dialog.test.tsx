@@ -834,6 +834,31 @@ describe("CreateJobDialog", () => {
     });
   });
 
+  it("says how many strings were left out because an open task has them", async () => {
+    apiMocks.nativeJobsPost.mockImplementation(async () =>
+      jsonResponse({ job: { id: "job_native_1" }, skippedStringCount: 2 }, 201),
+    );
+    const user = userEvent.setup();
+    renderDialog();
+
+    await user.type(screen.getByLabelText("Title"), "New strings");
+    await user.click(await screen.findByRole("checkbox", { name: "marketing/pricing.json" }));
+    await user.click(screen.getByLabelText("Strings"));
+    await user.click(
+      within(await screen.findByRole("listbox")).getByRole("option", {
+        name: /Untranslated only/,
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Create job" }));
+
+    await waitFor(() =>
+      expect(apiMocks.toastInfo).toHaveBeenCalledWith(
+        "2 strings were left out: they are already in open tasks.",
+      ),
+    );
+    expect(apiMocks.toastSuccess).toHaveBeenCalledWith("Job created");
+  });
+
   it("refuses a proofreader who also translates the files, before making anything", async () => {
     const user = userEvent.setup();
     renderDialog();

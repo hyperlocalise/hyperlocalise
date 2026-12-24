@@ -31,6 +31,7 @@ import {
   AvatarImage,
 } from "./avatar";
 import { Badge } from "./badge";
+import { ButtonGroupSeparator } from "./button-group";
 import {
   Card,
   CardAction,
@@ -97,6 +98,7 @@ import {
   FieldSet,
   FieldTitle,
 } from "./field";
+import { ItemSeparator } from "./item";
 import { Label } from "./label";
 import { ScrollArea, ScrollBar } from "./scroll-area";
 import {
@@ -121,8 +123,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./select";
+import { Separator } from "./separator";
+import { SidebarSeparator } from "./sidebar";
 import { Skeleton } from "./skeleton";
 import { Spinner } from "./spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
@@ -188,6 +193,44 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a tooltip", () => {
+    render(
+      <Tooltip defaultOpen>
+        {/* @ts-expect-error className is not a prop */}
+        <TooltipTrigger className="p-9">Sync</TooltipTrigger>
+        {/* @ts-expect-error className and style are not props */}
+        <TooltipContent className="p-9" style={{ color: "red" }}>
+          Syncs source strings
+        </TooltipContent>
+      </Tooltip>,
+    );
+    expect(screen.getByRole("button", { name: "Sync" })).not.toHaveClass("p-9");
+    const content = document.querySelector<HTMLElement>("[data-slot=tooltip-content]");
+    expect(content).not.toHaveClass("p-9");
+    expect(content?.style.color).toBe("");
+  });
+
+  it("ignores styling passed to a separator", () => {
+    render(
+      <>
+        {/* @ts-expect-error className is not a prop */}
+        <Separator data-testid="class" className="my-9" />
+        {/* @ts-expect-error style is not a prop */}
+        <Separator data-testid="style" style={{ color: "red" }} />
+        {/* @ts-expect-error className is not a prop */}
+        <ButtonGroupSeparator data-testid="group" className="my-9" />
+        {/* @ts-expect-error className is not a prop */}
+        <SidebarSeparator data-testid="sidebar" className="my-9" />
+        {/* @ts-expect-error className is not a prop */}
+        <ItemSeparator data-testid="item" className="my-9" />
+      </>,
+    );
+    for (const part of ["class", "group", "sidebar", "item"]) {
+      expect(screen.getByTestId(part)).not.toHaveClass("my-9");
+    }
+    expect(screen.getByTestId("style")).not.toHaveAttribute("style");
   });
 
   it("ignores styling passed to the parts of a view toolbar", () => {

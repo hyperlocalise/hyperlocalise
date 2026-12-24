@@ -148,7 +148,7 @@ export async function waitForNextRun(
   expect(
     usedFallback ? "fallback" : "cli",
     `Scan ${run.id} checked ${run.summary.fallbackSegmentCount ?? 0} strings one at a time in go-svc. ` +
-      'Look for "sandbox validate failed" in the web container\'s log.',
+      'Look for "page validate failed" in the web container\'s log.',
   ).toBe(checker);
   return run;
 }

@@ -255,7 +255,14 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
                       .join("\n\n"),
                   },
                   input.targetMarkdown,
-                  { ...selectedSegmentIntelligence, agentContext: originalContext },
+                  {
+                    ...selectedSegmentIntelligence,
+                    // Empty, so the server looks up the block's own: these belong to the
+                    // selected string, which is often another block.
+                    glossaryTerms: [],
+                    translationMemoryMatches: [],
+                    agentContext: originalContext,
+                  },
                 );
                 return {
                   suggestion: result.aiSuggestion,

@@ -44,14 +44,11 @@ function ItemStack({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="item-stack" className={cn(ITEM_STACK_CLASS_NAME, className)} {...props} />;
 }
 
-function ItemSeparator({ className, ...props }: React.ComponentProps<typeof Separator>) {
+function ItemSeparator(props: Omit<React.ComponentProps<typeof Separator>, "orientation">) {
   return (
-    <Separator
-      data-slot="item-separator"
-      orientation="horizontal"
-      className={cn("my-2", className)}
-      {...props}
-    />
+    <div data-slot="item-separator" className="my-2">
+      <Separator {...props} />
+    </div>
   );
 }
 

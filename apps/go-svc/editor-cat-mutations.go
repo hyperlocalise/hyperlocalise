@@ -616,7 +616,7 @@ func (api *editorCatAPI) setContentKind(r *http.Request, actor editorCatActor, p
 }
 
 func (api *editorCatAPI) updateImageStatus(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.CanEdit() {
+	if !actor.CanEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -637,6 +637,9 @@ func (api *editorCatAPI) updateImageStatus(r *http.Request, actor editorCatActor
 	}
 	sourcePath := trimEditorCat(body.SourcePath)
 	targetLocale := trimEditorCat(body.TargetLocale)
+	if !actor.CanEditLocale(targetLocale) {
+		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
+	}
 	if (body.Status == "approved" || body.Status == "rejected") && !actor.CanApproveLocale(targetLocale) {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}

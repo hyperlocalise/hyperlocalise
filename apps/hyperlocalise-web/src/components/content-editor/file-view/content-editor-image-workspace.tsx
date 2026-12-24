@@ -32,6 +32,11 @@ import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loa
 import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
 import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
+import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
+import {
+  ContentEditorStaleFileError,
+  storedFileIdFromAssetSrc,
+} from "@/components/content-editor/shared/content-editor-file-save";
 import { ContentEditorImageEditActions } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit-actions";
 import { prepareImageEdit } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit-canvas";
 import {
@@ -100,7 +105,10 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
   const [editStore] = useState(() => new ContentEditorImageEditStore());
   const editRef = useRef<AbortController | null>(null);
   const [editing, setEditing] = useState(false);
-  const [editFailed, setEditFailed] = useState<{ refused: boolean } | null>(null);
+  const [editFailed, setEditFailed] = useState<{
+    refused: boolean;
+    imageChanged: boolean;
+  } | null>(null);
   const [pendingEdit, setPendingEdit] = useState<ImageEditDrawing | null>(null);
   const reduceMotion = useReducedMotion();
   const mountedRef = useRef(true);
@@ -288,11 +296,15 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
         mask,
         references,
         force,
+        baseFileId: storedFileIdFromAssetSrc(props.targetSrc),
         signal: controller.signal,
       });
     } catch (cause) {
       if (!controller.signal.aborted && mountedRef.current) {
-        setEditFailed({ refused: isAiCreditExhaustedError(cause) });
+        setEditFailed({
+          refused: isAiCreditExhaustedError(cause),
+          imageChanged: cause instanceof ContentEditorStaleFileError,
+        });
       }
     } finally {
       if (mountedRef.current) setEditing(false);
@@ -645,7 +657,9 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                       {intl.formatMessage(
                         editFailed.refused
                           ? aiCreditExhaustedMessages.exhausted
-                          : imageEditMessages.editError,
+                          : editFailed.imageChanged
+                            ? contentEditorStaleFileNoticeMessages.imageEditRefused
+                            : imageEditMessages.editError,
                       )}
                     </Box>
                   ) : null}

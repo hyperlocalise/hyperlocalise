@@ -3529,8 +3529,11 @@ paths:
       summary: Add strings to an open key job
       description: >-
         Requires `jobs:write`. Adds the picked visible strings in the files of the job's project
-        (hidden strings and strings in no file are skipped). A tag picks
-        the strings carrying it now. A job holds at most 5,000 strings.
+        (hidden strings, strings in no file and strings on another branch than the job's are
+        skipped). A tag picks the strings carrying it now. A job holds at most 5,000 strings.
+        Adding strings to a task for people that another unfinished task of the same step and
+        locale already holds is refused with `409 strings_in_active_task`; `details.jobIds` names
+        the tasks in the way.
       requestBody:
         required: true
         content:
@@ -3605,7 +3608,11 @@ paths:
       operationId: addJobLocale
       tags: [Jobs]
       summary: Add a locale to an open key job
-      description: Requires `jobs:write`. The locale must be a project target locale. A job holds at most 40 locales.
+      description: >-
+        Requires `jobs:write`. The locale must be a project target locale. A job holds at most 40
+        locales. When another unfinished task for people of the same step already holds any of the
+        job's strings in this locale, the request fails with `409 strings_in_active_task`;
+        `details.jobIds` names the tasks in the way.
       requestBody:
         required: true
         content:

@@ -45,6 +45,11 @@ const validateProjectAssetParams = validator("param", (value, c) => {
   return parsed.data;
 });
 
+/** The language of a translated image, video or document. A source file has none. */
+function translatedFileLocale(metadata: Record<string, unknown>) {
+  return typeof metadata.targetLocale === "string" ? metadata.targetLocale : undefined;
+}
+
 type CreateProjectAssetRoutesOptions = {
   fileStorageAdapter?: FileStorageAdapter;
 };
@@ -74,6 +79,7 @@ export function createProjectAssetRoutes(options: CreateProjectAssetRoutesOption
           storageKey: schema.storedFiles.storageKey,
           filename: schema.storedFiles.filename,
           contentType: schema.storedFiles.contentType,
+          metadata: schema.storedFiles.metadata,
         })
         .from(schema.storedFiles)
         .where(
@@ -88,10 +94,15 @@ export function createProjectAssetRoutes(options: CreateProjectAssetRoutesOption
         !file ||
         (file.projectId !== null && file.projectId !== params.projectId) ||
         (access.kind === "team" &&
-          !(await canAccessStoredFile(c.var.auth, {
-            ...file,
-            viaProjectId: params.projectId,
-          })))
+          (!taskRouteAccessCovers(access, {
+            sourceFileId: params.fileId,
+            locale: translatedFileLocale(file.metadata),
+          }) ||
+            !(await canAccessStoredFile(
+              c.var.auth,
+              { ...file, viaProjectId: params.projectId },
+              { includeGrants: true },
+            ))))
       ) {
         return fileNotFoundResponse(c);
       }

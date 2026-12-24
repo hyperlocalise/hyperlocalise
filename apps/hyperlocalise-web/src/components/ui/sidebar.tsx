@@ -15,12 +15,13 @@
 import * as React from "react";
 import { matchesShortcut } from "@ui-sdk/core/shortcuts";
 import { renderElement, type RenderProp } from "@ui-sdk/react/primitive";
+import * as SeparatorSDK from "@ui-sdk/react/separator";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
+import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton, type SkeletonLength } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -391,13 +392,15 @@ function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function SidebarSeparator({ className, ...props }: React.ComponentProps<typeof Separator>) {
+function SidebarSeparator(
+  props: WithoutStyling<Omit<React.ComponentProps<typeof SeparatorSDK.Separator>, "children">>,
+) {
   return (
-    <Separator
+    <SeparatorSDK.Separator
+      {...withoutLayoutOverrides(props)}
       data-slot="sidebar-separator"
       data-sidebar="separator"
-      className={cn("mx-2 w-auto bg-sidebar-border", className)}
-      {...props}
+      className="mx-2 shrink-0 bg-sidebar-border data-horizontal:h-px data-vertical:w-px data-vertical:self-stretch"
     />
   );
 }

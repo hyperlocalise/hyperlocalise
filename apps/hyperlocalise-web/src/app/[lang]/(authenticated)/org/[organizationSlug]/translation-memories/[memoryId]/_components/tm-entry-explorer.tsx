@@ -566,8 +566,17 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
       />
 
       {canSelectEntries && (selectionCount > 0 || reviewRun) ? (
-        <div
-          className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-primary-border bg-primary-muted px-3 py-2"
+        <Box
+          display="flex"
+          flexWrap="wrap"
+          alignY="center"
+          spacing="1u"
+          borderRadius="medium"
+          border="standard"
+          borderTone="primary"
+          background="primary"
+          paddingX="1.5u"
+          paddingY="1u"
           role="region"
           aria-label={intl.formatMessage(messages.selectionBarLabel)}
         >
@@ -684,7 +693,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               </Button>
             ) : null}
           </Row>
-        </div>
+        </Box>
       ) : null}
 
       <VisuallyHidden tagName="div" role="status" aria-live="polite">

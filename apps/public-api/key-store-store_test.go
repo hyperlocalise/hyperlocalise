@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/stretchr/testify/require"
 )
 
@@ -200,6 +201,73 @@ func TestKeyJobsDB(t *testing.T) {
 
 	_, err = f.store.jobLocales(ctx, f.actor, "job_missing")
 	require.ErrorIs(t, err, errJobNotFound)
+}
+
+func TestAddJobStringsKeepsToTheJobsBranch(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	f.sourceFile(t, "en.json")
+	branchFile := f.sourceFile(t, "feature-checkout/en.json")
+	onMain := f.createString(t, "en.json", "a", "A", nil)
+	b := f.createString(t, "en.json", "b", "B", nil)
+	branchString := func(key string) string {
+		var id string
+		require.NoError(t, f.pool.QueryRow(ctx, `INSERT INTO project_translation_keys
+			(organization_id, project_id, repository_source_file_id, key, source_text, normalized_source_text, branch_name, imported_source_text)
+			VALUES ($1, $2, $3, $4, 'X', 'x', 'feature-checkout', 'X') RETURNING id`,
+			f.actor.OrganizationID, f.project, branchFile, key).Scan(&id))
+		return id
+	}
+	branchA, branchB := branchString("a"), branchString("b")
+
+	mainJob := f.keyJob(t, `["fr"]`, onMain.ID)
+	added, err := f.store.addJobStrings(ctx, f.actor, mainJob, stringSelector{Keys: []string{"b"}})
+	require.NoError(t, err)
+	require.Equal(t, 1, added, "b on main only")
+	_, err = f.store.addJobStrings(ctx, f.actor, mainJob, stringSelector{StringIDs: []string{branchB}})
+	require.ErrorIs(t, err, errNoStringsMatched)
+
+	// This job records no branch, as jobs made before the branch was recorded do.
+	branchJob := f.keyJob(t, `["fr"]`, branchA)
+	added, err = f.store.addJobStrings(ctx, f.actor, branchJob, stringSelector{Keys: []string{"b"}})
+	require.NoError(t, err)
+	require.Equal(t, 1, added)
+	items, _, err := f.store.listJobStrings(ctx, f.actor, branchJob, 10, 0)
+	require.NoError(t, err)
+	require.ElementsMatch(t, []string{branchA, branchB}, []string{items[0].ID, items[1].ID})
+	require.NotContains(t, []string{items[0].ID, items[1].ID}, b.ID)
+}
+
+func TestKeyTaskChangesRefuseStringsOfAnotherTask(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	f.sourceFile(t, "en.json")
+	a := f.createString(t, "en.json", "a", "A", nil)
+	b := f.createString(t, "en.json", "b", "B", nil)
+	first := f.keyJob(t, `["fr"]`, a.ID)
+	second := f.keyJob(t, `["fr"]`, b.ID)
+	third := f.keyJob(t, `["de"]`, a.ID)
+
+	var clash nativejob.StringsInActiveTaskError
+	_, err := f.store.addJobStrings(ctx, f.actor, second, stringSelector{Keys: []string{"a"}})
+	require.ErrorAs(t, err, &clash)
+	require.Equal(t, []string{first}, clash.JobIDs)
+	_, total, err := f.store.listJobStrings(ctx, f.actor, second, 10, 0)
+	require.NoError(t, err)
+	require.Equal(t, 1, total, "nothing was added")
+
+	_, err = f.store.addJobLocale(ctx, f.actor, third, "fr")
+	require.ErrorAs(t, err, &clash)
+	require.Equal(t, []string{first}, clash.JobIDs)
+	locales, err := f.store.jobLocales(ctx, f.actor, third)
+	require.NoError(t, err)
+	require.Len(t, locales, 1, "no language was added")
+
+	// Once the other task is finished, both changes go through.
+	f.exec(t, `UPDATE jobs SET status = 'succeeded' WHERE id = $1`, first)
+	added, err := f.store.addJobStrings(ctx, f.actor, second, stringSelector{Keys: []string{"a"}})
+	require.NoError(t, err)
+	require.Equal(t, 1, added)
 }
 
 func TestRemoveJobStringsIgnoresUnselectedProjectMatches(t *testing.T) {

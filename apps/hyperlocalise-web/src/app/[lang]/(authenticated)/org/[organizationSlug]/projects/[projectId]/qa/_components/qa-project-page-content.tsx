@@ -124,6 +124,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
   const checkType = pageStore.checkType;
   const severity = pageStore.severity;
   const status = pageStore.status;
+  const search = pageStore.search.text;
   const selectedRunId = pageStore.selectedRunId;
   const listKey = ["project-qa-reports", organizationSlug, projectId];
   const param = { organizationSlug, projectId };
@@ -175,6 +176,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
       checkType,
       severity,
       status,
+      search,
     ],
     enabled: Boolean(report && report.status === "succeeded"),
     initialPageParam: 0,
@@ -188,6 +190,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
           checkType: checkType === QA_FILTER_ALL ? undefined : checkType,
           severity: severity === QA_FILTER_ALL ? undefined : severity,
           status,
+          search,
           limit: String(PAGE_SIZE),
           offset: String(pageParam),
         },
@@ -433,6 +436,8 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                 <Rows spacing="1.5u" minWidth="0">
                   <QaFindingFilterBar
                     values={{ locale, checkType, severity, status }}
+                    search={pageStore.search}
+                    isSearching={detail.isPlaceholderData}
                     locales={qaBreakdownCounts(report.summary.byLocale).map(([value, count]) => ({
                       value,
                       label: formatLocaleOptionLabel(intl, value),
@@ -473,7 +478,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                     <Box entrance="fade" pending={detail.isPlaceholderData}>
                       <QaFindingsTable
                         showsOpenOnly={status === "open"}
-                        key={`${report.id}-${locale}-${checkType}-${severity}-${status}`}
+                        key={`${report.id}-${locale}-${checkType}-${severity}-${status}-${search}`}
                         organizationSlug={organizationSlug}
                         projectId={projectId}
                         findings={findings}
