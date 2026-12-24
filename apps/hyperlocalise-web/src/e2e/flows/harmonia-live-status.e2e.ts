@@ -24,6 +24,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { qaMessages } from "@/components/qa/qa.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_HARMONIA_READS_FLAG } from "@/lib/flags/workos-flag-entities";
+import { updateJobs } from "@/lib/job-change-events/job-writes";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -83,16 +84,16 @@ describe("live status of a project's work", () => {
       keyIds: Object.values(file.keyIds),
       targetLocales: [FRENCH],
     });
-    await db
-      .update(schema.jobs)
-      .set({
+    await updateJobs(db, {
+      set: {
         kind: "translation",
         status: "running",
         assigneeType: "agent",
         ownerUserId: null,
         workflowRunId: `e2e-${randomUUID()}`,
-      })
-      .where(eq(schema.jobs.id, jobId));
+      },
+      where: eq(schema.jobs.id, jobId),
+    });
     const report = (translatedCount: number) =>
       db.insert(schema.jobEvents).values({
         jobId,

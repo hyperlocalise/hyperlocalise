@@ -21,6 +21,7 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { humanApprovalPanelMessages as approvalMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/human-approval-panel.messages";
+import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { DEFAULT_QA_SCORING_POLICY } from "@/lib/qa/qa-scoring";
@@ -36,7 +37,7 @@ import {
 } from "../helpers/content-editor-fixture";
 import { runCron } from "../helpers/cron";
 import { openPanel } from "../helpers/editor-actions";
-import { openInbox } from "../helpers/inbox-fixture";
+import { openInbox, showInboxView } from "../helpers/inbox-fixture";
 import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
@@ -73,7 +74,7 @@ import {
 } from "../helpers/visual-workflow-fixture";
 
 const TEST_TIMEOUT_MS = 600_000;
-const UI_WORK = { timeout: 30_000, interval: 250 };
+const UI_TIMEOUT_MS = 30_000;
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 /** The scheduled job that goes on with waiting runs. */
@@ -82,6 +83,7 @@ const FRENCH = "fr-FR";
 const PATH = "labels/pump.json";
 const SOURCE = { dose: "Take one dose a day", scanner: "Keep away from MRI scanners" };
 const DONE = { status: 200 };
+const WORKFLOW_NAME = "Release labels";
 const PROMPT = "Release the French pump labels?";
 
 type Decision = "approved" | "rejected" | "changes_requested";
@@ -145,7 +147,7 @@ async function start(
     page,
     project,
     workflowDefinition(
-      "Release labels",
+      WORKFLOW_NAME,
       [{ id: "trigger", type: "trigger.webhook" }, ...nodes],
       edges,
     ),
@@ -195,20 +197,36 @@ async function decide(
   return { status: response.status(), error };
 }
 
-/** The Inbox row of an approval request. */
-function approvalRow(page: Page, interactionId: string | null) {
-  return page.locator(`[data-inbox-row="conversation:${interactionId}"]`);
+/** What told people about an approval request: one notification for each who may decide it. */
+async function readApprovalNotices(requestId: string) {
+  return db
+    .select({
+      id: schema.issueNotifications.id,
+      recipientUserId: schema.issueNotifications.recipientUserId,
+    })
+    .from(schema.issueNotifications)
+    .where(eq(schema.issueNotifications.approvalRequestId, requestId));
 }
 
-/** Opens the request from the Inbox and presses a button there. */
+/** The row of an approval request in this person's Inbox. */
+async function approvalRow(page: Page, person: Teammate, requestId: string) {
+  const notices = await readApprovalNotices(requestId);
+  const notice = notices.find(({ recipientUserId }) => recipientUserId === person.userId);
+  expect(notice).toBeDefined();
+  return page.locator(`[data-inbox-row="notification:${notice!.id}"]`);
+}
+
+/** Opens the request from this person's Inbox, where it waits for them, and presses a button. */
 async function decideInInbox(
   page: Page,
   { organizationSlug }: NativeProjectFixture,
-  interactionId: string | null,
+  person: Teammate,
+  requestId: string,
   button: Parameters<typeof uiText>[0],
 ) {
   await openInbox(page, organizationSlug);
-  await approvalRow(page, interactionId).click();
+  await showInboxView(page, "needsYou");
+  await (await approvalRow(page, person, requestId)).click();
   await page.getByText(PROMPT, { exact: true }).waitFor({ state: "visible", timeout: 60_000 });
   await page.getByRole("button", { name: uiText(button), exact: true }).click();
 }
@@ -412,12 +430,17 @@ describe("medical device texts with two reviews and a sign-off", () => {
         status: 403,
         error: "approval_reviewer_forbidden",
       });
+      // Only the quality manager was told.
+      expect(await readApprovalNotices(request.id)).toMatchObject([
+        { recipientUserId: quinn.userId },
+      ]);
       await openInbox(page, project.organizationSlug);
-      expect(await approvalRow(page, request.interactionId).count()).toBe(0);
+      const rows = page.locator("[data-inbox-row]");
+      expect(await rows.filter({ hasText: WORKFLOW_NAME }).count()).toBe(0);
       expect(await readApproval(request.id)).toMatchObject({ status: "pending" });
 
       await switchTo(page, quinn);
-      await decideInInbox(page, project, request.interactionId, approvalMessages.approve);
+      await decideInInbox(page, project, quinn, request.id, approvalMessages.approve);
       expect(await waitForWorkflowRuns(workflowId, 1)).toMatchObject({ status: "succeeded" });
       const decided = await readApproval(request.id);
       expect(decided).toMatchObject({ status: "approved", decidedByUserId: quinn.userId });
@@ -523,7 +546,7 @@ describe("medical device texts with two reviews and a sign-off", () => {
       });
       // Anyone in the team can decide, and the first decision stands.
       await switchTo(page, mara);
-      await decideInInbox(page, project, first.interactionId, approvalMessages.requestChanges);
+      await decideInInbox(page, project, mara, first.id, approvalMessages.requestChanges);
       await expectTaken(workflowId, 1, "fix");
       expect(await decide(page, project, first.id, "approved")).toEqual({
         status: 409,
@@ -540,15 +563,23 @@ describe("medical device texts with two reviews and a sign-off", () => {
       expectTwoDays(second);
       expect(second.expiresAt.getTime()).toBeGreaterThan(first.expiresAt.getTime());
       await switchTo(page, quinn);
-      await decideInInbox(page, project, second.interactionId, approvalMessages.reject);
+      await decideInInbox(page, project, quinn, second.id, approvalMessages.reject);
       await expectTaken(workflowId, 2, "stop");
       expect(await readApproval(second.id)).toMatchObject({
         status: "rejected",
         decidedByUserId: quinn.userId,
       });
-      // Nothing is left to decide.
+      // Nothing is left to decide. The request stays among the other updates, with its outcome.
       await openInbox(page, project.organizationSlug);
-      await expect.poll(() => approvalRow(page, second.interactionId).count(), UI_WORK).toBe(0);
+      await showInboxView(page, "needsYou");
+      await page
+        .getByText(uiText(inboxBellMessages.nothingNeedsYou), { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await showInboxView(page, "other");
+      const decidedRow = await approvalRow(page, quinn, second.id);
+      await decidedRow
+        .getByText(uiText(inboxBellMessages.rejected), { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
     },
     TEST_TIMEOUT_MS,
   );
