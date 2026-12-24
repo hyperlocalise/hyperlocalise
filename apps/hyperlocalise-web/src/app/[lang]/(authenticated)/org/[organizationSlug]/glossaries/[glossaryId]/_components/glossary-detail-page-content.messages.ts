@@ -544,11 +544,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "BOXZxAkH4V",
     description: "Text of the dialog shown before a glossary concept is deleted",
   },
-  confirmDeleteTerm: {
-    defaultMessage: "Delete this term?",
-    id: "IdceAsRVCE",
-    description: "Confirmation prompt before deleting a term",
-  },
   expandTerm: {
     defaultMessage: "Expand term details",
     id: "k15HfZEC8T",
@@ -589,16 +584,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "Open term URL",
     id: "/2Rg3XAZX2",
     description: "Accessible label for opening a term reference URL",
-  },
-  confirmDeleteTermTitle: {
-    defaultMessage: "Delete this term?",
-    id: "hnEkxD1cWI",
-    description: "Title of the term deletion confirmation dialog",
-  },
-  confirmDeleteTermDescription: {
-    defaultMessage: "This term will be removed from the concept when you save.",
-    id: "WhmV5YamvS",
-    description: "Description of the term deletion confirmation dialog",
   },
   noConcepts: {
     defaultMessage: "No concepts yet.",
@@ -931,5 +916,17 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "{shown, number} of {total, number}",
     id: "hf4rT0HAvd",
     description: "How many of the terms of a glossary concept are on this page",
+  },
+  termRemovedOnSave: {
+    defaultMessage: "Deleted when you save",
+    id: "ia42ZUHBGs",
+    description:
+      "Shown beside a term that was marked for deletion and goes when the concept is saved",
+  },
+  undoRemoveTerm: {
+    defaultMessage: "Undo deleting {term}",
+    id: "m5c1VuWYvz",
+    description:
+      "Name for screen readers of the Undo button beside a term that goes when the concept is saved",
   },
 });

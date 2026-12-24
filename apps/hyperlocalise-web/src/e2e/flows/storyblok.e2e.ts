@@ -73,6 +73,7 @@ import {
   type StoryTexts,
 } from "../helpers/storyblok-fixture";
 import { uiText } from "../helpers/ui-text";
+import { failureNotice } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -149,10 +150,7 @@ describe("Storyblok", () => {
       const load = row.getByRole("button", { name: uiText(panelMessages.loadSpaces) });
       const save = row.getByRole("button", { name: uiText(panelMessages.saveConnection) });
       const region = row.getByRole("combobox").first();
-      const refusal = page
-        .locator("[data-sonner-toast]")
-        .filter({ hasText: "Invalid or expired Storyblok personal access token." })
-        .first();
+      const refusal = failureNotice(page, "Invalid or expired Storyblok personal access token.");
 
       // The space is in the United States, and the form starts with Europe.
       await token.fill(space.token);

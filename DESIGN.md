@@ -185,6 +185,13 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: the Kinds story in [`status-badge.stories.tsx`](apps/hyperlocalise-web/src/components/ui/status-badge.stories.tsx).
   <!-- 2026-12-24: "we almost always want to have color cue, icon/emoji with text to provide quick glance", then chose "Filling badge" from four variants (HL-2384); 2026-12-25: "Let do the linear way, more subtle", which took the box away -->
 
+- **A file is a colored tile for its kind, its name, where it is, and what is left to do. The tile is [`FileKindIcon`](apps/hyperlocalise-web/src/components/ui/file-kind-icon.tsx): app text, document, PDF, slides, spreadsheet, web page, subtitles, image or video. Lists of a project's files are [`ProjectFilesTree`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree.tsx), with two lines for each file.**
+  The second line is a status circle with a count of strings ("84 left", "3 to review"), or "Approved". Never a percentage alone: 0% is the same for one string and for nine thousand. A folder that holds a single file gets no row, and the file's row names the folder. A name that doesn't fit is cut in the middle.
+  Why: translators ask what a file is and how much of it is left. Icons for file formats, code folders and version control states answer a developer's questions.
+  Not for: the file's format when it matters by itself, such as in download options. Write its name there.
+  Example: the Worst Case story in [`content-editor-files-sidebar.stories.tsx`](apps/hyperlocalise-web/src/components/content-editor/files/content-editor-files-sidebar.stories.tsx).
+  <!-- 2026-12-24: "need a design language for it that's flexible and suitable for localisation work", "right now it's too developer vibe", then chose "Build as proposed" (HL-2430) -->
+
 - **A due date is a calendar and a date: [`DueDate`](apps/hyperlocalise-web/src/components/ui/due-date.tsx). The calendar is grey, amber within 24 hours, and red with the word "Overdue" once the date has passed. Finished and cancelled work shows its date in grey, because it can no longer be late.**
 
   | When                | Looks like                                     |

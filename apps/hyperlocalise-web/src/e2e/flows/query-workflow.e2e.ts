@@ -89,6 +89,7 @@ import {
 import { emulatorAccessToken } from "../helpers/session-cookie";
 import { selectionBar } from "../helpers/selection-bar";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const UI_TIMEOUT_MS = 30_000;
 const VISIBLE = { state: "visible", timeout: UI_TIMEOUT_MS } as const;
@@ -377,15 +378,15 @@ describe("query workflow", () => {
       const blockingCircle = "This would create a circular blocking relationship";
       await openQuery(page, project, second);
       expect((await linkQuery(page, kinds.blocks, first)).status()).toBe(400);
-      await expectToast(page, blockingCircle);
+      await expectFailure(page, blockingCircle);
       await openQuery(page, project, third);
       expect((await linkQuery(page, kinds.blocks, first)).status()).toBe(400);
-      await expectToast(page, blockingCircle);
+      await expectFailure(page, blockingCircle);
       expect(await linkGroup(page, kinds.blocks).count()).toBe(0);
 
       await openQuery(page, project, original);
       expect((await linkQuery(page, kinds.duplicateOf, copy)).status()).toBe(400);
-      await expectToast(page, "This would create a circular duplicate chain");
+      await expectFailure(page, "This would create a circular duplicate chain");
       expect(await linkGroup(page, kinds.duplicateOf).count()).toBe(0);
 
       expect(await readLinks(queries)).toEqual(before);

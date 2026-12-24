@@ -320,14 +320,11 @@ export async function loginAsIdentity(
     });
   }
 
-  const isSharedPageContext = sharedContext?.browserContext === page.context();
-  const alreadyDismissed =
-    isSharedPageContext && sharedContext.dismissedAnnouncerUserIds.has(identity.workosUserId);
+  const shared = sharedContext?.browserContext === page.context() ? sharedContext : null;
+  const alreadyDismissed = shared?.dismissedAnnouncerUserIds.has(identity.workosUserId);
   if (!alreadyDismissed) {
     await dismissUpdateAnnouncer(page);
-    if (isSharedPageContext) {
-      sharedContext.dismissedAnnouncerUserIds.add(identity.workosUserId);
-    }
+    shared?.dismissedAnnouncerUserIds.add(identity.workosUserId);
   }
 
   return identity;

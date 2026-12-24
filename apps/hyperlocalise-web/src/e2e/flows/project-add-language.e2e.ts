@@ -31,6 +31,7 @@ import { projectOverviewPanelsMessages as panelsMessages } from "@/app/[lang]/(a
 import { createTranslationJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/create-translation-job-dialog.messages";
 import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { projectFilesTreeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { db, schema } from "@/lib/database/client";
@@ -96,6 +97,7 @@ import { openMembersPage, orgRequest } from "../helpers/members";
 import {
   chooseFileAction,
   downloadApprovedTranslations,
+  fileRowStatus,
   openFilesPage,
   openTranslateDialog,
   submitTranslateDialog,
@@ -159,13 +161,12 @@ async function readAiJobs(projectId: string) {
   }));
 }
 
-/** Waits until each file in the open editor's files panel shows this much translated. */
-async function expectFilesPanelProgress(page: Page, sourcePaths: string[], percent: number) {
+/** Waits until each file in the open editor's files panel says this below its name. */
+async function expectFilesPanelStatus(page: Page, sourcePaths: string[], status: string) {
   for (const sourcePath of sourcePaths) {
     await showFilesPanel(page, sourcePath);
-    await filesPanelRow(page, sourcePath)
-      .locator('[data-item-section="decoration"]')
-      .getByText(`${percent}%`, { exact: true })
+    await fileRowStatus(filesPanelRow(page, sourcePath))
+      .filter({ hasText: status })
       .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   }
 }
@@ -307,9 +308,13 @@ describe("adding a language to a translated project", () => {
       }
 
       await openContentEditor(page, project, CART, undefined, JAPANESE);
-      await expectFilesPanelProgress(page, [CART, FOOTER], 0);
+      await expectFilesPanelStatus(
+        page,
+        [CART, FOOTER],
+        uiText(projectFilesTreeMessages.stringsLeft, { count: 2 }),
+      );
       await openContentEditor(page, project, CART);
-      await expectFilesPanelProgress(page, [CART, FOOTER], 100);
+      await expectFilesPanelStatus(page, [CART, FOOTER], uiText(projectFilesTreeMessages.approved));
 
       const expectFrenchRow = () =>
         expectLanguageRow(page, FRENCH, {

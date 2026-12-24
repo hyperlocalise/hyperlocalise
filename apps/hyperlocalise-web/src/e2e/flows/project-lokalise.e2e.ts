@@ -19,7 +19,6 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { contentEditorConflictNoticeMessages } from "@/components/content-editor/conflicts/content-editor-conflict-notice.messages";
-import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
 import { projectFileCatMapperMessages } from "@/components/content-editor/project-file/project-file-content-editor-mapper.messages";
 import { db, schema } from "@/lib/database/client";
 import { getTmsUserOAuthErrorCopy } from "@/lib/providers/credentials/tms-user-oauth-error-copy";
@@ -43,7 +42,6 @@ import {
   typeTranslation,
 } from "../helpers/content-editor-fixture";
 import { openPanel } from "../helpers/editor-actions";
-import { expectToast } from "../helpers/job-page-fixture";
 import { localIds } from "../helpers/library-fixture";
 import {
   buildLokaliseAccount,
@@ -67,6 +65,7 @@ import {
   tmsRow,
 } from "../helpers/tms-connection-fixture";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_WAIT = { timeout: 45_000 };
@@ -250,10 +249,6 @@ describe("Lokalise projects (HL-2024)", () => {
       const refused = await saveToLokalise(page, row);
       expect(refused.status()).toBe(409);
       expect(await refused.json()).toMatchObject({ error: "stale_base" });
-      await expectToast(
-        page,
-        uiText(useContentEditorMutationsMessages.translationChangedSinceLoaded),
-      );
       await shows(savedText("Régler"));
       expect(await rowText(row)).toBe("Payer tout de suite");
       expect(await inLokalise()).toBe("Régler");
@@ -327,7 +322,7 @@ describe("Lokalise projects (HL-2024)", () => {
       await typeTranslation(page, row, "Le panier est vide");
       const refused = await saveToLokalise(page, row);
       expect(refused.status()).toBeGreaterThanOrEqual(400);
-      await expectToast(page, ((await refused.json()) as { message: string }).message);
+      await expectFailure(page, ((await refused.json()) as { message: string }).message);
       expect(await rowText(row)).toBe("Le panier est vide");
       expect((await readLokaliseFrench(account, keys.untranslated))?.text).toBe("Panier vide");
     },
@@ -347,7 +342,7 @@ describe("Lokalise projects (HL-2024)", () => {
       await typeTranslation(page, row, "Panier vide");
       const refused = await saveToLokalise(page, row);
       expect(refused.status()).toBe(503);
-      await expectToast(page, ((await refused.json()) as { message: string }).message);
+      await expectFailure(page, ((await refused.json()) as { message: string }).message);
       expect(await rowText(row)).toBe("Panier vide");
 
       await setLokaliseMode(account, "normal");

@@ -108,7 +108,7 @@ async function selectFileInTree(canvasElement: HTMLElement, sourcePath: string) 
   });
 
   const treeContainer = canvasElement.querySelector("file-tree-container");
-  const fileRow = treeContainer?.shadowRoot?.querySelector(`[data-item-path="${sourcePath}"]`);
+  const fileRow = treeContainer?.shadowRoot?.querySelector(`[data-source-path="${sourcePath}"]`);
   if (!fileRow) {
     throw new Error(`Expected file tree row for ${sourcePath}`);
   }
@@ -191,7 +191,7 @@ export const Default: Story = {
     }
 
     for (const sourcePath of contentEditorPageShellTreeSamplePaths) {
-      await expect(shadowRoot.querySelector(`[data-item-path="${sourcePath}"]`)).toBeTruthy();
+      await expect(shadowRoot.querySelector(`[data-source-path="${sourcePath}"]`)).toBeTruthy();
     }
 
     await expect(await canvas.findByText("Source")).toBeInTheDocument();

@@ -786,6 +786,39 @@ describe("DictionaryDetailPageContent", () => {
     expect(apiMocks.importWords).toHaveBeenCalledTimes(1);
   });
 
+  it("removes a project without asking, and gives it its old place back", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    apiMocks.getProjects.mockResolvedValue({
+      projects: [{ projectId: "project-1", projectName: "Marketing site", priority: 2 }],
+    });
+    apiMocks.detachProject.mockResolvedValue(undefined);
+    renderDetailPage({ canWriteDictionaries: true });
+
+    await user.click(await screen.findByRole("button", { name: "Remove from Marketing site" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    await user.click(
+      await screen.findByRole("button", { name: "Undo removing from Marketing site" }),
+    );
+
+    await waitFor(() =>
+      expect(apiMocks.attachProject).toHaveBeenCalledWith(
+        expect.objectContaining({ json: { projectId: "project-1", priority: 2 } }),
+      ),
+    );
+    expect(await screen.findByText("Restored")).toBeInTheDocument();
+  });
+
+  it("says why a project was not removed", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    apiMocks.detachProject.mockRejectedValue(new Error("Only a manager can change this."));
+    renderDetailPage({ canWriteDictionaries: true });
+
+    await user.click(await screen.findByRole("button", { name: "Remove from Marketing site" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Only a manager can change this.");
+  });
+
   it("shares a locale's words with its regional variants", async () => {
     const user = userEvent.setup();
     apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });

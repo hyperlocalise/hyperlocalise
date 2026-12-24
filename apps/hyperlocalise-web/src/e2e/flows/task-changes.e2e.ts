@@ -52,7 +52,6 @@ import {
 import {
   chooseJobAction,
   confirmInDialog,
-  expectToast,
   jobButton,
   openJobPage,
   readActionEvents,
@@ -88,6 +87,7 @@ import { chooseFileAction, fileRow, openFilesPage } from "../helpers/project-fil
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { addQuery } from "../helpers/query-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 /** Several people sign in in turn, and some tests wait for an import and an AI translation. */
 const TEST_TIMEOUT_MS = 480_000;
@@ -613,7 +613,7 @@ describe("a person's task when something around it changes", () => {
       await openTask(page, project, edit);
       await jobButton(page, jobMessages.reopenTask).click({ timeout: UI_TIMEOUT_MS });
       await confirmInDialog(page, jobMessages.reopenTask);
-      await expectToast(page, uiText(jobMessages.laterStepFinished));
+      await expectFailure(page, uiText(jobMessages.laterStepFinished));
       expect(await readStatuses([edit.id, proofread.id])).toEqual(["succeeded", "succeeded"]);
 
       const [otherEdit, cancelled] = await chain();

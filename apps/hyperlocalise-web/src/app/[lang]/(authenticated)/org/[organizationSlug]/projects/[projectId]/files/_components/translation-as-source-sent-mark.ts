@@ -10,7 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { FileTreeRowDecoration } from "@pierre/trees";
 import type { IntlShape } from "react-intl";
 
 import { readApiResponseError } from "@/lib/api-error";
@@ -20,12 +19,12 @@ import {
   DEFAULT_PROJECT_BRANCH_NAME,
   resolvedProjectBranchName,
 } from "@/lib/projects/branches/project-branch-name";
+import { JOB_STATUS_KINDS, type JobStatus } from "@/packages/tracking-jobs/job-status";
+import { getJobStatusMessage } from "@/packages/tracking-jobs/job-status.messages";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
-import { type ProjectFileJobStatus, projectFileJobStatusMark } from "./project-file-job-status";
+import type { ProjectFileStatus } from "./project-files-tree-decoration";
 import { translationAsSourceSentMarkMessages as messages } from "./translation-as-source-sent-mark.messages";
-
-const CHANGED_COLOR = "var(--warning)";
 
 /** Longer project names are cut in the row's mark; the tooltip has the whole name. */
 const MARK_PROJECT_NAME_MAX_LENGTH = 24;
@@ -109,52 +108,47 @@ export async function fetchTranslationAsSourceSends(
 }
 
 /**
- * Row mark for a file sent here from another project ("From …") or sent to other projects:
- * "Sent", or "Changed since sent" while any of those projects has an older version than a send
- * now would give. The marks follow the file's latest job status when it has one. The tooltip
- * says where the file came from and names each project it was sent to, after the file's own
- * `metadata` line.
+ * What the row of a file says when it was sent here from another project ("From …") or sent to other
+ * projects: "Sent", or "Changed since sent" while any of those projects has an older version than a
+ * send now would give. The file's latest job status comes first when it has one. The tooltip says
+ * where the file came from and names each project it was sent to, after the file's own `metadata`
+ * line.
  */
-export function buildTranslationAsSourceSentDecoration(
+export function describeTranslationAsSourceSends(
   sends: readonly TranslationAsSourceSend[],
-  file: { jobStatus: ProjectFileJobStatus | null; metadata: string },
+  file: { jobStatus: JobStatus | null; metadata: string },
   intl: IntlShape,
   receipt?: TranslationAsSourceReceipt,
-): FileTreeRowDecoration {
+): ProjectFileStatus {
   const changed = sends.some((send) => send.changedSinceSent);
   const replacedIn = sends.find((send) => send.replacedInDestination);
-  const title = [
-    file.metadata,
-    receipt ? receivedLine(receipt, intl) : null,
-    ...sends.map((send) => sentLine(send, intl)),
-  ]
-    .filter(Boolean)
-    .join("\n");
-  const marks: { text: string; color?: string }[] = [];
-  if (file.jobStatus) {
-    marks.push(projectFileJobStatusMark(file.jobStatus, intl));
-  }
-  if (receipt) {
-    marks.push({ text: receivedMark(receipt, intl) });
-  }
-  if (replacedIn) {
-    marks.push({
-      text: intl.formatMessage(messages.replacedIn, {
+  const sent = replacedIn
+    ? intl.formatMessage(messages.replacedIn, {
         project: shortProjectName(replacedIn.destinationProjectName),
-      }),
-      color: CHANGED_COLOR,
-    });
-  } else if (sends.length > 0) {
-    marks.push(
-      changed
-        ? { text: intl.formatMessage(messages.changedSinceSent), color: CHANGED_COLOR }
-        : { text: intl.formatMessage(messages.sent) },
-    );
-  }
-  const parts = marks.map((mark, index) =>
-    index < marks.length - 1 ? { ...mark, text: `${mark.text} · ` } : mark,
-  );
-  return { text: parts.map((part) => part.text).join(""), title, parts };
+      })
+    : sends.length > 0
+      ? intl.formatMessage(changed ? messages.changedSinceSent : messages.sent)
+      : null;
+  const jobMark = file.jobStatus ? JOB_STATUS_KINDS[file.jobStatus] : undefined;
+  const isOutOfDate = changed || replacedIn !== undefined;
+  return {
+    // A failed job needs someone before an old copy does.
+    mark: isOutOfDate && jobMark !== "failed" ? "problem" : jobMark,
+    text: [
+      file.jobStatus ? intl.formatMessage(getJobStatusMessage(file.jobStatus)) : null,
+      receipt ? receivedMark(receipt, intl) : null,
+      sent,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    detail: [
+      file.metadata,
+      receipt ? receivedLine(receipt, intl) : null,
+      ...sends.map((send) => sentLine(send, intl)),
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  };
 }
 
 function shortProjectName(name: string) {

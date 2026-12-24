@@ -23,9 +23,18 @@ import {
 } from "@/components/ui/table";
 import { Grid } from "@/components/ui/layout/grid";
 import { LoadError } from "@/components/ui/load-error";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
+import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
 import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
-import { PencilSimpleIcon, PlusIcon, TrashIcon, UsersThreeIcon } from "@phosphor-icons/react";
+import {
+  ArrowCounterClockwiseIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  TrashIcon,
+  UserMinusIcon,
+  UsersThreeIcon,
+} from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -153,7 +162,7 @@ export function ProjectPeoplePanel({
   const queryClient = useQueryClient();
   const { client, loading } = useGoSvcClient();
   const [dialogGrant, setDialogGrant] = useState<ProjectGrant | "new" | null>(null);
-  const [removingGrant, setRemovingGrant] = useState<ProjectGrant | null>(null);
+  const [removingOwnGrant, setRemovingOwnGrant] = useState<ProjectGrant | null>(null);
   const [isEditingOwningTeamLocales, setIsEditingOwningTeamLocales] = useState(false);
   const queryKey = projectGrantsQueryKey(organizationSlug, projectId);
   const accessPeopleQueryKey = projectAccessPeopleQueryKey(organizationSlug, projectId);
@@ -214,6 +223,8 @@ export function ProjectPeoplePanel({
   }
 
   const done = useDoneMark();
+  const accessFailure = useFailureNotice();
+  const ownEmail = useOptionalAppShellSession()?.currentUser.email;
   const removedGrant = useRemovedRow(grantsQuery.data?.grants ?? NO_GRANTS, grantKey);
   const saveOwningTeamLocales = useMutation({
     mutationFn: (locales: string[]) =>
@@ -260,17 +271,58 @@ export function ProjectPeoplePanel({
   });
 
   const removeGrant = useMutation({
-    mutationFn: (grant: ProjectGrant) =>
-      client.projectGrant.delete(organizationSlug, projectId, grant.id),
+    onMutate: accessFailure.clear,
+    mutationFn: async (grant: ProjectGrant) => {
+      try {
+        await client.projectGrant.delete(organizationSlug, projectId, grant.id);
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.removeFailed)), {
+          cause: error,
+        });
+      }
+    },
     onSuccess: async (_data, grant) => {
-      setRemovingGrant(null);
-      removedGrant.remove(grant, intl.formatMessage(doneMarkMessages.removed));
+      setRemovingOwnGrant(null);
+      removedGrant.remove(grant, intl.formatMessage(doneMarkMessages.removed), {
+        canUndo: !isOwnGrant(grant),
+      });
       await invalidateAccess();
     },
-    onError: (error) => {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.removeFailed)));
+    onError: (error, grant) => {
+      // The question about people's own access shows why itself.
+      if (!isOwnGrant(grant)) accessFailure.show(intl.formatMessage(messages.removeFailed), error);
     },
   });
+
+  const restoreGrant = useMutation({
+    onMutate: accessFailure.clear,
+    mutationFn: async (grant: ProjectGrant) => {
+      try {
+        return await client.projectGrant.create(organizationSlug, projectId, {
+          ...(grant.principal.kind === "team"
+            ? { teamId: grant.principal.teamId }
+            : { workosUserId: grant.principal.workosUserId }),
+          role: grant.role,
+          locales: grant.locales,
+        });
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.restoreFailed)), {
+          cause: error,
+        });
+      }
+    },
+    onSuccess: async (restored) => {
+      await invalidateAccess();
+      removedGrant.clear();
+      done.show(intl.formatMessage(doneMarkMessages.restored), restored.grant.id);
+    },
+    onError: (error) => accessFailure.show(intl.formatMessage(messages.restoreFailed), error),
+  });
+
+  /** People can't give themselves access again, so there is no Undo for it. */
+  function isOwnGrant(grant: ProjectGrant) {
+    return grant.principal.kind === "user" && grant.principal.email === ownEmail;
+  }
 
   const data = grantsQuery.data;
   const cannotManage = grantsQuery.isError && isForbiddenOrMissing(grantsQuery.error);
@@ -433,16 +485,38 @@ export function ProjectPeoplePanel({
                             textTone="subtle"
                             width="auto"
                           >
-                            <Text tagName="span" size="inherit">
-                              {intl.formatMessage(ROLE_LABELS[grant.role])}
-                            </Text>
-                            <Text tagName="span" size="inherit" aria-hidden>
-                              ·
-                            </Text>
-                            <GrantLocales locales={grant.locales} intl={intl} />
+                            {removedGrant.markAt(grant.id) ? (
+                              <FormattedMessage {...messages.removedEffect} />
+                            ) : (
+                              <>
+                                <Text tagName="span" size="inherit">
+                                  {intl.formatMessage(ROLE_LABELS[grant.role])}
+                                </Text>
+                                <Text tagName="span" size="inherit" aria-hidden>
+                                  ·
+                                </Text>
+                                <GrantLocales locales={grant.locales} intl={intl} />
+                              </>
+                            )}
                           </Row>
                         </Box>
-                        {removedGrant.markAt(grant.id) ? null : (
+                        {removedGrant.markAt(grant.id) ? (
+                          isOwnGrant(grant) ? null : (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              pending={restoreGrant.isPending}
+                              aria-label={intl.formatMessage(messages.undoRemove, {
+                                name: grantPrincipalName(grant),
+                              })}
+                              onClick={() => restoreGrant.mutate(grant)}
+                            >
+                              <ArrowCounterClockwiseIcon />
+                              <FormattedMessage {...doneMarkMessages.undo} />
+                            </Button>
+                          )
+                        ) : (
                           <Row spacing="1u" alignY="center" width="auto">
                             <Button
                               type="button"
@@ -457,7 +531,12 @@ export function ProjectPeoplePanel({
                               type="button"
                               variant="ghost"
                               size="sm"
-                              onClick={() => setRemovingGrant(grant)}
+                              disabled={removeGrant.isPending}
+                              onClick={() =>
+                                isOwnGrant(grant)
+                                  ? setRemovingOwnGrant(grant)
+                                  : removeGrant.mutate(grant)
+                              }
                             >
                               <TrashIcon />
                               <FormattedMessage {...messages.remove} />
@@ -469,6 +548,7 @@ export function ProjectPeoplePanel({
                   ))}
                 </List>
               )}
+              {accessFailure.notice}
             </Box>
           </>
         ) : null}
@@ -509,24 +589,29 @@ export function ProjectPeoplePanel({
           />
         ) : null}
 
-        <ConfirmDialog
-          open={removingGrant !== null}
+        <DeleteDialog
+          open={removingOwnGrant !== null}
           onOpenChange={(open) => {
-            if (!open) setRemovingGrant(null);
+            if (open) return;
+            setRemovingOwnGrant(null);
+            removeGrant.reset();
           }}
-          title={<FormattedMessage {...messages.removeTitle} />}
-          description={
-            <FormattedMessage
-              {...messages.removeDescription}
-              values={{ name: removingGrant ? grantPrincipalName(removingGrant) : "" }}
-            />
-          }
-          cancelLabel={<FormattedMessage {...messages.cancel} />}
-          confirmLabel={<FormattedMessage {...messages.remove} />}
-          destructive
+          title={<FormattedMessage {...messages.removeOwnTitle} />}
+          description={<FormattedMessage {...messages.removeOwnDescription} />}
+          warning={<FormattedMessage {...messages.removeOwnWarning} />}
+          icon={UserMinusIcon}
+          confirmLabel={<FormattedMessage {...messages.removeOwnConfirm} />}
           pending={removeGrant.isPending}
+          failure={
+            removeGrant.error ? (
+              <FailureNotice
+                title={intl.formatMessage(messages.removeFailed)}
+                reason={removeGrant.error.message}
+              />
+            ) : null
+          }
           onConfirm={() => {
-            if (removingGrant) removeGrant.mutate(removingGrant);
+            if (removingOwnGrant) removeGrant.mutate(removingOwnGrant);
           }}
         />
       </Box>

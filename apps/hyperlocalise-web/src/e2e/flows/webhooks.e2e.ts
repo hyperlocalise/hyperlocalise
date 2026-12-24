@@ -28,7 +28,6 @@ import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { runCron } from "../helpers/cron";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { waitForDone } from "../helpers/done-mark";
-import { expectToast } from "../helpers/job-page-fixture";
 import { requestAs } from "../helpers/person-task-fixture";
 import { createApiKey, publicApiJson } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
@@ -53,6 +52,7 @@ import {
   setWebhookAnswers,
   takeShownSecret,
 } from "../helpers/webhook-fixture";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -462,7 +462,7 @@ describe("outgoing webhooks", () => {
       const dialog = await openAddEndpointDialog(page, owner);
       await dialog.getByLabel(uiText(messages.urlLabel), { exact: true }).fill(PRIVATE_URLS[0]!);
       await dialog.getByRole("button", { name: uiText(messages.create), exact: true }).click();
-      await expectToast(page, URL_REFUSED);
+      await expectFailure(page, URL_REFUSED);
 
       const { secret: apiKey } = await createApiKey(page, owner);
       const refused = { error: "webhook_url_invalid", message: URL_REFUSED };
