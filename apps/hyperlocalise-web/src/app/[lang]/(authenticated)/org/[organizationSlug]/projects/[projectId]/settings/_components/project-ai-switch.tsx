@@ -12,18 +12,22 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { AiSwitch } from "@/components/ai-switch/ai-switch";
 import { aiSwitchMessages as messages } from "@/components/ai-switch/ai-switch.messages";
-import { SettingsSection } from "@/components/settings/settings-section";
+import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 import { projectContentEditorBehaviorQueryKey } from "@/lib/ai/use-project-ai-disabled-by";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+
+import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
 
 /** The project's own AI switch. It shares the Content Editor behavior endpoint and its query. */
 export function ProjectAiSwitch({
@@ -65,7 +69,21 @@ export function ProjectAiSwitch({
   const disabledBy = behavior?.aiDisabledBy ?? null;
 
   return (
-    <SettingsSection title={intl.formatMessage(messages.sectionTitle)}>
+    <Box
+      tagName="section"
+      display="grid"
+      spacing="2u"
+      borderRadius="medium"
+      border="standard"
+      background="muted"
+      paddingX="2u"
+      paddingTop="2u"
+    >
+      <ProjectSettingsSectionHeading
+        icon={UnicornIcon}
+        tone="beam"
+        title={intl.formatMessage(messages.sectionTitle)}
+      />
       {behavior ? (
         <AiSwitch
           scope="project"
@@ -82,6 +100,6 @@ export function ProjectAiSwitch({
       ) : (
         <Spinner />
       )}
-    </SettingsSection>
+    </Box>
   );
 }

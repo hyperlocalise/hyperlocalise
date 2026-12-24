@@ -1,0 +1,55 @@
+---
+title: "Switch AI off for a workspace, team or project"
+sidebarTitle: "Switch AI off"
+description: "Stop Hyperlocalise from sending content to AI models or machine translation, for a whole workspace, one team's projects or a single project."
+---
+
+Some content must never reach an AI model. Switch **Use AI** off for the whole workspace, for the projects of one team, or for one project. It takes effect at once, for everyone and for every way into Hyperlocalise.
+
+## Off always wins
+
+AI works on a project only when the workspace, the team that owns the project and the project itself all have **Use AI** on.
+
+| Switched off for | Where AI stops |
+| --- | --- |
+| **Workspace** | Every project, and everything outside projects, such as the assistant |
+| **Team** | Every project the team owns |
+| **Project** | That project |
+
+When a wider switch has AI off, the team's or project's settings say so. You can still set the switch there: it counts once the wider one is back on.
+
+## Switch AI off
+
+| For | Open | Who can change it |
+| --- | --- | --- |
+| **Workspace** | **Settings** → **General** | Admins |
+| **Team** | The team's page in **Teams** | Admins and localization managers |
+| **Project** | The project's **Settings** → **General** | Admins and localization managers |
+
+Turn **Use AI** off under **AI**. To switch it back on, turn it on and confirm. The [activity log](/platform/workspace/activity-logs) shows who switched AI off or on, and when.
+
+Vendor teams have no switch, because they own no projects. In a project from a connected TMS, only the workspace's switch counts.
+
+## What stops
+
+Hyperlocalise sends nothing in that workspace, team or project to an AI model. This also holds for your own provider keys, and for machine translation: DeepL, Google Translate and Lara.
+
+- AI translation of files, strings, images and videos
+- Suggestions, writing help and context search in the Content Editor
+- Guideline checks, quality estimates and custom quality checks that use AI
+- Reading the text in screenshots to match them to strings
+- Automations and workflow steps that use AI
+- The assistant in the app, Slack and email
+- Agents that connect through [MCP](/platform/mcp). When the whole workspace is off, they can't connect. Otherwise they don't see the projects that are off.
+
+Jobs that are waiting or running stop at their next call to a model. An AI job in the API or an automation is refused with the code `ai_disabled`.
+
+## What keeps working
+
+Translation memory matches, glossaries, spelling and rule-based quality checks, imports, exports, repository syncs, and every task that a person does.
+
+## What the switch does not cover
+
+- The [CLI](/platform/cli) when it translates with model keys on your own computer.
+- Translation memories and glossaries that other projects share. AI can still read them for a project where it is on.
+- Text that was sent to a model before you switched AI off.
