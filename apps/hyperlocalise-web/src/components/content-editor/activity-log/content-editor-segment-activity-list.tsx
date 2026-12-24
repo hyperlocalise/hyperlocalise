@@ -374,24 +374,25 @@ export function ContentEditorSegmentActivityList({
         </div>
       ) : null}
 
-      <ToggleGroup<SegmentActivityFilter>
-        size="xs"
-        className="mt-2"
-        value={[filter]}
-        onValueChange={(value) => {
-          const next = value[0];
-          if (next) {
-            onFilterChange(next);
-          }
-        }}
-        aria-label={intl.formatMessage(messages.filterLabel)}
-      >
-        {SEGMENT_ACTIVITY_FILTERS.map((value) => (
-          <ToggleGroupItem key={value} value={value}>
-            {intl.formatMessage(FILTER_LABELS[value])}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+      <Box paddingTop="1u">
+        <ToggleGroup<SegmentActivityFilter>
+          size="xs"
+          value={[filter]}
+          onValueChange={(value) => {
+            const next = value[0];
+            if (next) {
+              onFilterChange(next);
+            }
+          }}
+          aria-label={intl.formatMessage(messages.filterLabel)}
+        >
+          {SEGMENT_ACTIVITY_FILTERS.map((value) => (
+            <ToggleGroupItem key={value} value={value}>
+              {intl.formatMessage(FILTER_LABELS[value])}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </Box>
 
       {visible.length === 0 ? (
         <Box tagName="p" paddingY="2u" textSize="small" textTone="subtle">

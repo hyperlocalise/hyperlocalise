@@ -61,6 +61,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "./popover";
+import { ToggleGroup, ToggleGroupItem } from "./toggle-group";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
 import { Textarea } from "./textarea";
 import {
@@ -200,6 +201,23 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to a toggle group and its items", () => {
+    render(
+      // @ts-expect-error A toggle group takes no className
+      <ToggleGroup aria-label="Locales" className="p-9">
+        {/* @ts-expect-error A toggle group item takes no className */}
+        <ToggleGroupItem value="fr" className="p-9" style={{ color: "red" }}>
+          French
+        </ToggleGroupItem>
+      </ToggleGroup>,
+    );
+
+    expect(screen.getByRole("group", { name: "Locales" })).not.toHaveClass("p-9");
+    const item = screen.getByRole("button", { name: "French" });
+    expect(item).not.toHaveClass("p-9");
+    expect(item).not.toHaveAttribute("style");
   });
 
   it("ignores styling passed to the parts of an input group", () => {

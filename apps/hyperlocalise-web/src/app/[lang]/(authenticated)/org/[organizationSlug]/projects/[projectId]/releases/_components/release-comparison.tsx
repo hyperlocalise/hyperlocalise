@@ -324,7 +324,6 @@ function ComparisonChanges({
             size="sm"
             value={[filters.change]}
             aria-label={intl.formatMessage(messages.changeFilterLabel)}
-            className="flex-wrap"
             onValueChange={([change]) => {
               if (change) {
                 updateFilters({ change });

@@ -895,7 +895,6 @@ function ReviewBody({
           size="sm"
           value={[filters.change]}
           aria-label={intl.formatMessage(messages.changeFilterLabel)}
-          className="flex-wrap"
           onValueChange={(next) => {
             const [choice] = next;
             if (choice) {

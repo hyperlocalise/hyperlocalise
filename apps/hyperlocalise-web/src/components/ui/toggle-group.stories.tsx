@@ -13,15 +13,25 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent } from "storybook/test";
 
+import { Box } from "./layout/box";
 import { ToggleGroup, ToggleGroupItem } from "./toggle-group";
 
 const meta = {
   title: "UI/Toggle Group",
   component: ToggleGroup,
   tags: ["autodocs"],
-  args: { "aria-label": "Locales", multiple: true, size: "default", disabled: false },
+  args: {
+    "aria-label": "Locales",
+    multiple: true,
+    size: "default",
+    font: "sans",
+    variant: "joined",
+    disabled: false,
+  },
   argTypes: {
     size: { control: "inline-radio", options: ["xs", "compact", "sm", "default", "lg"] },
+    variant: { control: "inline-radio", options: ["joined", "separate"] },
+    font: { control: "inline-radio", options: ["sans", "mono"] },
     value: { control: false },
     defaultValue: { control: false },
     children: { control: false },
@@ -67,6 +77,43 @@ export const Single: Story = {
     await userEvent.click(translated);
     await expect(translated).toHaveAttribute("aria-pressed", "true");
     await expect(approved).toHaveAttribute("aria-pressed", "false");
+  },
+};
+
+/** A list that can grow long, here of screen sizes. Each line starts with a whole button. */
+export const Separate: Story = {
+  render: () => (
+    <Box maxWidth="step">
+      <ToggleGroup
+        aria-label="Screen size"
+        size="compact"
+        font="mono"
+        variant="separate"
+        defaultValue={["390x844"]}
+      >
+        {[
+          "390x844",
+          "430x932",
+          "768x1024",
+          "1024x768",
+          "1280x800",
+          "1440x900",
+          "1536x864",
+          "1920x1080",
+          "2560x1440",
+          "3840x2160",
+        ].map((size) => (
+          <ToggleGroupItem key={size} value={size}>
+            {size}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    const first = canvas.getByRole("button", { name: "390x844" }).getBoundingClientRect();
+    const last = canvas.getByRole("button", { name: "3840x2160" }).getBoundingClientRect();
+    await expect(last.top).toBeGreaterThan(first.top);
   },
 };
 
