@@ -20,7 +20,12 @@ import type { ApiAuthContext } from "@/api/auth/workos";
 import { db, schema } from "@/lib/database/client";
 import { getFigmaLocalizationStatus } from "@/lib/figma/localize-file";
 import { buildOtaReleaseSnapshot } from "@/lib/ota/snapshot";
+import { createWorkflowTaskJob } from "@/lib/projects/jobs/create-workflow-task-job";
+import { markTaskDone } from "@/lib/projects/jobs/mark-task-done";
+import { openWaitingTasks } from "@/lib/projects/jobs/waiting-task";
+import { isErr } from "@/lib/primitives/result/results";
 import { loadProjectFileVariant } from "@/lib/projects/files/file-variant-download";
+import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/translations/project-translation-service";
 
 import {
@@ -115,7 +120,7 @@ async function setUp(requirement: DeliveryRequirement = "two_reviews") {
     return { versionId: version!.id, storedFileId };
   };
   const fileId = await addFile(sourcePath);
-  const { versionId } = await addVersion(fileId, sourcePath, at(0));
+  const { versionId, storedFileId } = await addVersion(fileId, sourcePath, at(0));
 
   const addString = async (key: string, approvedAt: Date) => {
     const [row] = await db
@@ -195,6 +200,7 @@ async function setUp(requirement: DeliveryRequirement = "two_reviews") {
     sourcePath,
     fileId,
     versionId,
+    storedFileId,
     string,
     addFile,
     addVersion,
@@ -235,6 +241,47 @@ describe("findDeliverableTranslationIds", () => {
       .where(eq(schema.projects.id, project.scope.projectId));
     await project.addReview({ owner: await addPerson(), finishedAt: at(30) });
     expect(await project.deliverable()).toEqual([true]);
+  });
+
+  // The chains of the workflow and job templates "Two-step review" and "TEP".
+  it.each([
+    { template: "Two-step review", steps: ["proofread", "proofread"], delivers: true },
+    { template: "TEP", steps: ["edit", "proofread"], delivers: false },
+  ] as const)("after both people of a $template chain are done: $delivers", async (chain) => {
+    const project = await setUp("two_reviews");
+    const jobIds: string[] = [];
+    for (const step of chain.steps) {
+      const created = await createWorkflowTaskJob({
+        ...project.scope,
+        sourceFileId: project.storedFileId,
+        sourceLocale: "en-US",
+        targetLocales: [FRENCH],
+        step,
+        afterJobId: jobIds.at(-1),
+        differentReviewer: jobIds.length > 0 ? "all_earlier" : undefined,
+      });
+      if (isErr(created)) throw new Error(created.error.message);
+      jobIds.push(created.value.jobId);
+    }
+    for (const jobId of jobIds) {
+      expect(await project.deliverable()).toEqual([false]);
+      await openWaitingTasks(db, { organizationId: project.scope.organizationId });
+      const person = await addPerson();
+      await updateJobs(db, {
+        set: { ownerUserId: person, assigneeType: "user" },
+        where: eq(schema.jobs.id, jobId),
+      });
+      const done = await markTaskDone({
+        organizationId: project.scope.organizationId,
+        jobId,
+        actorUserId: person,
+        actorMayFinishAnyTask: false,
+        accessWhere: undefined,
+        activityActor: { actorCredentialId: null, actorKind: "user", actorUserId: person },
+      });
+      expect(done).toMatchObject({ ok: true });
+    }
+    expect(await project.deliverable()).toEqual([chain.delivers]);
   });
 
   it("does not count one person twice", async () => {
