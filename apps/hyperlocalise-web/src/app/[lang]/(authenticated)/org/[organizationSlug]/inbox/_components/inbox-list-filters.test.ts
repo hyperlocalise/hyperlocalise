@@ -83,9 +83,7 @@ describe("isInboxListFiltersActive", () => {
 
   it("is active when either filter is set", () => {
     expect(isInboxListFiltersActive({ priority: "all", read: "unread", type: "all" })).toBe(true);
-    expect(isInboxListFiltersActive({ priority: "all", read: "all", type: "mentioned" })).toBe(
-      true,
-    );
+    expect(isInboxListFiltersActive({ priority: "all", read: "all", type: "mentions" })).toBe(true);
     expect(isInboxListFiltersActive({ priority: "P0", read: "all", type: "all" })).toBe(true);
   });
 });
@@ -117,13 +115,13 @@ describe("filterInboxIndexItems", () => {
 
   it("filters notifications by type", () => {
     expect(
-      ids(filterInboxIndexItems(items, { priority: "all", read: "all", type: "comment" })),
-    ).toEqual(["read-comment"]);
+      ids(filterInboxIndexItems(items, { priority: "all", read: "all", type: "mentions" })),
+    ).toEqual(["unread-mention", "read-comment"]);
   });
 
   it("combines read and type filters", () => {
     expect(
-      ids(filterInboxIndexItems(items, { priority: "all", read: "unread", type: "mentioned" })),
+      ids(filterInboxIndexItems(items, { priority: "all", read: "unread", type: "mentions" })),
     ).toEqual(["unread-mention"]);
     expect(
       ids(filterInboxIndexItems(items, { priority: "all", read: "unread", type: "email_agent" })),

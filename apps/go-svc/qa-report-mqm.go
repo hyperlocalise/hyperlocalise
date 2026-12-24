@@ -70,7 +70,7 @@ var qaCheckDimensions = map[string]string{
 	"glossary_violation": "terminology",
 	"spelling":           "linguistic_conventions", "punctuation_mismatch": "linguistic_conventions",
 	"character_case_mismatch": "linguistic_conventions",
-	"guideline":               "style",
+	"guideline":               "style", "custom_check": "style",
 	"unreachable_plural_case": "locale_conventions",
 	"length":                  "design_and_markup", "placeholder_mismatch": "design_and_markup",
 	"escaped_char_mismatch": "design_and_markup", "format": "design_and_markup",

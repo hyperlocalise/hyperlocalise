@@ -2110,6 +2110,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
     });
     const violations = await findMustFixViolations({
       mustFixTypes,
+      customChecks: project?.qaCheckPolicy?.custom_check?.rules,
       targetLocale: input.targetLocale,
       rows: checked.map(({ key, text }) => ({
         sourceText: key.sourceText,

@@ -19,7 +19,7 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { vendorTaskNotificationsMessages as messages } from "@/components/app-shell/vendor-task-notifications.messages";
+import { inboxBellMessages as messages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 
@@ -66,6 +66,13 @@ async function openUpdates(page: Page, organizationSlug: string, unread: number)
 /** The updates in the open Inbox. */
 function updateRows(page: Page) {
   return inbox(page).getByRole("listitem");
+}
+
+/** Shows the updates that ask for nothing urgent. The work that waits for them shows first. */
+async function showOther(page: Page) {
+  await inbox(page)
+    .getByRole("radio", { name: uiText(messages.other) })
+    .click();
 }
 
 /** Waits until the open Inbox lists exactly these updates, in this order. */
@@ -138,10 +145,11 @@ describe("a freelancer's task updates", () => {
       const readTypes = async () =>
         (await readInbox(freelancer.userId)).filter(({ read }) => read).map(({ type }) => type);
 
-      // The work that waits for them comes first, though the news about the website is newer.
+      // The work that waits for them shows first, though the news about the website is newer.
       await openUpdates(page, organizationSlug, 3);
+      await expectUpdates(page, [[mobile.title, uiText(messages.dueIn, { duration: "5 hours" })]]);
+      await showOther(page);
       await expectUpdates(page, [
-        [mobile.title, uiText(messages.dueIn, { duration: "5 hours" })],
         [website.title, uiText(messages.opened)],
         [mobile.title, uiText(messages.assigned)],
       ]);
@@ -167,8 +175,9 @@ describe("a freelancer's task updates", () => {
         );
       }, SAVED);
       await openUpdates(page, organizationSlug, 0);
+      await expectUpdates(page, [[mobile.title, uiText(messages.dueIn, { duration: "5 hours" })]]);
+      await showOther(page);
       await expectUpdates(page, [
-        [mobile.title, uiText(messages.dueIn, { duration: "5 hours" })],
         [website.title, uiText(messages.opened)],
         [mobile.title, uiText(messages.assigned)],
       ]);

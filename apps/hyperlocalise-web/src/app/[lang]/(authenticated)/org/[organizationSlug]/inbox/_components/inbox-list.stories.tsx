@@ -76,9 +76,10 @@ export const WithIssueNotifications: Story = {
     await expect(
       canvas.getByText("Otto Klein assigned you to Source string needs context"),
     ).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Mark all as read" })).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("radio", { name: "Needs you 1" }));
     await expect(canvas.getByText("Checkout CTA tone feels off")).toBeInTheDocument();
     await expect(canvas.getByText("Can you review the CTA wording?")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Mark all as read" })).toBeInTheDocument();
   },
 };
 
@@ -90,15 +91,28 @@ export const TaskNotifications: Story = {
     selection: { kind: "notification", id: "notification_task_ja_review" },
   },
   play: async ({ canvas }) => {
-    // Unread overdue tasks are pinned under "Needs attention".
-    const attention = canvas.getByRole("group", { name: /Needs attention/ });
-    await expect(within(attention).getAllByRole("link")).toHaveLength(2);
+    // Late tasks have a view of their own.
+    await userEvent.click(canvas.getByRole("radio", { name: "Needs you 2" }));
+    await expect(canvas.getAllByRole("link")).toHaveLength(2);
     // The German task's four notifications collapse into one row.
     await expect(canvas.getByText("3 earlier updates")).toBeInTheDocument();
     // The locale moves from the title into a chip.
     await expect(canvas.getAllByText("Post-edit page-1-0-1.json")).toHaveLength(2);
     await expect(canvas.getByText(/de-DE/)).toBeInTheDocument();
-    await expect(canvas.getAllByRole("img", { name: "Unread" })).toHaveLength(3);
+    await expect(canvas.getAllByRole("button", { name: "Mark as read" })).toHaveLength(2);
+    await userEvent.click(canvas.getByRole("radio", { name: "Other unread" }));
+    await expect(canvas.getByRole("link", { name: /checkout/ })).toBeInTheDocument();
+  },
+};
+
+/** 1 and 2 switch the view, and j and k move inside it. */
+export const Keyboard: Story = {
+  args: { notifications: taskNotificationsFixture, unreadNotificationCount: 3 },
+  play: async ({ canvas }) => {
+    await userEvent.keyboard("1");
+    await expect(canvas.getByRole("radio", { name: "Needs you 2" })).toBeChecked();
+    await userEvent.keyboard("2");
+    await expect(canvas.getByRole("radio", { name: /^Other/ })).toBeChecked();
   },
 };
 
@@ -111,8 +125,6 @@ export const IssueNotificationsOnly: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.queryByText("Translate homepage hero copy")).not.toBeInTheDocument();
-    await expect(canvas.getByText("Checkout CTA tone feels off")).toBeInTheDocument();
-    await expect(canvas.getByText("Can you review the CTA wording?")).toBeInTheDocument();
     await expect(
       canvas.getByText("Added a screenshot from the checkout flow."),
     ).toBeInTheDocument();
@@ -199,9 +211,10 @@ export const FilterUnread: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Unread" }));
     await expect(canvas.getByText("Source string needs context")).toBeInTheDocument();
-    await expect(canvas.getByText("Checkout CTA tone feels off")).toBeInTheDocument();
     await expect(canvas.queryByText("Translate homepage hero copy")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Glossary term mismatch")).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("radio", { name: "Needs you 1" }));
+    await expect(canvas.getByText("Checkout CTA tone feels off")).toBeInTheDocument();
   },
 };
 
@@ -282,7 +295,6 @@ export const FilterEmptyState: Story = {
     await expect(canvas.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
     await expect(canvas.getByText("Translate homepage hero copy")).toBeInTheDocument();
-    await expect(canvas.getByText("Checkout CTA tone feels off")).toBeInTheDocument();
   },
 };
 

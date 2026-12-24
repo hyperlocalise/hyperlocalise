@@ -21,13 +21,15 @@ import {
   ChatTextIcon,
   CheckCircleIcon,
   EyeIcon,
+  FlagIcon,
   PlayIcon,
+  UserIcon,
   UsersIcon,
+  WarningIcon,
   XCircleIcon,
   type Icon,
 } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useState } from "react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -37,23 +39,26 @@ import { Box } from "@/components/ui/layout/box";
 import { ListItem } from "@/components/ui/list";
 import { RelativeTime } from "@/components/ui/relative-time";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
-import { StatusDot } from "@/components/ui/status-dot";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text } from "@/components/ui/typography";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import { stripMarkdown } from "@/lib/markdown/strip-markdown";
 import { taskNotificationPath } from "@/lib/projects/issue-sheet/task-notification-path";
 import { identityInitials } from "@/lib/primitives/identity-visuals";
 
-import type { VendorNotification, VendorUpdate, VendorUpdateKind } from "./vendor-inbox-updates";
-import { vendorTaskNotificationsMessages as messages } from "./vendor-task-notifications.messages";
+import type { InboxNotification, InboxUpdate, InboxUpdateKind } from "./inbox-updates";
+import { inboxBellMessages as messages } from "./inbox-bell.messages";
+import { UnreadDot } from "./unread-dot";
+
+/** Members have the Inbox page. Vendors have only this panel, and open their tasks from it. */
+export type InboxAudience = "member" | "vendor";
 
 type KindLook = { label: MessageDescriptor; icon: Icon; tone: IconTileTone };
 
 /**
- * How each kind of update looks: the icons and colours of the workspace's Inbox. Red and amber are
- * for work that is late or waits for the vendor. A cancelled task asks nothing of them, so it is grey.
+ * How each kind of update looks: the icons and colours of the Inbox page. Red and amber are for work
+ * that is late or waits for the reader. A cancelled task asks nothing of a vendor, so it is grey.
  */
-const KINDS: Record<VendorUpdateKind, KindLook> = {
+const KINDS: Record<InboxUpdateKind, KindLook> = {
   overdue: { label: messages.overdue, icon: AlarmIcon, tone: "destructive" },
   sentBack: { label: messages.sentBack, icon: ArrowUUpLeftIcon, tone: "warning" },
   dueSoon: { label: messages.dueSoon, icon: CalendarIcon, tone: "warning" },
@@ -67,18 +72,48 @@ const KINDS: Record<VendorUpdateKind, KindLook> = {
   changedSince: { label: messages.changedSince, icon: CheckCircleIcon, tone: "subtle" },
   done: { label: messages.done, icon: CheckCircleIcon, tone: "success" },
   cancelled: { label: messages.cancelled, icon: XCircleIcon, tone: "subtle" },
+  unclaimed: { label: messages.unclaimed, icon: WarningIcon, tone: "warning" },
+  declined: { label: messages.declined, icon: WarningIcon, tone: "warning" },
+  mentioned: { label: messages.mentioned, icon: ChatTextIcon, tone: "info" },
+  commented: { label: messages.commented, icon: ChatTextIcon, tone: "subtle" },
+  queryAssigned: { label: messages.queryAssigned, icon: UserIcon, tone: "info" },
+  statusChanged: { label: messages.statusChanged, icon: FlagIcon, tone: "warning" },
+  assigneeChanged: { label: messages.assigneeChanged, icon: UsersIcon, tone: "category-2" },
+  sourceMistake: { label: messages.sourceMistake, icon: WarningIcon, tone: "warning" },
+  qaErrors: { label: messages.qaErrors, icon: WarningIcon, tone: "warning" },
+  qaFailed: { label: messages.qaFailed, icon: WarningIcon, tone: "destructive" },
+  termApproved: { label: messages.termApproved, icon: CheckCircleIcon, tone: "success" },
+  termRejected: { label: messages.termRejected, icon: XCircleIcon, tone: "destructive" },
 };
+
+/** To a team a cancelled task is news: what comes after it keeps waiting. */
+const CANCELLED_FOR_MEMBERS: KindLook = {
+  label: messages.cancelledMember,
+  icon: XCircleIcon,
+  tone: "destructive",
+};
+
+function kindLook(kind: InboxUpdateKind, audience: InboxAudience): KindLook {
+  return kind === "cancelled" && audience === "member" ? CANCELLED_FOR_MEMBERS : KINDS[kind];
+}
 
 /** Updates that are about what someone did, so they show who. */
 const BY_SOMEONE: Partial<
-  Record<VendorUpdateKind, { label: MessageDescriptor; intent: SemanticIntent }>
+  Record<InboxUpdateKind, { label: MessageDescriptor; intent: SemanticIntent }>
 > = {
   sentBack: { label: messages.sentBackBy, intent: "warning" },
   answered: { label: messages.answeredBy, intent: "success" },
   assigned: { label: messages.assignedBy, intent: "info" },
+  declined: { label: messages.declinedBy, intent: "warning" },
+  mentioned: { label: messages.mentionedBy, intent: "info" },
+  commented: { label: messages.commentedBy, intent: "neutral" },
+  queryAssigned: { label: messages.queryAssignedBy, intent: "info" },
+  statusChanged: { label: messages.statusChangedBy, intent: "warning" },
+  assigneeChanged: { label: messages.assigneeChangedBy, intent: "neutral" },
+  sourceMistake: { label: messages.sourceMistakeBy, intent: "warning" },
 };
 
-const DUE_KINDS: ReadonlySet<VendorUpdateKind> = new Set(["overdue", "dueSoon", "dueLater"]);
+const DUE_KINDS: ReadonlySet<InboxUpdateKind> = new Set(["overdue", "dueSoon", "dueLater"]);
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -115,14 +150,14 @@ function formatLanguages(locales: readonly string[], intl: IntlShape) {
 }
 
 /** Whoever acted, when they have a name. go-svc names a person without one by their id. */
-function namedActor(notification: VendorNotification) {
+function namedActor(notification: InboxNotification) {
   const { actor } = notification;
   return actor && actor.displayName !== actor.userId ? actor : null;
 }
 
 /** Who did it with what they did, or only what happened. */
-function UpdateMedia({ update }: { update: VendorUpdate }) {
-  const { icon: KindIcon, tone } = KINDS[update.kind];
+function UpdateMedia({ update, audience }: { update: InboxUpdate; audience: InboxAudience }) {
+  const { icon: KindIcon, tone } = kindLook(update.kind, audience);
   const bySomeone = BY_SOMEONE[update.kind];
   const actor = bySomeone ? namedActor(update.notification) : null;
   if (!bySomeone || !actor) {
@@ -146,10 +181,30 @@ function UpdateMedia({ update }: { update: VendorUpdate }) {
   );
 }
 
+/** Its title is then the string or the query, not the task. */
+function isAboutString({ type, translationCommentId }: InboxNotification) {
+  return type === "sent_back" || type === "query_answered" || Boolean(translationCommentId);
+}
+
+/** What someone wrote, in one line without Markdown. */
+function writtenText({ payload }: InboxNotification) {
+  const text = payload.commentExcerpt || payload.declineReason;
+  return text ? stripMarkdown(text) || text : null;
+}
+
 /** What happened, then the task or its languages. */
-function UpdateStatus({ update, now }: { update: VendorUpdate; now: number }) {
+function UpdateStatus({
+  update,
+  audience,
+  now,
+}: {
+  update: InboxUpdate;
+  audience: InboxAudience;
+  now: number;
+}) {
   const intl = useIntl();
   const { kind, notification, dueAt } = update;
+  const { payload } = notification;
   const actor = namedActor(notification);
   const bySomeone = BY_SOMEONE[kind];
   const status =
@@ -157,10 +212,13 @@ function UpdateStatus({ update, now }: { update: VendorUpdate; now: number }) {
       ? formatDue(dueAt, now, intl)
       : bySomeone && actor
         ? intl.formatMessage(bySomeone.label, { name: actor.displayName })
-        : intl.formatMessage(KINDS[kind].label);
-  const isAboutString = notification.type === "sent_back" || notification.type === "query_answered";
-  const locales = notification.task?.targetLocales ?? notification.payload.targetLocales ?? [];
-  const about = isAboutString ? notification.task?.title : formatLanguages(locales, intl);
+        : intl.formatMessage(kindLook(kind, audience).label, {
+            count: payload.errorsChange ?? payload.proposalCount ?? (kind === "qaErrors" ? 0 : 1),
+          });
+  const locales = notification.task?.targetLocales ?? payload.targetLocales ?? [];
+  const about = isAboutString(notification)
+    ? notification.task?.title
+    : payload.glossaryName || formatLanguages(locales, intl);
 
   return (
     <Text size="xsmall" tone="subtle" breakBehavior="anywhere" lineClamp={3}>
@@ -177,50 +235,18 @@ function UpdateStatus({ update, now }: { update: VendorUpdate; now: number }) {
   );
 }
 
-/** The dot of an unread update. It marks the update read without opening it. */
-function UnreadDot({ unread, onRead }: { unread: boolean; onRead: () => void }) {
-  const intl = useIntl();
-  // Once pressed it stays in place, without its dot, so a keyboard doesn't lose its place.
-  const [wasUnread, setWasUnread] = useState(unread);
-  if (unread && !wasUnread) setWasUnread(true);
-
-  // As wide as the dot's button, so read and unread rows line up.
-  if (!wasUnread) return <Box flexSize="fixed" paddingStart="3u" />;
-  return (
-    <Tooltip disabled={!unread}>
-      <TooltipTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            shape="pill"
-            disabled={!unread}
-            focusableWhenDisabled
-            aria-label={intl.formatMessage(messages.markRead)}
-            className="z-10 data-disabled:opacity-0"
-            onClick={onRead}
-          >
-            <StatusDot tone="primary" />
-          </Button>
-        }
-      />
-      <TooltipContent>
-        <FormattedMessage {...messages.markRead} />
-      </TooltipContent>
-    </Tooltip>
-  );
-}
-
 /** One update. Its title is a link that covers the row, and the button shows where the link leads. */
-export function VendorInboxRow({
+export function InboxUpdateRow({
   update,
   organizationSlug,
+  audience,
   now,
   onRead,
   onOpen,
 }: {
-  update: VendorUpdate;
+  update: InboxUpdate;
   organizationSlug: string;
+  audience: InboxAudience;
   /** The moment to count due dates from. */
   now: number;
   onRead: () => void;
@@ -228,11 +254,12 @@ export function VendorInboxRow({
 }) {
   const { kind, notification, unread } = update;
   const { payload, type, task } = notification;
-  const isAboutString = type === "sent_back" || type === "query_answered";
-  const name = (isAboutString ? null : task?.title) || payload.issueTitle.trim();
+  const aboutString = isAboutString(notification);
+  const written = writtenText(notification);
+  const name = (aboutString ? null : task?.title) || payload.issueTitle.trim();
   // On its own in a `bdi`: a query can be in a language that reads the other way.
   const title = name ? <bdi>{name}</bdi> : <FormattedMessage {...messages.untitled} />;
-  const href =
+  const taskHref =
     update.opens && notification.jobId
       ? taskNotificationPath({
           organizationSlug,
@@ -242,14 +269,21 @@ export function VendorInboxRow({
           payload,
         })
       : null;
+  // The Inbox page has the whole story of an update. It is closed to vendors.
+  const href =
+    audience === "member"
+      ? `/org/${organizationSlug}/inbox/notifications/${notification.id}`
+      : taskHref;
+  // Members get a shortcut only to a string that waits for its fix.
+  const actionHref = audience === "vendor" || kind === "sentBack" ? taskHref : null;
   const action =
-    kind === "sentBack" ? messages.fix : isAboutString ? messages.openString : messages.openTask;
+    kind === "sentBack" ? messages.fix : aboutString ? messages.openString : messages.openTask;
 
   return (
     <ListItem>
       <Box display="flex" alignY="start" spacing="1u">
         <UnreadDot unread={unread} onRead={onRead} />
-        <UpdateMedia update={update} />
+        <UpdateMedia update={update} audience={audience} />
         <Box
           display="flex"
           flexDirection="column"
@@ -278,10 +312,10 @@ export function VendorInboxRow({
               title
             )}
           </Text>
-          <UpdateStatus update={update} now={now} />
-          {isAboutString && payload.commentExcerpt ? (
+          <UpdateStatus update={update} audience={audience} now={now} />
+          {written ? (
             <Text size="small" lineClamp={3} breakBehavior="anywhere">
-              <bdi>{payload.commentExcerpt}</bdi>
+              <bdi>{written}</bdi>
             </Text>
           ) : null}
         </Box>
@@ -293,14 +327,14 @@ export function VendorInboxRow({
           spacing="0.5u"
           position="relative"
         >
-          {/* For the pointer. The title is the same link for keyboards and screen readers. */}
-          {href ? (
+          {/* For the pointer. Behind the title, keyboards and screen readers find the same. */}
+          {actionHref ? (
             <Button
               variant={kind === "sentBack" ? "secondary" : "outline"}
               size="compact"
               tabIndex={-1}
               aria-hidden
-              render={<Link href={href} prefetch={false} />}
+              render={<Link href={actionHref} prefetch={false} />}
               onClick={onOpen}
             >
               <FormattedMessage {...action} />
