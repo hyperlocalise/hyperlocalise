@@ -168,8 +168,13 @@ describe("notificationAsOfNow", () => {
       notificationAsOfNow({ ...overdue, task: current }, now).type;
     expect(typeWith(task("succeeded", null))).toBe("job_completed");
     expect(typeWith(task("cancelled", null))).toBe("job_cancelled");
-    expect(typeWith(task("running", "2026-12-20T10:00:00Z"))).toBe("job_due_soon");
+    expect(typeWith(task("running", "2026-12-20T10:00:00Z"))).toBe("job_due_changed");
+    expect(typeWith(task("running", "2026-12-07T10:00:00Z"))).toBe("job_due_soon");
     expect(typeWith(task("running", "2026-12-06T10:00:00Z"))).toBe("job_overdue");
+    // Late in someone else's hands is news to whoever made the task, not work of their own.
+    const late = { ...overdue, type: "job_late" as const };
+    const theirs = { ...task("running", "2026-12-06T10:00:00Z"), isReaders: false };
+    expect(notificationAsOfNow({ ...late, task: theirs }, now).type).toBe("job_late");
     // An older go-svc does not send the task.
     expect(notificationAsOfNow(overdue, now)).toBe(overdue);
   });

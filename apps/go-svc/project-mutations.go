@@ -77,6 +77,11 @@ type createProjectRequest struct {
 	TargetLocales      []string `json:"targetLocales"`
 	// TemplateID starts the project from a project template. Fields left out come from it.
 	TemplateID *string `json:"templateId"`
+	// CopyFromProjectID starts the project with another project's settings, without its content.
+	// Fields left out come from that project. Not with TemplateID.
+	CopyFromProjectID *string `json:"copyFromProjectId"`
+	// CopyAccess also shares the copy with the teams and people the other project is shared with.
+	CopyAccess bool `json:"copyAccess"`
 }
 
 type projectCreateInput struct {
@@ -241,12 +246,19 @@ func (api *projectAPI) createHandler(r *http.Request, actor projectActor) (any, 
 	if err := decodeProjectBody(r, &req); err != nil {
 		return nil, 0, err
 	}
-	input, templateID, err := api.projectInput(r, actor, req)
+	ctx := r.Context()
+	var input nativeproject.Input
+	var templateID, copiedFromID string
+	var err error
+	if req.CopyFromProjectID != nil {
+		input, copiedFromID, err = api.projectCopyInput(ctx, actor, req)
+	} else {
+		input, templateID, err = api.projectInput(r, actor, req)
+	}
 	if err != nil {
 		return nil, 0, err
 	}
 
-	ctx := r.Context()
 	tx, err := api.pool.Begin(ctx)
 	if err != nil {
 		return nil, 0, err
@@ -284,24 +296,41 @@ func (api *projectAPI) createHandler(r *http.Request, actor projectActor) (any, 
 		}
 	}
 
-	createdID, err := nativeproject.Create(ctx, tx, nativeproject.Actor{
+	creator := nativeproject.Actor{
 		OrganizationID:  actor.organizationID,
 		UserID:          actor.userID,
 		CanReadAllTeams: actor.canReadAllTeams(),
-	}, input)
+	}
+	createdID, err := nativeproject.Create(ctx, tx, creator, input)
 	if err != nil {
 		return nil, 0, nativeProjectFailure(err)
+	}
+	var copiedGrants int64
+	if copiedFromID != "" {
+		if err := nativeproject.CopySettings(ctx, tx, creator, copiedFromID, createdID); err != nil {
+			return nil, 0, err
+		}
+		if req.CopyAccess {
+			if copiedGrants, err = nativeproject.CopyAccessGrants(ctx, tx, creator, copiedFromID, createdID); err != nil {
+				return nil, 0, err
+			}
+		}
 	}
 
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, err
 	}
 
+	payload := projectCreatedPayload(input.Name, createdID, templateID)
+	if copiedFromID != "" {
+		payload["copiedFromProjectId"] = copiedFromID
+		payload["copiedAccessGrants"] = copiedGrants
+	}
 	api.publishActivity(ctx, activityLogEventInput{
 		ActorUserID:    actor.userID,
 		EventType:      "project_created",
 		OrganizationID: actor.organizationID,
-		Payload:        projectCreatedPayload(input.Name, createdID, templateID),
+		Payload:        payload,
 		TargetID:       createdID,
 		TargetKind:     "project",
 	})

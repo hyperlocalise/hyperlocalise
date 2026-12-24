@@ -164,4 +164,31 @@ describe("arrangeInboxUpdates", () => {
       ),
     ).toEqual({ needsYou: [], replies: [], news: ["given-away overdue"] });
   });
+
+  it("asks the maker to chase late work and failed jobs until they have read about it", () => {
+    const theirs = { dueAt: hoursFromNow(-2), isReaders: false };
+    const read = { readAt: hoursFromNow(0) };
+    expect(
+      arrange(
+        notification("fell", "job_failed", { task: { status: "failed", isReaders: false } }),
+        notification("late", "job_late", { task: theirs }),
+        notification("late-read", "job_late", { task: theirs, ...read }),
+        notification("again", "job_failed", { task: { status: "running", isReaders: false } }),
+        notification("worked", "job_failed", { task: { status: "succeeded" } }),
+      ),
+    ).toEqual({
+      needsYou: ["late late", "fell failed"],
+      replies: [],
+      news: ["late-read late", "again restarted", "worked done"],
+    });
+  });
+
+  it("asks for work when a new due date is close, and is news when it is not", () => {
+    expect(
+      arrange(
+        notification("near", "job_due_changed", { task: { dueAt: hoursFromNow(5) } }),
+        notification("far", "job_due_changed", { task: { dueAt: hoursFromNow(90) } }),
+      ),
+    ).toEqual({ needsYou: ["near dueSoon"], replies: [], news: ["far dueChanged"] });
+  });
 });

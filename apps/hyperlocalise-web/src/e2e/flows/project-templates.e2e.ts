@@ -371,6 +371,109 @@ describe("project templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.copy > project.copy.people
+  it(
+    "copies a project's settings and people, not its content, and leaves people out when asked",
+    async () => {
+      const { page, owner, organizationId, slug } = await signInNewAdmin();
+      const project = await provisionNativeProjectFixture(owner, "Copied E2E", {
+        sourceLocale: "en-US",
+        targetLocales: ["fr-FR", "de-DE"],
+      });
+      const teamId = await createTeam(organizationId, "Copy team");
+      await setProjectTeam(project.projectId, teamId);
+      const memory = await seedMemory(organizationId);
+      await attachMemory(project, memory.id, { writable: true });
+      await db
+        .update(schema.projects)
+        .set({
+          description: "Checkout",
+          deliveryRequirement: "approved",
+          qaScanCadence: "daily",
+          qaCheckPolicy: {
+            ...DEFAULT_QA_POLICY,
+            custom_check: {
+              enabled: true,
+              severity: "error",
+              rules: [{ id: "names", name: "No rivals", kind: "forbidden", pattern: "globex" }],
+            },
+          },
+          qaScoringPolicy: { ...DEFAULT_QA_SCORING_POLICY, passThreshold: 88 },
+        })
+        .where(eq(schema.projects.id, project.projectId));
+      const guests = await createTeam(organizationId, "Copy guests");
+      await db.insert(schema.projectAccessGrants).values({
+        organizationId,
+        projectId: project.projectId,
+        teamId: guests,
+        role: "reviewer",
+        locales: ["fr-FR"],
+      });
+      await seedSourceFile(project, "locales/app.json", [
+        { key: "home.hello", sourceText: "Hello", text: "Bonjour" },
+      ]);
+
+      const openCopy = async () => {
+        await openProjects(page, slug);
+        await chooseMenuItem(
+          page,
+          page.getByRole("button", {
+            name: uiText(projectsTableMessages.actionsForProject, {
+              projectName: project.projectName,
+            }),
+            exact: true,
+          }),
+          uiText(projectsTableMessages.copyProject),
+        );
+        const dialog = page.getByRole("dialog", {
+          name: uiText(projectsPageContentMessages.copyProjectTitle),
+        });
+        await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        return dialog;
+      };
+      const people = (dialog: Locator) =>
+        dialog.getByRole("checkbox", { name: uiText(projectDialogMessages.copyAccessLabel) });
+      const readGrants = (projectId: string) =>
+        db
+          .select({
+            teamId: schema.projectAccessGrants.teamId,
+            role: schema.projectAccessGrants.role,
+            locales: schema.projectAccessGrants.locales,
+          })
+          .from(schema.projectAccessGrants)
+          .where(eq(schema.projectAccessGrants.projectId, projectId));
+
+      let dialog = await openCopy();
+      expect(await textbox(dialog, projectDialogMessages.nameLabel).inputValue()).toBe(
+        uiText(projectsPageContentMessages.copyProjectName, { projectName: project.projectName }),
+      );
+      expect(await people(dialog).isChecked()).toBe(true);
+      const copyId = await saveNewProject(page, dialog, `Copy with people ${Date.now()}`);
+      await waitForToast(page, uiText(projectsPageContentMessages.projectCopied));
+
+      const settings = await readProjectSettings(copyId);
+      expect(settings).toEqual(await readProjectSettings(project.projectId));
+      expect(settings).toMatchObject({ teamId, memoryIds: [memory.id], description: "Checkout" });
+      const [copy] = await db
+        .select({ qaScanCadence: schema.projects.qaScanCadence })
+        .from(schema.projects)
+        .where(eq(schema.projects.id, copyId));
+      expect(copy!.qaScanCadence).toBe("daily");
+      expect(await countProjectContent(copyId)).toEqual({ files: 0, strings: 0, jobs: 0 });
+      expect(await readGrants(copyId)).toEqual([
+        { teamId: guests, role: "reviewer", locales: ["fr-FR"] },
+      ]);
+
+      dialog = await openCopy();
+      await people(dialog).click();
+      await toggleTargetLocale(dialog, "de-DE");
+      const privateId = await saveNewProject(page, dialog, `Copy without people ${Date.now()}`);
+      expect(await readGrants(privateId)).toEqual([]);
+      expect(await readProjectSettings(privateId)).toMatchObject({ targetLocales: ["fr-FR"] });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey project.template.edit
   it(
     "creates, edits and deletes a template in settings without changing the projects made from it",

@@ -28,6 +28,8 @@ export type InboxNotification = {
     translationKeyId?: string;
     targetLocale?: string | null;
     dueAt?: string | null;
+    /** A new due date: the one the reader was last told. */
+    previousDueAt?: string | null;
     targetLocales?: string[];
     errorsChange?: number;
     declineReason?: string;
@@ -57,9 +59,13 @@ export type InboxNotification = {
 
 export type InboxUpdateKind =
   | "overdue"
+  | "late"
+  | "failed"
+  | "restarted"
   | "sentBack"
   | "dueSoon"
   | "dueLater"
+  | "dueChanged"
   | "answered"
   | "assigned"
   | "claimed"
@@ -107,6 +113,9 @@ const KIND_BY_TYPE: Record<string, InboxUpdateKind | undefined> = {
   query_answered: "answered",
   job_due_soon: "dueSoon",
   job_overdue: "overdue",
+  job_due_changed: "dueChanged",
+  job_late: "late",
+  job_failed: "failed",
   job_unclaimed: "unclaimed",
   job_declined: "declined",
   job_completed: "done",
@@ -125,7 +134,9 @@ const KIND_BY_TYPE: Record<string, InboxUpdateKind | undefined> = {
 /** News about words, which stays what it is when the task it came from moves on. */
 const ABOUT_WORDS = new Set(["query_answered", "mentioned", "comment"]);
 
-const isDueType = (type: string) => type === "job_due_soon" || type === "job_overdue";
+const DUE_TYPES = new Set(["job_due_soon", "job_overdue", "job_due_changed", "job_late"]);
+/** Whether a notification is about when its task is due. Only the newest of a task matters. */
+export const isDueType = (type: string) => DUE_TYPES.has(type);
 
 /**
  * What an update says now. A task can be done, or due later, since the update was sent, and then it
@@ -148,9 +159,12 @@ export function currentUpdateKind(
     const { dueAt } = task;
     if (!dueAt) return "dueLater";
     const left = Date.parse(dueAt) - now;
-    if (left < 0) return "overdue";
-    return left <= DAY_MS ? "dueSoon" : "dueLater";
+    // Someone else's task that is late is for its maker to chase, not to do.
+    if (left < 0) return type === "job_late" && !task.isReaders ? "late" : "overdue";
+    if (left <= DAY_MS) return "dueSoon";
+    return type === "job_due_changed" ? "dueChanged" : "dueLater";
   }
+  if (type === "job_failed" && task.status !== "failed") return "restarted";
   if ((type === "job_available" || type === "job_unclaimed") && task.isReaders) return "claimed";
   return kind;
 }
@@ -159,13 +173,21 @@ export function currentUpdateKind(
 const NEEDS_YOU: readonly InboxUpdateKind[] = [
   "overdue",
   "sentBack",
+  "late",
+  "failed",
   "declined",
   "unclaimed",
   "dueSoon",
   "mentioned",
 ];
 /** Nothing tells whether these were dealt with, so they ask only until they are read. */
-const UNTIL_READ: ReadonlySet<InboxUpdateKind> = new Set(["declined", "unclaimed", "mentioned"]);
+const UNTIL_READ: ReadonlySet<InboxUpdateKind> = new Set([
+  "late",
+  "failed",
+  "declined",
+  "unclaimed",
+  "mentioned",
+]);
 const REPLIES: ReadonlySet<InboxUpdateKind> = new Set(["answered", "mentioned", "commented"]);
 
 const NONE: ReadonlySet<string> = new Set();

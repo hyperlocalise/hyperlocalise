@@ -482,4 +482,48 @@ export const inboxNotificationsMessages = defineMessages({
     id: "k5JJB8C2zX",
     description: "Button in the inbox panel that opens the concept of an approved glossary term",
   },
+  jobLate: {
+    defaultMessage: "{actor} has not finished this task. It was due {dueAt}",
+    id: "r8COvBM0K8",
+    description:
+      "Inbox notification preview for whoever made a task that is past its due date. {actor} is the person who has the task, {dueAt} a date and time",
+  },
+  jobFailed: {
+    defaultMessage: "This job failed. Open it to see why and try again",
+    id: "GkVMLlaaf4",
+    description: "Inbox notification preview for whoever started a job that ended with an error",
+  },
+  jobDueChangedType: {
+    defaultMessage: "New due date",
+    id: "7EfgbZQn3C",
+    description: "Inbox badge label for notifications that a task's due date changed",
+  },
+  jobLateType: {
+    defaultMessage: "Late task",
+    id: "39xDeh6zO8",
+    description:
+      "Inbox badge label for notifications that someone is late with a task the reader made",
+  },
+  jobFailedType: {
+    defaultMessage: "Job failed",
+    id: "w+xuIsV+m+",
+    description: "Inbox badge label for notifications that a job the reader started failed",
+  },
+  jobFactPreviousDue: {
+    defaultMessage: "Was due",
+    id: "kyhdtgKSsk",
+    description:
+      "Label in the inbox task notification panel for the due date a task had before it changed",
+  },
+  jobFactAssignedTo: {
+    defaultMessage: "Assigned to",
+    id: "XTHsJU/gfu",
+    description: "Label in the inbox task notification panel for the person who has the task",
+  },
+  jobFactChangedBy: {
+    defaultMessage: "Changed by",
+    id: "iaFK82Kn72",
+    description:
+      "Label in the inbox task notification panel for the person who changed the due date",
+  },
 });

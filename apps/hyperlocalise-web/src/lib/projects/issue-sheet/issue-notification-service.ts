@@ -677,6 +677,9 @@ export class IssueNotificationService extends ProjectServiceBase {
       | "job_cancelled"
       | "job_due_soon"
       | "job_overdue"
+      | "job_due_changed"
+      | "job_late"
+      | "job_failed"
     >;
     dedupeKeyFor: (recipientUserId: string) => string;
     payload: IssueNotificationPayload;
