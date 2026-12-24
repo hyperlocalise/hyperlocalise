@@ -415,11 +415,6 @@ export const aiUsageTabMessages = defineMessages({
     description:
       "Accessible name of the button that removes an AI usage filter; dimension is the name of a detail, such as Model",
   },
-  allValues: {
-    id: "v6mNRf846Z",
-    defaultMessage: "All",
-    description: "Filter option: no filter on this detail",
-  },
   feature_translation_job_create: {
     id: "AR3GmLE5U8",
     defaultMessage: "Translation tasks",
