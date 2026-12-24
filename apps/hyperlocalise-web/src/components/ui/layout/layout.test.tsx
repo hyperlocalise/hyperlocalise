@@ -117,6 +117,9 @@ describe("layout components", () => {
     // Reduced motion keeps the fade and drops the movement.
     expect(markup).toContain("motion-safe:starting:translate-x-3");
     expect(renderToStaticMarkup(<Box entrance="fade" />)).toContain("fade-in-on-mount");
+    const pending = renderToStaticMarkup(<Box entrance="fade" pending />);
+    expect(pending).toContain('aria-busy="true"');
+    expect(pending).toContain("opacity-60");
   });
 
   it("lays a Grid out with column widths, per breakpoint", () => {

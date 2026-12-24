@@ -12,7 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { cn } from "@/lib/primitives/cn";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
@@ -41,6 +40,7 @@ import {
 } from "@/components/qa/qa-export-menu";
 import { QaFindingsSkeleton } from "@/components/qa/qa-findings-skeleton";
 import { QaFindingsTable, qaCheckLabel } from "@/components/qa/qa-findings-table";
+import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { QaNoMatches } from "@/components/qa/qa-findings-skeleton";
@@ -470,14 +470,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                     />
                   ) : null}
                   {findings.length ? (
-                    <div
-                      aria-busy={detail.isPlaceholderData || undefined}
-                      className={cn(
-                        "fade-in-on-mount",
-                        // A quick answer never dims the list; a slow one does.
-                        detail.isPlaceholderData && "opacity-60 delay-150",
-                      )}
-                    >
+                    <Box entrance="fade" pending={detail.isPlaceholderData}>
                       <QaFindingsTable
                         showsOpenOnly={status === "open"}
                         key={`${report.id}-${locale}-${checkType}-${severity}-${status}`}
@@ -496,7 +489,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                           void detail.fetchNextPage();
                         }}
                       />
-                    </div>
+                    </Box>
                   ) : null}
                   <Text size="xsmall" tone="subtle">
                     {intl.formatMessage(m.snapshot)}

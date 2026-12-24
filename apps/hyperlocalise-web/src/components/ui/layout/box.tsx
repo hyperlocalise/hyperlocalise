@@ -281,6 +281,11 @@ export type BoxProps = LayoutProps & {
    * opened from the keyboard.
    */
   entrance?: keyof typeof entranceClassNames;
+  /**
+   * Dims the box while newer content for it loads. A quick answer never dims it. Use it with
+   * `entrance`, which makes the change fade.
+   */
+  pending?: boolean;
   width?: BoxSize;
   height?: BoxSize;
   /** `info`, `positive`, `warn` and `critical` are the tints behind a status, `primary` a selection. */
@@ -333,6 +338,7 @@ function Box({
   textColor,
   position,
   entrance,
+  pending,
   width,
   height,
   background,
@@ -356,10 +362,12 @@ function Box({
   return React.createElement(tagName, {
     ...withoutLayoutOverrides(props),
     "data-slot": "box",
+    ...(pending && { "aria-busy": true }),
     ...(paddingStyles.style && { style: paddingStyles.style }),
     className: cn(
       position && positionClassNames[position],
       entrance && entranceClassNames[entrance],
+      pending && "opacity-60 delay-150",
       display ? displayClassNames[display] : undefined,
       maxWidth && maxWidthClassNames[maxWidth],
       flexSize && flexSizeClassNames[flexSize],

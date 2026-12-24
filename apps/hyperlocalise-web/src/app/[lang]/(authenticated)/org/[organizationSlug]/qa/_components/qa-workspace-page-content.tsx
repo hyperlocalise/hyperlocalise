@@ -13,7 +13,6 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
-import { cn } from "@/lib/primitives/cn";
 import { useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { keepPreviousData, useInfiniteQuery, useMutation } from "@tanstack/react-query";
@@ -28,6 +27,7 @@ import {
 import { QaBreakdown, QaBreakdownRail, type QaBreakdownRow } from "@/components/qa/qa-breakdown";
 import { QaFindingsSkeleton, QaNoMatches } from "@/components/qa/qa-findings-skeleton";
 import { QaFindingsTable, qaCheckLabel } from "@/components/qa/qa-findings-table";
+import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { QaFindingFilterBar } from "@/components/qa/qa-filter";
@@ -380,14 +380,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                 />
               ) : null}
               {findings.length ? (
-                <div
-                  aria-busy={findingsQuery.isPlaceholderData || undefined}
-                  className={cn(
-                    "fade-in-on-mount",
-                    // A quick answer never dims the list; a slow one does.
-                    findingsQuery.isPlaceholderData && "opacity-60 delay-150",
-                  )}
-                >
+                <Box entrance="fade" pending={findingsQuery.isPlaceholderData}>
                   <QaFindingsTable
                     showsOpenOnly={status === "open"}
                     key={`${projectId}-${locale}-${checkType}-${severity}-${status}`}
@@ -405,7 +398,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                       void findingsQuery.fetchNextPage();
                     }}
                   />
-                </div>
+                </Box>
               ) : null}
             </Rows>
           </Grid>
