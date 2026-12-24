@@ -2318,6 +2318,13 @@
       "when": 1798118408668,
       "tag": "0330_memory_locales",
       "breakpoints": true
+    },
+    {
+      "idx": 331,
+      "version": "7",
+      "when": 1798118568661,
+      "tag": "0331_memory_suggestion_settings",
+      "breakpoints": true
     }
   ]
 }

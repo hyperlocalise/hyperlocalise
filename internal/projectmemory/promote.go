@@ -137,7 +137,8 @@ func PromoteEntries(ctx context.Context, db Querier, memoryID, sourceLocale stri
 
 // MasterMemoryIDs lists the project's Master TMs that can take writes: its attachments to active
 // native memories with master promotion on, in search order. autoOnly keeps only the ones that
-// promote when a task chain finishes.
+// promote when a task chain finishes: automatic ones whose memory takes translations from projects
+// by itself (auto_add_from_projects). A person can still promote to any of them.
 func MasterMemoryIDs(ctx context.Context, db Querier, organizationID, projectID string, autoOnly bool) ([]string, error) {
 	modes := []string{MasterPromotionAuto}
 	if !autoOnly {
@@ -148,9 +149,9 @@ func MasterMemoryIDs(ctx context.Context, db Querier, organizationID, projectID 
 		from project_memories pm
 		join memories m on m.id = pm.memory_id and m.organization_id = pm.organization_id
 		where pm.organization_id = $1 and pm.project_id = $2 and pm.master_promotion = any($3::text[])
-			and m.source = 'native' and m.status = 'active'
+			and m.source = 'native' and m.status = 'active' and (m.auto_add_from_projects or not $4)
 		order by pm.priority, pm.created_at, m.id`,
-		organizationID, projectID, modes)
+		organizationID, projectID, modes, autoOnly)
 	if err != nil {
 		return nil, err
 	}

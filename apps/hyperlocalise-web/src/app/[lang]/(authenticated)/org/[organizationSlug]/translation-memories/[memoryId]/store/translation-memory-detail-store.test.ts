@@ -39,17 +39,6 @@ describe("TranslationMemoryDetailStore", () => {
     expect(store.canSubmitEntry).toBe(false);
   });
 
-  it("clears the selected project after a successful attach", () => {
-    const store = new TranslationMemoryDetailStore();
-    store.openDialog("projects");
-    store.setSelectedProjectId("proj_docs");
-
-    expect(store.selectedProjectId).toBe("proj_docs");
-    store.clearSelectedProject();
-    expect(store.selectedProjectId).toBe("");
-    expect(store.dialog).toBe("projects");
-  });
-
   it("has one dialog open at a time, and closes only the one that asks", () => {
     const store = new TranslationMemoryDetailStore();
     store.openDialog("details");

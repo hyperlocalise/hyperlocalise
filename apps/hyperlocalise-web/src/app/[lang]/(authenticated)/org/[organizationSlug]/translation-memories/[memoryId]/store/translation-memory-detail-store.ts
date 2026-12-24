@@ -81,7 +81,6 @@ export type TranslationMemoryDialog =
 export class TranslationMemoryDetailStore {
   entryForm: TmEntryForm = emptyTmEntryForm();
   sourceLocaleOrigin: TmEntrySourceLocaleOrigin | null = null;
-  selectedProjectId = "";
   dialog: TranslationMemoryDialog | null = null;
   selectedEntryIds: string[] = [];
   // True when the user chose every entry matching the filters, not only this page.
@@ -141,14 +140,6 @@ export class TranslationMemoryDetailStore {
       this.sourceLocaleOrigin = origin;
     }
     this.dialog = "add-entry";
-  }
-
-  setSelectedProjectId(selectedProjectId: string) {
-    this.selectedProjectId = selectedProjectId;
-  }
-
-  clearSelectedProject() {
-    this.selectedProjectId = "";
   }
 
   setSelectedEntryIds(selectedEntryIds: string[]) {

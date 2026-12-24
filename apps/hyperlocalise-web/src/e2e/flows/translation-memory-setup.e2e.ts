@@ -12,11 +12,12 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { tmEntryExplorerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.messages";
+import { tmProjectsDialogMessages as projectsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-projects-dialog.messages";
 import { translationMemoryDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
 import { createMemoryDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/create-memory-dialog.messages";
 import { translationMemoriesPageContentMessages as createMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-content.messages";
@@ -87,6 +88,17 @@ import {
   readAttempt,
   snapshotEntries,
 } from "../helpers/translation-memory-fixture";
+import {
+  addMemoryProject,
+  addProjectButton,
+  memoryProjectRow,
+  openMemoryProjects,
+  priorityButton,
+  removeMemoryProject,
+  saveMemoryProjects,
+  saveProjectsButton,
+} from "../helpers/memory-projects-dialog";
+import { attachMemoryWithRole, readAttachment, storedRole } from "../helpers/memory-role-fixture";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -157,6 +169,16 @@ async function readMemoryProjectIds(memoryId: string) {
     .from(schema.projectMemories)
     .where(eq(schema.projectMemories.memoryId, memoryId));
   return rows.map((row) => row.projectId).sort();
+}
+
+/** The memories of a project, first the one that wins. */
+async function readMemoryOrder(project: NativeProjectFixture) {
+  const rows = await db
+    .select({ memoryId: schema.projectMemories.memoryId })
+    .from(schema.projectMemories)
+    .where(eq(schema.projectMemories.projectId, project.projectId))
+    .orderBy(asc(schema.projectMemories.priority));
+  return rows.map((row) => row.memoryId);
 }
 
 /**
@@ -271,73 +293,19 @@ async function waitForImportReport(page: Page) {
 // Attaching projects
 // ---------------------------------------------------------------------------------------------
 
-/** Opens the Assigned projects dialog from the count in the memory's header. */
-function openProjectsDialog(page: Page, count: number) {
-  return openDialog(
-    page,
-    page
-      .getByTestId("page-translation-memory")
-      .getByRole("button", { name: uiText(detailMessages.projectUsageCount, { count }) }),
-    uiText(detailMessages.assignedProjectsTitle),
-  );
-}
-
-/** An attached project in the dialog. */
-function attachedProject(dialog: Locator, project: NativeProjectFixture) {
-  return dialog.getByRole("link", { name: project.projectName, exact: true });
-}
-
-/** The project picker. It has no label, and comes before the role select of each project. */
-function projectPicker(dialog: Locator) {
-  return dialog.getByRole("combobox").first();
-}
-
-function projectOption(page: Page, project: NativeProjectFixture) {
-  return page.getByRole("option", { name: project.projectName, exact: true });
-}
-
-async function pickProject(page: Page, dialog: Locator, project: NativeProjectFixture) {
-  await projectPicker(dialog).click();
-  const option = projectOption(page, project);
-  await option.click();
-  await option.waitFor({ state: "hidden" });
-}
-
-function pressAssign(dialog: Locator) {
-  return dialog
-    .getByRole("button", { name: uiText(detailMessages.assignToProject), exact: true })
-    .click();
-}
-
-/** Presses Remove beside the only attached project. */
-function pressRemove(dialog: Locator) {
-  return dialog
-    .getByRole("button", { name: uiText(detailMessages.removeProject), exact: true })
-    .click();
-}
-
 function noProjectsText(dialog: Locator) {
-  return dialog.getByText(uiText(detailMessages.noProjectsAssigned), { exact: true });
+  return dialog.getByText(uiText(projectsMessages.empty), { exact: true });
 }
 
-/** Opens the picker and checks which of the three projects it offers, then closes it. */
-async function expectOffered(
-  page: Page,
-  world: World,
-  dialog: Locator,
-  offered: NativeProjectFixture[],
-) {
-  await projectPicker(dialog).click();
-  for (const project of offered) {
-    await projectOption(page, project).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-  }
-  for (const project of [world.projectA, world.projectB, world.projectC]) {
-    expect(await projectOption(page, project).count(), project.projectName).toBe(
-      offered.includes(project) ? 1 : 0,
-    );
-  }
-  await page.keyboard.press("Escape");
-  await projectOption(page, offered[0]!).waitFor({ state: "hidden" });
+/** Checks which of the three projects the dialog offers to add. */
+async function expectOffered(world: World, dialog: Locator, offered: NativeProjectFixture[]) {
+  await vi.waitFor(async () => {
+    for (const project of [world.projectA, world.projectB, world.projectC]) {
+      expect(await addProjectButton(dialog, project).count(), project.projectName).toBe(
+        offered.includes(project) ? 1 : 0,
+      );
+    }
+  }, SHOWN);
 }
 
 describe("setting up a translation memory", () => {
@@ -512,12 +480,10 @@ describe("setting up a translation memory", () => {
 
       const auth = await openMemoryPage(page, world.slug, memory.id);
       await expectMatchesOnlyIn(auth, world, []);
-      const attachDialog = await openProjectsDialog(page, 0);
+      const attachDialog = await openMemoryProjects(page, memory.name, 0);
       await noProjectsText(attachDialog).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      await pickProject(page, attachDialog, projectA);
-      await pressAssign(attachDialog);
-      await expectToast(page, uiText(detailMessages.projectAssigned));
-      await attachedProject(attachDialog, projectA).waitFor({ state: "visible" });
+      await addMemoryProject(attachDialog, projectA);
+      await saveMemoryProjects(attachDialog);
       expect(await readMemoryProjectIds(memory.id)).toEqual([projectA.projectId]);
       await expectMatchesOnlyIn(auth, world, [projectA]);
 
@@ -539,14 +505,9 @@ describe("setting up a translation memory", () => {
       await expectNoTmMatch(world);
 
       await openMemoryPage(page, world.slug, memory.id);
-      const detachDialog = await openProjectsDialog(page, 1);
-      await attachedProject(detachDialog, projectA).waitFor({
-        state: "visible",
-        timeout: UI_TIMEOUT_MS,
-      });
-      await pressRemove(detachDialog);
-      await expectToast(page, uiText(detailMessages.projectRemoved));
-      await noProjectsText(detachDialog).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      const detachDialog = await openMemoryProjects(page, memory.name, 1);
+      await removeMemoryProject(detachDialog, projectA);
+      await saveMemoryProjects(detachDialog);
       expect(await readMemoryProjectIds(memory.id)).toEqual([]);
       await expectMatchesOnlyIn(auth, world, []);
 
@@ -572,81 +533,165 @@ describe("setting up a translation memory", () => {
       await attachMemory(projectA, memory.id);
 
       await openMemoryPage(page, world.slug, memory.id);
-      const dialog = await openProjectsDialog(page, 1);
-      await attachedProject(dialog, projectA).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      await expectOffered(page, world, dialog, [projectB, projectC]);
+      const dialog = await openMemoryProjects(page, memory.name, 1);
+      await memoryProjectRow(dialog, projectA).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
+      await expectOffered(world, dialog, [projectB, projectC]);
 
-      await pressRemove(dialog);
-      await noProjectsText(dialog).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      await expectOffered(page, world, dialog, [projectA, projectB, projectC]);
-
-      // The picker follows an attachment made in the open dialog too.
-      await pickProject(page, dialog, projectB);
-      await pressAssign(dialog);
-      await attachedProject(dialog, projectB).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      await expectOffered(page, world, dialog, [projectA, projectC]);
+      // The offer follows the changes that are not saved yet.
+      await removeMemoryProject(dialog, projectA);
+      await expectOffered(world, dialog, [projectA, projectB, projectC]);
+      await addMemoryProject(dialog, projectB);
+      await expectOffered(world, dialog, [projectA, projectC]);
+      expect(await readMemoryProjectIds(memory.id)).toEqual([projectA.projectId]);
+      await saveMemoryProjects(dialog);
       expect(await readMemoryProjectIds(memory.id)).toEqual([projectB.projectId]);
+
+      // A search finds projects by name.
+      const searched = await openMemoryProjects(page, memory.name, 1);
+      await searched
+        .getByLabel(uiText(projectsMessages.search), { exact: true })
+        .fill(projectC.projectName);
+      await expectOffered(world, searched, [projectC]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey tm.assign.order
+  it(
+    "HL-1629: puts a memory first in one project, keeps it after a reload, and drops it on Cancel",
+    async () => {
+      const world = await provisionWorld();
+      const { page, projectA, projectB } = world;
+      const memory = await seedFilledMemory(world);
+      const brand = await seedMemory(world.organizationId, `Brand memory ${world.suffix}`);
+      const brandTarget = `Bienvenue sur le ferry ${world.suffix}`;
+      await seedMemoryEntries(brand.id, { [world.sourceText]: brandTarget });
+      for (const project of [projectA, projectB]) {
+        await attachMemoryWithRole(project, brand.id, "reference", { priority: 0 });
+        await attachMemoryWithRole(project, memory.id, "working", { priority: 1 });
+      }
+
+      const auth = await openMemoryPage(page, world.slug, memory.id);
+      expect(await readMatches(auth, world, projectA)).toEqual([brandTarget, world.targetText]);
+
+      /** Opens project A's order in the dialog and moves the memory to the top. */
+      const moveToTop = async (dialog: Locator) => {
+        const row = memoryProjectRow(dialog, projectA);
+        await priorityButton(row, 2, 2).click({ timeout: UI_TIMEOUT_MS });
+        await row
+          .getByRole("button", {
+            name: uiText(projectsMessages.moveUp, { name: memory.name }),
+            exact: true,
+          })
+          .click();
+        await priorityButton(row, 1, 2).waitFor({ state: "visible" });
+      };
+
+      // Cancel drops the new order.
+      const cancelled = await openMemoryProjects(page, memory.name, 2);
+      await moveToTop(cancelled);
+      await cancelled
+        .getByRole("button", { name: uiText(projectsMessages.cancel), exact: true })
+        .click();
+      await cancelled.waitFor({ state: "hidden" });
+      expect(await readMemoryOrder(projectA)).toEqual([brand.id, memory.id]);
+
+      const dialog = await openMemoryProjects(page, memory.name, 2);
+      await moveToTop(dialog);
+      await saveMemoryProjects(dialog);
+      expect(await readMemoryOrder(projectA)).toEqual([memory.id, brand.id]);
+      expect(await readMemoryOrder(projectB)).toEqual([brand.id, memory.id]);
+
+      // The new order decides which equal match comes first, in that project only.
+      expect(await readMatches(auth, world, projectA)).toEqual([world.targetText, brandTarget]);
+      expect(await readMatches(auth, world, projectB)).toEqual([brandTarget, world.targetText]);
+
+      await openMemoryPage(page, world.slug, memory.id);
+      const reopened = await openMemoryProjects(page, memory.name, 2);
+      await priorityButton(memoryProjectRow(reopened, projectA), 1, 2).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
+      await priorityButton(memoryProjectRow(reopened, projectB), 2, 2).waitFor({
+        state: "visible",
+      });
+      expect(await readAttachment(projectA.projectId, memory.id)).toEqual(storedRole("working"));
     },
     TEST_TIMEOUT_MS,
   );
 
   // @journey tm.assign.failed
   it(
-    "HL-1756: shows an error when attaching or detaching fails, changes nothing, and can be retried",
+    "HL-1629: saves nothing when someone else changed the projects, and loads them again",
     async () => {
       const world = await provisionWorld();
-      const { page, projectA } = world;
+      const { page, projectA, projectB } = world;
       const memory = await seedFilledMemory(world);
+      const other = await seedMemory(world.organizationId, `Other memory ${world.suffix}`);
+      const late = await seedMemory(world.organizationId, `Late memory ${world.suffix}`);
+      await attachMemoryWithRole(projectA, other.id, "reference", { priority: 0 });
+      await attachMemoryWithRole(projectA, memory.id, "reference", { priority: 1 });
+
+      await openMemoryPage(page, world.slug, memory.id);
+      const dialog = await openMemoryProjects(page, memory.name, 1);
+      await addMemoryProject(dialog, projectB);
+      const row = memoryProjectRow(dialog, projectA);
+      await priorityButton(row, 2, 2).click();
+      await row
+        .getByRole("button", {
+          name: uiText(projectsMessages.moveUp, { name: memory.name }),
+          exact: true,
+        })
+        .click();
+      // Someone attaches a third memory to project A while the dialog is open.
+      await attachMemoryWithRole(projectA, late.id, "reference", { priority: 2 });
+
+      await saveProjectsButton(dialog).click();
+      await expectToast(page, uiText(projectsMessages.stale));
+      await priorityButton(row, 2, 3).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(await memoryProjectRow(dialog, projectB).count()).toBe(0);
+      expect(await readMemoryProjectIds(memory.id)).toEqual([projectA.projectId]);
+      expect(await readMemoryOrder(projectA)).toEqual([other.id, memory.id, late.id]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey tm.assign.failed
+  it(
+    "HL-1756: shows an error when saving fails, changes nothing, keeps the changes, and can be retried",
+    async () => {
+      const world = await provisionWorld();
+      const { page, projectA, projectB } = world;
+      const memory = await seedFilledMemory(world);
+      await attachMemory(projectB, memory.id);
       const projectsPath = `/v1/orgs/${world.slug}/translation-memories/${memory.id}/projects`;
 
       const auth = await openMemoryPage(page, world.slug, memory.id);
-      const dialog = await openProjectsDialog(page, 0);
-      await noProjectsText(dialog).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      const dialog = await openMemoryProjects(page, memory.name, 1);
+      await addMemoryProject(dialog, projectA);
+      await removeMemoryProject(dialog, projectB);
 
-      const attachFailure = `E2E attach failure ${world.suffix}`;
-      const failAttach = await failNextGoSvcRequest(page, "POST", projectsPath, attachFailure);
+      const failure = `E2E projects failure ${world.suffix}`;
+      const failSave = await failNextGoSvcRequest(page, "PUT", projectsPath, failure);
       try {
-        await pickProject(page, dialog, projectA);
-        await pressAssign(dialog);
-        await expectToast(page, attachFailure);
-        expect(failAttach.wasFailed()).toBe(true);
+        await saveProjectsButton(dialog).click();
+        await expectToast(page, failure);
+        expect(failSave.wasFailed()).toBe(true);
       } finally {
-        await failAttach.stop();
+        await failSave.stop();
       }
-      expect(await readMemoryProjectIds(memory.id)).toEqual([]);
-      expect(await noProjectsText(dialog).isVisible()).toBe(true);
-      await expectMatchesOnlyIn(auth, world, []);
+      expect(await readMemoryProjectIds(memory.id)).toEqual([projectB.projectId]);
+      await expectMatchesOnlyIn(auth, world, [projectB]);
 
-      // The project is still picked, so pressing Assign again is the retry.
-      await pressAssign(dialog);
-      await expectToast(page, uiText(detailMessages.projectAssigned));
-      await attachedProject(dialog, projectA).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      // The dialog keeps both changes, so pressing Save again is the retry.
+      expect(await memoryProjectRow(dialog, projectA).isVisible()).toBe(true);
+      expect(await memoryProjectRow(dialog, projectB).count()).toBe(0);
+      await saveMemoryProjects(dialog);
       expect(await readMemoryProjectIds(memory.id)).toEqual([projectA.projectId]);
       await expectMatchesOnlyIn(auth, world, [projectA]);
-
-      const detachFailure = `E2E detach failure ${world.suffix}`;
-      const failDetach = await failNextGoSvcRequest(
-        page,
-        "DELETE",
-        `${projectsPath}/${projectA.projectId}`,
-        detachFailure,
-      );
-      try {
-        await pressRemove(dialog);
-        await expectToast(page, detachFailure);
-        expect(failDetach.wasFailed()).toBe(true);
-      } finally {
-        await failDetach.stop();
-      }
-      expect(await readMemoryProjectIds(memory.id)).toEqual([projectA.projectId]);
-      expect(await attachedProject(dialog, projectA).isVisible()).toBe(true);
-      await expectMatchesOnlyIn(auth, world, [projectA]);
-
-      await pressRemove(dialog);
-      await expectToast(page, uiText(detailMessages.projectRemoved));
-      await noProjectsText(dialog).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      expect(await readMemoryProjectIds(memory.id)).toEqual([]);
-      await expectMatchesOnlyIn(auth, world, []);
     },
     TEST_TIMEOUT_MS,
   );

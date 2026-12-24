@@ -308,6 +308,10 @@ export const memoryProjectRecordSchema = z.object({
   matchPenalty: z.number().int(),
   sourceLocale: z.string().nullable(),
   targetLocales: z.array(z.string()),
+  /** Every memory the project uses, first the one that wins. */
+  memories: z
+    .array(z.object({ memoryId: z.string(), name: z.string(), priority: z.number().int() }))
+    .optional(),
 });
 
 export const memoriesResponseSchema = z.object({
