@@ -155,11 +155,21 @@ func (l *lokalise) saveJobTranslations(ctx context.Context, projectID, _ string,
 
 // updateKeys returns the keys Lokalise refused, which it answers with a 200.
 func (l *lokalise) updateKeys(ctx context.Context, projectID string, keyIDs []int, byKey map[int][]JobTranslation) (map[int]string, error) {
+	keyTexts := make(map[int][]string, len(keyIDs))
+	for _, id := range keyIDs {
+		for _, translation := range byKey[id] {
+			keyTexts[id] = append(keyTexts[id], translation.Text)
+		}
+	}
+	plural, err := l.pluralKeys(ctx, projectID, keyTexts)
+	if err != nil {
+		return nil, err
+	}
 	keys := make([]map[string]any, len(keyIDs))
 	for index, id := range keyIDs {
 		texts := []map[string]any{}
 		for _, translation := range byKey[id] {
-			texts = append(texts, map[string]any{"language_iso": translation.Locale, "translation": translation.Text, "is_unverified": false, "is_reviewed": true})
+			texts = append(texts, map[string]any{"language_iso": translation.Locale, "translation": lokaliseTranslationValue(translation.Text, plural[id]), "is_unverified": false, "is_reviewed": true})
 		}
 		keys[index] = map[string]any{"key_id": id, "translations": texts}
 	}
