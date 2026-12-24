@@ -52,6 +52,7 @@ go_integration_test(
     deps = [
         "//internal/filetranslation/promptctx",
         "//internal/i18n/translator",
+        "//internal/testenv",
         "@com_github_aws_aws_lambda_go//events",
         "@com_github_jackc_pgx_v5//pgxpool",
         "@com_github_stretchr_testify//require",
