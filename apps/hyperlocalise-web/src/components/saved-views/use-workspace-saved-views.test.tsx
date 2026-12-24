@@ -21,7 +21,7 @@ import { beforeEach, expect, it, vi } from "vite-plus/test";
 
 import type { SavedViewRecord } from "@/lib/go-svc/go-svc-saved-view-api";
 import type { SavedViewFormat } from "@/packages/saving-views/saved-view";
-import { savedViewsProps } from "@/packages/saving-views/use-saved-views";
+import { saveViewDraft } from "@/packages/saving-views/saved-views-store";
 
 import { useWorkspaceSavedViews } from "./use-workspace-saved-views";
 
@@ -48,6 +48,8 @@ const urgent: SavedViewRecord = {
   list: "jobs",
   projectId: null,
   name: "Urgent",
+  description: "Due today",
+  icon: { type: "icon", name: "fire", color: "rose" },
   state: { status: "urgent" },
   createdAt: "2026-12-24T00:00:00Z",
   updatedAt: "2026-12-24T00:00:00Z",
@@ -62,19 +64,16 @@ function setup() {
   );
   const { result } = renderHook(
     () =>
-      savedViewsProps(
-        useWorkspaceSavedViews({
-          organizationSlug: "acme",
-          list: "jobs",
-          format,
-          state,
-          onOpen: vi.fn(),
-        }),
-        { views: [], selectedViewId: "all", onSelectView: vi.fn() },
-      ),
+      useWorkspaceSavedViews({
+        organizationSlug: "acme",
+        list: "jobs",
+        format,
+        state,
+        onOpen: vi.fn(),
+      }),
     { wrapper },
   );
-  return { result, names: () => result.current.views.map((view) => view.label) };
+  return { result, names: () => result.current.items.map((view) => view.name) };
 }
 
 beforeEach(() => {
@@ -84,9 +83,9 @@ beforeEach(() => {
 
 it("offers Save view only once the saved views are here", async () => {
   const { result, names } = setup();
-  expect(result.current.canSave).toBe(false);
+  expect(result.current.hasUnsavedState).toBe(false);
   await waitFor(() => expect(names()).toEqual(["Urgent"]));
-  expect(result.current.canSave).toBe(true);
+  expect(result.current.hasUnsavedState).toBe(true);
 });
 
 it("shows the old name again when a rename fails", async () => {
@@ -95,7 +94,7 @@ it("shows the old name again when a rename fails", async () => {
   const { result, names } = setup();
   await waitFor(() => expect(names()).toEqual(["Urgent"]));
 
-  act(() => result.current.onRenameSavedView?.("1", "Later"));
+  act(() => result.current.rename("1", "Later"));
   await waitFor(() => expect(names()).toEqual(["Later"]));
 
   // The connection is gone, so the views can't be read again either.
@@ -105,13 +104,26 @@ it("shows the old name again when a rename fails", async () => {
   expect(toast.error).toHaveBeenCalledWith("Your view wasn't saved. Try again.");
 });
 
+it("keeps the form open when a new view isn't saved", async () => {
+  savedView.create.mockRejectedValue(new Error("offline"));
+  const { result, names } = setup();
+  await waitFor(() => expect(names()).toEqual(["Urgent"]));
+  act(() => {
+    result.current.startView();
+    result.current.setDetails({ name: "Done" });
+  });
+  await act(() => saveViewDraft(result.current));
+  expect(result.current.draft?.details.name).toBe("Done");
+  expect(toast.error).toHaveBeenCalledWith("Your view wasn't saved. Try again.");
+});
+
 it("brings a deleted view back with Undo", async () => {
   savedView.delete.mockResolvedValue(undefined);
   savedView.create.mockResolvedValue({ ...urgent, id: "2" });
   const { result, names } = setup();
   await waitFor(() => expect(names()).toEqual(["Urgent"]));
 
-  act(() => result.current.onDeleteSavedView?.("1"));
+  act(() => result.current.remove("1"));
   await waitFor(() => expect(toast).toHaveBeenCalled());
   expect(names()).toEqual([]);
 
@@ -123,6 +135,8 @@ it("brings a deleted view back with Undo", async () => {
     list: "jobs",
     projectId: undefined,
     name: "Urgent",
+    description: "Due today",
+    icon: urgent.icon,
     state: { status: "urgent" },
   });
 });

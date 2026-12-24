@@ -18,12 +18,13 @@ import {
   BookmarkIcon,
   DotsThreeIcon,
   PencilSimpleIcon,
+  PlusIcon,
   SlidersHorizontalIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { isComposing } from "@ui-sdk/core";
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -63,12 +64,24 @@ export type ViewToolbarViewItem = {
   label: string;
   kind: "system" | "saved";
   icon?: ReactNode;
+  /** Shown with the name when the view is pointed at or focused. */
+  description?: string;
+  /** Saved views only. Set false to hide Edit for this view while `onEditSavedView` is set. */
+  canEdit?: boolean;
   /** Saved views only. Set false to hide rename for this view while `onRenameSavedView` is set. */
   canRename?: boolean;
   /** Saved views only. Set false to hide delete for this view while `onDeleteSavedView` is set. */
   canDelete?: boolean;
   /** Saved views only. It was opened, and the filters have changed since. A dot marks it. */
   changed?: boolean;
+};
+
+/** The view that is being made (`viewId` is null) or edited in a form below the toolbar. */
+export type ViewToolbarViewEditor = {
+  viewId: string | null;
+  /** The name typed so far. */
+  label: string;
+  icon?: ReactNode;
 };
 
 export type ViewToolbarFilterOption = {
@@ -254,18 +267,23 @@ export type ViewToolbarViewsProps = {
   views: readonly ViewToolbarViewItem[];
   selectedViewId: string;
   onSelectView: (viewId: string) => void;
-  /** Saves the current state. With the name of a saved view, it should replace that view. */
-  onSaveView?: (name: string) => void;
-  /** Set false while there is nothing to save, such as when no filter is on. */
-  canSave?: boolean;
+  /** Opens the form for a new view. In a feature, `SavedViewEditor` is that form. */
+  onNewView?: () => void;
+  /** The list has filters that no saved view holds, so the button offers to save them. */
+  hasUnsavedState?: boolean;
+  /** Set while the form is open. A new view shows as a pill with what was picked so far. */
+  viewEditor?: ViewToolbarViewEditor | null;
+  /** Closes the form without saving, when the new view's pill is pressed again. */
+  onCloseViewEditor?: () => void;
+  /** Opens the form for a saved view. */
+  onEditSavedView?: (viewId: string) => void;
   /** Saves the current state in a saved view that is `changed`. */
   onUpdateSavedView?: (viewId: string) => void;
   onDeleteSavedView?: (viewId: string) => void;
-  /** In the view's menu. Double-clicking the view also edits its name in place. */
+  /** Double-clicking the view, or F2, edits its name in place. */
   onRenameSavedView?: (viewId: string, name: string) => void;
   /** Set when the saved views didn't load. Offers to load them again. */
   onRetrySavedViews?: () => void;
-  savePlaceholder?: string;
   maxSavedViewNameLength?: number;
 };
 
@@ -282,10 +300,6 @@ function splitSavedViews(views: readonly ViewToolbarViewItem[], selectedViewId: 
   return { shown, more: views.filter((view) => !shown.includes(view)) };
 }
 
-function isSameViewName(a: string, b: string) {
-  return a.trim().toLowerCase() === b.trim().toLowerCase();
-}
-
 /**
  * Editorial Quiet view strip: borderless system views that wash with Dew tint
  * (`bg-primary-muted text-primary`) when active, separated by a hairline divider
@@ -295,13 +309,15 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
   views,
   selectedViewId,
   onSelectView,
-  onSaveView,
-  canSave = true,
+  onNewView,
+  hasUnsavedState = false,
+  viewEditor = null,
+  onCloseViewEditor,
+  onEditSavedView,
   onUpdateSavedView,
   onDeleteSavedView,
   onRenameSavedView,
   onRetrySavedViews,
-  savePlaceholder,
   maxSavedViewNameLength = 60,
 }: ViewToolbarViewsProps) {
   const intl = useIntl();
@@ -309,7 +325,16 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
   // what render reads from it, so this MobX store's changes would never show.
   const [ui] = useState(() => new ViewToolbarViewsUiStore());
 
-  const nameFieldId = useId();
+  // The form below the toolbar takes the focus with it when it closes, so give it back here.
+  const editorOpener = useRef<HTMLButtonElement | null>(null);
+  const editorOpen = viewEditor !== null;
+  useEffect(() => {
+    if (!editorOpen) return;
+    return () => {
+      const { activeElement } = document;
+      if (!activeElement || activeElement === document.body) editorOpener.current?.focus();
+    };
+  }, [editorOpen]);
 
   function commitRename(view: ViewToolbarViewItem) {
     const name = ui.finishRename(view.label);
@@ -318,22 +343,17 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
     }
   }
 
-  function handleSaveSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    if (!onSaveView) return;
-    const name = ui.submitNewView();
-    if (name) {
-      onSaveView(name);
-    }
-  }
-
   const systemViews = views.filter((v) => v.kind === "system");
   const savedViews = views.filter((v) => v.kind === "saved");
   const { shown, more } = splitSavedViews(savedViews, selectedViewId);
   const changedView = onUpdateSavedView ? savedViews.find((view) => view.changed) : undefined;
-  const replacedView = savedViews.find((view) => isSameViewName(view.label, ui.newViewName));
-  const showsSave = Boolean(onSaveView) && canSave;
-  const showsSaved = savedViews.length > 0 || showsSave || Boolean(onRetrySavedViews);
+  const newView = viewEditor?.viewId === null ? viewEditor : null;
+  const newViewMessage = !hasUnsavedState
+    ? viewToolbarMessages.newView
+    : changedView
+      ? viewToolbarMessages.saveAsNewView
+      : viewToolbarMessages.saveView;
+  const showsSaved = savedViews.length > 0 || Boolean(onNewView) || Boolean(onRetrySavedViews);
 
   return (
     <div data-slot="view-toolbar-views" className="flex min-w-0 flex-wrap items-start gap-2">
@@ -389,7 +409,8 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
             const canDelete = Boolean(onDeleteSavedView) && view.canDelete !== false;
             const canRename = Boolean(onRenameSavedView) && view.canRename !== false;
             const canUpdate = Boolean(onUpdateSavedView) && Boolean(view.changed);
-            const hasMenu = canRename || canDelete || canUpdate;
+            const canEdit = Boolean(onEditSavedView) && view.canEdit !== false;
+            const hasMenu = canEdit || canRename || canDelete || canUpdate;
             if (ui.renamingViewId === view.id) {
               return (
                 <input
@@ -429,7 +450,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                       : "border-border bg-card text-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent-muted",
                 )}
               >
-                <Tooltip whenTruncated>
+                <Tooltip whenTruncated={!view.description}>
                   <TooltipTrigger
                     render={
                       <button
@@ -471,7 +492,14 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                       </>
                     ) : null}
                   </TooltipTrigger>
-                  <TooltipContent>{view.label}</TooltipContent>
+                  <TooltipContent>
+                    {view.label}
+                    {view.description ? (
+                      <Text size="xsmall" tone="subtle" breakBehavior="word">
+                        {view.description}
+                      </Text>
+                    ) : null}
+                  </TooltipContent>
                 </Tooltip>
                 {hasMenu ? (
                   <DropdownMenu>
@@ -479,6 +507,9 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                       render={
                         <button
                           type="button"
+                          onClick={(event) => {
+                            editorOpener.current = event.currentTarget;
+                          }}
                           aria-label={intl.formatMessage(viewToolbarMessages.savedViewOptions, {
                             name: view.label,
                           })}
@@ -495,7 +526,12 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                           {intl.formatMessage(viewToolbarMessages.updateView)}
                         </DropdownMenuItem>
                       ) : null}
-                      {canRename ? (
+                      {canEdit ? (
+                        <DropdownMenuItem onClick={() => onEditSavedView?.(view.id)}>
+                          <PencilSimpleIcon aria-hidden />
+                          {intl.formatMessage(viewToolbarMessages.editView)}
+                        </DropdownMenuItem>
+                      ) : canRename ? (
                         <DropdownMenuItem onClick={() => ui.startRename(view.id, view.label)}>
                           <PencilSimpleIcon aria-hidden />
                           {intl.formatMessage(viewToolbarMessages.renameView)}
@@ -548,75 +584,55 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
             </Button>
           ) : null}
 
-          {showsSave ? (
-            <Popover open={ui.saveOpen} onOpenChange={(open) => ui.setSaveOpen(open)}>
-              <PopoverTrigger
-                render={<Button type="button" variant="quiet" size="compact" shape="pill" />}
-              >
-                <BookmarkIcon data-icon="inline-start" aria-hidden />
-                {intl.formatMessage(viewToolbarMessages.saveView)}
-              </PopoverTrigger>
-              <PopoverContent align="start" sideOffset={6} width="sm" padding="1.5u" spacing="1.5u">
-                {changedView ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    width="full"
-                    onClick={() => {
-                      ui.setSaveOpen(false);
-                      onUpdateSavedView?.(changedView.id);
-                    }}
-                  >
-                    <span className="truncate">
-                      {intl.formatMessage(viewToolbarMessages.updateNamedView, {
-                        name: changedView.label,
-                      })}
-                    </span>
-                  </Button>
-                ) : null}
-                <form onSubmit={handleSaveSubmit} className="flex flex-col gap-1.5">
-                  <label htmlFor={nameFieldId} className="text-xs font-semibold text-foreground">
-                    {intl.formatMessage(
-                      changedView
-                        ? viewToolbarMessages.saveAsNewView
-                        : viewToolbarMessages.saveCustomViewTitle,
-                    )}
-                  </label>
-                  <div className="flex items-center gap-1.5">
-                    <input
-                      id={nameFieldId}
-                      type="text"
-                      value={ui.newViewName}
-                      maxLength={maxSavedViewNameLength}
-                      onChange={(event) => ui.setNewViewName(event.target.value)}
-                      placeholder={
-                        savePlaceholder ??
-                        intl.formatMessage(viewToolbarMessages.viewNamePlaceholder)
-                      }
-                      autoFocus={!changedView}
-                      className="h-7 min-w-0 flex-1 rounded-lg border border-input bg-background px-2 text-xs text-foreground placeholder:text-subtle-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
-                    />
-                    <Button
-                      type="submit"
-                      size="xs"
-                      variant={changedView ? "outline" : "default"}
-                      disabled={!ui.canSubmitNewView}
-                    >
-                      {intl.formatMessage(
-                        replacedView ? viewToolbarMessages.replace : viewToolbarMessages.save,
-                      )}
-                    </Button>
-                  </div>
-                  {replacedView ? (
-                    <Text size="small" breakBehavior="word">
-                      {intl.formatMessage(viewToolbarMessages.replacesView, {
-                        name: replacedView.label,
-                      })}
-                    </Text>
-                  ) : null}
-                </form>
-              </PopoverContent>
-            </Popover>
+          {changedView && !viewEditor ? (
+            <Button
+              type="button"
+              variant="quiet"
+              size="compact"
+              shape="pill"
+              onClick={() => onUpdateSavedView?.(changedView.id)}
+            >
+              <ArrowsClockwiseIcon data-icon="inline-start" aria-hidden />
+              <span className="max-w-48 truncate">
+                {intl.formatMessage(viewToolbarMessages.updateNamedView, {
+                  name: changedView.label,
+                })}
+              </span>
+            </Button>
+          ) : null}
+
+          {onNewView ? (
+            <button
+              type="button"
+              aria-expanded={newView !== null}
+              onClick={(event) => {
+                editorOpener.current = event.currentTarget;
+                if (newView) onCloseViewEditor?.();
+                else onNewView();
+              }}
+              className={cn(
+                "inline-flex h-7 max-w-48 items-center gap-1.5 rounded-full border border-dashed px-2.5 text-xs font-medium whitespace-nowrap outline-none transition-[background-color,border-color,color,transform] duration-feedback ease-out-quint focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-safe:active:scale-[0.97]",
+                newView
+                  ? "border-primary-border bg-primary-muted text-primary"
+                  : hasUnsavedState
+                    ? "border-primary-border bg-card text-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent-muted"
+                    : "border-border text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent-muted [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
+              )}
+            >
+              <span className="shrink-0">
+                {newView?.icon ??
+                  (hasUnsavedState ? (
+                    <BookmarkIcon className="size-3.5 text-primary" aria-hidden />
+                  ) : (
+                    <PlusIcon className="size-3.5" aria-hidden />
+                  ))}
+              </span>
+              <span className="truncate leading-5">
+                {newView
+                  ? newView.label || intl.formatMessage(viewToolbarMessages.newView)
+                  : intl.formatMessage(newViewMessage)}
+              </span>
+            </button>
           ) : null}
         </div>
       ) : null}

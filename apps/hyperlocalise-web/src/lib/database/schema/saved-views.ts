@@ -38,6 +38,11 @@ export const savedViews = pgTable(
     // Which list it is a view of, such as `queries` or `content-editor`.
     list: text("list").notNull(),
     name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    // Null for a view that keeps the bookmark. Same shape as a project's icon.
+    icon: jsonb("icon").$type<
+      import("@/packages/choosing-project-icons/project-icon").ProjectIcon
+    >(),
     state: jsonb("state").$type<Record<string, unknown>>().notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })

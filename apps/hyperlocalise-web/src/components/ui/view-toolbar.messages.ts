@@ -30,16 +30,21 @@ export const viewToolbarMessages = defineMessages({
     defaultMessage: "Save view",
     description: "Button beside a list's views that saves its current filters, search and sort",
   },
-  saveCustomViewTitle: {
-    id: "znHbCJ9VG8",
-    defaultMessage: "Save these filters as a view",
-    description: "Label of the field that names a new saved view",
+  newView: {
+    defaultMessage: "New view",
+    id: "03ESxunVem",
+    description: "Button beside a list's views that opens a form for a new saved view",
   },
   saveAsNewView: {
-    id: "RrKZ2VMSbX",
-    defaultMessage: "Or save as a new view",
+    defaultMessage: "Save as new view",
+    id: "TgfGGG62kw",
     description:
-      "Label of the field that names a new view, below a button that updates the open one",
+      "Button that saves changed filters as a view of its own, beside one that updates the open view",
+  },
+  editView: {
+    defaultMessage: "Edit view",
+    id: "iGZPvZZWZG",
+    description: "Item in a saved view's menu that changes its name, description, icon and filters",
   },
   updateNamedView: {
     id: "YBPqlzlyY0",
@@ -81,27 +86,6 @@ export const viewToolbarMessages = defineMessages({
     id: "D2WP9pPCQz",
     defaultMessage: "Saved views didn't load. Try again",
     description: "Button in place of a list's saved views that loads them again",
-  },
-  replace: {
-    id: "k7FDBAyMeE",
-    defaultMessage: "Replace",
-    description: "Submit button when the new view's name belongs to a view that is saved already",
-  },
-  replacesView: {
-    id: "oD0HApcYK6",
-    defaultMessage: "You already have “{name}”. Saving replaces its filters.",
-    description:
-      "Shown while the name typed for a new view belongs to a view that is saved already",
-  },
-  viewNamePlaceholder: {
-    id: "FcwQn5lqg4",
-    defaultMessage: "Name this view…",
-    description: "Placeholder for custom saved view name input",
-  },
-  save: {
-    id: "cwFAFhCI3b",
-    defaultMessage: "Save",
-    description: "Confirm button to save a custom view",
   },
   renameSavedView: {
     id: "AFInH14Ds8",

@@ -58,6 +58,11 @@ func TestParseSavedView(t *testing.T) {
 		require.Error(t, err)
 	}
 
+	_, err = parseSavedViewDescription(strings.Repeat("é", savedViewDescriptionMaxLength))
+	require.NoError(t, err)
+	_, err = parseSavedViewDescription(strings.Repeat("a", savedViewDescriptionMaxLength+1))
+	require.Error(t, err)
+
 	state, err := parseSavedViewState(json.RawMessage(`{ "status": "open" }`))
 	require.NoError(t, err)
 	require.JSONEq(t, `{"status":"open"}`, state)
@@ -117,6 +122,41 @@ func TestSettingsSavedViewLifecycle(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, settingsRequest(api, scope, http.MethodDelete, path+"/"+view.ID, nil).Code)
 	require.Equal(t, http.StatusNotFound, settingsRequest(api, scope, http.MethodDelete, path+"/not-an-id", nil).Code)
 	require.Equal(t, []string{"Mine"}, savedViewNames(t, settingsRequest(api, scope, http.MethodGet, path+"?list=queries", nil)))
+}
+
+func TestSettingsSavedViewIconAndDescription(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "translator"})
+	api, _ := newSettingsTestAPI(scope, "translator")
+	path := scope.OrgPath("/saved-views")
+	icon := map[string]any{"type": "icon", "name": "bug", "color": "rose"}
+
+	rec := settingsRequest(api, scope, http.MethodPost, path, map[string]any{
+		"list": "queries", "name": "Bugs", "description": " Found by QA ", "icon": icon, "state": map[string]any{},
+	})
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	view := savedViewFrom(t, rec)
+	require.Equal(t, "Found by QA", view.Description)
+	require.Equal(t, &projectIcon{Type: "icon", Name: "bug", Color: "rose"}, view.Icon)
+
+	update := func(body map[string]any) *httptest.ResponseRecorder {
+		return settingsRequest(api, scope, http.MethodPatch, path+"/"+view.ID, body)
+	}
+	// What the body leaves out stays.
+	changed := savedViewFrom(t, update(map[string]any{"name": "All bugs"}))
+	require.Equal(t, "Found by QA", changed.Description)
+	require.Equal(t, view.Icon, changed.Icon)
+	changed = savedViewFrom(t, update(map[string]any{"description": ""}))
+	require.Empty(t, changed.Description)
+	require.Equal(t, view.Icon, changed.Icon)
+	changed = savedViewFrom(t, update(map[string]any{"icon": map[string]any{"type": "emoji", "emoji": "🐛", "color": "mint"}}))
+	require.Equal(t, &projectIcon{Type: "emoji", Emoji: "🐛", Color: "mint"}, changed.Icon)
+	changed = savedViewFrom(t, update(map[string]any{"icon": nil}))
+	require.Nil(t, changed.Icon)
+	require.Equal(t, "All bugs", changed.Name)
+
+	icon["color"] = "neon"
+	require.Equal(t, http.StatusBadRequest, update(map[string]any{"icon": icon}).Code)
 }
 
 func TestSettingsSavedViewsArePrivate(t *testing.T) {

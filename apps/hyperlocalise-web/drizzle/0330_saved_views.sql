@@ -5,6 +5,8 @@ CREATE TABLE "saved_views" (
 	"project_id" text,
 	"list" text NOT NULL,
 	"name" text NOT NULL,
+	"description" text DEFAULT '' NOT NULL,
+	"icon" jsonb,
 	"state" jsonb NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL

@@ -79,7 +79,13 @@ import {
   unlinkQuery,
   type Query,
 } from "../helpers/query-fixture";
-import { chooseViewOption, savedView, saveViewAs, saveViewButton } from "../helpers/saved-views";
+import {
+  chooseViewOption,
+  pickViewIcon,
+  savedView,
+  saveViewButton,
+  viewForm,
+} from "../helpers/saved-views";
 import { emulatorAccessToken } from "../helpers/session-cookie";
 import { uiText } from "../helpers/ui-text";
 
@@ -548,9 +554,17 @@ describe("query workflow", () => {
       await expectListed(page, all, all);
       expect(await saveViewButton(page).count()).toBe(0);
 
+      // The form comes first, and the filters are chosen while it is open.
+      await page.getByRole("button", { name: uiText(viewMessages.newView), exact: true }).click();
+      const newView = viewForm(page);
+      await newView.name.fill("Urgent");
+      await newView.description.fill("What must ship today");
+      await pickViewIcon(page, { icon: "fire", color: "Rose" });
+      expect(await newView.create.isDisabled()).toBe(true);
       await filterQueries(page, filters.priorityLabel, "P0");
       await expectListed(page, all, [urgent, typo]);
-      await saveViewAs(page, "Urgent");
+      await newView.create.click();
+      await newView.form.waitFor({ ...VISIBLE, state: "hidden" });
       await savedView(page, "Urgent", { open: true }).waitFor(VISIBLE);
 
       // A built-in view takes its filters off, and a reload still has it.
@@ -563,18 +577,21 @@ describe("query workflow", () => {
       // Changed filters can go back into the view.
       await filterQueries(page, filters.typeLabel, uiText(filters.typeSourceMistake));
       await expectListed(page, all, [typo]);
-      await saveViewButton(page).click();
       await page
         .getByRole("button", { name: uiText(viewMessages.updateNamedView, { name: "Urgent" }) })
         .click();
       await expectToast(page, uiText(savedViewsMessages.updated, { name: "Urgent" }));
 
-      await chooseViewOption(page, "Urgent", viewMessages.renameView);
-      const nameField = page.getByRole("textbox", {
-        name: uiText(viewMessages.renameSavedView, { name: "Urgent" }),
-      });
-      await nameField.fill("Urgent typos");
-      await nameField.press("Enter");
+      // The icon and the description come back from the server with the view.
+      await openQueriesPage(page, workspaceQueries);
+      await chooseViewOption(page, "Urgent", viewMessages.editView);
+      const edit = viewForm(page, "Urgent");
+      await expectListed(page, all, [typo]);
+      expect(await edit.description.inputValue()).toBe("What must ship today");
+      await edit.form.locator('[data-color="rose"]').waitFor(VISIBLE);
+      await edit.name.fill("Urgent typos");
+      await edit.save.click();
+      await edit.form.waitFor({ ...VISIBLE, state: "hidden" });
       await openQueriesPage(page, workspaceQueries);
       await savedView(page, "Urgent typos").click();
       await expectListed(page, all, [typo]);

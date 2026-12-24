@@ -18,6 +18,10 @@ import { expect, fn, userEvent, within } from "storybook/test";
 import { Button } from "@/components/ui/button";
 
 import type { SavedView } from "@/packages/saving-views/saved-view";
+import {
+  savedViewFixture,
+  useMemorySavedViewsSource,
+} from "@/packages/saving-views/saved-views.fixture";
 import { useSavedViews } from "@/packages/saving-views/use-saved-views";
 
 import { IssueListToolbar } from "./issue-list-toolbar";
@@ -52,18 +56,8 @@ function ToolbarStory({
   const [state, setState] = useState(initialState);
   const [searchDraft, setSearchDraft] = useState(initialState.search);
 
-  const [views, setViews] = useState(initialViews);
   const savedViews = useSavedViews({
-    source: {
-      views,
-      create: (name, saved) =>
-        setViews((current) => [...current, { id: `view_${name}`, name, state: saved }]),
-      update: (id, change) =>
-        setViews((current) =>
-          current.map((view) => (view.id === id ? { ...view, ...change } : view)),
-        ),
-      remove: (id) => setViews((current) => current.filter((view) => view.id !== id)),
-    },
+    source: useMemorySavedViewsSource(initialViews),
     format: viewFormat,
     state,
     onOpen: (next) => {
@@ -147,25 +141,25 @@ export const SavedViews: Story = {
   args: {
     initialState: { ...defaultState, priority: "P1", issueType: "qa_failure" },
     initialViews: [
-      {
+      savedViewFixture({
         id: "view_mistakes",
         name: "Source mistakes",
+        icon: { type: "icon", name: "bug", color: "rose" },
         state: { view: "all_open", issueType: "source_mistake" },
-      },
+      }),
     ],
   },
-  play: async ({ canvas, canvasElement }) => {
-    const body = within(canvasElement.ownerDocument.body);
+  play: async ({ canvas }) => {
     const view = (name: string | RegExp, pressed: boolean) =>
       canvas.findByRole("button", { name, pressed });
 
     await userEvent.click(canvas.getByRole("button", { name: "Save view" }));
     await userEvent.type(
-      await body.findByLabelText("Save these filters as a view"),
+      canvas.getByRole("textbox", { name: "View name" }),
       "Failed checks{Enter}",
     );
     await view("Failed checks", true);
-    await expect(canvas.queryByRole("button", { name: "Save view" })).toBeNull();
+    await expect(canvas.getByRole("button", { name: "New view" })).toBeVisible();
 
     await userEvent.click(canvas.getByRole("button", { name: "Source mistakes" }));
     await view("Source mistakes", true);
@@ -174,14 +168,13 @@ export const SavedViews: Story = {
     // A built-in view takes the saved view's filters off again.
     await userEvent.click(canvas.getByRole("button", { name: "All open" }));
     await view("All open", true);
-    await expect(canvas.queryByRole("button", { name: "Save view" })).toBeNull();
+    await expect(canvas.getByRole("button", { name: "New view" })).toBeVisible();
 
     await userEvent.click(canvas.getByRole("button", { name: "Failed checks" }));
     await view("Failed checks", true);
     await userEvent.click(canvas.getByRole("button", { name: "Remove Priority filter" }));
     await view(/Failed checks.*changed/, false);
-    await userEvent.click(canvas.getByRole("button", { name: "Save view" }));
-    await userEvent.click(await body.findByRole("button", { name: "Update “Failed checks”" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Update “Failed checks”" }));
     await view("Failed checks", true);
   },
 };

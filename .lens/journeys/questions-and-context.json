@@ -94,12 +94,12 @@
               "steps": [
                 {
                   "id": "query.work.find.save",
-                  "title": "Save the filters as a view, and open it again",
+                  "title": "Save the filters as a view with a name, icon and color, and open it again",
                   "who": "Manager",
                   "steps": [
                     {
                       "id": "query.work.find.save.change",
-                      "title": "Update, rename and delete it, and bring it back",
+                      "title": "Update its filters, edit its name, icon and description, delete it, and bring it back",
                       "who": "Manager"
                     },
                     {

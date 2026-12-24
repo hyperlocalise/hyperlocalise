@@ -56,6 +56,12 @@ export const projectIconPickerMessages = defineMessages({
     description:
       "Button in the project icon picker that removes the chosen icon so the project shows its automatic one again",
   },
+  categoryWork: {
+    defaultMessage: "Work",
+    id: "bCoLm0rU1a",
+    description:
+      "Project icon picker category heading, for icons such as a bookmark, a bug and a clock",
+  },
   categorySmileysPeople: {
     defaultMessage: "Smileys & People",
     id: "5+FRGWB2Im",

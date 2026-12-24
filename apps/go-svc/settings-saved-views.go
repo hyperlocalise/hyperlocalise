@@ -23,6 +23,8 @@ const (
 	savedViewNameMaxLength  = 60
 	savedViewStateMaxBytes  = 16 << 10
 	savedViewMaxPerList     = 50
+
+	savedViewDescriptionMaxLength = 200
 )
 
 var savedViewListPattern = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
@@ -38,35 +40,45 @@ func (api *settingsAPI) registerSavedViews(route func(string, string, settingsHa
 }
 
 type savedViewRecord struct {
-	ID        string          `json:"id"`
-	List      string          `json:"list"`
-	ProjectID *string         `json:"projectId"`
-	Name      string          `json:"name"`
-	State     json.RawMessage `json:"state"`
-	CreatedAt string          `json:"createdAt"`
-	UpdatedAt string          `json:"updatedAt"`
+	ID          string          `json:"id"`
+	List        string          `json:"list"`
+	ProjectID   *string         `json:"projectId"`
+	Name        string          `json:"name"`
+	Description string          `json:"description"`
+	Icon        *projectIcon    `json:"icon"`
+	State       json.RawMessage `json:"state"`
+	CreatedAt   string          `json:"createdAt"`
+	UpdatedAt   string          `json:"updatedAt"`
 }
 
 type savedViewCreateBody struct {
-	List      string          `json:"list"`
-	ProjectID *string         `json:"projectId"`
-	Name      string          `json:"name"`
-	State     json.RawMessage `json:"state"`
+	List        string          `json:"list"`
+	ProjectID   *string         `json:"projectId"`
+	Name        string          `json:"name"`
+	Description string          `json:"description"`
+	Icon        json.RawMessage `json:"icon"`
+	State       json.RawMessage `json:"state"`
 }
 
 type savedViewUpdateBody struct {
-	Name  *string         `json:"name"`
-	State json.RawMessage `json:"state"`
+	Name        *string         `json:"name"`
+	Description *string         `json:"description"`
+	Icon        json.RawMessage `json:"icon"` // null takes the icon off
+	State       json.RawMessage `json:"state"`
 }
 
-const savedViewColumns = `id::text, list, project_id, name, state, created_at, updated_at`
+const savedViewColumns = `id::text, list, project_id, name, description, icon, state, created_at, updated_at`
 
 func scanSavedView(row pgx.Row) (savedViewRecord, error) {
 	var record savedViewRecord
-	var state []byte
+	var icon, state []byte
 	var createdAt, updatedAt time.Time
-	if err := row.Scan(&record.ID, &record.List, &record.ProjectID, &record.Name, &state, &createdAt, &updatedAt); err != nil {
+	if err := row.Scan(&record.ID, &record.List, &record.ProjectID, &record.Name,
+		&record.Description, &icon, &state, &createdAt, &updatedAt); err != nil {
 		return record, err
+	}
+	if len(icon) > 0 {
+		record.Icon, _ = decodeProjectIcon(icon)
 	}
 	record.State = json.RawMessage(state)
 	record.CreatedAt = formatTeamTime(createdAt)
@@ -99,6 +111,34 @@ func parseSavedViewName(raw string) (string, error) {
 		return "", savedViewPayloadError("name must be 1 to 60 characters")
 	}
 	return name, nil
+}
+
+func parseSavedViewDescription(raw string) (string, error) {
+	description := strings.TrimSpace(raw)
+	if utf8.RuneCountInString(description) > savedViewDescriptionMaxLength || strings.ContainsRune(description, 0) {
+		return "", savedViewPayloadError("description must be at most 200 characters")
+	}
+	return description, nil
+}
+
+// parseSavedViewIcon returns the icon as JSON, or nil for a view without one.
+func parseSavedViewIcon(raw json.RawMessage) (*string, error) {
+	if len(raw) == 0 {
+		return nil, nil
+	}
+	icon, ok := decodeProjectIcon(raw)
+	if !ok {
+		return nil, savedViewPayloadError("icon is not a valid icon")
+	}
+	if icon == nil {
+		return nil, nil
+	}
+	encoded, err := json.Marshal(icon)
+	if err != nil {
+		return nil, err
+	}
+	text := string(encoded)
+	return &text, nil
 }
 
 func parseSavedViewState(raw json.RawMessage) (string, error) {
@@ -167,6 +207,14 @@ func (api *settingsAPI) createSavedView(r *http.Request, actor organizationActor
 	if err != nil {
 		return nil, 0, err
 	}
+	description, err := parseSavedViewDescription(body.Description)
+	if err != nil {
+		return nil, 0, err
+	}
+	icon, err := parseSavedViewIcon(body.Icon)
+	if err != nil {
+		return nil, 0, err
+	}
 	state, err := parseSavedViewState(body.State)
 	if err != nil {
 		return nil, 0, err
@@ -185,12 +233,12 @@ func (api *settingsAPI) createSavedView(r *http.Request, actor organizationActor
 	}
 	// The count only stops a list from growing without end, so two saves at once may pass it by one.
 	view, err := scanSavedView(api.pool.QueryRow(r.Context(), `insert into saved_views
-		(organization_id, user_id, list, project_id, name, state)
-		select $1, $2, $3, nullif($4, ''), $5, $6::jsonb
+		(organization_id, user_id, list, project_id, name, description, icon, state)
+		select $1, $2, $3, nullif($4, ''), $5, $6, $7::jsonb, $8::jsonb
 		where (select count(*) from saved_views
-			where organization_id = $1 and user_id = $2 and list = $3 and coalesce(project_id, '') = $4) < $7
+			where organization_id = $1 and user_id = $2 and list = $3 and coalesce(project_id, '') = $4) < $9
 		returning `+savedViewColumns,
-		actor.OrganizationID, actor.UserID, list, projectID, name, state, savedViewMaxPerList))
+		actor.OrganizationID, actor.UserID, list, projectID, name, description, icon, state, savedViewMaxPerList))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, settingsFailure(http.StatusConflict, "saved_view_limit_reached", "This list has the most views it can hold.")
 	}
@@ -203,7 +251,8 @@ func (api *settingsAPI) createSavedView(r *http.Request, actor organizationActor
 	return map[string]any{"savedView": view}, http.StatusCreated, nil
 }
 
-// updateSavedView renames a view, or saves other filters in it. What the body leaves out stays.
+// updateSavedView changes a view: its name, description, icon or filters. What the body leaves out
+// stays.
 func (api *settingsAPI) updateSavedView(r *http.Request, actor organizationActor) (any, int, error) {
 	viewID, err := savedViewPathID(r)
 	if err != nil {
@@ -213,13 +262,24 @@ func (api *settingsAPI) updateSavedView(r *http.Request, actor organizationActor
 	if err := decodeSettingsBody(r, &body, savedViewInvalidPayload); err != nil {
 		return nil, 0, err
 	}
-	var name, state *string
+	var name, description, icon, state *string
 	if body.Name != nil {
 		value, parseErr := parseSavedViewName(*body.Name)
 		if parseErr != nil {
 			return nil, 0, parseErr
 		}
 		name = &value
+	}
+	if body.Description != nil {
+		value, parseErr := parseSavedViewDescription(*body.Description)
+		if parseErr != nil {
+			return nil, 0, parseErr
+		}
+		description = &value
+	}
+	changesIcon := len(body.Icon) > 0
+	if icon, err = parseSavedViewIcon(body.Icon); err != nil {
+		return nil, 0, err
 	}
 	if len(body.State) > 0 {
 		value, parseErr := parseSavedViewState(body.State)
@@ -228,16 +288,18 @@ func (api *settingsAPI) updateSavedView(r *http.Request, actor organizationActor
 		}
 		state = &value
 	}
-	if name == nil && state == nil {
-		return nil, 0, savedViewPayloadError("send a name or a state")
+	if name == nil && description == nil && !changesIcon && state == nil {
+		return nil, 0, savedViewPayloadError("send what to change: name, description, icon or state")
 	}
 	view, err := scanSavedView(api.pool.QueryRow(r.Context(), `update saved_views set
 		name = coalesce($4, name),
-		state = coalesce($5::jsonb, state),
+		description = coalesce($5, description),
+		icon = case when $6 then $7::jsonb else icon end,
+		state = coalesce($8::jsonb, state),
 		updated_at = now()
 		where organization_id = $1 and user_id = $2 and id = $3
 		returning `+savedViewColumns,
-		actor.OrganizationID, actor.UserID, viewID, name, state))
+		actor.OrganizationID, actor.UserID, viewID, name, description, changesIcon, icon, state))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, savedViewNotFound()
 	}

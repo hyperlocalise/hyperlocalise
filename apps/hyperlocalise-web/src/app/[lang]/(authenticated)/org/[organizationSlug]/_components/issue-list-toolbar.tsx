@@ -38,7 +38,9 @@ import {
   type ViewToolbarQuickFilter,
   type ViewToolbarViewItem,
 } from "@/components/ui/view-toolbar";
-import { savedViewsProps, type SavedViews } from "@/packages/saving-views/use-saved-views";
+import { SavedViewEditor } from "@/packages/saving-views/saved-view-editor";
+import type { SavedViews } from "@/packages/saving-views/saved-views-store";
+import { ViewToolbarSavedViews } from "@/packages/saving-views/view-toolbar-saved-views";
 import { ExpandingSearchField } from "@/components/ui/search-field";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import {
@@ -334,12 +336,11 @@ export function IssueListToolbar({
     <Rows spacing="0">
       <ViewToolbar variant="page">
         {savedViews ? (
-          <ViewToolbarViews
-            {...savedViewsProps(savedViews, {
-              views,
-              selectedViewId: state.view,
-              onSelectView: selectBuiltInView,
-            })}
+          <ViewToolbarSavedViews
+            savedViews={savedViews}
+            views={views}
+            selectedViewId={state.view}
+            onSelectView={selectBuiltInView}
           />
         ) : (
           <ViewToolbarViews
@@ -386,6 +387,8 @@ export function IssueListToolbar({
           ) : null}
         </ViewToolbarControls>
       </ViewToolbar>
+
+      {savedViews ? <SavedViewEditor savedViews={savedViews} /> : null}
 
       <ViewToolbarActiveFilters
         filters={activeFilters}

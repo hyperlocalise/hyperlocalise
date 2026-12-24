@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ProjectIcon } from "@/packages/choosing-project-icons/project-icon";
+
 import type { GoSvcRequestOptions } from "./go-svc-client.types";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
 
@@ -19,6 +21,8 @@ export type SavedViewRecord = {
   list: string;
   projectId: string | null;
   name: string;
+  description: string;
+  icon: ProjectIcon | null;
   state: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
@@ -28,11 +32,14 @@ export type SavedViewCreateBody = {
   list: string;
   projectId?: string;
   name: string;
+  description?: string;
+  /** Null takes the icon off. */
+  icon?: ProjectIcon | null;
   state: Readonly<Record<string, unknown>>;
 };
 
 /** What is left out stays as it is. */
-export type SavedViewUpdateBody = Partial<Pick<SavedViewCreateBody, "name" | "state">>;
+export type SavedViewUpdateBody = Partial<Omit<SavedViewCreateBody, "list" | "projectId">>;
 
 /** Saved views on go-svc's `/v1/orgs/{slug}/saved-views`. People only see their own. */
 export class GoSvcSavedViewApi {

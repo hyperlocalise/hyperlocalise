@@ -10,16 +10,29 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ViewToolbarViewItem } from "@/components/ui/view-toolbar";
+import type { ProjectIcon } from "@/packages/choosing-project-icons/project-icon";
 
 /** What a saved view holds, as plain JSON. Only its list knows what is in it. */
 export type SavedViewState = Readonly<Record<string, unknown>>;
 
-export type SavedView = {
-  id: string;
+/**
+ * What people write about a view themselves. The editor, the store and the source pass it on whole, so
+ * a new field needs its type here, a control in `SavedViewEditor` and a place on the server.
+ */
+export type SavedViewDetails = {
   name: string;
-  state: SavedViewState;
+  /** Empty when there is none. */
+  description: string;
+  /** Null for a view that keeps the bookmark. */
+  icon: ProjectIcon | null;
 };
+
+/** A view that isn't saved yet. */
+export type NewSavedView = SavedViewDetails & { state: SavedViewState };
+
+export type SavedView = NewSavedView & { id: string };
+
+export const EMPTY_VIEW_DETAILS: SavedViewDetails = { name: "", description: "", icon: null };
 
 /** How one list keeps its filters, search and sort in a saved view. */
 export type SavedViewFormat<TState> = {
@@ -64,15 +77,22 @@ function isEmpty(value: unknown) {
   );
 }
 
+/** A saved view in the toolbar. */
+export type SavedViewItem = SavedViewDetails & {
+  id: string;
+  /** It was opened last, and the list no longer shows what it holds. */
+  changed: boolean;
+};
+
 export type ResolvedSavedViews = {
-  /** The views as the toolbar shows them, without those that can't be shown in this list. */
-  items: ViewToolbarViewItem[];
+  /** The views without those that can't be shown in this list. */
+  items: SavedViewItem[];
   /** The view that shows exactly what the list shows now. */
   selectedViewId: string | null;
   /** The view that was opened last and no longer matches. */
   changedViewId: string | null;
-  /** The list shows something that is worth saving, and no view holds it yet. */
-  canSave: boolean;
+  /** The list shows something that is worth a view. */
+  isWorthSaving: boolean;
 };
 
 /**
@@ -106,15 +126,16 @@ export function resolveSavedViews<TState>({
   const changed =
     !selected && isWorthSaving ? shown.find((view) => view.id === lastOpenedId) : undefined;
   return {
-    items: shown.map((view) => ({
-      id: view.id,
-      label: view.name,
-      kind: "saved",
-      changed: view.id === changed?.id,
+    items: shown.map(({ id, name, description, icon }) => ({
+      id,
+      name,
+      description,
+      icon,
+      changed: id === changed?.id,
     })),
     selectedViewId: selected?.id ?? null,
     changedViewId: changed?.id ?? null,
-    canSave: isWorthSaving && !selected,
+    isWorthSaving,
   };
 }
 

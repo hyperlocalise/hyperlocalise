@@ -177,11 +177,7 @@ function ContentEditorStoryDemo() {
           views={views}
           selectedViewId={selectedViewId}
           onSelectView={setSelectedViewId}
-          onSaveView={(name) => {
-            const id = `saved-${Date.now()}`;
-            setViews((prev) => [...prev, { id, label: name, kind: "saved" }]);
-            setSelectedViewId(id);
-          }}
+          onNewView={() => {}}
           onDeleteSavedView={(id) => {
             setViews((prev) => prev.filter((v) => v.id !== id));
             if (selectedViewId === id) setSelectedViewId("all");
@@ -357,10 +353,10 @@ export const ContentEditor: Story = {
 };
 
 /**
- * People save the filters they use often as a view. **Save view** shows only while there is something
- * to save. A view that was opened and then changed gets a dot, and can be updated from its menu or
- * from Save view. After a few, the rest are in a menu. In a feature, `useSavedViews` in
- * `src/packages/saving-views` gives all these props.
+ * People save the filters they use often as a view. **New view** opens a form for its name, icon and
+ * color, and becomes **Save view** while filters are on that no view holds. A view that was opened and
+ * then changed gets a dot and an Update button. After a few, the rest are in a menu. In a feature,
+ * `ViewToolbarSavedViews` and `SavedViewEditor` in `src/packages/saving-views` do all this.
  */
 export const SavedViews: Story = {
   render: () => {
@@ -381,7 +377,8 @@ export const SavedViews: Story = {
           ]}
           selectedViewId={selected}
           onSelectView={setSelected}
-          onSaveView={() => {}}
+          onNewView={() => {}}
+          hasUnsavedState={selected !== "s1"}
           onUpdateSavedView={() => {}}
           onRenameSavedView={() => {}}
           onDeleteSavedView={() => {}}
@@ -406,11 +403,8 @@ export const SavedViews: Story = {
     await waitFor(() => expect(field).toHaveFocus());
     await userEvent.keyboard("{Escape}");
 
-    await userEvent.click(canvas.getByRole("button", { name: "Save view" }));
-    const update = await body.findByRole("button", { name: "Update “Urgent in Japanese”" });
-    await waitFor(() => expect(update).toBeVisible());
-    await userEvent.type(body.getByLabelText("Or save as a new view"), "checkout");
-    await expect(await body.findByRole("button", { name: "Replace" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: "Update “Urgent in Japanese”" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Save as new view" })).toBeVisible();
   },
 };
 
@@ -499,7 +493,7 @@ export const WorstCaseStressTest: Story = {
             ]}
             selectedViewId={selectedView}
             onSelectView={setSelectedView}
-            onSaveView={() => {}}
+            onNewView={() => {}}
             onDeleteSavedView={() => {}}
           />
           <ViewToolbarControls>

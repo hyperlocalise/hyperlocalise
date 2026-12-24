@@ -14,14 +14,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import type {
-  SavedViewCreateBody,
-  SavedViewRecord,
-  SavedViewUpdateBody,
-} from "@/lib/go-svc/go-svc-saved-view-api";
+import type { SavedViewRecord, SavedViewUpdateBody } from "@/lib/go-svc/go-svc-saved-view-api";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import type { SavedViewFormat } from "@/packages/saving-views/saved-view";
+import type { NewSavedView, SavedViewFormat } from "@/packages/saving-views/saved-view";
 import { useSavedViews } from "@/packages/saving-views/use-saved-views";
 
 import { savedViewsMessages as messages } from "./saved-views.messages";
@@ -33,6 +29,10 @@ function saveErrorMessage(error: unknown) {
   }
   return messages.saveFailed;
 }
+
+// The mutations say themselves that something failed.
+const saved = () => true;
+const notSaved = () => false;
 
 /** The signed-in person's saved views of one list, kept on the server. */
 export function useWorkspaceSavedViews<TState>({
@@ -80,7 +80,7 @@ export function useWorkspaceSavedViews<TState>({
   };
 
   const create = useMutation({
-    mutationFn: (body: Pick<SavedViewCreateBody, "name" | "state">) =>
+    mutationFn: (body: NewSavedView) =>
       client.savedView.create(organizationSlug, { list, projectId, ...body }),
     onSuccess: (view) => change((views) => [...views, view]),
     onError: (error) => {
@@ -110,11 +110,11 @@ export function useWorkspaceSavedViews<TState>({
   const remove = useMutation({
     mutationFn: (view: SavedViewRecord) => client.savedView.delete(organizationSlug, view.id),
     onMutate: ({ id }) => changeEarly((views) => views.filter((view) => view.id !== id)),
-    onSuccess: (_, { name, state: deleted }) => {
+    onSuccess: (_, { name, description, icon, state: deleted }) => {
       toast(intl.formatMessage(messages.deleted, { name }), {
         action: {
           label: intl.formatMessage(messages.undo),
-          onClick: () => create.mutate({ name, state: deleted }),
+          onClick: () => create.mutate({ name, description, icon, state: deleted }),
         },
       });
     },
@@ -125,12 +125,13 @@ export function useWorkspaceSavedViews<TState>({
   });
 
   const views = query.data ?? [];
-  const saved = useSavedViews({
+  return useSavedViews({
     source: {
       views,
+      loading: !query.isSuccess,
       retry: query.isError ? () => void query.refetch() : undefined,
-      create: (name, written) => create.mutate({ name, state: written }),
-      update: (viewId, body) => update.mutate({ viewId, body }),
+      create: (view) => create.mutateAsync(view).then(saved, notSaved),
+      update: (viewId, body) => update.mutateAsync({ viewId, body }).then(saved, notSaved),
       remove: (viewId) => {
         const view = views.find((item) => item.id === viewId);
         if (view) remove.mutate(view);
@@ -140,6 +141,4 @@ export function useWorkspaceSavedViews<TState>({
     state,
     onOpen,
   });
-  // Until the views are here, a name could be taken without anyone knowing.
-  return query.isSuccess ? saved : { ...saved, canSave: false };
 }

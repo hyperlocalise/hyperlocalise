@@ -12,6 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
+import { savedViewFixture } from "./saved-views.fixture";
 import {
   findViewByName,
   resolveSavedViews,
@@ -33,7 +34,7 @@ const format: SavedViewFormat<State> = {
           excluded: excluded as State["excluded"],
         },
 };
-const view = (id: string, state: SavedView["state"]): SavedView => ({ id, name: id, state });
+const view = (id: string, state: SavedView["state"]): SavedView => savedViewFixture({ id, state });
 const resolve = (views: SavedView[], state: State, lastOpenedId: string | null = null) =>
   resolveSavedViews({ views, format, state, lastOpenedId });
 
@@ -50,18 +51,18 @@ describe("resolveSavedViews", () => {
     ];
     expect(resolve(views, { status: "open", labels: [] }).selectedViewId).toBe("open");
     const mixed = resolve(views, { labels: ["a"], excluded: { ids: ["b"], match: "any" } });
-    expect(mixed).toMatchObject({ selectedViewId: "mixed", changedViewId: null, canSave: false });
+    expect(mixed).toMatchObject({ selectedViewId: "mixed", changedViewId: null });
   });
 
   it("has nothing to save without filters, and something as soon as one is on", () => {
-    expect(resolve([], { labels: [] }).canSave).toBe(false);
-    expect(resolve([], { labels: ["a"] }).canSave).toBe(true);
+    expect(resolve([], { labels: [] }).isWorthSaving).toBe(false);
+    expect(resolve([], { labels: ["a"] }).isWorthSaving).toBe(true);
   });
 
   it("marks the view that was opened as changed until the filters are cleared", () => {
     const views = [view("open", { status: "open" })];
     const changed = resolve(views, { status: "open", labels: ["a"] }, "open");
-    expect(changed).toMatchObject({ selectedViewId: null, changedViewId: "open", canSave: true });
+    expect(changed).toMatchObject({ selectedViewId: null, changedViewId: "open" });
     expect(changed.items[0]?.changed).toBe(true);
     expect(resolve(views, { labels: [] }, "open").changedViewId).toBeNull();
     expect(resolve(views, { labels: ["a"] }).changedViewId).toBeNull();
