@@ -13,7 +13,6 @@
  * Version 2.0 or later.
  */
 import { useMemo } from "react";
-import { CheckCircleIcon } from "@phosphor-icons/react";
 import { List } from "@/components/ui/list";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -29,7 +28,6 @@ import type { ContentEditorFormatCheck } from "@/components/content-editor/share
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { StatusPanelDisclosure } from "@/components/ui/status-panel";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
@@ -78,7 +76,7 @@ function FormatCheckText({ check }: { check: ContentEditorFormatCheck }) {
       >
         <VisuallyHidden>{formatCheckStatusLabel(check.status, intl)}</VisuallyHidden> {check.label}
       </Text>
-      <Text size="small" breakBehavior="anywhere" tone={isProblem ? "content" : "subtlest"}>
+      <Text size="small" breakBehavior="anywhere" tone={isProblem ? "content" : "subtle"}>
         {check.message}
       </Text>
     </>
@@ -165,25 +163,15 @@ export function ContentEditorFormatChecks({
       {passed.length > 0 ? (
         // Lined up with the icons inside the coloured problems above.
         <Box paddingX={problems.length > 0 ? "1u" : "0"}>
-          <List>
-            <StatusPanelDisclosure
-              icon={CheckCircleIcon}
-              label={
-                <FormattedMessage
-                  {...contentEditorFormatChecksMessages.passedCount}
-                  values={{ count: passed.length }}
-                />
-              }
-              preview={passed.map((check) => check.label).join(", ")}
-            >
-              <List spacing="1u">
-                {passed.map((check) => (
-                  <Box key={check.id} tagName="li">
-                    <FormatCheckText check={check} />
-                  </Box>
-                ))}
-              </List>
-            </StatusPanelDisclosure>
+          <List spacing="0.75u">
+            {passed.map((check) => (
+              <Row key={check.id} tagName="li" spacing="1u" alignY="start">
+                <ContentEditorFormatCheckStatusIcon status="pass" className="mt-0.5" />
+                <Box minWidth="0" flexSize="grow">
+                  <FormatCheckText check={check} />
+                </Box>
+              </Row>
+            ))}
           </List>
         </Box>
       ) : null}

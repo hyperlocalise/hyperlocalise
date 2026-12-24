@@ -570,11 +570,6 @@ export const contentEditorFormatChecksMessages = defineMessages({
     id: "deD7TAf/DJ",
     description: "Label for a CAT format check that failed",
   },
-  passedCount: {
-    defaultMessage: "{count, plural, one {# check passed} other {# checks passed}}",
-    id: "y1zAxBl+JK",
-    description: "Row under a string's QA problems that opens to list the checks that passed",
-  },
 });
 
 export const contentEditorWorkspaceContainerMessages = defineMessages({

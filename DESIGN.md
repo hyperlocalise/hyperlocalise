@@ -64,10 +64,15 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`issue-panel-link.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-panel-link.tsx).
   <!-- 2026-12-23: "it isn't as elegant as the video, i mean the panel, and the open in content editor button and arrow, so meaningless", approved with "write all" -->
 
-- **A failure is explained once, in a neutral card with the reason and the way to fix it. Only its small icon is red.**
-  Why: red on the card, the text and the button reads as several problems, and people need the reason and the fix more than the alarm.
-  Example: [`job-failure-notice.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-failure-notice.tsx).
-  <!-- 2026-12-23: "can you also improve the error message alert", approved with "write all" -->
+- **A failure is explained once, on a red tint with a red icon and title, and the reason and the way to fix it in dark text. A warning looks the same in amber.**
+  Why: translators work through many strings and must not miss a problem, and dark text keeps the reason and the fix easy to read.
+  Example: [`job-failure-notice.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-failure-notice.tsx) and [`content-editor-format-checks.tsx`](apps/hyperlocalise-web/src/components/content-editor/editor/content-editor-format-checks.tsx).
+  <!-- 2026-12-24: "The error is too muted", which replaces the neutral card approved on 2026-12-23 -->
+
+- **In the content editor, show everything a translator needs to decide without a click: QA results, glossary terms and definitions, TM matches, context. What they read is dark text, and what they press for every string ("Use", "Fix") looks like a button.**
+  Why: translators have these panels open all day, and a hidden or faint detail costs them time on every string.
+  Example: [`content-editor-glossary-guidance.tsx`](apps/hyperlocalise-web/src/components/content-editor/intelligence/content-editor-glossary-guidance.tsx).
+  <!-- 2026-12-24: "Our user is localisation translator, please remember that, can’t show too simple or too muted for their work" and "we want to show as much as possible at glance" -->
 
 - **List and editor screens with views, filters, and display controls always compose `ViewToolbar` (`apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx`) instead of building per-screen header bars.**
   Why: keeps view switching, saved views, filtering, and display options consistent across workspace screens.

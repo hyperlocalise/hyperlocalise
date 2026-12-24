@@ -79,7 +79,7 @@ export function ContentEditorSideBySideInlineQa({
         {canExplain ? (
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="xs"
             disabled={explainingCheckId === firstIssue.id}
             onClick={() => onExplain?.(firstIssue)}
@@ -94,7 +94,7 @@ export function ContentEditorSideBySideInlineQa({
         {canFix ? (
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="xs"
             onClick={() => {
               onFix?.(
@@ -110,7 +110,7 @@ export function ContentEditorSideBySideInlineQa({
         {moreCount > 0 && workspace ? (
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="xs"
             onClick={() => workspace.ui.revealQaDetails()}
           >

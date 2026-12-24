@@ -265,7 +265,7 @@ export function ContentEditorGlossaryConceptCard({
     resolveConceptDisplayTerms(concept);
 
   return (
-    <Box tagName="article">
+    <Box tagName="article" borderRadius="medium" background="faint" padding="1.5u">
       <button
         type="button"
         className="flex w-full items-center justify-between min-h-7 gap-3 rounded-sm text-start focus-visible:outline-2 focus-visible:outline-ring"
@@ -285,7 +285,7 @@ export function ContentEditorGlossaryConceptCard({
           <Title tagName="span" size="xxsmall" weight="medium" tone="content" breakBehavior="word">
             {concept.primaryTerm}
           </Title>
-          <Text tagName="span" lineClamp={1} size="small" tone="subtlest">
+          <Text tagName="span" lineClamp={1} size="small" tone="subtle">
             {concept.glossaryName}
           </Text>
         </Row>

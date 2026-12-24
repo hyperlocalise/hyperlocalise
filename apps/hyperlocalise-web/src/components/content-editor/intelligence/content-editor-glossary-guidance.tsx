@@ -267,16 +267,14 @@ export function ContentEditorGlossaryGuidance({
         .filter((term) => normalizedCatGlossaryTermStatus(term) === "not_recommended").length,
     [visibleGlossaryConcepts],
   );
-  const firstVisibleGlossaryConceptId = visibleGlossaryConcepts[0]?.id;
+  // Every concept starts open: translators need its terms and definition without a click.
   const [expandedGlossaryConceptIds, setExpandedGlossaryConceptIds] = useState<Set<string>>(
-    () => new Set(firstVisibleGlossaryConceptId ? [firstVisibleGlossaryConceptId] : []),
+    () => new Set(glossaryConceptKey.split("\u0000")),
   );
 
   useEffect(() => {
-    setExpandedGlossaryConceptIds(
-      new Set(firstVisibleGlossaryConceptId ? [firstVisibleGlossaryConceptId] : []),
-    );
-  }, [glossaryConceptKey, firstVisibleGlossaryConceptId]);
+    setExpandedGlossaryConceptIds(new Set(glossaryConceptKey.split("\u0000")));
+  }, [glossaryConceptKey]);
 
   // The footer's match status and its open event belong to the floating panel alone.
   useEffect(() => {
@@ -522,9 +520,8 @@ export function ContentEditorGlossaryGuidance({
                               {canContributeConcept ? (
                                 <Button
                                   type="button"
-                                  variant="quiet"
+                                  variant="outline"
                                   size="xs"
-                                  className="-me-2"
                                   disabledReason={
                                     isTranslationLocked
                                       ? intl.formatMessage(

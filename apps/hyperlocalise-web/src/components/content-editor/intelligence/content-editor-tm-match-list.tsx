@@ -218,7 +218,7 @@ function TranslationMemoryRow({
                 />
               ) : null}
               {onUse ? (
-                <Button variant="quiet" size="xs" className="-me-2" onClick={() => onUse(match)}>
+                <Button variant="outline" size="xs" onClick={() => onUse(match)}>
                   <FormattedMessage {...messages.useTmMatch} />
                   {useShortcut ? <ContentEditorShortcutHint shortcut={useShortcut} /> : null}
                 </Button>

@@ -220,7 +220,7 @@ async function expectEditorProblem(
   await openRow(editorRow(page, rowText));
   // The panel also lists the string's QA history, which keeps the findings of earlier scans.
   const checks = page.locator("[data-qa-details]").getByTestId("editor-format-checks");
-  const withStatus = (status: "statusWarn" | "statusFail") =>
+  const withStatus = (status: "statusPass" | "statusWarn" | "statusFail") =>
     checks.getByRole("listitem").filter({
       has: page.getByText(uiText(contentEditorFormatChecksMessages[status]), { exact: true }),
     });
@@ -230,9 +230,8 @@ async function expectEditorProblem(
     const errors = await withStatus("statusFail").allInnerTexts();
     const problems = [...warnings, ...errors];
     if (!problem) {
-      // go-svc reports a passed format check, so a panel without that row has not loaded.
-      const passed = checks.getByRole("button", { expanded: false });
-      expect(await passed.count()).toBe(1);
+      // go-svc reports a passed format check, so an empty panel has not loaded.
+      expect(await withStatus("statusPass").count()).toBeGreaterThan(0);
       expect(problems, `problems on "${rowText}"`).toEqual([]);
       return;
     }

@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState, type ReactNode } from "react";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 
 import { ContentEditorEditorCommentsSection } from "@/components/content-editor/editor/content-editor-editor-comments-section";
 import {
@@ -289,8 +289,8 @@ export const DataToggle: Story = {
     const problems = checks.getAllByText(/^(Issue|Check)$/).map((status) => status.textContent);
     await expect(problems).toEqual(["Issue", "Check"]);
 
-    const passed = checks.getByRole("button", { name: "3 checks passed" });
-    await userEvent.click(passed);
-    await waitFor(() => expect(checks.getByText("No extra spaces.")).toBeVisible());
+    // Checks that passed and every glossary concept can be read without a click.
+    await expect(checks.getByText("No extra spaces.")).toBeVisible();
+    await expect(canvas.getByText("Brand name that must stay in English.")).toBeVisible();
   },
 };

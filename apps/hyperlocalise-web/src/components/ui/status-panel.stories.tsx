@@ -11,15 +11,13 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { InfoIcon } from "@phosphor-icons/react";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
 import {
   StatusPanel,
   StatusPanelBar,
-  StatusPanelDisclosure,
   StatusPanelGroup,
   StatusPanelItem,
   StatusPanelRow,
@@ -81,14 +79,6 @@ export const Overview: Story = {
             detail="12 terms"
           />
           <StatusPanelRow status="stopped" statusLabel="Stopped" label="Strings" />
-          <StatusPanelDisclosure
-            icon={InfoIcon}
-            label="Why it stopped"
-            preview="The source file changed while the agent was working, so it stopped."
-          >
-            The source file changed while the agent was working, so it stopped. Start the job again
-            to translate the new version.
-          </StatusPanelDisclosure>
         </StatusPanelGroup>
       </StatusPanel>
     </div>
@@ -100,7 +90,5 @@ export const Overview: Story = {
         canvas.getByRole("img", { name: "1 done, 1 failed, 1 in progress, 1 waiting" }),
       ).toBeVisible(),
     );
-    await userEvent.click(canvas.getByRole("button", { name: "Why it stopped" }));
-    await waitFor(() => expect(canvas.getByText(/Start the job again/)).toBeVisible());
   },
 };
