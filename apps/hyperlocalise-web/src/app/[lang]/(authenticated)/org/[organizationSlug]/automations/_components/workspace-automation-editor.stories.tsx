@@ -72,7 +72,7 @@ function WorkspaceAutomationEditorStory({
   const [errors, setErrors] = useState(initialErrors);
 
   return (
-    <PageShell className="max-w-5xl">
+    <PageShell layout="column">
       <WorkspaceAutomationEditor
         actions={actions}
         authorName={mode === "detail" ? "Ada Lovelace" : undefined}
@@ -129,7 +129,7 @@ function WorkspaceAutomationUndoStory({
   const { rootRef } = useUndoShortcuts({ onUndo: runUndo, onRedo: runRedo, onSeal: history.seal });
 
   return (
-    <PageShell ref={rootRef} className="max-w-5xl">
+    <PageShell ref={rootRef} layout="column">
       <WorkspaceAutomationEditor
         actions={
           <AutomationUndoRedoButtons

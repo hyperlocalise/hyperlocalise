@@ -338,7 +338,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
 
   return (
     <ProjectPageShell
-      className="gap-5"
+      spacing="3u"
       data-testid={isLoading || isError ? undefined : "page-project-screenshots"}
     >
       <PageHeader
