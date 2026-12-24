@@ -110,7 +110,7 @@ export function SelectionBar({
   return (
     <>
       {/* Always there, because screen readers skip a live region that arrives with its text. */}
-      <VisuallyHidden role="status">
+      <VisuallyHidden aria-live="polite">
         {count > 0 ? <FormattedMessage {...messages.announcement} values={{ count }} /> : null}
       </VisuallyHidden>
       {count > 0 || progress ? (

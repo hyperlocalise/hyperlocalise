@@ -232,13 +232,13 @@ export const SelectedRows: Story = {
       />
     );
   },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     const rows = await canvas.findAllByRole("checkbox");
     await userEvent.click(rows[0]!);
     await userEvent.keyboard("{Shift>}");
-    await userEvent.click(rows[1]!);
+    await userEvent.click(rows[2]!);
     await userEvent.keyboard("{/Shift}");
     const bar = within(canvas.getByRole("toolbar", { name: "Actions for selected rows" }));
-    await expect(bar.getByText("2 selected")).toBeInTheDocument();
+    await expect(bar.getByText("3 selected")).toBeInTheDocument();
   },
 };
