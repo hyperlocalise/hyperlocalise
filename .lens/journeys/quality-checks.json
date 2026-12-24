@@ -114,6 +114,11 @@
               "title": "Someone ignored a finding meanwhile, or it isn't yours to see",
               "who": "Reviewer"
             },
+            {
+              "id": "qa.linear.again",
+              "title": "See which findings have a ticket, and never make two",
+              "who": "Reviewer"
+            },
             { "id": "qa.linear.limit", "title": "Too many at once", "who": "Manager" },
             {
               "id": "qa.linear.own",

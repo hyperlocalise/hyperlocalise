@@ -142,6 +142,7 @@ go_library(
         "integrations-dev-tools.go",
         "integrations-email-agent.go",
         "integrations-figma.go",
+        "integrations-linear-issues.go",
         "integrations-linear.go",
         "integrations-marketing.go",
         "integrations-marketing-braze.go",
