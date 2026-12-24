@@ -21,7 +21,7 @@ RUN apk add --no-cache openssl \
     && rm ca-key.pem server.csr server.ext ca.srl \
     && chown -R node:node /app/certs \
     && mkdir /ca && chown node:node /ca
-COPY docker/ai-mock-e2e/server.mjs /app/server.mjs
+COPY docker/ai-mock-e2e/server.mjs docker/ai-mock-e2e/cbor.mjs /app/
 USER node
 # 4010: the gateway. 443: the AI providers, over HTTPS. 4060: the test controls.
 EXPOSE 4010 443 4060

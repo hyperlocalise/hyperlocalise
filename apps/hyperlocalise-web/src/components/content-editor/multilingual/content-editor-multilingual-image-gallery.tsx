@@ -38,6 +38,7 @@ import { Text, Title } from "@/components/ui/typography";
 import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
 import { Skeleton } from "@/components/ui/skeleton";
+import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
 import { useContentEditorSegmentTarget } from "@/components/content-editor/project-file/use-content-editor-segment-target";
 import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
 import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
@@ -355,9 +356,11 @@ const LocaleImageCard = observer(function LocaleImageCard({
               {intl.formatMessage(
                 generation.aiCreditExhausted
                   ? aiCreditExhaustedMessages.exhausted
-                  : lastAction === "edit"
-                    ? imageEditMessages.editError
-                    : messages.generationError,
+                  : generation.imageChanged
+                    ? contentEditorStaleFileNoticeMessages.imageEditRefused
+                    : lastAction === "edit"
+                      ? imageEditMessages.editError
+                      : messages.generationError,
               )}
             </Text>
           ) : null}

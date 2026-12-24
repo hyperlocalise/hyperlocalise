@@ -13,7 +13,7 @@
  * PNG images whose text the AI mock can read and translate. The text is in a chunk of the file, not
  * in its pixels: docker/ai-mock-e2e/server.mjs reads and writes the same chunk.
  */
-import { crc32 } from "node:zlib";
+import { crc32, deflateSync } from "node:zlib";
 
 import { ONE_PIXEL_PNG } from "./editor-actions";
 
@@ -21,20 +21,48 @@ const SIGNATURE_LENGTH = 8;
 /** An iTXt chunk's keyword, then no compression, language or translated keyword. */
 const TEXT_HEADER = Buffer.from("MockText\0\0\0\0\0", "latin1");
 
-/** A one-pixel PNG with this text. Each line is a text of its own. */
-export function pngWithText(text: string): Uint8Array<ArrayBuffer> {
-  const body = Buffer.concat([Buffer.from("iTXt"), TEXT_HEADER, Buffer.from(text)]);
+type Picture = { width: number; height: number; color: readonly [number, number, number] };
+
+/** One chunk of a PNG: its length, type, data and checksum. */
+function pngChunk(type: string, data: Uint8Array) {
+  const body = Buffer.concat([Buffer.from(type, "latin1"), data]);
   const length = Buffer.alloc(4);
-  length.writeUInt32BE(body.length - 4);
+  length.writeUInt32BE(data.length);
   const checksum = Buffer.alloc(4);
   checksum.writeUInt32BE(crc32(body));
-  // The last 12 bytes of a PNG are always its end chunk.
+  return Buffer.concat([length, body, checksum]);
+}
+
+/** The pixels of a PNG of one color, without its end chunk. */
+function pngPixels({ width, height, color }: Picture) {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  // 8 bits for each of red, green and blue.
+  header.set([8, 2], 8);
+  // A row starts with its filter: none.
+  const row = Buffer.concat([
+    Buffer.from([0]),
+    ...Array.from({ length: width }, () => Buffer.from(color)),
+  ]);
+  const rows = Buffer.concat(Array.from({ length: height }, () => row));
+  return Buffer.concat([
+    ONE_PIXEL_PNG.subarray(0, SIGNATURE_LENGTH),
+    pngChunk("IHDR", header),
+    pngChunk("IDAT", deflateSync(rows)),
+  ]);
+}
+
+/**
+ * A PNG with this text. Each line is a text of its own. One pixel, or a picture of one color for a
+ * test that draws on it.
+ */
+export function pngWithText(text: string, picture?: Picture): Uint8Array<ArrayBuffer> {
   return new Uint8Array(
     Buffer.concat([
-      ONE_PIXEL_PNG.subarray(0, -12),
-      length,
-      body,
-      checksum,
+      // The last 12 bytes of a PNG are always its end chunk.
+      picture ? pngPixels(picture) : ONE_PIXEL_PNG.subarray(0, -12),
+      pngChunk("iTXt", Buffer.concat([TEXT_HEADER, Buffer.from(text)])),
       ONE_PIXEL_PNG.subarray(-12),
     ]),
   );

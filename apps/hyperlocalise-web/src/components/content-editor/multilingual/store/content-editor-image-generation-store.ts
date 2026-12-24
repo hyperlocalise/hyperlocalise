@@ -14,6 +14,11 @@ import { makeAutoObservable, observable } from "mobx";
 
 export type ContentEditorImageGenerationStatus = "running" | "failed";
 
+export type ContentEditorImageGenerationFailure = {
+  aiCreditExhausted: boolean;
+  imageChanged?: boolean;
+};
+
 function contentEditorImageGenerationKey(segmentId: string, locale: string) {
   return JSON.stringify([segmentId, locale]);
 }
@@ -23,6 +28,8 @@ export class ContentEditorImageGeneration {
   status: ContentEditorImageGenerationStatus = "running";
   /** The attempt was refused because the workspace's AI credit is used up. */
   aiCreditExhausted = false;
+  /** The edit was refused because someone saved a newer image meanwhile. */
+  imageChanged = false;
   readonly startedAt = Date.now();
 
   constructor(
@@ -40,9 +47,10 @@ export class ContentEditorImageGeneration {
     return this.status === "running";
   }
 
-  fail(aiCreditExhausted: boolean) {
+  fail({ aiCreditExhausted, imageChanged = false }: ContentEditorImageGenerationFailure) {
     this.status = "failed";
     this.aiCreditExhausted = aiCreditExhausted;
+    this.imageChanged = imageChanged;
   }
 }
 
@@ -93,12 +101,9 @@ export class ContentEditorImageGenerationStore {
     }
   }
 
-  fail(
-    generation: ContentEditorImageGeneration,
-    { aiCreditExhausted }: { aiCreditExhausted: boolean },
-  ) {
+  fail(generation: ContentEditorImageGeneration, failure: ContentEditorImageGenerationFailure) {
     if (this.isCurrent(generation)) {
-      generation.fail(aiCreditExhausted);
+      generation.fail(failure);
     }
   }
 

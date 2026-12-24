@@ -101,7 +101,7 @@ func (api *editorCatAPI) regenerateImage(r *http.Request, actor editorCatActor, 
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
 	}
-	if !actor.CanEdit() {
+	if !actor.CanEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := api.ensureEditorCatImageAI(r.Context(), actor.OrganizationID); err != nil {
@@ -115,6 +115,9 @@ func (api *editorCatAPI) regenerateImage(r *http.Request, actor editorCatActor, 
 	targetLocale := trimEditorCat(body.TargetLocale)
 	if sourcePath == "" || len(sourcePath) > 2048 || targetLocale == "" || len(targetLocale) > 32 {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
+	}
+	if !actor.CanEditLocale(targetLocale) {
+		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if body.Instructions != nil && len(*body.Instructions) > 16_384 {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
@@ -149,7 +152,7 @@ func (api *editorCatAPI) uploadImage(r *http.Request, actor editorCatActor, proj
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
 	}
-	if !actor.CanEdit() {
+	if !actor.CanEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := api.rejectProtectedBranchQuery(r, project.ID); err != nil {
@@ -165,6 +168,9 @@ func (api *editorCatAPI) uploadImage(r *http.Request, actor editorCatActor, proj
 	force := editorCatFormTruthy(editorCatFormValue(form.Value, "force"))
 	if sourcePath == "" || targetLocale == "" {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
+	}
+	if !actor.CanEditLocale(targetLocale) {
+		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	sourceFileID, _ := api.sourceFileID(r, actor, project, sourcePath)
 	// A URL-backed image is a string: its lock is on the key id.
@@ -237,7 +243,7 @@ func (api *editorCatAPI) editImage(r *http.Request, actor editorCatActor, projec
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
 	}
-	if !actor.CanEdit() {
+	if !actor.CanEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := api.ensureEditorCatImageAI(r.Context(), actor.OrganizationID); err != nil {
@@ -256,6 +262,9 @@ func (api *editorCatAPI) editImage(r *http.Request, actor editorCatActor, projec
 	force := editorCatFormTruthy(editorCatFormValue(form.Value, "force"))
 	if sourcePath == "" || targetLocale == "" {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
+	}
+	if !actor.CanEditLocale(targetLocale) {
+		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if editorCatSourceKind(sourcePath) != editorCatKindImage {
 		return nil, 0, editorCatFailure(400, "image_edit_unsupported", "Image editing is only available for image files.")
@@ -1001,7 +1010,8 @@ func (api *editorCatAPI) storeEditorCatImageVariantOutput(
 	if err != nil {
 		return nil, 0, err
 	}
-	return api.updateEditorCatImageVariantStored(r, actor, project, sourcePath, targetLocale, sourceFileID, storedID, "needs_review", provenance, nil)
+	// The edit took a while: it never replaces an image someone saved meanwhile.
+	return api.updateEditorCatImageVariantStored(r, actor, project, sourcePath, targetLocale, sourceFileID, storedID, "needs_review", provenance, &previousStoredID)
 }
 
 func (api *editorCatAPI) updateEditorCatImageVariantStored(
