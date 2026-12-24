@@ -48,6 +48,8 @@ export type EmailNotificationItem = {
   actionHref: string;
   excerpt?: string | null;
   errorsChange?: number | null;
+  dueAt?: string | null;
+  previousDueAt?: string | null;
 };
 
 export type IssueInboxNotificationsEmailProps = {
@@ -121,6 +123,12 @@ export function actionVerb(type: IssueNotificationType): string {
       return "is due soon:";
     case "job_overdue":
       return "is overdue:";
+    case "job_due_changed":
+      return "has a new due date:";
+    case "job_late":
+      return "is late with the task";
+    case "job_failed":
+      return "failed:";
     case "sent_back":
       return "sent you back";
     case "query_answered":
@@ -149,7 +157,10 @@ function isJobNotification(item: EmailNotificationItem): boolean {
     item.type === "job_completed" ||
     item.type === "job_cancelled" ||
     item.type === "job_due_soon" ||
-    item.type === "job_overdue"
+    item.type === "job_overdue" ||
+    item.type === "job_due_changed" ||
+    item.type === "job_late" ||
+    item.type === "job_failed"
   );
 }
 
@@ -167,6 +178,27 @@ function subjectNoun(item: EmailNotificationItem): string {
   }
   // A string sent back to someone who reaches it only through their task is about that task.
   return item.subjectKind === "string" || item.type === "sent_back" ? "the string" : "the issue";
+}
+
+/** Dates in UTC: the email does not know its reader's time zone. */
+function emailDate(value: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "UTC",
+    timeZoneName: "short",
+  }).format(new Date(value));
+}
+
+function dueDateChangeSummary({ dueAt, previousDueAt }: EmailNotificationItem): string {
+  if (!dueAt) {
+    return "This task no longer has a due date.";
+  }
+  return previousDueAt
+    ? `This task is now due ${emailDate(dueAt)}. It was due ${emailDate(previousDueAt)}.`
+    : `This task is now due ${emailDate(dueAt)}.`;
 }
 
 export function jobNotificationSummary(item: EmailNotificationItem): string {
@@ -193,6 +225,12 @@ export function jobNotificationSummary(item: EmailNotificationItem): string {
       return "This task is due within a day.";
     case "job_overdue":
       return "This task is past its due date.";
+    case "job_due_changed":
+      return dueDateChangeSummary(item);
+    case "job_late":
+      return `${item.actorName} has not finished this task, and it is past its due date.`;
+    case "job_failed":
+      return "This job failed. Open it to see why and try again.";
     default:
       return actionVerb(item.type);
   }

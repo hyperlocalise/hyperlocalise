@@ -13,12 +13,7 @@
  * Version 2.0 or later.
  */
 import { Row } from "@/components/ui/layout/row";
-import {
-  TypographyH1,
-  TypographyH2,
-  TypographyLead,
-  TypographyP,
-} from "@/components/ui/typography";
+import { TypographyH1, TypographyH2, TypographyLead } from "@/components/ui/typography";
 import Link from "next/link";
 import { useState } from "react";
 import { useIntl } from "react-intl";
@@ -99,7 +94,7 @@ export function BlogPostPage({
           >
             {post.title}
           </TypographyH1>
-          <TypographyLead tone="subtlest" className="max-w-[870px] sm:text-[1.4375rem]">
+          <TypographyLead maxWidth="54rem" tone="subtlest">
             {post.excerpt}
           </TypographyLead>
         </header>
@@ -136,11 +131,8 @@ export function BlogPostPage({
               <CopyArticleLink />
             </div>
           </aside>
-          <TypographyP
-            tagName="div"
-            size="large"
-            tone="subtle"
-            className={`${markdownStyles.markdown} sm:text-xl sm:leading-8 lg:col-start-2 lg:row-start-1`}
+          <div
+            className={`${markdownStyles.markdown} text-lg text-muted-foreground sm:text-xl sm:leading-8 lg:col-start-2 lg:row-start-1`}
             dangerouslySetInnerHTML={{ __html: htmlContent }}
           />
         </div>

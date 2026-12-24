@@ -344,7 +344,7 @@ const PersistedMessage = memo(function PersistedMessage({
     >
       <Rows spacing="1.5u">
         {message.senderType === "user" ? (
-          <TypographyP className="whitespace-pre-wrap leading-6" tone="inherit" wrapStyle="pretty">
+          <TypographyP preserveWhitespace lineHeight="relaxed" tone="inherit" wrapStyle="pretty">
             {message.text}
           </TypographyP>
         ) : message.parts && message.parts.length > 0 ? (
@@ -716,9 +716,11 @@ function AssistantMessageParts({
         />
       ) : null}
       {interrupted ? (
-        <TypographyMuted size="xsmall" className="flex items-center gap-1">
-          <StopCircleIcon className="size-3.5" aria-hidden />
-          <FormattedMessage {...conversationMessageListMessages.stoppedMarker} />
+        <TypographyMuted size="xsmall">
+          <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+            <StopCircleIcon className="size-3.5" aria-hidden />
+            <FormattedMessage {...conversationMessageListMessages.stoppedMarker} />
+          </Row>
         </TypographyMuted>
       ) : null}
     </>

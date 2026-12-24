@@ -131,7 +131,7 @@ function FileName({ path }: { path: string }) {
           <Text tagName="span" size="inherit" lineClamp={1}>
             {name.slice(0, -FILE_NAME_END)}
           </Text>
-          <Text tagName="span" size="inherit" className="shrink-0">
+          <Text flexSize="fixed" tagName="span" size="inherit">
             {name.slice(-FILE_NAME_END)}
           </Text>
         </TooltipTrigger>

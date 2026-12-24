@@ -11,52 +11,45 @@
  * Version 2.0 or later.
  */
 
-const MAILCHIMP_MERGE_PATTERN = /\*\|[^|]+\|\*/g;
+/** Finds a merge tag in a string. Imported files have it as a custom placeholder. */
+export const MAILCHIMP_MERGE_TAG_PATTERN = String.raw`\*\|[^|]+\|\*`;
+
+const MERGE_TAG = new RegExp(MAILCHIMP_MERGE_TAG_PATTERN, "g");
+/** Tags that can be inside a sentence. */
+const INLINE_NAMES = "(?:a|abbr|b|big|br|code|em|font|i|mark|s|small|span|strong|sub|sup|u)\\b";
+/** Tags that start or end a sentence. An image has a text of its own. */
+const BLOCK_TAG = String.raw`<\/?(?!${INLINE_NAMES}|img\b)[a-z][^>]*>`;
+/** Everything between two block tags that has no words. Comments are matched to pass over them. */
+const WORDLESS = new RegExp(
+  String.raw`<!--[\s\S]*?-->|(?<=${BLOCK_TAG}|-->)(?:\s|<\/?${INLINE_NAMES}[^>]*>|${MAILCHIMP_MERGE_TAG_PATTERN})+(?=${BLOCK_TAG}|<!--)`,
+  "gi",
+);
+/** The page title of Mailchimp's own designs is the subject's merge tag. */
+const TITLE = new RegExp(
+  String.raw`<title\b[^>]*>\s*${MAILCHIMP_MERGE_TAG_PATTERN}\s*<\/title>`,
+  "gi",
+);
 const MAILCHIMP_MERGE_PLACEHOLDER = /<!--HL_MC_VAR_(\d+)-->/g;
 
-function nextCommentRange(value: string, from: number): { start: number; end: number } | null {
-  const start = value.indexOf("<!--", from);
-  if (start === -1) {
-    return null;
-  }
-  const close = value.indexOf("-->", start + 4);
-  return { start, end: close === -1 ? value.length : close + 3 };
+/**
+ * Takes out the merge tags that stand on their own, such as `<p>*|LIST:ADDRESS|*</p>`: there is
+ * nothing to translate. One inside a sentence stays, so people and AI can place it.
+ */
+export function protectMailchimpMergeTags(value: string): { text: string; tokens: string[] } {
+  const tokens: string[] = [];
+  const takeOut = (match: string) => {
+    tokens.push(match);
+    return `<!--HL_MC_VAR_${tokens.length - 1}-->`;
+  };
+  const text = value
+    .replace(TITLE, takeOut)
+    .replace(WORDLESS, (match) =>
+      match.startsWith("<!--") ? match : match.replace(MERGE_TAG, takeOut),
+    );
+  return { text, tokens };
 }
 
-export function protectMailchimpMergeTags(
-  value: string,
-  existingTokens: readonly string[] = [],
-): { text: string; tokens: string[] } {
-  const tokens = [...existingTokens];
-  let out = "";
-  let cursor = 0;
-
-  while (cursor < value.length) {
-    const comment = nextCommentRange(value, cursor);
-    MAILCHIMP_MERGE_PATTERN.lastIndex = cursor;
-    const merge = MAILCHIMP_MERGE_PATTERN.exec(value);
-
-    if (comment && (!merge || comment.start <= (merge.index ?? Infinity))) {
-      out += value.slice(cursor, comment.end);
-      cursor = comment.end;
-      continue;
-    }
-
-    if (!merge || merge.index === undefined) {
-      out += value.slice(cursor);
-      break;
-    }
-
-    out += value.slice(cursor, merge.index);
-    const index = tokens.length;
-    tokens.push(merge[0]);
-    out += `<!--HL_MC_VAR_${index}-->`;
-    cursor = merge.index + merge[0].length;
-  }
-
-  return { text: out, tokens };
-}
-
+/** Files imported by earlier versions also have placeholders inside sentences. */
 export function restoreMailchimpMergeTags(text: string, tokens: string[]): string {
   return text.replace(MAILCHIMP_MERGE_PLACEHOLDER, (match, index) => {
     const token = tokens[Number(index)];

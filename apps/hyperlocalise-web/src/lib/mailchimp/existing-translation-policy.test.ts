@@ -13,6 +13,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  decideMailchimpExistingTranslationAction,
   isMailchimpRemoteCopyNewer,
   mailchimpCampaignCanRecreate,
   readMailchimpCopyUpdatedAt,
@@ -51,17 +52,50 @@ describe("isMailchimpRemoteCopyNewer", () => {
   });
 });
 
+describe("decideMailchimpExistingTranslationAction", () => {
+  const decide = (
+    policy: "seed_empty" | "refresh_imported" | "overwrite_all",
+    changes: Partial<Parameters<typeof decideMailchimpExistingTranslationAction>[0]> = {},
+  ) =>
+    decideMailchimpExistingTranslationAction({
+      policy,
+      hasExistingTranslation: true,
+      importProvenanceOnly: true,
+      importedHash: "old",
+      incomingHash: "new",
+      ...changes,
+    });
+
+  it("follows the policy when the text changed in Mailchimp", () => {
+    expect(decide("seed_empty")).toBe("skip");
+    expect(decide("seed_empty", { hasExistingTranslation: false })).toBe("import");
+    expect(decide("refresh_imported")).toBe("import");
+    expect(decide("refresh_imported", { importProvenanceOnly: false })).toBe("skip");
+    expect(decide("overwrite_all", { importProvenanceOnly: false })).toBe("import");
+  });
+
+  it("never takes the same text over again", () => {
+    expect(decide("refresh_imported", { importedHash: "new" })).toBe("skip");
+    expect(decide("overwrite_all", { importedHash: "new" })).toBe("skip");
+  });
+
+  it("refreshes translations that were imported before their text was remembered", () => {
+    expect(decide("refresh_imported", { importedHash: undefined })).toBe("import");
+  });
+});
+
 describe("rememberMailchimpCopy", () => {
   it("keeps earlier locale copy ids when later locales persist in the same run", () => {
     const mapping = {
       localeCopyIds: {} as Record<string, string>,
       localeCopyNames: {} as Record<string, string>,
       lastPushContentHash: {} as Record<string, string>,
+      importedTranslationHashes: { "it-IT": "text-it" } as Record<string, string>,
       lastPushedAt: null as Date | null,
     };
 
-    rememberMailchimpCopy(mapping, "fr-FR", "tmpl-fr", "Welcome_fr-FR", "hash-fr");
-    rememberMailchimpCopy(mapping, "de-DE", "tmpl-de", "Welcome_de-DE", "hash-de");
+    rememberMailchimpCopy(mapping, "fr-FR", "tmpl-fr", "Welcome_fr-FR", "hash-fr", "text-fr");
+    rememberMailchimpCopy(mapping, "de-DE", "tmpl-de", "Welcome_de-DE", "hash-de", "text-de");
 
     expect(mapping.localeCopyIds).toEqual({ "fr-FR": "tmpl-fr", "de-DE": "tmpl-de" });
     expect(mapping.localeCopyNames).toEqual({
@@ -69,6 +103,11 @@ describe("rememberMailchimpCopy", () => {
       "de-DE": "Welcome_de-DE",
     });
     expect(mapping.lastPushContentHash).toEqual({ "fr-FR": "hash-fr", "de-DE": "hash-de" });
+    expect(mapping.importedTranslationHashes).toEqual({
+      "it-IT": "text-it",
+      "fr-FR": "text-fr",
+      "de-DE": "text-de",
+    });
     expect(mapping.lastPushedAt).toBeInstanceOf(Date);
   });
 });

@@ -538,9 +538,11 @@ export function ProjectFilesTreePanel({
       </Box>
 
       {filesQuery.isLoading ? (
-        <TypographyP className="p-4" size="small" tone="subtle">
-          <FormattedMessage {...messages.loadingFiles} />
-        </TypographyP>
+        <Box padding="2u">
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.loadingFiles} />
+          </TypographyP>
+        </Box>
       ) : (
         <ProjectFilesErrorBoundary
           organizationSlug={organizationSlug}

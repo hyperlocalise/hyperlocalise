@@ -18,6 +18,7 @@ import {
   PencilSimpleIcon,
   DotsThreeCircleIcon,
   CopySimpleIcon,
+  FilePlusIcon,
 } from "@phosphor-icons/react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -115,6 +116,7 @@ function ProjectRow({
   isDeletingProject,
   onEditProject,
   onDeleteProject,
+  onCopyProject,
   onSaveAsTemplate,
   onOpenProject,
   highlighted = false,
@@ -126,6 +128,7 @@ function ProjectRow({
   isDeletingProject: boolean;
   onEditProject?: (project: ProjectListRow) => void;
   onDeleteProject?: (project: ProjectListRow) => void;
+  onCopyProject?: (project: ProjectListRow) => void;
   onSaveAsTemplate?: (project: ProjectListRow) => void;
   onOpenProject?: (projectId: string) => void;
   highlighted?: boolean;
@@ -272,9 +275,18 @@ function ProjectRow({
                     <PencilSimpleIcon />
                     <FormattedMessage {...projectsTableMessages.editProject} />
                   </DropdownMenuItem>
+                  {onCopyProject ? (
+                    <DropdownMenuItem
+                      onClick={() => onCopyProject(project)}
+                      disabled={isSavingProject}
+                    >
+                      <CopySimpleIcon />
+                      <FormattedMessage {...projectsTableMessages.copyProject} />
+                    </DropdownMenuItem>
+                  ) : null}
                   {onSaveAsTemplate ? (
                     <DropdownMenuItem onClick={() => onSaveAsTemplate(project)}>
-                      <CopySimpleIcon />
+                      <FilePlusIcon />
                       <FormattedMessage {...projectsTableMessages.saveAsTemplate} />
                     </DropdownMenuItem>
                   ) : null}
@@ -342,6 +354,7 @@ export function ProjectsTable({
   onLoadMore,
   onEditProject,
   onDeleteProject,
+  onCopyProject,
   onSaveAsTemplate,
   onCreateProject,
   onOpenProject,
@@ -363,6 +376,7 @@ export function ProjectsTable({
   onLoadMore?: () => void;
   onEditProject?: (project: ProjectListRow) => void;
   onDeleteProject?: (project: ProjectListRow) => void;
+  onCopyProject?: (project: ProjectListRow) => void;
   onSaveAsTemplate?: (project: ProjectListRow) => void;
   onCreateProject?: () => void;
   onOpenProject?: (projectId: string) => void;
@@ -462,6 +476,7 @@ export function ProjectsTable({
               isDeletingProject={isDeletingProject}
               onEditProject={onEditProject}
               onDeleteProject={onDeleteProject}
+              onCopyProject={onCopyProject}
               onSaveAsTemplate={onSaveAsTemplate}
               onOpenProject={onOpenProject}
               highlighted={project.id === highlightedProjectId}

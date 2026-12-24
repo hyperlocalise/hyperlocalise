@@ -17,6 +17,7 @@ import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Stat } from "@/components/ui/stat";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -32,7 +33,7 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
-import { Title, TypographyP } from "@/components/ui/typography";
+import { Title } from "@/components/ui/typography";
 import type { BrandEngine, BrandSentiment } from "@/lib/domains/research-prototype";
 import { useDomainResearchCatalog } from "./domain-research-context";
 
@@ -80,14 +81,13 @@ export function DomainBrandView({ linkedDomainId }: { linkedDomainId: string }) 
           {ENGINES.map((engine) => (
             <Card key={engine} size="sm" background="muted">
               <CardContent>
-                <TypographyP size="small" tone="subtle">
-                  {formatBrandEngine(intl, engine)}
-                </TypographyP>
-                <TypographyP className="mt-2 font-heading text-3xl" weight="medium">
-                  {intl.formatNumber(catalog.engineMentions[engine] / 100, {
+                <Stat
+                  featured
+                  label={formatBrandEngine(intl, engine)}
+                  value={intl.formatNumber(catalog.engineMentions[engine] / 100, {
                     style: "percent",
                   })}
-                </TypographyP>
+                />
               </CardContent>
             </Card>
           ))}

@@ -311,9 +311,11 @@ function DefaultRenderFilesError({
       <TypographyP tone="critical" size="small" weight="medium">
         <FormattedMessage {...messages.filesFailedToLoad} />
       </TypographyP>
-      <TypographyP className="mt-1" size="small" tone="subtle">
-        {error instanceof Error ? error.message : intl.formatMessage(messages.loadFailedFallback)}
-      </TypographyP>
+      <Box paddingTop="0.5u">
+        <TypographyP size="small" tone="subtle">
+          {error instanceof Error ? error.message : intl.formatMessage(messages.loadFailedFallback)}
+        </TypographyP>
+      </Box>
     </>
   );
 }
@@ -1468,9 +1470,11 @@ export function ProjectFilesPageContentView({
 
             <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
               {isFilesLoading ? (
-                <TypographyP className="p-4" size="small" tone="subtle">
-                  <FormattedMessage {...messages.loadingFiles} />
-                </TypographyP>
+                <Box padding="2u">
+                  <TypographyP size="small" tone="subtle">
+                    <FormattedMessage {...messages.loadingFiles} />
+                  </TypographyP>
+                </Box>
               ) : filesError ? (
                 <Box padding="2u">{renderError({ organizationSlug, error: filesError })}</Box>
               ) : files.length === 0 ? (

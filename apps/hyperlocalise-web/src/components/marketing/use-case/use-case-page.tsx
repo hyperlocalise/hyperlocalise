@@ -62,17 +62,19 @@ function MoreInfo({
 }) {
   return (
     <details className="group border-t">
-      <summary className="grid cursor-pointer list-none grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 py-6 marker:hidden sm:py-8 lg:grid-cols-[1fr_2fr_auto] [&::-webkit-details-marker]:hidden">
-        <TypographyP tagName="span" tone="subtlest" className="col-span-2 lg:col-span-1">
-          {label}
-        </TypographyP>
-        <TypographyH2
-          tagName="span"
-          weight="medium"
-          className="pb-0 text-xl tracking-tight group-hover:text-primary md:text-2xl"
-        >
-          {title}
-        </TypographyH2>
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-6 marker:hidden sm:py-8 [&::-webkit-details-marker]:hidden">
+        <span className="grid grow gap-x-6 gap-y-2 lg:grid-cols-[1fr_2fr]">
+          <TypographyP tagName="span" tone="subtlest">
+            {label}
+          </TypographyP>
+          <TypographyH2
+            tagName="span"
+            weight="medium"
+            className="pb-0 text-xl tracking-tight group-hover:text-primary md:text-2xl"
+          >
+            {title}
+          </TypographyH2>
+        </span>
         <CaretDownIcon aria-hidden className="size-5 text-primary group-open:rotate-180" />
       </summary>
       <Box paddingBottom="6u">{children}</Box>

@@ -53,6 +53,10 @@ export const ROUTES = {
   "api.intercom.io": "http://intercom-mock:4271",
   "api.eu.intercom.io": "http://intercom-mock:4271",
   "api.au.intercom.io": "http://intercom-mock:4271",
+  "app.loops.so": "http://loops-mock:4311",
+  // Where Mailchimp says which data center an account is in, and the one that tests have.
+  "login.mailchimp.com": "http://mailchimp-mock:4341",
+  "us21.api.mailchimp.com": "http://mailchimp-mock:4341",
   "zernio.com": null,
   // Vercel BotID, which decides whether a visitor is a bot. Nothing else of Vercel's API has a mock.
   "api.vercel.com": "http://botid-mock:4280",

@@ -95,14 +95,18 @@ export function KnowledgeFileSlot({
           </Text>
         </Box>
         {status === "importing" ? (
-          <Text tagName="span" size="small" tone="subtle" className="flex items-center gap-1.5">
-            <Spinner size="sm" />
-            <FormattedMessage {...messages.importing} />
+          <Text tagName="span" size="small" tone="subtle">
+            <Row tagName="span" spacing="1u" alignY="center" width="auto">
+              <Spinner size="sm" />
+              <FormattedMessage {...messages.importing} />
+            </Row>
           </Text>
         ) : status === "imported" ? (
-          <Text tagName="span" size="small" tone="positive" className="flex items-center gap-1.5">
-            <CheckCircleIcon aria-hidden weight="fill" />
-            <FormattedMessage {...messages.imported} />
+          <Text tagName="span" size="small" tone="positive">
+            <Row tagName="span" spacing="1u" alignY="center" width="auto">
+              <CheckCircleIcon aria-hidden weight="fill" />
+              <FormattedMessage {...messages.imported} />
+            </Row>
           </Text>
         ) : file ? (
           <Button

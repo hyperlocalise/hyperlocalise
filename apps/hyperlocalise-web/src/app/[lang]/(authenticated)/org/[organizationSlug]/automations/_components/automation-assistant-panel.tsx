@@ -14,6 +14,7 @@
  */
 import { Shimmer } from "@/packages/chatting-with-ai/shimmer";
 import { ArrowCounterClockwiseIcon, XIcon } from "@phosphor-icons/react";
+import { Row } from "@/components/ui/layout/row";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { UIMessage } from "ai";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -178,9 +179,11 @@ function Reply({ parts, pending }: { parts: UIMessage["parts"]; pending: boolean
         ),
       )}
       {showWorking ? (
-        <TypographyMuted size="xsmall" role="status" className="flex items-center gap-1.5">
-          <AgentPulse />
-          <Shimmer as="span">{intl.formatMessage(messages.working)}</Shimmer>
+        <TypographyMuted size="xsmall" role="status">
+          <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+            <AgentPulse />
+            <Shimmer as="span">{intl.formatMessage(messages.working)}</Shimmer>
+          </Row>
         </TypographyMuted>
       ) : null}
       {madeNoCall ? (
@@ -289,7 +292,7 @@ export function AutomationAssistantPanel({ className }: { className?: string }) 
             <FormattedMessage {...messages.title} />
           </Text>
           {assistant.automationName.trim() ? (
-            <TypographyMuted size="xsmall" className="truncate">
+            <TypographyMuted lineClamp={1} size="xsmall">
               {assistant.automationName}
             </TypographyMuted>
           ) : null}
@@ -370,15 +373,17 @@ export function AutomationAssistantPanel({ className }: { className?: string }) 
           ) : null}
           {/* Counted by the page from what it applied, so it is there only while it is true. */}
           {assistant.appliedCallCount > 0 && !assistant.working ? (
-            <TypographyMuted size="xsmall" className="border-t border-border pt-3">
-              <FormattedMessage
-                {...(assistant.mode === "create"
-                  ? messages.changesOnPageCreate
-                  : assistant.mode === "visual_workflow"
-                    ? messages.changesOnCanvas
-                    : messages.changesOnPageSave)}
-              />
-            </TypographyMuted>
+            <Box border="top" paddingTop="1.5u">
+              <TypographyMuted size="xsmall">
+                <FormattedMessage
+                  {...(assistant.mode === "create"
+                    ? messages.changesOnPageCreate
+                    : assistant.mode === "visual_workflow"
+                      ? messages.changesOnCanvas
+                      : messages.changesOnPageSave)}
+                />
+              </TypographyMuted>
+            </Box>
           ) : null}
         </Rows>
       </Box>
