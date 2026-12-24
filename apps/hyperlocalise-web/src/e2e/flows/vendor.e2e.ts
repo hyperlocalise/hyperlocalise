@@ -15,6 +15,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { myJobsMessages } from "@/packages/tracking-jobs/my-jobs.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobStatusDialogsMessages } from "@/packages/completing-jobs/job-status-dialogs.messages";
 import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import {
   contentEditorEditorPanelMessages,
@@ -178,10 +179,10 @@ describe("a person in a vendor team", () => {
       timeout: 30_000,
     });
     await page
-      .getByRole("button", { name: uiText(nativeJobDetailContentMessages.markTaskDone) })
+      .getByRole("button", { name: uiText(jobStatusDialogsMessages.markTaskDone) })
       .waitFor({ state: "visible" });
     for (const message of [
-      nativeJobDetailContentMessages.cancelJob,
+      jobStatusDialogsMessages.cancelJob,
       nativeJobDetailContentMessages.markAsFailed,
     ]) {
       const name = uiText(message);
@@ -248,12 +249,10 @@ describe("a person in a vendor team", () => {
 
     // Mark done takes them back to My jobs, and the task is no longer theirs to open.
     await page.goto(taskUrl, { waitUntil: "domcontentloaded" });
-    await page
-      .getByRole("button", { name: uiText(nativeJobDetailContentMessages.markTaskDone) })
-      .click();
+    await page.getByRole("button", { name: uiText(jobStatusDialogsMessages.markTaskDone) }).click();
     await page
       .getByRole("alertdialog")
-      .getByRole("button", { name: uiText(nativeJobDetailContentMessages.markTaskDone) })
+      .getByRole("button", { name: uiText(jobStatusDialogsMessages.markTaskDone) })
       .click();
     await page.waitForURL(isMyJobs, { timeout: 30_000 });
     await page.goto(taskUrl, { waitUntil: "domcontentloaded" });

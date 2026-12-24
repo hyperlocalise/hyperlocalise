@@ -35,7 +35,7 @@ import {
   JobTemplateAssignmentFields,
   type JobTemplateAssigneeOptions,
 } from "@/components/job-templates/job-template-assignment-fields";
-import { taskAssignmentOptionsMessages } from "@/components/task-audience/task-assignment-options.messages";
+import { taskAssignmentOptionsMessages } from "@/packages/completing-jobs/task-assignment-options.messages";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { InboxIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";

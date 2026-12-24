@@ -17,7 +17,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { myJobsMessages } from "@/packages/tracking-jobs/my-jobs.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
-import { taskAnswerMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/task-answer.messages";
+import { taskAnswerMessages as messages } from "@/packages/completing-jobs/task-answer.messages";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
 import { waitForDone, waitForDoneOrToast } from "../helpers/done-mark";

@@ -17,6 +17,7 @@ import type { APIResponse, Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobStatusDialogsMessages } from "@/packages/completing-jobs/job-status-dialogs.messages";
 import {
   contentEditorOutsideTaskMessages,
   contentEditorTargetEditorMessages,
@@ -242,7 +243,7 @@ function taskPath(world: TaskWorld) {
 
 function markDoneButton(scope: Page | Locator) {
   return scope.getByRole("button", {
-    name: uiText(nativeJobDetailContentMessages.markTaskDone),
+    name: uiText(jobStatusDialogsMessages.markTaskDone),
     exact: true,
   });
 }
@@ -414,17 +415,17 @@ describe("a translator in a task", () => {
       // The page says how many are left and links to them; there is nothing to confirm.
       const dialog = await markDoneOnPage(page, world);
       await dialog
-        .getByText(uiText(nativeJobDetailContentMessages.markTaskDoneUntranslated, { count: 2 }))
+        .getByText(uiText(jobStatusDialogsMessages.markTaskDoneUntranslated, { count: 2 }))
         .waitFor();
       const link = dialog.getByRole("link", {
-        name: uiText(nativeJobDetailContentMessages.showUntranslatedStrings),
+        name: uiText(jobStatusDialogsMessages.showUntranslatedStrings),
       });
       expect(
         new URL((await link.getAttribute("href"))!, page.url()).searchParams.get("queueFilter"),
       ).toBe("untranslated");
       expect(
         await dialog
-          .getByRole("button", { name: uiText(nativeJobDetailContentMessages.completeTaskAnyway) })
+          .getByRole("button", { name: uiText(jobStatusDialogsMessages.completeTaskAnyway) })
           .count(),
       ).toBe(0);
 
@@ -445,12 +446,10 @@ describe("a translator in a task", () => {
       await signInAs(page, manager);
       const managerDialog = await markDoneOnPage(page, world);
       await managerDialog
-        .getByText(
-          uiText(nativeJobDetailContentMessages.markTaskDoneUntranslatedManager, { count: 2 }),
-        )
+        .getByText(uiText(jobStatusDialogsMessages.markTaskDoneUntranslatedManager, { count: 2 }))
         .waitFor();
       await managerDialog
-        .getByRole("button", { name: uiText(nativeJobDetailContentMessages.completeTaskAnyway) })
+        .getByRole("button", { name: uiText(jobStatusDialogsMessages.completeTaskAnyway) })
         .click();
       await vi.waitFor(
         async () => expect(await readJobs(world)).toEqual({ task: "succeeded", next: "queued" }),

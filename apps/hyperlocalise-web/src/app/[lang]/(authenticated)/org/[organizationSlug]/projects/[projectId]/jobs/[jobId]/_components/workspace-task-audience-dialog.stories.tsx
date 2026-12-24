@@ -14,7 +14,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
-import { TaskAudienceDialog } from "./task-audience-dialog";
+import { WorkspaceTaskAudienceDialog } from "./workspace-task-audience-dialog";
 
 const person = (userId: string, displayName: string, email: string) => ({
   userId,
@@ -58,7 +58,7 @@ const saved = fn();
 
 const meta = {
   title: "App/Project/Jobs/Who does this task",
-  component: TaskAudienceDialog,
+  component: WorkspaceTaskAudienceDialog,
   parameters: {
     msw: {
       handlers: [
@@ -79,7 +79,7 @@ const meta = {
     queryKey: ["job", "acme"],
     onSaved: saved,
   },
-} satisfies Meta<typeof TaskAudienceDialog>;
+} satisfies Meta<typeof WorkspaceTaskAudienceDialog>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

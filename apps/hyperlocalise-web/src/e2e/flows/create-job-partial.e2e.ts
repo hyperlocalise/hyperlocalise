@@ -15,7 +15,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { jobFileTreeMessages } from "@/packages/creating-jobs/job-file-tree.messages";
 import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
-import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobStatusDialogsMessages } from "@/packages/completing-jobs/job-status-dialogs.messages";
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { taskOverlapErrorMessages } from "@/lib/projects/jobs/task-overlap-error.messages";
@@ -351,16 +351,16 @@ describe("creating jobs for part of a project's strings", () => {
       await seedTranslations(project, FRENCH, { pay: { text: "Payer", status: "draft" } });
       await switchTo(page, translator);
       await openJobPage(page, project, job!.id);
-      await jobButton(page, nativeJobDetailContentMessages.markTaskDone).click();
+      await jobButton(page, jobStatusDialogsMessages.markTaskDone).click();
       const confirm = page.getByRole("alertdialog");
       await confirm
         .getByRole("button", {
-          name: uiText(nativeJobDetailContentMessages.markTaskDone),
+          name: uiText(jobStatusDialogsMessages.markTaskDone),
           exact: true,
         })
         .click();
       await confirm
-        .getByText(uiText(nativeJobDetailContentMessages.markTaskDoneUntranslated, { count: 1 }), {
+        .getByText(uiText(jobStatusDialogsMessages.markTaskDoneUntranslated, { count: 1 }), {
           exact: true,
         })
         .waitFor({ state: "visible", timeout: 30_000 });

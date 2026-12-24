@@ -22,11 +22,12 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
 import { createJobHumanStepsSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-human-steps-section.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
-import { taskAnswerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/task-answer.messages";
-import { taskAudienceListMessages } from "@/components/task-audience/task-audience-list.messages";
-import { taskAudienceDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/task-audience-dialog.messages";
+import { jobStatusDialogsMessages } from "@/packages/completing-jobs/job-status-dialogs.messages";
+import { taskAnswerMessages } from "@/packages/completing-jobs/task-answer.messages";
+import { taskAudienceListMessages } from "@/packages/completing-jobs/task-audience-list.messages";
+import { taskAudienceDialogMessages } from "@/packages/completing-jobs/task-audience-dialog.messages";
 import { jobTemplateAssignmentFieldsMessages } from "@/components/job-templates/job-template-assignment-fields.messages";
-import { taskAssignmentOptionsMessages } from "@/components/task-audience/task-assignment-options.messages";
+import { taskAssignmentOptionsMessages } from "@/packages/completing-jobs/task-assignment-options.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
@@ -216,7 +217,7 @@ describe("a task given out automatically", () => {
       });
       // It is hers to finish, and to accept or decline.
       for (const message of [
-        jobMessages.markTaskDone,
+        jobStatusDialogsMessages.markTaskDone,
         taskAnswerMessages.accept,
         taskAnswerMessages.decline,
       ]) {

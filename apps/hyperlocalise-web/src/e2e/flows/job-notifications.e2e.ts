@@ -24,6 +24,7 @@ import { jobDetailAssigneeFieldMessages } from "@/app/[lang]/(authenticated)/org
 import { jobDetailTaskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
 import { jobUrgentFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-urgent-field.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobStatusDialogsMessages } from "@/packages/completing-jobs/job-status-dialogs.messages";
 import { urgentBadgeMessages } from "@/packages/tracking-jobs/urgent-badge.messages";
 
 import { waitForDone, waitForDoneOrToast } from "../helpers/done-mark";
@@ -119,8 +120,8 @@ describe("job notifications", () => {
       await announceChanges([task]);
       await remind();
       await openTask(page, project, task);
-      await chooseJobAction(page, jobMessages.cancelJob);
-      await confirmInDialog(page, jobMessages.cancelJob);
+      await chooseJobAction(page, jobStatusDialogsMessages.cancelJob);
+      await confirmInDialog(page, jobStatusDialogsMessages.cancelJob);
       await waitForDone(page, jobMessages.jobCancelled);
       await announceChanges([task]);
       await expectNotices(project, task, [

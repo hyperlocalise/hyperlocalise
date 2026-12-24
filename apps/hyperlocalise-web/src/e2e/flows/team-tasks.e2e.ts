@@ -19,6 +19,7 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobStatusDialogsMessages } from "@/packages/completing-jobs/job-status-dialogs.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
@@ -394,8 +395,10 @@ describe("a task given to a team", () => {
       const unroute = await openStaleJobPage(page, project, task.id);
       expect((await requestAs(ana, "POST", `/jobs/${task.id}/release`)).status).toBe(200);
       expect((await requestAs(ben, "POST", `/jobs/${task.id}/claim`)).status).toBe(200);
-      await jobButton(page, jobMessages.markTaskDone).click({ timeout: UI_TIMEOUT_MS });
-      await confirmInDialog(page, jobMessages.markTaskDone);
+      await jobButton(page, jobStatusDialogsMessages.markTaskDone).click({
+        timeout: UI_TIMEOUT_MS,
+      });
+      await confirmInDialog(page, jobStatusDialogsMessages.markTaskDone);
       await expectFailure(page, uiText(jobMessages.taskNotAssignedToYou));
       await unroute();
       expect(await readJob(task.id)).toMatchObject({
