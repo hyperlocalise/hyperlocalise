@@ -29,6 +29,8 @@ export type JobDetailRecord = {
   projectName: string | null;
   createdByUserId: string | null;
   ownerUserId: string | null;
+  /** On a job's own page, for people on its project: who has it, a person or a vendor team. */
+  ownerName?: string | null;
   /** The vendor team the task was given to, if any; its managers hand it on. */
   ownerTeamId?: string | null;
   assigneeType?: "user" | "agent" | null;

@@ -132,6 +132,14 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: the Features and Statuses stories in [`app-icons.stories.tsx`](apps/hyperlocalise-web/src/components/ui/app-icons.stories.tsx).
   <!-- 2026-12-24: "some icons shouldn't be confusing like question mark for queries, usually it meant for help", then chose "One icon per meaning, everywhere" -->
 
+- **Old and new text is always [`ChangedText`](apps/hyperlocalise-web/src/components/ui/changed-text.tsx): removed words red and struck through, added words green and underlined, and the rest of the text plain. Texts with little or nothing in common show the old one, an arrow and the new one. Dates, numbers, statuses and lists are never marked word by word: set `whole`.**
+  In a table with a column for each version, mark each side in its own column with `show`.
+  Why: a reviewer looks for what changed, and should not have to compare two sentences or learn a second set of marks. The lines keep the marks clear without color.
+  Not for: text that is crossed out because it no longer counts, such as a solved problem or a forbidden term, or a fuzzy TM match, which is another text and not an older version. Its differences are amber.
+  Lint: `hyperlocalise/one-changed-text`.
+  Example: [`changed-text.stories.tsx`](apps/hyperlocalise-web/src/components/ui/changed-text.stories.tsx).
+  <!-- 2026-12-24: "Work on all 5 separately", about five patterns without one shared rule; this is the third -->
+
 - **AI features carry the unicorn, never a sparkle. Use [`UnicornIcon`](apps/hyperlocalise-web/src/components/unicorn-icon/unicorn-icon.tsx), or an icon for the action itself when AI is not the point. The unicorn keeps its own colours, so when colour also carries meaning, such as severity, put it next to the coloured icon instead of replacing it.**
   Why: a sparkle says "AI" the way every other product does, and the unicorn is ours in both the web app and Iris.
   Lint: `hyperlocalise/no-sparkles-icon`. Icons people pick for themselves, such as project and column icons, may still offer a sparkle.
@@ -178,7 +186,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Lint: `hyperlocalise/failure-message-opening`.
   <!-- 2026-12-24: "any more components design languages we should consider", then "Work on all 5 separately" about the five proposed -->
 
-- **A failure shows next to what failed: under the field, in the dialog, or above the list, with a red icon and title ([`Alert`](apps/hyperlocalise-web/src/components/ui/alert.tsx) with `intent="destructive"`). It stays until people try again or close it. A toast is for a success, for Undo, and for a failure whose place on the page is gone.**
+- **A failure shows next to what failed: under the field, in the dialog, or above the list, with a red icon and title ([`FailureNotice`](apps/hyperlocalise-web/src/components/ui/failure-notice.tsx)). It stays until people try again or close it. A toast is for a success, for Undo, and for a failure whose place on the page is gone.**
   Why: a toast leaves before a translator deep in a string has looked up, and takes the reason with it.
   <!-- 2026-12-24: same request -->
 
@@ -203,6 +211,12 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 - **A person is shown with their avatar and their name, everywhere: lists, filters, pickers, comments and the filters that are on. Use [`PersonAvatar`](apps/hyperlocalise-web/src/components/ui/person-avatar.tsx), or [`personFilterOption`](apps/hyperlocalise-web/src/components/ui/view-toolbar-person-option.tsx) in a filter. Without a picture it shows initials in the person's own color. The agent has [`AgentAvatar`](apps/hyperlocalise-web/src/components/unicorn-icon/agent-avatar.tsx).**
   Why: people find a face or a color faster than they read a name, and it tells a person from a label, a team or a job in the same list.
   <!-- 2026-12-24: "we need to have a design rule that display human/people need to have avatar, current the filters don't show any cue, just name" -->
+- **A list where people select rows has one bar for them, [`SelectionBar`](apps/hyperlocalise-web/src/components/ui/selection-bar.tsx), right after the list. It stays at the bottom of the screen and holds the count, Select all, Clear, then the actions, with Delete last. Each action has a colored icon and a word. Shift selects a range ([`useRangeSelection`](apps/hyperlocalise-web/src/hooks/use-range-selection.ts)), and Esc clears. Selected rows are pale blue.**
+  Select all says what it reaches: "Select all 1,240", or "Select all 50 on this page" when it can't reach the rest.
+  Why: people learn one place and one order for every list. A bar above the list would push the rows down under the pointer, just as people go for the next checkbox.
+  Not for: the content editor, where selecting is a mode of its own toolbar.
+  Example: the Under A List story in [`selection-bar.stories.tsx`](apps/hyperlocalise-web/src/components/ui/selection-bar.stories.tsx).
+  <!-- 2026-12-24: "Work on all 5 separately", about five suggestions, the fourth being one bar for selected rows; and "we almost always want to have color cue, icon/emoji with text to provide quick glance" -->
 - **Offer dates as Today, Last 7 days and Last 30 days before custom dates. Keep the period itself in the link, and turn it into a day with [`firstDayOf`](apps/hyperlocalise-web/src/lib/time-zone/date-periods.ts) only when asking the server.**
   Why: a link or a saved view with "Last 7 days" should still mean the last 7 days next week.
   Example: [`view-toolbar.tsx`](apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx) and [`view-toolbar.stories.tsx`](apps/hyperlocalise-web/src/components/ui/view-toolbar.stories.tsx).

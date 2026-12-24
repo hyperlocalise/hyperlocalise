@@ -639,7 +639,8 @@ export const TermStatuses: Story = {
 
     await userEvent.click(canvas.getByRole("checkbox", { name: "Select Sign in" }));
     await userEvent.click(canvas.getByRole("checkbox", { name: "Select Shopping cart" }));
-    const toolbar = canvas.getByRole("toolbar", { name: "2 selected" });
+    const toolbar = canvas.getByRole("toolbar", { name: "Actions for selected rows" });
+    await expect(within(toolbar).getByText("2 selected")).toBeInTheDocument();
     await userEvent.click(within(toolbar).getByRole("button", { name: "Delete" }));
     const dialog = await within(document.body).findByRole("alertdialog", {
       name: "Delete 2 concepts?",

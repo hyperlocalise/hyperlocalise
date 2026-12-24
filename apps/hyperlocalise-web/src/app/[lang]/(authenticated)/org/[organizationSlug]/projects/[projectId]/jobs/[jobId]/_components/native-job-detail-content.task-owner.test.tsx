@@ -612,3 +612,14 @@ describe("answering a task given to the reader", () => {
     expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
   });
 });
+
+describe("the task page for someone who may not change it", () => {
+  it("says who has the task, without a way to change it", async () => {
+    mocks.getJob.mockResolvedValue({
+      job: { ...task, ownerUserId: "user_2", ownerName: "Rita Lopez" },
+    });
+    renderPage({});
+    expect(await screen.findByText("Rita Lopez")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Select assignee/ })).toBeNull();
+  });
+});

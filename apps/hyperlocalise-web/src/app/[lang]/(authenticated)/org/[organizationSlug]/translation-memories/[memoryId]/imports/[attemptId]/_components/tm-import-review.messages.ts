@@ -200,11 +200,6 @@ export const tmImportReviewMessages = defineMessages({
     id: "RpfCAW5C25",
     description: "Badge on a unit that an import leaves out",
   },
-  previousTranslation: {
-    defaultMessage: "Before:",
-    id: "5enT39qYiG",
-    description: "Read before the translation that an import replaces",
-  },
   keptTranslation: {
     defaultMessage: "In the memory: {text}",
     id: "Ss9EW6foHF",

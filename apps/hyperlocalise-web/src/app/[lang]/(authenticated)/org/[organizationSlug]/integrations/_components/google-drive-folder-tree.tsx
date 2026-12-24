@@ -18,8 +18,9 @@ import { useQuery } from "@tanstack/react-query";
 import { CaretRightIcon, FilePdfIcon, FolderIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { siGoogledocs, siGoogledrive, siGooglesheets, siGoogleslides } from "simple-icons";
-import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -363,6 +364,7 @@ export function GoogleDriveFolderTree({
   }) => void;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const { client, loading: sessionLoading } = useGoSvcClient();
   const connectedOnly = connectedItems !== undefined;
   const [roots, setRoots] = useState<GoogleDriveTreeNode[]>([]);
@@ -425,6 +427,7 @@ export function GoogleDriveFolderTree({
         return;
       }
 
+      failure.clear();
       setExpandingKeys((keys) => new Set(keys).add(key));
       try {
         const children = await loadChildren(current);
@@ -437,12 +440,8 @@ export function GoogleDriveFolderTree({
           })),
         );
       } catch (error) {
-        toast.error(
-          goSvcErrorMessage(
-            error,
-            intl.formatMessage(googleDriveFolderManagementMessages.browseFailed),
-          ),
-        );
+        const title = intl.formatMessage(googleDriveFolderManagementMessages.browseFailed);
+        failure.show(title, goSvcErrorMessage(error, title));
       } finally {
         setExpandingKeys((keys) => {
           const next = new Set(keys);
@@ -451,7 +450,7 @@ export function GoogleDriveFolderTree({
         });
       }
     },
-    [intl, loadChildren],
+    [failure, intl, loadChildren],
   );
 
   const handleToggle = useCallback(
@@ -606,8 +605,11 @@ export function GoogleDriveFolderTree({
   }
 
   return (
-    <ScrollArea maxHeight="medium" frame="outline">
-      <Box paddingY="0.5u">{renderTree(roots, "", false)}</Box>
-    </ScrollArea>
+    <Rows spacing="1u">
+      <ScrollArea maxHeight="medium" frame="outline">
+        <Box paddingY="0.5u">{renderTree(roots, "", false)}</Box>
+      </ScrollArea>
+      {failure.notice}
+    </Rows>
   );
 }

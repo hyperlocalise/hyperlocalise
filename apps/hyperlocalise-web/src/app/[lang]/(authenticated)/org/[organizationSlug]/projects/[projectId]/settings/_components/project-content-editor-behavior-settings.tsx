@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CheckIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -59,6 +60,12 @@ type BehaviorChange =
   | { deliveryRequirement: ProjectDeliveryRequirement }
   | { sourceTextEditable: boolean }
   | { sourceReviewRequired: boolean };
+/** `keyof` on a union gives only shared keys, so take them from each member. */
+type BehaviorSetting = BehaviorChange extends infer Change
+  ? Change extends unknown
+    ? keyof Change
+    : never
+  : never;
 
 type Preview = { affectedOccurrences: number; groups: number };
 
@@ -72,6 +79,8 @@ export function ProjectContentEditorBehaviorSettings({
   canManage: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const [failedSetting, setFailedSetting] = useState<BehaviorSetting | null>(null);
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [confirmation, setConfirmation] = useState<
@@ -98,6 +107,7 @@ export function ProjectContentEditorBehaviorSettings({
     },
   });
   const previewMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       try {
         const body = await goSvcClient.project.previewContentEditorBehavior(
@@ -116,14 +126,13 @@ export function ProjectContentEditorBehaviorSettings({
       }
     },
     onSuccess: (preview) => setConfirmation({ setting: "grouping", nextValue: true, preview }),
-    onError: (error) =>
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(projectContentEditorBehaviorMessages.loadError),
-      ),
+    onError: (error) => {
+      setFailedSetting("automaticallyGroupIdenticalStrings");
+      failure.show(intl.formatMessage(projectContentEditorBehaviorMessages.updateError), error);
+    },
   });
   const updateMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (change: BehaviorChange) => {
       try {
         const body = await goSvcClient.project.updateContentEditorBehavior(
@@ -147,12 +156,12 @@ export function ProjectContentEditorBehaviorSettings({
       setConfirmation(null);
       toast.success(intl.formatMessage(projectContentEditorBehaviorMessages.saved));
     },
-    onError: (error) =>
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(projectContentEditorBehaviorMessages.updateError),
-      ),
+    onError: (error, change) => {
+      // The question is still open and shows the failure itself.
+      if (confirmation) return;
+      setFailedSetting(Object.keys(change)[0] as BehaviorSetting);
+      failure.show(intl.formatMessage(projectContentEditorBehaviorMessages.updateError), error);
+    },
   });
   const behavior = behaviorQuery.data;
   const pending = previewMutation.isPending || updateMutation.isPending;
@@ -188,6 +197,12 @@ export function ProjectContentEditorBehaviorSettings({
     },
   ] satisfies { value: ProjectDeliveryRequirement; label: string }[];
   const delivery = behavior ? (behavior.deliveryRequirement ?? "any") : null;
+
+  function renderFailure(setting: BehaviorSetting) {
+    return failedSetting === setting && failure.notice ? (
+      <Box paddingTop="1u">{failure.notice}</Box>
+    ) : null;
+  }
 
   function requestChange(nextValue: boolean) {
     if (nextValue) previewMutation.mutate();
@@ -274,6 +289,7 @@ export function ProjectContentEditorBehaviorSettings({
               <FormattedMessage {...projectContentEditorBehaviorMessages.settingDescription} />
             </TypographyP>
           </Box>
+          {renderFailure("automaticallyGroupIdenticalStrings")}
         </Box>
         {behaviorQuery.isLoading ? (
           <Spinner />
@@ -306,6 +322,7 @@ export function ProjectContentEditorBehaviorSettings({
               <FormattedMessage {...projectContentEditorBehaviorMessages.sourceChangeDescription} />
             </TypographyP>
           </Box>
+          {renderFailure("approvedTranslationsOnSourceChange")}
         </Box>
         {behaviorQuery.isLoading ? (
           <Spinner />
@@ -360,6 +377,7 @@ export function ProjectContentEditorBehaviorSettings({
               <DeliveryNeeds requirement={delivery} />
             </Box>
           ) : null}
+          {renderFailure("deliveryRequirement")}
         </Box>
         {behaviorQuery.isLoading ? (
           <Spinner />
@@ -415,6 +433,7 @@ export function ProjectContentEditorBehaviorSettings({
               />
             </TypographyP>
           </Box>
+          {renderFailure("sourceReviewRequired")}
         </Box>
         {behaviorQuery.isLoading ? (
           <Spinner />
@@ -448,6 +467,7 @@ export function ProjectContentEditorBehaviorSettings({
               />
             </TypographyP>
           </Box>
+          {renderFailure("sourceTextEditable")}
         </Box>
         {behaviorQuery.isLoading ? (
           <Spinner />
@@ -468,7 +488,10 @@ export function ProjectContentEditorBehaviorSettings({
       <ConfirmDialog
         open={confirmation !== null}
         onOpenChange={(open) => {
-          if (!open) setConfirmation(null);
+          if (!open) {
+            setConfirmation(null);
+            updateMutation.reset();
+          }
         }}
         title={<FormattedMessage {...confirmationMessages.title} />}
         description={
@@ -488,6 +511,7 @@ export function ProjectContentEditorBehaviorSettings({
         confirmLabel={<FormattedMessage {...confirmationMessages.confirm} />}
         icon={CheckIcon}
         pending={updateMutation.isPending}
+        error={updateMutation.error?.message}
         onConfirm={confirmChange}
       />
     </Box>

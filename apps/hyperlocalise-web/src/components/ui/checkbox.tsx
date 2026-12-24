@@ -30,6 +30,7 @@ function Checkbox({
   decorative = false,
   revealOnHover = false,
   onCheckedChange,
+  onMouseDown,
   ...props
 }: WithoutStyling<
   Omit<React.ComponentProps<typeof SDK.Checkbox>, "children" | "onCheckedChange">
@@ -43,12 +44,25 @@ function Checkbox({
    * and on touch screens.
    */
   revealOnHover?: boolean;
-  onCheckedChange?: (checked: CheckedState) => void;
+  /** `shiftKey` is for lists where Shift selects a range: see `useRangeSelection`. */
+  onCheckedChange?: (checked: CheckedState, details: { shiftKey: boolean }) => void;
 }) {
   const checkbox = (
     <SDK.Checkbox
       {...withoutLayoutOverrides(props)}
-      onCheckedChange={(checked) => onCheckedChange?.(checked)}
+      onCheckedChange={(checked, { event }) =>
+        onCheckedChange?.(checked, {
+          shiftKey: event !== undefined && "shiftKey" in event && event.shiftKey === true,
+        })
+      }
+      onMouseDown={(event) => {
+        onMouseDown?.(event);
+        // Shift-click would otherwise select the page's text from the last click to this one.
+        if (event.shiftKey) {
+          event.preventDefault();
+          event.currentTarget.focus({ preventScroll: true });
+        }
+      }}
       className={cn(
         "peer group/checkbox inline-block size-4 shrink-0 align-middle rounded-sm border border-input bg-background shadow-resting outline-none transition-shadow focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/20 data-disabled:cursor-not-allowed data-disabled:opacity-50 data-checked:border-primary data-checked:bg-primary-solid data-checked:text-primary-foreground data-indeterminate:border-primary data-indeterminate:bg-primary-solid data-indeterminate:text-primary-foreground dark:bg-input/30 dark:data-checked:bg-primary-solid dark:data-indeterminate:bg-primary-solid",
         align === "text" && "mt-0.5",

@@ -26,6 +26,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useRangeSelection } from "@/hooks/use-range-selection";
 import { cn } from "@/lib/primitives/cn";
 import {
   formatJobFailureReason,
@@ -49,7 +50,7 @@ import { JobUrgentBadge } from "./urgent-badge";
 /** Ticks for bulk actions; the list shows checkboxes only when it is given one. */
 export type JobsListSelection = {
   isSelected: (jobId: string) => boolean;
-  onToggle: (jobId: string) => void;
+  count: number;
   onSetMany: (jobIds: readonly string[], selected: boolean) => void;
   disabled?: boolean;
 };
@@ -246,6 +247,7 @@ function JobListRow({
   projectId,
   renderJobLink,
   selection,
+  onSelect,
   showProject,
   showTime,
 }: {
@@ -256,6 +258,8 @@ function JobListRow({
   projectId?: string;
   renderJobLink: JobsLinkRenderer;
   selection?: JobsListSelection;
+  /** With `shiftKey`, every job from the last one ticked takes the same state. */
+  onSelect: (jobId: string, selected: boolean, shiftKey: boolean) => void;
   showProject: boolean;
   showTime: boolean;
 }) {
@@ -273,7 +277,7 @@ function JobListRow({
     <div
       className={cn(
         "flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm",
-        isSelected ? "bg-accent" : "hover:bg-accent-muted",
+        isSelected ? "bg-primary-muted/40" : "hover:bg-accent-muted",
       )}
       data-selected={isSelected || undefined}
     >
@@ -282,7 +286,7 @@ function JobListRow({
           checked={isSelected}
           disabled={selection.disabled}
           aria-label={intl.formatMessage(messages.selectJobAria, { name: getJobName(job, intl) })}
-          onCheckedChange={() => selection.onToggle(job.id)}
+          onCheckedChange={(checked, { shiftKey }) => onSelect(job.id, checked === true, shiftKey)}
         />
       ) : null}
       <Column minWidth="8rem" alignY="center">
@@ -406,6 +410,12 @@ export function JobsGroupedList({
     [jobs, clock, intl.timeZone],
   );
   const showProject = !projectId;
+  const select = useRangeSelection({
+    // Jobs in a closed group are out of sight, so a range skips them.
+    ids: groups.flatMap((group) => (collapsed[group.date] ? [] : group.jobs.map((job) => job.id))),
+    selectedCount: selection?.count ?? 0,
+    onSelect: (jobIds, selected) => selection?.onSetMany(jobIds, selected),
+  });
 
   if (isLoading) {
     return (
@@ -491,6 +501,7 @@ export function JobsGroupedList({
                       projectId={projectId}
                       renderJobLink={renderJobLink}
                       selection={selection}
+                      onSelect={select}
                       showProject={showProject}
                     />
                   ))}

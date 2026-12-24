@@ -659,7 +659,10 @@ export function NativeJobDetailContent({
       return { ...property, value: intl.formatMessage(messages.taskUnclaimed) };
     }
     if (!isNativeEditable || !job) {
-      return property;
+      // Who may not change the assignee still reads who it is.
+      return property.id === "assignees" && !isProviderBacked && job?.ownerName
+        ? { ...property, value: job.ownerName }
+        : property;
     }
     if (property.id === "due-date") {
       return {

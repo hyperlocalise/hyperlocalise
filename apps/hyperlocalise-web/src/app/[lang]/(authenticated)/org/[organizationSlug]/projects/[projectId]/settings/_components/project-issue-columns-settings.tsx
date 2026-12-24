@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -139,7 +140,9 @@ export function ProjectIssueColumnsSettings({
     });
   }
 
+  const failure = useFailureNotice();
   const patchColumn = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (input: {
       columnId: string;
       body: {
@@ -174,11 +177,17 @@ export function ProjectIssueColumnsSettings({
       setOptionsColumn(null);
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.toastError));
+      // A dialog covers the list, so the notice would not be seen.
+      if (renameColumn || optionsColumn) {
+        toast.error(error.message);
+        return;
+      }
+      failure.show(intl.formatMessage(messages.toastError), error);
     },
   });
 
   const reorderColumns = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (columnIds: string[]) => {
       const toastError = intl.formatMessage(messages.toastError);
       try {
@@ -192,7 +201,7 @@ export function ProjectIssueColumnsSettings({
       toast.success(intl.formatMessage(messages.toastReordered));
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.toastError));
+      failure.show(intl.formatMessage(messages.toastError), error);
     },
   });
 
@@ -413,6 +422,8 @@ export function ProjectIssueColumnsSettings({
           </Button>
         }
       />
+
+      {failure.notice}
 
       {columnsQuery.isLoading ? (
         <TypographyP size="small" tone="subtle">

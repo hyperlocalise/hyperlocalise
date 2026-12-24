@@ -87,6 +87,7 @@ import {
   viewForm,
 } from "../helpers/saved-views";
 import { emulatorAccessToken } from "../helpers/session-cookie";
+import { selectionBar } from "../helpers/selection-bar";
 import { uiText } from "../helpers/ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
@@ -115,9 +116,7 @@ async function selectQueries(page: Page, queries: readonly Query[]) {
       })
       .check();
   }
-  const bar = page.locator('[aria-live="polite"]').filter({
-    hasText: uiText(issueBulkActionBarMessages.selectedCount, { count: queries.length }),
-  });
+  const bar = selectionBar(page, queries.length);
   await bar.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   return bar;
 }
@@ -131,10 +130,11 @@ async function expectNoAccess(page: Page, path: string) {
 
 /** Checks that the open query shows its content and nothing that changes it. */
 async function expectReadOnlyQuery(page: Page, query: Query) {
-  await page
-    .getByRole("heading", { name: query.title, exact: true })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   const content = page.getByTestId("page-issue-detail");
+  // The page also has the title as an h1 that only screen readers get.
+  await content
+    .getByRole("heading", { name: query.title, exact: true, level: 2 })
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   expect(await content.getByRole("combobox").count()).toBe(0);
   for (const field of [
     issueDetailPanelMessages.fieldStatus,

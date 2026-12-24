@@ -18,6 +18,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
+
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -169,6 +171,7 @@ function ToolChoices({
   tools: McpServerTool[];
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   // Tools that the server no longer offers drop out with the next save.
   const [ticked, setTicked] = useState(
@@ -182,6 +185,7 @@ function ToolChoices({
   }
 
   const saveMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (allowedTools: string[]) => {
       const response = await api.api.orgs[":organizationSlug"]["mcp-server-connections"][
         ":connectionId"
@@ -200,7 +204,7 @@ function ToolChoices({
       });
     },
     onError: () => {
-      toast.error(intl.formatMessage(messages.saveFailed));
+      failure.show(intl.formatMessage(messages.saveFailed));
     },
   });
 
@@ -259,6 +263,7 @@ function ToolChoices({
           <FormattedMessage {...messages.save} />
         </Button>
       </Row>
+      {failure.notice}
     </Rows>
   );
 }

@@ -12,7 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowRightIcon, ArrowSquareOutIcon, CaretDownIcon } from "@phosphor-icons/react";
+import {
+  ArrowRightIcon,
+  ArrowSquareOutIcon,
+  CaretDownIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
@@ -32,7 +37,7 @@ import {
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Title, TypographyMuted } from "@/components/ui/typography";
+import { Text, Title, TypographyMuted } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
 export type IntegrationRowAction = "connect" | "manage" | "coming-soon" | "view-only" | "open";
@@ -50,6 +55,8 @@ type IntegrationRowProps = {
   isConnecting?: boolean;
   isLoading?: boolean;
   isLast?: boolean;
+  loadFailed?: boolean;
+  failure?: ReactNode;
   children?: ReactNode;
 };
 
@@ -64,6 +71,8 @@ export function IntegrationRowFrame({
   nameExtra,
   action,
   showPanel,
+  loadFailed = false,
+  failure,
   children,
 }: {
   open: boolean;
@@ -76,6 +85,10 @@ export function IntegrationRowFrame({
   nameExtra?: ReactNode;
   action: ReactNode;
   showPanel: boolean;
+  /** The description says that the connection did not load. */
+  loadFailed?: boolean;
+  /** The `notice` of `useFailureNotice`. Shown under the panel's buttons, or under a closed row. */
+  failure?: ReactNode;
   children?: ReactNode;
 }) {
   return (
@@ -99,7 +112,16 @@ export function IntegrationRowFrame({
               {name}
               {nameExtra}
             </ItemTitle>
-            <ItemDescription>{description}</ItemDescription>
+            <ItemDescription>
+              {loadFailed ? (
+                <Text tagName="span" size="inherit" tone="critical">
+                  <WarningCircleIcon className="me-1 inline size-4 align-text-bottom" aria-hidden />
+                  {description}
+                </Text>
+              ) : (
+                description
+              )}
+            </ItemDescription>
           </ItemContent>
           <ItemActions>{action}</ItemActions>
         </Item>
@@ -107,10 +129,14 @@ export function IntegrationRowFrame({
         {showPanel ? (
           <CollapsibleContent>
             <Box background="muted" border="standard" borderRadius="large" padding="2u">
-              {children}
+              <Rows spacing="2u">
+                {children}
+                {failure}
+              </Rows>
             </Box>
           </CollapsibleContent>
         ) : null}
+        {showPanel && open ? null : failure}
       </Rows>
     </Collapsible>
   );
@@ -128,6 +154,8 @@ export function IntegrationRow({
   onConnect,
   isConnecting = false,
   isLoading = false,
+  loadFailed,
+  failure,
   children,
 }: IntegrationRowProps) {
   const showPanel = Boolean(action === "manage" && children);
@@ -141,6 +169,8 @@ export function IntegrationRow({
       iconMuted={iconMuted || action !== "manage"}
       name={name}
       description={description}
+      loadFailed={loadFailed}
+      failure={failure}
       showPanel={showPanel}
       action={
         isLoading && (action === "connect" || action === "manage") ? (
@@ -199,6 +229,8 @@ type CollapsibleIntegrationRowProps = {
   onExpandedChange: (expanded: boolean) => void;
   isLoading?: boolean;
   isLast?: boolean;
+  loadFailed?: boolean;
+  failure?: ReactNode;
   children?: ReactNode;
 };
 
@@ -211,6 +243,8 @@ export function CollapsibleIntegrationRow({
   expanded,
   onExpandedChange,
   isLoading = false,
+  loadFailed,
+  failure,
   children,
 }: CollapsibleIntegrationRowProps) {
   const showPanel = userIsAdmin || isConnected;
@@ -224,6 +258,8 @@ export function CollapsibleIntegrationRow({
       iconMuted={!isConnected}
       name={name}
       description={description}
+      loadFailed={loadFailed}
+      failure={failure}
       showPanel={showPanel}
       action={
         isLoading && showPanel ? (

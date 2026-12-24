@@ -1222,16 +1222,6 @@ html {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.document-suggestion-diff ins {
-  text-decoration: none;
-  border-radius: 0.25rem;
-  background: color-mix(in oklab, var(--color-success) 18%, transparent);
-}
-.document-suggestion-diff del {
-  border-radius: 0.25rem;
-  color: var(--muted-foreground);
-  background: color-mix(in oklab, var(--color-destructive) 12%, transparent);
-}
 .document-suggestion-actions {
   display: flex;
   justify-content: flex-end;
@@ -1271,6 +1261,12 @@ html {
   font-family: var(--font-sans);
   --toast-mute: color-mix(in srgb, var(--foreground) 62%, var(--card));
   --toast-wash: color-mix(in srgb, var(--foreground) 6%, var(--card));
+}
+
+/* Toasts sit above the bar for selected rows, whose actions are in the same corner. Sonner sets its
+   own distance in the style attribute, so this one has to be important. */
+body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
+  bottom: 7rem !important;
 }
 
 .toaster [data-sonner-toast][data-styled="true"] {

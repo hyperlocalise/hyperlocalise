@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -52,6 +53,7 @@ export function IterableConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const apiKeyFieldId = useId();
@@ -92,6 +94,7 @@ export function IterableConnectionPanel({
   }, [settingsQuery.data?.region]);
 
   const disconnect = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       try {
         await goSvcClient.pipes.disconnect(organizationSlug, ITERABLE_PIPES_SLUG);
@@ -114,15 +117,12 @@ export function IterableConnectionPanel({
       toast.success(intl.formatMessage(iterableConnectionPanelMessages.disconnectedToast));
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(iterableConnectionPanelMessages.disconnectFailed),
-      );
+      failure.show(intl.formatMessage(iterableConnectionPanelMessages.disconnectFailed), error);
     },
   });
 
   const saveConnection = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (payload: { region: IterableRegion; secret?: string }) => {
       try {
         await goSvcClient.marketing.saveSettings(organizationSlug, ITERABLE_PIPES_SLUG, payload);
@@ -145,11 +145,7 @@ export function IterableConnectionPanel({
       toast.success(intl.formatMessage(iterableConnectionPanelMessages.savedToast));
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(iterableConnectionPanelMessages.saveFailed),
-      );
+      failure.show(intl.formatMessage(iterableConnectionPanelMessages.saveFailed), error);
     },
   });
 
@@ -172,6 +168,8 @@ export function IterableConnectionPanel({
             ? intl.formatMessage(pipesConnectionPanelMessages.reconnectHint, { providerName })
             : (summary?.detail ?? "")
       }
+      loadFailed={statusQuery.isError}
+      failure={failure.notice}
       icon={<IntegrationLogo src={summary?.logoSrc ?? "/images/iterable-logo.png"} />}
       isConnected={isConnected}
       userIsAdmin={userCanManage}

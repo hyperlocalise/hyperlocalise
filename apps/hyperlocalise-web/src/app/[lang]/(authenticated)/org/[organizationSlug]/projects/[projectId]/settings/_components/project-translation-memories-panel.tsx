@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { MemoryPenaltySelect } from "@/components/translation-memory/memory-penalty-select";
@@ -68,6 +69,7 @@ export function ProjectTranslationMemoriesPanel({
   canManage: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const queryKey = projectTranslationMemoriesQueryKey(organizationSlug, projectId);
@@ -100,6 +102,7 @@ export function ProjectTranslationMemoriesPanel({
   });
 
   const updateAttachment = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (input: {
       memoryId: string;
       role?: MemoryAttachmentRole;
@@ -122,13 +125,15 @@ export function ProjectTranslationMemoriesPanel({
       await queryClient.invalidateQueries({ queryKey });
       toast.success(intl.formatMessage(messages.updated));
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => failure.show(intl.formatMessage(messages.updateFailed), error),
   });
 
   // `isPending` reaches the button a moment after the click, so a double click would send the
   // promotion, and record it in the activity log, twice.
   const isPromoting = useRef(false);
+  const promoteFailure = useFailureNotice();
   const promote = useMutation({
+    onMutate: promoteFailure.clear,
     mutationFn: async (memoryId: string) => {
       try {
         return await goSvcClient.memory.entries.promoteFromProject(organizationSlug, memoryId, {
@@ -145,7 +150,7 @@ export function ProjectTranslationMemoriesPanel({
       await queryClient.invalidateQueries({ queryKey });
       toast.success(intl.formatMessage(messages.promoted, { count: result.promoted }));
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => promoteFailure.show(intl.formatMessage(messages.promoteFailed), error),
     onSettled: () => {
       isPromoting.current = false;
     },
@@ -267,6 +272,9 @@ export function ProjectTranslationMemoriesPanel({
                       />
                     </Row>
                   </Row>
+                  {updateAttachment.variables?.memoryId === attachment.memoryId
+                    ? failure.notice
+                    : null}
                   {attachment.role === "master" && pending !== null ? (
                     <Row
                       spacing="1.5u"
@@ -302,7 +310,10 @@ export function ProjectTranslationMemoriesPanel({
       <AlertDialog
         open={promoteTarget !== null}
         onOpenChange={(open) => {
-          if (!open && !promote.isPending) setPromoteTarget(null);
+          if (!open && !promote.isPending) {
+            setPromoteTarget(null);
+            promoteFailure.clear();
+          }
         }}
       >
         <AlertDialogContent>
@@ -341,6 +352,7 @@ export function ProjectTranslationMemoriesPanel({
               </AlertDescription>
             </Alert>
           ) : null}
+          {promoteFailure.notice}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={promote.isPending}>
               <FormattedMessage {...messages.cancel} />

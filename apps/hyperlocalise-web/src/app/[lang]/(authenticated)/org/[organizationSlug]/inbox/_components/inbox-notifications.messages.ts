@@ -577,12 +577,6 @@ export const inboxNotificationsMessages = defineMessages({
     id: "w+xuIsV+m+",
     description: "Inbox badge label for notifications that a job the reader started failed",
   },
-  jobFactPreviousDue: {
-    defaultMessage: "Was due",
-    id: "kyhdtgKSsk",
-    description:
-      "Label in the inbox task notification panel for the due date a task had before it changed",
-  },
   jobFactAssignedTo: {
     defaultMessage: "Assigned to",
     id: "XTHsJU/gfu",

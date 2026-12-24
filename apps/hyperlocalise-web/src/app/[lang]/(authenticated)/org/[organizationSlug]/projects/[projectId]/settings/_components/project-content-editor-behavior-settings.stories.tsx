@@ -102,6 +102,25 @@ export const WorstCase: Story = {
   },
 };
 
+/** A failed save shows in the setting that people changed. */
+export const SaveFailed: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.patch(PATH, () => HttpResponse.json({ error: "x" }, { status: 500 })),
+        ...handlers("any"),
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("combobox", { name: "Deliver translations" }));
+    await userEvent.click(await screen.findByRole("option", { name: /After one review/ }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Couldn't update the Content Editor behavior",
+    );
+  },
+};
+
 export const ReadOnly: Story = { args: { canManage: false } };
 
 export const Loading: Story = {

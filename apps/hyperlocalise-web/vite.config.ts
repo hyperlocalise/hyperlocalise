@@ -210,6 +210,7 @@ export default defineConfig({
       "hyperlocalise/group-spacing": "error",
       "hyperlocalise/no-nested-cards": "error",
       "hyperlocalise/no-hand-made-scroll-list": "error",
+      "hyperlocalise/one-changed-text": "error",
     },
     overrides: [
       {
@@ -305,6 +306,7 @@ export default defineConfig({
           "hyperlocalise/group-spacing": "off",
           "hyperlocalise/no-nested-cards": "off",
           "hyperlocalise/no-hand-made-scroll-list": "off",
+          "hyperlocalise/one-changed-text": "off",
         },
       },
     ],

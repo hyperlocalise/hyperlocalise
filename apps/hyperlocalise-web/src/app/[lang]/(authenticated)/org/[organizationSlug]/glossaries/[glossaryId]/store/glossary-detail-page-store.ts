@@ -189,6 +189,15 @@ export class GlossaryDetailPageStore {
   }
 
   /** Leaves the rest of the selection as it is. */
+  setConceptsSelected(conceptIds: readonly string[], selected: boolean) {
+    if (!selected) {
+      this.deselectConcepts(conceptIds);
+      return;
+    }
+    this.selectedConceptIds = new Set([...this.selectedConceptIds, ...conceptIds]);
+  }
+
+  /** Leaves the rest of the selection as it is. */
   deselectConcepts(conceptIds: readonly string[]) {
     const next = new Set(this.selectedConceptIds);
     for (const conceptId of conceptIds) next.delete(conceptId);

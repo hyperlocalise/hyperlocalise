@@ -215,4 +215,16 @@ export const integrationsPageContentMessages = defineMessages({
     id: "w9jgu/gyZT",
     description: "Default display name for a new Contentful CMS connection",
   },
+  saveTmsFailed: {
+    defaultMessage: "Couldn't save the {providerName} connection",
+    id: "dmUksUu2cn",
+    description:
+      "Title of the message shown when saving a connection to a translation management system failed",
+  },
+  disconnectTmsFailed: {
+    defaultMessage: "Couldn't disconnect {providerName}",
+    id: "zitc8jM4LK",
+    description:
+      "Message in the confirm dialog when disconnecting a translation management system failed",
+  },
 });
