@@ -911,6 +911,7 @@ export class ContentEditorWorkspaceOrchestrator {
 
   markSegmentSaved(segmentId: string, targetText: string, status?: ContentEditorSegmentStatus) {
     this.targets.markSaved(segmentId, targetText, status);
+    this.removeFormatCheck(segmentId, `save-failed-${segmentId}`);
   }
 
   /**

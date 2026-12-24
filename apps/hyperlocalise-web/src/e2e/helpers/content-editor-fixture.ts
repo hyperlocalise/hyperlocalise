@@ -1061,12 +1061,17 @@ function isLaterPage(request: Request) {
   );
 }
 
+/** Scrolls the grid of strings to its top. */
+export const scrollGridToTop = (page: Page) => scrollGridTo(page, "top");
+
 /** Scrolls the grid of strings to its bottom, as far as the rows loaded so far go. */
-export async function scrollGridToBottom(page: Page) {
+export const scrollGridToBottom = (page: Page) => scrollGridTo(page, "bottom");
+
+async function scrollGridTo(page: Page, end: "top" | "bottom") {
   await page
     .locator("[data-segment-row]")
     .first()
-    .evaluate((row) => {
+    .evaluate((row, end) => {
       let element: HTMLElement | null = row.parentElement;
       while (element) {
         const { overflowY } = getComputedStyle(element);
@@ -1074,13 +1079,13 @@ export async function scrollGridToBottom(page: Page) {
           (overflowY === "auto" || overflowY === "scroll") &&
           element.scrollHeight > element.clientHeight
         ) {
-          element.scrollTop = element.scrollHeight;
+          element.scrollTop = end === "top" ? 0 : element.scrollHeight;
           return;
         }
         element = element.parentElement;
       }
       throw new Error("The grid of strings has no scrolling container");
-    });
+    }, end);
 }
 
 /**

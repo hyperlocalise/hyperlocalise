@@ -47,8 +47,8 @@ import {
   seedAssignment,
   seedGuideline,
 } from "../helpers/guideline-fixture";
-import { expectToast } from "../helpers/job-page-fixture";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const dialogMessages = guidelineTextDocumentDialogMessages;
 const TEST_TIMEOUT_MS = 300_000;
@@ -332,8 +332,8 @@ describe("Guideline editing", () => {
         const dialog = await openEditor(page, detail, world);
         await typeText(page, dialog, content);
         await dialogButton(dialog, "save").click();
-        await expectToast(page, uiText(dialogMessages.saveFailed));
-        await expectToast(page, failure);
+        await expectFailure(page, uiText(dialogMessages.saveFailed));
+        await expectFailure(page, failure);
         expect(failSave.wasFailed()).toBe(true);
 
         expect(await readGuideline(documentId)).toEqual(before);

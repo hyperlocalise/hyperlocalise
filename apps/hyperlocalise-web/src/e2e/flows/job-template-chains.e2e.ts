@@ -50,7 +50,6 @@ import {
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
 import {
-  expectToast,
   jobButton,
   readJob,
   readStatuses,
@@ -95,6 +94,7 @@ import {
 } from "../helpers/person-task-fixture";
 import { BACKGROUND_WORK, createApiKey } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const PAGE_TIMEOUT_MS = 60_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -678,7 +678,7 @@ describe("job templates of any shape", () => {
       const dialog = await openNewTemplate(page, project.organizationSlug, name);
       await editStep(page, dialog, 1, { title: "Kept" });
       await dialogButton(dialog, dialogMessages.save).click();
-      await expectToast(page, uiText(pageMessages.nameTaken));
+      await expectFailure(page, uiText(pageMessages.nameTaken));
       expect(await dialog.isVisible()).toBe(true);
       expect(
         await templateStep(dialog, 1)

@@ -630,7 +630,7 @@ describe("hl with another translation tool", () => {
     const all = Object.entries(source).map(([key, text]) => ({
       key,
       source: text,
-      translations: key === "help" ? { fr: "Aide" } : {},
+      translations: (key === "help" ? { fr: "Aide" } : {}) as Record<string, string>,
     }));
     // The project writes Brazilian Portuguese in its own way.
     const project = await createStringTmsForHl(

@@ -31,7 +31,6 @@ import { runCron } from "../helpers/cron";
 import { emailsTo, notificationEmailsTo, type SentEmail } from "../helpers/emails";
 import { ageNotices, readInbox, readNotice } from "../helpers/inbox-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { expectToast } from "../helpers/job-page-fixture";
 import {
   addTeammate,
   chooseOption,
@@ -50,6 +49,7 @@ import {
 import { addQuery } from "../helpers/query-fixture";
 import { uiText } from "../helpers/ui-text";
 import { makeVendorTeamManager, moveToVendorTeam } from "../helpers/vendor-task-fixture";
+import { expectFailure } from "../helpers/failure-notice";
 
 const SAVED = { timeout: 30_000, interval: 250 };
 /** Several people sign in in turn. */
@@ -488,7 +488,7 @@ describe("notification settings", () => {
           : route.fallback(),
       );
       await settingSwitch(page, messages.emailEnabledLabel).click();
-      await expectToast(page, uiText(messages.saveError));
+      await expectFailure(page, uiText(messages.saveError));
       await expectSwitch(page, messages.emailEnabledLabel, true);
       await page.unroute(isSettings);
       await saveSetting(page, () => settingSwitch(page, messages.emailEnabledLabel).click());

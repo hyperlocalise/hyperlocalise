@@ -44,6 +44,7 @@ import { damagedPdfFile, pdfFile } from "../helpers/pdf-file";
 import { readPlaywrightDownload } from "../helpers/project-files";
 import { uiText } from "../helpers/ui-text";
 import { damagedWordFile, lockedWordFile, wordFile } from "../helpers/word-file";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 420_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -298,10 +299,7 @@ describe("Guideline files", () => {
       ]);
       expect(response.status()).toBe(415);
       expect(await response.json()).toMatchObject({ error: "unsupported_guideline_format" });
-      await page
-        .locator('[data-sonner-toast][data-type="error"]')
-        .filter({ hasText: uiText(listMessages.uploadFailed, { filename: renamed.name }) })
-        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await expectFailure(page, uiText(listMessages.uploadFailed, { filename: renamed.name }));
 
       expect(await readGuidelines(world)).toEqual([]);
     },

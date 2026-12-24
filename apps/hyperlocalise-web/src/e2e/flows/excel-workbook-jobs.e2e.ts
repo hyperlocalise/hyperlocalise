@@ -65,6 +65,7 @@ import {
   publicApiRequest,
 } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 /** Imports, jobs and downloads in each test, and most of them wait for background work. */
 const TEST_TIMEOUT_MS = 480_000;
@@ -283,10 +284,7 @@ async function expectJobRefused(
   dialog: Locator,
   reason: string,
 ) {
-  await page
-    .locator('[data-sonner-toast][data-type="error"]')
-    .getByText(reason, { exact: true })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await expectFailure(page, reason);
   expect(await dialog.isVisible()).toBe(true);
   expect(await readJobIds(project.projectId)).toEqual([]);
 }

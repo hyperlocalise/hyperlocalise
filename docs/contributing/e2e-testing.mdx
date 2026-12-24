@@ -709,6 +709,7 @@ Start from these helpers:
 | --- | --- |
 | `fixtures/browser.ts` | Open a browser, create a person with or without a workspace, add another member to it, and sign in. It removes them afterwards. |
 | `helpers/ui-text.ts` | Get the text the app shows for a message. |
+| `helpers/failure-notice.ts` | Wait until the page says that an action failed. Do not look for a toast: most failures show in a notice beside what failed. |
 | `helpers/issue-sheet-fixture.ts` | Add a project, or issues, to a workspace. |
 | `helpers/query-fixture.ts` | Add queries to a project, open one, change its status, type, priority or assignee, link it to another, filter the Queries page, and read what was saved and who was told. |
 | `helpers/content-editor-fixture.ts` | Add a file with draft, approved or locked strings, open it in the editor on `main` or a version branch (past its layout question and tour, or as a first visit with them open), save a translation, approve one or all of them, merge identical strings, open its files panel and choose an action from a file's menu there, and read what was saved. |

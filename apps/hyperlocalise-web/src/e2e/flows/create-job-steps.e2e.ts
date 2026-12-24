@@ -52,6 +52,7 @@ import {
 } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const PAGE_TIMEOUT_MS = 60_000;
 /** Time for a click to reach the database. */
@@ -211,13 +212,6 @@ function nextCreateJobResponse(page: Page, projectId: string): Promise<Response>
       new URL(response.url()).pathname.endsWith(`/projects/${projectId}/jobs`),
     { timeout: PAGE_TIMEOUT_MS },
   );
-}
-
-async function expectToast(page: Page, text: string) {
-  await page
-    .locator("[data-sonner-toast]")
-    .getByText(text, { exact: true })
-    .waitFor({ state: "visible", timeout: 30_000 });
 }
 
 async function openJob(page: Page, project: NativeProjectFixture, jobId: string) {
@@ -495,7 +489,7 @@ describe("creating a job from files with steps picked by hand", () => {
         error: "strings_in_active_task",
         details: { jobIds: [translate!.id] },
       });
-      await expectToast(page, uiText(taskOverlapErrorMessages.stringsInActiveTask));
+      await expectFailure(page, uiText(taskOverlapErrorMessages.stringsInActiveTask));
       expect(await dialog.isVisible()).toBe(true);
       expect(await readJobs(projectId)).toHaveLength(2);
 

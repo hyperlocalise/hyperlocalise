@@ -82,6 +82,7 @@ import {
   type ZendeskSeedItem,
   zendeskText as text,
 } from "../helpers/zendesk-fixture";
+import { failureNotice } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -168,11 +169,7 @@ describe("Zendesk", () => {
       const field = (label: { defaultMessage: string }) =>
         row.getByLabel(uiText(label), { exact: true });
       const save = row.getByRole("button", { name: uiText(panelMessages.save) });
-      const refusal = (message: { defaultMessage: string }) =>
-        page
-          .locator("[data-sonner-toast]")
-          .filter({ hasText: uiText(message) })
-          .first();
+      const refusal = (message: { defaultMessage: string }) => failureNotice(page, uiText(message));
 
       await field(panelMessages.subdomainLabel).fill(ZENDESK_VACANT);
       await field(panelMessages.clientIdLabel).fill(helpCenter.clientId);
@@ -302,7 +299,7 @@ describe("Zendesk", () => {
         Object.fromEntries(
           sources.flatMap((source) => {
             const words = french.find(([english]) => source.startsWith(english));
-            return words ? [[source, source.replace(...words)]] : [];
+            return words ? [[source, source.replace(words[0], words[1])]] : [];
           }),
         ),
       );
