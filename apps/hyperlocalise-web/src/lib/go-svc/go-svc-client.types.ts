@@ -726,6 +726,21 @@ export type MemoryProject = {
 /** One of the memories a project uses. */
 export type MemoryProjectMemory = { memoryId: string; name: string; priority: number };
 
+/** Lets the editor suggest matches in `fallbackLocale` where `locales` have none. */
+export type MemoryLocaleFallback = {
+  locales: string[];
+  fallbackLocale: string;
+  enabled: boolean;
+};
+
+/** How a memory makes suggestions in the editor and what projects add to it. */
+export type MemorySettings = {
+  suggestionMinScore: number;
+  draftPenalty: number;
+  autoAddFromProjects: boolean;
+  localeFallbacks: MemoryLocaleFallback[];
+};
+
 /** A project that does not use the memory yet. */
 export type AssignableMemoryProject = {
   projectId: string;

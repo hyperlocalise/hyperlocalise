@@ -26,6 +26,7 @@ import {
   DotsThreeIcon,
   DownloadSimpleIcon,
   FolderSimpleIcon,
+  GearIcon,
   MagnifyingGlassIcon,
   PlusIcon,
   TrashIcon,
@@ -236,6 +237,7 @@ const TranslationMemoryDetailPageContentView = observer(
     const isLiveProviderMemory = Boolean(parseLiveProviderMemoryId(memoryId));
     const canEdit = memory?.capabilities?.edit.allowed ?? false;
     const alignHref = `/org/${organizationSlug}/translation-memories/${memoryId}/align`;
+    const settingsHref = `/org/${organizationSlug}/translation-memories/${memoryId}/settings`;
     const canFindReplace = memory?.capabilities?.bulk_mutation?.allowed ?? false;
     const canReview = memory?.capabilities?.review.allowed ?? false;
     const canManageMemoryEntries = canEdit || canReview;
@@ -396,6 +398,12 @@ const TranslationMemoryDetailPageContentView = observer(
                       <DropdownMenuItem onClick={() => pageStore.setProjectsOpen(true)}>
                         <FolderSimpleIcon className="size-4" />
                         <FormattedMessage {...messages.manageProjects} />
+                      </DropdownMenuItem>
+                    ) : null}
+                    {canEdit ? (
+                      <DropdownMenuItem render={<OrgNavLink href={settingsHref} />}>
+                        <GearIcon className="size-4" />
+                        <FormattedMessage {...messages.settingsAction} />
                       </DropdownMenuItem>
                     ) : null}
                     <TmEntryCleanupSubmenu

@@ -37,6 +37,7 @@ import type {
   MemoryProject,
   MemoryPromoteResult,
   MemorySaveProjectsBody,
+  MemorySettings,
   ProjectMemoryAttachment,
   MemoryRecord,
 } from "./go-svc-client.types";
@@ -103,6 +104,26 @@ export class GoSvcMemoryApi {
       method: "DELETE",
       ...options,
     });
+  }
+
+  getSettings(organizationSlug: string, memoryId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ settings: MemorySettings }>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "settings"),
+      options,
+    );
+  }
+
+  /** Changes the settings given and keeps the others. */
+  updateSettings(
+    organizationSlug: string,
+    memoryId: string,
+    body: Partial<MemorySettings>,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ settings: MemorySettings }>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "settings"),
+      { method: "PATCH", body, ...options },
+    );
   }
 }
 

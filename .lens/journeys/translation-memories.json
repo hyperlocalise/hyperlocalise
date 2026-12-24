@@ -39,6 +39,28 @@
           ]
         },
         {
+          "id": "tm.settings",
+          "title": "Set what the memory suggests in the editor",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.settings.auto",
+              "title": "Stop projects from adding to it",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.settings.failed",
+              "title": "Saving fails, and is tried again",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.settings.roles",
+              "title": "Who may change the settings",
+              "who": "Translator"
+            }
+          ]
+        },
+        {
           "id": "tm.align",
           "title": "Make entries from an old file and its translation",
           "who": "Manager"

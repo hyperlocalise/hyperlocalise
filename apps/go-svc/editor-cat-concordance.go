@@ -36,7 +36,8 @@ type editorCatMemoryMatch struct {
 	// string's own numbers, tags or placeholders swapped in.
 	OriginalTargetText string `json:"originalTargetText,omitempty"`
 	MatchPercent       int    `json:"matchPercent"`
-	// MatchPenalty is how much the project's match penalty for the memory took off MatchPercent.
+	// MatchPenalty is how much was taken off MatchPercent: the project's match penalty for the
+	// memory, and for an entry that needs review the memory's penalty for drafts.
 	MatchPenalty int    `json:"matchPenalty,omitempty"`
 	ContextLabel string `json:"contextLabel,omitempty"`
 	// NeedsReview marks a match from a pending (not yet approved) memory entry. The editor shows
@@ -164,12 +165,13 @@ const editorCatMatchableReviewStatusSQL = `e.review_status in ('approved', 'pend
 // also translated in the string's context (contextKey), less the memory's match penalty in this
 // project. Entries under the lowest band are left out.
 //
-// includePending also offers entries pending review, flagged NeedsReview: the editor's match list
-// sets it so a translator can reuse imported memory, while the AI recommendation keeps to approved
-// entries.
-func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCatActor, project editorCatProject, sourceLocale, targetLocale, sourceText, contextKey string, includePending bool) ([]editorCatMemoryMatch, error) {
+// forEditor also offers entries pending review, flagged NeedsReview, less the memory's penalty for
+// drafts, and leaves out matches under the memory's minimum score. The editor's match list sets it
+// so a translator can reuse imported memory; the AI recommendation keeps to approved entries. The
+// web editor also borrows from a memory's fallback languages (TranslationMemoryConcordancePipeline).
+func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCatActor, project editorCatProject, sourceLocale, targetLocale, sourceText, contextKey string, forEditor bool) ([]editorCatMemoryMatch, error) {
 	reviewStatusSQL := `e.review_status = 'approved'`
-	if includePending {
+	if forEditor {
 		reviewStatusSQL = editorCatMatchableReviewStatusSQL
 	}
 	memories, err := loadEditorCatMemories(r.Context(), api.Pool, actor.OrganizationID, project.ID)
@@ -206,10 +208,18 @@ func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCa
 		if err := rows.Scan(&match.ID, &memoryID, &match.SourceText, &match.TargetText, &entryContextKey, &match.ContextLabel, &match.NeedsReview); err != nil {
 			return nil, err
 		}
-		match.MatchPenalty = memories.penalty(memoryID)
+		settings := memories.settings(memoryID)
+		match.MatchPenalty = settings.penalty
+		if match.NeedsReview {
+			match.MatchPenalty += settings.draftPenalty
+		}
 		match.MatchPercent = memoryinterchange.PenalizedMatchScore(
 			memoryinterchange.MatchScoreInContext(sourceText, match.SourceText, contextKey, entryContextKey), match.MatchPenalty)
-		if match.MatchPercent < memoryinterchange.LowestBandScore {
+		minScore := memoryinterchange.LowestBandScore
+		if forEditor {
+			minScore = settings.minScore
+		}
+		if match.MatchPercent < minScore {
 			continue
 		}
 		match.CanEdit = actor.CanWriteMemories()

@@ -253,14 +253,15 @@ func UpsertPending(ctx context.Context, db Querier, memoryID, sourceLocale, prov
 
 // WritableMemoryIDs lists the memories a project writes approved translations to: its writable
 // attachments to active native memories of its workspace, in search order. Read-only, archived,
-// draft and external memories are left out.
+// draft and external memories are left out, and so are memories that take nothing from projects
+// by themselves (auto_add_from_projects).
 func WritableMemoryIDs(ctx context.Context, db Querier, organizationID, projectID string) ([]string, error) {
 	rows, err := db.Query(ctx, `
 		select m.id::text
 		from project_memories pm
 		join memories m on m.id = pm.memory_id and m.organization_id = pm.organization_id
 		where pm.organization_id = $1 and pm.project_id = $2 and pm.writable
-			and m.source = 'native' and m.status = 'active'
+			and m.source = 'native' and m.status = 'active' and m.auto_add_from_projects
 		order by pm.priority, pm.created_at, m.id`,
 		organizationID, projectID)
 	if err != nil {
