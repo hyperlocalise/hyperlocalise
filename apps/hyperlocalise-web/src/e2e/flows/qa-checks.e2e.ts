@@ -157,12 +157,6 @@ const CORRECT = {
   text: "Enregistrez vos modifications",
 } as const satisfies SeededString;
 
-/**
- * Checks that the pinned `hl` release also reports for a string of only spaces. The editor reports
- * it once (HL-1979), and scans do too from the next release: delete this when that one is pinned.
- */
-const ALSO_IN_SCANS_ON_ONLY_SPACES: readonly string[] = ["not_localized", "whitespace_mismatch"];
-
 /** A project with the default QA checks. */
 async function provisionProject(strings: readonly SeededString[], targetLocales?: string[]) {
   const page = getE2ePage();
@@ -185,13 +179,7 @@ async function readFindings(runId: string) {
     })
     .from(findings)
     .where(eq(findings.runId, runId));
-  return rows
-    .filter(
-      ({ key, checkType }) =>
-        key !== ONLY_SPACES.key || !ALSO_IN_SCANS_ON_ONLY_SPACES.includes(checkType),
-    )
-    .map(({ key, locale, ...check }) => findingLine(key, check, locale))
-    .toSorted();
+  return rows.map(({ key, locale, ...check }) => findingLine(key, check, locale)).toSorted();
 }
 
 function findingLine(
@@ -343,8 +331,7 @@ describe("QA checks", () => {
       await seedTranslations(project, "ja-JP", {
         saved: { text: "変更を保存しました。", status },
         question: { text: "続けますか？", status },
-        // Japanese also writes "：", which the check does not know yet: HL-1978.
-        label: { text: "言語を選択:", status },
+        label: { text: "言語を選択：", status },
         unfinished: { text: "プロフィールの準備ができました", status },
       });
       await seedTranslations(project, "ar", {
