@@ -211,7 +211,7 @@ describe.skipIf(!REPORTS_ENABLED)("report numbers", () => {
     TIMEOUT,
   );
 
-  // @journey report.words.match
+  // @journey report.words.match > dev.report
   it(
     "puts strings in their match bands, and shows the same numbers on the page, in the CSV and in the API",
     async () => {
@@ -339,7 +339,7 @@ describe.skipIf(!REPORTS_ENABLED)("report numbers", () => {
     TIMEOUT,
   );
 
-  // @journey report.time
+  // @journey report.time > dev.report
   it(
     "shows logged time on the Time report and the task, and a translator only their own numbers",
     async () => {

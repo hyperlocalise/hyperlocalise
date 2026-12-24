@@ -67,6 +67,12 @@
               "id": "tm.settings.roles",
               "title": "Who may change the settings",
               "who": "Translator"
+            },
+            {
+              "id": "tm.settings.leave",
+              "title": "Leave with unsaved changes",
+              "who": "Manager",
+              "missing": "No test."
             }
           ]
         },
