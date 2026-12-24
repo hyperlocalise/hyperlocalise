@@ -28,7 +28,6 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text } from "@/components/ui/typography";
-import { cn } from "@/lib/primitives/cn";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import {
@@ -98,16 +97,21 @@ export function QaFindingPanel(props: QaFindingPanelProps) {
     );
   }
   return (
-    <aside
+    <Box
+      tagName="aside"
       aria-label={intl.formatMessage(messages.detailsLabel)}
-      className={cn(
-        "sticky top-4 flex max-h-[calc(100dvh-9rem)] min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card",
-        props.glides &&
-          "transition-[opacity,translate] duration-enter ease-out-quint starting:opacity-0 motion-safe:starting:translate-x-3 motion-safe:rtl:starting:-translate-x-3",
-      )}
+      position="sticky"
+      entrance={props.glides ? "slide" : undefined}
+      display="flex"
+      flexDirection="column"
+      minWidth="0"
+      overflow="hidden"
+      borderRadius="panel"
+      border="standard"
+      background="surface"
     >
       <PanelContent {...props} />
-    </aside>
+    </Box>
   );
 }
 
@@ -178,9 +182,9 @@ function PanelContent({
       {/* Beside the list the panel can run past the fold, so its actions come first. In the sheet
           they stay at the bottom, near the thumb. */}
       {beside ? <Box border="bottom">{actions}</Box> : null}
-      <div key={findingId} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+      <Box key={findingId} flexSize="fill" overflow="scrollY" padding="2u">
         <Rows spacing="2u">{children}</Rows>
-      </div>
+      </Box>
       {beside ? null : <Box border="top">{actions}</Box>}
     </>
   );

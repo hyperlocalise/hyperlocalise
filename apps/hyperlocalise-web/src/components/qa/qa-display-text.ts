@@ -79,12 +79,6 @@ export function qaDisplayText(text: string, companion: string): string {
   return hasInternalMarkup(expanded) ? formatInternalMarkupForDisplay(expanded) : expanded;
 }
 
-/** The file name of a source path, or null when the finding is not tied to a file. */
-export function qaFileName(sourcePath: string | null | undefined): string | null {
-  if (!sourcePath) return null;
-  return sourcePath.split("/").filter(Boolean).at(-1) ?? sourcePath;
-}
-
 const EXCERPT_CHARS = 420;
 const EXCERPT_LINES = 8;
 const EXCERPT_LEAD = 120;

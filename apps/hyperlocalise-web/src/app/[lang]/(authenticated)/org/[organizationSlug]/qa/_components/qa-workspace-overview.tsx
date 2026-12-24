@@ -15,7 +15,7 @@
 import { useIntl } from "react-intl";
 
 import { QaMeshTray, QaSplitBar, QaTopBars } from "@/components/qa/qa-graph-cards";
-import { qaCountChange } from "@/components/qa/qa-overview-cards";
+import { qaCountChange } from "@/components/qa/qa-count-change";
 import { qaOverviewMessages as overviewMessages } from "@/components/qa/qa-overview.messages";
 import { Stat, StatGroup } from "@/components/ui/stat";
 
@@ -58,7 +58,7 @@ export function QaWorkspaceOverview({ summary, isLoading }: QaWorkspaceOverviewP
           label={intl.formatMessage(overviewMessages.segmentsMetric)}
           value={intl.formatNumber(summary.segments)}
           detail={acrossProjects}
-          chart={<QaTopBars rows={byProject("segments")} tone="active" />}
+          chart={<QaTopBars rows={byProject("segments")} tone="primary" />}
         />
         <Stat
           label={intl.formatMessage(messages.projectsMetric)}
@@ -86,7 +86,7 @@ export function QaWorkspaceOverview({ summary, isLoading }: QaWorkspaceOverviewP
                   id: "running",
                   label: intl.formatMessage(messages.statusRunning),
                   count: stateCounts.running,
-                  tone: "active" as const,
+                  tone: "primary" as const,
                 },
                 {
                   id: "not_scanned",

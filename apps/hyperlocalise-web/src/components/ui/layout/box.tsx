@@ -95,6 +95,18 @@ const overflowClassNames = {
   scrollY: "overflow-y-auto",
 } as const;
 
+const positionClassNames = {
+  relative: "relative",
+  // The page area is the window less the app's bars and the page's own padding.
+  sticky: "sticky top-4 max-h-[calc(100dvh-9rem)]",
+} as const;
+
+const entranceClassNames = {
+  fade: "fade-in-on-mount",
+  slide:
+    "transition-[opacity,translate] duration-enter ease-out-quint starting:opacity-0 motion-safe:starting:translate-x-3 motion-safe:rtl:starting:-translate-x-3",
+} as const;
+
 const backgroundClassNames = {
   canvas: "bg-background",
   surface: "bg-card",
@@ -256,8 +268,17 @@ export type BoxProps = LayoutProps & {
   minWidth?: "0";
   /** @deprecated Use textTone="content". */
   textColor?: "foreground";
-  /** `relative` anchors an absolutely placed overlay or badge to this box. */
-  position?: "relative";
+  /**
+   * `relative` anchors an absolutely placed overlay or badge to this box. `sticky` keeps a column
+   * or panel in view beside a long list, never taller than the page area, so give it an `overflow`.
+   */
+  position?: keyof typeof positionClassNames;
+  /**
+   * How the box appears when it is added to the page. `fade` is for content that replaces a
+   * skeleton, `slide` for a panel that opens from the end of the page. Leave it out for anything
+   * opened from the keyboard.
+   */
+  entrance?: keyof typeof entranceClassNames;
   width?: BoxSize;
   height?: BoxSize;
   /** `info`, `positive`, `warn` and `critical` are the tints behind a status, `primary` a selection. */
@@ -309,6 +330,7 @@ function Box({
   minWidth,
   textColor,
   position,
+  entrance,
   width,
   height,
   background,
@@ -334,7 +356,8 @@ function Box({
     "data-slot": "box",
     ...(paddingStyles.style && { style: paddingStyles.style }),
     className: cn(
-      position === "relative" && "relative",
+      position && positionClassNames[position],
+      entrance && entranceClassNames[entrance],
       display ? displayClassNames[display] : undefined,
       maxWidth && maxWidthClassNames[maxWidth],
       flexSize && flexSizeClassNames[flexSize],

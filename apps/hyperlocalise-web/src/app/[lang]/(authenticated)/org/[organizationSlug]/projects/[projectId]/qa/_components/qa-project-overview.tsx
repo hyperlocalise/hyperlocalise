@@ -20,7 +20,7 @@ import { QaBreakdown, QaBreakdownRail } from "@/components/qa/qa-breakdown";
 import { QA_FILTER_ALL } from "@/components/qa/qa-filters-store";
 import { qaCheckLabel } from "@/components/qa/qa-findings-table";
 import { QaMeshTray, QaTopBars } from "@/components/qa/qa-graph-cards";
-import { qaCountChange } from "@/components/qa/qa-overview-cards";
+import { qaCountChange } from "@/components/qa/qa-count-change";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { qaOverviewMessages as overviewMessages } from "@/components/qa/qa-overview.messages";
 import { mqmDimensionLabel } from "@/components/qa/qa-mqm-error-form";
@@ -157,7 +157,7 @@ export function QaProjectOverview({
             tone={quality.passed ? undefined : "critical"}
             chart={
               <QaTopBars
-                tone="active"
+                tone="primary"
                 rows={mqmDimensions.map((dimension) => ({
                   id: dimension,
                   label: mqmDimensionLabel(dimension, intl),

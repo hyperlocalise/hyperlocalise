@@ -469,6 +469,23 @@ export const qaProjectRunningMswHandlers = createQaMswHandlers({
   projectFindings: [],
 });
 
+/** A scan that is running when the page opens and done when the page asks again. */
+export function qaProjectFinishingMswHandlers() {
+  let asked = 0;
+  return [
+    http.get("*/v1/orgs/:organizationSlug/projects/:projectId/qa-reports", () => {
+      asked += 1;
+      // Without a response, the finished scan below answers.
+      if (asked > 1) return undefined;
+      return HttpResponse.json({
+        reports: [{ ...qaRunningReport, projectId: qaWebsiteProjectId, id: qaWebsiteReport.id }],
+        settings: qaProjectSettings,
+      });
+    }),
+    ...createQaMswHandlers(),
+  ];
+}
+
 /** A running scan whose last progress was long ago, so the page offers to stop it. */
 export const qaProjectStalledMswHandlers = createQaMswHandlers({
   projectReports: [

@@ -108,6 +108,17 @@ describe("layout components", () => {
     expect(renderToStaticMarkup(<Box position="relative" />)).toContain('class="relative"');
   });
 
+  it("keeps a sticky Box in the page area and lets it appear with motion", () => {
+    const markup = renderToStaticMarkup(
+      <Box position="sticky" overflow="scrollY" entrance="slide" />,
+    );
+    expect(markup).toContain("sticky top-4 max-h-[calc(100dvh-9rem)]");
+    expect(markup).toContain("duration-enter");
+    // Reduced motion keeps the fade and drops the movement.
+    expect(markup).toContain("motion-safe:starting:translate-x-3");
+    expect(renderToStaticMarkup(<Box entrance="fade" />)).toContain("fade-in-on-mount");
+  });
+
   it("lays a Grid out with column widths, per breakpoint", () => {
     const fixed = renderToStaticMarkup(<Grid columns={["fill", "7rem", "auto"]} />);
     expect(fixed).toContain("grid-cols-(--grid-columns)");

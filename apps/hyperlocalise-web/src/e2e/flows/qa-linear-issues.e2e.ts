@@ -64,7 +64,7 @@ function issueTitle(key: string) {
 }
 
 async function selectFindings(page: Page, keys: readonly string[]) {
-  for (const key of keys) await (await findingCheckbox(page, key)).click();
+  for (const key of keys) await findingCheckbox(page, key).click();
 }
 
 function sendButton(page: Page) {
@@ -234,7 +234,7 @@ describe("Linear issues from QA findings", () => {
         });
         expect(await page.locator('[data-sonner-toast][data-type="success"]').count()).toBe(0);
         // Still selected, to try again.
-        expect(await (await findingCheckbox(page, key)).isChecked()).toBe(true);
+        expect(await findingCheckbox(page, key).isChecked()).toBe(true);
       }
 
       await setLinearMode(linear, "normal");
@@ -274,7 +274,7 @@ describe("Linear issues from QA findings", () => {
         filed.map(issueTitle),
       );
       for (const key of KEYS) {
-        expect(await (await findingCheckbox(page, key)).isChecked(), key).toBe(key === failing);
+        expect(await findingCheckbox(page, key).isChecked(), key).toBe(key === failing);
       }
 
       await setLinearMode(linear, "normal");

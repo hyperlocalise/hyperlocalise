@@ -51,9 +51,13 @@ export function QaBreakdownRail({ note, children }: { note?: boolean; children: 
   const intl = useIntl();
   return (
     // Stays beside a long list, and scrolls by itself when it is taller than the page.
-    <aside
+    <Box
+      tagName="aside"
+      position="sticky"
+      overflow="scrollY"
+      hideBelow="large"
+      minWidth="0"
       aria-label={intl.formatMessage(messages.label)}
-      className="sticky top-4 max-h-[calc(100dvh-9rem)] min-w-0 overflow-y-auto overscroll-contain [scrollbar-width:thin] max-lg:hidden"
     >
       <Rows spacing="3u">
         {children}
@@ -65,7 +69,7 @@ export function QaBreakdownRail({ note, children }: { note?: boolean; children: 
           </Box>
         ) : null}
       </Rows>
-    </aside>
+    </Box>
   );
 }
 

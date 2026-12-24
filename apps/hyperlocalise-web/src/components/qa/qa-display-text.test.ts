@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { qaDisplayText, qaFileName } from "./qa-display-text";
+import { qaDisplayText } from "./qa-display-text";
 
 const RS = String.fromCharCode(0x1e);
 const US = String.fromCharCode(0x1f);
@@ -45,17 +45,5 @@ describe("qaDisplayText", () => {
 
   it("leaves text without tokens untouched, including doubled spaces", () => {
     expect(qaDisplayText("Pay  now ", "Payer")).toBe("Pay  now ");
-  });
-});
-
-describe("qaFileName", () => {
-  it("returns the last path segment", () => {
-    expect(qaFileName("_posts/en/what-is-a-website-localisation-audit.md")).toBe(
-      "what-is-a-website-localisation-audit.md",
-    );
-  });
-
-  it("returns null without a path", () => {
-    expect(qaFileName(null)).toBeNull();
   });
 });

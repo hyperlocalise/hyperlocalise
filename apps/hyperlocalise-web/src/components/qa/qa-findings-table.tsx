@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
@@ -163,17 +163,9 @@ function findingDisplayMessage(finding: QaFindingRow, intl: ReturnType<typeof us
   return humanizeQaFindingMessage(finding.message);
 }
 
-/** One row per string: findings on the same key, file and locale in the same project. */
+/** Findings on the same key, file and locale in the same project are about one string. */
 function segmentId(finding: QaFindingRow) {
   return JSON.stringify([finding.projectId, finding.sourcePath, finding.key, finding.targetLocale]);
-}
-
-/**
- * The list's rows in the order the server sent them. It keeps a string's findings together
- * across pages, so a page that loads later adds rows at the end.
- */
-export function buildQaSegments(findings: readonly QaFindingRow[]): QaFindingRow[][] {
-  return [...Map.groupBy(findings, segmentId).values()];
 }
 
 /** A finding's state at a glance: fixed, ignored, an error or a warning, with the unicorn if AI found it. */
@@ -303,6 +295,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   const queryClient = useQueryClient();
   const [store] = useState(() => new QaFindingsTableStore());
   const [activeId, setActiveId] = useState<string | null>(null);
+  const listId = useId();
   const listRef = useRef<HTMLDivElement>(null);
   const anchorRef = useRef<{ id: string; top: number } | null>(null);
   // Only the pointer gets motion. Keys show their result at once.
@@ -662,6 +655,9 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 {/* The name opens the details, and its press area covers the row. */}
                 <button
                   type="button"
+                  id={`${listId}-${finding.id}-check`}
+                  // Many rows fail the same check, so the string's key is part of the name.
+                  aria-labelledby={`${listId}-${finding.id}-check ${listId}-${finding.id}-key`}
                   aria-expanded={isActive}
                   onClick={() => openFinding(isActive ? null : finding.id)}
                   className={cn(
@@ -701,7 +697,13 @@ export const QaFindingsTable = observer(function QaFindingsTable({
               <Text tagName="span" size="inherit" tone="content">
                 {formatLocaleOptionLabel(intl, finding.targetLocale)}
               </Text>
-              <Text tagName="span" size="inherit" font="mono" breakBehavior="anywhere">
+              <Text
+                tagName="span"
+                id={`${listId}-${finding.id}-key`}
+                size="inherit"
+                font="mono"
+                breakBehavior="anywhere"
+              >
                 {finding.key}
               </Text>
               {finding.projectName ? (
@@ -1021,6 +1023,11 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           locale={finding.targetLocale}
           onOpen={onOpenCheckSetting}
         />
+        {canReviewFinding && !finding.mqm?.scored ? (
+          <Text size="xsmall" tone="subtle">
+            {intl.formatMessage(mqmMessages.markErrorNeedsScoring)}
+          </Text>
+        ) : null}
       </QaFindingPanel>
     );
   };
@@ -1126,7 +1133,12 @@ export const QaFindingsTable = observer(function QaFindingsTable({
       <Grid columns={beside ? ["fill", "23rem"] : 1} spacing="2u" alignY="start">
         <Rows spacing="1.5u" minWidth="0">
           {/* Clipped, not hidden: hidden would stop the bar below from sticking. */}
-          <div ref={listRef} className="overflow-clip rounded-xl border border-border bg-card">
+          <div
+            ref={listRef}
+            role="group"
+            aria-label={intl.formatMessage(originalMessages.listLabel)}
+            className="overflow-clip rounded-xl border border-border bg-card"
+          >
             {selectionBar ? (
               <div
                 className={cn(

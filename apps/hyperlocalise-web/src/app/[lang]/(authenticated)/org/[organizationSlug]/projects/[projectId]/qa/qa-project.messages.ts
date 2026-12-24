@@ -180,16 +180,6 @@ export const qaProjectMessages = defineMessages({
     id: "iQ+Qd5bwId",
     description: "Project QA findings pagination count",
   },
-  chartHint: {
-    defaultMessage: "Select a bar to filter the findings, or a scan to open it.",
-    id: "PjwQHAKIyC",
-    description: "Project QA hint that chart bars filter findings or open a scan",
-  },
-  lastCheckedMetric: {
-    defaultMessage: "Last checked",
-    id: "vz3T4Z8Snp",
-    description: "Project QA overview metric label for when the selected scan completed",
-  },
   scansDaily: {
     defaultMessage: "Scans daily",
     id: "Nvgh1C7lWr",
@@ -422,7 +412,8 @@ export const qaProjectMessages = defineMessages({
     description: "Project QA overview: languages that did not pass the quality threshold",
   },
   pageDescription: {
-    defaultMessage: "Find and fix translation errors before they ship.", id: 'CsdakfPKOF',
+    defaultMessage: "Find and fix translation errors before they ship.",
+    id: "CsdakfPKOF",
     description: "Project QA page description under its title",
   },
 });

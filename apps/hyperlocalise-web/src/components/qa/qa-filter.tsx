@@ -18,15 +18,6 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
-import { Field, FieldLabel } from "@/components/ui/field";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-} from "@/components/ui/select";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
@@ -38,49 +29,6 @@ import { QA_FILTER_ALL } from "./qa-filters-store";
 import { qaMessages as m } from "./qa.messages";
 
 export type QaFilterOption = { value: string; label: string };
-
-export function QaFilter({
-  label,
-  value,
-  onChange,
-  options,
-  disabled,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  options: QaFilterOption[];
-  disabled?: boolean;
-}) {
-  const id = useId();
-  return (
-    <Field width="sm">
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Select
-        value={value}
-        disabled={disabled}
-        onValueChange={(next) => {
-          if (next) onChange(next);
-        }}
-      >
-        <SelectTrigger id={id} aria-label={label} width="full">
-          <SelectValue>
-            {options.find((option) => option.value === value)?.label ?? value}
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            {options.map((option) => (
-              <SelectItem key={option.value} value={option.value} label={option.label}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
-    </Field>
-  );
-}
 
 /** A small set of mutually exclusive options shown as pressed buttons. */
 export function QaSegmentedControl({
