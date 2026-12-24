@@ -135,10 +135,9 @@ Choosing between tokens:
 - **Text, icons, outlines** → the base token: `text-destructive`.
 - **A filled button or solid badge** → `bg-X-solid text-X-foreground`.
 - **An alert or soft badge** → `bg-X-muted text-X border border-X-border`.
-- **Mapping a status:** completed, approved or passed → `success`; failed or rejected →
-  `destructive`; needs review or warning → `warning`; in progress, queued or info →
-  `info`; draft, skipped or archived → `neutral`. Keep one map per domain (for example
-  job status → intent) in code, not one per component.
+- **Showing a status** → [`StatusBadge`](src/components/ui/status-badge.tsx), which picks the
+  color and the icon from what the status means. Keep one map per domain (for example job
+  status → kind) in code, not one per component.
 
 ## Badge and Alert intents
 
@@ -148,8 +147,8 @@ Choosing between tokens:
 `appearance="outline"`: colored border and text without a fill.
 
 ```tsx
-<Badge intent="success">Approved</Badge>
-<Badge intent="warning" appearance="muted">Needs review</Badge>
+<Badge intent="info" appearance="muted">New</Badge>
+<Badge intent="warning" appearance="outline">Must fix</Badge>
 <Alert intent="info" role="status">
     <AlertTitle>Sync is running</AlertTitle>
     <AlertDescription>New strings will appear when it completes.</AlertDescription>

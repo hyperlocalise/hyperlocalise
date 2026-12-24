@@ -17,6 +17,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Column } from "@/components/ui/layout/column";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { createElement, useEffect, useMemo, useState } from "react";
 import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -32,7 +33,8 @@ import {
   readJobFailureDetails,
 } from "@/lib/projects/jobs/job-failure-details";
 
-import { columnStyles, DueChip, JobAssignees, JobRowActions } from "./jobs-kanban-board";
+import { JOB_STATUS_KINDS } from "./job-status-kind";
+import { DueChip, JobAssignees, JobRowActions } from "./jobs-kanban-board";
 import { jobsGroupedListMessages as messages } from "./jobs-grouped-list.messages";
 import {
   formatJobKind,
@@ -264,10 +266,6 @@ function JobListRow({
   const updated = new Date(job.updatedAt);
   const dueDate = jobDueDate(job);
   const isSelected = selection?.isSelected(job.id) ?? false;
-  const statusStyle = columnStyles[isKanbanStatus(job.status) ? job.status : "other"];
-  const statusLabel = isKanbanStatus(job.status)
-    ? intl.formatMessage(getJobDisplayStatusMessage(job))
-    : intl.formatMessage(messages.otherGroup);
 
   return (
     <div
@@ -298,21 +296,17 @@ function JobListRow({
           </Box>
         )}
       </Column>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <span className="flex shrink-0 items-center gap-1.5 text-xs font-medium @2xl:w-36" />
-          }
-        >
-          {createElement(statusStyle.icon, {
-            "aria-hidden": true,
-            className: cn("size-4 shrink-0", statusStyle.iconClassName),
-            weight: statusStyle.iconWeight,
-          })}
-          <span className="sr-only @2xl:not-sr-only">{statusLabel}</span>
-        </TooltipTrigger>
-        <TooltipContent>{statusLabel}</TooltipContent>
-      </Tooltip>
+      <span className="flex min-w-0 shrink-0 @2xl:w-36">
+        {isKanbanStatus(job.status) ? (
+          <StatusBadge status={JOB_STATUS_KINDS[job.status]} maxWidth="full">
+            {intl.formatMessage(getJobDisplayStatusMessage(job))}
+          </StatusBadge>
+        ) : (
+          <Badge intent="neutral" appearance="muted" maxWidth="full">
+            <FormattedMessage {...messages.otherGroup} />
+          </Badge>
+        )}
+      </span>
       {showProject ? (
         <div className="hidden w-36 min-w-0 @5xl:block">
           <TypographyP lineClamp={1} size="small">
