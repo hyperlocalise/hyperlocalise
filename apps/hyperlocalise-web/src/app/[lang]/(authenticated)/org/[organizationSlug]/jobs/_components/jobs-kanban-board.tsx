@@ -81,7 +81,6 @@ type ColumnStyle = {
   iconWeight: IconWeight;
   iconClassName: string;
   accentClassName: string;
-  surfaceClassName: string;
   countIntent: SemanticIntent;
 };
 
@@ -95,7 +94,6 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconWeight: "bold",
     iconClassName: "text-neutral",
     accentClassName: "border-t-neutral",
-    surfaceClassName: "bg-muted-faint",
     countIntent: "neutral",
   },
   running: {
@@ -103,7 +101,6 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconWeight: "fill",
     iconClassName: "text-info",
     accentClassName: "border-t-info",
-    surfaceClassName: "bg-muted-faint",
     countIntent: "info",
   },
   waiting_for_review: {
@@ -111,7 +108,6 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconWeight: "bold",
     iconClassName: "text-warning",
     accentClassName: "border-t-warning",
-    surfaceClassName: "bg-warning-muted",
     countIntent: "warning",
   },
   failed: {
@@ -119,7 +115,6 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconWeight: "fill",
     iconClassName: "text-destructive",
     accentClassName: "border-t-destructive",
-    surfaceClassName: "bg-destructive-muted",
     countIntent: "destructive",
   },
   succeeded: {
@@ -127,7 +122,6 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconWeight: "fill",
     iconClassName: "text-success",
     accentClassName: "border-t-success",
-    surfaceClassName: "bg-muted-faint",
     countIntent: "success",
   },
   cancelled: {
@@ -135,7 +129,6 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconWeight: "bold",
     iconClassName: "text-subtle-foreground",
     accentClassName: "border-t-neutral-border",
-    surfaceClassName: "bg-muted-faint",
     countIntent: "neutral",
   },
   other: {
@@ -143,7 +136,6 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconWeight: "bold",
     iconClassName: "text-subtle-foreground",
     accentClassName: "border-t-neutral-border",
-    surfaceClassName: "bg-muted-faint",
     countIntent: "neutral",
   },
 };
@@ -521,9 +513,8 @@ function CollapsedColumnRail({
       onClick={onExpand}
       aria-expanded={false}
       className={cn(
-        "flex h-full w-11 shrink-0 flex-col items-center gap-3 rounded-xl border border-t-2 border-border py-3 transition-colors hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none",
+        "flex h-full w-11 shrink-0 flex-col items-center gap-3 rounded-xl border border-t-2 border-border bg-muted-faint py-3 transition-colors hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none",
         style.accentClassName,
-        style.surfaceClassName,
       )}
     >
       <Icon className={cn("size-4", style.iconClassName)} weight={style.iconWeight} />
@@ -567,10 +558,9 @@ function BoardColumn({
       })}
       data-board-column={column.key}
       className={cn(
-        "group/column flex h-full shrink-0 flex-col rounded-xl border border-t-2 border-border",
+        "group/column flex h-full shrink-0 flex-col rounded-xl border border-t-2 border-border bg-muted-faint",
         COLUMN_WIDTH_CLASS_NAME,
         style.accentClassName,
-        style.surfaceClassName,
       )}
     >
       <Box
@@ -648,9 +638,8 @@ function BoardColumnSkeleton({ columnKey, label }: { columnKey: KanbanStatus; la
     return (
       <div
         className={cn(
-          "flex h-full w-11 shrink-0 flex-col items-center gap-3 rounded-xl border border-t-2 border-border py-3",
+          "flex h-full w-11 shrink-0 flex-col items-center gap-3 rounded-xl border border-t-2 border-border bg-muted-faint py-3",
           style.accentClassName,
-          style.surfaceClassName,
         )}
       >
         <Icon className={cn("size-4", style.iconClassName)} weight={style.iconWeight} />
@@ -662,10 +651,9 @@ function BoardColumnSkeleton({ columnKey, label }: { columnKey: KanbanStatus; la
   return (
     <div
       className={cn(
-        "flex h-full shrink-0 flex-col rounded-xl border border-t-2 border-border",
+        "flex h-full shrink-0 flex-col rounded-xl border border-t-2 border-border bg-muted-faint",
         COLUMN_WIDTH_CLASS_NAME,
         style.accentClassName,
-        style.surfaceClassName,
       )}
     >
       <Box
