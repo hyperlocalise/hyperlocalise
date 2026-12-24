@@ -55,6 +55,11 @@ export const domainBrandViewMessages = defineMessages({
     id: "/MSF8xAJVo",
     description: "Heading above AI engine mention scores",
   },
+  competitorsTable: {
+    defaultMessage: "Competitors",
+    id: "T4iROdWYVY",
+    description: "Name of the table of competing brands, read out by screen readers",
+  },
   columnCompetitor: {
     defaultMessage: "Competitor",
     id: "y+opIciqLH",

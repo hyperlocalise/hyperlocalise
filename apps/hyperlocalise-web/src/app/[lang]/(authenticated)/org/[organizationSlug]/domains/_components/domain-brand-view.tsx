@@ -12,7 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { GridTemplate } from "@/components/ui/layout/grid";
 import { useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -22,12 +21,19 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Grid } from "@/components/ui/layout/grid";
-import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
+import { TypographyH2, TypographyP } from "@/components/ui/typography";
 import type { BrandEngine, BrandSentiment } from "@/lib/domains/research-prototype";
-import { DomainGridHeader, DomainGridRow } from "./domain-grid-list";
 import { useDomainResearchCatalog } from "./domain-research-context";
 
 import { DomainResearchEmpty } from "./domain-research-empty";
@@ -36,11 +42,6 @@ import { DomainResearchTextareaDialog } from "./domain-research-textarea-dialog"
 import { domainBrandViewMessages as messages } from "./domain-brand-view.messages";
 
 const ENGINES: BrandEngine[] = ["chatgpt", "claude", "gemini", "perplexity"];
-const COMPETITOR_COLUMNS: GridTemplate = [
-  { min: "10rem", max: "1.2fr" },
-  { min: "5rem", max: "0.4fr" },
-  { min: "6rem", max: "0.5fr" },
-];
 
 function sentimentMessage(sentiment: BrandSentiment) {
   switch (sentiment) {
@@ -105,42 +106,49 @@ export function DomainBrandView({ linkedDomainId }: { linkedDomainId: string }) 
           }
         />
       ) : (
-        <Box overflow="scrollX" borderRadius="medium" border="standard">
-          <DomainGridHeader columns={COMPETITOR_COLUMNS}>
-            <Text tagName="span" size="inherit">
-              <FormattedMessage {...messages.columnCompetitor} />
-            </Text>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.columnMentions} />
-            </Text>
-            <Text tagName="span" size="inherit">
-              <FormattedMessage {...messages.columnSentiment} />
-            </Text>
-          </DomainGridHeader>
-          <Rows spacing="0" dividers>
+        <Table
+          frame="outline"
+          layout="fixed"
+          minWidth="small"
+          aria-label={intl.formatMessage(messages.competitorsTable)}
+        >
+          <TableHeader background="muted">
+            <TableRow>
+              <TableHead>
+                <FormattedMessage {...messages.columnCompetitor} />
+              </TableHead>
+              <TableHead numeric width="narrow">
+                <FormattedMessage {...messages.columnMentions} />
+              </TableHead>
+              <TableHead>
+                <FormattedMessage {...messages.columnSentiment} />
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {catalog.competitors.map((row) => (
-              <DomainGridRow key={row.id} columns={COMPETITOR_COLUMNS}>
-                <Text tagName="span" weight="medium" size="inherit">
-                  {row.name}
-                </Text>
-                <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
+              <TableRow key={row.id}>
+                <TableRowHeader overflow="truncate">{row.name}</TableRowHeader>
+                <TableCell numeric tone="subtle">
                   {intl.formatNumber(row.mentions)}
-                </Text>
-                <Badge
-                  variant={
-                    row.sentiment === "positive"
-                      ? "success"
-                      : row.sentiment === "negative"
-                        ? "destructive"
-                        : "outline"
-                  }
-                >
-                  <FormattedMessage {...sentimentMessage(row.sentiment)} />
-                </Badge>
-              </DomainGridRow>
+                </TableCell>
+                <TableCell>
+                  <Badge
+                    variant={
+                      row.sentiment === "positive"
+                        ? "success"
+                        : row.sentiment === "negative"
+                          ? "destructive"
+                          : "outline"
+                    }
+                  >
+                    <FormattedMessage {...sentimentMessage(row.sentiment)} />
+                  </Badge>
+                </TableCell>
+              </TableRow>
             ))}
-          </Rows>
-        </Box>
+          </TableBody>
+        </Table>
       )}
 
       <DomainResearchTextareaDialog

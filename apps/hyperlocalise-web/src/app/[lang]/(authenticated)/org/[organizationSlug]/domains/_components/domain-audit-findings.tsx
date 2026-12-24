@@ -185,73 +185,75 @@ function CheckGroup({
 
 function FindingItem({ finding }: { finding: LocalisationDeepAuditFindingRow }) {
   return (
-    <li className="grid gap-1.5 border-b border-border py-3 last:border-b-0">
-      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-        <Badge variant={severityVariant(finding.severity)}>
-          <FormattedMessage {...severityMessage(finding.severity)} />
-        </Badge>
-        {finding.diffState === "new" ? (
-          <Badge variant="secondary">
-            <FormattedMessage {...messages.diffNew} />
+    <ListItem>
+      <Box display="grid" spacing="0.75u">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+          <Badge variant={severityVariant(finding.severity)}>
+            <FormattedMessage {...severityMessage(finding.severity)} />
           </Badge>
-        ) : null}
-        {finding.diffState === "fixed" ? (
-          <Badge variant="success">
-            <FormattedMessage {...messages.diffFixed} />
-          </Badge>
-        ) : null}
-        <TypographyP size="small" weight="medium">
-          {finding.title}
-        </TypographyP>
-      </Row>
-      <TypographyP size="small" tone="subtle">
-        {finding.summary}
-      </TypographyP>
-      {finding.url ? (
-        <a
-          href={finding.url}
-          target="_blank"
-          rel="noreferrer"
-          className="truncate text-sm text-primary underline-offset-4 hover:underline"
-        >
-          {finding.url}
-        </a>
-      ) : null}
-      <Row
-        spacing="1u"
-        wrap="wrap"
-        constrainChildren={false}
-        textSize="xsmall"
-        textTone="subtle"
-        width="auto"
-      >
-        {finding.templateKey ? (
-          <Text tagName="span" font="mono" size="inherit">
-            {finding.templateKey}
-          </Text>
-        ) : null}
-        {finding.locale ? (
-          <Text tagName="span" font="mono" size="inherit">
-            {finding.locale}
-          </Text>
-        ) : null}
-        {finding.location ? (
-          <Text tagName="span" size="inherit">
-            {finding.location}
-          </Text>
-        ) : null}
-      </Row>
-      {finding.evidence ? (
+          {finding.diffState === "new" ? (
+            <Badge variant="secondary">
+              <FormattedMessage {...messages.diffNew} />
+            </Badge>
+          ) : null}
+          {finding.diffState === "fixed" ? (
+            <Badge variant="success">
+              <FormattedMessage {...messages.diffFixed} />
+            </Badge>
+          ) : null}
+          <TypographyP size="small" weight="medium">
+            {finding.title}
+          </TypographyP>
+        </Row>
         <TypographyP size="small" tone="subtle">
-          <FormattedMessage {...messages.evidenceLabel} />: {finding.evidence}
+          {finding.summary}
         </TypographyP>
-      ) : null}
-      {finding.advice ? (
-        <TypographyP size="small">
-          <FormattedMessage {...messages.adviceLabel} />: {finding.advice}
-        </TypographyP>
-      ) : null}
-    </li>
+        {finding.url ? (
+          <a
+            href={finding.url}
+            target="_blank"
+            rel="noreferrer"
+            className="truncate text-sm text-primary underline-offset-4 hover:underline"
+          >
+            {finding.url}
+          </a>
+        ) : null}
+        <Row
+          spacing="1u"
+          wrap="wrap"
+          constrainChildren={false}
+          textSize="xsmall"
+          textTone="subtle"
+          width="auto"
+        >
+          {finding.templateKey ? (
+            <Text tagName="span" font="mono" size="inherit">
+              {finding.templateKey}
+            </Text>
+          ) : null}
+          {finding.locale ? (
+            <Text tagName="span" font="mono" size="inherit">
+              {finding.locale}
+            </Text>
+          ) : null}
+          {finding.location ? (
+            <Text tagName="span" size="inherit">
+              {finding.location}
+            </Text>
+          ) : null}
+        </Row>
+        {finding.evidence ? (
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.evidenceLabel} />: {finding.evidence}
+          </TypographyP>
+        ) : null}
+        {finding.advice ? (
+          <TypographyP size="small">
+            <FormattedMessage {...messages.adviceLabel} />: {finding.advice}
+          </TypographyP>
+        ) : null}
+      </Box>
+    </ListItem>
   );
 }
 
@@ -492,10 +494,12 @@ export function DomainAuditFindings({
               <FormattedMessage {...messages.noFindings} />
             </TypographyP>
           ) : (
-            <Box tagName="ul" pending={detail.isPlaceholderData}>
-              {findings.map((finding) => (
-                <FindingItem key={finding.id} finding={finding} />
-              ))}
+            <Box pending={detail.isPlaceholderData}>
+              <List variant="divided">
+                {findings.map((finding) => (
+                  <FindingItem key={finding.id} finding={finding} />
+                ))}
+              </List>
             </Box>
           )}
 
