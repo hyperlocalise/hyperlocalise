@@ -4297,17 +4297,13 @@ export function VisualWorkflowConfigPanel({
           </>
         ) : null}
         {config.kind === "trigger.manual" || config.kind === "logic.try_catch" ? (
-          <TypographyP
-            size="small"
-            tone="subtle"
-            wrapStyle="balance"
-            alignment="center"
-            className="py-6"
-          >
-            <FormattedMessage
-              {...(config.kind === "trigger.manual" ? messages.noConfig : messages.noSettings)}
-            />
-          </TypographyP>
+          <Box paddingY="3u">
+            <TypographyP size="small" tone="subtle" wrapStyle="balance" alignment="center">
+              <FormattedMessage
+                {...(config.kind === "trigger.manual" ? messages.noConfig : messages.noSettings)}
+              />
+            </TypographyP>
+          </Box>
         ) : null}
         {wireOnlyInputs.map((field) => (
           <WorkflowBoundField

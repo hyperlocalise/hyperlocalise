@@ -12,12 +12,8 @@
  */
 import type { ReactNode } from "react";
 
-import { Text } from "@/components/ui/typography";
-
-const hideBelowClassNames = {
-  small: "max-sm:sr-only",
-  large: "max-lg:sr-only",
-} as const;
+import type { LayoutBreakpoint } from "@/components/ui/layout/tokens";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 /**
  * The text of a button in the bottom bar. In a narrow window only its icon shows, so that every
@@ -27,12 +23,8 @@ export function FooterLabel({
   hideBelow,
   children,
 }: {
-  hideBelow: keyof typeof hideBelowClassNames;
+  hideBelow: LayoutBreakpoint;
   children: ReactNode;
 }) {
-  return (
-    <Text tagName="span" size="inherit" className={hideBelowClassNames[hideBelow]}>
-      {children}
-    </Text>
-  );
+  return <VisuallyHidden below={hideBelow}>{children}</VisuallyHidden>;
 }

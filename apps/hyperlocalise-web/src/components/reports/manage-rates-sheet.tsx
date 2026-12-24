@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Grid } from "@/components/ui/layout/grid";
 import { CopyIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useMemo, useState } from "react";
@@ -380,9 +381,9 @@ export function ManageRatesSheet({
                           <TableHead numeric>{intl.formatMessage(messages.rateColumn)}</TableHead>
                           {canManage ? (
                             <TableHead>
-                              <Text tagName="span" className="sr-only">
+                              <VisuallyHidden>
                                 {intl.formatMessage(messages.actionsColumn)}
-                              </Text>
+                              </VisuallyHidden>
                             </TableHead>
                           ) : null}
                         </TableRow>

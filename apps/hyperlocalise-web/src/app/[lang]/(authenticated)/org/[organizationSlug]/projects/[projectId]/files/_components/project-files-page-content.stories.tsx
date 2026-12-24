@@ -14,6 +14,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { expect, waitFor } from "storybook/test";
 
+import { Box } from "@/components/ui/layout/box";
 import { TypographyP } from "@/components/ui/typography";
 
 import { ProjectSectionTitle } from "../../_components/project-page-shell";
@@ -64,9 +65,11 @@ function storyFilesTree({
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-2.5">
         <div className="min-w-0">
           <ProjectSectionTitle>Project files</ProjectSectionTitle>
-          <TypographyP className="mt-0.5" size="small" tone="subtle">
-            {files.length} file{files.length === 1 ? "" : "s"}
-          </TypographyP>
+          <Box paddingTop="0.25u">
+            <TypographyP size="small" tone="subtle">
+              {files.length} file{files.length === 1 ? "" : "s"}
+            </TypographyP>
+          </Box>
         </div>
         {showBranchFilter ? (
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">

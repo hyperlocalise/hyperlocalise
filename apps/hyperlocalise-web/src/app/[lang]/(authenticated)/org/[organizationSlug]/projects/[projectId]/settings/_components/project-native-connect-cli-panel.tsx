@@ -95,13 +95,7 @@ export function ProjectNativeConnectCliPanel({
       />
 
       <Rows spacing="1u">
-        <TypographyP
-          className="tracking-[0.08em]"
-          size="xsmall"
-          weight="medium"
-          tone="subtle"
-          capitalization="uppercase"
-        >
+        <TypographyP capitalization="label" size="xsmall" weight="medium" tone="subtle">
           <FormattedMessage {...projectNativeConnectCliPanelMessages.projectIdLabel} />
         </TypographyP>
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
@@ -122,13 +116,7 @@ export function ProjectNativeConnectCliPanel({
           wrap="wrap"
           constrainChildren={false}
         >
-          <TypographyP
-            className="tracking-[0.08em]"
-            size="xsmall"
-            weight="medium"
-            tone="subtle"
-            capitalization="uppercase"
-          >
+          <TypographyP capitalization="label" size="xsmall" weight="medium" tone="subtle">
             <FormattedMessage {...projectNativeConnectCliPanelMessages.sampleConfigLabel} />
           </TypographyP>
           <CopyButton value={sampleConfig}>

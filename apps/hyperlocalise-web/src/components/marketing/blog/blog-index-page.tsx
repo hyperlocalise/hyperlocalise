@@ -62,18 +62,15 @@ function FeaturedArticle({ post, lang }: { post: PostSummary; lang: string }) {
         >
           {post.title}
         </TypographyH2>
-        <TypographyP size="large" tone="subtlest" className="max-w-[460px]">
+        <TypographyP maxWidth="29rem" size="large" tone="subtlest">
           {post.excerpt}
         </TypographyP>
-        <TypographyP
-          tagName="span"
-          weight="medium"
-          size="large"
-          className="text-primary group-hover:underline"
-        >
-          {intl.formatMessage(blogMessages.read)}{" "}
-          <span aria-hidden className="inline-block rtl:rotate-180">
-            →
+        <TypographyP tone="primary" tagName="span" weight="medium" size="large">
+          <span className="group-hover:underline">
+            {intl.formatMessage(blogMessages.read)}{" "}
+            <span aria-hidden className="inline-block rtl:rotate-180">
+              →
+            </span>
           </span>
         </TypographyP>
       </div>
@@ -167,7 +164,7 @@ export function BlogIndexPage({ posts, lang }: BlogIndexPageProps) {
         >
           {intl.formatMessage(blogMessages.indexTitle)}
         </TypographyH1>
-        <TypographyLead tone="subtlest" className="max-w-[475px] lg:text-[1.3125rem]">
+        <TypographyLead maxWidth="30rem" tone="subtlest">
           {intl.formatMessage(blogMessages.indexTagline)}
         </TypographyLead>
       </header>

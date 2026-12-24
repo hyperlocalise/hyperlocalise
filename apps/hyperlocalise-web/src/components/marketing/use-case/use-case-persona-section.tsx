@@ -17,6 +17,7 @@ import { ArrowUpRightIcon, CodeIcon, RocketLaunchIcon, TranslateIcon } from "@ph
 import Link from "next/link";
 import { FormattedMessage } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { TypographyH2, TypographyH3, TypographyP } from "@/components/ui/typography";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
@@ -99,7 +100,7 @@ export function UseCasePersonaSection({ page: current }: { page: UseCasePageCont
       <TypographyH2 weight="medium" className="max-w-3xl tracking-tighter md:text-4xl">
         <Message messageKey="personaSectionTitle" />
       </TypographyH2>
-      <TypographyP tone="subtlest" className="max-w-2xl">
+      <TypographyP maxWidth="42rem" tone="subtlest">
         <Message messageKey="personaSectionDescription" />
       </TypographyP>
       <div className="mt-10 grid gap-10 lg:grid-cols-3">
@@ -109,9 +110,11 @@ export function UseCasePersonaSection({ page: current }: { page: UseCasePageCont
             <TypographyH3 weight="medium" className="tracking-tight md:text-2xl">
               <Message messageKey={nameKey} />
             </TypographyH3>
-            <TypographyP className="mt-2" tone="subtlest">
-              <Message messageKey={descriptionKey} />
-            </TypographyP>
+            <Box paddingTop="1u">
+              <TypographyP tone="subtlest">
+                <Message messageKey={descriptionKey} />
+              </TypographyP>
+            </Box>
             <ul className="mt-6 divide-y border-t">
               {slugs.map((slug) => {
                 const page = useCasePagesBySlug[slug];

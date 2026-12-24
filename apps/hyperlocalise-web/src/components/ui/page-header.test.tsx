@@ -84,6 +84,8 @@ describe("PageHeader", () => {
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName("Product UI");
     expect(screen.getByRole("link", { name: "Memories" })).toHaveAttribute("href", "/memories");
-    expect(screen.getByText("1,204 entries")).toHaveAttribute("data-slot", "page-header-meta");
+    expect(
+      screen.getByText("1,204 entries").closest("[data-slot=page-header-meta]"),
+    ).not.toBeNull();
   });
 });

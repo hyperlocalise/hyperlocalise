@@ -155,7 +155,7 @@ export function LocalisationAuditPage({ locale, leaderboard }: LocalisationAudit
                 </p>
                 <TypographyH1>{copy.headline}</TypographyH1>
               </Rows>
-              <TypographyP className="max-w-2xl sm:text-xl" size="large" tone="subtle">
+              <TypographyP maxWidth="42rem" size="large" tone="subtle">
                 {copy.subcopy}
               </TypographyP>
             </Rows>

@@ -323,27 +323,23 @@ function LocaleRetryNote({ retry, now }: { retry: JobRetryPlan; now: number }) {
   const cause = jobRetryCauseMessage(retry.cause);
   if (!retry.nextAttemptAt || retry.attempt == null || retry.maxAttempts == null) return null;
   return (
-    <Text
-      tagName="span"
-      className="basis-full ps-6 pb-1"
-      size="xsmall"
-      tone="subtle"
-      numeric="tabular"
-    >
-      {cause && (
-        <>
-          <FormattedMessage {...cause} />{" "}
-        </>
-      )}
-      <FormattedMessage
-        {...messages.nextAttempt}
-        values={{
-          attempt: retry.attempt,
-          max: retry.maxAttempts,
-          time: formatRelativeTimestamp(retry.nextAttemptAt, intl, now),
-        }}
-      />
-    </Text>
+    <Box tagName="span" width="full" paddingStart="3u" paddingBottom="0.5u">
+      <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
+        {cause && (
+          <>
+            <FormattedMessage {...cause} />{" "}
+          </>
+        )}
+        <FormattedMessage
+          {...messages.nextAttempt}
+          values={{
+            attempt: retry.attempt,
+            max: retry.maxAttempts,
+            time: formatRelativeTimestamp(retry.nextAttemptAt, intl, now),
+          }}
+        />
+      </Text>
+    </Box>
   );
 }
 
@@ -385,7 +381,7 @@ function LocaleRow({
       )}
     >
       <LocaleStatusIcon locale={locale} live={live} />
-      <Text tagName="span" lineClamp={1} weight="medium" size="inherit" className="leading-7">
+      <Text lineHeight="loose" tagName="span" lineClamp={1} weight="medium" size="inherit">
         {locale.locale}
       </Text>
       <Box
@@ -400,7 +396,7 @@ function LocaleRow({
         textNumeric="tabular"
       >
         {locale.reusedCount ? (
-          <Text tagName="span" size="inherit" tone="inherit" className="hidden sm:inline">
+          <Text hideBelow="small" tagName="span" size="inherit" tone="inherit">
             <FormattedMessage {...messages.localeReused} values={{ count: locale.reusedCount }} />
           </Text>
         ) : null}
@@ -517,9 +513,11 @@ function RunCard({
               }}
             />
           </Text>
-          <Text tagName="span" size="xsmall" tone="subtle" flexSize="fixed" className="ms-auto">
-            <FormattedMessage {...STAGE_LABEL[run.stage]} />
-          </Text>
+          <Row tagName="span" spacing="0" width="auto" pushToEnd>
+            <Text tagName="span" size="xsmall" tone="subtle" flexSize="fixed">
+              <FormattedMessage {...STAGE_LABEL[run.stage]} />
+            </Text>
+          </Row>
         </Row>
 
         <Text size="small" tone="subtle">
@@ -549,15 +547,17 @@ function RunCard({
         ) : null}
 
         {followUpHref ? (
-          <Text size="small" className="mt-2">
-            <Link href={followUpHref} className="underline underline-offset-4">
-              <FormattedMessage
-                {...(run.locales.some((locale) => locale.status === "completed")
-                  ? messages.followUpLink
-                  : messages.followUpRetryLink)}
-              />
-            </Link>
-          </Text>
+          <Box paddingTop="1u">
+            <Text size="small">
+              <Link href={followUpHref} className="underline underline-offset-4">
+                <FormattedMessage
+                  {...(run.locales.some((locale) => locale.status === "completed")
+                    ? messages.followUpLink
+                    : messages.followUpRetryLink)}
+                />
+              </Link>
+            </Text>
+          </Box>
         ) : null}
 
         <JobRunTimeline

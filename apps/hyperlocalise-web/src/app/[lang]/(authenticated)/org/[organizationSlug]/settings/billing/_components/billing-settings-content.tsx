@@ -397,7 +397,7 @@ function ConfiguredBillingSettingsPanel({
         }
       />
       {!canManageBilling ? (
-        <Text className="-mt-4" size="xsmall" tone="subtle">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...billingSettingsContentMessages.adminOnlyPortal} />
         </Text>
       ) : null}
@@ -586,10 +586,10 @@ function ConfiguredBillingSettingsPanel({
               <Box key={plan.id} border="top" paddingY="1.5u">
                 <Row spacing="2u" align="spaceBetween" alignY="center">
                   <Rows spacing="0.5u">
-                    <Text className="leading-tight" size="small" weight="medium" tone="content">
+                    <Text size="small" weight="medium" tone="content">
                       {plan.name}
                     </Text>
-                    <Text className="leading-tight" size="small" tone="subtle">
+                    <Text size="small" tone="subtle">
                       {plan.description ?? (
                         <FormattedMessage
                           {...billingSettingsContentMessages.planDescriptionFallback}
@@ -620,9 +620,11 @@ function ConfiguredBillingSettingsPanel({
             );
           })}
           {!plans?.length ? (
-            <Text className="border-t border-border py-3" size="small" tone="subtle">
-              <FormattedMessage {...billingSettingsContentMessages.noPlansConfigured} />
-            </Text>
+            <Box border="top" paddingY="1.5u">
+              <Text size="small" tone="subtle">
+                <FormattedMessage {...billingSettingsContentMessages.noPlansConfigured} />
+              </Text>
+            </Box>
           ) : null}
         </Box>
       </BillingCard>

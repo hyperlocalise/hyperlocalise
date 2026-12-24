@@ -135,14 +135,16 @@ export function PageHeader(props: PageHeaderProps) {
               )}
               {description ? <PageHeaderDescription>{description}</PageHeaderDescription> : null}
               {meta ? (
-                <Text
-                  tagName="div"
-                  data-slot="page-header-meta"
-                  size="small"
-                  tone="subtle"
-                  className="flex flex-wrap items-center gap-x-2 gap-y-1"
-                >
-                  {meta}
+                <Text tagName="div" data-slot="page-header-meta" size="small" tone="subtle">
+                  <Row
+                    spacing="1u"
+                    spacingY="0.5u"
+                    alignY="center"
+                    wrap="wrap"
+                    constrainChildren={false}
+                  >
+                    {meta}
+                  </Row>
                 </Text>
               ) : null}
             </Rows>
@@ -179,11 +181,11 @@ export function PageHeaderTitle({
 export function PageHeaderDescription({ children }: { children: ReactNode }) {
   return (
     <TypographyP
+      maxWidth="34rem"
       data-slot="page-header-description"
       size="small"
       tone="subtle"
       wrapStyle="pretty"
-      className="max-w-prose"
     >
       {children}
     </TypographyP>
