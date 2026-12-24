@@ -63,11 +63,7 @@ function Harness() {
           views={views}
           selectedViewId={selectedView}
           onSelectView={setSelectedView}
-          onSaveView={(name) => {
-            const id = `saved-${name}`;
-            setViews((prev) => [...prev, { id, label: name, kind: "saved" }]);
-            setSelectedView(id);
-          }}
+          onNewView={() => {}}
           onDeleteSavedView={(id) => setViews((prev) => prev.filter((v) => v.id !== id))}
         />
         <ViewToolbarControls>
@@ -134,7 +130,7 @@ function Harness() {
 }
 
 describe("ViewToolbar", () => {
-  it("switches between built-in and saved views and supports saving and deleting views", () => {
+  it("switches between built-in and saved views and supports deleting views", () => {
     renderWithIntl(<Harness />);
 
     const untranslated = screen.getByRole("button", { name: "Untranslated" });
@@ -142,17 +138,8 @@ describe("ViewToolbar", () => {
     fireEvent.click(untranslated);
     expect(untranslated).toHaveAttribute("aria-pressed", "true");
 
-    fireEvent.click(screen.getByRole("button", { name: "Save current view" }));
-    const input = screen.getByPlaceholderText("Name this view…");
-    fireEvent.change(input, { target: { value: "Release 2.4 QA" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-
-    expect(screen.getByRole("button", { name: "Release 2.4 QA" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Delete QA Regressions" }));
+    fireEvent.click(screen.getByRole("button", { name: "Options for QA Regressions" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
     expect(screen.queryByRole("button", { name: "QA Regressions" })).toBeNull();
   });
 
@@ -204,6 +191,52 @@ describe("ViewToolbar", () => {
     expect(keyProp).toHaveAttribute("aria-pressed", "false");
   });
 
+  it("offers a new view, a form for each one, and to update the changed one", () => {
+    const onNewView = vi.fn();
+    const onClose = vi.fn();
+    const onEdit = vi.fn();
+    const onUpdate = vi.fn();
+    const toolbar = (props: Partial<React.ComponentProps<typeof ViewToolbarViews>>) => (
+      <IntlProvider locale="en">
+        <ViewToolbarViews
+          views={[{ id: "mine", label: "Mine", kind: "saved" }]}
+          selectedViewId=""
+          onSelectView={() => {}}
+          onNewView={onNewView}
+          onCloseViewEditor={onClose}
+          onEditSavedView={onEdit}
+          onUpdateSavedView={onUpdate}
+          {...props}
+        />
+      </IntlProvider>
+    );
+    const { rerender } = render(toolbar({}));
+    const newView = screen.getByRole("button", { name: "New view", expanded: false });
+    fireEvent.click(newView);
+    expect(onNewView).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Options for Mine" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Edit view" }));
+    expect(onEdit).toHaveBeenCalledExactlyOnceWith("mine");
+
+    rerender(toolbar({ hasUnsavedState: true }));
+    expect(newView).toHaveTextContent("Save view");
+    const changed = [{ id: "mine", label: "Mine", kind: "saved" as const, changed: true }];
+    rerender(toolbar({ hasUnsavedState: true, views: changed }));
+    expect(newView).toHaveTextContent("Save as new view");
+    fireEvent.click(screen.getByRole("button", { name: "Update “Mine”" }));
+    expect(onUpdate).toHaveBeenCalledExactlyOnceWith("mine");
+
+    rerender(toolbar({ viewEditor: { viewId: null, label: "Release" } }));
+    expect(newView).toHaveAttribute("aria-expanded", "true");
+    expect(newView).toHaveTextContent("Release");
+    fireEvent.click(newView);
+    expect(onClose).toHaveBeenCalledOnce();
+    // The form took the focus with it, so the button gets it back.
+    newView.blur();
+    rerender(toolbar({}));
+    expect(newView).toHaveFocus();
+  });
+
   it("renames a saved view in place and respects per-view flags", () => {
     const onRename = vi.fn();
     const onDelete = vi.fn();
@@ -221,8 +254,10 @@ describe("ViewToolbar", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Delete Mine" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Delete Shared" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Options for Shared" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Options for Mine" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+    expect(onDelete).toHaveBeenCalledExactlyOnceWith("mine");
 
     fireEvent.doubleClick(screen.getByRole("button", { name: "Shared" }));
     expect(screen.queryByRole("textbox", { name: "Rename Shared" })).toBeNull();
