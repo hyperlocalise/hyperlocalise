@@ -27,11 +27,11 @@ import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
+import { expectFailure } from "../helpers/alerts";
 import { runCron } from "../helpers/cron";
 import { emailsTo, notificationEmailsTo, type SentEmail } from "../helpers/emails";
 import { ageNotices, readInbox, readNotice } from "../helpers/inbox-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { expectToast } from "../helpers/job-page-fixture";
 import {
   addTeammate,
   chooseOption,
@@ -488,7 +488,7 @@ describe("notification settings", () => {
           : route.fallback(),
       );
       await settingSwitch(page, messages.emailEnabledLabel).click();
-      await expectToast(page, uiText(messages.saveError));
+      await expectFailure(page, uiText(messages.saveError));
       await expectSwitch(page, messages.emailEnabledLabel, true);
       await page.unroute(isSettings);
       await saveSetting(page, () => settingSwitch(page, messages.emailEnabledLabel).click());

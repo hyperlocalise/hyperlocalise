@@ -26,6 +26,7 @@ import { LINEAR_QA_FINDING_ISSUES_MAX } from "@/lib/linear/qa-finding-issues-lim
 
 import { e2eUrl, organizationPath } from "../constants";
 import { openPage, useE2eBrowser } from "../fixtures/browser";
+import { expectFailure } from "../helpers/alerts";
 import { toast } from "../helpers/bilingual-files";
 import { signInMember } from "../helpers/content-editor-fixture";
 import {
@@ -288,7 +289,7 @@ describe("Linear issues from QA findings", () => {
       });
 
       const linear = await connectLinear(page, admin, [team]);
-      for (const [mode, status, error, menuSays, toastSays] of [
+      for (const [mode, status, error, menuSays, failureSays] of [
         // Access was removed in Linear, which WorkOS does not know.
         [
           "expired",
@@ -311,10 +312,7 @@ describe("Linear issues from QA findings", () => {
         await teamItem(page, team).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         await setLinearMode(linear, mode);
         await teamItem(page, team).click();
-        await toast(page, uiPattern(toastSays)).waitFor({
-          state: "visible",
-          timeout: UI_TIMEOUT_MS,
-        });
+        await expectFailure(page, uiPattern(failureSays));
         expect(await page.locator('[data-sonner-toast][data-type="success"]').count()).toBe(0);
         // Still selected, to try again.
         expect(await findingCheckbox(page, key).isChecked()).toBe(true);
@@ -564,10 +562,7 @@ describe("Linear issues from QA findings", () => {
       // Someone deletes the team in Linear while the menu is open.
       const linear = await loadLinearTeams(admin, [kept]);
       await teamItem(page, removed).click();
-      await toast(page, uiPattern(messages.sendError)).waitFor({
-        state: "visible",
-        timeout: UI_TIMEOUT_MS,
-      });
+      await expectFailure(page, uiPattern(messages.sendError));
       expect(await readLinearIssues(linear)).toEqual([]);
 
       await sendToTeam(page, kept);

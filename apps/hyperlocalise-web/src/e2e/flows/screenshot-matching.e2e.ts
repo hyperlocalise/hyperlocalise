@@ -23,6 +23,7 @@ import { db, schema } from "@/lib/database/client";
 import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
 
 import { getE2ePage, loginAsAdmin, openDialog, useE2eBrowser } from "../fixtures/browser";
+import { closeFailure, expectFailure } from "../helpers/alerts";
 import { toast } from "../helpers/bilingual-files";
 import {
   openContentEditorWithAuth,
@@ -362,9 +363,8 @@ describe("matching a screenshot to its strings", () => {
       ];
       for (const file of refused) {
         await replaceImage(page, dialog, file);
-        const error = page.locator('[data-sonner-toast][data-type="error"]').first();
-        await error.waitFor({ timeout: UI_TIMEOUT_MS });
-        await error.waitFor({ state: "detached", timeout: UI_TIMEOUT_MS });
+        await expectFailure(page, uiText(editMessages.replaceFailed));
+        await closeFailure(page);
       }
       expect(await readImageSize(projectId)).toBe(original.buffer.length);
       await expectLinks(projectId, [link("checkout.cart", "auto", around(CART_LINE.at))]);

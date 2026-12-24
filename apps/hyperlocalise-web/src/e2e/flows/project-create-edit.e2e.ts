@@ -34,6 +34,7 @@ import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 
+import { expectFailure } from "../helpers/alerts";
 import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl, organizationPath, organizationProjectsPath } from "../constants";
 import {
@@ -592,7 +593,7 @@ describe("creating, editing and finding projects", () => {
         error: "identifier_taken",
       });
       // go-svc writes this text.
-      await waitForToast(page, "This project identifier is already in use");
+      await expectFailure(page, "This project identifier is already in use");
 
       for (const wrong of ["1SHOP", "ABCDEFGHIJK"]) {
         await identifierField(page).fill(wrong);

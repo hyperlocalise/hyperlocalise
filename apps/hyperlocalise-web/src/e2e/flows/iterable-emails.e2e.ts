@@ -20,6 +20,7 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { connectorSettingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-connector-settings.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
@@ -32,6 +33,7 @@ import {
 import { iterablePushUiMessages as pushMessages } from "@/lib/iterable/iterable-push-ui.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
+import { waitForDone } from "../helpers/done-mark";
 import { formButton, waitForAutomationRuns } from "../helpers/automation-fixture";
 import {
   approveTranslation,
@@ -210,10 +212,7 @@ describe("Iterable emails", () => {
         .waitFor({ timeout: UI_TIMEOUT_MS });
       expect((await requestIterableLibrary({ identity: owner })).status).not.toBe(200);
       await save("eu");
-      await page
-        .getByText(uiText(panelMessages.savedToast))
-        .first()
-        .waitFor({ timeout: UI_TIMEOUT_MS });
+      await waitForDone(page, doneMarkMessages.saved);
       await manage.waitFor({ timeout: UI_TIMEOUT_MS });
       // Copies that we made are not there to choose.
       const library = (await requestIterableLibrary({ identity: owner })).body as {

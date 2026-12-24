@@ -36,6 +36,7 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
+import { errorAlerts } from "../helpers/alerts";
 import {
   chooseFormMenuItem,
   createAutomation,
@@ -336,9 +337,9 @@ describe("automations", () => {
       // The owner's save is refused, and the form takes up the teammate's version.
       const save = formButton(page, uiText(detailMessages.saveChanges));
       await save.click();
-      const notice = page
-        .locator("[data-sonner-toast]")
-        .filter({ hasText: uiText(detailMessages.updateConflictTitle) });
+      const notice = errorAlerts(page).filter({
+        hasText: uiText(detailMessages.updateConflictDescription),
+      });
       await notice.waitFor({ state: "visible", timeout: 30_000 });
       await vi.waitFor(async () => {
         expect(await nameField(page).inputValue()).toBe("Shared automation");

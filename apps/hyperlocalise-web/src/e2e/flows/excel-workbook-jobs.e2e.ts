@@ -33,6 +33,7 @@ import {
 } from "@/lib/projects/jobs/job-failure-details";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import { expectFailure } from "../helpers/alerts";
 import {
   approveTranslation,
   editorRow,
@@ -283,10 +284,7 @@ async function expectJobRefused(
   dialog: Locator,
   reason: string,
 ) {
-  await page
-    .locator('[data-sonner-toast][data-type="error"]')
-    .getByText(reason, { exact: true })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await expectFailure(page, reason);
   expect(await dialog.isVisible()).toBe(true);
   expect(await readJobIds(project.projectId)).toEqual([]);
 }

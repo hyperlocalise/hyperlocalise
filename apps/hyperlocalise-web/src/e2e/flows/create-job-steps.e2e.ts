@@ -23,6 +23,7 @@ import { db, schema } from "@/lib/database/client";
 import { taskOverlapErrorMessages } from "@/lib/projects/jobs/task-overlap-error.messages";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
+import { expectFailure } from "../helpers/alerts";
 import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -495,7 +496,7 @@ describe("creating a job from files with steps picked by hand", () => {
         error: "strings_in_active_task",
         details: { jobIds: [translate!.id] },
       });
-      await expectToast(page, uiText(taskOverlapErrorMessages.stringsInActiveTask));
+      await expectFailure(page, uiText(taskOverlapErrorMessages.stringsInActiveTask));
       expect(await dialog.isVisible()).toBe(true);
       expect(await readJobs(projectId)).toHaveLength(2);
 

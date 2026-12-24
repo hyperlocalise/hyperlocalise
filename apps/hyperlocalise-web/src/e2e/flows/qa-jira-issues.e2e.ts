@@ -24,6 +24,7 @@ import { qaSendToJiraMenuMessages } from "@/components/qa/qa-send-to-jira-menu.m
 
 import { e2eUrl } from "../constants";
 import { useE2eBrowser } from "../fixtures/browser";
+import { expectFailure } from "../helpers/alerts";
 import { toast } from "../helpers/bilingual-files";
 import { signInMember } from "../helpers/content-editor-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
@@ -250,7 +251,7 @@ describe("Jira issues from QA findings", () => {
       expect(await create()).toMatchObject({ status: 400, body: { error: "jira_not_connected" } });
 
       const jira = await connectJira(page, admin, [site]);
-      for (const [mode, status, error, menuSays, toastSays] of [
+      for (const [mode, status, error, menuSays, failureSays] of [
         // Access was removed in Atlassian, which WorkOS does not know.
         ["expired", 400, "jira_credentials_invalid", messages.notConnected, messages.notConnected],
         ["down", 503, "jira_request_failed", messages.loadError, messages.sendError],
@@ -270,7 +271,7 @@ describe("Jira issues from QA findings", () => {
         });
         await setJiraMode(jira, mode);
         await projectOption(page, LOCALIZATION).click();
-        await expectToast(page, uiPattern(toastSays));
+        await expectFailure(page, uiPattern(failureSays));
         // Still selected, to try again.
         expect(await findingCheckbox(page, key).isChecked()).toBe(true);
       }
@@ -334,7 +335,7 @@ describe("Jira issues from QA findings", () => {
       await openProjectQa(page, project);
       await selectFindings(page, [key]);
       await sendToProject(page, strict);
-      await expectToast(page, uiPattern(messages.requiredFields, { fields: "Cost center" }));
+      await expectFailure(page, uiPattern(messages.requiredFields, { fields: "Cost center" }));
 
       await sendButton(page).click();
       await projectOption(page, OPERATIONS).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
@@ -342,7 +343,7 @@ describe("Jira issues from QA findings", () => {
       const site = jiraSite("harbour", [LOCALIZATION]);
       const jira = await loadJiraSites(admin, [site]);
       await projectOption(page, OPERATIONS).click();
-      await expectToast(page, uiPattern(messages.projectUnavailable));
+      await expectFailure(page, uiPattern(messages.projectUnavailable));
       expect(await readJiraIssues(jira)).toEqual([]);
 
       await sendToProject(page, LOCALIZATION);

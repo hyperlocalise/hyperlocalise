@@ -19,6 +19,7 @@ import { projectFileMessageFormatDialogMessages } from "@/app/[lang]/(authentica
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import { expectFailure } from "../helpers/alerts";
 import {
   editorRow,
   lockString,
@@ -37,7 +38,7 @@ import {
   saveFileSetting,
 } from "../helpers/file-settings";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { expectToast, openJobPage } from "../helpers/job-page-fixture";
+import { openJobPage } from "../helpers/job-page-fixture";
 import { openMembersPage, orgRequest } from "../helpers/members";
 import {
   confirmMerge,
@@ -366,7 +367,7 @@ describe("what merging a version branch carries to its parent", () => {
       });
       await submitMerge(page, dialog, mergeUseBase);
       // go-svc's own words, which the page shows as they come.
-      await expectToast(page, "Merge or delete child branches first.");
+      await expectFailure(page, "Merge or delete child branches first.");
       expect(await readBranchStatus(projectId, BRANCH)).toBe("active");
       expect(await readStrings(projectId, BRANCH)).toEqual(BASE);
 

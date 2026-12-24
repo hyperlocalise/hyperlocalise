@@ -19,6 +19,7 @@
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { connectorSettingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-connector-settings.messages";
@@ -40,6 +41,7 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
+import { waitForDone } from "../helpers/done-mark";
 import {
   chooseFormMenuItem,
   formButton,
@@ -210,9 +212,7 @@ describe("Braze emails", () => {
       });
       await setBrazeMode(key, "normal");
       await save.click();
-      await page
-        .getByText(uiText(panelMessages.savedToast), { exact: true })
-        .waitFor({ timeout: UI_TIMEOUT_MS });
+      await waitForDone(page, doneMarkMessages.saved);
 
       await openNewAutomation(page, project);
       await page

@@ -29,6 +29,7 @@ import {
   SAMPLE_PROJECTS,
 } from "@/lib/sample-workspace/sample-workspace-content";
 
+import { expectFailure } from "../helpers/alerts";
 import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
@@ -57,7 +58,6 @@ import {
   sampleButton,
   storedObjectKeys,
   waitForGuidelines,
-  waitForToast,
   type WorkspaceContent,
 } from "../helpers/sample-data-fixture";
 import { uiText } from "../helpers/ui-text";
@@ -221,7 +221,7 @@ describe("sample data", () => {
         const winner = pages[statuses.indexOf(201)]!;
         const loser = pages[statuses.indexOf(409)]!;
         // The server writes this text.
-        await waitForToast(loser, "Sample data is already loaded in this workspace.");
+        await expectFailure(loser, "Sample data is already loaded in this workspace.");
         await waitForDone(winner, doneMarkMessages.added);
         await waitForGuidelines(organizationId);
         const loaded = await readWorkspaceContent(organizationId);
@@ -263,7 +263,7 @@ describe("sample data", () => {
       );
       const retry = await openRemoveDialog(page);
       await retry.confirm.click();
-      await waitForToast(page, uiText(messages.removeFailed));
+      await expectFailure(page, uiText(messages.removeFailed));
       expect(await readWorkspaceContent(organizationId)).toEqual(loaded);
       await page.unroute(guidelines);
 

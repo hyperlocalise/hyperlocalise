@@ -32,12 +32,13 @@ import { nativeJobDueDateFieldMessages } from "@/app/[lang]/(authenticated)/org/
 import { db, schema } from "@/lib/database/client";
 import { jobListMessages } from "@/packages/tracking-jobs/job-list.messages";
 
+import { expectFailure } from "../helpers/alerts";
 import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl, organizationPath } from "../constants";
 import { loginAsIdentity, useE2eBrowser } from "../fixtures/browser";
 import { openSecondBrowser, REFUSED_STATUSES } from "../helpers/access-fixture";
 import { inboxRow, openInbox, readNotice } from "../helpers/inbox-fixture";
-import { expectToast, openJobPage, readJob } from "../helpers/job-page-fixture";
+import { openJobPage, readJob } from "../helpers/job-page-fixture";
 import { chooseOption, switchTo, type Teammate } from "../helpers/job-template-fixture";
 import { openJobsList } from "../helpers/jobs-bulk-fixture";
 import { createTeam, moveToTeam } from "../helpers/library-fixture";
@@ -269,7 +270,7 @@ describe("the side panels of queries and tasks", () => {
         route.request().method() === "PATCH" ? route.abort() : route.fallback(),
       );
       await chooseOption(page, queryField(page, panel.fieldStatus), uiText(shared.statusResolved));
-      await expectToast(page, uiText(panel.updateFailed));
+      await expectFailure(page, uiText(panel.updateFailed));
       await expectField(page, panel.fieldStatus, uiText(shared.statusOpen));
       expect(await readQuery(query.id)).toEqual(before);
       await page.unroute(isQuery);
@@ -283,7 +284,7 @@ describe("the side panels of queries and tasks", () => {
       expect(refused.status()).toBe(400);
       const refusal = (await refused.json()) as { error: string; message: string };
       expect(refusal.error).toBe("assignee_not_assignable");
-      await expectToast(page, refusal.message);
+      await expectFailure(page, refusal.message);
       await assigneeButton(page)
         .filter({ hasText: translator.displayName })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });

@@ -36,6 +36,7 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
+import { expectFailure } from "../helpers/alerts";
 import {
   chooseFormMenuItem,
   formButton,
@@ -148,15 +149,11 @@ describe("Storyblok", () => {
       const load = row.getByRole("button", { name: uiText(panelMessages.loadSpaces) });
       const save = row.getByRole("button", { name: uiText(panelMessages.saveConnection) });
       const region = row.getByRole("combobox").first();
-      const refusal = page
-        .locator("[data-sonner-toast]")
-        .filter({ hasText: "Invalid or expired Storyblok personal access token." })
-        .first();
 
       // The space is in the United States, and the form starts with Europe.
       await token.fill(space.token);
       await load.click();
-      await refusal.waitFor({ timeout: UI_TIMEOUT_MS });
+      await expectFailure(page, "Invalid or expired Storyblok personal access token.");
       expect(await save.count()).toBe(0);
       const refused = await requestAs({ identity: owner }, "POST", "/storyblok-connections", {
         ...connectionPayload(space),

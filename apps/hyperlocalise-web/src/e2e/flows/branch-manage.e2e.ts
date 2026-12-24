@@ -19,6 +19,7 @@ import { projectFileMessageFormatDialogMessages as formatMessages } from "@/app/
 import { projectFileSegmentationDialogMessages as segmentationMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-segmentation-dialog.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import { expectFailure } from "../helpers/alerts";
 import {
   approveTranslation,
   editorRow,
@@ -122,11 +123,7 @@ async function expectRefused(
   ]);
   const body = (await response.json()) as { error: string; message: string };
   expect({ status: response.status(), error: body.error }).toEqual(refusal);
-  await page
-    .locator('[data-sonner-toast][data-type="error"]')
-    .filter({ hasText: body.message })
-    .first()
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await expectFailure(page, body.message);
 }
 
 /** Confirms deleting a branch that the server must keep. */

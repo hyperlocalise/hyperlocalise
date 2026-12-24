@@ -33,6 +33,7 @@ import type { AppLocale } from "@/lib/app-i18n/locales";
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 
+import { expectFailure } from "../helpers/alerts";
 import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import {
@@ -593,7 +594,7 @@ describe("personal preferences", () => {
       const field = accountPage.getByRole("textbox", { name: firstName, exact: true });
       await field.fill("   ");
       await button(accountProfileFormMessages.save).click();
-      await expectToast(page, uiText(accountProfileFormMessages.firstNameRequired));
+      await expectFailure(page, uiText(accountProfileFormMessages.firstNameRequired));
       expect(await field.inputValue()).toBe("Marisol");
       await field.fill("Someone else");
       await button(accountProfileFormMessages.cancel).click();

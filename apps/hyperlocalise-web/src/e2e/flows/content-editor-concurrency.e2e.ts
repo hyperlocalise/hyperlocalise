@@ -13,7 +13,7 @@
 import { randomUUID } from "node:crypto";
 
 import { and, eq, sql } from "drizzle-orm";
-import type { BrowserContext, Page, Request, Route } from "playwright";
+import type { BrowserContext, Locator, Page, Request, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
@@ -104,12 +104,12 @@ async function withSecondEditor<T>(
   }
 }
 
-/** The warning the editor shows when someone saved the string after this person opened it. */
-function changedSinceLoadedToast(page: Page) {
-  return page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: uiText(useContentEditorMutationsMessages.translationChangedSinceLoaded) })
-    .first();
+/** Waits for the notice on a string that shows the text someone else saved after it was opened. */
+async function expectSavedMeanwhile(row: Locator, text: string) {
+  await row
+    .getByTestId("content-editor-conflict-notice")
+    .getByText(text, { exact: true })
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
 describe("two people, or a person and a job, editing the same file", () => {
@@ -193,10 +193,7 @@ describe("two people, or a person and a job, editing the same file", () => {
             const refused = await saveRowDraft(other, theirRow);
             expect(refused.status()).toBe(409);
             expect(await refused.json()).toMatchObject({ error: "stale_base" });
-            await changedSinceLoadedToast(other).waitFor({
-              state: "visible",
-              timeout: UI_TIMEOUT_MS,
-            });
+            await expectSavedMeanwhile(theirRow, "Le panier de A");
             expect(await rowText(theirRow)).toBe("Le panier de B");
 
             expect((await readTranslations(project.projectId))["cart.title"]).toEqual({
@@ -248,7 +245,7 @@ describe("two people, or a person and a job, editing the same file", () => {
         const stale = await saveRowDraft(page, row);
         expect(stale.status()).toBe(409);
         expect(await stale.json()).toMatchObject({ error: "stale_base" });
-        await changedSinceLoadedToast(page).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await expectSavedMeanwhile(row, "Ouvrir le panier");
         expect(await rowText(row)).toBe("Afficher le panier");
 
         // The editor has loaded the approved string now; the typed text is still unsaved.

@@ -30,7 +30,12 @@ import { maxCatFilteredExportSegments } from "@/lib/projects/content-editor/cont
 import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
 
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
-import { exportBilingualFile, importBilingualFile, toast } from "../helpers/bilingual-files";
+import {
+  expectNothingImported,
+  exportBilingualFile,
+  importBilingualFile,
+  toast,
+} from "../helpers/bilingual-files";
 import {
   editorRow,
   filterQueue,
@@ -420,10 +425,7 @@ describe("an offline review of the editor's list", () => {
         content: Buffer.from(saved.toString("utf8"), "latin1"),
       });
 
-      await page
-        .locator('[data-sonner-toast][data-type="error"]')
-        .first()
-        .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
+      await expectNothingImported(page, BACKGROUND_WORK.timeout);
       expect(await readTranslations(project.projectId)).toEqual(before);
     },
     TEST_TIMEOUT_MS,

@@ -25,6 +25,7 @@ import {
 } from "@/components/content-editor/shared/content-editor.messages";
 import { db, schema } from "@/lib/database/client";
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
+import { expectFailure } from "../helpers/alerts";
 import {
   chooseAiTranslation,
   replaceUnapproved,
@@ -192,12 +193,8 @@ describe("localisation manager in the editor", () => {
         expect(refusal.status()).toBe(409);
         const refused = (await refusal.json()) as { error: string; message: string };
         expect(refused).toMatchObject({ error: "cat_segment_locked" });
-        // The toast shows go-svc's message, in English only. The row's save-failure notice can
-        // hold the same text while hidden, so look in the toasts only.
-        await other
-          .locator("[data-sonner-toast]")
-          .filter({ hasText: refused.message })
-          .waitFor({ state: "visible" });
+        // The string's notice shows go-svc's message, in English only.
+        await expectFailure(other, refused.message);
         const input = editing.getByRole("textbox", {
           name: uiText(contentEditorTargetEditorMessages.targetTranslationAria),
         });

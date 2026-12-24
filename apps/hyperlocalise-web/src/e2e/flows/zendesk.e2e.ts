@@ -34,6 +34,7 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
+import { expectFailure } from "../helpers/alerts";
 import {
   chooseFormMenuItem,
   formButton,
@@ -168,20 +169,15 @@ describe("Zendesk", () => {
       const field = (label: { defaultMessage: string }) =>
         row.getByLabel(uiText(label), { exact: true });
       const save = row.getByRole("button", { name: uiText(panelMessages.save) });
-      const refusal = (message: { defaultMessage: string }) =>
-        page
-          .locator("[data-sonner-toast]")
-          .filter({ hasText: uiText(message) })
-          .first();
 
       await field(panelMessages.subdomainLabel).fill(ZENDESK_VACANT);
       await field(panelMessages.clientIdLabel).fill(helpCenter.clientId);
       await field(panelMessages.clientSecretLabel).fill("wrong");
       await save.click();
-      await refusal(panelMessages.accountNotFound).waitFor({ timeout: UI_TIMEOUT_MS });
+      await expectFailure(page, uiText(panelMessages.accountNotFound));
       await field(panelMessages.subdomainLabel).fill(`https://${ZENDESK_ACCOUNT}.zendesk.com/hc`);
       await save.click();
-      await refusal(panelMessages.invalidCredentials).waitFor({ timeout: UI_TIMEOUT_MS });
+      await expectFailure(page, uiText(panelMessages.invalidCredentials));
       expect(await readConnections(project.organizationId)).toEqual([]);
 
       await field(panelMessages.clientSecretLabel).fill(helpCenter.clientSecret);

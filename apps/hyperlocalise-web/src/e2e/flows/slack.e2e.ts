@@ -24,6 +24,7 @@ import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationDashboardPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
+import { expectFailure } from "../helpers/alerts";
 import { toast } from "../helpers/bilingual-files";
 import { localIds } from "../helpers/library-fixture";
 import {
@@ -177,10 +178,7 @@ describe("Slack", () => {
 
       // Asking again at once sends nothing more.
       await requestInvite.click({ timeout: UI_TIMEOUT_MS });
-      await toast(page, uiPattern(slackConnectInviteBannerMessages.rateLimited)).waitFor({
-        state: "visible",
-        timeout: UI_TIMEOUT_MS,
-      });
+      await expectFailure(page, uiPattern(slackConnectInviteBannerMessages.rateLimited));
       const [unchanged] = await readSlackConnectChannels(organizationId);
       expect(unchanged!.connectInvites).toHaveLength(1);
     },

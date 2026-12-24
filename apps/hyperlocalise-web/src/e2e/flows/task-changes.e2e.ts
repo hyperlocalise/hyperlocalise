@@ -29,6 +29,7 @@ import { contentEditorFileViewMessages } from "@/components/content-editor/file-
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
+import { expectFailure } from "../helpers/alerts";
 import { waitForDone } from "../helpers/done-mark";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -51,7 +52,6 @@ import {
 import {
   chooseJobAction,
   confirmInDialog,
-  expectToast,
   jobButton,
   openJobPage,
   readActionEvents,
@@ -610,7 +610,7 @@ describe("a person's task when something around it changes", () => {
       await openTask(page, project, edit);
       await jobButton(page, jobMessages.reopenTask).click({ timeout: UI_TIMEOUT_MS });
       await confirmInDialog(page, jobMessages.reopenTask);
-      await expectToast(page, uiText(jobMessages.laterStepFinished));
+      await expectFailure(page, uiText(jobMessages.laterStepFinished));
       expect(await readStatuses([edit.id, proofread.id])).toEqual(["succeeded", "succeeded"]);
 
       const [otherEdit, cancelled] = await chain();

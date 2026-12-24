@@ -31,6 +31,7 @@ import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
 import { getE2ePage, loginAsAdmin, loginWithRole, useE2eBrowser } from "../fixtures/browser";
+import { expectFailure } from "../helpers/alerts";
 import {
   openContentEditor,
   provisionEditorFixture,
@@ -53,7 +54,11 @@ import {
   uploadSourceFile,
   waitForStrings,
 } from "../helpers/public-api";
-import { chooseImportOption, importOption } from "../helpers/bilingual-files";
+import {
+  chooseImportOption,
+  expectNothingImported,
+  importOption,
+} from "../helpers/bilingual-files";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
@@ -279,7 +284,7 @@ describe("downloading translations", () => {
       });
       await download.click();
 
-      await page.locator('[data-sonner-toast][data-type="error"]').waitFor({ state: "visible" });
+      await expectFailure(page, uiText(downloadTranslationsDialogMessages.buildEmpty));
       // The dialog stays open so the person can change the options.
       expect(await dialog.isVisible()).toBe(true);
       expect(downloaded).toBe(false);
@@ -859,10 +864,7 @@ describe("editing a spreadsheet export", () => {
 
       await startImport(await openImport(page, workbook, "menu.xlsx"));
 
-      await page
-        .locator('[data-sonner-toast][data-type="error"], [data-sonner-toast][data-type="warning"]')
-        .first()
-        .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
+      await expectNothingImported(page, BACKGROUND_WORK.timeout);
       expect(await readTranslations(project.projectId)).toEqual(before);
     },
     TEST_TIMEOUT_MS,

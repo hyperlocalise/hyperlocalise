@@ -22,6 +22,7 @@ import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
 import {
   editTargets,
   exportXliff,
+  expectNothingImported,
   importResult,
   importXliff,
   toast,
@@ -155,14 +156,7 @@ describe("importing a bilingual XLIFF file in the editor", () => {
       await importXliff(page, xliff);
 
       // Either answer is a refusal: none imported, or the file is turned away.
-      await importResult(
-        page,
-        new RegExp(
-          `${uiPattern(contentEditorImportDialogMessages.noneImported).source}|${uiPattern(contentEditorImportDialogMessages.importFailed).source}`,
-        ),
-      )
-        .first()
-        .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
+      await expectNothingImported(page, BACKGROUND_WORK.timeout);
       expect(await readTranslations(project.projectId)).toEqual(french);
       expect(await readTranslations(project.projectId, "de-DE")).toEqual(german);
     },
@@ -179,11 +173,7 @@ describe("importing a bilingual XLIFF file in the editor", () => {
 
       await importXliff(page, xliff.slice(0, Math.floor(xliff.length / 2)));
 
-      // The toast shows go-svc's reason when it gives one, else "Could not import…".
-      await page
-        .locator('[data-sonner-toast][data-type="error"]')
-        .first()
-        .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
+      await expectNothingImported(page, BACKGROUND_WORK.timeout);
       expect(await readTranslations(project.projectId)).toEqual(before);
     },
     TEST_TIMEOUT_MS,

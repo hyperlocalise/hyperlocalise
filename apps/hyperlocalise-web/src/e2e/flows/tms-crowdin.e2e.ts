@@ -29,6 +29,7 @@ import {
   provisionWorkspaceIdentity,
   useE2eBrowser,
 } from "../fixtures/browser";
+import { expectFailure } from "../helpers/alerts";
 import {
   editorRow,
   isSave,
@@ -168,7 +169,7 @@ describe("Crowdin from connect to disconnect (HL-1284)", () => {
       const refused = await saveToCrowdin(page, row);
       const refusal = (await refused.json()) as { error: string; message: string };
       expect(refusal.error).toBe("no_active_tms_provider");
-      await expectToast(page, refusal.message);
+      await expectFailure(page, refusal.message);
       expect(await rowText(row)).toBe("Le panier est vide");
 
       await openPage(settings, organizationProjectsPath(owner.organizationSlug), "page-projects");

@@ -21,6 +21,7 @@ import { contentEditorQueuePanelMessages as queueMessages } from "@/components/c
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
+import { expectFailure } from "../helpers/alerts";
 import {
   editorRow,
   filterQueue,
@@ -510,7 +511,7 @@ describe("bulk actions in the editor", () => {
       await page.route(isHide, failSecondBatch);
       try {
         await chooseBulkAction(page, queueMessages.bulkHide);
-        await expectToast(
+        await expectFailure(
           page,
           uiText(messages.bulkChangePartlySaved, { completed: HIDE_BATCH, total }),
         );

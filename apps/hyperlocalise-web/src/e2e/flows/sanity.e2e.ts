@@ -37,6 +37,7 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
+import { expectFailure } from "../helpers/alerts";
 import {
   chooseFormMenuItem,
   formButton,
@@ -159,13 +160,10 @@ describe("Sanity", () => {
       await page.getByRole("option", { name: uiText(panelMessages.apiTokenMethodOption) }).click();
       const input = row.getByTestId("sanity-api-token-input");
       const save = row.getByRole("button", { name: uiText(panelMessages.saveApiToken) });
-      const refusal = page
-        .locator("[data-sonner-toast]")
-        .filter({ hasText: "Sanity refused this API token." });
 
       await input.fill(wrongToken);
       await save.click();
-      await refusal.first().waitFor({ timeout: UI_TIMEOUT_MS });
+      await expectFailure(page, "Sanity refused this API token.");
       expect(await readSanityProjects(owner)).toEqual([]);
 
       await input.fill(token);

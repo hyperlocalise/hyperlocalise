@@ -28,8 +28,9 @@ import { db, schema } from "@/lib/database/client";
 import { COMMON_LOCALES } from "@/lib/i18n/locales";
 
 import { useE2eBrowser } from "../fixtures/browser";
+import { expectFailure } from "../helpers/alerts";
 import { downloadJobOutput, FILE_JOB_WORK, waitForFileJob } from "../helpers/file-job-fixture";
-import { expectToast, openJobPage, readJob as readSavedJob } from "../helpers/job-page-fixture";
+import { openJobPage, readJob as readSavedJob } from "../helpers/job-page-fixture";
 import { addTeammate, openCreateJobDialog, submitCreateJob } from "../helpers/job-template-fixture";
 import { publicApiJson } from "../helpers/public-api";
 import {
@@ -391,7 +392,7 @@ describe("requests to the public jobs API", () => {
         .getByRole("textbox", { name: uiText(createJobDialogMessages.titleLabel), exact: true })
         .fill("Too many languages");
       await submitCreateJob(dialog);
-      await expectToast(page, TOO_MANY_LOCALES_MESSAGE);
+      await expectFailure(page, TOO_MANY_LOCALES_MESSAGE);
       expect(await dialog.isVisible()).toBe(true);
       expect(await projectJobCount(projectId)).toBe(0);
 

@@ -18,6 +18,7 @@
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { connectorSettingsMessages as treeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-connector-settings.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
@@ -26,6 +27,7 @@ import { CUSTOMER_IO_PIPES_SLUG, customerIoRegionOptionLabel } from "@/lib/custo
 import { customerIoPushUiMessages as pushMessages } from "@/lib/customer-io/customer-io-push-ui.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
+import { waitForDone } from "../helpers/done-mark";
 import {
   chooseFormMenuItem,
   createAutomation,
@@ -607,10 +609,7 @@ describe("Customer.io messages", () => {
         .waitFor({ timeout: UI_TIMEOUT_MS });
       await region("eu").click();
       await save.click();
-      await page
-        .getByText(uiText(panelMessages.savedToast))
-        .first()
-        .waitFor({ timeout: UI_TIMEOUT_MS });
+      await waitForDone(page, doneMarkMessages.saved);
 
       const automationId = await seedCustomerIoAutomation(project, owner);
       const run = (inputs?: { sourcePaths: string[] }) =>
