@@ -29,7 +29,13 @@ import {
 import type { IssueNotificationType } from "@/lib/database/schema/issue-sheet";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
-export type EmailNotificationSubjectKind = "issue" | "qa" | "job" | "string" | "glossary";
+export type EmailNotificationSubjectKind =
+  | "issue"
+  | "qa"
+  | "job"
+  | "string"
+  | "glossary"
+  | "approval";
 
 export type EmailNotificationItem = {
   id: string;
@@ -137,6 +143,10 @@ export function actionVerb(type: IssueNotificationType): string {
       return "approved the term you proposed:";
     case "glossary_proposal_rejected":
       return "rejected the term you proposed:";
+    case "approval_requested":
+      return "waits for your approval:";
+    case "approval_due_soon":
+      return "still waits for your approval:";
     default:
       return assertNever(type);
   }
@@ -162,6 +172,10 @@ function isJobNotification(item: EmailNotificationItem): boolean {
     item.type === "job_late" ||
     item.type === "job_failed"
   );
+}
+
+function isApprovalNotification(item: EmailNotificationItem): boolean {
+  return item.type === "approval_requested" || item.type === "approval_due_soon";
 }
 
 /** The words after the verb, or nothing where the verb already says what it is about. */
@@ -234,6 +248,22 @@ export function jobNotificationSummary(item: EmailNotificationItem): string {
     default:
       return actionVerb(item.type);
   }
+}
+
+/** The prompt stays out of the email: it is stored encrypted, and read only in the Inbox. */
+export function approvalNotificationSummary({ type, dueAt }: EmailNotificationItem): string {
+  const deadline = dueAt ? ` Decide by ${emailDate(dueAt)}, before the request expires.` : "";
+  return type === "approval_due_soon"
+    ? `This workflow is still waiting for your approval.${deadline}`
+    : `This workflow is waiting for your approval.${deadline}`;
+}
+
+/** One line for updates that are about their subject, not about who acted. Null for the others. */
+function eventSummary(item: EmailNotificationItem): string | null {
+  if (isQaNotification(item)) return qaNotificationSummary(item);
+  if (isJobNotification(item)) return jobNotificationSummary(item);
+  if (isApprovalNotification(item)) return approvalNotificationSummary(item);
+  return null;
 }
 
 export function qaNotificationSummary(item: EmailNotificationItem): string {
@@ -328,12 +358,13 @@ function Avatar({
 }
 
 function NotificationRow({ item }: { item: EmailNotificationItem }) {
-  if (isQaNotification(item) || isJobNotification(item)) {
+  const summary = eventSummary(item);
+  if (summary) {
     return (
       <Section style={{ marginBottom: 16 }}>
         <Text style={{ margin: 0, fontSize: 14, lineHeight: "20px", color: TEXT }}>
           <Link href={item.actionHref} style={{ color: LINK, textDecoration: "none" }}>
-            {isQaNotification(item) ? qaNotificationSummary(item) : jobNotificationSummary(item)}
+            {summary}
           </Link>
         </Text>
       </Section>
@@ -533,12 +564,9 @@ export function issueInboxNotificationsPlainText(props: IssueInboxNotificationsE
   for (const group of groupByIssue(props.notifications)) {
     lines.push(`${group.issueLabel} ${group.issueTitle}`);
     for (const item of group.items) {
-      if (isQaNotification(item)) {
-        lines.push(`- ${qaNotificationSummary(item)}`);
-        continue;
-      }
-      if (isJobNotification(item)) {
-        lines.push(`- ${jobNotificationSummary(item)}`);
+      const summary = eventSummary(item);
+      if (summary) {
+        lines.push(`- ${summary}`);
         continue;
       }
       const verb = actionVerb(item.type);

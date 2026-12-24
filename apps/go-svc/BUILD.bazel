@@ -710,6 +710,7 @@ go_integration_test(
         "native-word-count_test.go",
         "node-path-uri_test.go",
         "notification-preferences_test.go",
+        "notifications_approval_test.go",
         "notifications_test.go",
         "object-storage-config_test.go",
         "object-storage_test.go",

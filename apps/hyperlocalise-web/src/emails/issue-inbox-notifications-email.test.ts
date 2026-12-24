@@ -137,3 +137,23 @@ describe("issue inbox notifications email declined tasks", () => {
     );
   });
 });
+
+describe("issue inbox notifications email approval requests", () => {
+  it("names the workflow and says until when it waits", () => {
+    const approval = qaItem({
+      type: "approval_requested",
+      subjectKind: "approval",
+      issueLabel: "Approval",
+      issueTitle: "Publish the spring campaign",
+      dueAt: "2026-12-25T17:00:00Z",
+      errorsChange: null,
+    });
+    const text = issueInboxNotificationsPlainText(props([approval]));
+    expect(text).toContain(
+      "Approval Publish the spring campaign\n- This workflow is waiting for your approval. Decide by Dec 25, 5:00 PM UTC",
+    );
+    expect(
+      issueInboxNotificationsPlainText(props([{ ...approval, type: "approval_due_soon" }])),
+    ).toContain("This workflow is still waiting for your approval.");
+  });
+});

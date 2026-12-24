@@ -38,6 +38,7 @@ import { toast } from "sonner";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { useCopy } from "@/components/ui/use-copy";
 import {
@@ -701,88 +702,92 @@ const IssueDetailPanelView = observer(
             id={sidebarId}
             className={cn(
               // Below the query on small screens, so it must leave the query itself room to scroll.
-              "flex min-h-0 flex-col gap-1 overflow-y-auto border-t border-border px-5 py-5 max-lg:max-h-[50dvh] lg:border-t-0 lg:border-s",
+              "flex min-h-0 flex-col border-t border-border max-lg:max-h-[50dvh] lg:border-t-0 lg:border-s",
               !sidebarOpen && "lg:hidden",
             )}
           >
-            {columnsQuery.isError ? (
-              <LoadError
-                size="compact"
-                title={<FormattedMessage {...messages.loadColumnsError} />}
-                onRetry={() => void columnsQuery.refetch()}
-                retrying={columnsQuery.isFetching}
-              />
-            ) : null}
+            <ScrollArea>
+              <Box display="flex" flexDirection="column" spacing="0.5u" padding="2u">
+                {columnsQuery.isError ? (
+                  <LoadError
+                    size="compact"
+                    title={<FormattedMessage {...messages.loadColumnsError} />}
+                    onRetry={() => void columnsQuery.refetch()}
+                    retrying={columnsQuery.isFetching}
+                  />
+                ) : null}
 
-            <Rows spacing="3u">
-              <IssueStatusPanel
-                organizationSlug={organizationSlug}
-                projectId={projectId}
-                issue={issue}
-                contentEditorHref={contentEditorHref}
-                relationshipRows={
-                  <IssueRelationshipRows
+                <Rows spacing="3u">
+                  <IssueStatusPanel
                     organizationSlug={organizationSlug}
                     projectId={projectId}
-                    issueId={issue.id}
-                    relationships={relationshipsQuery.data ?? []}
-                    isLoading={relationshipsQuery.isLoading}
-                    isError={relationshipsQuery.isError}
-                    disabled={isSaving}
+                    issue={issue}
+                    contentEditorHref={contentEditorHref}
+                    relationshipRows={
+                      <IssueRelationshipRows
+                        organizationSlug={organizationSlug}
+                        projectId={projectId}
+                        issueId={issue.id}
+                        relationships={relationshipsQuery.data ?? []}
+                        isLoading={relationshipsQuery.isLoading}
+                        isError={relationshipsQuery.isError}
+                        disabled={isSaving}
+                        canEdit={canEdit}
+                      />
+                    }
+                    statusSince={statusSince}
+                    priority={showPriorityField ? priority : undefined}
+                    projectLocales={projectQuery.data?.targetLocales ?? []}
+                    shortcutsEnabled={sidebarOpen}
+                    onPriorityChange={(value) => setValue.mutate({ columnKey: "priority", value })}
+                    agentReply={agentReply}
+                    askingAgent={createComment.isPending || retryAgentReply.isPending}
+                    onAskAgent={canAskAgent ? askAgent : undefined}
+                    members={assignableMembersQuery.data?.members ?? []}
+                    membersLoading={assignableMembersQuery.isLoading}
                     canEdit={canEdit}
+                    disabled={isSaving}
+                    onChange={(changes) => updateIssue.mutate(changes)}
                   />
-                }
-                statusSince={statusSince}
-                priority={showPriorityField ? priority : undefined}
-                projectLocales={projectQuery.data?.targetLocales ?? []}
-                shortcutsEnabled={sidebarOpen}
-                onPriorityChange={(value) => setValue.mutate({ columnKey: "priority", value })}
-                agentReply={agentReply}
-                askingAgent={createComment.isPending || retryAgentReply.isPending}
-                onAskAgent={canAskAgent ? askAgent : undefined}
-                members={assignableMembersQuery.data?.members ?? []}
-                membersLoading={assignableMembersQuery.isLoading}
-                canEdit={canEdit}
-                disabled={isSaving}
-                onChange={(changes) => updateIssue.mutate(changes)}
-              />
 
-              {showCustomColumns && sidebarCustomColumns.length > 0 ? (
-                <Box>
-                  <StatusPanelTitle>
-                    <FormattedMessage {...messages.customFields} />
-                  </StatusPanelTitle>
-                  <StatusPanelProperties>
-                    {sidebarCustomColumns.map((column) => (
-                      <StatusPanelProperty
-                        inset
-                        key={column.id}
-                        icon={resolveIssueSheetColumnIcon(column.icon)}
-                        label={column.label}
-                      >
-                        <IssueCustomColumnField
-                          column={column}
-                          value={issue.values[column.key]}
-                          draft={customColumnDrafts[column.key] ?? ""}
-                          emptyValue={emptyValue}
-                          disabled={isSaving}
-                          readOnly={!canEdit}
-                          variant="sidebar"
-                          members={assignableMembersQuery.data?.members ?? []}
-                          membersLoading={assignableMembersQuery.isLoading}
-                          imageUpload={{ organizationSlug, projectId }}
-                          onDraftChange={(value) =>
-                            draftStore.setCustomColumnDraft(column.key, value)
-                          }
-                          onCommit={() => saveCustomColumnDraft(column.key)}
-                          onChange={(value) => saveCustomColumnValue(column.key, value)}
-                        />
-                      </StatusPanelProperty>
-                    ))}
-                  </StatusPanelProperties>
-                </Box>
-              ) : null}
-            </Rows>
+                  {showCustomColumns && sidebarCustomColumns.length > 0 ? (
+                    <Box>
+                      <StatusPanelTitle>
+                        <FormattedMessage {...messages.customFields} />
+                      </StatusPanelTitle>
+                      <StatusPanelProperties>
+                        {sidebarCustomColumns.map((column) => (
+                          <StatusPanelProperty
+                            inset
+                            key={column.id}
+                            icon={resolveIssueSheetColumnIcon(column.icon)}
+                            label={column.label}
+                          >
+                            <IssueCustomColumnField
+                              column={column}
+                              value={issue.values[column.key]}
+                              draft={customColumnDrafts[column.key] ?? ""}
+                              emptyValue={emptyValue}
+                              disabled={isSaving}
+                              readOnly={!canEdit}
+                              variant="sidebar"
+                              members={assignableMembersQuery.data?.members ?? []}
+                              membersLoading={assignableMembersQuery.isLoading}
+                              imageUpload={{ organizationSlug, projectId }}
+                              onDraftChange={(value) =>
+                                draftStore.setCustomColumnDraft(column.key, value)
+                              }
+                              onCommit={() => saveCustomColumnDraft(column.key)}
+                              onChange={(value) => saveCustomColumnValue(column.key, value)}
+                            />
+                          </StatusPanelProperty>
+                        ))}
+                      </StatusPanelProperties>
+                    </Box>
+                  ) : null}
+                </Rows>
+              </Box>
+            </ScrollArea>
           </aside>
         </div>
         <ConfirmDialog
