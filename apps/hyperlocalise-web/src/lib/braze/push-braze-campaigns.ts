@@ -31,8 +31,8 @@ import {
 import { loadBrazeAutomationClient } from "./credentials";
 import { selectInScopeBrazeCampaignMappings } from "./discover-locale-copies";
 import { mapProjectLocalesToBraze } from "./locale";
+import { createBrazeRunWarnings } from "./run-warnings";
 import {
-  isRemoteNewer,
   readBrazePushSourcePaths,
   selectBrazePushMappings,
   shouldSkipUnchangedBrazePush,
@@ -41,6 +41,7 @@ import {
   hashBrazeTranslationMap,
   parseBrazeTranslationMapJson,
   readBrazeTranslationMap,
+  translatedBrazeTexts,
   type BrazeTranslationMap,
 } from "./translation-map";
 
@@ -92,6 +93,7 @@ export type PushBrazeCampaignsResult = {
   skippedLocales: number;
   failedLocales: number;
   itemsProcessed: number;
+  warnings: string[];
 };
 
 export { readBrazePushSourcePaths, selectBrazePushMappings, selectInScopeBrazeCampaignMappings };
@@ -101,42 +103,35 @@ export function mergeBrazeCampaignTranslationMap(input: {
   remote: BrazeTranslationMap;
   approved: Record<string, string>;
 }): BrazeTranslationMap {
-  return readBrazeTranslationMap({
-    ...input.source,
-    ...input.remote,
-    ...input.approved,
-  });
+  // Braze refuses a text that the message no longer has.
+  return Object.fromEntries(
+    Object.entries(input.source).map(([key, text]) => [
+      key,
+      input.approved[key] ?? input.remote[key] ?? text,
+    ]),
+  );
 }
 
+/**
+ * Whether somebody changed the language in Braze since we last saw it. A translation that neither a
+ * push nor an import has seen is somebody's work, too. Without a hash, Braze has no translation.
+ */
 export function isBrazeCampaignRemoteNewer(input: {
-  remoteUpdatedAt?: string;
-  lastPushedAt: Date | null;
-  lastPushHash?: string;
+  lastSeenHash?: string;
   remoteHash?: string;
 }): boolean {
-  if (isRemoteNewer(input.remoteUpdatedAt, input.lastPushedAt)) {
-    return true;
-  }
-  return Boolean(input.lastPushHash && input.remoteHash && input.lastPushHash !== input.remoteHash);
+  return input.remoteHash != null && input.lastSeenHash !== input.remoteHash;
 }
 
 export function shouldSkipBrazeCampaignLocalePush(input: {
-  lastHash: string | undefined;
+  lastPushHash?: string;
   contentHash: string;
   overwriteWhenRemoteNewer: boolean;
-  remoteUpdatedAt?: string;
-  lastPushedAt: Date | null;
-  lastPushHash?: string;
+  lastSeenHash?: string;
   remoteHash?: string;
 }): boolean {
-  const unchanged = shouldSkipUnchangedBrazePush(input.lastHash, input.contentHash);
-  const remoteNewer = isBrazeCampaignRemoteNewer({
-    remoteUpdatedAt: input.remoteUpdatedAt,
-    lastPushedAt: input.lastPushedAt,
-    lastPushHash: input.lastPushHash,
-    remoteHash: input.remoteHash,
-  });
-  if (unchanged) {
+  const remoteNewer = isBrazeCampaignRemoteNewer(input);
+  if (shouldSkipUnchangedBrazePush(input.lastPushHash, input.contentHash)) {
     return !input.overwriteWhenRemoteNewer || !remoteNewer;
   }
   return !input.overwriteWhenRemoteNewer && remoteNewer;
@@ -160,11 +155,23 @@ export async function runPushBrazeCampaigns(input: {
 }): Promise<PushBrazeCampaignsResult> {
   const config = input.automation.toolConfig.brazeCampaigns;
   if (!config?.enabled) {
-    return { pushedLocales: 0, skippedLocales: 0, failedLocales: 0, itemsProcessed: 0 };
+    return {
+      pushedLocales: 0,
+      skippedLocales: 0,
+      failedLocales: 0,
+      itemsProcessed: 0,
+      warnings: [],
+    };
   }
   const projectId = input.automation.projectId?.trim();
   if (!projectId) {
-    return { pushedLocales: 0, skippedLocales: 0, failedLocales: 0, itemsProcessed: 0 };
+    return {
+      pushedLocales: 0,
+      skippedLocales: 0,
+      failedLocales: 0,
+      itemsProcessed: 0,
+      warnings: [],
+    };
   }
 
   const loaded = await loadBrazeAutomationClient({
@@ -189,7 +196,13 @@ export async function runPushBrazeCampaigns(input: {
     )
     .limit(1);
   if (!project) {
-    return { pushedLocales: 0, skippedLocales: 0, failedLocales: 0, itemsProcessed: 0 };
+    return {
+      pushedLocales: 0,
+      skippedLocales: 0,
+      failedLocales: 0,
+      itemsProcessed: 0,
+      warnings: [],
+    };
   }
 
   const projectTargetLocales = Array.isArray(project.targetLocales)
@@ -226,20 +239,20 @@ export async function runPushBrazeCampaigns(input: {
   let skippedLocales = 0;
   let failedLocales = 0;
   let itemsProcessed = 0;
+  const warnings: string[] = [];
+  const warn = createBrazeRunWarnings(warnings);
 
   for (const mapping of mappings) {
     itemsProcessed += 1;
     const lastPushHashes = { ...mapping.lastPushContentHash };
+    const importedHashes = { ...mapping.importedTranslationHashes };
     let mappingPushedLocales = 0;
     let lastError: Record<string, unknown> | null = null;
     let status: "active" | "push_failed" = "active";
 
     for (const projectLocale of localeMapping.jobTargetLocales) {
+      const label = `${mapping.sourceName} [${projectLocale}]`;
       const localeId = mapping.localeIds[projectLocale];
-      if (!localeId) {
-        skippedLocales += 1;
-        continue;
-      }
       try {
         const approved = await translationService.loadAsPrefilledEntries({
           organizationId: input.organizationId,
@@ -251,6 +264,13 @@ export async function runPushBrazeCampaigns(input: {
         });
         if (approved.translatedKeyCount === 0) {
           skippedLocales += 1;
+          continue;
+        }
+        if (!localeId) {
+          skippedLocales += 1;
+          warn(
+            `${label}: the message does not have this language in Braze. Add it there, run the import again, then push.`,
+          );
           continue;
         }
 
@@ -278,22 +298,29 @@ export async function runPushBrazeCampaigns(input: {
           remote: remote.translationMap,
           approved: approved.prefilled,
         });
-        const contentHash = hashBrazeTranslationMap(translationMap);
+        const remoteTexts = translatedBrazeTexts(sourceMap, remote.translationMap);
         const remoteHash =
-          Object.keys(remote.translationMap).length > 0
-            ? hashBrazeTranslationMap(remote.translationMap)
-            : undefined;
+          Object.keys(remoteTexts).length > 0 ? hashBrazeTranslationMap(remoteTexts) : undefined;
+        const pushedTexts = translatedBrazeTexts(sourceMap, translationMap);
+        const pushedHash = hashBrazeTranslationMap(pushedTexts);
+        if (remoteHash === pushedHash) {
+          skippedLocales += 1;
+          continue;
+        }
         if (
           shouldSkipBrazeCampaignLocalePush({
-            lastHash: lastPushHashes[projectLocale],
-            contentHash,
-            overwriteWhenRemoteNewer: config.overwriteWhenRemoteNewer !== false,
-            remoteUpdatedAt: remote.updatedAt,
-            lastPushedAt: mapping.lastPushedAt,
             lastPushHash: lastPushHashes[projectLocale],
+            contentHash: pushedHash,
+            overwriteWhenRemoteNewer: config.overwriteWhenRemoteNewer !== false,
+            lastSeenHash: importedHashes[projectLocale] ?? lastPushHashes[projectLocale],
             remoteHash,
           })
         ) {
+          if (lastPushHashes[projectLocale] !== pushedHash) {
+            warn(
+              `${label}: left as it is, because its translation was changed in Braze after the last push.`,
+            );
+          }
           skippedLocales += 1;
           continue;
         }
@@ -317,12 +344,14 @@ export async function runPushBrazeCampaigns(input: {
           skippedLocales += 1;
           continue;
         }
-        lastPushHashes[projectLocale] = contentHash;
+        lastPushHashes[projectLocale] = pushedHash;
+        importedHashes[projectLocale] = pushedHash;
         mappingPushedLocales += 1;
         pushedLocales += 1;
       } catch (error) {
         logger.warn({ error: permissionErrorMessage(error) }, "braze campaign push failed");
         failedLocales += 1;
+        warn(`${label}: ${permissionErrorMessage(error)}`);
         status = "push_failed";
         lastError = { message: permissionErrorMessage(error) };
       }
@@ -332,6 +361,7 @@ export async function runPushBrazeCampaigns(input: {
       .update(schema.brazeCampaignSyncStates)
       .set({
         lastPushContentHash: lastPushHashes,
+        importedTranslationHashes: importedHashes,
         lastPushedAt: mappingPushedLocales > 0 ? new Date() : mapping.lastPushedAt,
         status,
         lastError,
@@ -340,7 +370,7 @@ export async function runPushBrazeCampaigns(input: {
       .where(eq(schema.brazeCampaignSyncStates.id, mapping.id));
   }
 
-  return { pushedLocales, skippedLocales, failedLocales, itemsProcessed };
+  return { pushedLocales, skippedLocales, failedLocales, itemsProcessed, warnings };
 }
 
 async function loadRemoteTranslation(input: {
