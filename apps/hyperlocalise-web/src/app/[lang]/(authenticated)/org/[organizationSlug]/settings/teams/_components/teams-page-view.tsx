@@ -12,22 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import type { ReactNode } from "react";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { DotsThreeIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { DotsThreeIcon, PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { DoneMarkState } from "@/components/ui/done-mark";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -199,6 +192,7 @@ export function TeamsPageView({
   teamFailure,
   deletingTeam,
   isDeletingTeam,
+  deleteFailure,
   onCreateOpenChange,
   onCreateTeam,
   onEditingTeamChange,
@@ -224,6 +218,8 @@ export function TeamsPageView({
   teamFailure?: ReactNode;
   deletingTeam: TeamSummaryRow | null;
   isDeletingTeam: boolean;
+  /** Why the team was not deleted. */
+  deleteFailure?: ReactNode;
   onCreateOpenChange: (open: boolean) => void;
   onCreateTeam: (values: { name: string; slug: string }) => void;
   onEditingTeamChange: (team: TeamSummaryRow | null) => void;
@@ -407,44 +403,27 @@ export function TeamsPageView({
         onSubmit={onUpdateTeam}
       />
 
-      <Dialog
+      <DeleteDialog
         open={deletingTeam !== null}
         onOpenChange={(open) => !open && onDeletingTeamChange(null)}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...teamsPageViewMessages.deleteTeamTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              {deletingTeam
-                ? intl.formatMessage(
-                    deletingTeam.isVendor
-                      ? teamsPageViewMessages.deleteVendorTeamDescription
-                      : teamsPageViewMessages.deleteTeamDescription,
-                    {
-                      teamName: deletingTeam.name,
-                    },
-                  )
-                : ""}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onDeletingTeamChange(null)}>
-              <FormattedMessage {...teamsPageViewMessages.cancel} />
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={!deletingTeam || isDeletingTeam}
-              onClick={onDeleteTeam}
-            >
-              <TrashIcon />
-              <FormattedMessage {...teamsPageViewMessages.deleteTeamConfirm} />
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        title={
+          <FormattedMessage
+            {...teamsPageViewMessages.deleteTeamTitle}
+            values={{ teamName: deletingTeam?.name }}
+          />
+        }
+        description={
+          <FormattedMessage
+            {...(deletingTeam?.isVendor
+              ? teamsPageViewMessages.deleteVendorTeamDescription
+              : teamsPageViewMessages.deleteTeamDescription)}
+          />
+        }
+        confirmLabel={<FormattedMessage {...teamsPageViewMessages.deleteTeamConfirm} />}
+        pending={isDeletingTeam}
+        failure={deleteFailure}
+        onConfirm={onDeleteTeam}
+      />
     </PageShell>
   );
 }

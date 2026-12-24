@@ -61,7 +61,7 @@ import {
   readTemplateSettings,
 } from "../helpers/project-template-fixture";
 import { chooseProperty, propertyField, toggleProperties } from "../helpers/property-menu";
-import { languageOptionText, uiText } from "../helpers/ui-text";
+import { languageOptionText, uiPattern, uiText } from "../helpers/ui-text";
 
 // The roles of a template's translation memories are in translation-memory-roles.e2e.ts.
 
@@ -594,7 +594,7 @@ describe("project templates", () => {
       await templateRow(page, editedName)
         .getByRole("button", { name: uiText(pageMessages.deleteLabel, { name: editedName }) })
         .click();
-      const confirm = page.getByRole("alertdialog", { name: uiText(pageMessages.deleteTitle) });
+      const confirm = page.getByRole("alertdialog", { name: uiPattern(pageMessages.deleteTitle) });
       expect(
         await saveAnswer(
           page,
