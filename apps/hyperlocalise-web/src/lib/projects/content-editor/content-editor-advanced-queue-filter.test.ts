@@ -212,6 +212,29 @@ describe("countAdvancedQueueFilterFields", () => {
   });
 });
 
+describe("quick filters held beside a status", () => {
+  it("keeps any value and the ones each filter knows, and counts them", () => {
+    const filter = {
+      queries: "context_request",
+      translatedBy: "agent",
+      origin: "any",
+      machineTranslated: "mt",
+    };
+    expect(parseAdvancedQueueFilter(JSON.stringify(filter))).toEqual(filter);
+    expect(countAdvancedQueueFilterFields(filter)).toBe(4);
+    expect(
+      parseAdvancedQueueFilter(
+        JSON.stringify({
+          queries: "spelling",
+          translatedBy: "x",
+          origin: "agent",
+          comments: "with",
+        }),
+      ),
+    ).toEqual({ comments: "with" });
+  });
+});
+
 describe("strings with no labels", () => {
   it("keeps the field only when it is on, and counts it", () => {
     expect(compactAdvancedQueueFilter({ withoutLabels: false })).toEqual({});

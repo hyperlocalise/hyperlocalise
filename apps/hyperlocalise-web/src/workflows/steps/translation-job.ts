@@ -1073,8 +1073,11 @@ export async function readImageSourceTextForJobStep(input: {
   "use step";
   const { readStoredImageText } = await import("@/lib/projects/files/image-variant-service");
   const { listGlossaryTermsForProject } = await import("@/lib/glossary/query-glossary-terms");
+  const { projectSearchesGuidelines } =
+    await import("@/lib/knowledge-memory/live-project-guidelines");
+  const { resolveWorkspaceKnowledgeFlag } = await import("@/lib/flags/workspace-flags");
   // Reviewed text layers are free to read. Extraction is a model call, so it runs
-  // only when the project has glossary terms to match.
+  // only when the project has glossary terms or guidelines to match.
   const hasGlossaryTerms =
     (
       await listGlossaryTermsForProject({
@@ -1085,11 +1088,17 @@ export async function readImageSourceTextForJobStep(input: {
         maxPairs: 1,
       })
     ).length > 0;
+  const allowExtraction =
+    hasGlossaryTerms ||
+    ((await resolveWorkspaceKnowledgeFlag({ organizationId: input.organizationId }).catch(
+      () => false,
+    )) &&
+      (await projectSearchesGuidelines(input)));
   const result = await readStoredImageText({
     organizationId: input.organizationId,
     projectId: input.projectId,
     storedFileId: input.storedFileId,
-    allowExtraction: hasGlossaryTerms,
+    allowExtraction,
   });
   return result.ok ? result.value : "";
 }

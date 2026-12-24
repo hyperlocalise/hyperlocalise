@@ -14,9 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { GlossaryHistoryCategory } from "@/lib/go-svc/go-svc-client.types";
-import { identityInitials } from "@/lib/primitives/identity-visuals";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 
@@ -27,23 +25,6 @@ import {
   type GlossaryHistoryChange,
 } from "./glossary-activity";
 import { glossaryActivityMessages as messages } from "./glossary-activity.messages";
-
-export function GlossaryPersonAvatar({
-  name,
-  userId,
-  avatarUrl,
-}: {
-  name: string;
-  userId?: string | null;
-  avatarUrl?: string | null;
-}) {
-  return (
-    <Avatar size="sm" aria-hidden>
-      {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
-      <AvatarFallback identity={userId ?? name}>{identityInitials(name)}</AvatarFallback>
-    </Avatar>
-  );
-}
 
 export function GlossaryCategoryBadge({ category }: { category: string | undefined }) {
   const badge = category ? CATEGORY_BADGES[category as GlossaryHistoryCategory] : undefined;

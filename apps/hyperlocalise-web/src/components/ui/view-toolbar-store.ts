@@ -25,6 +25,7 @@ import type {
   ViewToolbarToggleOption,
   ViewToolbarViewItem,
 } from "./view-toolbar";
+import { activeFiltersOf } from "./view-toolbar-filter-values";
 
 /** Extensions without an `order` sort after ordered ones, in registration order. */
 const DEFAULT_EXTENSION_ORDER = 1000;
@@ -237,24 +238,7 @@ export class ViewToolbarStore {
 
   /** One chip per field with a selection, for `ViewToolbarActiveFilters`. */
   get activeFilters(): readonly ViewToolbarActiveFilter[] {
-    const selected = this.selectedFilterValues;
-    return this.filterCategories.flatMap((category) => {
-      const values = selected[category.id];
-      if (!values || values.length === 0) {
-        return [];
-      }
-      const labels = values.map(
-        (value) => category.options.find((option) => option.value === value)?.label ?? value,
-      );
-      return [
-        {
-          id: category.id,
-          field: category.id,
-          fieldLabel: category.label,
-          valueLabel: labels.join(", "),
-        },
-      ];
-    });
+    return activeFiltersOf(this.filterCategories, this.selectedFilterValues);
   }
 
   private filterOwner(field: string) {

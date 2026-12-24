@@ -98,6 +98,23 @@ describe("OwnKeyEngineClient", () => {
     expect(requests).toHaveLength(1);
   });
 
+  it("asks DeepL for a text's language by having it translated", async () => {
+    answers = [{ body: { translations: [{ detected_source_language: "PT", text: "Bye" }] } }];
+    await expect(client("deepl").detectLanguage("Tchau")).resolves.toBe("pt");
+    expect(requests[0]!.request.url).toBe("/v2/translate");
+    expect(requests[0]!.body).toEqual({ text: ["Tchau"], target_lang: "EN-US" });
+  });
+
+  it.each([
+    ["zh-CN", "zh-CN"],
+    ["und", null],
+  ])("asks Google for a text's language, which answers %s", async (language, expected) => {
+    answers = [{ body: { data: { detections: [[{ language, confidence: 1 }]] } } }];
+    await expect(client("google_translate").detectLanguage("再见")).resolves.toBe(expected);
+    expect(requests[0]!.request.url).toBe("/language/translate/v2/detect");
+    expect(requests[0]!.body).toEqual({ q: ["再见"] });
+  });
+
   it("waits as long as DeepL asks when it is busy, then tries again", async () => {
     answers = [
       { status: 429, headers: { "retry-after": "2" } },

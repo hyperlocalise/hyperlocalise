@@ -64,6 +64,11 @@
           "who": "Admin",
           "steps": [
             {
+              "id": "translate.engine.email",
+              "title": "In a file sent by email",
+              "who": "Manager"
+            },
+            {
               "id": "translate.engine.rejected",
               "title": "The provider refuses the key, or its limit is reached",
               "who": "Admin"

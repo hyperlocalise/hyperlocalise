@@ -47,6 +47,10 @@ func TestCrowdinStringsCroql(t *testing.T) {
 		"count of labels where (id = 3 or id = 7) > 0 and count of labels where (id = 9) = 0": {query: StringListQuery{Advanced: &StringFilter{
 			IncludeLabelMode: "include_any", IncludeLabelIDs: []string{"3", "7"}, ExcludeLabelMode: "exclude_any", ExcludeLabelIDs: []string{"9"},
 		}}},
+		// A status with the quick filters that are on beside it. The status no longer leaves queries out.
+		language + `is translated and not is approved) > 0 and count of comments where (has unresolved issue) > 0 and ` + language + "is translated by mt) > 0": {
+			query: StringListQuery{Filter: "needs_review", Advanced: &StringFilter{Queries: "any", MachineTranslated: "mt"}},
+		},
 	} {
 		test.query.Locale = "fr"
 		if got := crowdinStringsCroql(test.query, test.files, test.status); got != want {

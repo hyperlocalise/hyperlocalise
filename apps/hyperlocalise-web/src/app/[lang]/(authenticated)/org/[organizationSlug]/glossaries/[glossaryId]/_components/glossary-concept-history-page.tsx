@@ -18,6 +18,7 @@ import { useMemo, useState } from "react";
 import { ArrowCounterClockwiseIcon, ColumnsIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { toast } from "sonner";
 
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
@@ -54,11 +55,7 @@ import { glossaryActivityMessages } from "./glossary-activity.messages";
 import { GlossaryCompareVersionsDialog } from "./glossary-compare-versions-dialog";
 import { glossaryConceptHistoryMessages as messages } from "./glossary-concept-history-page.messages";
 import { glossaryHistoryPageMessages } from "./glossary-history-page.messages";
-import {
-  GlossaryCategoryBadge,
-  GlossaryChangeList,
-  GlossaryPersonAvatar,
-} from "./glossary-history-visuals";
+import { GlossaryCategoryBadge, GlossaryChangeList } from "./glossary-history-visuals";
 import { invalidateGlossaryContents } from "./invalidate-glossary";
 import { useGlossary } from "./use-glossary";
 
@@ -360,7 +357,7 @@ function HistoryEntry({
   const summary = describeGlossaryEvent(event, intl);
   return (
     <Row tagName="article" spacing="1.5u" textSize="small" width="auto">
-      <GlossaryPersonAvatar
+      <PersonAvatar
         name={event.actorDisplayName}
         userId={event.actorUserId}
         avatarUrl={event.actorAvatarUrl}

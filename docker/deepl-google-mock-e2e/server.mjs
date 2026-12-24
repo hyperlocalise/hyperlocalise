@@ -3,7 +3,8 @@
 // It has the calls that the web app (src/lib/providers/machine-translation/own-key-engine-client.ts)
 // and `hl run` (internal/mt) make:
 //   DeepL   GET  /v3/languages, POST /v2/translate with JSON (web app) or a form (`hl`)
-//   Google  GET  /language/translate/v2/languages, POST /language/translate/v2
+//   Google  GET  /language/translate/v2/languages, POST /language/translate/v2,
+//           POST /language/translate/v2/detect. Every text is English
 //
 // - Callers use the services' own addresses. docker/mock-gateway-e2e answers there and passes each
 //   call on to port 4281, so the code under test is unchanged.
@@ -188,6 +189,11 @@ async function handleGoogle(req, res, url) {
     return send(res, 200, {
       data: { languages: GOOGLE_LANGUAGES.map((language) => ({ language })) },
     });
+  }
+  if (call === "POST /language/translate/v2/detect") {
+    if (isRefused) return googleRefusesKey(res);
+    const detections = JSON.parse(body).q.map(() => [{ language: "en", confidence: 1 }]);
+    return send(res, 200, { data: { detections } });
   }
   if (call !== "POST /language/translate/v2") return notInMock(res, call);
 

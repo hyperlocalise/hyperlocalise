@@ -150,13 +150,17 @@ async function openAiDialogForStrings(
  * glossary of the account. The web app names an empty list of each. Lara's Go SDK leaves an empty
  * list out, so for `hl` this relies on an account without memories and glossaries.
  */
-async function expectPrivateRequests(word: string, sender: "web" | "hl") {
+async function expectPrivateRequests(
+  word: string,
+  sender: "web" | "hl",
+  source: string | null = "en-US",
+) {
   const requests = await laraRequestsWithText(word);
   expect(requests).not.toEqual([]);
   const unused = sender === "web" ? [] : null;
   for (const request of requests) {
     expect(request).toMatchObject({
-      source: "en-US",
+      source,
       noTrace: true,
       reasoning: false,
       adaptTo: unused,
@@ -508,7 +512,8 @@ describe("translating with Lara", () => {
         expect(JSON.parse(content.toString("utf8"))).toEqual({
           title: laraTranslation(FRENCH, title),
         });
-        await expectPrivateRequests(word, "hl");
+        // The email names no source language, so Lara finds it out.
+        await expectPrivateRequests(word, "hl", null);
       } else {
         await waitForEmailJobs(organizationId, { "camp.json": "failed" });
         expect(answer.attachments).toEqual([]);

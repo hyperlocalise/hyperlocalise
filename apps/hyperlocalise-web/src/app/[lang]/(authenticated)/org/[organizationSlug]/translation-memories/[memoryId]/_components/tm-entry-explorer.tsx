@@ -69,7 +69,7 @@ import { TmEntryListToolbar } from "./tm-entry-list-toolbar";
 import {
   buildTmEntryLocaleOptions,
   canGoToPreviousTmEntryPage,
-  getActiveTmEntryFilterChips,
+  hasTmEntryListFilters,
   readTmEntryScrollOffset,
   tmEntryCursorStackStorageKey,
   tmEntryListFilterKey,
@@ -336,7 +336,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   const total = entriesQuery.data?.total ?? 0;
   const hasMore = entriesQuery.data?.pagination.hasMore ?? Boolean(entriesQuery.data?.nextCursor);
   const selectedEntry = entries.find((entry) => entry.id === state.entry) ?? null;
-  const hasFilters = getActiveTmEntryFilterChips(state).length > 0;
+  const hasFilters = hasTmEntryListFilters(state);
   const visibleEntryIds = entries.map((entry) => entry.id);
   const selectedVisibleEntries = entries.filter((entry) => selectedEntryIds.includes(entry.id));
   const selectedVisibleIds = selectedVisibleEntries.map((entry) => entry.id);
@@ -615,6 +615,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
       </Row>
 
       <TmEntryListToolbar
+        organizationSlug={organizationSlug}
         state={state}
         searchDraft={searchDraft}
         localeOptions={localeOptions}

@@ -14,7 +14,7 @@
  */
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import type { OtaHistoryPerson } from "@/lib/ota/release-history";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
@@ -38,17 +38,9 @@ export function ReleasePerson({ person }: { person: OtaHistoryPerson | null }) {
     );
   }
   const name = personName(intl, person);
-  const initials = (person.name ?? "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => (Array.from(part)[0] ?? "").toLocaleUpperCase())
-    .join("");
   return (
     <Box tagName="span" display="inline-flex" minWidth="0" alignY="center" spacing="1u">
-      <Avatar size="sm" aria-hidden>
-        <AvatarFallback>{initials || "?"}</AvatarFallback>
-      </Avatar>
+      <PersonAvatar userId={person.id} name={name} />
       <Text tagName="span" minWidth="0" breakBehavior="word" size="inherit">
         {name}
       </Text>

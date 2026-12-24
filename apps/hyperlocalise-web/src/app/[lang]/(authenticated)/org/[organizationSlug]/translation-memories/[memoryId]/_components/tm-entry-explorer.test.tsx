@@ -52,6 +52,11 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({
     loading: false,
     client: {
+      member: {
+        list: async () => ({
+          members: [{ userId: "user_ada", displayName: "Ada Lovelace", status: "active" }],
+        }),
+      },
       memory: {
         entries: {
           list: (...args: unknown[]) => apiMocks.listEntries(...args),
@@ -372,10 +377,8 @@ describe("TmEntryExplorer", () => {
     await waitFor(() => {
       expect(screen.getByDisplayValue("checkout")).toBeInTheDocument();
     });
-    expect(screen.getByText(/Search: checkout/)).toBeInTheDocument();
-    await userEvent.setup().click(screen.getByRole("button", { name: "Display" }));
-    expect(screen.getByLabelText("Sort by")).toHaveTextContent("Modified");
-    expect(screen.getByLabelText("Order")).toHaveTextContent("Oldest first");
+    expect(screen.getByRole("button", { name: "Origin: Import. Change" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Provider: crowdin. Change" })).toBeInTheDocument();
     expect(apiMocks.listEntries).toHaveBeenCalledWith(
       "acme",
       "mem_1",
@@ -391,6 +394,21 @@ describe("TmEntryExplorer", () => {
         sortDir: "asc",
       },
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+  });
+
+  it("applies a filter as soon as it is picked in the menu", async () => {
+    const user = userEvent.setup();
+    apiMocks.listEntries.mockResolvedValue(jsonResponse(createPage([createEntry()])));
+    renderExplorer();
+
+    await user.click(await screen.findByRole("button", { name: "Filter" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Creator" }));
+    await user.click(await screen.findByRole("menuitemradio", { name: "Ada Lovelace" }));
+
+    expect(navigation.replace).toHaveBeenLastCalledWith(
+      expect.stringContaining("createdByUserId=user_ada"),
+      expect.anything(),
     );
   });
 

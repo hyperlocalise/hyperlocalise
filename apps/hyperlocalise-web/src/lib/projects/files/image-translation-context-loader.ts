@@ -18,6 +18,7 @@ import {
   FILE_TRANSLATION_GLOSSARY_PAIR_LIMIT,
   listGlossaryTermsForProject,
 } from "@/lib/glossary/query-glossary-terms";
+import { projectSearchesGuidelines } from "@/lib/knowledge-memory/live-project-guidelines";
 import { buildImageTranslationContextLines } from "@/lib/projects/files/image-translation-context";
 import { loadTranslationGuidelines } from "@/lib/translation/context";
 
@@ -32,6 +33,11 @@ export async function loadProjectImageTranslationContextLines(input: {
   targetLocale: string;
   sourceLocale?: string | null;
   instructions?: string | null;
+  /**
+   * Reads the text in the source image, which guidelines are matched against. It is a model call,
+   * so it runs only when the project has guidelines to match. Empty when the text can't be read.
+   */
+  readSourceText: () => Promise<string>;
 }): Promise<string[]> {
   const [project] = await db
     .select({
@@ -59,6 +65,26 @@ export async function loadProjectImageTranslationContextLines(input: {
     organizationId: project.organizationId,
   }).catch(() => false);
 
+  const loadGuidelines = async () => {
+    const sourceText = (await projectSearchesGuidelines({
+      organizationId: project.organizationId,
+      projectId: project.id,
+    }))
+      ? await input.readSourceText()
+      : "";
+    return loadTranslationGuidelines({
+      project: {
+        id: project.id,
+        name: project.name,
+        organizationId: project.organizationId,
+        translationContext: project.translationContext,
+      },
+      sourceLocale: effectiveSourceLocale || "en-US",
+      targetLocales: [input.targetLocale],
+      sourceText,
+    });
+  };
+
   const [glossaryTerms, guidelines] = await Promise.all([
     effectiveSourceLocale
       ? listGlossaryTermsForProject({
@@ -69,19 +95,7 @@ export async function loadProjectImageTranslationContextLines(input: {
           maxPairs: FILE_TRANSLATION_GLOSSARY_PAIR_LIMIT,
         }).catch(() => [])
       : Promise.resolve([]),
-    knowledgeMemoryEnabled
-      ? loadTranslationGuidelines({
-          project: {
-            id: project.id,
-            name: project.name,
-            organizationId: project.organizationId,
-            translationContext: project.translationContext,
-          },
-          sourceLocale: effectiveSourceLocale || "en-US",
-          targetLocales: [input.targetLocale],
-          sourceText: "",
-        }).catch(() => null)
-      : Promise.resolve(null),
+    knowledgeMemoryEnabled ? loadGuidelines().catch(() => null) : Promise.resolve(null),
   ]);
 
   return buildImageTranslationContextLines({

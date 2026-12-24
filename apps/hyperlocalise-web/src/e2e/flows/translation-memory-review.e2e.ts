@@ -66,6 +66,9 @@ import {
   uploadSourceFile,
   waitForStrings,
 } from "../helpers/public-api";
+import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
+
+import { chooseListFilter } from "../helpers/list-filters";
 import {
   chooseLocale,
   downloadSelection,
@@ -451,16 +454,12 @@ describe("translation memory entries", () => {
       await page.getByRole("searchbox", { name: searchLabel, exact: true }).fill("Invoice line");
       await waitForShownCount(page, { shown: PAGE_SIZE, total: matching + 4 });
 
-      await page
-        .getByRole("button", { name: uiText(listMessages.filterButton), exact: true })
-        .click();
-      const targetLocaleLabel = uiText(listMessages.targetLocaleLabel);
-      await chooseLocale(page, targetLocaleLabel, "fr-FR");
+      await chooseListFilter(
+        page,
+        listMessages.targetLocaleLabel,
+        formatLocaleOptionLabel({ formatMessage: (message) => uiText(message) }, "fr-FR"),
+      );
       await waitForShownCount(page, { shown: PAGE_SIZE, total: matching + 2 });
-      await page.keyboard.press("Escape");
-      await page
-        .getByRole("combobox", { name: targetLocaleLabel, exact: true })
-        .waitFor({ state: "hidden" });
 
       // The tab counts every draft of the memory, whatever the other filters are.
       await openReviewView(page, uiText(listMessages.reviewTabDrafts, { count: matching + 3 }), {

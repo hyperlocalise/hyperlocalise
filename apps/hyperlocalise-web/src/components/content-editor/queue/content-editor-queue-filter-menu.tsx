@@ -32,15 +32,16 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
+import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import { fetchProjectFileContentEditorLabels } from "@/components/content-editor/project-file/project-file-content-editor-api";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
 import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { translationOriginMessages } from "@/components/content-editor/shared/translation-origin.messages";
 import { qaMessages } from "@/components/qa/qa.messages";
-import { CommentIcon, QueriesIcon, ScreenshotsIcon } from "@/components/ui/app-icons";
-import { DateRangeInput } from "@/components/ui/date-input";
-import { Rows } from "@/components/ui/layout/rows";
+import { CommentIcon, JobsIcon, QueriesIcon, ScreenshotsIcon } from "@/components/ui/app-icons";
 import { Text } from "@/components/ui/typography";
+import { dateFilterCategory } from "@/components/ui/view-toolbar-date-filter";
 import type { ViewToolbarFilterCategory } from "@/components/ui/view-toolbar";
 import {
   useViewToolbarExtension,
@@ -78,8 +79,6 @@ import {
   ANY_VALUE,
   clearQueueFilterField,
   clearQueueFilters,
-  CUSTOM_DATES_VALUE,
-  datePeriods,
   NO_LABEL_VALUE,
   selectedQueueFilterValues,
   setAdvancedQueueFilter,
@@ -192,84 +191,6 @@ function TranslatedByOptionsLoader({
   return null;
 }
 
-/** The chosen days as text, such as "1 Nov – 20 Nov 2026". The days have no time zone of their own. */
-function dateRangeLabel(intl: IntlShape, from?: string, to?: string) {
-  const format = { dateStyle: "medium", timeZone: "UTC" } as const;
-  if (from && to) {
-    return intl.formatDateTimeRange(new Date(from), new Date(to), format);
-  }
-  return from
-    ? intl.formatMessage(messages.since, { date: intl.formatDate(from, format) })
-    : intl.formatMessage(messages.until, { date: intl.formatDate(to, format) });
-}
-
-function buildDateField({
-  intl,
-  id,
-  label,
-  from,
-  to,
-  timeZone,
-  onChange,
-}: {
-  intl: IntlShape;
-  id: "added" | "updated";
-  label: string;
-  from?: string;
-  to?: string;
-  /** Set when the days are counted in the person's own time zone. */
-  timeZone?: string;
-  onChange: (from: string | undefined, to: string | undefined) => void;
-}): Field {
-  const periodLabels = {
-    today: messages.today,
-    last_7_days: messages.last7Days,
-    last_30_days: messages.last30Days,
-  };
-  const custom = selectedQueueFilterValues({
-    filter: "all",
-    advanced: { addedFrom: from, addedTo: to },
-  }).added?.includes(CUSTOM_DATES_VALUE);
-  return {
-    id,
-    label,
-    icon:
-      id === "added" ? (
-        <CalendarBlankIcon className="size-4" aria-hidden />
-      ) : (
-        <ClockCounterClockwiseIcon className="size-4" aria-hidden />
-      ),
-    choice: "one",
-    operator: "none",
-    secondary: true,
-    options: [
-      ...Object.keys(datePeriods).map((period) => ({
-        value: period,
-        label: intl.formatMessage(periodLabels[period as keyof typeof datePeriods]),
-      })),
-      // The days chosen below, once they are none of the periods above.
-      ...(custom ? [{ value: CUSTOM_DATES_VALUE, label: dateRangeLabel(intl, from, to) }] : []),
-    ],
-    footer: (
-      <Rows spacing="1u">
-        <DateRangeInput
-          size="sm"
-          labels="visible"
-          fromLabel={intl.formatMessage(advancedMessages.dateFrom)}
-          toLabel={intl.formatMessage(advancedMessages.dateTo)}
-          value={{ from: from ?? "", to: to ?? "" }}
-          onValueChange={(range) => onChange(range.from || undefined, range.to || undefined)}
-        />
-        {timeZone ? (
-          <Text size="xsmall" tone="subtle" breakBehavior="word">
-            <FormattedMessage {...advancedMessages.timeZoneHint} values={{ timeZone }} />
-          </Text>
-        ) : null}
-      </Rows>
-    ),
-  };
-}
-
 /**
  * The fields people can filter the strings by, with the ones they need every day first. A field
  * shows only when the project's provider can filter by it.
@@ -375,6 +296,30 @@ function buildFields({
         },
     footer: labelLimit(advanced.includeLabelIds),
   });
+  add(showLabels && (labels.length > 0 || Boolean(advanced.excludeLabelIds?.length)), {
+    id: "excluded_labels",
+    label: text(messages.excludedLabels),
+    icon: <TagIcon className="size-4" aria-hidden />,
+    options: labelOptions(advanced.excludeLabelIds),
+    loading: labelsLoading,
+    onOpen: onOpenLabels,
+    operator: {
+      value: advanced.excludeLabelMode ?? "exclude_all",
+      options: [
+        { value: "exclude_any", label: text(messages.anyOf) },
+        { value: "exclude_all", label: text(messages.allOf) },
+      ],
+      onChange: (mode) =>
+        onChange({
+          ...filters,
+          advanced: {
+            ...advanced,
+            excludeLabelMode: mode as ContentEditorAdvancedQueueFilter["excludeLabelMode"],
+          },
+        }),
+    },
+    footer: labelLimit(advanced.excludeLabelIds),
+  });
   add(available.has("has_issues"), {
     id: "has_issues",
     label: text(messages.queries),
@@ -405,8 +350,17 @@ function buildFields({
       {
         value: TRANSLATED_BY_AGENT_QUALIFIER,
         label: text(contentEditorTranslatedByMessages.agent),
+        icon: <AgentAvatar size="xs" />,
       },
-      ...translatedBy.options.map((option) => ({ value: option.qualifier, label: option.label })),
+      ...translatedBy.options.map(({ qualifier, label, person }) =>
+        person
+          ? personFilterOption({ ...person, name: label, value: qualifier })
+          : {
+              value: qualifier,
+              label,
+              icon: <JobsIcon className="mx-0.5 size-4" aria-hidden />,
+            },
+      ),
     ],
     loading: translatedBy.wanted && translatedBy.loading,
     onOpen: () => translatedBy.want(),
@@ -415,25 +369,31 @@ function buildFields({
   if (supportsAdvanced) {
     const timeZone = providerKind === "crowdin" ? undefined : browserTimeZone();
     fields.push(
-      buildDateField({
+      dateFilterCategory({
         intl,
         id: "added",
         label: text(messages.added),
-        from: advanced.addedFrom,
-        to: advanced.addedTo,
-        timeZone,
-        onChange: (addedFrom, addedTo) =>
-          onChange(setAdvancedQueueFilter(filters, "added", { addedFrom, addedTo })),
+        icon: <CalendarBlankIcon className="size-4" aria-hidden />,
+        range: { from: advanced.addedFrom, to: advanced.addedTo },
+        hint: timeZone ? (
+          <FormattedMessage {...advancedMessages.timeZoneHint} values={{ timeZone }} />
+        ) : undefined,
+        onRangeChange: ({ from, to }) =>
+          onChange(setAdvancedQueueFilter(filters, "added", { addedFrom: from, addedTo: to })),
       }),
-      buildDateField({
+      dateFilterCategory({
         intl,
         id: "updated",
         label: text(messages.updated),
-        from: advanced.updatedFrom,
-        to: advanced.updatedTo,
-        timeZone,
-        onChange: (updatedFrom, updatedTo) =>
-          onChange(setAdvancedQueueFilter(filters, "updated", { updatedFrom, updatedTo })),
+        icon: <ClockCounterClockwiseIcon className="size-4" aria-hidden />,
+        range: { from: advanced.updatedFrom, to: advanced.updatedTo },
+        hint: timeZone ? (
+          <FormattedMessage {...advancedMessages.timeZoneHint} values={{ timeZone }} />
+        ) : undefined,
+        onRangeChange: ({ from, to }) =>
+          onChange(
+            setAdvancedQueueFilter(filters, "updated", { updatedFrom: from, updatedTo: to }),
+          ),
       }),
     );
   }
@@ -526,31 +486,6 @@ function buildFields({
       { value: "not_approved", label: text(advancedMessages.notApproved) },
     ],
   });
-  add(showLabels && (labels.length > 0 || Boolean(advanced.excludeLabelIds?.length)), {
-    id: "excluded_labels",
-    label: text(messages.excludedLabels),
-    icon: <TagIcon className="size-4" aria-hidden />,
-    secondary: true,
-    options: labelOptions(advanced.excludeLabelIds),
-    loading: labelsLoading,
-    onOpen: onOpenLabels,
-    operator: {
-      value: advanced.excludeLabelMode ?? "exclude_all",
-      options: [
-        { value: "exclude_any", label: text(messages.anyOf) },
-        { value: "exclude_all", label: text(messages.allOf) },
-      ],
-      onChange: (mode) =>
-        onChange({
-          ...filters,
-          advanced: {
-            ...advanced,
-            excludeLabelMode: mode as ContentEditorAdvancedQueueFilter["excludeLabelMode"],
-          },
-        }),
-    },
-    footer: labelLimit(advanced.excludeLabelIds),
-  });
   return fields;
 }
 
@@ -606,7 +541,9 @@ export const ContentEditorQueueFilterRegistration = observer(
     const labels = labelsQuery.data;
     const labelsLoading = labelsQuery.isLoading;
 
-    const namesAuthor = filters.filter === "translated_by" && Boolean(filters.qualifier);
+    const namesAuthor = selectedQueueFilterValues(filters).translated_by.some(
+      (value) => value !== ANY_VALUE,
+    );
     useEffect(() => {
       // The row names the member or job as soon as the editor opens with the filter on.
       if (namesAuthor) translatedBy.want();

@@ -25,26 +25,6 @@ export const tmEntryExplorerMessages = defineMessages({
     id: "4aTkFyER33",
     description: "Placeholder for the translation memory entry search field",
   },
-  filterButton: {
-    defaultMessage: "Filters",
-    id: "cq8+wKJLJG",
-    description: "Button that opens translation memory entry filters",
-  },
-  filterButtonWithCount: {
-    defaultMessage: "Filters ({count})",
-    id: "KhRVjtTnTz",
-    description: "Filter button label when translation memory entry filters are active",
-  },
-  filterPopoverTitle: {
-    defaultMessage: "Filter entries",
-    id: "V3RuMxqgSZ",
-    description: "Title of the translation memory entry filter popover",
-  },
-  moreFilters: {
-    defaultMessage: "More filters",
-    id: "nB+L57AhlH",
-    description: "Expands additional translation memory entry filters",
-  },
   sourceLocaleLabel: {
     defaultMessage: "Source locale",
     id: "aa15mSwX4W",
@@ -75,45 +55,25 @@ export const tmEntryExplorerMessages = defineMessages({
     id: "EaYWwlX+vF",
     description: "Label for the creator filter",
   },
-  creatorPlaceholder: {
-    defaultMessage: "Creator user ID",
-    id: "6vcGtoPKc6",
-    description: "Placeholder for the creator user ID filter",
+  importBatchValue: {
+    defaultMessage: "Import {id}",
+    id: "XB/3fDTH5A",
+    description: "Active filter for the entries of one import. id is the start of its ID",
   },
-  modifiedFromLabel: {
-    defaultMessage: "Modified from",
-    id: "7aOYNlbDse",
-    description: "Label for the modified-from date filter",
+  formerMember: {
+    defaultMessage: "Former member",
+    id: "abDxZCmd7q",
+    description: "Creator filter value for someone who left the workspace",
   },
-  modifiedToLabel: {
-    defaultMessage: "Modified to",
-    id: "VvUOA2CC3F",
-    description: "Label for the modified-to date filter",
+  targetTextLabel: {
+    defaultMessage: "Translation",
+    id: "x77pL/B04w",
+    description: "Filter menu field whose only option is Same as source",
   },
   importBatchLabel: {
     defaultMessage: "Import batch",
     id: "3Gmldz+Qzp",
     description: "Label for the import batch filter",
-  },
-  importBatchPlaceholder: {
-    defaultMessage: "Import batch ID",
-    id: "nxVF3ARuwj",
-    description: "Placeholder for the import batch ID filter",
-  },
-  anyValue: {
-    defaultMessage: "Any",
-    id: "HIVm1saP2n",
-    description: "Option that clears a translation memory entry filter",
-  },
-  sortByLabel: {
-    defaultMessage: "Sort by",
-    id: "cTgMLHmn1U",
-    description: "Accessible label for the translation memory entry sort field",
-  },
-  orderLabel: {
-    defaultMessage: "Order",
-    id: "x5RsQtpxzS",
-    description: "Accessible label for the translation memory entry sort direction",
   },
   sortCreatedAt: {
     defaultMessage: "Created",
@@ -124,16 +84,6 @@ export const tmEntryExplorerMessages = defineMessages({
     defaultMessage: "Modified",
     id: "8UVXVLYDSf",
     description: "Sort option for translation memory entry modified time",
-  },
-  sortDirDesc: {
-    defaultMessage: "Newest first",
-    id: "NczS6RXjPB",
-    description: "Descending sort direction for translation memory entries",
-  },
-  sortDirAsc: {
-    defaultMessage: "Oldest first",
-    id: "N5Oh6UkBrk",
-    description: "Ascending sort direction for translation memory entries",
   },
   reviewApproved: {
     defaultMessage: "Approved",
@@ -189,11 +139,6 @@ export const tmEntryExplorerMessages = defineMessages({
     defaultMessage: "Approved",
     id: "aXHtAAiYW+",
     description: "View that shows approved translation memory entries",
-  },
-  displayButton: {
-    defaultMessage: "Display",
-    id: "M4Yd1/Z8j1",
-    description: "Icon button that opens the sort options for translation memory entries",
   },
   cleanupDrafts: {
     defaultMessage: "Review drafts ({count})",
@@ -354,66 +299,6 @@ export const tmEntryExplorerMessages = defineMessages({
     defaultMessage: "{count, plural, one {Deleted # entry} other {Deleted # entries}}",
     id: "tcR6O6Wybu",
     description: "Toast after deleting translation memory entries",
-  },
-  clearFilters: {
-    defaultMessage: "Clear filters",
-    id: "+H/71gbTfh",
-    description: "Button that clears translation memory entry filters",
-  },
-  removeChipAriaLabel: {
-    defaultMessage: "Remove {label} filter",
-    id: "oiv9XDlV5Q",
-    description: "Accessible label for removing an active translation memory entry filter chip",
-  },
-  chipSearch: {
-    defaultMessage: "Search: {value}",
-    id: "or4mLWN3nr",
-    description: "Chip label for the active translation memory entry search",
-  },
-  chipSourceLocale: {
-    defaultMessage: "Source: {value}",
-    id: "Wlx+O8qTTn",
-    description: "Chip label for the active source locale filter",
-  },
-  chipTargetLocale: {
-    defaultMessage: "Target: {value}",
-    id: "oJhe7yX8oA",
-    description: "Chip label for the active target locale filter",
-  },
-  chipReviewStatus: {
-    defaultMessage: "Review: {value}",
-    id: "1jAp3L0qGd",
-    description: "Chip label for the active review status filter",
-  },
-  chipOrigin: {
-    defaultMessage: "Origin: {value}",
-    id: "jJ0I/EZEoA",
-    description: "Chip label for the active origin filter",
-  },
-  chipProvider: {
-    defaultMessage: "Provider: {value}",
-    id: "kDiXBdNQE9",
-    description: "Chip label for the active provider filter",
-  },
-  chipCreator: {
-    defaultMessage: "Creator: {value}",
-    id: "CALKqH15lR",
-    description: "Chip label for the active creator filter",
-  },
-  chipModifiedFrom: {
-    defaultMessage: "From {value}",
-    id: "RUxqjtA9CF",
-    description: "Chip label for the modified-from filter",
-  },
-  chipModifiedTo: {
-    defaultMessage: "To {value}",
-    id: "kQdK+U9dBZ",
-    description: "Chip label for the modified-to filter",
-  },
-  chipImportBatch: {
-    defaultMessage: "Batch: {value}",
-    id: "VG/iXFDz5w",
-    description: "Chip label for the active import batch filter",
   },
   loadingAria: {
     defaultMessage: "Loading translation memory entries",
