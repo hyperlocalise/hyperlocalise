@@ -40,6 +40,8 @@
 //   removed". Reference images are counted: "(reference images: 1)". The editor redraws the
 //   image before it sends it, so the text it had is gone. MOCK_AI_FAIL in an instruction or a note
 //   fails the edit
+// - a translated video is the source MP4 with other text in it. No frames change: the text is in a box
+//   at the end of the file, translated as an image's text is. MOCK_AI_FAIL in it fails the video
 // - text recognition finds the lines of the same MockText chunk, from top to bottom. A line that
 //   ends with "@ 10,20,30,5" is found there: left, top, width and height in percent of the image.
 //   MOCK_AI_FAIL in the text makes the image one that cannot be read
@@ -90,6 +92,8 @@ const RERANK_PATH = "/v1/rerank";
 const FORBID_MARKER = /MOCK_AI_FORBID_([\p{L}\p{N}]+)/gu;
 /** Where images are translated: `generateImage` in the web app sends the source image along. */
 const IMAGE_EDIT_PATH = "/v1/images/edits";
+/** Where the gateway makes videos: `generateVideo` in the web app sends the source video along. */
+const VIDEO_PATH = "/v1/video-model";
 /** Where AWS Textract reads text: `DetectLines` in textract.go of visual-context-match-lambda. */
 const TEXT_DETECTION_PATH = "/service/Textract/operation/DetectDocumentText";
 /** Where a line of an image's text is, in percent: left, top, width and height. */
@@ -464,6 +468,36 @@ async function editImage(form) {
   return imageReply(imageWithText(image, translated));
 }
 
+// An MP4 box of the type players skip, with the keyword and a zero byte: `mp4WithText` in the e2e
+// helpers writes it last.
+const VIDEO_TEXT_HEADER = Buffer.from(`free${IMAGE_TEXT_KEYWORD}\0`, "latin1");
+
+/** Translates the text in a video: `buildVideoLocalizationPrompt` in the web app. */
+function translateVideo({ prompt, inputReferences }) {
+  const locale = line(prompt, "Target locale");
+  const [reference] = inputReferences ?? [];
+  if (!locale || !reference) {
+    return refuse("The AI mock only translates videos");
+  }
+  const video = Buffer.from(reference.data, "base64");
+  const header = video.lastIndexOf(VIDEO_TEXT_HEADER);
+  const source = header === -1 ? "" : video.toString("utf8", header + VIDEO_TEXT_HEADER.length);
+  const error = trouble(source, `${source}\n${prompt}`, locale);
+  if (error) {
+    return error;
+  }
+  const translated = source
+    .split("\n")
+    .map((text) => translate(locale, text))
+    .join("\n");
+  const body = Buffer.concat([VIDEO_TEXT_HEADER, Buffer.from(translated)]);
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(body.length + 4);
+  // The box starts with its length.
+  const frames = header === -1 ? video : video.subarray(0, header - 4);
+  return { video: Buffer.concat([frames, length, body]) };
+}
+
 /** Finds the lines of text in an image, as AWS Textract does: `DetectDocumentText`. */
 function detectText({ Document: document }) {
   const text = textInImage(document.Bytes);
@@ -820,6 +854,22 @@ async function answer(service, req, res) {
   // aimock does not rank by the words of the request.
   if (service === "gateway" && req.method === "POST" && req.url === RERANK_PATH) {
     sendReply(res, entry, rerank(JSON.parse(entry.body)));
+    return;
+  }
+  if (service === "gateway" && req.method === "POST" && req.url === VIDEO_PATH) {
+    entry.model = req.headers["ai-model-id"] ?? null;
+    const made = translateVideo(JSON.parse(entry.body));
+    if (made.error) {
+      sendReply(res, entry, made);
+      return;
+    }
+    // The gateway keeps the connection open while a video is made, so it answers with one event.
+    entry.status = 200;
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    const videos = [
+      { type: "base64", data: made.video.toString("base64"), mediaType: "video/mp4" },
+    ];
+    res.end(`data: ${JSON.stringify({ type: "result", videos })}\n\n`);
     return;
   }
   if (service === "gateway" && req.method === "POST" && req.url === TEXT_DETECTION_PATH) {

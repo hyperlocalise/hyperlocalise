@@ -203,6 +203,28 @@
               "who": "Anyone"
             },
             {
+              "id": "query.screenshot.recording",
+              "title": "See a string at its second in a screen recording",
+              "who": "Translator",
+              "steps": [
+                {
+                  "id": "query.screenshot.recording.captions",
+                  "title": "Captions play over the picture while they are translated",
+                  "who": "Translator"
+                },
+                {
+                  "id": "query.screenshot.recording.refused",
+                  "title": "A file that is too large or is no video is refused",
+                  "who": "System"
+                },
+                {
+                  "id": "query.screenshot.recording.unavailable",
+                  "title": "The recording does not load, and the string can still be approved",
+                  "who": "Translator"
+                }
+              ]
+            },
+            {
               "id": "query.screenshot.html",
               "title": "Upload HTML previews of whole screens",
               "who": "Developer",
