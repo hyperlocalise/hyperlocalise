@@ -56,6 +56,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Comfortable rows show a QA box under the translation, which Compact ones leave out. */
+function showComfortableRows() {
+  writeContentEditorDensity("comfortable");
+  return () => writeContentEditorDensity("compact");
+}
+
 /** The default layout for strings: the grid, with the tools docked beside it. Leaves this browser's saved layouts alone. */
 export const Default: Story = {
   args: {
@@ -212,6 +218,7 @@ export const InteractiveReview: Story = {
 };
 
 export const PluralIcuSegment: Story = {
+  beforeEach: showComfortableRows,
   args: {
     layoutPreset: "sidebars",
     initialState: createContentEditorWorkspaceState({
@@ -253,6 +260,7 @@ const placeholderSegments = contentEditorSegmentsFixture.map((segment) =>
 );
 
 export const MissingPlaceholderSegment: Story = {
+  beforeEach: showComfortableRows,
   args: {
     layoutPreset: "sidebars",
     initialState: createContentEditorWorkspaceState({
@@ -406,10 +414,6 @@ export const VendorQueriesInKeyDetails: Story = {
       },
     }),
     services: { validateFormat: mockValidateFormat },
-  },
-  beforeEach: () => {
-    writeContentEditorDensity("compact");
-    return () => writeContentEditorDensity("comfortable");
   },
   decorators: [
     (Story) => (
