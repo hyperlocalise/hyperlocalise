@@ -1,0 +1,21 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "termextract",
+    srcs = [
+        "language.go",
+        "stop-words.go",
+        "termextract.go",
+        "words.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/termextract",
+    visibility = ["//:__subpackages__"],
+    deps = ["//internal/wordbreak"],
+)
+
+go_test(
+    name = "termextract_test",
+    srcs = ["termextract_test.go"],
+    embed = [":termextract"],
+    deps = ["@com_github_stretchr_testify//require"],
+)

@@ -1,6 +1,6 @@
 {
   "title": "Connected tools",
-  "order": 18,
+  "order": 19,
   "about": "Repositories, other translation systems, chat and design tools.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
   "tickets": "https://linear.app/hyperlocalise/issue/",
@@ -655,8 +655,38 @@
           "id": "connect.email.loops",
           "title": "Translate Loops emails and send them back",
           "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2022"
+          "steps": [
+            {
+              "id": "connect.email.loops.publish",
+              "title": "Import an email, approve its translation and push it back",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.loops.kinds",
+              "title": "Campaigns and workflow emails, also into Japanese",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.loops.languages",
+              "title": "Regional languages, and a language that Loops cannot name",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.loops.again",
+              "title": "The email changes, and only that is translated again",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.loops.trouble",
+              "title": "Loops is busy, or a push fails half way",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.loops.connect",
+              "title": "A wrong key, translators kept out, and translations kept after disconnecting",
+              "who": "Admin"
+            }
+          ]
         }
       ]
     },
@@ -701,70 +731,6 @@
           "id": "connect.mail",
           "title": "Translate a file by email",
           "who": "Anyone"
-        }
-      ]
-    },
-    {
-      "id": "market",
-      "title": "Search and websites",
-      "steps": [
-        {
-          "id": "connect.domain.dns",
-          "title": "Claim a domain, and verify it by DNS",
-          "who": "Admin"
-        },
-        {
-          "id": "connect.domain.file",
-          "title": "Verify it by a file",
-          "who": "Admin"
-        },
-        {
-          "id": "connect.domain.tag",
-          "title": "Verify it by a tag",
-          "who": "Admin"
-        },
-        {
-          "id": "connect.domain.taken",
-          "title": "Another team's domain can't be claimed or seen",
-          "who": "Admin"
-        },
-        {
-          "id": "connect.seo.keywords",
-          "title": "Research keywords for a market",
-          "who": "Manager"
-        },
-        {
-          "id": "connect.seo.ranks",
-          "title": "Follow the rankings of saved keywords",
-          "who": "Manager"
-        },
-        {
-          "id": "connect.seo.prompts",
-          "title": "See whether AI answers name the brand",
-          "who": "Manager",
-          "missing": "No test. The page has no data source yet.",
-          "ticket": "HL-817",
-          "bugs": [
-            {
-              "ticket": "HL-817",
-              "title": "AI visibility shows 0% for every engine, although nothing was measured"
-            }
-          ]
-        },
-        {
-          "id": "connect.seo.console",
-          "title": "Connect Search Console and see its queries",
-          "who": "Manager"
-        },
-        {
-          "id": "connect.audit",
-          "title": "Check a website's localisation from its address",
-          "who": "Anyone"
-        },
-        {
-          "id": "connect.audit.deep",
-          "title": "Check every page of a claimed domain, and see what changed",
-          "who": "Manager"
         }
       ]
     }

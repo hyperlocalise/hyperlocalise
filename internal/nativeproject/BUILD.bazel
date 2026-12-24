@@ -12,6 +12,7 @@ go_library(
         "branch-unchanged.go",
         "branch_three_way.go",
         "branches.go",
+        "copy.go",
         "create.go",
         "identifier.go",
         "pretranslation.go",

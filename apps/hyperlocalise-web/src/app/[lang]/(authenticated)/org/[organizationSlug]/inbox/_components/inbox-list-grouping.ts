@@ -14,6 +14,7 @@ import { calendarDaysBetween } from "@/lib/time-zone/calendar-day";
 
 import {
   currentUpdateKind,
+  isDueType,
   notificationNeedsReader,
 } from "@/components/app-shell/inbox-bell/inbox-updates";
 
@@ -134,7 +135,7 @@ export function notificationAsOfNow(
   now: Date = new Date(),
 ): InboxIssueNotification {
   const { task, type } = notification;
-  if (!task || (type !== "job_due_soon" && type !== "job_overdue")) {
+  if (!task || !isDueType(type)) {
     return notification;
   }
   const kind = currentUpdateKind(notification, now.getTime());
@@ -146,8 +147,12 @@ export function notificationAsOfNow(
       return { ...notification, payload, type: "job_cancelled" };
     case "overdue":
       return { ...notification, payload, type: "job_overdue" };
-    default:
+    case "late":
+      return { ...notification, payload, type: "job_late" };
+    case "dueSoon":
       return { ...notification, payload, type: "job_due_soon" };
+    default:
+      return { ...notification, payload, type: "job_due_changed" };
   }
 }
 
