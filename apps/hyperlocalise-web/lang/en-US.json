@@ -37579,6 +37579,10 @@
     "defaultMessage": "Save template",
     "description": "Button that saves the project as a template"
   },
+  "S+UJGzL8AS": {
+    "defaultMessage": "Couldn't check these words.",
+    "description": "Add many preview: checking the pasted words failed"
+  },
   "S+glJURN8d": {
     "defaultMessage": "Connect Canva",
     "description": "Title for the Canva claim authorization page"
@@ -75186,6 +75190,10 @@
   "vfy5VcVVbE": {
     "defaultMessage": "Push and pull sync",
     "description": "localisation-cli-and-api use case page: capabilities › items › #3 › title"
+  },
+  "vgDrw2RJEu": {
+    "defaultMessage": "Check the list before adding words.",
+    "description": "Footnote in the Add many dialog after checking the pasted words failed"
   },
   "vgEORG2zYO": {
     "defaultMessage": "Create a Crowdin translate or proofread task for each language.",

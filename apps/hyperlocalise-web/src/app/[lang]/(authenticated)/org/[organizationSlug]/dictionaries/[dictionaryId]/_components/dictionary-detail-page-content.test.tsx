@@ -528,6 +528,61 @@ describe("DictionaryDetailPageContent", () => {
     });
   });
 
+  it("recovers when checking pasted words fails, and adds only checked words", async () => {
+    const user = userEvent.setup();
+    let failing = true;
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    apiMocks.importWords.mockImplementation(async (args: { json: { content: string } }) => {
+      if (failing) throw new Error("Internal server error");
+      const imported = args.json.content.split("\n").length;
+      return { import: { imported, skipped: 0, duplicates: 0, invalid: 0, skippedLines: [] } };
+    });
+    renderDetailPage({ canWriteDictionaries: true });
+
+    await user.click(await screen.findByRole("button", { name: "Add many" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add many words" });
+    const field = within(dialog).getByRole("textbox", { name: "Words" });
+    await user.type(field, "AuthKit");
+
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't check these words.");
+    expect(within(dialog).queryByText("Checking…")).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Add words" })).toBeDisabled();
+
+    // Editing checks the new text by itself. Trying again sends that text, not the first one.
+    apiMocks.importWords.mockClear();
+    await user.type(field, "{Enter}Webhook");
+    await waitFor(() => {
+      expect(apiMocks.importWords).toHaveBeenCalledWith(
+        expect.objectContaining({
+          json: expect.objectContaining({ content: "AuthKit\nWebhook", dryRun: true }),
+        }),
+      );
+    });
+    const retry = await within(dialog).findByRole("button", { name: "Try again" });
+    failing = false;
+    apiMocks.importWords.mockClear();
+    await user.click(retry);
+
+    const add = await within(dialog).findByRole("button", { name: "Add 2 words" });
+    expect(field).toHaveValue("AuthKit\nWebhook");
+    expect(apiMocks.importWords).toHaveBeenCalledTimes(1);
+    expect(apiMocks.importWords).toHaveBeenCalledWith(
+      expect.objectContaining({
+        json: expect.objectContaining({
+          locale: "en-US",
+          content: "AuthKit\nWebhook",
+          dryRun: true,
+        }),
+      }),
+    );
+
+    await user.click(add);
+    await waitFor(() => {
+      expect(apiMocks.toastSuccess).toHaveBeenCalledWith("Added 2 words to en-US");
+    });
+  });
+
   it("explains why a typed word can't be added", async () => {
     const user = userEvent.setup();
     apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });

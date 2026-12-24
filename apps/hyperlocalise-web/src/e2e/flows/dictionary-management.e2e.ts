@@ -429,6 +429,63 @@ describe("Managing a spellcheck dictionary", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.dictionary.many
+  it(
+    "keeps the pasted words when checking them fails, and checks the latest ones again",
+    async () => {
+      const { page, project, slug, organizationId } = await provisionWorld([
+        { key: KEY, sourceText: SOURCE_TEXT },
+      ]);
+      const dictionary = await seedDictionary(organizationId, {
+        words: [{ locale: "fr-FR", word: PRODUCT }],
+        projects: [project],
+      });
+      await openDictionary(page, slug, dictionary.id);
+      const dialog = await openAddMany(page);
+      const field = dialog.getByLabel(uiText(dictionaryImportMessages.wordsLabel), { exact: true });
+      const failure = dialog
+        .getByRole("alert")
+        .filter({ hasText: uiText(dictionaryImportMessages.previewFailed) });
+      const retry = button(failure, uiText(loadErrorMessages.retry));
+      const addNothing = button(dialog, uiText(dictionaryImportMessages.addCount, { count: 0 }));
+
+      const broken = await failRequests(page, "POST", (url) =>
+        url.pathname.endsWith(`/dictionaries/${dictionary.id}/words/import`),
+      );
+      try {
+        await field.fill("Quuxify");
+        await failure.waitFor({ state: "visible", ...UI_WAIT });
+        expect(await dialog.getByText(uiText(dictionaryImportMessages.checking)).count()).toBe(0);
+        expect(await addNothing.isDisabled()).toBe(true);
+        expect(await field.inputValue()).toBe("Quuxify");
+
+        // New text is checked by itself, and fails as well.
+        const failedBefore = broken.failed();
+        await field.fill(`Quuxify\n${PRODUCT}\nBrimzo`);
+        await vi.waitFor(() => expect(broken.failed()).toBeGreaterThan(failedBefore), UI_WAIT);
+        await failure.waitFor({ state: "visible", ...UI_WAIT });
+        expect(await addNothing.isDisabled()).toBe(true);
+
+        broken.recover();
+        await retry.click();
+        const add = button(dialog, uiText(dictionaryImportMessages.addCount, { count: 2 }));
+        await add.waitFor({ state: "visible", ...UI_WAIT });
+        expect(await failure.count()).toBe(0);
+        expect(await field.inputValue()).toBe(`Quuxify\n${PRODUCT}\nBrimzo`);
+        await add.click();
+        await dialog.waitFor({ state: "hidden", ...UI_WAIT });
+      } finally {
+        await broken.stop();
+      }
+      expect(await readWords(organizationId, dictionary.name)).toEqual([
+        "fr-FR Brimzo",
+        "fr-FR Quuxify",
+        `fr-FR ${PRODUCT}`,
+      ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey qa.dictionary.file
   it(
     "imports a CSV by its locale column and a .dic file, and names the lines it skipped",
