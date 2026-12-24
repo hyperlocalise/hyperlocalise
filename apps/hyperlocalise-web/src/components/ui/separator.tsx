@@ -32,14 +32,19 @@ type SlotProps<T extends React.ElementType> = Omit<
 function Separator({
   className,
   orientation = "horizontal",
+  length = "full",
   ...props
-}: SlotProps<typeof SDK.Separator>) {
+}: SlotProps<typeof SDK.Separator> & {
+  /** `short` is for a vertical line between groups of buttons in a toolbar. */
+  length?: "full" | "short";
+}) {
   return (
     <SDK.Separator
       data-slot="separator"
       orientation={orientation}
       className={cn(
         "shrink-0 bg-border data-horizontal:h-px data-horizontal:w-full data-vertical:w-px data-vertical:self-stretch",
+        length === "short" && "data-vertical:mx-1 data-vertical:h-4 data-vertical:self-center",
         className,
       )}
       {...props}

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Separator } from "@/components/ui/separator";
 import { type ReactNode } from "react";
 import {
   CircleDashedIcon,
@@ -356,7 +357,7 @@ export function IssueListToolbar({
 
           {actions ? (
             <>
-              <span className="mx-1 h-4 w-px shrink-0 bg-border" aria-hidden />
+              <Separator orientation="vertical" length="short" aria-hidden />
               {actions}
             </>
           ) : null}

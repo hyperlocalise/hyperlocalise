@@ -246,7 +246,15 @@ function AssignProjectPicker({
       </PopoverTrigger>
       <PopoverContent align="start" padding="0" sideOffset={6}>
         {assignable.length === 0 ? (
-          <div className="grid justify-items-center gap-1 px-4 py-6 text-center">
+          <Box
+            display="flex"
+            flexDirection="column"
+            alignY="center"
+            spacing="0.5u"
+            paddingX="2u"
+            paddingY="3u"
+            textAlign="center"
+          >
             <FolderSimpleIcon aria-hidden className="mb-1 size-5 text-muted-foreground" />
             <Text size="small" weight="semibold">
               <FormattedMessage {...messages.noOtherProjects} />
@@ -262,7 +270,7 @@ function AssignProjectPicker({
             >
               <FormattedMessage {...messages.createProject} />
             </OrgNavLink>
-          </div>
+          </Box>
         ) : (
           <Command>
             <CommandInput placeholder={intl.formatMessage(messages.search)} />

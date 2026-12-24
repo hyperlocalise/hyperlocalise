@@ -17,7 +17,7 @@ import { Separator } from "./separator";
 import { Text } from "./typography";
 
 // Without this the table also lists every HTML attribute.
-const OWN_PROPS = ["orientation", "decorative"];
+const OWN_PROPS = ["orientation", "length", "decorative"];
 
 const meta = {
   title: "UI/Separator",
@@ -49,6 +49,17 @@ export const Vertical: Story = {
       <Text size="small">Draft</Text>
       <Separator orientation="vertical" />
       <Text size="small">Review</Text>
+    </Row>
+  ),
+};
+
+/** `length="short"` between groups of buttons in a toolbar. */
+export const Short: Story = {
+  render: () => (
+    <Row spacing="0.5u" alignY="center">
+      <Text size="small">Bold</Text>
+      <Separator orientation="vertical" length="short" />
+      <Text size="small">Link</Text>
     </Row>
   ),
 };

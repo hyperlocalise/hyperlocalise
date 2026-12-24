@@ -349,28 +349,41 @@ export function DictionaryActivitySheet({
                                 {sentence}
                               </Text>
                               {imported ? (
-                                <p className="w-fit rounded-md border border-border bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">
-                                  {intl.formatMessage(
-                                    number(item.payload.skippedCount) > 0
-                                      ? messages.importSummarySkipped
-                                      : messages.importSummary,
-                                    {
-                                      b: (chunks: ReactNode[]) => (
-                                        <Text
-                                          tagName="span"
-                                          weight="semibold"
-                                          tone="content"
-                                          size="inherit"
-                                        >
-                                          {chunks}
-                                        </Text>
-                                      ),
-                                      added: intl.formatNumber(number(item.payload.itemCount)),
-                                      skipped: intl.formatNumber(number(item.payload.skippedCount)),
-                                      locale: text(item.payload.locale),
-                                    },
-                                  )}
-                                </p>
+                                <Box display="flex">
+                                  <Box
+                                    tagName="p"
+                                    borderRadius="standard"
+                                    border="standard"
+                                    background="muted"
+                                    paddingX="1.25u"
+                                    paddingY="0.75u"
+                                    textSize="xsmall"
+                                    textTone="subtle"
+                                  >
+                                    {intl.formatMessage(
+                                      number(item.payload.skippedCount) > 0
+                                        ? messages.importSummarySkipped
+                                        : messages.importSummary,
+                                      {
+                                        b: (chunks: ReactNode[]) => (
+                                          <Text
+                                            tagName="span"
+                                            weight="semibold"
+                                            tone="content"
+                                            size="inherit"
+                                          >
+                                            {chunks}
+                                          </Text>
+                                        ),
+                                        added: intl.formatNumber(number(item.payload.itemCount)),
+                                        skipped: intl.formatNumber(
+                                          number(item.payload.skippedCount),
+                                        ),
+                                        locale: text(item.payload.locale),
+                                      },
+                                    )}
+                                  </Box>
+                                </Box>
                               ) : null}
                               <Text size="xsmall" tone="subtle">
                                 {when(item.createdAt)}

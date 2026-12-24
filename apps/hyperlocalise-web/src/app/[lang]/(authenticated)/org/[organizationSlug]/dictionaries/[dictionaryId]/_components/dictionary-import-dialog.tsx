@@ -201,7 +201,15 @@ function ImportForm({
         }}
       />
       {file ? (
-        <div className="flex items-center gap-3 rounded-lg border border-border bg-muted px-3.5 py-3">
+        <Box
+          display="flex"
+          alignY="center"
+          spacing="1.5u"
+          borderRadius="medium"
+          border="standard"
+          background="muted"
+          padding="1.5u"
+        >
           <IconTile tone="primary" size="lg">
             <FileTextIcon aria-hidden className="size-4.5" />
           </IconTile>
@@ -225,7 +233,7 @@ function ImportForm({
           >
             <FormattedMessage {...messages.replaceFile} />
           </Button>
-        </div>
+        </Box>
       ) : (
         <Button type="button" variant="outline" onClick={() => inputRef.current?.click()}>
           <FileTextIcon data-icon="inline-start" />
