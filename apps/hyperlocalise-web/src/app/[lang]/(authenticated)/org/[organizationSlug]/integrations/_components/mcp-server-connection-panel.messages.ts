@@ -95,20 +95,10 @@ export const mcpServerConnectionPanelMessages = defineMessages({
     id: "Z0MeTsZwZg",
     description: "Error when MCP server connection save fails",
   },
-  saveSucceeded: {
-    defaultMessage: "MCP server connection saved.",
-    id: "AK+FWYZO89",
-    description: "Toast when MCP server connection is saved",
-  },
   deleteFailed: {
     defaultMessage: "Couldn't delete the MCP server connection.",
     id: "ZtzMU9teCj",
     description: "Error when MCP server connection delete fails",
-  },
-  deleteSucceeded: {
-    defaultMessage: "MCP server connection deleted.",
-    id: "StgM1dze9o",
-    description: "Toast when MCP server connection is deleted",
   },
   invalidHeaders: {
     defaultMessage: "Headers must be a JSON object of string values.",

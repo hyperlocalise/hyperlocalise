@@ -40,11 +40,6 @@ export const hubspotConnectionPanelMessages = defineMessages({
     id: "nx0R7JXLot",
     description: "Shown while HubSpot is disconnecting",
   },
-  disconnectedToast: {
-    defaultMessage: "HubSpot disconnected",
-    id: "CBJCcle41q",
-    description: "Toast after HubSpot is disconnected",
-  },
   disconnectFailed: {
     defaultMessage: "Couldn't disconnect HubSpot",
     id: "ni7PX04QIi",

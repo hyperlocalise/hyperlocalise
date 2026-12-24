@@ -186,9 +186,25 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Lint: `hyperlocalise/failure-message-opening`.
   <!-- 2026-12-24: "any more components design languages we should consider", then "Work on all 5 separately" about the five proposed -->
 
-- **A failure shows next to what failed: under the field, in the dialog, or above the list, with a red icon and title ([`FailureNotice`](apps/hyperlocalise-web/src/components/ui/failure-notice.tsx)). It stays until people try again or close it. A toast is for a success, for Undo, and for a failure whose place on the page is gone.**
+- **A failure shows next to what failed: under the field, in the dialog, or above the list, with a red icon and title ([`FailureNotice`](apps/hyperlocalise-web/src/components/ui/failure-notice.tsx)). It stays until people try again or close it.**
   Why: a toast leaves before a translator deep in a string has looked up, and takes the reason with it.
   <!-- 2026-12-24: same request -->
+
+- **A success shows where people acted, in one or two words with a green icon, and goes after two seconds.**
+  - A switch, a setting or a field that saves itself: "Saved" beside it, with [`useDoneMark`](apps/hyperlocalise-web/src/components/ui/done-mark.tsx).
+  - A Save button: the button says "Saved" itself, at the same width, with `done` on [`Button`](apps/hyperlocalise-web/src/components/ui/button.tsx).
+  - Something added to a list: its new row is tinted, says "Added" and scrolls into view.
+  - Something removed: "Removed" in the place it was, with Undo when it can come back. Undo has no timer: it stays until people leave or change the list.
+  - Work that goes on after the click: its own line in the list or history straight away, with a `Spinner`, which then becomes the result.
+
+  A next step, a warning or a value to copy is not a success message. Keep it on the page until it is no longer needed.
+  Why: people are looking at the control they pressed. A message in the corner makes them look away, and is gone if they don't.
+  Example: [`email-integration-row.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/email-integration-row.tsx) for a switch, and [`semrush-connection-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/semrush-connection-panel.tsx) for a list.
+  <!-- 2026-12-24: "it's anti pattern to have toast appear elsewhere rather at the action", then "Build as proposed" -->
+
+- **Use a toast only when the place is gone: Undo after its page closed, a result people need now on another page, or a shortcut that changed something out of view. Show one at a time, with a button or a link, and never make it the only place for the news.**
+  Why: when toasts are rare, the one that appears gets read.
+  <!-- 2026-12-24: "Use toast sparely" -->
 
 - **In the content editor, show everything a translator needs to decide without a click: QA results, glossary terms and definitions, TM matches, context. What they read is dark text, and what they press for every string ("Use", "Fix") looks like a button.**
   Why: translators have these panels open all day, and a hidden or faint detail costs them time on every string.

@@ -16,8 +16,9 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { FloppyDiskIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Box } from "@/components/ui/layout/box";
@@ -54,6 +55,7 @@ export function CustomerIoConnectionPanel({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const apiKeyFieldId = useId();
@@ -114,7 +116,7 @@ export function CustomerIoConnectionPanel({
       setApiKey("");
       setSelectedRegion(null);
       setExpanded(false);
-      toast.success(intl.formatMessage(customerIoConnectionPanelMessages.disconnectedToast));
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
     onError: (error) => {
       failure.show(intl.formatMessage(customerIoConnectionPanelMessages.disconnectFailed), error);
@@ -145,7 +147,7 @@ export function CustomerIoConnectionPanel({
           queryKey: ["customer-io", organizationSlug],
         }),
       ]);
-      toast.success(intl.formatMessage(customerIoConnectionPanelMessages.savedToast));
+      done.show(intl.formatMessage(doneMarkMessages.saved), "save");
     },
     onError: (error) => {
       failure.show(intl.formatMessage(customerIoConnectionPanelMessages.saveFailed), error);
@@ -173,6 +175,7 @@ export function CustomerIoConnectionPanel({
       }
       loadFailed={statusQuery.isError}
       failure={failure.notice}
+      done={done.markAt()}
       icon={<IntegrationLogo src={summary?.logoSrc ?? "/images/customerio-logo.svg"} />}
       isConnected={isConnected}
       userIsAdmin={userCanManage}
@@ -262,6 +265,7 @@ export function CustomerIoConnectionPanel({
             <Button
               type="button"
               pending={saveConnection.isPending}
+              done={done.labelAt("save")}
               pendingLabel={<FormattedMessage {...customerIoConnectionPanelMessages.saving} />}
               disabled={!canSave}
               onClick={() => {

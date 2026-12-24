@@ -14,7 +14,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -31,11 +31,6 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   update: vi.fn(),
   remove: vi.fn(),
-  toastSuccess: vi.fn(),
-}));
-
-vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess },
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => {
@@ -157,9 +152,9 @@ describe("StoryblokConnectionPanel", () => {
 
   it("connects a space under its own name", async () => {
     await connectWithToken();
-    await waitFor(() =>
-      expect(mocks.toastSuccess).toHaveBeenCalledWith("Storyblok connection saved."),
-    );
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Saved"),
+    ).toBeInTheDocument();
     expect(mocks.discover).toHaveBeenCalledWith("acme", {
       region: "eu",
       accessToken: "secret",
@@ -265,9 +260,9 @@ describe("StoryblokConnectionPanel", () => {
   it("disconnects", async () => {
     const user = await openConnected();
     await user.click(await screen.findByRole("button", { name: "Disconnect" }));
-    await waitFor(() =>
-      expect(mocks.toastSuccess).toHaveBeenCalledWith("Storyblok connection removed."),
-    );
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Disconnected"),
+    ).toBeInTheDocument();
     expect(mocks.remove).toHaveBeenCalledWith("acme", storyblokConnectionFixture.id);
   });
 

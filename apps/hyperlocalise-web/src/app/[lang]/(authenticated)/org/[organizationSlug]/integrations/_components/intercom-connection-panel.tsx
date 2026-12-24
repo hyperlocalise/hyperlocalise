@@ -16,8 +16,9 @@ import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
@@ -52,6 +53,7 @@ export function IntercomConnectionPanel({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const [expanded, setExpanded] = useState(false);
@@ -131,7 +133,7 @@ export function IntercomConnectionPanel({
         queryKey: ["pipes", organizationSlug, INTERCOM_PIPES_SLUG],
       });
       setExpanded(false);
-      toast.success(intl.formatMessage(intercomConnectionPanelMessages.disconnectedToast));
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
     onError: (error) => {
       failure.show(intl.formatMessage(intercomConnectionPanelMessages.disconnectFailed), error);
@@ -155,6 +157,7 @@ export function IntercomConnectionPanel({
       description={description}
       loadFailed={statusQuery.isError}
       failure={failure.notice}
+      done={done.markAt()}
       icon={<IntegrationLogo src={summary?.logoSrc ?? "/images/intercom-logo.svg"} />}
       iconMuted={!isConnected}
       action={action}

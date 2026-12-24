@@ -16,8 +16,9 @@ import { useState } from "react";
 import { TrashIcon, FloppyDiskIcon, CodeIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -124,6 +125,7 @@ export function McpServerConnectionPanel({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const connectionsQuery = useMcpServerConnections(organizationSlug);
   const [expanded, setExpanded] = useState(false);
@@ -165,13 +167,13 @@ export function McpServerConnectionPanel({
       return response.json();
     },
     onSuccess: async ({ mcpServerConnection }) => {
-      toast.success(intl.formatMessage(mcpServerConnectionPanelMessages.saveSucceeded));
       setAddedConnectionId(mcpServerConnection.id);
       setAdding(false);
       setForm(emptyForm());
       await queryClient.invalidateQueries({
         queryKey: ["mcp-server-connections", organizationSlug],
       });
+      done.show(intl.formatMessage(doneMarkMessages.added), mcpServerConnection.id);
     },
     onError: (error: Error) => {
       failure.show(intl.formatMessage(mcpServerConnectionPanelMessages.saveFailed), error);
@@ -191,10 +193,10 @@ export function McpServerConnectionPanel({
       }
     },
     onSuccess: async () => {
-      toast.success(intl.formatMessage(mcpServerConnectionPanelMessages.deleteSucceeded));
       await queryClient.invalidateQueries({
         queryKey: ["mcp-server-connections", organizationSlug],
       });
+      done.show(intl.formatMessage(doneMarkMessages.removed));
     },
     onError: (error: Error) => {
       failure.show(intl.formatMessage(mcpServerConnectionPanelMessages.deleteFailed), error);
@@ -227,6 +229,7 @@ export function McpServerConnectionPanel({
       }
       loadFailed={connectionsQuery.isError}
       failure={failure.notice}
+      done={done.markAt()}
       icon={<CodeIcon className="size-5" />}
       isConnected={isConnected}
       userIsAdmin={!disabled}
@@ -242,6 +245,7 @@ export function McpServerConnectionPanel({
               <Box
                 tagName="li"
                 key={connection.id}
+                background={done.labelAt(connection.id) ? "positive" : undefined}
                 display="flex"
                 alignY="start"
                 alignX="spaceBetween"
@@ -258,6 +262,7 @@ export function McpServerConnectionPanel({
                     </Text>
                     <Badge variant="outline">{connection.transport.toUpperCase()}</Badge>
                     <Badge variant="outline">{connection.authKind}</Badge>
+                    {done.markAt(connection.id)}
                   </Row>
                   <Text lineClamp={1} size="xsmall" tone="subtle">
                     {connection.serverUrl}

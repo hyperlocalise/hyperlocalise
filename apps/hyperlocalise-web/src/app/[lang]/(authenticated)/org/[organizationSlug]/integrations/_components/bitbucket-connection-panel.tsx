@@ -16,11 +16,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { siBitbucket } from "simple-icons";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
-import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { TypographyP } from "@/components/ui/typography";
 import { BITBUCKET_PIPES_SLUG } from "@/lib/bitbucket/constants";
@@ -95,6 +95,7 @@ export function BitbucketConnectionPanel({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [expanded, setExpanded] = useState(false);
@@ -155,7 +156,7 @@ export function BitbucketConnectionPanel({
     onSuccess: async () => {
       await refresh();
       setExpanded(false);
-      toast.success(intl.formatMessage(messages.disconnectedToast));
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
     onError: (error) => {
       failure.show(intl.formatMessage(messages.disconnectFailed), error);
@@ -230,6 +231,7 @@ export function BitbucketConnectionPanel({
       description={description}
       loadFailed={statusQuery.isError}
       failure={failure.notice}
+      done={done.markAt()}
       icon={<SimpleBrandIcon icon={siBitbucket} colored={isConnected} />}
       action={action}
       expanded={expanded}
@@ -244,7 +246,10 @@ export function BitbucketConnectionPanel({
           <FormattedMessage {...messages.sharedHint} />
         </TypographyP>
         {userCanManage ? (
-          <Box>
+          <Rows spacing="1u" align="start">
+            <TypographyP size="small" tone="subtle">
+              <FormattedMessage {...messages.disconnectHint} />
+            </TypographyP>
             <Button
               type="button"
               variant="outline"
@@ -255,7 +260,7 @@ export function BitbucketConnectionPanel({
             >
               <FormattedMessage {...messages.disconnect} />
             </Button>
-          </Box>
+          </Rows>
         ) : null}
       </Rows>
     </IntegrationRow>

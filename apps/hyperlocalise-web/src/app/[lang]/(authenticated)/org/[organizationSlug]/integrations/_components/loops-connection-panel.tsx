@@ -16,8 +16,9 @@ import { useId, useMemo, useState } from "react";
 import { FloppyDiskIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Button } from "@/components/ui/button";
@@ -47,6 +48,7 @@ export function LoopsConnectionPanel({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const apiKeyFieldId = useId();
@@ -75,7 +77,7 @@ export function LoopsConnectionPanel({
       });
       setApiKey("");
       setExpanded(false);
-      toast.success(intl.formatMessage(loopsConnectionPanelMessages.disconnectedToast));
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
     onError: (error) => {
       failure.show(intl.formatMessage(loopsConnectionPanelMessages.disconnectFailed), error);
@@ -98,7 +100,7 @@ export function LoopsConnectionPanel({
       await queryClient.invalidateQueries({
         queryKey: ["pipes", organizationSlug, LOOPS_PIPES_SLUG],
       });
-      toast.success(intl.formatMessage(loopsConnectionPanelMessages.savedToast));
+      done.show(intl.formatMessage(doneMarkMessages.saved), "save");
     },
     onError: (error) => {
       failure.show(intl.formatMessage(loopsConnectionPanelMessages.saveFailed), error);
@@ -121,6 +123,7 @@ export function LoopsConnectionPanel({
       }
       loadFailed={statusQuery.isError}
       failure={failure.notice}
+      done={done.markAt()}
       icon={<IntegrationLogo src={summary?.logoSrc ?? "/images/loops-logo.png"} />}
       isConnected={isConnected}
       userIsAdmin={userCanManage}
@@ -187,6 +190,7 @@ export function LoopsConnectionPanel({
             <Button
               type="button"
               pending={saveConnection.isPending}
+              done={done.labelAt("save")}
               pendingLabel={<FormattedMessage {...loopsConnectionPanelMessages.saving} />}
               disabled={!canSave}
               onClick={() => {

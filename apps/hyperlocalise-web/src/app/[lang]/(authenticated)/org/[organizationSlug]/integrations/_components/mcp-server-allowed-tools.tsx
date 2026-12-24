@@ -16,8 +16,9 @@ import { useState } from "react";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -172,6 +173,7 @@ function ToolChoices({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   // Tools that the server no longer offers drop out with the next save.
   const [ticked, setTicked] = useState(
@@ -198,10 +200,10 @@ function ToolChoices({
       }
     },
     onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.saved));
       await queryClient.invalidateQueries({
         queryKey: ["mcp-server-connections", organizationSlug],
       });
+      done.show(intl.formatMessage(doneMarkMessages.saved));
     },
     onError: () => {
       failure.show(intl.formatMessage(messages.saveFailed));
@@ -258,6 +260,7 @@ function ToolChoices({
           type="button"
           size="sm"
           disabled={!changed || saveMutation.isPending}
+          done={done.labelAt()}
           onClick={() => saveMutation.mutate([...ticked])}
         >
           <FormattedMessage {...messages.save} />

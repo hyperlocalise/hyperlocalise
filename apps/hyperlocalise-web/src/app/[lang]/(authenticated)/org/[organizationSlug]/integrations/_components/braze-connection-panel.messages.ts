@@ -93,11 +93,6 @@ export const brazeConnectionPanelMessages = defineMessages({
     id: "eqPSkXPnrW",
     description: "Button label while the Braze connection is being saved",
   },
-  savedToast: {
-    defaultMessage: "Braze connection saved.",
-    id: "bQ5ORexI9e",
-    description: "Toast after the Braze API key and REST cluster are saved",
-  },
   saveFailed: {
     defaultMessage: "Couldn't save the Braze connection.",
     id: "yarBL/0h+i",
@@ -117,11 +112,6 @@ export const brazeConnectionPanelMessages = defineMessages({
     defaultMessage: "Disconnecting…",
     id: "N8dLBFv91a",
     description: "Disconnect button label while Braze is being disconnected",
-  },
-  disconnectedToast: {
-    defaultMessage: "Braze disconnected.",
-    id: "UhABVcjd+v",
-    description: "Toast after Braze is disconnected",
   },
   disconnectFailed: {
     defaultMessage: "Couldn't disconnect Braze.",
