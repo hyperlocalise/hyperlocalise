@@ -146,7 +146,7 @@ describe("replaceableContentEditorMatchIds", () => {
     stringCount: 3,
     matchCount: 3,
     replaceableCount: 1,
-    skipped: { locked: 1, hidden: 0, approved: 0, qa: 0 },
+    skipped: { locked: 1, hidden: 0, approved: 0, qa: 0, sourceReview: 0 },
     canReplace: true,
     truncated: false,
   };
