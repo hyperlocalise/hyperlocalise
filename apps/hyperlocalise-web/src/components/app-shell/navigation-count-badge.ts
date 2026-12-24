@@ -11,8 +11,8 @@
  * Version 2.0 or later.
  */
 
-/** Cap an inbox unread count for sidebar badge display (`9+` above nine). */
-export function formatInboxUnreadBadgeLabel(count: number): string | null {
+/** Caps a count for a sidebar badge (`9+` above nine). */
+export function formatNavigationCount(count: number): string | null {
   if (count <= 0) {
     return null;
   }
