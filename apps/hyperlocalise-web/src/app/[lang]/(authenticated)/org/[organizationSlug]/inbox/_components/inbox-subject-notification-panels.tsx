@@ -146,9 +146,11 @@ export function InboxJobNotificationPanel({
   );
   const actor = notification.actor ?? assignment?.actor ?? null;
   const actorLabel =
-    notification.actor && notification.type !== "job_assigned"
-      ? intl.formatMessage(messages.jobFactTriggeredBy)
-      : intl.formatMessage(messages.jobFactAssignedBy);
+    notification.type === "job_declined"
+      ? intl.formatMessage(messages.jobFactDeclinedBy)
+      : notification.actor && notification.type !== "job_assigned"
+        ? intl.formatMessage(messages.jobFactTriggeredBy)
+        : intl.formatMessage(messages.jobFactAssignedBy);
   const statusLabel =
     notification.type === "job_overdue" && due?.isOverdue ? due.label : visual.typeIconLabel;
   const taskHref = notification.jobId
@@ -223,6 +225,11 @@ export function InboxJobNotificationPanel({
           ) : null}
           {dueAt ? (
             <JobFact label={intl.formatMessage(messages.jobFactDue)}>{dueAt}</JobFact>
+          ) : null}
+          {notification.type === "job_declined" && notification.payload.declineReason ? (
+            <JobFact label={intl.formatMessage(messages.jobFactDeclineReason)}>
+              {notification.payload.declineReason}
+            </JobFact>
           ) : null}
           {actor ? <JobFact label={actorLabel}>{actor.displayName || actor.email}</JobFact> : null}
         </dl>

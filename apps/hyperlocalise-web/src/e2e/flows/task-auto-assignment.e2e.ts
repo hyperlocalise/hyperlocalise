@@ -21,6 +21,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
 import { createJobHumanStepsSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-human-steps-section.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { taskAnswerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/task-answer.messages";
 import { taskAudienceDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/task-audience-dialog.messages";
 import { jobTemplateAssignmentFieldsMessages } from "@/components/job-templates/job-template-assignment-fields.messages";
 import { db, schema } from "@/lib/database/client";
@@ -212,8 +213,12 @@ describe("a task given out automatically", () => {
         typeLabel: "jobAssignedType",
         button: "startTask",
       });
-      // It is hers to finish or to give back.
-      for (const message of [jobMessages.markTaskDone, jobMessages.releaseTask]) {
+      // It is hers to finish, and to accept or decline.
+      for (const message of [
+        jobMessages.markTaskDone,
+        taskAnswerMessages.accept,
+        taskAnswerMessages.decline,
+      ]) {
         await jobButton(page, message).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       }
     },
@@ -359,6 +364,8 @@ describe("a task given out automatically", () => {
 
       await switchTo(page, ana);
       await openTask(page, project, task);
+      await jobButton(page, taskAnswerMessages.accept).click({ timeout: UI_TIMEOUT_MS });
+      await expectToast(page, uiText(taskAnswerMessages.accepted));
       await jobButton(page, jobMessages.releaseTask).click({ timeout: UI_TIMEOUT_MS });
       await expectToast(page, uiText(jobMessages.taskReleased));
       await expectOwner(task, ben);

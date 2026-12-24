@@ -85,6 +85,8 @@ var implementedActivityEventTypes = []string{
 	"job_reopened",
 	"job_claimed",
 	"job_released",
+	"job_accepted",
+	"job_declined",
 	"automation_created",
 	"automation_deleted",
 	"automation_run_started",

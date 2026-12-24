@@ -82,6 +82,10 @@ export type JobDetailRecord = {
   }> | null;
   /** On a task's own page: whether the reader may claim it now. */
   claimableByMe?: boolean;
+  /** When the owner accepted the task; null while they have not answered. */
+  ownerAcceptedAt?: string | null;
+  /** On a task's own page, for people on its project: who declined it, latest first. */
+  declinedBy?: Array<{ userId: string; name: string; reason: string | null; declinedAt: string }>;
   /** On a job's own page: the file the job is on, as the editor names it, on its branch. */
   taskFile?: { sourcePath: string; branch: string } | null;
   providerSourceFiles?: Array<{

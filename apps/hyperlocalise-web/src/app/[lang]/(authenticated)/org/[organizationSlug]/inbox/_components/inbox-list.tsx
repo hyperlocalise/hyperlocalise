@@ -229,6 +229,8 @@ function inboxTypeFilterLabel(type: InboxTypeFilter, intl: IntlShape): string {
       return intl.formatMessage(inboxNotificationsMessages.jobAvailableType);
     case "job_unclaimed":
       return intl.formatMessage(inboxNotificationsMessages.jobUnclaimedType);
+    case "job_declined":
+      return intl.formatMessage(inboxNotificationsMessages.jobDeclinedType);
     case "job_completed":
       return intl.formatMessage(inboxNotificationsMessages.jobCompletedType);
     case "job_cancelled":
@@ -444,6 +446,13 @@ export function notificationPreviewText(
       return intl.formatMessage(inboxNotificationsMessages.jobAvailable);
     case "job_unclaimed":
       return intl.formatMessage(inboxNotificationsMessages.jobUnclaimed);
+    case "job_declined":
+      return notification.payload.declineReason
+        ? intl.formatMessage(inboxNotificationsMessages.jobDeclinedWithReason, {
+            actor: actorName,
+            reason: notification.payload.declineReason,
+          })
+        : intl.formatMessage(inboxNotificationsMessages.jobDeclined, { actor: actorName });
     case "job_completed":
       return intl.formatMessage(inboxNotificationsMessages.jobCompleted);
     case "job_cancelled":
