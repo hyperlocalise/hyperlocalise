@@ -60,18 +60,16 @@ export function ErrorRecovery({
         fullPage ? "min-h-dvh" : "min-h-[60vh]",
       )}
     >
-      <Empty className="max-w-xl border border-border bg-card px-6 py-12 shadow-resting sm:px-12">
+      <Empty frame="card">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <ShieldCheckIcon />
           </EmptyMedia>
-          <EmptyTitle className="font-heading text-2xl font-semibold text-balance">
-            {title}
-          </EmptyTitle>
-          <EmptyDescription className="max-w-md text-pretty">{description}</EmptyDescription>
+          <EmptyTitle typographyRole="page-title">{title}</EmptyTitle>
+          <EmptyDescription>{description}</EmptyDescription>
         </EmptyHeader>
 
-        <EmptyContent className="max-w-md gap-3 sm:flex-row sm:justify-center">
+        <EmptyContent>
           <Button width="full-on-mobile" onClick={retry}>
             <ArrowClockwiseIcon data-icon="inline-start" />
             {tryAgainLabel}
