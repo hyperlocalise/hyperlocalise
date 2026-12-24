@@ -43,6 +43,7 @@ type overviewProjectSource struct {
 	externalProviderKind *string
 	sourceLocale         *string
 	targetLocales        []byte
+	dueAt                *time.Time
 }
 
 func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewActor, requestedIDs []string) ([]overviewProjectItem, error) {
@@ -51,7 +52,7 @@ func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewA
 	}
 	rows, err := api.pool.Query(ctx, `
         with candidates as (
-            select p.id, p.name, p.source, p.description, p.icon, p.external_provider_kind, p.source_locale, p.target_locales,
+            select p.id, p.name, p.source, p.description, p.icon, p.external_provider_kind, p.source_locale, p.target_locales, p.due_at,
                    row_number() over (
                        partition by case when p.source = 'external_tms' then 0 else 1 end
                        order by p.updated_at desc
@@ -65,7 +66,7 @@ func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewA
               and (p.source <> 'external_tms' or p.external_provider_credential_id is not null)
               and `+formatProjectReadAccessSQL(2, 3, 1)+`
         )
-        select id, name, source, description, icon, external_provider_kind, source_locale, target_locales
+        select id, name, source, description, icon, external_provider_kind, source_locale, target_locales, due_at
         from candidates
         where id = any($5)
            or (cardinality($5::text[]) = 0 and source = 'external_tms' and source_rank <= $4)
@@ -83,7 +84,7 @@ func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewA
 		var source overviewProjectSource
 		if err := rows.Scan(
 			&source.id, &source.name, &source.source, &source.description, &source.icon, &source.externalProviderKind,
-			&source.sourceLocale, &source.targetLocales,
+			&source.sourceLocale, &source.targetLocales, &source.dueAt,
 		); err != nil {
 			return nil, err
 		}
@@ -109,6 +110,7 @@ func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewA
 			Name:         source.name,
 			Description:  source.description,
 			Icon:         source.icon,
+			DueAt:        overviewOptionalISO(source.dueAt),
 			Source:       source.source,
 			ProviderKind: source.externalProviderKind,
 			LocaleRoute:  formatOverviewLocaleRoute(source.sourceLocale, decodeOverviewStringSlice(source.targetLocales)),

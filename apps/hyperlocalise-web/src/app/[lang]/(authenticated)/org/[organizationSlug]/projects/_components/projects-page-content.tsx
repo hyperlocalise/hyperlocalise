@@ -54,11 +54,9 @@ import {
 import { mapProjectToListRow, type ProjectListRow } from "./project-list";
 import { ProjectsTable, ProjectsTableHeader } from "./projects-table";
 import { ProjectsEmptyState, ProjectsEmptyStateReadOnly } from "./projects-empty-state";
+import { nativeProjectsQueryKey } from "./projects-page-queries";
 import { projectsPageContentMessages } from "./projects-page-content.messages";
 import { ProjectsPageStore, type ProjectSourceFilter } from "./projects-page-store";
-
-const nativeProjectsQueryKey = (organizationSlug: string) =>
-  ["translation-projects", organizationSlug, "native"] as const;
 
 const EMPTY_PROJECTS: ProjectListRow[] = [];
 
@@ -253,6 +251,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
             mode: "edit",
             includeLocales: pageStore.editingProject?.source === "native",
             includeMetadata: pageStore.editingProject?.source === "native",
+            includeDueAt: pageStore.editingProject?.source === "native",
           }),
         );
       } catch (error) {

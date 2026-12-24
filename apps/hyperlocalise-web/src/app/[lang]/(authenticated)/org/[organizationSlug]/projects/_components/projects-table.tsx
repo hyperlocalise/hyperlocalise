@@ -57,6 +57,7 @@ import {
 import { RelativeTime } from "@/components/ui/relative-time";
 
 import { ProjectAvatar } from "./project-avatar";
+import { isProjectOverdue } from "./project-due-date";
 import { formatProjectLocaleRoute, type ProjectListRow } from "./project-list";
 import { projectsTableMessages } from "./projects-table.messages";
 
@@ -211,6 +212,25 @@ function ProjectRow({
         )}
       </TableCell>
       <TableCell align="end" tone="subtle" overflow="nowrap">
+        {project.dueAt ? (
+          <Text
+            tagName="span"
+            size="inherit"
+            tone={isProjectOverdue(project) ? "critical" : undefined}
+          >
+            {intl.formatDate(project.dueAt, { dateStyle: "medium" })}
+            {isProjectOverdue(project) ? (
+              <VisuallyHidden>
+                {" "}
+                <FormattedMessage {...projectsTableMessages.overdue} />
+              </VisuallyHidden>
+            ) : null}
+          </Text>
+        ) : (
+          "–"
+        )}
+      </TableCell>
+      <TableCell align="end" tone="subtle" overflow="nowrap">
         {activityLabel}
       </TableCell>
       <TableCell>
@@ -328,6 +348,9 @@ export function ProjectsTableHeader() {
           <FormattedMessage {...projectsTableMessages.openJobsLabel} />
         </TableHead>
         <TableHead width="narrow" align="end">
+          <FormattedMessage {...projectsTableMessages.dueLabel} />
+        </TableHead>
+        <TableHead width="narrow" align="end">
           <FormattedMessage {...projectsTableMessages.updatedLabel} />
         </TableHead>
         <TableHead width="icon" hideLabel>
@@ -395,7 +418,7 @@ export function ProjectsTable({
     >
       {groupLabel ? (
         <TableGroupRow
-          colSpan={6}
+          colSpan={7}
           count={
             projectsQuery.isSuccess ? (
               <FormattedMessage
@@ -415,7 +438,7 @@ export function ProjectsTable({
               aria-busy="true"
               aria-label={intl.formatMessage(projectsTableMessages.loadingProjects)}
             >
-              <TableCell colSpan={6}>
+              <TableCell colSpan={7}>
                 <Row spacing="1.5u" alignY="center" width="auto">
                   <Skeleton shape="tile" size={8} />
                   <Skeleton height={8} width="1/3" />
@@ -427,7 +450,7 @@ export function ProjectsTable({
         : null}
       {projectsQuery.isError ? (
         <TableRow>
-          <TableCell colSpan={6}>
+          <TableCell colSpan={7}>
             {variant === "tms" && isTmsUserConnectionRequiredError(projectsQuery.error) ? (
               <TmsUserConnectionErrorPanel
                 organizationSlug={organizationSlug}
@@ -450,7 +473,7 @@ export function ProjectsTable({
       ) : null}
       {projectsQuery.isSuccess && projects.length === 0 && !suppressEmpty ? (
         <TableRow>
-          <TableCell colSpan={6}>
+          <TableCell colSpan={7}>
             {variant === "native" ? (
               <NativeEmptyState compact={compactEmptyNative} onCreateProject={onCreateProject} />
             ) : (
@@ -486,7 +509,7 @@ export function ProjectsTable({
         : null}
       {hasMore && projectsQuery.isSuccess && onLoadMore ? (
         <TableRow>
-          <TableCell colSpan={6} align="center">
+          <TableCell colSpan={7} align="center">
             <Button type="button" variant="outline" size="sm" onClick={onLoadMore}>
               <FormattedMessage {...projectsTableMessages.loadMore} />
             </Button>

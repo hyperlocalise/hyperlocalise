@@ -66,7 +66,7 @@ import { projectsTableMessages } from "../../projects/_components/projects-table
 import { recordRecentProjectVisit } from "../../projects/_components/recent-projects";
 import { dashboardPageViewMessages } from "./dashboard-page-view.messages";
 import type { OverviewLinkRenderer } from "./overview-action-row";
-import { calendarDaysUntil, formatNextDelivery } from "./overview-format";
+import { overviewProjectDueAt, calendarDaysUntil, formatNextDelivery } from "./overview-format";
 import { OverviewGreeting } from "./overview-greeting";
 import { OverviewProjectProgress } from "./overview-project-progress";
 import {
@@ -1144,7 +1144,7 @@ function OverviewProjectRow({
       footer={
         <OverviewProjectProgress
           state={progress}
-          nextDueAt={project.nextDueAt ?? null}
+          nextDueAt={overviewProjectDueAt(project, now)}
           deliveryFailed={project.deliveryFailed ?? false}
           showAwaitingLanguages={showAwaitingLanguages}
           now={now}

@@ -160,6 +160,8 @@ type CreateJobDialogProps = {
    * not expose `default_job_template_id` yet, so callers pass nothing and it starts at None.
    */
   defaultJobTemplateId?: string | null;
+  /** When the whole project is due. A new job starts with that date while it is still ahead. */
+  projectDueAt?: string | null;
   /** Called with the ids of the jobs created, when the response gave them. */
   onCreated?: (jobIds: readonly string[]) => void;
 };
@@ -432,6 +434,7 @@ export function CreateJobDialog({
   targetLocales,
   branch = null,
   defaultJobTemplateId,
+  projectDueAt = null,
   onCreated,
 }: CreateJobDialogProps) {
   const intl = useIntl();
@@ -451,6 +454,8 @@ export function CreateJobDialog({
   const [kind, setKind] = useState<"translation" | "proofread">("translation");
   const [dueDate, setDueDate] = useState("");
   const timeZone = displayTimeZone(intl);
+  const projectDueDay = projectDueAt ? calendarDay(projectDueAt, timeZone) : "";
+  const startDueDate = projectDueDay >= calendarDay(new Date(), timeZone) ? projectDueDay : "";
   const dueAt = dueDate ? endOfCalendarDay(dueDate, timeZone) : undefined;
   const [scope, setScope] = useState<CreateJobStringScope>("all");
   const [withReviewStep, setWithReviewStep] = useState(false);
@@ -477,7 +482,7 @@ export function CreateJobDialog({
     setAgentAssigned(true);
     setModel(null);
     setKind("translation");
-    setDueDate("");
+    setDueDate(startDueDate);
     setScope("all");
     setWithReviewStep(false);
     setWithSplitByWords(false);
@@ -486,7 +491,7 @@ export function CreateJobDialog({
     setAtApplyDrafts({});
     setAtApplyErrors({});
     setSubmissionKey(newDraftKey());
-  }, [open, targetLocales]);
+  }, [open, startDueDate, targetLocales]);
 
   const nativeFilesQuery = useQuery({
     queryKey: ["project-files", organizationSlug, projectId, "create-job", branch],
