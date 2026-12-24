@@ -134,19 +134,6 @@
             },
             { "id": "connect.crowdin.down", "title": "Crowdin is down", "who": "Translator" },
             {
-              "id": "connect.crowdin.agent",
-              "title": "The agent proposes, and a person accepts",
-              "who": "Reviewer",
-              "missing": "No test runs the agent on a Crowdin job.",
-              "ticket": "HL-2025",
-              "bugs": [
-                {
-                  "ticket": "HL-2119",
-                  "title": "No page starts the agent on a Crowdin job or shows its proposals"
-                }
-              ]
-            },
-            {
               "id": "connect.crowdin.connect",
               "title": "Connect Crowdin",
               "who": "Admin"
@@ -196,12 +183,6 @@
           "id": "connect.phrase",
           "title": "Connect Phrase, and disconnect it",
           "who": "Admin",
-          "bugs": [
-            {
-              "ticket": "HL-2159",
-              "title": "A Phrase connection can't show projects, though the Integrations page promises it"
-            }
-          ],
           "steps": [
             {
               "id": "connect.phrase.refused",

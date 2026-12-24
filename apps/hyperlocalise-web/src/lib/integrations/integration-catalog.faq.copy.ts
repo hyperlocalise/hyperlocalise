@@ -352,21 +352,21 @@ export const integrationFaqCopy = {
       }),
       answer: defineMessage({
         defaultMessage:
-          "No. Phrase stays the TMS. Hyperlocalise connects with OAuth so you can browse projects and jobs while review happens in one workspace.",
-        id: "0p5WQuKRxM",
+          "No. Phrase stays the TMS. Hyperlocalise copies its term bases and translation memories, and workflows can send files to Phrase and bring the translations back.",
+        id: "w6mQAYgSVq",
         description: "Phrase integration FAQ answer about replacement",
       }),
     },
     {
       question: defineMessage({
-        defaultMessage: "Which Phrase projects can we see?",
-        id: "cW7LPbKSKA",
+        defaultMessage: "Can we open Phrase projects in Hyperlocalise?",
+        id: "FuoqZUDdL2",
         description: "Phrase integration FAQ about projects",
       }),
       answer: defineMessage({
         defaultMessage:
-          "The ones the signed-in Phrase user can already access. Hyperlocalise does not create a parallel project tree.",
-        id: "xlC6DgdS/K",
+          "No. Phrase projects and jobs stay in Phrase. A workflow works with a Phrase project by its ID, with the access of the Phrase account you connect.",
+        id: "52G/yzn1UX",
         description: "Phrase integration FAQ answer about projects",
       }),
     },
@@ -378,8 +378,8 @@ export const integrationFaqCopy = {
       }),
       answer: defineMessage({
         defaultMessage:
-          "Yes. Keep GitHub as the repo, Phrase as the TMS, and Hyperlocalise as the review and automation layer between them.",
-        id: "QI91o/04Ez",
+          "Yes. Hyperlocalise syncs your files with GitHub, and a workflow can send them to Phrase and bring the translations back.",
+        id: "nJJO83infg",
         description: "Phrase integration FAQ answer about GitHub",
       }),
     },

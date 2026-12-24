@@ -13,7 +13,6 @@
 import type { IntlShape } from "react-intl";
 
 import { isMarkableTask } from "@/lib/projects/jobs/person-task";
-import type { JobProviderActionId } from "@/lib/providers/jobs/job-provider-actions";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 export type JobDetailRecord = {
@@ -92,14 +91,6 @@ export type JobDetailRecord = {
     resourceType: string | null;
     externalUrl: string | null;
   }>;
-  providerActions?: Array<{
-    id: JobProviderActionId;
-    label: string;
-    agentRunKind: string;
-    visible: boolean;
-    enabled: boolean;
-    disabledReason?: string;
-  }>;
   createdAt: string;
   updatedAt: string;
   completedAt: string | null;
@@ -113,15 +104,6 @@ export type ProviderSourceFile = {
   sourcePath: string | null;
   resourceType: string | null;
   externalUrl: string | null;
-};
-
-export type ProviderActionAvailability = {
-  id: JobProviderActionId;
-  label: string;
-  agentRunKind: string;
-  visible: boolean;
-  enabled: boolean;
-  disabledReason?: string;
 };
 
 export type ProviderBackedJobFields = {
@@ -139,19 +121,6 @@ export type ProviderBackedJobFields = {
   lastError: string | null;
   updatedAt: string;
   providerSourceFiles?: ProviderSourceFile[];
-  providerActions?: ProviderActionAvailability[];
-};
-
-export type AgentRunRecord = {
-  id: string;
-  kind: string;
-  status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
-  inputSnapshot: Record<string, unknown>;
-  outputSummary: Record<string, unknown>;
-  changedItems: Record<string, unknown>[];
-  warnings: string[];
-  createdAt: string;
-  completedAt: string | null;
 };
 
 export function isProviderBackedJob(

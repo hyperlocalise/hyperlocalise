@@ -66,7 +66,6 @@ function createOrgSlugClient(origin: string) {
     ...pickClientPaths(tms, [
       "external-tms-provider-credential",
       "tms-provider",
-      "tms-agent-automation",
       "tms-dashboard-summary",
       "provider-credential",
     ]),

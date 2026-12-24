@@ -217,6 +217,26 @@ describe("TMS jobs", () => {
 
   // @journey connect.crowdin.jobs
   it(
+    "lists a Crowdin project's jobs on its Overview and its Jobs page",
+    async () => {
+      const { page, workspace } = await openWorkspace();
+      const { tasks } = workspace;
+      const projectPath = crowdinJobPath(workspace, tasks.translate).replace(/\/jobs\/.*$/, "");
+      for (const [path, testId] of [
+        [projectPath, "page-project-overview"],
+        [`${projectPath}/jobs`, "page-project-jobs"],
+      ] as const) {
+        await openPage(page, path, testId);
+        for (const { title } of Object.values(tasks)) {
+          await shows(page.getByText(title, { exact: true }));
+        }
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey connect.crowdin.jobs
+  it(
     "shows a Crowdin job's details and links to it in Crowdin",
     async () => {
       const { page, workspace } = await openWorkspace();

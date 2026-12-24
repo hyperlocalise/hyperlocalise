@@ -350,6 +350,7 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
                     integrationName={integration.name}
                     jobTitle={jobTitle}
                     logo={logo}
+                    pushesBack={integration.slug !== "phrase"}
                   />
                 </div>
               </div>

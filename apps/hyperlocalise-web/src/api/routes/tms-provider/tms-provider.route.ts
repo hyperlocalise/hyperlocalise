@@ -10,48 +10,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { validator } from "hono/validator";
 import { z } from "zod";
 
-import { isJobProviderActionAllowed } from "@/api/auth/capability-guards";
 import { hasCapability } from "@/api/auth/policy";
-import { canAccessProject } from "@/api/auth/team-access";
 import { workosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
-import {
-  badRequestResponse,
-  conflictResponse,
-  notFoundResponse,
-  serviceUnavailableResponse,
-} from "@/api/response.schema";
-import { db, schema } from "@/lib/database/client";
-import { createAgentRun, failAgentRun } from "@/lib/providers/agent-runs/agent-runs";
-import {
-  getJobProviderActionDefinition,
-  isJobProviderActionAvailable,
-} from "@/lib/providers/jobs/job-provider-actions";
-import { parseProviderJobId } from "@/lib/providers/jobs/tms-provider-resource-id";
-import type { ProviderAgentTranslationQueue } from "@/lib/workflow/types";
 import { isErr } from "@/lib/primitives/result/results";
 import { getTmsProviderConnection } from "@/lib/providers/jobs/tms-provider-live";
-import {
-  getTmsProviderLiveJobDetail,
-  getTmsProviderLiveJobFileDetail,
-  listTmsProviderLiveJobFiles,
-} from "@/lib/providers/jobs/tms-provider-live-job-files";
+import { getTmsProviderLiveJobFileDetail } from "@/lib/providers/jobs/tms-provider-live-job-files";
 import { tmsProviderLiveErrorResponse } from "@/lib/providers/jobs/tms-provider-live-error-response";
-import { projectIdSchema } from "@/lib/projects/identity/project-id";
-
-function serializeAgentRun(run: typeof schema.agentRuns.$inferSelect) {
-  return {
-    ...run,
-    startedAt: run.startedAt?.toISOString() ?? null,
-    completedAt: run.completedAt?.toISOString() ?? null,
-    createdAt: run.createdAt.toISOString(),
-    updatedAt: run.updatedAt.toISOString(),
-  };
-}
 
 const jobFileDetailQuerySchema = z.object({
   sourcePath: z.string().min(1),
@@ -66,25 +34,7 @@ const validateJobFileDetailQuery = validator("query", (value, c) => {
   return parsed.data;
 });
 
-const createTmsProviderJobAgentRunBodySchema = z.object({
-  projectId: projectIdSchema,
-  action: z.literal("translate_with_agent"),
-});
-
-const validateCreateTmsProviderJobAgentRunBody = validator("json", (value, c) => {
-  const parsed = createTmsProviderJobAgentRunBodySchema.safeParse(value);
-  if (!parsed.success) {
-    return badRequestResponse(c, "invalid_request_body", "Invalid provider agent run payload");
-  }
-
-  return parsed.data;
-});
-
-type CreateTmsProviderRoutesOptions = {
-  providerAgentTranslationQueue?: ProviderAgentTranslationQueue;
-};
-
-export function createTmsProviderRoutes(options: CreateTmsProviderRoutesOptions = {}) {
+export function createTmsProviderRoutes() {
   return new Hono<{ Variables: AuthVariables }>()
     .use("*", workosAuthMiddleware)
     .get("/connection", async (c) => {
@@ -128,156 +78,5 @@ export function createTmsProviderRoutes(options: CreateTmsProviderRoutesOptions 
       }
 
       return c.json({ file: file.value }, 200);
-    })
-    .post("/jobs/:encodedJobId/agent-runs", validateCreateTmsProviderJobAgentRunBody, async (c) => {
-      const payload = c.req.valid("json");
-      const encodedJobId = c.req.param("encodedJobId");
-
-      if (!isJobProviderActionAllowed(c.var.auth.membership.role, payload.action)) {
-        return c.json({ error: "forbidden" }, 403);
-      }
-
-      const organizationId = c.var.auth.organization.localOrganizationId;
-      const parsedJobId = parseProviderJobId(encodedJobId);
-      if (!parsedJobId) {
-        return badRequestResponse(c, "invalid_encoded_job_id", "Job id is not a provider job id");
-      }
-
-      const accessibleProject = await canAccessProject(c.var.auth, payload.projectId);
-      if (!accessibleProject) {
-        return notFoundResponse(c, "project_not_found", "Project not found");
-      }
-
-      const [project] = await db
-        .select({
-          id: schema.projects.id,
-          externalProjectId: schema.projects.externalProjectId,
-          externalProviderKind: schema.projects.externalProviderKind,
-        })
-        .from(schema.projects)
-        .where(
-          and(
-            eq(schema.projects.organizationId, organizationId),
-            eq(schema.projects.id, accessibleProject.id),
-          ),
-        )
-        .limit(1);
-
-      if (!project) {
-        return notFoundResponse(c, "project_not_found", "Project not found");
-      }
-
-      if (
-        project.externalProjectId &&
-        project.externalProjectId !== parsedJobId.externalProjectId
-      ) {
-        return conflictResponse(
-          c,
-          "project_job_mismatch",
-          "Provider job does not belong to this project",
-        );
-      }
-
-      if (
-        project.externalProviderKind &&
-        project.externalProviderKind !== parsedJobId.providerKind
-      ) {
-        return conflictResponse(
-          c,
-          "project_provider_mismatch",
-          "Provider job does not match the connected TMS for this project",
-        );
-      }
-
-      if (!isJobProviderActionAvailable(parsedJobId.providerKind, payload.action)) {
-        return conflictResponse(
-          c,
-          "provider_action_unavailable",
-          "This provider action is not available for the connected TMS",
-        );
-      }
-
-      const actionDefinition = getJobProviderActionDefinition(payload.action);
-      if (!actionDefinition) {
-        return badRequestResponse(c, "invalid_provider_action", "Unknown provider action");
-      }
-
-      const actor = { actorUserId: c.var.auth.user.localUserId };
-      const jobResult = await getTmsProviderLiveJobDetail(organizationId, encodedJobId, actor);
-      if (isErr(jobResult)) {
-        return tmsProviderLiveErrorResponse(c, jobResult.error);
-      }
-      const job = jobResult.value;
-      if (!job) {
-        return notFoundResponse(c, "job_not_found", "Provider job not found");
-      }
-
-      const liveFiles = await listTmsProviderLiveJobFiles(organizationId, encodedJobId, actor);
-      if (isErr(liveFiles)) {
-        return tmsProviderLiveErrorResponse(c, liveFiles.error);
-      }
-      const sourceFiles = (liveFiles.value ?? []).map((file) => ({
-        id: file.provider.externalResourceId,
-        displayName: file.filename,
-        sourcePath: file.sourcePath,
-        resourceType: file.provider.resourceType,
-        externalUrl: file.provider.externalUrl,
-      }));
-
-      const agentRun = await createAgentRun({
-        organizationId,
-        providerKind: parsedJobId.providerKind,
-        externalJobId: job.externalJobId,
-        externalTaskId: job.externalTaskId,
-        kind: actionDefinition.agentRunKind,
-        actorUserId: c.var.auth.user.localUserId,
-        inputSnapshot: {
-          ...actionDefinition.inputSnapshot,
-          action: payload.action,
-          projectId: payload.projectId,
-          encodedJobId,
-          providerPayload: job.externalProviderPayload,
-          sourceFiles,
-        },
-      });
-
-      if (!options.providerAgentTranslationQueue) {
-        await failAgentRun({
-          runId: agentRun.id,
-          organizationId,
-          outputSummary: { code: "agent_run_queue_unavailable" },
-          warnings: ["agent translation queue unavailable"],
-        });
-
-        return serviceUnavailableResponse(
-          c,
-          "agent_run_queue_unavailable",
-          "Agent translation queue is unavailable",
-        );
-      }
-
-      try {
-        await options.providerAgentTranslationQueue.enqueue({
-          agentRunId: agentRun.id,
-          organizationId,
-        });
-      } catch (error) {
-        await failAgentRun({
-          runId: agentRun.id,
-          organizationId,
-          outputSummary: { code: "agent_run_queue_unavailable" },
-          warnings: [
-            error instanceof Error ? error.message : "agent translation queue unavailable",
-          ],
-        });
-
-        return serviceUnavailableResponse(
-          c,
-          "agent_run_queue_unavailable",
-          "Agent translation queue is unavailable",
-        );
-      }
-
-      return c.json({ agentRun: serializeAgentRun(agentRun) }, 201);
     });
 }

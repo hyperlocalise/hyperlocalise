@@ -12,7 +12,7 @@
  */
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
-import type { TmsJobAction, TmsJobActionRequest } from "@/lib/go-svc/go-svc-tms-api";
+import type { TmsJobAction } from "@/lib/go-svc/go-svc-tms-api";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 import { TmsProviderLiveError } from "@/lib/providers/jobs/tms-provider-live-error";
 
@@ -27,7 +27,7 @@ export async function runTmsJobAction<T>(
   organizationId: string,
   action: TmsJobAction,
   jobId: string,
-  options?: ActorOptions & Pick<TmsJobActionRequest, "translations" | "findings">,
+  options?: ActorOptions,
 ): TmsJobResult<T | null> {
   try {
     return ok(
@@ -35,8 +35,6 @@ export async function runTmsJobAction<T>(
         organizationId,
         jobId,
         actorUserId: options?.actorUserId ?? undefined,
-        translations: options?.translations,
-        findings: options?.findings,
       }),
     );
   } catch (error) {
