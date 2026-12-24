@@ -63,16 +63,16 @@ export const qaMessages = defineMessages({
     description: "QA review: warning",
     id: "yV7FDK28Bk",
   },
-  retry: { defaultMessage: "Retry", description: "QA review: retry", id: "z9/avTRfh4" },
+  retry: { defaultMessage: "Try again", description: "QA review: retry", id: "iw+g54qR1v" },
   loading: {
     defaultMessage: "Loading QA results\u2026",
     description: "QA review: loading",
     id: "mvMvqeOkdF",
   },
   loadError: {
-    defaultMessage: "Could not load QA results. Retry to see the current state.",
+    defaultMessage: "Could not load QA results. Try again to see the current state.",
     description: "QA review: loadError",
-    id: "afqH1Griyu",
+    id: "4m5zS2dQni",
   },
   scanFailed: {
     defaultMessage: "QA scan failed",

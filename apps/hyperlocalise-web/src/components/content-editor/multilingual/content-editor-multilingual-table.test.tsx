@@ -284,7 +284,7 @@ describe("multilingual table", () => {
     }));
     renderTable({ segments: segments.slice(0, 1) });
     expect(await screen.findByText("Not translated")).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole("button", { name: "Retry" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Try again" })[0]);
     expect(retry).toHaveBeenCalledOnce();
   });
 

@@ -178,7 +178,7 @@ describe("GroupedTable", () => {
     const errorCell = screen.getByText("Provider timed out").closest("td");
     expect(errorCell).toHaveAttribute("colspan", "2");
 
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalledOnce();
   });
 

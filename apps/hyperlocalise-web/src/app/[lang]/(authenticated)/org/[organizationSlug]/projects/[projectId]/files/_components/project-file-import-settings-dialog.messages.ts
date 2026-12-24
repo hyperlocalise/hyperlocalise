@@ -221,8 +221,8 @@ export const projectFileImportSettingsDialogMessages = defineMessages({
     description: "Save button on the import filter dialog",
   },
   retry: {
-    defaultMessage: "Retry",
-    id: "e+RlAlQTGC",
+    defaultMessage: "Try again",
+    id: "XGcpBP3Ofs",
     description: "Retry button when import filters fail to load",
   },
 });

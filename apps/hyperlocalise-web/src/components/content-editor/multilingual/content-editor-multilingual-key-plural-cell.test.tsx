@@ -249,7 +249,7 @@ describe("All languages plural cell and the tool panels", () => {
     expect(oneCell.key).not.toBe(fewCell.key);
   });
 
-  it("offers Retry when a form's translation could not be read", async () => {
+  it("offers Try again when a form's translation could not be read", async () => {
     failing.add("pl-PL:files-few");
     renderWithContentEditorProviders(
       <ContentEditorMultilingualTable
@@ -258,7 +258,7 @@ describe("All languages plural cell and the tool panels", () => {
         selectedSegmentId="files-one"
       />,
     );
-    const retry = await screen.findByRole("button", { name: "Retry" });
+    const retry = await screen.findByRole("button", { name: "Try again" });
     failing.clear();
     fireEvent.click(retry);
     expect(

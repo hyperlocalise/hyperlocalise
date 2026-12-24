@@ -110,7 +110,7 @@ export const Group: Story = {
               </Button>
             </ItemTitle>
             <Button size="xs" variant="outline">
-              Retry
+              Try again
             </Button>
           </ItemHeader>
           <ItemFooter>
@@ -128,7 +128,7 @@ export const Group: Story = {
 
     const syncRow = within(items[1]!);
     const link = syncRow.getByRole("link", { name: "Provider sync" });
-    const retry = syncRow.getByRole("button", { name: "Retry" });
+    const retry = syncRow.getByRole("button", { name: "Try again" });
     await expect(link).toHaveAttribute("href", "#sync");
     await userEvent.tab();
     await expect(link).toHaveFocus();
