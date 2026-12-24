@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { LockIcon, LockOpenIcon } from "@phosphor-icons/react";
+import { LockSimpleOpenIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -43,7 +43,7 @@ export function ContentEditorSegmentLockToggle({
   const intl = useIntl();
   const [isPending, setIsPending] = useState(false);
   const label = intl.formatMessage(isLocked ? messages.unlockTooltip : messages.lockTooltip);
-  const Icon = isLocked ? LockIcon : LockOpenIcon;
+  const Icon = isLocked ? LockSimpleIcon : LockSimpleOpenIcon;
 
   const handleClick = async () => {
     if (isPending) {

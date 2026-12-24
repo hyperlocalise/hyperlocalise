@@ -10,7 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FolderSimpleIcon, TrayIcon } from "@phosphor-icons/react";
+import { FolderSimpleIcon } from "@phosphor-icons/react";
+import { InboxIcon } from "@/components/ui/app-icons";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor } from "storybook/test";
 
@@ -139,7 +140,7 @@ export const Narrow: Story = {
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton isActive tooltip="Inbox">
-                  <TrayIcon weight="fill" />
+                  <InboxIcon weight="fill" />
                   <span>Inbox</span>
                 </SidebarMenuButton>
                 <SidebarMenuBadge appearance="dot" />

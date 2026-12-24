@@ -197,6 +197,7 @@ export default defineConfig({
       "hyperlocalise/no-native-title-tooltip": "error",
       "hyperlocalise/no-outset-state-indicators": "error",
       "hyperlocalise/no-sparkles-icon": "error",
+      "hyperlocalise/one-icon-per-meaning": "error",
       "hyperlocalise/require-centered-scroll-gutter": "error",
       "hyperlocalise/require-field-name": "error",
       "hyperlocalise/require-format-locale": "error",
@@ -240,6 +241,17 @@ export default defineConfig({
           "src/components/marketing/**",
         ],
         rules: { "hyperlocalise/no-outset-state-indicators": "off" },
+      },
+      {
+        files: [
+          // Icons people pick for themselves, saved by name.
+          "src/packages/choosing-project-icons/**",
+          "src/components/issue-column-icon/**",
+          // Pages with their own look.
+          "**/(marketing)/**",
+          "src/components/marketing/**",
+        ],
+        rules: { "hyperlocalise/one-icon-per-meaning": "off" },
       },
       {
         // Tables point at each other's columns, inside functions that run later.

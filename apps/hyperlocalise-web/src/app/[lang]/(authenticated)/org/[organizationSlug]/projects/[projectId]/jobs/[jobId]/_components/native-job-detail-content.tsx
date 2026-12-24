@@ -12,6 +12,23 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  ArrowClockwiseIcon,
+  ArrowCounterClockwiseIcon,
+  ArrowSquareOutIcon,
+  ArrowUUpLeftIcon,
+  CheckCircleIcon,
+  CheckIcon,
+  CubeIcon,
+  DotsThreeIcon,
+  HandGrabbingIcon,
+  LinkIcon,
+  ListBulletsIcon,
+  PlugIcon,
+  StopCircleIcon,
+  UsersIcon,
+  XCircleIcon,
+} from "@phosphor-icons/react";
 import { CancelledIcon } from "@/components/ui/app-icons";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { StatusPanel } from "@/components/ui/status-panel";
@@ -26,23 +43,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowClockwiseIcon,
-  ArrowSquareOutIcon,
-  CheckCircleIcon,
-  CheckIcon,
-  DotsThreeIcon,
-  ListBulletsIcon,
-  HandGrabbingIcon,
-  ArrowCounterClockwiseIcon,
-  ArrowUUpLeftIcon,
-  StopCircleIcon,
-  CubeIcon,
-  LinkIcon,
-  PlugsIcon,
-  UsersIcon,
-  XCircleIcon,
-} from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
@@ -764,7 +764,7 @@ export function NativeJobDetailContent({
         },
         {
           id: "connection",
-          icon: PlugsIcon,
+          icon: PlugIcon,
           label: intl.formatMessage(modelMessages.connection),
           value:
             model.source === "managed"

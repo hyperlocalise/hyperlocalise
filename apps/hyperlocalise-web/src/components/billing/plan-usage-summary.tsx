@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ArrowRightIcon, CaretUpIcon } from "@phosphor-icons/react";
 import { Column } from "@/components/ui/layout/column";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowUpRightIcon, CaretUpIcon } from "@phosphor-icons/react";
 import { useCustomer, useListPlans } from "autumn-js/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
@@ -330,7 +330,7 @@ function AiCreditQuickView({
         ) : (
           <FormattedMessage {...planUsageSummaryMessages.openBilling} />
         )}
-        <ArrowUpRightIcon aria-hidden className="size-3.5" />
+        <ArrowRightIcon aria-hidden className="size-3.5 rtl:-scale-x-100" />
       </Link>
     </>
   );

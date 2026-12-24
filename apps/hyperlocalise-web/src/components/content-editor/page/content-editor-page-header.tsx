@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { SidebarSimpleIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
-import { SidebarIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
 import {
@@ -86,7 +86,7 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
             )}
             shortcut="toggleFilesPanel"
             isMac={isMac}
-            icon={<SidebarIcon className="size-4 text-foreground" />}
+            icon={<SidebarSimpleIcon className="size-4 text-foreground" />}
             onToggle={() => ui.toggleFilesPanel()}
           />
         ) : null}

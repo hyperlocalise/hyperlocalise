@@ -11,6 +11,17 @@
  * Version 2.0 or later.
  */
 import {
+  EyeIcon,
+  KeyboardIcon,
+  ListBulletsIcon,
+  PencilSimpleIcon,
+  RowsIcon,
+  TagIcon,
+  TextAaIcon,
+  TranslateIcon,
+  type Icon,
+} from "@phosphor-icons/react";
+import {
   ActivityIcon,
   CommentIcon,
   GlossariesIcon,
@@ -21,17 +32,6 @@ import {
 } from "@/components/ui/app-icons";
 import type { ComponentType } from "react";
 import type { MessageDescriptor } from "react-intl";
-import {
-  EyeIcon,
-  KeyboardIcon,
-  ListBulletsIcon,
-  PencilSimpleLineIcon,
-  RowsIcon,
-  TagIcon,
-  TextAaIcon,
-  TranslateIcon,
-  type Icon,
-} from "@phosphor-icons/react";
 
 import type { ContentEditorFileViewFamily } from "../content-editor-file-view-capabilities";
 import type { ContentEditorDetailsSectionId } from "../store/content-editor-details-sections-store";
@@ -114,7 +114,7 @@ export const CONTENT_EDITOR_VIEWS = [
   {
     id: "segment",
     title: titles.segment,
-    icon: PencilSimpleLineIcon,
+    icon: PencilSimpleIcon,
     kind: "surface",
     load: () => import("./surfaces/content-editor-segment-view"),
     availableFor: always,

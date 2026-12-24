@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { GearIcon, PlusIcon } from "@phosphor-icons/react";
 import { ReleasesIcon } from "@/components/ui/app-icons";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { GearSixIcon, PlusIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -446,7 +446,7 @@ export function ReleaseDistributionsTab({
                           })}
                           onClick={() => setSettingsId(distribution.id)}
                         >
-                          <GearSixIcon data-icon="inline-start" />
+                          <GearIcon data-icon="inline-start" />
                           <FormattedMessage {...settingsMessages.openSettings} />
                         </Button>
                         {status !== "revoked" ? (

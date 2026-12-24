@@ -12,9 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { useQuery } from "@tanstack/react-query";
 import {
   BellIcon,
   CaretRightIcon,
@@ -23,9 +20,12 @@ import {
   FolderIcon,
   MegaphoneIcon,
   NewspaperIcon,
+  PathIcon,
   ReceiptIcon,
-  RocketIcon,
 } from "@phosphor-icons/react";
+import { useState } from "react";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { useQuery } from "@tanstack/react-query";
 
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@/components/ui/layout/box";
@@ -74,7 +74,7 @@ const GROUPS: Array<{
     label: connectorSettingsMessages.groupCampaigns,
     loadError: connectorSettingsMessages.campaignsLoadError,
     endpoint: "campaigns",
-    icon: RocketIcon,
+    icon: PathIcon,
   },
   {
     kind: "newsletter",

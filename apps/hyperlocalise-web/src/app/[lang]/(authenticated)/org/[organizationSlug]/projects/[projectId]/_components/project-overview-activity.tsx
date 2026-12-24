@@ -13,10 +13,17 @@
  * Version 2.0 or later.
  */
 import {
+  ArrowRightIcon,
+  ArrowsClockwiseIcon,
+  CaretRightIcon,
+  type IconProps,
+} from "@phosphor-icons/react";
+import {
   ActivityIcon,
   CancelledIcon,
   DoneIcon,
   FailedIcon,
+  GuidelineIcon,
   InProgressIcon,
   NeedsReviewIcon,
   QueuedIcon,
@@ -24,13 +31,6 @@ import {
 import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
 import Link from "next/link";
 import { useState, type ComponentType, type ReactNode } from "react";
-import {
-  ArrowRightIcon,
-  ArrowsClockwiseIcon,
-  BookOpenTextIcon,
-  CaretRightIcon,
-  type IconProps,
-} from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -76,7 +76,7 @@ function activityTone(kind: ProjectOverviewJobKind): ActivityTone {
     case "cancelled":
       return { Icon: CancelledIcon, tone: "subtle" };
     case "guidance":
-      return { Icon: BookOpenTextIcon, tone: "subtle" };
+      return { Icon: GuidelineIcon, tone: "subtle" };
     default:
       return assertNever(kind);
   }

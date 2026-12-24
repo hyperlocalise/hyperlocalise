@@ -12,9 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { JobsIcon, QueriesIcon } from "@/components/ui/app-icons";
-import { useCopy } from "@/components/ui/use-copy";
-import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import {
   CheckIcon,
   ClockCounterClockwiseIcon,
@@ -23,11 +20,14 @@ import {
   EyeIcon,
   EyeSlashIcon,
   LinkIcon,
-  LockIcon,
-  LockOpenIcon,
+  LockSimpleOpenIcon,
+  LockSimpleIcon,
   TagIcon,
   XIcon,
 } from "@phosphor-icons/react";
+import { JobsIcon, QueriesIcon } from "@/components/ui/app-icons";
+import { useCopy } from "@/components/ui/use-copy";
+import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import { observer } from "mobx-react-lite";
 import {
   createContext,
@@ -265,7 +265,7 @@ const RowMenuItems = observer(function RowMenuItems({
     selection.lock && anyUnlocked ? (
       <RowMenuItem
         key="lock"
-        icon={<LockIcon aria-hidden />}
+        icon={<LockSimpleIcon aria-hidden />}
         label={label(messages.lock)}
         onSelect={selection.lock}
       />
@@ -273,7 +273,7 @@ const RowMenuItems = observer(function RowMenuItems({
     selection.unlock && anyLocked ? (
       <RowMenuItem
         key="unlock"
-        icon={<LockOpenIcon aria-hidden />}
+        icon={<LockSimpleOpenIcon aria-hidden />}
         label={label(messages.unlock)}
         onSelect={selection.unlock}
       />

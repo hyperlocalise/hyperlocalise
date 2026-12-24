@@ -12,8 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ArrowRightIcon } from "@phosphor-icons/react";
 import Link from "next/link";
-import { ArrowUpRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -87,7 +87,7 @@ export function BillingAiUsageCard({
             className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
           >
             <FormattedMessage {...messages.viewAiUsage} />
-            <ArrowUpRightIcon aria-hidden className="size-3.5" />
+            <ArrowRightIcon aria-hidden className="size-3.5 rtl:-scale-x-100" />
           </Link>
         }
       />

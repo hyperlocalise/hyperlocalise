@@ -12,9 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ArrowLeftIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
+import { GlossariesIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeftIcon, BookOpenTextIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -466,7 +467,7 @@ export function ContentEditorGlossaryGuidance({
                   paddingX="3u"
                   textAlign="center"
                 >
-                  <BookOpenTextIcon className="size-7 text-muted-foreground" aria-hidden="true" />
+                  <GlossariesIcon className="size-7 text-muted-foreground" aria-hidden="true" />
                   <GlossaryGuidanceEmptyState sourceText={sourceText} />
                 </Box>
               ) : (

@@ -12,11 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ArrowLeftIcon, GearIcon } from "@phosphor-icons/react";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeftIcon, GearSixIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
@@ -194,7 +194,7 @@ export function DistributionDetail({
         </Rows>
         <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
           <Button type="button" size="sm" variant="outline" onClick={onOpenSettings}>
-            <GearSixIcon data-icon="inline-start" />
+            <GearIcon data-icon="inline-start" />
             <FormattedMessage {...messages.settings} />
           </Button>
           {isRevoked ? null : (

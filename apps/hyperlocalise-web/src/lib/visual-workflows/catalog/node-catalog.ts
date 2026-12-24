@@ -11,6 +11,38 @@
  * Version 2.0 or later.
  */
 import {
+  ArrowClockwiseIcon,
+  BracketsCurlyIcon,
+  ChartBarIcon,
+  CheckSquareIcon,
+  ClockIcon,
+  DownloadSimpleIcon,
+  EnvelopeIcon,
+  FileMagnifyingGlassIcon,
+  FilesIcon,
+  FolderIcon,
+  GitBranchIcon,
+  GitMergeIcon,
+  GitPullRequestIcon,
+  GlobeIcon,
+  HandTapIcon,
+  Icon,
+  ListMagnifyingGlassIcon,
+  PaperPlaneRightIcon,
+  PathIcon,
+  ScalesIcon,
+  SealCheckIcon,
+  SlackLogoIcon,
+  StackIcon,
+  TextTIcon,
+  TranslateIcon,
+  UploadSimpleIcon,
+  UserCheckIcon,
+  UserSwitchIcon,
+  UsersThreeIcon,
+  WebhooksLogoIcon,
+} from "@phosphor-icons/react";
+import {
   AutomationsIcon,
   FailedIcon,
   JobsIcon,
@@ -18,38 +50,6 @@ import {
   TranslationMemoriesIcon,
 } from "@/components/ui/app-icons";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
-import type { Icon } from "@phosphor-icons/react";
-import {
-  HandTapIcon,
-  SlackLogoIcon,
-  DownloadSimpleIcon,
-  PaperPlaneTiltIcon,
-  ScalesIcon,
-  ClockIcon,
-  GitBranchIcon,
-  FolderIcon,
-  GlobeIcon,
-  EnvelopeIcon,
-  ArrowClockwiseIcon,
-  PathIcon,
-  CheckSquareIcon,
-  UploadSimpleIcon,
-  BracketsCurlyIcon,
-  GitMergeIcon,
-  GitPullRequestIcon,
-  TranslateIcon,
-  UserCheckIcon,
-  ChartBarIcon,
-  SealCheckIcon,
-  WebhooksLogoIcon,
-  FilesIcon,
-  FileMagnifyingGlassIcon,
-  ListMagnifyingGlassIcon,
-  UserSwitchIcon,
-  UsersThreeIcon,
-  TextTIcon,
-  StackIcon,
-} from "@phosphor-icons/react/ssr";
 
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
@@ -259,7 +259,7 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     type: "action.tms_create_job",
     category: "localization",
     enabled: true,
-    icon: PaperPlaneTiltIcon,
+    icon: PaperPlaneRightIcon,
   },
   {
     type: "action.tms_check_progress",

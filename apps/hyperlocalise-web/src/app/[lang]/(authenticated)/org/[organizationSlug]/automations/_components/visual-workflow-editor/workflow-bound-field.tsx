@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { BracketsCurlyIcon, PlugsConnectedIcon } from "@phosphor-icons/react";
+import { BracketsCurlyIcon, PlugIcon } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -271,7 +271,7 @@ export function WorkflowBoundField({
           onMouseEnter={() => point(port.source?.nodeId)}
           onMouseLeave={() => point(null)}
         >
-          <PlugsConnectedIcon className="size-4 shrink-0 text-primary" aria-hidden />
+          <PlugIcon className="size-4 shrink-0 text-primary" aria-hidden />
           <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
             <Text tagName="span" weight="medium" size="inherit">
               {port.source.label}

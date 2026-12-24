@@ -10,8 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { XCircleIcon } from "@phosphor-icons/react";
+import { InProgressIcon, InboxIcon } from "@/components/ui/app-icons";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { CircleHalfIcon, TrayIcon, XCircleIcon } from "@phosphor-icons/react";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
 
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "./hover-card";
@@ -39,7 +40,7 @@ const meta = {
   render: (args) => (
     <HoverCard openDelay={0}>
       <HoverCardTrigger href="#jobs" aria-label="My Jobs">
-        <TrayIcon className="size-5" />
+        <InboxIcon className="size-5" />
       </HoverCardTrigger>
       <HoverCardContent side="inline-end" align="start" width="lg" padding="1u">
         <HoverPreview {...args} />
@@ -73,7 +74,7 @@ export const Default: Story = {
         <HoverPreviewSection label="In progress" count={12}>
           <HoverPreviewRow
             render={<a href="#release-notes" />}
-            icon={<CircleHalfIcon weight="fill" className="size-4 text-info" aria-hidden />}
+            icon={<InProgressIcon weight="fill" className="size-4 text-info" aria-hidden />}
             title="A long title is cut off, because a preview is a glance and the page has the rest"
             detail="Review · Website · French"
             meta="3h"

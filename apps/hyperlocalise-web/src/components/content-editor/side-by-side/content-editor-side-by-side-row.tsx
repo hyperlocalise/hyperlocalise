@@ -12,19 +12,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Column } from "@/components/ui/layout/column";
-import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
 import {
   CheckIcon,
   CopyIcon,
   EraserIcon,
-  ImageIcon,
   FloppyDiskIcon,
-  LockIcon,
-  LockOpenIcon,
+  ImageIcon,
+  LockSimpleOpenIcon,
+  LockSimpleIcon,
   TranslateIcon,
   VideoIcon,
 } from "@phosphor-icons/react";
+import { Column } from "@/components/ui/layout/column";
+import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { observer } from "mobx-react-lite";
@@ -838,9 +838,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       {showToolbarLockToggle && onToggleLocked ? (
         <DropdownMenuItem disabled={isActionBlocked} onClick={() => void toggleLockedFromMenu()}>
           {segment.isLocked ? (
-            <LockOpenIcon className="size-4" aria-hidden />
+            <LockSimpleOpenIcon className="size-4" aria-hidden />
           ) : (
-            <LockIcon className="size-4" aria-hidden />
+            <LockSimpleIcon className="size-4" aria-hidden />
           )}
           <FormattedMessage
             {...(segment.isLocked
@@ -881,7 +881,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           />
         }
       >
-        <LockIcon className="size-4 text-muted-foreground" aria-hidden />
+        <LockSimpleIcon className="size-4 text-muted-foreground" aria-hidden />
       </TooltipTrigger>
       <TooltipContent>{intl.formatMessage(lockedReason)}</TooltipContent>
     </Tooltip>
@@ -992,7 +992,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     <Rows spacing="1.5u">
       {lockedText}
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-        <LockIcon className="size-3.5 text-muted-foreground" aria-hidden />
+        <LockSimpleIcon className="size-3.5 text-muted-foreground" aria-hidden />
         <Text size="xsmall" tone="subtle">
           <FormattedMessage {...lockedReason} />
         </Text>

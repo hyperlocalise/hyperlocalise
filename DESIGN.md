@@ -128,6 +128,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 - **A feature or status has one icon, the same one everywhere. Take it from [`app-icons`](apps/hyperlocalise-web/src/components/ui/app-icons.ts): the left menu sets the icon of a feature, and the job board sets the icon of a status. Lightning means automations and nothing else. An icon must not already mean something else to most people: a question mark means help, a seal means a verified account, and signal waves mean live.**
   Why: people learn an icon in the menu, then look for it on the page. A second icon for the same thing, or a second meaning for the same icon, sends them to the wrong place.
   Not for: icons people pick for themselves, such as project and column icons.
+  Lint: `hyperlocalise/one-icon-per-meaning`. It also stops near twins, such as two gears or two padlocks, and says which one to use.
   Example: the Features and Statuses stories in [`app-icons.stories.tsx`](apps/hyperlocalise-web/src/components/ui/app-icons.stories.tsx).
   <!-- 2026-12-24: "some icons shouldn't be confusing like question mark for queries, usually it meant for help", then chose "One icon per meaning, everywhere" -->
 

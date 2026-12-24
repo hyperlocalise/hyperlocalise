@@ -16,7 +16,7 @@ import {
   ArrowRightIcon,
   BracketsCurlyIcon,
   FunnelSimpleIcon,
-  LinkSimpleIcon,
+  LinkIcon,
   PlusIcon,
   SealCheckIcon,
 } from "@phosphor-icons/react";
@@ -80,7 +80,7 @@ export function WebhooksEmptyState({ onAdd }: { onAdd: () => void }) {
       preview={<WebhookPreview />}
       features={[
         {
-          icon: LinkSimpleIcon,
+          icon: LinkIcon,
           title: <FormattedMessage {...messages.emptyStepOne} />,
           description: <FormattedMessage {...messages.emptyStepOneDescription} />,
         },

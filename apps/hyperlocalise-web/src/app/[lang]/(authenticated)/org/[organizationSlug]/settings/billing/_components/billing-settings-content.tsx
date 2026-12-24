@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { Column } from "@/components/ui/layout/column";
 import { PageHeader } from "@/components/ui/page-header";
 import { useMemo, useState, type ReactNode } from "react";
-import { ArrowUpRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { AutumnClientError, useCustomer, useListPlans } from "autumn-js/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -391,7 +391,7 @@ function ConfiguredBillingSettingsPanel({
           >
             <>
               <FormattedMessage {...billingSettingsContentMessages.manageBilling} />
-              <ArrowUpRightIcon data-icon="inline-end" />
+              <ArrowSquareOutIcon data-icon="inline-end" />
             </>
           </Button>
         }
@@ -526,7 +526,7 @@ function ConfiguredBillingSettingsPanel({
                 className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline disabled:opacity-50"
               >
                 <FormattedMessage {...billingSettingsContentMessages.viewAllInvoices} />
-                <ArrowUpRightIcon aria-hidden className="size-3.5" />
+                <ArrowSquareOutIcon aria-hidden className="size-3.5" />
               </button>
             ) : null
           }

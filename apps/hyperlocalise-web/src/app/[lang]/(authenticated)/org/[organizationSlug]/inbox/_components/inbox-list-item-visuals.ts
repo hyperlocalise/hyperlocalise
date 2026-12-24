@@ -13,6 +13,23 @@
  * Version 2.0 or later.
  */
 import {
+  ArrowUUpLeftIcon,
+  BriefcaseIcon,
+  CalendarBlankIcon,
+  ChatTextIcon,
+  CodeIcon,
+  EnvelopeIcon,
+  FlagIcon,
+  PlayIcon,
+  SlackLogoIcon,
+  UserCheckIcon,
+  UserIcon,
+  UsersIcon,
+  WarningIcon,
+  XCircleIcon,
+  type Icon,
+} from "@phosphor-icons/react";
+import {
   CancelledIcon,
   ChatIcon,
   DoneIcon,
@@ -23,23 +40,6 @@ import {
 } from "@/components/ui/app-icons";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import type { IconTileTone } from "@/components/ui/icon-tile";
-import {
-  ArrowUUpLeftIcon,
-  WarningIcon,
-  BriefcaseIcon,
-  CalendarIcon,
-  ChatTextIcon,
-  FlagIcon,
-  PlayIcon,
-  EnvelopeIcon,
-  SlackLogoIcon,
-  CodeIcon,
-  UserIcon,
-  UserCheckIcon,
-  UsersIcon,
-  XCircleIcon,
-  type Icon,
-} from "@phosphor-icons/react";
 import type { IntlShape } from "react-intl";
 
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -286,7 +286,7 @@ export function getNotificationListItemVisual(
       };
     case "job_due_soon":
       return {
-        typeIcon: CalendarIcon,
+        typeIcon: CalendarBlankIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobDueSoonType),
         badgeClassName: inboxBadgeIconAmber,
         tone: "amber",
@@ -314,7 +314,7 @@ export function getNotificationListItemVisual(
       };
     case "job_due_changed":
       return {
-        typeIcon: CalendarIcon,
+        typeIcon: CalendarBlankIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobDueChangedType),
         badgeClassName: inboxBadgeIconBlue,
         tone: "blue",

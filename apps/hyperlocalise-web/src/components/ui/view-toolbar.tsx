@@ -12,14 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { RemovableChip } from "@/components/ui/removable-chip";
-import { observer } from "mobx-react-lite";
-import { isComposing } from "@ui-sdk/core";
-import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowLeftIcon,
   ArrowsDownUpIcon,
-  BookmarkSimpleIcon,
+  BookmarkIcon,
   CaretRightIcon,
   CheckIcon,
   FunnelSimpleIcon,
@@ -28,6 +24,10 @@ import {
   SlidersHorizontalIcon,
   XIcon,
 } from "@phosphor-icons/react";
+import { RemovableChip } from "@/components/ui/removable-chip";
+import { observer } from "mobx-react-lite";
+import { isComposing } from "@ui-sdk/core";
+import { useEffect, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -405,7 +405,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                   >
                     <span className="shrink-0 text-primary">
                       {view.icon ?? (
-                        <BookmarkSimpleIcon className="size-3.5" weight="duotone" aria-hidden />
+                        <BookmarkIcon className="size-3.5" weight="duotone" aria-hidden />
                       )}
                     </span>
                     <span className="truncate leading-5">{view.label}</span>

@@ -12,8 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { CaretDownIcon, FoldersIcon, GlobeIcon, PlusIcon } from "@phosphor-icons/react";
 import { useMemo, type ReactNode } from "react";
-import { CaretDownIcon, FoldersIcon, GlobeSimpleIcon, PlusIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -164,7 +164,7 @@ const LocalesPill = observer(function LocalesPill({ suggestions }: { suggestions
   return (
     <Popover onOpenChange={(open) => !open && store.setLocaleQuery("")}>
       <ScopePill
-        icon={<GlobeSimpleIcon className="size-4" />}
+        icon={<GlobeIcon className="size-4" />}
         label={<FormattedMessage {...messages.localesLabel} />}
         value={summary}
         active={selected.length > 0}

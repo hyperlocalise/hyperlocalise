@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FunnelSimpleIcon, GlobeIcon, Icon, KeyIcon, TextTIcon } from "@phosphor-icons/react";
 import {
   AutomationsIcon,
   DictionariesIcon,
@@ -28,11 +29,9 @@ import {
   TranslationMemoriesIcon,
   WorkspaceIcon,
 } from "@/components/ui/app-icons";
-import type { Icon } from "@phosphor-icons/react";
 import { RemovableChip } from "@/components/ui/removable-chip";
 import { createElement, useMemo, useState } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { FunnelIcon, KeyIcon, GlobeIcon, TextTIcon } from "@phosphor-icons/react";
 
 import {
   IMPLEMENTED_ACTIVITY_EVENT_TYPES,
@@ -498,7 +497,7 @@ export function ActivityLogEventTypeFilter({
             <Row spacing="1u" alignX="spaceBetween" alignY="center">
               <PopoverTitle>
                 <Row tagName="span" spacing="1u" alignY="center" width="auto">
-                  <FunnelIcon className="size-3.5 text-primary" />
+                  <FunnelSimpleIcon className="size-3.5 text-primary" />
                   <FormattedMessage {...messages.eventTypePickerTitle} />
                 </Row>
               </PopoverTitle>

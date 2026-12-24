@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ChatCircleIcon, ChecksIcon, FunnelSimpleIcon } from "@phosphor-icons/react";
 import { Badge } from "@/components/ui/badge";
 import { IconTile } from "@/components/ui/icon-tile";
 import { createElement, memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChatCircleIcon, ChecksIcon, FunnelIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import Link from "next/link";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
@@ -346,7 +346,7 @@ function InboxListFiltersToolbar({
                 />
               }
             >
-              <FunnelIcon className="size-3" />
+              <FunnelSimpleIcon className="size-3" />
               <Text tagName="span" maxWidth="6rem" lineClamp={1} size="inherit">
                 {inboxTypeFilterLabel(filters.type, intl)}
               </Text>

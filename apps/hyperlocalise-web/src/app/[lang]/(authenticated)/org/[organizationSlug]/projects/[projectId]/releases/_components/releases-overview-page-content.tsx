@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { GlobeIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { GlobeHemisphereWestIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
@@ -90,7 +90,7 @@ export function ReleasesOverviewPageContent({
           <ReleasesAccessDenied />
         ) : (
           <ReleasesEmpty
-            icon={GlobeHemisphereWestIcon}
+            icon={GlobeIcon}
             title={<FormattedMessage {...messages.unsupportedTitle} />}
             description={<FormattedMessage {...messages.unsupportedDescription} />}
             action={

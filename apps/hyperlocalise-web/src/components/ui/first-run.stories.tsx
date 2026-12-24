@@ -10,15 +10,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import {
   ArrowRightIcon,
-  BookOpenTextIcon,
   CheckIcon,
   MagnifyingGlassIcon,
   TranslateIcon,
   UsersIcon,
 } from "@phosphor-icons/react";
+import { GlossariesIcon } from "@/components/ui/app-icons";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
 import { Button } from "./button";
@@ -119,7 +119,7 @@ export const DocumentPreview: Story = {
     action: <Button>Upload guideline</Button>,
     preview: (
       <FirstRunSheet padding="roomy">
-        <BookOpenTextIcon className="size-3.5 text-muted-foreground" />
+        <GlossariesIcon className="size-3.5 text-muted-foreground" />
         <FirstRunRows
           rows={["w-28", "w-20", "w-24", "w-16"]}
           renderRow={(width, delay) => (

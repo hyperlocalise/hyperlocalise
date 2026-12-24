@@ -17,7 +17,7 @@ import {
   InfoIcon,
   LightbulbIcon,
   LockSimpleIcon,
-  MegaphoneSimpleIcon,
+  MegaphoneIcon,
   PencilSimpleIcon,
   WarningIcon,
   WarningOctagonIcon,
@@ -70,7 +70,7 @@ const CALLOUT_STYLES: Record<
     iconClassName: "text-success",
   },
   important: {
-    icon: MegaphoneSimpleIcon,
+    icon: MegaphoneIcon,
     label: messages.calloutImportant,
     className: "border-category-2-border bg-category-2-muted",
     iconClassName: "text-category-2",
