@@ -54,8 +54,8 @@ import {
   type CrowdinJobsWorkspace,
 } from "../helpers/crowdin-jobs-fixture";
 import { openPanel } from "../helpers/editor-actions";
-import { expectToast } from "../helpers/job-page-fixture";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 180_000;
 /** A failed Crowdin read shows after the page's own retries, about seven seconds. */
@@ -385,7 +385,7 @@ describe("TMS jobs", () => {
       expect(refused.status()).toBe(503);
       const { error, message } = (await refused.json()) as { error: string; message: string };
       expect(error).toBe("tms_provider_unavailable");
-      await expectToast(page, message);
+      await expectFailure(page, message);
       expect(await rowText(row)).toBe(translation);
 
       await commentBox(page).fill(comment);

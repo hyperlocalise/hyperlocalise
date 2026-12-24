@@ -57,6 +57,7 @@ import {
 } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 /** Several imports in each test, and each waits for background work. */
 const TEST_TIMEOUT_MS = 420_000;
@@ -307,9 +308,7 @@ describe("import filters", () => {
       await field(invalid, importMessages.htmlExcludedLabel).fill("aside\n<h1>");
       await saveSettingButton(invalid, "importFilters").click();
       // The reason is the server's, so the test looks for an error and not for its words.
-      await page
-        .locator('[data-sonner-toast][data-type="error"]')
-        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await expectFailure(page);
       expect(await invalid.isVisible()).toBe(true);
       expect(await readFileSettings(projectId, path)).toEqual(saved);
       expect(await readFileStrings(projectId, path)).toEqual(strings);

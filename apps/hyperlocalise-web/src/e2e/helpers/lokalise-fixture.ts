@@ -39,6 +39,7 @@ export type LokaliseKey = {
   /** "web" when left out. */
   platform?: "web" | "ios" | "android" | "other";
   plural?: boolean;
+  description?: string;
   /** By language. The base language holds the source text. */
   translations: Record<string, LokaliseTranslation>;
 };

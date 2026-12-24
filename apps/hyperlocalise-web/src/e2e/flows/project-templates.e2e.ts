@@ -62,6 +62,7 @@ import {
 } from "../helpers/project-template-fixture";
 import { chooseProperty, propertyField, toggleProperties } from "../helpers/property-menu";
 import { languageOptionText, uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 // The roles of a template's translation memories are in translation-memory-roles.e2e.ts.
 
@@ -603,7 +604,7 @@ describe("project templates", () => {
           button(dialog, saveAsTemplateDialogMessages.save),
         ),
       ).toMatchObject({ status: 409, body: { error: "project_template_name_taken" } });
-      await waitForToast(page, NAME_TAKEN);
+      await expectFailure(page, NAME_TAKEN);
       // The dialog stays open, so the person can pick another name.
       expect(await dialog.isVisible()).toBe(true);
 

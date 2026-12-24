@@ -192,13 +192,12 @@ async function expectUploadRefused(
     error: refusal.error,
   });
   await page
-    .getByRole("alert")
-    .filter({
-      hasText: uiText(projectFilesPageContentMessages.uploadFileFailedWithReason, {
+    .getByText(
+      uiText(projectFilesPageContentMessages.uploadFileFailedWithReason, {
         sourcePath: name,
         reason: body.message.replace(/\.$/, ""),
       }),
-    })
+    )
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   // The page is done with the upload: the button no longer says "Uploading…".
   await uploadButton(page).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
