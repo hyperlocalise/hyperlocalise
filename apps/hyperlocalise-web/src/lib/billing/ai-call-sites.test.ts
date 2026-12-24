@@ -29,6 +29,8 @@ const AI_CALL_SITES: Record<string, string> = {
   "agents/automations/workspace/agent/repository-agent.ts": "agent run and tokens",
   "agents/automations/workspace/agent/tools/use_ahrefs.ts": "agent run and tokens, per tool call",
   "agents/automations/workspace/agent/tools/use_crowdin.ts": "agent run and tokens, per tool call",
+  "agents/automations/workspace/agent/tools/use_mcp_server.ts":
+    "agent run and tokens, per tool call",
   "agents/automations/workspace/agent/tools/use_semrush.ts": "agent run and tokens, per tool call",
   "agents/automations/workspace/agent/tools/use_web_search.ts":
     "agent run and tokens, per tool call",

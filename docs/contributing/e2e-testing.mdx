@@ -408,6 +408,7 @@ The webhook receiver stands in for a customer's server, also for the HTTP steps 
 - **Sending.** Nothing is sent until a test runs the `job-change-events` job. `sendDueWebhooks` does that until an endpoint has nothing left to send.
 - **Failing.** An inbox answers 204, unless the test gives it other answers. An answer is a status, with headers and a body if needed, or `hang`, which never answers.
 - **Retries.** The first retry waits a minute and the last ten hours. `makeRetryDue` ends the wait.
+- **MCP servers.** `openMcpServer` opens an inbox that is a customer's MCP server, with a token and tools that return a fixed answer. `readMcpToolCalls` lists the tools that were called.
 - **Private addresses.** The app refuses them here as in production. In `web`, `api.openai.com` leads to `127.0.0.1`, which a test uses as a public name with a private address.
 
 By hand, open an inbox, then add `https://hooks.webhook-receiver.test/my-inbox` under **Settings**, then **Webhooks**, and select **Send test**:

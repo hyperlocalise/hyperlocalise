@@ -53,6 +53,7 @@ import { createUseCrowdinTool } from "./tools/use_crowdin";
 import { createUseGithubRepositoryTool } from "./tools/use_github_repository";
 import { createUseBitbucketRepositoryTool } from "./tools/use_bitbucket_repository";
 import { createUseGitlabRepositoryTool } from "./tools/use_gitlab_repository";
+import { createUseMcpServerTool } from "./tools/use_mcp_server";
 import { createUseSemrushTool } from "./tools/use_semrush";
 import { createUseZernioTool } from "./tools/use_zernio";
 import { createUseWebSearchTool } from "./tools/use_web_search";
@@ -97,6 +98,7 @@ const TOOL_BUILDERS: Record<
   use_crowdin: createUseCrowdinTool,
   use_semrush: createUseSemrushTool,
   use_zernio: createUseZernioTool,
+  use_mcp_server: createUseMcpServerTool,
   use_ahrefs: createUseAhrefsTool,
   use_web_search: createUseWebSearchTool,
   notify_slack: createNotifySlackTool,
