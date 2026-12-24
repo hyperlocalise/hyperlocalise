@@ -17,7 +17,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Column } from "@/components/ui/layout/column";
 import { Badge } from "@/components/ui/badge";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { StatusBadge, StatusMark } from "@/components/ui/status-badge";
 import { createElement, useEffect, useMemo, useState } from "react";
 import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -240,6 +240,29 @@ function JobListItemTitle({ job }: { job: JobRow }) {
   );
 }
 
+/** The status with its name, or only its circle where the row is too narrow for both. */
+function JobRowStatus({ job }: { job: JobRow }) {
+  const intl = useIntl();
+  const isKnown = isKanbanStatus(job.status);
+  const kind = isKnown ? JOB_STATUS_KINDS[job.status] : "queued";
+  const label = intl.formatMessage(isKnown ? getJobDisplayStatusMessage(job) : messages.otherGroup);
+  return (
+    <>
+      <Tooltip>
+        <TooltipTrigger render={<span className="flex shrink-0 @2xl:hidden" />}>
+          <StatusMark status={kind} label={label} />
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
+      <span className="hidden w-36 min-w-0 shrink-0 @2xl:flex">
+        <StatusBadge status={kind} maxWidth="full">
+          {label}
+        </StatusBadge>
+      </span>
+    </>
+  );
+}
+
 function JobListRow({
   buildDetailHref,
   job,
@@ -296,17 +319,7 @@ function JobListRow({
           </Box>
         )}
       </Column>
-      <span className="flex min-w-0 shrink-0 @2xl:w-36">
-        {isKanbanStatus(job.status) ? (
-          <StatusBadge status={JOB_STATUS_KINDS[job.status]} maxWidth="full">
-            {intl.formatMessage(getJobDisplayStatusMessage(job))}
-          </StatusBadge>
-        ) : (
-          <Badge intent="neutral" appearance="muted" maxWidth="full">
-            <FormattedMessage {...messages.otherGroup} />
-          </Badge>
-        )}
-      </span>
+      <JobRowStatus job={job} />
       {showProject ? (
         <div className="hidden w-36 min-w-0 @5xl:block">
           <TypographyP lineClamp={1} size="small">
