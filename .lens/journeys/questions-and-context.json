@@ -279,6 +279,12 @@
                   "who": "Developer"
                 },
                 {
+                  "id": "query.screenshot.html.fit",
+                  "title": "See if a translation fits the screen while typing it",
+                  "who": "Translator",
+                  "missing": "No test. Only its parts are tested on their own."
+                },
+                {
                   "id": "query.screenshot.html.roles",
                   "title": "Members look, and change nothing",
                   "who": "Anyone"
