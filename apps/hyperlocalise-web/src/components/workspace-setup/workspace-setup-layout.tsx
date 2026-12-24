@@ -86,7 +86,12 @@ function StepProgress({ current, total, optional }: WorkspaceSetupProgress) {
 /** The heading every step uses: a statement, then a muted line that says what to do. */
 export function WorkspaceSetupHeadline({ title, detail }: { title: ReactNode; detail: ReactNode }) {
   return (
-    <Title tagName="h1" size="large" wrapStyle="balance" className="leading-[1.1] md:text-4xl">
+    <Title
+      tagName="h1"
+      typographyRole="page-title"
+      wrapStyle="balance"
+      className="leading-[1.1] md:text-4xl"
+    >
       {title}
       {detail ? (
         <>
@@ -105,10 +110,9 @@ export function WorkspaceSetupSectionHeading({ children }: { children: ReactNode
   return (
     <Title
       tagName="h2"
-      size="xxsmall"
+      typographyRole="group-title"
       tone="subtlest"
       capitalization="uppercase"
-      weight="medium"
       className="text-xs tracking-wider"
     >
       {children}

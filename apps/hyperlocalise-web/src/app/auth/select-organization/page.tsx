@@ -104,7 +104,7 @@ export default async function SelectOrganizationPage() {
                 spacing="1u"
                 paddingTop="1.5u"
               >
-                <Title tagName="h2" size="xxsmall" weight="medium" tone="subtle">
+                <Title tagName="h2" typographyRole="group-title" tone="subtle">
                   {intl.formatMessage({
                     defaultMessage: "Invitations",
                     id: "klDfkrFdL9",

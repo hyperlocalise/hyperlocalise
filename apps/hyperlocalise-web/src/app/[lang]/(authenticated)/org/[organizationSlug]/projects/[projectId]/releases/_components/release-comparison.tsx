@@ -151,7 +151,7 @@ function ComparisonBody({
         width="auto"
       >
         <Box display="grid" spacing="0.5u">
-          <Title tagName="h2" size="small" weight="regular">
+          <Title tagName="h2" typographyRole="section-title">
             <ReleaseName release={release} />
           </Title>
           <TypographyP size="small" tone="subtle">
@@ -188,7 +188,7 @@ function ComparisonBody({
         border="top"
         paddingTop="2u"
       >
-        <Title tagName="h3" size="xxsmall" weight="medium">
+        <Title tagName="h3" typographyRole="group-title">
           {previous ? (
             <FormattedMessage {...messages.comparedWith} values={{ sequence: previous.sequence }} />
           ) : (

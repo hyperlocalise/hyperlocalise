@@ -87,11 +87,11 @@ type RepositoryAutomationSettingsPanelProps = {
 
 function SectionHeading({ title, description }: { title: string; description: string }) {
   return (
-    <Rows spacing="0.5u">
-      <Title tagName="h3" size="xxsmall" weight="medium" tone="content">
+    <Rows spacing="0.25u">
+      <Title tagName="h3" typographyRole="group-title" tone="content">
         {title}
       </Title>
-      <Text lineHeight="loose" size="xsmall" tone="subtle">
+      <Text size="small" tone="subtle">
         {description}
       </Text>
     </Rows>

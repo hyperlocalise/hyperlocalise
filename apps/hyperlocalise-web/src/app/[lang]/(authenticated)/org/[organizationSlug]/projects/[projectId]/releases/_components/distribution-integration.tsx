@@ -186,7 +186,7 @@ function IntegrationSetup({
           constrainChildren={false}
           width="auto"
         >
-          <Title tagName="h3" typographyRole="card-title" weight="medium">
+          <Title tagName="h3" typographyRole="card-title">
             <FormattedMessage {...messages.title} />
           </Title>
           <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
@@ -364,7 +364,7 @@ function Step({
 }) {
   return (
     <Box tagName="section" display="grid" spacing="1u">
-      <Title tagName="h4" size="xxsmall" weight="medium">
+      <Title tagName="h4" typographyRole="group-title">
         <FormattedMessage {...title} />
       </Title>
       {hint ? (
@@ -421,7 +421,7 @@ function LiveRelease({
   return (
     <Rows tagName="aside" spacing="2u" minWidth="0">
       <Row spacing="1u" alignY="center">
-        <Title tagName="h3" size="xsmall" weight="medium">
+        <Title tagName="h3" typographyRole="card-title">
           <FormattedMessage {...messages.release} values={{ sequence: integration.sequence }} />
         </Title>
         <Badge intent="success">
@@ -491,7 +491,7 @@ function LiveRelease({
         </List>
       )}
       <Box tagName="section" display="grid" spacing="1u">
-        <Title tagName="h3" size="xxsmall" weight="medium">
+        <Title tagName="h3" typographyRole="group-title">
           <FormattedMessage {...messages.behaviour} />
         </Title>
         <TypographyP size="small">

@@ -1099,7 +1099,7 @@ export function WorkWhatLine({
 
   return (
     <Box tagName="section" display="grid" spacing="1u" aria-labelledby="vw-what-label">
-      <Title tagName="h3" id="vw-what-label" size="xxsmall" weight="medium">
+      <Title tagName="h3" id="vw-what-label" typographyRole="group-title">
         <FormattedMessage {...messages.whatLabel} />
       </Title>
       <p

@@ -98,8 +98,33 @@ const buttonVariants = cva(
         hover: "",
         always: "underline",
       },
+      /** Lines the label up with text above or below it. For `ghost` and `quiet`, whose edge is hidden. */
+      flushStart: {
+        true: "",
+      },
     },
     compoundVariants: [
+      // Each margin takes back the size's padding and its 1px border.
+      {
+        flushStart: true,
+        size: ["xs", "compact"],
+        class: "-ms-2.75 has-data-[icon=inline-start]:-ms-2.25",
+      },
+      {
+        flushStart: true,
+        size: "sm",
+        class: "-ms-3.25 has-data-[icon=inline-start]:-ms-2.25",
+      },
+      {
+        flushStart: true,
+        size: "default",
+        class: "-ms-3.25 has-data-[icon=inline-start]:-ms-2.75",
+      },
+      {
+        flushStart: true,
+        size: "lg",
+        class: "-ms-4.25 has-data-[icon=inline-start]:-ms-3.25",
+      },
       {
         // Shrinks while pressed. Not when it opens a popup, which is placed against it.
         variant: ["default", "outline", "pill", "secondary", "ghost", "quiet", "destructive"],
@@ -205,6 +230,7 @@ function ButtonRoot({
   align,
   tone,
   underline,
+  flushStart,
   "data-slot": slot = "button",
   onClick,
   pending = false,
@@ -225,6 +251,7 @@ function ButtonRoot({
     align,
     tone,
     underline,
+    flushStart,
     className,
   });
 

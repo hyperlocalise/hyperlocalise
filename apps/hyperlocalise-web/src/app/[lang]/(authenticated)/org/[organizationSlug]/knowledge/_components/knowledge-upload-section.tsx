@@ -109,7 +109,7 @@ export function KnowledgeUploadSection({
   return (
     <section className={cn("space-y-5", className)}>
       {showTitle ? (
-        <Title tagName="h2" typographyRole="card-title" weight="medium" tone="content">
+        <Title tagName="h2" typographyRole="card-title" tone="content">
           <FormattedMessage {...knowledgeUploadSectionMessages.title} />
         </Title>
       ) : null}

@@ -103,7 +103,7 @@ export async function PreferencesSettingsPageContent() {
 
   return (
     <SettingsPageBody width="settings" data-testid="page-settings-preferences">
-      <Rows spacing="3u">
+      <Rows spacing="4u">
         <PageHeader
           titleVisibility="visible"
           title={intl.formatMessage({

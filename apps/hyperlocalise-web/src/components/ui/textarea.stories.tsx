@@ -81,7 +81,7 @@ export const EditedInPlace: Story = {
   render: () => (
     <Rows spacing="2u">
       <Textarea variant="inline" aria-label="Note" defaultValue="Ask the client about the tone." />
-      {(["md", "lg", "xl"] as const).map((titleSize) => (
+      {(["md", "lg"] as const).map((titleSize) => (
         <Textarea
           key={titleSize}
           variant="title"

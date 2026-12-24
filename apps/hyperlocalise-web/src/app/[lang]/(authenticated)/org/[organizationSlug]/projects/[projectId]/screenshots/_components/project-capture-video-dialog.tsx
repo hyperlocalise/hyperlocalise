@@ -213,7 +213,7 @@ function VideoStrings(props: LoadedProps) {
             border="standard"
             padding="1.5u"
           >
-            <Title tagName="h4" size="xxsmall" weight="medium">
+            <Title tagName="h4" typographyRole="group-title">
               <FormattedMessage {...messages.addTitle} />
             </Title>
             <Grid columns={{ base: 1, small: 2 }} spacing="1.5u">
@@ -262,7 +262,7 @@ function roundUpToTenth(ms: number) {
 function SectionHeading({ title, help }: { title: MessageDescriptor; help: MessageDescriptor }) {
   return (
     <Box>
-      <Title tagName="h3" size="xxsmall" weight="medium">
+      <Title tagName="h3" typographyRole="group-title">
         <FormattedMessage {...title} />
       </Title>
       <Text size="xsmall" tone="subtle">

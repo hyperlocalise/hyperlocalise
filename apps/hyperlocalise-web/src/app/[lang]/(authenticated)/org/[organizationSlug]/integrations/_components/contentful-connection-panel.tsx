@@ -550,7 +550,7 @@ export function ContentfulConnectionPanel({
 
       {connection?.webhook ? (
         <Text tagName="div" size="small">
-          <Title tagName="h4" size="xxsmall" weight="medium">
+          <Title tagName="h4" typographyRole="group-title">
             <FormattedMessage {...contentfulConnectionPanelMessages.webhookHeading} />
           </Title>
           <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="0.5u">

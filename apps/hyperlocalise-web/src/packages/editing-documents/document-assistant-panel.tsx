@@ -303,7 +303,7 @@ export function DocumentEditorAssistantPanel({
       >
         <Row spacing="0.75u" alignY="center" width="auto">
           <UnicornIcon className="size-4 text-category-2" weight="fill" />
-          <Title tagName="h2" size="xxsmall" weight="medium">
+          <Title tagName="h2" typographyRole="group-title">
             {intl.formatMessage(messages.assistant)}
           </Title>
         </Row>

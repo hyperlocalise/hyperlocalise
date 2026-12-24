@@ -573,7 +573,7 @@ function BoardColumn({
         paddingBottom="1u"
       >
         <Icon className={cn("size-4 shrink-0", style.iconClassName)} weight={style.iconWeight} />
-        <Title tagName="h2" lineClamp={1} size="xxsmall" weight="medium" tone="content">
+        <Title tagName="h2" lineClamp={1} typographyRole="group-title" tone="content">
           {label}
         </Title>
         <Badge intent={style.countIntent} appearance="muted" size="sm" numeric="tabular">

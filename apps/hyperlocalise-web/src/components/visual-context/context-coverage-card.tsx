@@ -131,7 +131,7 @@ export function ContextCoverageCardView({
             constrainChildren={false}
             width="auto"
           >
-            <Title tagName="h2" id={titleId} size="xxsmall">
+            <Title tagName="h2" id={titleId} typographyRole="group-title">
               <FormattedMessage {...messages.screenshotTitle} />
             </Title>
             <span className="text-2xl font-semibold tracking-tight tabular-nums">
@@ -218,7 +218,7 @@ export function ContextCoverageCardView({
             <ImageSquareIcon className="size-4" />
           </IconTile>
           <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.75u">
-            <Title tagName="h2" id={titleId} size="xxsmall" weight="medium" tone="content">
+            <Title tagName="h2" id={titleId} typographyRole="group-title" tone="content">
               <FormattedMessage {...messages.title} />
             </Title>
             <Text size="small" wrapStyle="pretty" tone="subtle">

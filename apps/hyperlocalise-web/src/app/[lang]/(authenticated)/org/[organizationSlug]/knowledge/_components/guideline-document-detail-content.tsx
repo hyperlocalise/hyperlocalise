@@ -254,7 +254,7 @@ export function GuidelineDocumentDetailContent({
       </Row>
 
       <Rows tagName="section" spacing="1.5u">
-        <Title tagName="h2" typographyRole="card-title" weight="medium" tone="content">
+        <Title tagName="h2" typographyRole="card-title" tone="content">
           <FormattedMessage {...messages.contentTitle} />
         </Title>
         {preview ? (

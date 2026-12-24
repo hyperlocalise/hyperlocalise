@@ -434,7 +434,7 @@ function EditModeSidePanel({
           wrap="wrap"
           constrainChildren={false}
         >
-          <Title tagName="h2" size="small">
+          <Title tagName="h2" typographyRole="section-title">
             <FormattedMessage {...messages.stringsTitle} />
           </Title>
           {canManage ? (

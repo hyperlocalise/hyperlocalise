@@ -58,7 +58,7 @@ function GlossaryGuidanceEmptyState({ sourceText }: { sourceText: string }) {
   return (
     <>
       <Box paddingTop="1.5u">
-        <Title tagName="p" size="xsmall" weight="medium" tone="content">
+        <Title tagName="p" typographyRole="card-title" tone="content">
           {source ? (
             <FormattedMessage
               {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyTitle}
@@ -380,13 +380,7 @@ export function ContentEditorGlossaryGuidance({
             </Button>
           ) : null}
           <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u">
-            <Title
-              tagName="h2"
-              lineClamp={1}
-              typographyRole="card-title"
-              weight="medium"
-              tone="content"
-            >
+            <Title tagName="h2" lineClamp={1} typographyRole="card-title" tone="content">
               {addingConceptTeamId ? (
                 <FormattedMessage {...contentEditorIntelligencePanelMessages.addToGlossaryTitle} />
               ) : (
@@ -509,7 +503,7 @@ export function ContentEditorGlossaryGuidance({
                             >
                               <Box minWidth="0" flexSize="grow">
                                 {team.name ? (
-                                  <Title tagName="h3" size="xxsmall" weight="medium" tone="content">
+                                  <Title tagName="h3" typographyRole="group-title" tone="content">
                                     {team.name}
                                   </Title>
                                 ) : null}

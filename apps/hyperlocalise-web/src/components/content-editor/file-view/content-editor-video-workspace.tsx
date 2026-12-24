@@ -292,7 +292,7 @@ export function ContentEditorVideoWorkspace(props: {
           paddingX="2u"
           paddingY="1.5u"
         >
-          <Title tagName="h2" size="xxsmall" weight="medium" wrapStyle="balance">
+          <Title tagName="h2" typographyRole="group-title" wrapStyle="balance">
             {intl.formatMessage(source ? messages.original : messages.translated)}{" "}
             <Text tagName="span" tone="subtle" size="inherit">
               · {source ? props.sourceLocale : props.targetLocale}
@@ -451,7 +451,7 @@ export function ContentEditorVideoWorkspace(props: {
               aria-label={intl.formatMessage(messages.timeline)}
             >
               <Row spacing="2u" alignX="spaceBetween" alignY="center">
-                <Title tagName="h3" size="xxsmall" weight="medium" wrapStyle="balance">
+                <Title tagName="h3" typographyRole="group-title" wrapStyle="balance">
                   {intl.formatMessage(messages.timeline)}
                 </Title>
                 <output

@@ -25,7 +25,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Text, TypographyH2 } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { agentRunHasReviewableProposals } from "@/lib/providers/agent-runs/agent-run-proposals";
 import type { JobProviderActionId } from "@/lib/providers/jobs/job-provider-actions";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
@@ -184,9 +184,9 @@ export function JobProviderDetailSectionView({
             wrap="wrap"
             constrainChildren={false}
           >
-            <TypographyH2 className="font-heading md:text-lg" weight="medium" tone="content">
+            <Title tagName="h2" typographyRole="card-title">
               <FormattedMessage {...messages.providerDetailsHeading} />
-            </TypographyH2>
+            </Title>
             <Badge variant="outline" capitalization="capitalize">
               {job.externalProviderKind}
             </Badge>
@@ -289,9 +289,9 @@ export function JobProviderDetailSectionView({
             wrap="wrap"
             constrainChildren={false}
           >
-            <TypographyH2 className="font-heading md:text-lg" weight="medium" tone="content">
+            <Title tagName="h2" typographyRole="card-title">
               <FormattedMessage {...messages.sourceFilesHeading} />
-            </TypographyH2>
+            </Title>
             {!sourceFilesExpanded ? (
               <Button size="sm" variant="outline" onClick={() => setSourceFilesExpanded(true)}>
                 <FormattedMessage {...messages.showSourceFiles} />
@@ -319,9 +319,9 @@ export function JobProviderDetailSectionView({
           background="muted"
           padding="2.5u"
         >
-          <TypographyH2 className="font-heading md:text-lg" weight="medium" tone="content">
+          <Title tagName="h2" typographyRole="card-title">
             <FormattedMessage {...messages.agentActionsHeading} />
-          </TypographyH2>
+          </Title>
           <Row spacing="1u" wrap="wrap" constrainChildren={false}>
             {visibleActions.map((action: ProviderActionAvailability) => (
               <Button
@@ -360,9 +360,9 @@ export function JobProviderDetailSectionView({
         background="muted"
         padding="2.5u"
       >
-        <TypographyH2 className="font-heading md:text-lg" weight="medium" tone="content">
+        <Title tagName="h2" typographyRole="card-title">
           <FormattedMessage {...messages.agentActivityHeading} />
-        </TypographyH2>
+        </Title>
         {agentRunsLoading ? (
           <Box paddingTop="2u">
             <Skeleton height={20} width="full" />

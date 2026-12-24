@@ -120,7 +120,7 @@ export function ContentEditorQueuePanel({
       data-testid="content-editor-queue"
     >
       <div className="shrink-0 border-b border-border px-(--editor-panel-px) py-(--editor-panel-py)">
-        <Title tagName="h2" size="xxsmall" tone="content">
+        <Title tagName="h2" typographyRole="group-title" tone="content">
           <FormattedMessage {...contentEditorQueuePanelMessages.queueTitle} />
         </Title>
       </div>

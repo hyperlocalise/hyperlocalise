@@ -136,7 +136,7 @@ export function ContentEditorOfficeSegmentFieldsPane({
         paddingY="1u"
       >
         <Box minWidth="0">
-          <Title tagName="h2" size="xxsmall" weight="medium">
+          <Title tagName="h2" typographyRole="group-title">
             <FormattedMessage {...m.officeSegmentsHeading} />
           </Title>
           <Text size="xsmall" tone="subtle">

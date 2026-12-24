@@ -137,7 +137,7 @@ export function PreferencesForm() {
   ];
 
   return (
-    <Rows spacing="8u">
+    <Rows spacing="4u">
       <SettingsSection title={intl.formatMessage(messages.appearanceTitle)}>
         <SettingsItem
           label={intl.formatMessage(messages.themeLabel)}

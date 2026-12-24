@@ -330,10 +330,10 @@ export function VisualWorkflowSetupChecklist({
       className="flex max-h-[45%] shrink-0 flex-col gap-2 overflow-y-auto border-b border-border px-4 py-3"
     >
       <Rows spacing="0.25u">
-        <Title tagName="h2" id="vw-setup-checklist-title" size="xxsmall" weight="medium">
+        <Title tagName="h2" id="vw-setup-checklist-title" typographyRole="group-title">
           <FormattedMessage {...messages.setupChecklistTitle} />
         </Title>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.setupChecklistHint} values={{ count: stops.length }} />
         </Text>
       </Rows>

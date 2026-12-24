@@ -540,11 +540,11 @@ export function VisualWorkflowConfigPanel({
             "aria-hidden": true,
           })}
         </IconTile>
-        <Rows spacing="0" minWidth="0">
-          <Title tagName="h2" lineClamp={1} size="xxsmall" weight="medium" tone="content">
+        <Rows spacing="0.25u" minWidth="0">
+          <Title tagName="h2" lineClamp={1} typographyRole="group-title" tone="content">
             <FormattedMessage {...visualWorkflowNodeTitleMessage(node.data.catalogType)} />
           </Title>
-          <Text size="xsmall" wrapStyle="pretty" tone="subtle">
+          <Text size="small" wrapStyle="pretty" tone="subtle">
             <FormattedMessage {...visualWorkflowNodeHintMessage(node.data.catalogType)} />
           </Text>
         </Rows>
@@ -580,7 +580,7 @@ export function VisualWorkflowConfigPanel({
       <TabsContent value="configuration" spacing="2u" padding="2u" overflow="auto">
         {/* Without the tabs nothing else names this part. */}
         {onChangeContract ? null : (
-          <Title tagName="h2" size="xxsmall" weight="medium">
+          <Title tagName="h2" typographyRole="group-title">
             <FormattedMessage {...messages.configTitle} />
           </Title>
         )}
@@ -7410,7 +7410,7 @@ function ApplyJobTemplateFields({
           spacing="0.75u"
           aria-labelledby="vw-apply-job-template-steps"
         >
-          <Title tagName="h3" id="vw-apply-job-template-steps" size="xxsmall" weight="medium">
+          <Title tagName="h3" id="vw-apply-job-template-steps" typographyRole="group-title">
             <FormattedMessage {...jobTemplateMessages.stepsLabel} />
           </Title>
           <Box borderRadius="standard" border="standard" padding="1u">
@@ -7447,7 +7447,7 @@ function ApplyJobTemplateFields({
               borderTone={invalidFields.has("stepAssignments") ? "critical" : "standard"}
               padding="1u"
             >
-              <Title tagName="h3" size="xxsmall" weight="medium">
+              <Title tagName="h3" typographyRole="group-title">
                 <FormattedMessage
                   {...jobTemplateMessages.assignStepLabel}
                   values={{ step: jobTemplateStepName(intl, step) }}

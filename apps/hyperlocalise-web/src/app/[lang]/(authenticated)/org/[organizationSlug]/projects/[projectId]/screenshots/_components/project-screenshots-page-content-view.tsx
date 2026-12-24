@@ -918,7 +918,7 @@ function UploadQueue({
         paddingY="1.5u"
       >
         <Row spacing="1u" alignX="spaceBetween">
-          <Title tagName="h2" size="xsmall">
+          <Title tagName="h2" typographyRole="card-title">
             <FormattedMessage {...messages.uploadQueueTitle} />
           </Title>
           {!isBusy ? (

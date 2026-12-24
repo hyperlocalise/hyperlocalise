@@ -264,7 +264,7 @@ function AiCreditQuickView({
       {!isLoading && !hasError && meter ? (
         <>
           <Rows spacing="0.75u">
-            <Title tagName="p" size="xsmall" tone="content" numeric="tabular">
+            <Title tagName="p" typographyRole="card-title" tone="content" numeric="tabular">
               {meter.unlimited ? (
                 <FormattedMessage
                   {...planUsageSummaryMessages.creditUsedUnlimited}

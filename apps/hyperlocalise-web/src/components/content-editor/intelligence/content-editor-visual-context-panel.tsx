@@ -324,8 +324,7 @@ export function ContentEditorVisualContextPanel({
           tagName="h3"
           minWidth="0"
           flexSize="grow"
-          size="xxsmall"
-          weight="medium"
+          typographyRole="group-title"
           tone="content"
         >
           <FormattedMessage {...contentEditorVisualContextPanelMessages.title} />

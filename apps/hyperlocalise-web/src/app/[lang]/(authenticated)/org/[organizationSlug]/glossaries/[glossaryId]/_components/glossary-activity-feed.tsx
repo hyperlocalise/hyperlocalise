@@ -313,7 +313,7 @@ export function GlossaryActivityFeed({
           ) : null}
           {days.map((day) => (
             <Box tagName="section" key={day.key} display="grid" spacing="0.5u">
-              <Title tagName="h2" size="xxsmall" tone="content">
+              <Title tagName="h2" typographyRole="group-title" tone="content">
                 {glossaryDayLabel(day.occurredAt, intl)}
               </Title>
               <Rows spacing="0" dividers>

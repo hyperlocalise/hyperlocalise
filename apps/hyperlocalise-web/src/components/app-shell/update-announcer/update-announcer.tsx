@@ -184,7 +184,7 @@ export function UpdateAnnouncer({
         paddingTop="2u"
         paddingBottom="2.5u"
       >
-        <Rows spacing="0.75u">
+        <Rows spacing="0.5u">
           <Title
             tagName="h2"
             id={titleId}

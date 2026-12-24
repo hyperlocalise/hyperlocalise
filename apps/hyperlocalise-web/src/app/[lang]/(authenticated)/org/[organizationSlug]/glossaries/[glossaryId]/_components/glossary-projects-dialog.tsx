@@ -184,7 +184,7 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
             spacing="1u"
             aria-labelledby={`${searchId}-assigned`}
           >
-            <Title tagName="h3" id={`${searchId}-assigned`} size="xxsmall" weight="medium">
+            <Title tagName="h3" id={`${searchId}-assigned`} typographyRole="group-title">
               <FormattedMessage {...messages.assigned} />
             </Title>
             {store.projects.length > 0 ? (

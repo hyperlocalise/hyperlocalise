@@ -575,7 +575,7 @@ function EventInspector({
       </dl>
       {reasons.length > 0 && (
         <Box border="top" paddingTop="1.5u" display="flex" flexDirection="column" spacing="1u">
-          <Title tagName="h4" size="xxsmall" weight="medium">
+          <Title tagName="h4" typographyRole="group-title">
             <FormattedMessage {...messages.failureBreakdown} />
           </Title>
           <List spacing="1u" size="xsmall">
@@ -615,7 +615,7 @@ function EventInspector({
                     <FormattedMessage {...messages.retrieval} /> ·{" "}
                     <FormattedMessage {...messages.retrieved} />
                   </Text>
-                  <Title tagName="h4" size="xxsmall" weight="medium">
+                  <Title tagName="h4" typographyRole="group-title">
                     <FormattedMessage {...messages.included} />
                   </Title>
                   <List ordered marker="decimal" spacing="0">
@@ -660,7 +660,7 @@ function EventInspector({
       )}
       {failed(step) && progress.length + retries.length > 0 && (
         <Box border="top" paddingTop="1.5u" display="flex" flexDirection="column" spacing="1u">
-          <Title tagName="h4" size="xxsmall" weight="medium">
+          <Title tagName="h4" typographyRole="group-title">
             <FormattedMessage {...messages.lastProgress} />
           </Title>
           {progress.map((event) => (

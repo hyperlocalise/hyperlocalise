@@ -43,7 +43,7 @@ import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text, TypographyH4 } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { ViewToolbar, ViewToolbarViews } from "@/components/ui/view-toolbar";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -341,9 +341,9 @@ export function ApiKeySettingsPageContent({
               />
             </ViewToolbar>
           ) : (
-            <TypographyH4 className="pb-0">
+            <Title tagName="h2" typographyRole="section-title">
               <FormattedMessage {...apiKeysPageContentMessages.activeKeysTitle} />
-            </TypographyH4>
+            </Title>
           )}
           <Box display="flex" flexSize="fixed" flexWrap="wrap" alignX="end" spacing="1u">
             {view !== "hyperlab" ? (

@@ -96,7 +96,7 @@ export function OauthConsentCard({
           </OauthPartnerLogoMark>
         </Box>
 
-        <Rows spacing="1u" textAlign="center">
+        <Rows spacing="0.5u" textAlign="center">
           <Title tagName="h1" typographyRole="section-title">
             {title}
           </Title>
