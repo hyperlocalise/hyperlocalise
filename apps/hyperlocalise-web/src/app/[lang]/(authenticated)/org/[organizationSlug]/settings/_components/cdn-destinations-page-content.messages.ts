@@ -65,8 +65,8 @@ export const cdnDestinationsPageContentMessages = defineMessages({
     description: "Empty-state description for S3 destinations",
   },
   loadFailed: {
-    defaultMessage: "Could not load storage destinations.",
-    id: "JwQaveI/jh",
+    defaultMessage: "Couldn't load storage destinations.",
+    id: "oTQPXSjb81",
     description: "Error when S3 destinations fail to load",
   },
   created: {
@@ -285,8 +285,8 @@ export const cdnDestinationsPageContentMessages = defineMessages({
     description: "How many revoked distributions still reference a saved S3 destination",
   },
   usageLoadFailed: {
-    defaultMessage: "Could not load which distributions use this destination.",
-    id: "lCIlNDwyLT",
+    defaultMessage: "Couldn't load which distributions use this destination.",
+    id: "XJ2i9ZwBUL",
     description: "Error when the distributions using an S3 destination cannot be listed",
   },
   activeHeading: {

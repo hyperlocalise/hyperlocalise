@@ -289,7 +289,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
     setView("target");
     try {
       const response = await fetch(props.targetSrc, { signal: controller.signal });
-      if (!response.ok) throw new Error("Could not load the image to edit");
+      if (!response.ok) throw new Error("Couldn't load the image to edit");
       const { image, mask, references } = await prepareImageEdit(await response.blob(), drawing);
       await props.onEdit({
         request: imageEditRequest(drawing),

@@ -226,18 +226,18 @@ export const contentEditorFindReplaceMessages = defineMessages({
     description: "Error when the find text is not a valid regular expression",
   },
   findFailed: {
-    defaultMessage: "Could not find matches. Try again.",
-    id: "APHJ18OCAv",
+    defaultMessage: "Couldn't find matches. Try again.",
+    id: "GYepYikZS+",
     description: "Error when finding matches failed",
   },
   replaceFailed: {
-    defaultMessage: "Could not replace. Try again.",
-    id: "q5mtfHIu77",
+    defaultMessage: "Couldn't replace the text. Try again.",
+    id: "H2dy6mXqYO",
     description: "Error when a replace failed",
   },
   undoFailed: {
-    defaultMessage: "Could not undo the replace.",
-    id: "0hi9K0mMwn",
+    defaultMessage: "Couldn't undo the replace.",
+    id: "mbSTOS6R/F",
     description: "Error when undoing a replace failed",
   },
 });

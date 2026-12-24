@@ -93,6 +93,7 @@ import {
   type QuickSort,
 } from "../helpers/quick-filter-fixture";
 import { errorAlerts } from "../helpers/alerts";
+import { pickViewIcon, savedView, viewForm } from "../helpers/saved-views";
 import { uiText } from "../helpers/ui-text";
 import { clearFilters, removeFilterButton } from "../helpers/editor-filters";
 
@@ -1135,6 +1136,52 @@ describe("quick filters, search, sort and links in the editor", () => {
       );
       await expectShown(page, await fallback, expectedQuickKeys(seed, "all"));
       expect(await errorAlerts(page).count()).toBe(0);
+    },
+    TIMEOUT,
+  );
+
+  // @journey editor.find.save
+  it(
+    "saves the filters as a view with an icon, and opens it in another file and language",
+    async () => {
+      const { page, identity } = await signIn();
+      const { project, file, seed, jobId } = await provisionQuickFilterFixture(identity);
+      const otherSeed = buildQuickSeed("other").slice(0, 12);
+      const other = await seedQuickFile(project, "locales/other-quick.json", otherSeed, jobId);
+      await openEditor(page, project, file.sourcePath);
+
+      await page
+        .getByRole("button", { name: uiText(viewToolbarMessages.newView), exact: true })
+        .click();
+      const newView = viewForm(page);
+      await newView.name.fill("To translate");
+      await pickViewIcon(page, { icon: "translate", color: "Mint" });
+      expect(await newView.create.isDisabled()).toBe(true);
+      // The filters are chosen while the form is open.
+      await expectShown(
+        page,
+        await applyQuickFilter(page, statusPick(queueMessages.filterUntranslated), {
+          queueFilter: "untranslated",
+        }),
+        expectedQuickKeys(seed, "untranslated", FRENCH),
+      );
+      await newView.create.click();
+      await newView.form.waitFor({ state: "hidden", timeout: UI_TIMEOUT });
+      await savedView(page, "To translate", { open: true }).waitFor({ timeout: UI_TIMEOUT });
+
+      // The view belongs to the project, so its other files and languages have it.
+      const opened = waitForQueue(page, { sourcePath: other.sourcePath, locale: GERMAN });
+      await page.goto(contentEditorUrl(project, other.sourcePath, undefined, GERMAN), {
+        waitUntil: "domcontentloaded",
+      });
+      await expectShown(page, await opened, expectedQuickKeys(otherSeed, "all", GERMAN));
+      const filtered = waitForQueue(page, {
+        sourcePath: other.sourcePath,
+        locale: GERMAN,
+        queueFilter: "untranslated",
+      });
+      await savedView(page, "To translate").click();
+      await expectShown(page, await filtered, expectedQuickKeys(otherSeed, "untranslated", GERMAN));
     },
     TIMEOUT,
   );

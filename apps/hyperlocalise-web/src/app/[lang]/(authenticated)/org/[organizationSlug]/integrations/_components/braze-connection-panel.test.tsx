@@ -36,13 +36,11 @@ const mocks = vi.hoisted(() => ({
   saveSettings: vi.fn(),
   disconnectDelete: vi.fn(),
   toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("sonner", () => ({
   toast: {
     success: (...args: unknown[]) => mocks.toastSuccess(...args),
-    error: (...args: unknown[]) => mocks.toastError(...args),
   },
 }));
 
@@ -96,7 +94,6 @@ describe("BrazeConnectionPanel", () => {
     mocks.saveSettings.mockReset();
     mocks.disconnectDelete.mockReset();
     mocks.toastSuccess.mockReset();
-    mocks.toastError.mockReset();
     mocks.settings.mockResolvedValue({
       settings: { restEndpoint: "iad-03", apiKeyLast4: "abcd" },
     });
@@ -227,7 +224,7 @@ describe("BrazeConnectionPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
-      expect(mocks.toastError).toHaveBeenCalledWith(
+      expect(screen.getByRole("alert")).toHaveTextContent(
         "Braze rejected this API key for that REST cluster. Check both and try again.",
       );
     });
@@ -252,7 +249,7 @@ describe("BrazeConnectionPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
-      expect(mocks.toastError).toHaveBeenCalledWith(
+      expect(screen.getByRole("alert")).toHaveTextContent(
         "This API key is missing Braze permissions: content_blocks.list. Add them in Settings → APIs and Identifiers, then save again.",
       );
     });
@@ -292,9 +289,7 @@ describe("BrazeConnectionPanel", () => {
     fireEvent.change(screen.getByLabelText("API key"), { target: { value: "key" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => {
-      expect(mocks.toastError).toHaveBeenCalledWith(
-        brazeConnectionPanelMessages.saveFailed.defaultMessage,
-      );
+      expect(screen.getByRole("alert")).toHaveTextContent("Couldn't save the Braze connection");
     });
   });
 

@@ -26,8 +26,8 @@ export const googleDrivePushUiMessages = defineMessages({
     description: "Toast after a Google Drive push automation run is queued",
   },
   pushFailed: {
-    defaultMessage: "Could not queue Google Drive push",
-    id: "0vlTKdqpJ0",
+    defaultMessage: "Couldn't start the Google Drive push",
+    id: "TP2LG/GCzv",
     description: "Toast when queuing a Google Drive push automation run fails",
   },
   selectFilesTitle: {
@@ -72,8 +72,8 @@ export const googleDrivePushUiMessages = defineMessages({
     description: "Shown while mapped Google Drive files load",
   },
   loadFilesError: {
-    defaultMessage: "Could not load files",
-    id: "jVKe+0rRwL",
+    defaultMessage: "Couldn't load files",
+    id: "Um4kVwe2jE",
     description: "Error when mapped Google Drive files fail to load",
   },
   noFiles: {

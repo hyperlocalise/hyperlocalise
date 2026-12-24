@@ -64,8 +64,8 @@ export const contentEditorKeyDetailsMessages = defineMessages({
     description: "Error when a typed tag breaks the tag rule",
   },
   tagsFailed: {
-    defaultMessage: "The tags could not be saved.",
-    id: "qS9mjfnHgT",
+    defaultMessage: "Couldn't save the tags.",
+    id: "Zyy7GLhp9s",
     description: "Error when saving a string's tags fails",
   },
   limitLabel: {
@@ -111,8 +111,8 @@ export const contentEditorKeyDetailsMessages = defineMessages({
     description: "Error when a design link is not an http or https address",
   },
   designUrlFailed: {
-    defaultMessage: "The design link could not be saved.",
-    id: "3Fpuv4kRYl",
+    defaultMessage: "Couldn't save the design link.",
+    id: "FDVvmd4VC0",
     description: "Error when saving a string's design link fails",
   },
   removeDesignUrl: {
@@ -146,8 +146,8 @@ export const contentEditorKeyDetailsMessages = defineMessages({
     description: "Toast action that puts back a string detail that was just removed",
   },
   undoFailed: {
-    defaultMessage: "Could not put it back.",
-    id: "aLkHf7EPUJ",
+    defaultMessage: "Couldn't put it back.",
+    id: "7yw+Qezs+N",
     description: "Error when undoing the removal of a string detail failed",
   },
   tagRemoved: {

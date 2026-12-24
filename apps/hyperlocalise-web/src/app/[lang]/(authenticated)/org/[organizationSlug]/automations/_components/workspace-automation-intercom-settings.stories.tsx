@@ -91,7 +91,7 @@ export const LoadFailed: Story = {
   play: async ({ canvas }) => {
     await waitFor(async () =>
       expect(
-        await canvas.findByText("Failed to load Intercom help centers.", {}, { timeout: 15_000 }),
+        await canvas.findByText("Couldn't load Intercom help centers.", {}, { timeout: 15_000 }),
       ).toBeVisible(),
     );
   },

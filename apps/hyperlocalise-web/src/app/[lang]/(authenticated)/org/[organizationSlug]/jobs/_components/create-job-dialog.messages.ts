@@ -241,13 +241,13 @@ export const createJobDialogMessages = defineMessages({
     description: "Validation error when creating a job without files",
   },
   createCrowdinFailed: {
-    defaultMessage: "Failed to create Crowdin jobs",
-    id: "OJm01EvxZW",
+    defaultMessage: "Couldn't create Crowdin jobs",
+    id: "3YhsGk2Sc2",
     description: "Fallback error when Crowdin job creation fails without a server message",
   },
   createNativeFailed: {
-    defaultMessage: "Failed to create translation job",
-    id: "7qHTh1/iSP",
+    defaultMessage: "Couldn't create the translation job",
+    id: "dB3BZ5zfHB",
     description: "Fallback error when a native translation job fails to create",
   },
   partialCreateNative: {
@@ -303,28 +303,28 @@ export const createJobDialogMessages = defineMessages({
     description: "Warning toast when some jobs were created before an error",
   },
   createFailedFallback: {
-    defaultMessage: "Failed to create job",
-    id: "mF3XaS/Oxa",
+    defaultMessage: "Couldn't create the job",
+    id: "A092Ky6Vt8",
     description: "Fallback toast when job creation fails without an error message",
   },
   loadFilesFailed: {
-    defaultMessage: "Failed to load files",
-    id: "7OFNvD/Tg3",
+    defaultMessage: "Couldn't load files",
+    id: "lbfdm9CCE9",
     description: "Fallback error when native project files fail to load",
   },
   loadProviderFilesFailed: {
-    defaultMessage: "Failed to load provider files",
-    id: "Wtnws5pYza",
+    defaultMessage: "Couldn't load provider files",
+    id: "7GAGi7eqfD",
     description: "Fallback error when provider project files fail to load",
   },
   loadMembersFailed: {
-    defaultMessage: "Failed to load members",
-    id: "t7l1acivlq",
+    defaultMessage: "Couldn't load members",
+    id: "K7eVWr8XR6",
     description: "Fallback error when organization members fail to load",
   },
   loadProjectMembersFailed: {
-    defaultMessage: "Failed to load project members",
-    id: "/+sp7OInTO",
+    defaultMessage: "Couldn't load project members",
+    id: "rZQoTRAw17",
     description: "Fallback error when Crowdin project members fail to load",
   },
   dueDateLabel: {

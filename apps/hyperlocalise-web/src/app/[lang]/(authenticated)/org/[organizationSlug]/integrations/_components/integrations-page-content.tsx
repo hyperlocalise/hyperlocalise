@@ -22,6 +22,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
+
 import { hasCapability } from "@/api/auth/policy";
 import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
 
@@ -177,7 +179,7 @@ function useExternalTmsCredentials(organizationSlug: string) {
         param: { organizationSlug },
       });
       if (!res.ok) {
-        throw new Error("Failed to fetch external TMS credentials");
+        throw new Error("Couldn't fetch external TMS credentials");
       }
 
       const data = await res.json();
@@ -191,7 +193,11 @@ function useExternalTmsCredentials(organizationSlug: string) {
   });
 }
 
-function useSaveExternalTmsCredential(organizationSlug: string, intl: IntlShape) {
+function useSaveExternalTmsCredential(
+  organizationSlug: string,
+  intl: IntlShape,
+  onError: (error: Error) => void,
+) {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -213,7 +219,7 @@ function useSaveExternalTmsCredential(organizationSlug: string, intl: IntlShape)
         throw new Error(
           "message" in error && typeof error.message === "string"
             ? error.message
-            : "Unable to save external TMS provider",
+            : "Couldn't save external TMS provider",
         );
       }
 
@@ -235,9 +241,7 @@ function useSaveExternalTmsCredential(organizationSlug: string, intl: IntlShape)
         }),
       );
     },
-    onError: (error) => {
-      toast.error(error.message);
-    },
+    onError,
   });
 }
 
@@ -271,7 +275,11 @@ function buildTmsOAuthAppPayload(input: {
   return payload;
 }
 
-function useSaveCrowdinPatSetup(organizationSlug: string, intl: IntlShape) {
+function useSaveCrowdinPatSetup(
+  organizationSlug: string,
+  intl: IntlShape,
+  onError: (error: Error) => void,
+) {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -287,7 +295,7 @@ function useSaveCrowdinPatSetup(organizationSlug: string, intl: IntlShape) {
         throw new Error(
           "message" in error && typeof error.message === "string"
             ? error.message
-            : "Unable to save Crowdin personal access token settings",
+            : "Couldn't save Crowdin personal access token settings",
         );
       }
 
@@ -322,13 +330,15 @@ function useSaveCrowdinPatSetup(organizationSlug: string, intl: IntlShape) {
         }),
       );
     },
-    onError: (error) => {
-      toast.error(error.message);
-    },
+    onError,
   });
 }
 
-function useSaveCrowdinOAuthApp(organizationSlug: string, intl: IntlShape) {
+function useSaveCrowdinOAuthApp(
+  organizationSlug: string,
+  intl: IntlShape,
+  onError: (error: Error) => void,
+) {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -349,7 +359,7 @@ function useSaveCrowdinOAuthApp(organizationSlug: string, intl: IntlShape) {
         throw new Error(
           "message" in error && typeof error.message === "string"
             ? error.message
-            : "Unable to start Crowdin OAuth",
+            : "Couldn't start Crowdin OAuth",
         );
       }
 
@@ -384,13 +394,15 @@ function useSaveCrowdinOAuthApp(organizationSlug: string, intl: IntlShape) {
         }),
       );
     },
-    onError: (error) => {
-      toast.error(error.message);
-    },
+    onError,
   });
 }
 
-function useSavePhraseOAuthApp(organizationSlug: string, intl: IntlShape) {
+function useSavePhraseOAuthApp(
+  organizationSlug: string,
+  intl: IntlShape,
+  onError: (error: Error) => void,
+) {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -411,7 +423,7 @@ function useSavePhraseOAuthApp(organizationSlug: string, intl: IntlShape) {
         throw new Error(
           "message" in error && typeof error.message === "string"
             ? error.message
-            : "Unable to start Phrase OAuth",
+            : "Couldn't start Phrase OAuth",
         );
       }
 
@@ -446,13 +458,15 @@ function useSavePhraseOAuthApp(organizationSlug: string, intl: IntlShape) {
         }),
       );
     },
-    onError: (error) => {
-      toast.error(error.message);
-    },
+    onError,
   });
 }
 
-function useSaveLokaliseOAuthApp(organizationSlug: string, intl: IntlShape) {
+function useSaveLokaliseOAuthApp(
+  organizationSlug: string,
+  intl: IntlShape,
+  onError: (error: Error) => void,
+) {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -473,7 +487,7 @@ function useSaveLokaliseOAuthApp(organizationSlug: string, intl: IntlShape) {
         throw new Error(
           "message" in error && typeof error.message === "string"
             ? error.message
-            : "Unable to start Lokalise OAuth",
+            : "Couldn't start Lokalise OAuth",
         );
       }
 
@@ -511,9 +525,7 @@ function useSaveLokaliseOAuthApp(organizationSlug: string, intl: IntlShape) {
         }),
       );
     },
-    onError: (error) => {
-      toast.error(error.message);
-    },
+    onError,
   });
 }
 
@@ -526,6 +538,7 @@ function TmsIntegrationRow({
   expanded,
   onExpandedChange,
   isLoading = false,
+  failure,
   children,
 }: {
   integration: TmsIntegrationConfig;
@@ -537,6 +550,7 @@ function TmsIntegrationRow({
   onExpandedChange: (expanded: boolean) => void;
   isLoading?: boolean;
   isLast?: boolean;
+  failure?: ReactNode;
   children?: ReactNode;
 }) {
   const intl = useIntl();
@@ -577,6 +591,7 @@ function TmsIntegrationRow({
         ) : null
       }
       showPanel={showPanel}
+      failure={failure}
       action={
         isLoading && !isIncluded && userIsAdmin ? (
           <Skeleton height={8} width={23} aria-hidden />
@@ -647,7 +662,7 @@ function useDeleteExternalTmsCredential(organizationSlug: string, intl: IntlShap
       });
       if (!res.ok) {
         const error = await res.json().catch(() => ({ error: "delete_failed" }));
-        throw new Error("error" in error ? String(error.error) : "Unable to disconnect provider");
+        throw new Error("error" in error ? String(error.error) : "Couldn't disconnect provider");
       }
     },
     onSuccess: async () => {
@@ -660,9 +675,6 @@ function useDeleteExternalTmsCredential(organizationSlug: string, intl: IntlShap
         }),
       ]);
       toast.success(intl.formatMessage(integrationsPageContentMessages.providerDisconnectedToast));
-    },
-    onError: (error) => {
-      toast.error(error.message);
     },
   });
 }
@@ -685,16 +697,31 @@ export function IntegrationsPageContent({
   const activeExternalTmsProviderCredential = externalTmsCredentialState?.activeCredential ?? null;
   const { data: contentfulConnections, isLoading: isLoadingContentful } =
     useContentfulConnections(organizationSlug);
-  const saveExternalTms = useSaveExternalTmsCredential(organizationSlug, intl);
-  const saveCrowdinOAuthApp = useSaveCrowdinOAuthApp(organizationSlug, intl);
-  const saveCrowdinPatSetup = useSaveCrowdinPatSetup(organizationSlug, intl);
-  const savePhraseOAuthApp = useSavePhraseOAuthApp(organizationSlug, intl);
-  const saveLokaliseOAuthApp = useSaveLokaliseOAuthApp(organizationSlug, intl);
-  const saveContentfulConnection = useSaveContentfulConnection(organizationSlug);
-  const deleteExternalTms = useDeleteExternalTmsCredential(organizationSlug, intl);
   const [expandedTmsProvider, setExpandedTmsProvider] = useState<ExternalTmsProviderKind | null>(
     null,
   );
+  const tmsIntegrations = useMemo<readonly TmsIntegrationConfig[]>(
+    () => resolveTmsIntegrationConfigs(intl),
+    [intl],
+  );
+  const tmsFailure = useFailureNotice();
+  const contentfulFailure = useFailureNotice();
+  const showTmsSaveFailure = (error: Error) => {
+    const provider = tmsIntegrations.find((item) => item.providerKind === expandedTmsProvider);
+    tmsFailure.show(
+      intl.formatMessage(integrationsPageContentMessages.saveTmsFailed, {
+        providerName: provider?.name ?? "",
+      }),
+      error,
+    );
+  };
+  const saveExternalTms = useSaveExternalTmsCredential(organizationSlug, intl, showTmsSaveFailure);
+  const saveCrowdinOAuthApp = useSaveCrowdinOAuthApp(organizationSlug, intl, showTmsSaveFailure);
+  const saveCrowdinPatSetup = useSaveCrowdinPatSetup(organizationSlug, intl, showTmsSaveFailure);
+  const savePhraseOAuthApp = useSavePhraseOAuthApp(organizationSlug, intl, showTmsSaveFailure);
+  const saveLokaliseOAuthApp = useSaveLokaliseOAuthApp(organizationSlug, intl, showTmsSaveFailure);
+  const saveContentfulConnection = useSaveContentfulConnection(organizationSlug, contentfulFailure);
+  const deleteExternalTms = useDeleteExternalTmsCredential(organizationSlug, intl);
   const [tmsDisplayName, setTmsDisplayName] = useState("");
   const [tmsSecret, setTmsSecret] = useState("");
   const [tmsOauthClientId, setTmsOauthClientId] = useState("");
@@ -731,11 +758,6 @@ export function IntegrationsPageContent({
   );
   const showCategory = (categoryId: IntegrationCategoryId) =>
     categoryFilter === "all" || categoryFilter === categoryId;
-
-  const tmsIntegrations = useMemo<readonly TmsIntegrationConfig[]>(
-    () => resolveTmsIntegrationConfigs(intl),
-    [intl],
-  );
 
   const contentfulIntegration = useMemo(() => resolveContentfulIntegrationConfig(intl), [intl]);
 
@@ -790,6 +812,7 @@ export function IntegrationsPageContent({
     existingCredential: ExternalTmsProviderCredentialListItem | undefined,
     expanded: boolean,
   ) {
+    tmsFailure.clear();
     if (expanded) {
       loadTmsProviderForm(providerKind, existingCredential);
       setExpandedTmsProvider(providerKind);
@@ -866,6 +889,9 @@ export function IntegrationsPageContent({
                     organizationSlug={organizationSlug}
                     userIsAdmin={userIsAdmin}
                     isLoading={isLoadingExternalTms}
+                    failure={
+                      expandedTmsProvider === integration.providerKind ? tmsFailure.notice : null
+                    }
                     isLast={index === tmsIntegrations.length - 1}
                     expanded={
                       integration.providerKind !== "native" &&
@@ -901,6 +927,7 @@ export function IntegrationsPageContent({
                         onBaseUrlChange={setTmsBaseUrl}
                         onDisconnect={() => setDisconnectingTmsProvider(integration.providerKind)}
                         onSave={() => {
+                          tmsFailure.clear();
                           const oauthPayload = buildTmsOAuthAppPayload({
                             displayName: tmsDisplayName,
                             oauthClientId: tmsOauthClientId,
@@ -1007,6 +1034,7 @@ export function IntegrationsPageContent({
                 expanded={expandedContentful}
                 onExpandedChange={handleContentfulExpandedChange}
                 isLoading={isLoadingContentful}
+                failure={contentfulFailure.notice}
               >
                 <ContentfulConnectionPanel
                   connection={contentfulConnections?.[0]}
@@ -1015,6 +1043,7 @@ export function IntegrationsPageContent({
                   onFormChange={setContentfulForm}
                   lastWebhookSecret={lastContentfulWebhookSecret}
                   isSaving={saveContentfulConnection.isPending}
+                  failure={contentfulFailure}
                   organizationSlug={organizationSlug}
                   onDisconnected={() => {
                     setExpandedContentful(false);
@@ -1148,6 +1177,7 @@ export function IntegrationsPageContent({
           open={disconnectingTmsProvider !== null}
           onOpenChange={(open) => {
             setDisconnectingTmsProvider(open ? disconnectingTmsProvider : null);
+            if (!open) deleteExternalTms.reset();
           }}
           title={intl.formatMessage(integrationsPageContentMessages.disconnectTmsDialogTitle, {
             providerName:
@@ -1162,6 +1192,13 @@ export function IntegrationsPageContent({
           icon={TrashIcon}
           destructive
           pending={deleteExternalTms.isPending}
+          error={
+            deleteExternalTms.isError
+              ? intl.formatMessage(integrationsPageContentMessages.disconnectTmsFailed, {
+                  providerName: disconnectingTmsProviderName ?? "",
+                })
+              : undefined
+          }
           onConfirm={() => {
             if (!disconnectingTmsProvider) {
               return;

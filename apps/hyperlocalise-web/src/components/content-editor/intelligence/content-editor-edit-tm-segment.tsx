@@ -480,11 +480,11 @@ async function loadTmSegment(input: {
     },
   });
   if (!response.ok) {
-    throw new Error(await readApiError(response, "Unable to load the TM segment"));
+    throw new Error(await readApiError(response, "Couldn't load the TM segment"));
   }
   const body = await response.json();
   if (!("tmSegment" in body)) {
-    throw new Error("Unable to load the TM segment");
+    throw new Error("Couldn't load the TM segment");
   }
   return body.tmSegment;
 }
@@ -533,7 +533,7 @@ async function saveTmSegment(input: {
     },
   });
   if (!response.ok) {
-    throw new Error(await readApiError(response, "Unable to save the TM segment"));
+    throw new Error(await readApiError(response, "Couldn't save the TM segment"));
   }
 }
 
@@ -573,6 +573,6 @@ async function deleteTmSegmentRecord(input: {
     },
   });
   if (!response.ok) {
-    throw new Error(await readApiError(response, "Unable to delete this locale from the TM"));
+    throw new Error(await readApiError(response, "Couldn't delete this locale from the TM"));
   }
 }

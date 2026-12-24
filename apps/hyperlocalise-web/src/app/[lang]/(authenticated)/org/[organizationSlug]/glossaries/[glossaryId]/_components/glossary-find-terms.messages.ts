@@ -68,8 +68,8 @@ export const glossaryFindTermsMessages = defineMessages({
     description: "Shown when typing in the file filter finds no file",
   },
   filesFailed: {
-    defaultMessage: "Unable to load files",
-    id: "DysFzfY8qz",
+    defaultMessage: "Couldn't load files",
+    id: "LfrWlxSuZ3",
     description: "Shown in the file filter when the list of files could not be loaded",
   },
   minimumUses: {
@@ -239,8 +239,8 @@ export const glossaryFindTermsMessages = defineMessages({
       "Text of the toast when some found terms were in the glossary by the time they were added",
   },
   addFailed: {
-    defaultMessage: "Unable to add these terms",
-    id: "HQTaACDaE1",
+    defaultMessage: "Couldn't add these terms",
+    id: "TBi9E8vPCp",
     description: "Toast when found terms could not be added",
   },
   ignored: {
@@ -249,8 +249,8 @@ export const glossaryFindTermsMessages = defineMessages({
     description: "Toast after found terms were ignored",
   },
   ignoreFailed: {
-    defaultMessage: "Unable to ignore these terms",
-    id: "VsBT93AoAv",
+    defaultMessage: "Couldn't ignore these terms",
+    id: "GPYE91LG8q",
     description: "Toast when found terms could not be ignored",
   },
   undo: {
@@ -295,8 +295,8 @@ export const glossaryFindTermsMessages = defineMessages({
       "Screen reader label of the button that lets the search find an ignored term again",
   },
   restoreFailed: {
-    defaultMessage: "Unable to bring back these terms",
-    id: "dkgEpFQnma",
+    defaultMessage: "Couldn't bring back these terms",
+    id: "YBp1De3yRC",
     description: "Toast when ignored terms could not be brought back",
   },
   ignoredEmpty: {
@@ -305,13 +305,13 @@ export const glossaryFindTermsMessages = defineMessages({
     description: "Shown in the dialog when no term is ignored",
   },
   ignoredLoadFailed: {
-    defaultMessage: "Unable to load ignored terms",
-    id: "eMgt8HuvDj",
+    defaultMessage: "Couldn't load ignored terms",
+    id: "MPoemZQlt/",
     description: "Title of the error in the dialog that lists the ignored terms",
   },
   loadFailed: {
-    defaultMessage: "Unable to search for terms",
-    id: "4vPk44q61s",
+    defaultMessage: "Couldn't search for terms",
+    id: "OVQQGazcyO",
     description: "Title of the error when the search for terms failed",
   },
   noProjectsTitle: {

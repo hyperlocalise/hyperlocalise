@@ -165,8 +165,8 @@ export const modelMessages = defineMessages({
     description: "AI engine and job model selection · ownOverride",
   },
   loadFailed: {
-    defaultMessage: "Couldn’t load models. Try again.",
-    id: "DXeFioAgWw",
+    defaultMessage: "Couldn't load models. Try again.",
+    id: "PnhvxmKAvz",
     description: "AI engine and job model selection · loadFailed",
   },
   retry: {
@@ -175,8 +175,8 @@ export const modelMessages = defineMessages({
     description: "AI engine and job model selection · retry",
   },
   saveFailed: {
-    defaultMessage: "Couldn’t save this model. Check the connection and try again.",
-    id: "k3H5OVAozi",
+    defaultMessage: "Couldn't save this model. Check the connection and try again.",
+    id: "6dt/ditboq",
     description: "AI engine and job model selection · saveFailed",
   },
   saved: {
@@ -316,8 +316,8 @@ export const modelMessages = defineMessages({
       "Shown instead of the estimated price of a Lara translation when no string needs it in the chosen languages",
   },
   estimateFailed: {
-    defaultMessage: "Couldn’t estimate the cost.",
-    id: "ILGNTCRooa",
+    defaultMessage: "Couldn't estimate the cost.",
+    id: "PNp4O4h8cN",
     description:
       "Shown when working out the price of a Lara translation failed, before a Retry button",
   },

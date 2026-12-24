@@ -45,13 +45,11 @@ const mocks = vi.hoisted(() => ({
   sanityPut: vi.fn(),
   projectsGet: vi.fn(),
   toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("sonner", () => ({
   toast: {
     success: (...args: unknown[]) => mocks.toastSuccess(...args),
-    error: (...args: unknown[]) => mocks.toastError(...args),
   },
 }));
 
@@ -121,7 +119,6 @@ describe("SanityConnectionPanel", () => {
     mocks.projectsGet.mockReset();
     mocks.projectsGet.mockResolvedValue({ projects: sanityProjectsFixture });
     mocks.toastSuccess.mockReset();
-    mocks.toastError.mockReset();
     window.location.href = "http://localhost/";
   });
 
@@ -238,7 +235,7 @@ describe("SanityConnectionPanel", () => {
         message: "go-svc request failed with status 400",
         status: 400,
       }),
-      "Could not save the Sanity API token.",
+      "Couldn't save the Sanity API token",
     ],
   ])("says why a token was not saved (%#)", async (error, message) => {
     mocks.availability = { ...mocks.availability, supportedAuthMethods: ["api_key"] };
@@ -250,7 +247,7 @@ describe("SanityConnectionPanel", () => {
     await user.type(await screen.findByTestId("sanity-api-token-input"), "bad-token");
     await user.click(screen.getByRole("button", { name: "Save token" }));
 
-    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith(message));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(message));
   });
 
   describe("when connected", () => {

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ChangedText } from "@/components/ui/changed-text";
 import { Grid } from "@/components/ui/layout/grid";
 import { useId, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
@@ -180,11 +181,29 @@ function CompareVersions({ organizationSlug, glossaryId, conceptId, events }: Co
                         </VisuallyHidden>
                       ) : null}
                     </TableRowHeader>
-                    <TableCell overflow="anywhere" background={row.changed ? "critical" : "none"}>
-                      {row.before ?? "—"}
+                    <TableCell overflow="anywhere">
+                      {row.before === null ? (
+                        "—"
+                      ) : (
+                        <ChangedText
+                          show="before"
+                          before={row.before}
+                          after={row.after}
+                          whole={!row.isText}
+                        />
+                      )}
                     </TableCell>
-                    <TableCell overflow="anywhere" background={row.changed ? "positive" : "none"}>
-                      {row.after ?? "—"}
+                    <TableCell overflow="anywhere">
+                      {row.after === null ? (
+                        "—"
+                      ) : (
+                        <ChangedText
+                          show="after"
+                          before={row.before}
+                          after={row.after}
+                          whole={!row.isText}
+                        />
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}

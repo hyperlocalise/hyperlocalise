@@ -93,7 +93,7 @@ export const LoadFailed: Story = {
   play: async ({ canvas }) => {
     await waitFor(async () =>
       expect(
-        await canvas.findByText("Failed to load Webflow collections.", {}, { timeout: 15_000 }),
+        await canvas.findByText("Couldn't load Webflow collections.", {}, { timeout: 15_000 }),
       ).toBeVisible(),
     );
   },

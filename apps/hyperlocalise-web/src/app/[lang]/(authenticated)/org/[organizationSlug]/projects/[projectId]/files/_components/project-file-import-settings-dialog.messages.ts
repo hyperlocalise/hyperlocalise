@@ -196,13 +196,13 @@ export const projectFileImportSettingsDialogMessages = defineMessages({
     description: "Placeholder when an Excel column index is left empty",
   },
   loadFailed: {
-    defaultMessage: "Could not load import filters.",
-    id: "iSuHPJi7Ue",
+    defaultMessage: "Couldn't load the import filters.",
+    id: "Y5AlnlVQTF",
     description: "Error when import filters fail to load",
   },
   saveFailed: {
-    defaultMessage: "Could not save import filters.",
-    id: "CcFOw9wq1W",
+    defaultMessage: "Couldn't save the import filters.",
+    id: "3CM6N52dnW",
     description: "Error when import filters fail to save",
   },
   saveSuccess: {

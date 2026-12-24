@@ -113,7 +113,7 @@ describe("IssueRelationshipRows", () => {
 
   it("shows an error message when relationships fail to load", () => {
     renderRows([], { isError: true });
-    expect(screen.getByText("Could not load relationships")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load relationships")).toBeInTheDocument();
   });
 
   it("shows a kind icon next to each kind", () => {

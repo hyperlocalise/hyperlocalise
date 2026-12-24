@@ -95,7 +95,7 @@ export const LoadFailed: Story = {
   play: async ({ canvas }) => {
     await waitFor(async () =>
       expect(
-        await canvas.findByText("Failed to load document types.", {}, { timeout: 15_000 }),
+        await canvas.findByText("Couldn't load document types.", {}, { timeout: 15_000 }),
       ).toBeVisible(),
     );
   },

@@ -16,18 +16,18 @@ import { defineMessages } from "react-intl";
 
 export const contentfulConnectionPanelMessages = defineMessages({
   fetchConnectionsFailed: {
-    defaultMessage: "Failed to fetch Contentful connections",
-    id: "6ilKS2sOmJ",
+    defaultMessage: "Couldn't load the Contentful connections",
+    id: "EIXZ3mP4jA",
     description: "Error when the Contentful connections list fails to load",
   },
   loadMetadataFailed: {
-    defaultMessage: "Unable to load Contentful metadata",
-    id: "DeRSeFizML",
+    defaultMessage: "Couldn't load Contentful metadata",
+    id: "hA7KsoLEgm",
     description: "Fallback error when Contentful space discovery fails",
   },
   saveConnectionFailed: {
-    defaultMessage: "Unable to save Contentful connection",
-    id: "EQuzSP+RiS",
+    defaultMessage: "Couldn't save the Contentful connection",
+    id: "utAG9YIcrf",
     description: "Fallback error when saving a Contentful connection fails",
   },
   connectionSavedToast: {
@@ -252,8 +252,8 @@ export const contentfulConnectionPanelMessages = defineMessages({
     description: "Toast after the Contentful connection was removed",
   },
   disconnectFailed: {
-    defaultMessage: "Failed to disconnect Contentful.",
-    id: "9f0r0CcIqO",
+    defaultMessage: "Couldn't disconnect Contentful.",
+    id: "oDwYqpiiv3",
     description: "Toast when removing the Contentful connection fails",
   },
 });

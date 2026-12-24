@@ -136,13 +136,13 @@ export const visualWorkflowEditorMessages = defineMessages({
     description: "Loading state for the visual workflow executions tab",
   },
   executionsLoadFailed: {
-    defaultMessage: "Runs couldn’t be loaded.",
-    id: "C29zSRheuv",
+    defaultMessage: "Couldn't load runs.",
+    id: "ayNIs48XHf",
     description: "Shown in the visual workflow executions tab when its list of runs failed to load",
   },
   executionLoadFailed: {
-    defaultMessage: "This run couldn’t be loaded.",
-    id: "oCKUW2gdoG",
+    defaultMessage: "Couldn't load this run.",
+    id: "Thm309V2wG",
     description: "Shown in the visual workflow executions tab when the selected run failed to load",
   },
   executionsEmpty: {
@@ -1537,8 +1537,8 @@ export const visualWorkflowEditorMessages = defineMessages({
     description: "Action of the missing test values toast that opens the step's Test tab",
   },
   testRunCouldNotStart: {
-    defaultMessage: "The test run could not start.",
-    id: "94INRlGgGA",
+    defaultMessage: "Couldn't start the test run.",
+    id: "4he1etKKLy",
     description: "Toast when the request that starts a workflow test run fails",
   },
   testSettingsHint: {
@@ -2572,8 +2572,8 @@ export const visualWorkflowEditorMessages = defineMessages({
     description: "Confirmation after saving a visual workflow",
   },
   saveFailed: {
-    defaultMessage: "Could not save workflow",
-    id: "vZgNJeOOdN",
+    defaultMessage: "Couldn't save the workflow",
+    id: "6+mpSMVi2J",
     description: "Toast when saving a visual workflow fails",
   },
   statusConflict: {
@@ -2600,8 +2600,8 @@ export const visualWorkflowEditorMessages = defineMessages({
       "Toast when activating a visual workflow fails because its trigger only runs manually",
   },
   statusUpdateFailed: {
-    defaultMessage: "Could not update workflow status.",
-    id: "h9YbborQ5w",
+    defaultMessage: "Couldn't update the workflow status.",
+    id: "QLvubx+wM3",
     description: "Toast when publishing or pausing a visual workflow fails for another reason",
   },
   activated: {
@@ -3503,8 +3503,8 @@ export const visualWorkflowEditorMessages = defineMessages({
     description: "Shown instead of the webhook URL before the workflow is saved",
   },
   webhookUrlLoadFailed: {
-    defaultMessage: "Could not load the webhook URL.",
-    id: "ZT2jyG9aex",
+    defaultMessage: "Couldn't load the webhook URL.",
+    id: "AsB7EApHDX",
     description: "Shown when the webhook URL fails to load",
   },
   webhookCopy: {

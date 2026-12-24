@@ -30,11 +30,10 @@ const mocks = vi.hoisted(() => ({
   saveSettings: vi.fn(),
   disconnect: vi.fn(),
   toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
+  toast: { success: mocks.toastSuccess },
 }));
 
 vi.mock("./pipes-connection-panel", () => ({
@@ -94,9 +93,7 @@ describe("IterableConnectionPanel", () => {
     mocks.status = undefined;
     mocks.statusError = true;
     renderPanel();
-    expect(
-      screen.getByText("Unable to load the Iterable connection right now."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load the Iterable connection.")).toBeInTheDocument();
   });
 
   it("connects with a key and region", async () => {
@@ -164,7 +161,7 @@ describe("IterableConnectionPanel", () => {
 
   it.each([
     ["iterable_credentials_invalid", "Iterable rejected this key.", "Iterable rejected this key."],
-    ["network_error", "Unable to reach go-svc", "Failed to save the Iterable connection."],
+    ["network_error", "Unable to reach go-svc", "Couldn't save the Iterable connection"],
   ])("explains a failed save (%s)", async (code, message, shown) => {
     mocks.saveSettings.mockRejectedValue(new GoSvcClientError({ code, message }));
     renderPanel();
@@ -173,7 +170,7 @@ describe("IterableConnectionPanel", () => {
     fireEvent.click(screen.getByRole("radio", { name: /^US/ }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => {
-      expect(mocks.toastError).toHaveBeenCalledWith(shown);
+      expect(screen.getByRole("alert")).toHaveTextContent(shown);
     });
     expect(screen.getByLabelText("API key")).toHaveValue("bad");
   });
@@ -199,7 +196,7 @@ describe("IterableConnectionPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Manage" }));
     fireEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
     await waitFor(() => {
-      expect(mocks.toastError).toHaveBeenCalledWith("Failed to disconnect Iterable.");
+      expect(screen.getByRole("alert")).toHaveTextContent("Couldn't disconnect Iterable");
     });
   });
 

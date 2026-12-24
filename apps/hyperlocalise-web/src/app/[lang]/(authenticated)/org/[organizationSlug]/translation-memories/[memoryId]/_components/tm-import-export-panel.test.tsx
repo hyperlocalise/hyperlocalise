@@ -86,6 +86,17 @@ function renderPanel() {
   );
 }
 
+/** Opens a field of the export dialog that has its name before its value, and picks a row. */
+function chooseLocale(field: string, row: string | RegExp) {
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${field}:`) }));
+  fireEvent.click(screen.getByRole("option", { name: row }));
+}
+
+function choose(field: string, option: RegExp) {
+  fireEvent.click(screen.getByRole("combobox", { name: field }));
+  fireEvent.click(screen.getByRole("option", { name: option }));
+}
+
 const importContent = '<tmx version="1.4"><body></body></tmx>';
 
 function chooseImportFile() {
@@ -134,7 +145,7 @@ describe("TmImportExportPanel", () => {
   it("exports approved entries unless every status is chosen", async () => {
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
-    fireEvent.click(screen.getByRole("button", { name: "Download all locales" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
     await waitFor(() => expect(createExportMock).toHaveBeenCalledTimes(1));
     expect(createExportMock).toHaveBeenLastCalledWith("acme", "memory-1", {
       format: "tmx",
@@ -143,8 +154,8 @@ describe("TmImportExportPanel", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
-    fireEvent.click(screen.getByRole("button", { name: "All, with status" }));
-    fireEvent.click(screen.getByRole("button", { name: "Download all locales" }));
+    choose("Entries", /^All, with status/);
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
     await waitFor(() => expect(createExportMock).toHaveBeenCalledTimes(2));
     expect(createExportMock).toHaveBeenLastCalledWith("acme", "memory-1", {
       format: "tmx",
@@ -180,16 +191,19 @@ describe("TmImportExportPanel", () => {
   it("estimates the export and follows the review status", async () => {
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
-    expect(await screen.findByText("en-US to fr-FR: about 1 entry")).toBeTruthy();
-    expect(await screen.findByText("All locales: about 1,234 entries")).toBeTruthy();
-    expect(listEntriesMock).toHaveBeenCalledWith(
+    expect(await screen.findByText("About 1,234 entries")).toBeTruthy();
+    chooseLocale("Source locale", /^English \(United States\)/);
+    expect(screen.getByRole("button", { name: "Target locale: French (France)" })).toBeTruthy();
+    expect(await screen.findByText("About 1 entry")).toBeTruthy();
+    expect(listEntriesMock).toHaveBeenLastCalledWith(
       "acme",
       "memory-1",
       { limit: 1, sourceLocale: "en-US", targetLocale: "fr-FR", reviewStatus: "approved" },
       expect.anything(),
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "All, with status" }));
+    chooseLocale("Source locale", "All locales");
+    choose("Entries", /^All, with status/);
     await waitFor(() =>
       expect(listEntriesMock).toHaveBeenCalledWith(
         "acme",
@@ -208,22 +222,23 @@ describe("TmImportExportPanel", () => {
       (await screen.findAllByText("The entry count is not available. You can still export."))
         .length,
     ).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("button", { name: "Download locale pair" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
     await waitFor(() => expect(createExportMock).toHaveBeenCalledTimes(1));
   });
 
   it("exports XLIFF for one locale pair with the chosen metadata", async () => {
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
-    fireEvent.click(screen.getByRole("button", { name: "XLIFF" }));
-    expect(
-      screen.getByRole("button", { name: "Download all locales" }).hasAttribute("disabled"),
-    ).toBe(true);
-    fireEvent.click(screen.getByRole("checkbox", { name: "Project" }));
-    for (const name of ["Keys", "Author", "Dates"]) {
-      fireEvent.click(screen.getByRole("checkbox", { name }));
+    choose("File format", /^XLIFF/);
+    fireEvent.click(screen.getByRole("button", { name: /^Source locale:/ }));
+    expect(screen.queryByRole("option", { name: "All locales" })).toBeNull();
+    fireEvent.click(screen.getByRole("option", { name: /^English \(United States\)/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Include:/ }));
+    for (const name of ["Project", "Keys", "Author", "Dates"]) {
+      fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
     }
-    fireEvent.click(screen.getByRole("button", { name: "Download locale pair" }));
+    expect(screen.getByText(/^Without keys and context/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
     await waitFor(() => expect(createExportMock).toHaveBeenCalledTimes(1));
     expect(createExportMock).toHaveBeenLastCalledWith("acme", "memory-1", {
       format: "xliff",

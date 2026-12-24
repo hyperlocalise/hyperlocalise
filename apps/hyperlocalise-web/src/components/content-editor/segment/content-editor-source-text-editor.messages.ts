@@ -56,8 +56,8 @@ export const contentEditorSourceTextEditorMessages = defineMessages({
     description: "Error when the edited source text is empty",
   },
   saveFailed: {
-    defaultMessage: "Unable to save source text",
-    id: "S9AU7Fr7+S",
+    defaultMessage: "Couldn't save the source text",
+    id: "UW+o7PmSeb",
     description: "Error when saving the edited source text fails",
   },
   saved: {

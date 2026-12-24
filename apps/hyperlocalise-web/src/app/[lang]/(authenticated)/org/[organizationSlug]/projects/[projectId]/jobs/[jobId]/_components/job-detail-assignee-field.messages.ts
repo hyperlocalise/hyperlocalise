@@ -21,8 +21,8 @@ export const jobDetailAssigneeFieldMessages = defineMessages({
     description: "Error when job assignee member list fails to load",
   },
   loadFailed: {
-    defaultMessage: "Could not load who this job can be given to.",
-    id: "iPnvlRKTDf",
+    defaultMessage: "Couldn't load who this job can be given to.",
+    id: "sw4R7jFBTq",
     description: "Error when the list of people a job can be given to fails to load",
   },
   saveFailed: {

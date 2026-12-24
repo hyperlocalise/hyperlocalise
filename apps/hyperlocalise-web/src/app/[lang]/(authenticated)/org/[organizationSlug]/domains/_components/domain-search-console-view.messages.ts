@@ -159,8 +159,8 @@ export const domainSearchConsoleViewMessages = defineMessages({
     description: "Link to manage the Search Console pipe on the Integrations page",
   },
   loadError: {
-    defaultMessage: "Could not load Search Console data.",
-    id: "LCfqi9ecDG",
+    defaultMessage: "Couldn't load Search Console data.",
+    id: "aN7H+JsdH+",
     description: "Error state when Search Console performance fails",
   },
   inspectHeading: {
@@ -184,8 +184,8 @@ export const domainSearchConsoleViewMessages = defineMessages({
     description: "Search Console URL inspection submit button",
   },
   inspectError: {
-    defaultMessage: "Could not inspect this URL.",
-    id: "yuuXlWLDOS",
+    defaultMessage: "Couldn't inspect this URL.",
+    id: "rQ90IMkZNy",
     description: "Toast when URL inspection fails",
   },
   inspectVerdict: {

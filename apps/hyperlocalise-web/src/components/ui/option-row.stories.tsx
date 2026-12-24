@@ -1,0 +1,105 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { useState } from "react";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { FileCodeIcon, FileXlsIcon, PaperclipIcon } from "@phosphor-icons/react";
+import { expect, screen, userEvent } from "storybook/test";
+
+import { OptionMultiSelect, OptionRow, OptionSelect } from "./option-row";
+import { Switch } from "./switch";
+
+const FORMATS = [
+  {
+    value: "tmx",
+    label: "TMX",
+    icon: <FileCodeIcon className="size-4 text-primary" aria-hidden />,
+    description: "Works with most translation tools.",
+  },
+  {
+    value: "xlsx",
+    label: "XLSX",
+    icon: <FileXlsIcon className="size-4 text-success" aria-hidden />,
+    description: "Opens in Excel.",
+  },
+] as const;
+
+const DETAILS = [
+  { value: "keys", label: "Keys" },
+  { value: "context", label: "Context" },
+  { value: "author", label: "Author" },
+] as const;
+
+type Detail = (typeof DETAILS)[number]["value"];
+
+const meta = {
+  title: "UI/Option Row",
+  component: OptionRow,
+  subcomponents: { OptionSelect, OptionMultiSelect },
+  tags: ["autodocs"],
+  args: { label: "File format", children: null },
+  argTypes: { children: { control: false } },
+  render: function Options() {
+    const [format, setFormat] = useState<(typeof FORMATS)[number]["value"]>("tmx");
+    const [details, setDetails] = useState<ReadonlySet<Detail>>(new Set<Detail>(["keys"]));
+    const [skip, setSkip] = useState(true);
+    return (
+      <div className="max-w-lg">
+        <OptionRow
+          label="File format"
+          help={FORMATS.find(({ value }) => value === format)?.description}
+        >
+          <OptionSelect
+            label="File format"
+            value={format}
+            options={FORMATS}
+            onValueChange={setFormat}
+          />
+        </OptionRow>
+        <OptionRow label="Include">
+          <OptionMultiSelect
+            label="Include"
+            icon={<PaperclipIcon />}
+            value={details}
+            options={DETAILS}
+            empty="Text only"
+            onValueChange={setDetails}
+          />
+        </OptionRow>
+        <OptionRow label="Skip empty files">
+          <Switch aria-label="Skip empty files" checked={skip} onCheckedChange={setSkip} />
+        </OptionRow>
+      </div>
+    );
+  },
+} satisfies Meta<typeof OptionRow>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("combobox", { name: "File format" }));
+    await userEvent.click(await screen.findByRole("option", { name: /^XLSX/ }));
+    await expect(await canvas.findByText("Opens in Excel.")).toBeInTheDocument();
+
+    const include = canvas.getByRole("button", { name: "Include: Keys" });
+    await userEvent.click(include);
+    // The list stays open for more than one change.
+    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Author" }));
+    await expect(include).toHaveAccessibleName("Include: Keys, Author");
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Keys" }));
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Author" }));
+    await expect(include).toHaveAccessibleName("Include: Text only");
+    await userEvent.keyboard("{Escape}");
+  },
+};

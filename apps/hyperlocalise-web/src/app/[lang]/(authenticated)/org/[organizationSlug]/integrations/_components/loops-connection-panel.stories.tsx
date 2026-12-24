@@ -105,9 +105,10 @@ export const KeyRejected: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "Connect" }));
     await userEvent.type(await canvas.findByLabelText("API key"), "bad-key");
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
-    await waitFor(async () => {
-      await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
-    });
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Loops rejected this API key.",
+    );
+    await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
     await expect(canvas.getByLabelText("API key")).toHaveValue("bad-key");
   },
 };

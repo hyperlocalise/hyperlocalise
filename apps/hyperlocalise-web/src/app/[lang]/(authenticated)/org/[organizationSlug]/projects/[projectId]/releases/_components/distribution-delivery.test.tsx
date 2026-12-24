@@ -176,7 +176,7 @@ describe("DistributionDelivery", () => {
     const user = showDelivery();
     mocks.patchLocale.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     await user.click(await screen.findByRole("switch", { name: /Apps can load Japanese/ }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Could not confirm the change");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't confirm the change");
     expect(onChanged).toHaveBeenCalled();
   });
 

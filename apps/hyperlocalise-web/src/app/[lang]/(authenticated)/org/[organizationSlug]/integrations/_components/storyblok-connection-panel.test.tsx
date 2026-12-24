@@ -32,11 +32,10 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   remove: vi.fn(),
   toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
+  toast: { success: mocks.toastSuccess },
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => {
@@ -241,25 +240,25 @@ describe("StoryblokConnectionPanel", () => {
 
   it.each([
     [limitReached, limitReached.message],
-    [noMessage, "Could not load Storyblok spaces for this token."],
+    [noMessage, "Couldn't load Storyblok spaces for this token"],
   ])("says why spaces do not load (%#)", async (error, message) => {
     mocks.discover.mockRejectedValue(error);
     const user = await openConnected();
     await user.click(await screen.findByRole("button", { name: "Load spaces" }));
-    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith(message));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(message));
   });
 
   it("shows the plan limit in the server's words", async () => {
     mocks.create.mockRejectedValue(limitReached);
     await connectWithToken();
-    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith(limitReached.message));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(limitReached.message));
   });
 
   it("shows its own message when saving fails without one", async () => {
     mocks.create.mockRejectedValue(noMessage);
     await connectWithToken();
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Could not save the Storyblok connection."),
+      expect(screen.getByRole("alert")).toHaveTextContent("Couldn't save the Storyblok connection"),
     );
   });
 
@@ -277,7 +276,9 @@ describe("StoryblokConnectionPanel", () => {
     const user = await openConnected();
     await user.click(await screen.findByRole("button", { name: "Disconnect" }));
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Could not remove the Storyblok connection."),
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Couldn't remove the Storyblok connection",
+      ),
     );
   });
 });

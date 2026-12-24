@@ -63,13 +63,13 @@ export const zernioConnectionPanelMessages = defineMessages({
     description: "Delete Zernio connection button",
   },
   fetchFailed: {
-    defaultMessage: "Failed to load Zernio connections.",
-    id: "iohP8x/4Gk",
+    defaultMessage: "Couldn't load Zernio connections.",
+    id: "eAeoKBkZpF",
     description: "Error when Zernio connections cannot be loaded",
   },
   saveFailed: {
-    defaultMessage: "Failed to save Zernio connection.",
-    id: "xF8a5VYwdT",
+    defaultMessage: "Couldn't save the Zernio connection.",
+    id: "K8/IHPildR",
     description: "Error when Zernio connection save fails",
   },
   saveSucceeded: {
@@ -78,8 +78,8 @@ export const zernioConnectionPanelMessages = defineMessages({
     description: "Toast when Zernio connection is saved",
   },
   deleteFailed: {
-    defaultMessage: "Failed to delete Zernio connection.",
-    id: "NXpHw/fqLM",
+    defaultMessage: "Couldn't delete the Zernio connection.",
+    id: "mFvqmP6bAe",
     description: "Error when Zernio connection delete fails",
   },
   deleteInUse: {

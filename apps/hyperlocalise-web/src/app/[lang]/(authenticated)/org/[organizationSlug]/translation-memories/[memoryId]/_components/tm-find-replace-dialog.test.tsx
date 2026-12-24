@@ -105,7 +105,7 @@ describe("TmFindReplaceDialog", () => {
     const { onReplaced, onClose } = renderDialog();
     await find();
 
-    expect(await screen.findByText("Votre sac")).toBeInTheDocument();
+    expect(await screen.findByText("sac", { selector: "ins" })).toBeInTheDocument();
     expect(screen.getByText(/2 entries change/)).toHaveTextContent("The first 1 are listed here.");
     expect(previewReplace).toHaveBeenCalledWith("acme", "mem_1", { ...request, filters: {} });
     expect(replace).not.toHaveBeenCalled();
@@ -162,8 +162,8 @@ describe("TmFindReplaceDialog", () => {
       field: "both",
       filters: {},
     });
-    expect(await screen.findByText("Your bag")).toBeInTheDocument();
-    expect(screen.queryByText("Votre panier")).not.toBeInTheDocument();
+    expect(await screen.findByText("bag", { selector: "ins" })).toBeInTheDocument();
+    expect(screen.queryByText("panier")).not.toBeInTheDocument();
     expect(screen.getByText(/2 more entries stay as they are/)).toBeInTheDocument();
     expect(screen.getByText(/1 more entry has this text/)).toBeInTheDocument();
   });
@@ -173,7 +173,7 @@ describe("TmFindReplaceDialog", () => {
     await find();
     expect(await screen.findByRole("button", { name: "Replace in 2 entries" })).toBeEnabled();
     await userEvent.type(screen.getByLabelText("Replace with"), "s");
-    expect(screen.queryByText("Votre sac")).not.toBeInTheDocument();
+    expect(screen.queryByText("sac")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Replace" })).toBeDisabled();
   });
 

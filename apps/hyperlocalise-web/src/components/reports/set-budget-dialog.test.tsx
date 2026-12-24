@@ -95,7 +95,7 @@ describe("Set a budget dialog", () => {
     mocks.bodies.budgets = { error: "reports_busy", message: "Reports is busy; try again shortly" };
     await queryClient.refetchQueries({ queryKey: ["reports", "acme", "budgets"] });
     expect(
-      await screen.findByText("These figures could not be refreshed, so they may be out of date."),
+      await screen.findByText("Couldn't refresh these figures, so they may be out of date."),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Budget (USD)")).toHaveValue("5000");
     expect(screen.getByLabelText("Budget (USD)")).toBeEnabled();

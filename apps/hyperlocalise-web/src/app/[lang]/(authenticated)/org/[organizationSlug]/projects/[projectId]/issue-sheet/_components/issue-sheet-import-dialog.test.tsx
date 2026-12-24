@@ -70,7 +70,7 @@ describe("IssueSheetImportDialog", () => {
     chooseFile('Title\n"Label is cut off\nIcon is missing');
 
     await vi.waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith("Could not parse the spreadsheet"),
+      expect(toastError).toHaveBeenCalledWith("Couldn't parse the spreadsheet"),
     );
     expect(screen.queryByRole("button", { name: "Preview import" })).not.toBeInTheDocument();
   });

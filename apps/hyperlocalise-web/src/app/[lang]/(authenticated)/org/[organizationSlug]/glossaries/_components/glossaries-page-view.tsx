@@ -13,36 +13,12 @@
  * Version 2.0 or later.
  */
 import { PlusIcon } from "@phosphor-icons/react";
-import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandItems,
-  CommandList,
-} from "@/components/ui/command";
 import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
-import { Field, FieldControl, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader } from "@/components/workspace-list-header";
 import { Row } from "@/components/ui/layout/row";
-import { Box } from "@/components/ui/layout/box";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Textarea } from "@/components/ui/textarea";
-import { Text } from "@/components/ui/typography";
 
 import { TmsLiveProjectPicker } from "../../_components/tms-live-project-picker";
 import { groupByTmsProvider } from "../../_components/tms-resource-groups";
@@ -52,10 +28,12 @@ import { PageShell } from "@/components/ui/page-shell";
 import type { GlossarySort } from "@/lib/go-svc/go-svc-client.types";
 
 import type {
+  GlossaryCreateErrors,
   GlossaryCreateForm,
   GlossaryFilterField,
   GlossaryFilterValues,
 } from "../store/glossaries-page-store";
+import { CreateGlossaryDialog, type GlossaryCreateProject } from "./create-glossary-dialog";
 import { GlossariesListFilters } from "./glossaries-list-filters";
 import { mergeGlossaryPages, type GlossaryListRow } from "./glossary-list";
 import { GlossariesEmptyState } from "./glossaries-empty-state";
@@ -65,7 +43,6 @@ import {
   type GlossariesTableQuery,
 } from "./glossaries-table";
 import { glossariesPageViewMessages } from "./glossaries-page-view.messages";
-import { ProjectSourceLocalePicker } from "../../projects/_components/project-locale-picker";
 
 export const GLOSSARIES_PAGE_SIZE = 100;
 
@@ -146,28 +123,15 @@ export function GlossariesPageView({
   onCreateDialogOpenChange: (open: boolean) => void;
   createForm: GlossaryCreateForm;
   onCreateFormChange: (form: GlossaryCreateForm) => void;
-  projects: Array<{ id: string; name: string; sourceLocale: string }>;
-  createErrors: { name?: string; projectIds?: string };
+  projects: GlossaryCreateProject[];
+  createErrors: GlossaryCreateErrors;
   isCreating: boolean;
   onSubmitCreateGlossary: () => void;
 }) {
   const intl = useIntl();
   const columns = useGlossariesTableColumns(organizationSlug);
-  const [projectPickerOpen, setProjectPickerOpen] = useState(false);
   const liveProjectSelectionRequired =
     useLiveProviderGlossaries && !useLiveCrowdinGlossaries && !selectedExternalProjectId;
-  const selectableProjects = useMemo(
-    () => projects.filter((project) => project.sourceLocale === createForm.sourceLocale),
-    [createForm.sourceLocale, projects],
-  );
-  const selectedProjectNames = useMemo(
-    () =>
-      selectableProjects
-        .filter((project) => createForm.projectIds.includes(project.id))
-        .map((project) => project.name),
-    [createForm.projectIds, selectableProjects],
-  );
-
   const nativeEmptyTitle = allowCreateGlossaries
     ? intl.formatMessage(glossariesPageViewMessages.emptyTitle)
     : intl.formatMessage(glossariesPageViewMessages.nativeEmptyTitle);
@@ -415,160 +379,16 @@ export function GlossariesPageView({
         />
       ) : null}
 
-      <Dialog open={createDialogOpen} onOpenChange={onCreateDialogOpenChange}>
-        <DialogContent size="lg" scroll="content">
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...glossariesPageViewMessages.createDialogTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...glossariesPageViewMessages.createDialogDescription} />
-            </DialogDescription>
-          </DialogHeader>
-          <Box display="grid" spacing="2u">
-            <Field density="compact">
-              <FieldLabel>
-                <FormattedMessage {...glossariesPageViewMessages.nameLabel} />
-              </FieldLabel>
-              <Input
-                value={createForm.name}
-                onChange={(event) =>
-                  onCreateFormChange({ ...createForm, name: event.target.value })
-                }
-                disabled={isCreating}
-                placeholder={intl.formatMessage(glossariesPageViewMessages.namePlaceholder)}
-              />
-              <FieldError
-                errors={createErrors.name ? [{ message: createErrors.name }] : undefined}
-              />
-            </Field>
-            <ProjectSourceLocalePicker
-              value={createForm.sourceLocale}
-              onChange={(sourceLocale) =>
-                onCreateFormChange({
-                  ...createForm,
-                  sourceLocale,
-                  projectIds: createForm.projectIds.filter((projectId) =>
-                    projects.some(
-                      (project) =>
-                        project.id === projectId && project.sourceLocale === sourceLocale,
-                    ),
-                  ),
-                })
-              }
-              disabled={isCreating}
-            />
-            <Field density="compact">
-              <FieldLabel>
-                <FormattedMessage {...glossariesPageViewMessages.projectLabel} />
-              </FieldLabel>
-              <Popover open={projectPickerOpen} onOpenChange={setProjectPickerOpen}>
-                <PopoverTrigger
-                  render={
-                    <FieldControl
-                      render={
-                        <Button
-                          type="button"
-                          variant="outline"
-                          disabled={isCreating}
-                          align="between"
-                          weight="regular"
-                        />
-                      }
-                    />
-                  }
-                >
-                  <Text tagName="span" lineClamp={1} alignment="start" size="inherit">
-                    {selectedProjectNames.length > 0
-                      ? selectedProjectNames.join(", ")
-                      : intl.formatMessage(glossariesPageViewMessages.projectPlaceholder)}
-                  </Text>
-                </PopoverTrigger>
-                <PopoverContent align="start" width="xl" padding="0">
-                  <Command>
-                    <CommandInput
-                      placeholder={intl.formatMessage(
-                        glossariesPageViewMessages.projectSearchPlaceholder,
-                      )}
-                    />
-                    <CommandList
-                      aria-label={intl.formatMessage(glossariesPageViewMessages.projectLabel)}
-                      aria-multiselectable={true}
-                    >
-                      <CommandGroup>
-                        <CommandItems
-                          items={selectableProjects}
-                          search={(project) => ({ label: project.name })}
-                        >
-                          {(project) => {
-                            const checked = createForm.projectIds.includes(project.id);
-                            return (
-                              <CommandItem
-                                key={project.id}
-                                value={project.id}
-                                checked={checked}
-                                onSelect={() =>
-                                  onCreateFormChange({
-                                    ...createForm,
-                                    projectIds: checked
-                                      ? createForm.projectIds.filter((id) => id !== project.id)
-                                      : [...createForm.projectIds, project.id],
-                                  })
-                                }
-                              >
-                                <Text tagName="span" lineClamp={1} size="inherit">
-                                  {project.name}
-                                </Text>
-                              </CommandItem>
-                            );
-                          }}
-                        </CommandItems>
-                      </CommandGroup>
-                    </CommandList>
-                    <CommandEmpty>
-                      {intl.formatMessage(glossariesPageViewMessages.projectSelectionEmpty)}
-                    </CommandEmpty>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-              <FieldError
-                errors={
-                  createErrors.projectIds ? [{ message: createErrors.projectIds }] : undefined
-                }
-              />
-              <Text size="xsmall" tone="subtle">
-                <FormattedMessage {...glossariesPageViewMessages.projectOptional} />
-              </Text>
-            </Field>
-            <Field density="compact">
-              <FieldLabel>
-                <FormattedMessage {...glossariesPageViewMessages.descriptionLabel} />
-              </FieldLabel>
-              <Textarea
-                value={createForm.description}
-                onChange={(event) =>
-                  onCreateFormChange({ ...createForm, description: event.target.value })
-                }
-                disabled={isCreating}
-                placeholder={intl.formatMessage(glossariesPageViewMessages.descriptionPlaceholder)}
-              />
-            </Field>
-          </Box>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => onCreateDialogOpenChange(false)}
-              disabled={isCreating}
-            >
-              <FormattedMessage {...glossariesPageViewMessages.cancel} />
-            </Button>
-            <Button onClick={onSubmitCreateGlossary} pending={isCreating}>
-              <PlusIcon data-icon="inline-start" />
-              <FormattedMessage {...glossariesPageViewMessages.createGlossary} />
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CreateGlossaryDialog
+        open={createDialogOpen}
+        onOpenChange={onCreateDialogOpenChange}
+        form={createForm}
+        onFormChange={onCreateFormChange}
+        projects={projects}
+        errors={createErrors}
+        isCreating={isCreating}
+        onSubmit={onSubmitCreateGlossary}
+      />
     </PageShell>
   );
 }

@@ -16,18 +16,18 @@ import { defineMessages } from "react-intl";
 
 export const releaseHistoryMessages = defineMessages({
   historyLoadFailed: {
-    defaultMessage: "Could not load the release history.",
-    id: "YSeqGMdf8i",
+    defaultMessage: "Couldn't load the release history.",
+    id: "Zqiy/jxlbs",
     description: "Error when the release history of a distribution fails to load",
   },
   comparisonLoadFailed: {
-    defaultMessage: "Could not load this release.",
-    id: "hiquBwb9lX",
+    defaultMessage: "Couldn't load this release.",
+    id: "MONfZPjDtD",
     description: "Error when the comparison of a release fails to load",
   },
   activityLoadFailed: {
-    defaultMessage: "Could not load the release activity.",
-    id: "BWWgj9FDIU",
+    defaultMessage: "Couldn't load the release activity.",
+    id: "RUMUgMLrMP",
     description: "Error when the Releases activity feed fails to load",
   },
   overviewTab: {
@@ -303,16 +303,6 @@ export const releaseHistoryMessages = defineMessages({
     description:
       "Comparison table column header for the previous value when there is no previous release",
   },
-  valueRemoved: {
-    defaultMessage: "Previous value:",
-    id: "VfiHwikzAX",
-    description: "Screen-reader text before the old value of a string in a release comparison",
-  },
-  valueAdded: {
-    defaultMessage: "New value:",
-    id: "eZwtgRMTvx",
-    description: "Screen-reader text before the new value of a string in a release comparison",
-  },
   notPublished: {
     defaultMessage: "Not published",
     id: "hxKw5eLDF0",
@@ -418,8 +408,8 @@ export const releaseHistoryMessages = defineMessages({
     description: "Button that loads the next page of the activity feed",
   },
   loadOlderFailed: {
-    defaultMessage: "Could not load older activity.",
-    id: "NUARGf0Lls",
+    defaultMessage: "Couldn't load older activity.",
+    id: "TulgqaiBFZ",
     description: "Error when the next page of the activity feed fails to load",
   },
   endOfActivity: {

@@ -26,8 +26,8 @@ export const sanityPushUiMessages = defineMessages({
     description: "Toast after an Sanity draft push automation run is queued",
   },
   pushFailed: {
-    id: "67WAInF3FG",
-    defaultMessage: "Could not queue Sanity push",
+    id: "B7R5FGN+6S",
+    defaultMessage: "Couldn't start the Sanity push",
     description: "Toast when queuing an Sanity push automation run fails",
   },
   selectDocumentsTitle: {
@@ -89,8 +89,8 @@ export const sanityPushUiMessages = defineMessages({
     description: "Shown while mapped Sanity documents load",
   },
   loadDocumentsError: {
-    id: "FGNo/uvZ2J",
-    defaultMessage: "Could not load documents",
+    id: "tvTKGD2UsQ",
+    defaultMessage: "Couldn't load documents",
     description: "Error when mapped Sanity documents fail to load",
   },
   noDocuments: {

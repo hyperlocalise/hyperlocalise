@@ -89,8 +89,8 @@ export const jobComesAfterFieldMessages = defineMessages({
     description: "Toast after a manager changed or cleared the task a task comes after",
   },
   saveFailed: {
-    defaultMessage: "Could not change what this task comes after",
-    id: "HYZ1CjNrC6",
+    defaultMessage: "Couldn't change what this task comes after",
+    id: "ZbJa1+jSxu",
     description: "Toast when changing the task a task comes after failed for an unexpected reason",
   },
   cycleError: {

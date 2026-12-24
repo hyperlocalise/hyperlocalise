@@ -395,8 +395,8 @@ export const addDomainDialogMessages = defineMessages({
     description: "Duplicate domain error",
   },
   startError: {
-    id: "LuycP96soI",
-    defaultMessage: "Could not start domain setup.",
+    id: "rh79VkWTKt",
+    defaultMessage: "Couldn't start domain setup.",
     description: "Domain setup error",
   },
   verifyError: {
@@ -405,8 +405,8 @@ export const addDomainDialogMessages = defineMessages({
     description: "Verification error",
   },
   recommendationsError: {
-    id: "VhXGN4Fsgz",
-    defaultMessage: "Could not load market recommendations.",
+    id: "Ddmwj+nLRm",
+    defaultMessage: "Couldn't load market recommendations.",
     description: "Market recommendation error",
   },
   selectProjectError: {
@@ -415,23 +415,23 @@ export const addDomainDialogMessages = defineMessages({
     description: "Project validation error",
   },
   createProjectError: {
-    id: "WpmxmqAZMQ",
-    defaultMessage: "Could not create the project.",
+    id: "Iv+3Dymv2t",
+    defaultMessage: "Couldn't create the project.",
     description: "Project creation error",
   },
   attachProjectError: {
-    id: "GSd2SW1wXQ",
-    defaultMessage: "Could not attach the project.",
+    id: "LOCsMi7LIs",
+    defaultMessage: "Couldn't attach the project.",
     description: "Project attachment error",
   },
   saveMarketsError: {
-    id: "Gab1SK2EhW",
-    defaultMessage: "Could not save research markets.",
+    id: "IVahqA1Mnv",
+    defaultMessage: "Couldn't save research markets.",
     description: "Market save error",
   },
   finishError: {
-    id: "9O5X8+eR3t",
-    defaultMessage: "Could not finish domain setup.",
+    id: "iaqYZMaI54",
+    defaultMessage: "Couldn't finish domain setup.",
     description: "Domain setup error",
   },
 });

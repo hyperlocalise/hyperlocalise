@@ -109,8 +109,8 @@ export const distributionDetailMessages = defineMessages({
     description: "Explains which translations a first release publishes",
   },
   readinessFailed: {
-    defaultMessage: "Could not load translation readiness.",
-    id: "ZhPrMCvZJM",
+    defaultMessage: "Couldn't load translation readiness.",
+    id: "HPt2kqQxS1",
     description: "Error when the translation status of a distribution could not be loaded",
   },
   approvedCount: {
@@ -212,9 +212,8 @@ export const distributionDetailMessages = defineMessages({
     description: "Button that tries again to delete files a rotation or revoke left behind",
   },
   cleanupIncomplete: {
-    defaultMessage:
-      "Some files could not be deleted. Check the bucket's permissions and try again.",
-    id: "A02u+MquHh",
+    defaultMessage: "Couldn't delete some files. Check the bucket's permissions and try again.",
+    id: "+BniAL27gD",
     description: "Toast when files a rotation or revoke left behind could not be deleted again",
   },
 });

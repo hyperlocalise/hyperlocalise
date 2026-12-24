@@ -183,8 +183,8 @@ export const applyJobTemplateFieldsMessages = defineMessages({
       "Button that replaces the saved chain of Assign task steps with one Apply job template step",
   },
   saveFailed: {
-    defaultMessage: "The template could not be saved: {reason}",
-    id: "IiW6uH+IxF",
+    defaultMessage: "Couldn't save the template: {reason}",
+    id: "RDjArjK6d+",
     description:
       "Error when saving tasks as a job template fails; reason is the server's message or code",
   },

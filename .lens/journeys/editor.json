@@ -98,6 +98,11 @@
               "title": "The filter survives a reload and another file",
               "who": "Translator"
             },
+            {
+              "id": "editor.find.save",
+              "title": "Save the filters as a view, and open it in another file",
+              "who": "Translator"
+            },
             { "id": "editor.find.hidden", "title": "Hidden strings stay out", "who": "Manager" },
             {
               "id": "editor.find.export",

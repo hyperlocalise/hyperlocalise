@@ -37,8 +37,8 @@ export const guidelineProjectDocumentPickerMessages = defineMessages({
     description: "Assign the selected guideline to this project",
   },
   assignFailed: {
-    defaultMessage: "Could not assign this guideline.",
-    id: "3FmDkdpkKi",
+    defaultMessage: "Couldn't assign this guideline.",
+    id: "mC6W3w9sC7",
     description: "Error when attaching a guideline to a project fails",
   },
 });

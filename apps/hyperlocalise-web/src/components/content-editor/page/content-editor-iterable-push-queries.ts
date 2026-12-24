@@ -222,7 +222,7 @@ export async function fetchContentEditorIterablePushItems(input: {
     },
   });
   if (!response.ok) {
-    throw new Error("Failed to load Iterable push items");
+    throw new Error("Couldn't load Iterable push items");
   }
   const body = await response.json();
   return ("iterablePush" in body ? body.iterablePush?.items : undefined) ?? [];

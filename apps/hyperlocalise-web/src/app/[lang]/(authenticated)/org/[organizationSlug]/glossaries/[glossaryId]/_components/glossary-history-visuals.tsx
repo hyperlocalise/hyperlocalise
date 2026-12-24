@@ -10,12 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { isGlossaryTextField } from "./glossary-activity";
+import { ChangedText } from "@/components/ui/changed-text";
 import { Badge } from "@/components/ui/badge";
-import { ArrowRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { GlossaryHistoryCategory } from "@/lib/go-svc/go-svc-client.types";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 
 import {
@@ -24,7 +24,6 @@ import {
   glossaryFieldValue,
   type GlossaryHistoryChange,
 } from "./glossary-activity";
-import { glossaryActivityMessages as messages } from "./glossary-activity.messages";
 
 export function GlossaryCategoryBadge({ category }: { category: string | undefined }) {
   const badge = category ? CATEGORY_BADGES[category as GlossaryHistoryCategory] : undefined;
@@ -53,26 +52,13 @@ export function GlossaryChangeList({ changes }: { changes: GlossaryHistoryChange
             </span>
           }
         >
-          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 wrap-anywhere">
-            {isBlank(before) ? null : (
-              <del className="text-muted-foreground decoration-muted-foreground/60">
-                <VisuallyHidden>{intl.formatMessage(messages.changeBefore)} </VisuallyHidden>
-                {glossaryFieldValue(field, before, intl)}
-              </del>
-            )}
-            {isBlank(before) || isBlank(after) ? null : (
-              <ArrowRightIcon
-                aria-hidden
-                className="size-3 shrink-0 text-muted-foreground rtl:rotate-180"
-              />
-            )}
-            {isBlank(after) ? null : (
-              <ins className="text-foreground no-underline">
-                <VisuallyHidden>{intl.formatMessage(messages.changeAfter)} </VisuallyHidden>
-                {glossaryFieldValue(field, after, intl)}
-              </ins>
-            )}
-          </span>
+          <bdi className="wrap-anywhere">
+            <ChangedText
+              before={isBlank(before) ? null : glossaryFieldValue(field, before, intl)}
+              after={isBlank(after) ? null : glossaryFieldValue(field, after, intl)}
+              whole={!isGlossaryTextField(field, before, after)}
+            />
+          </bdi>
         </DescriptionItem>
       ))}
     </DescriptionList>

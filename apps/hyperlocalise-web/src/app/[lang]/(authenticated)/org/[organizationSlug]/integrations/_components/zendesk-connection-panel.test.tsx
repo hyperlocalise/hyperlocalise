@@ -27,11 +27,10 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   remove: vi.fn(),
   toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
+  toast: { success: mocks.toastSuccess },
 }));
 
 vi.mock("@/lib/api-client-instance", () => ({
@@ -115,19 +114,15 @@ describe("ZendeskConnectionPanel", () => {
   });
 
   it.each([
-    ["zendesk_invalid_credentials", /refused the identifier or secret/],
-    ["zendesk_account_not_found", /no account or help center at this subdomain/],
-    ["something_else", "Could not save the Zendesk connection."],
+    ["zendesk_invalid_credentials", "refused the identifier or secret"],
+    ["zendesk_account_not_found", "no account or help center at this subdomain"],
+    ["something_else", "Couldn't save the Zendesk connection"],
   ])("says why it cannot connect: %s", async (error, message) => {
     mocks.create.mockImplementation(async () => Response.json({ error }, { status: 400 }));
     const user = await fillNewConnection();
     await user.type(screen.getByLabelText("OAuth client secret"), "secret");
     await user.click(saveButton());
-    await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith(
-        typeof message === "string" ? message : expect.stringMatching(message),
-      ),
-    );
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(message));
   });
 
   it("renames a connection and keeps its secret and address", async () => {
@@ -186,7 +181,7 @@ describe("ZendeskConnectionPanel", () => {
     mocks.list.mockImplementation(async () => Response.json({}, { status: 503 }));
     const user = renderPanel();
     await user.click(await screen.findByRole("button", { name: "Connect" }));
-    expect(await screen.findByText("Could not load Zendesk connections.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load Zendesk connections.")).toBeInTheDocument();
     expect(screen.queryByLabelText("Zendesk subdomain")).not.toBeInTheDocument();
   });
 });

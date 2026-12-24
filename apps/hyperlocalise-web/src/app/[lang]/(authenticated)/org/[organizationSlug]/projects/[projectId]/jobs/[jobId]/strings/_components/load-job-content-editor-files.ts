@@ -85,7 +85,7 @@ async function fetchProjectFiles(input: {
     });
 
     if (!response.ok) {
-      throw new Error(`Failed to load task files (${response.status})`);
+      throw new Error(`Couldn't load the task files (${response.status})`);
     }
 
     const body = (await response.json()) as { files: ProjectFileRecord[] };
@@ -99,7 +99,7 @@ async function fetchProjectFiles(input: {
     });
     return body.files as ProjectFileRecord[];
   } catch (error) {
-    throw new Error(goSvcErrorMessage(error, "Failed to load task files"), { cause: error });
+    throw new Error(goSvcErrorMessage(error, "Couldn't load the task files"), { cause: error });
   }
 }
 
@@ -277,7 +277,7 @@ async function fetchJobDetail(goSvcClient: GoSvcClient, organizationSlug: string
   });
 
   if (!response.ok) {
-    throw new Error(`Failed to load task (${response.status})`);
+    throw new Error(`Couldn't load task (${response.status})`);
   }
 
   const body = (await response.json()) as { job: JobDetailRecord };

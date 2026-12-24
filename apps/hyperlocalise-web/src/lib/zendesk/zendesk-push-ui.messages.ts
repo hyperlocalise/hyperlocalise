@@ -26,8 +26,8 @@ export const zendeskPushUiMessages = defineMessages({
     description: "Toast after a Zendesk push automation run is queued",
   },
   pushFailed: {
-    defaultMessage: "Could not queue Zendesk push",
-    id: "5B6u1eQzpv",
+    defaultMessage: "Couldn't start the Zendesk push",
+    id: "F5XZ9FWtpm",
     description: "Toast when queuing a Zendesk push automation run fails",
   },
   selectDocumentsTitle: {
@@ -72,8 +72,8 @@ export const zendeskPushUiMessages = defineMessages({
     description: "Shown while imported Zendesk articles load",
   },
   loadDocumentsError: {
-    defaultMessage: "Could not load articles",
-    id: "ZsbNrZSWfo",
+    defaultMessage: "Couldn't load articles",
+    id: "afZRt28pL3",
     description: "Error when imported Zendesk articles fail to load",
   },
   noDocuments: {

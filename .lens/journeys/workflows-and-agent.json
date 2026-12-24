@@ -195,6 +195,12 @@
               "who": "Manager"
             },
             {
+              "id": "flow.automation.templates",
+              "title": "Start from each of the other ready-made ones",
+              "who": "Manager",
+              "missing": "No test starts from 15 of the 19 that can be used, though most of their imports have tests. The 4 with a test are HubSpot, Braze email templates, Google Drive and Daily web research."
+            },
+            {
               "id": "flow.automation.assistant",
               "title": "Describe it, and the assistant writes it",
               "who": "Manager"
@@ -213,6 +219,24 @@
               "id": "flow.automation.linear",
               "title": "It files a Linear issue through Linear's MCP server",
               "who": "Admin"
+            },
+            {
+              "id": "flow.automation.code",
+              "title": "It reviews the code each day, and sums up what changed",
+              "who": "Developer",
+              "missing": "No test."
+            },
+            {
+              "id": "flow.automation.seo",
+              "title": "It looks up keywords in Ahrefs or Semrush",
+              "who": "Manager",
+              "missing": "No test. Neither has a stand-in yet."
+            },
+            {
+              "id": "flow.automation.ads",
+              "title": "It makes paid ads for a market through Zernio",
+              "who": "Manager",
+              "missing": "No test. Zernio has no stand-in yet."
             }
           ]
         },

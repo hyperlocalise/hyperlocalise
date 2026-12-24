@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const brazeConnectionPanelMessages = defineMessages({
   loadErrorDescription: {
-    defaultMessage: "Unable to load the Braze connection right now.",
-    id: "rJ/bOBdZ+R",
+    defaultMessage: "Couldn't load the Braze connection.",
+    id: "UZlsqUwvw+",
     description: "Braze integration row description when connection status fails to load",
   },
   connectIntro: {
@@ -99,13 +99,13 @@ export const brazeConnectionPanelMessages = defineMessages({
     description: "Toast after the Braze API key and REST cluster are saved",
   },
   saveFailed: {
-    defaultMessage: "Failed to save the Braze connection.",
-    id: "VfFxpBKOOP",
+    defaultMessage: "Couldn't save the Braze connection.",
+    id: "yarBL/0h+i",
     description: "Error when the Braze connection cannot be saved",
   },
   loadFailed: {
-    defaultMessage: "Failed to load the Braze REST cluster.",
-    id: "hzrUUPWRn2",
+    defaultMessage: "Couldn't load the Braze REST cluster.",
+    id: "UYwUKKj8Zp",
     description: "Error when the Braze REST cluster cannot be loaded",
   },
   disconnect: {
@@ -124,8 +124,8 @@ export const brazeConnectionPanelMessages = defineMessages({
     description: "Toast after Braze is disconnected",
   },
   disconnectFailed: {
-    defaultMessage: "Failed to disconnect Braze.",
-    id: "YLbt57UkC5",
+    defaultMessage: "Couldn't disconnect Braze.",
+    id: "GQML18OClv",
     description: "Toast when Braze disconnect fails",
   },
 });

@@ -296,17 +296,20 @@ export type ViewToolbarViewsProps = {
   /** Set when the saved views didn't load. Offers to load them again. */
   onRetrySavedViews?: () => void;
   maxSavedViewNameLength?: number;
+  /** Saved views that show as pills. The rest are in a menu, so a long list stays one line. */
+  maxVisibleSavedViews?: number;
 };
 
-/** Saved views that show as pills. The rest are in a menu, so a long list stays one line. */
-const VISIBLE_SAVED_VIEWS = 5;
-
 /** The first few saved views, and always the ones in use. */
-function splitSavedViews(views: readonly ViewToolbarViewItem[], selectedViewId: string) {
+function splitSavedViews(
+  views: readonly ViewToolbarViewItem[],
+  selectedViewId: string,
+  maxVisible: number,
+) {
   const inUse = (view: ViewToolbarViewItem) => view.id === selectedViewId || view.changed;
   // One view left over takes less room as a pill than as a menu.
-  if (views.length <= VISIBLE_SAVED_VIEWS + 1) return { shown: views, more: [] };
-  let room = VISIBLE_SAVED_VIEWS - views.filter(inUse).length;
+  if (views.length <= maxVisible + 1) return { shown: views, more: [] };
+  let room = maxVisible - views.filter(inUse).length;
   const shown = views.filter((view) => inUse(view) || room-- > 0);
   return { shown, more: views.filter((view) => !shown.includes(view)) };
 }
@@ -330,6 +333,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
   onRenameSavedView,
   onRetrySavedViews,
   maxSavedViewNameLength = 60,
+  maxVisibleSavedViews = 5,
 }: ViewToolbarViewsProps) {
   const intl = useIntl();
   // useState, not useMemo: the React Compiler treats a value memoised once as constant and caches
@@ -356,7 +360,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
 
   const systemViews = views.filter((v) => v.kind === "system");
   const savedViews = views.filter((v) => v.kind === "saved");
-  const { shown, more } = splitSavedViews(savedViews, selectedViewId);
+  const { shown, more } = splitSavedViews(savedViews, selectedViewId, maxVisibleSavedViews);
   const changedView = onUpdateSavedView ? savedViews.find((view) => view.changed) : undefined;
   const newView = viewEditor?.viewId === null ? viewEditor : null;
   const newViewMessage = !hasUnsavedState

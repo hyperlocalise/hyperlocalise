@@ -188,9 +188,7 @@ describe("Task report", () => {
       ],
     };
     renderReport();
-    expect(
-      await screen.findByText(/Reports could not count this task's strings/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Couldn't count this task's strings/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("radio", { name: "Review" }));
     expect(await screen.findByText(/Some strings have no match band/)).toBeInTheDocument();
   });

@@ -4544,7 +4544,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load GitHub installation");
+        throw new Error("Couldn't load GitHub installation");
       }
       const body = await response.json();
       return body.installation as { githubInstallationId: string } | null;
@@ -4568,7 +4568,7 @@ export function WorkspaceAutomationEditor({
         query: {},
       });
       if (!response.ok) {
-        throw new Error("Failed to load GitHub repositories");
+        throw new Error("Couldn't load GitHub repositories");
       }
       const body = await response.json();
       return body.repositories as GithubRepositoryOption[];
@@ -4583,7 +4583,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load Slack settings");
+        throw new Error("Couldn't load Slack settings");
       }
       const body = await response.json();
       return body.slackAgent;
@@ -4597,7 +4597,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, "resend");
         return pipe;
       } catch {
-        throw new Error("Failed to load Resend connection");
+        throw new Error("Couldn't load Resend connection");
       }
     },
   });
@@ -4609,7 +4609,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, "sendgrid");
         return pipe;
       } catch {
-        throw new Error("Failed to load SendGrid connection");
+        throw new Error("Couldn't load SendGrid connection");
       }
     },
   });
@@ -4621,7 +4621,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load Contentful connections");
+        throw new Error("Couldn't load Contentful connections");
       }
       const body = await response.json();
       return body.contentfulConnections as ContentfulConnectionOption[];
@@ -4653,7 +4653,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load Zendesk connections");
+        throw new Error("Couldn't load Zendesk connections");
       }
       const body = await response.json();
       return body.zendeskConnections;
@@ -4667,7 +4667,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load MCP server connections");
+        throw new Error("Couldn't load MCP server connections");
       }
       const body = await response.json();
       return body.mcpServerConnections as McpServerConnectionOption[];
@@ -4681,7 +4681,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load Semrush connections");
+        throw new Error("Couldn't load Semrush connections");
       }
       const body = await response.json();
       return body.semrushConnections as SemrushConnectionOption[];
@@ -4695,7 +4695,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load Zernio connections");
+        throw new Error("Couldn't load Zernio connections");
       }
       const body = await response.json();
       return body.zernioConnections as ZernioConnectionOption[];
@@ -4709,7 +4709,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, BRAZE_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Braze connection");
+        throw new Error("Couldn't load Braze connection");
       }
     },
   });
@@ -4721,7 +4721,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, CUSTOMER_IO_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Customer.io connection");
+        throw new Error("Couldn't load Customer.io connection");
       }
     },
   });
@@ -4733,7 +4733,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, ITERABLE_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Iterable connection");
+        throw new Error("Couldn't load Iterable connection");
       }
     },
   });
@@ -4745,7 +4745,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, LOOPS_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Loops connection");
+        throw new Error("Couldn't load Loops connection");
       }
     },
   });
@@ -4757,7 +4757,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, HUBSPOT_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load HubSpot connection");
+        throw new Error("Couldn't load HubSpot connection");
       }
     },
   });
@@ -4769,7 +4769,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, MAILCHIMP_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Mailchimp connection");
+        throw new Error("Couldn't load Mailchimp connection");
       }
     },
   });
@@ -4781,7 +4781,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, INTERCOM_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Intercom connection");
+        throw new Error("Couldn't load Intercom connection");
       }
     },
   });
@@ -4793,7 +4793,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, SANITY_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Sanity connection");
+        throw new Error("Couldn't load Sanity connection");
       }
     },
   });
@@ -4805,7 +4805,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, GOOGLE_DRIVE_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Google Drive connection");
+        throw new Error("Couldn't load Google Drive connection");
       }
     },
   });
@@ -4817,7 +4817,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, AHREFS_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Ahrefs connection");
+        throw new Error("Couldn't load Ahrefs connection");
       }
     },
   });
@@ -4829,7 +4829,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, GITLAB_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load GitLab connection");
+        throw new Error("Couldn't load GitLab connection");
       }
     },
   });
@@ -4842,7 +4842,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load GitLab projects");
+        throw new Error("Couldn't load GitLab projects");
       }
       const body = await response.json();
       return body.projects as GitlabProjectOption[];

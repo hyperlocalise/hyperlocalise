@@ -192,6 +192,7 @@ export default defineConfig({
         "error",
         { counts: process.env.RAW_HTML_REPORT_ALL ? {} : rawHtmlCounts, root: rootDir },
       ],
+      "hyperlocalise/failure-message-opening": "error",
       "hyperlocalise/no-em-dash-copy": "error",
       "hyperlocalise/no-name-without-role": "error",
       "hyperlocalise/no-native-title-tooltip": "error",
@@ -209,6 +210,7 @@ export default defineConfig({
       "hyperlocalise/group-spacing": "error",
       "hyperlocalise/no-nested-cards": "error",
       "hyperlocalise/no-hand-made-scroll-list": "error",
+      "hyperlocalise/one-changed-text": "error",
     },
     overrides: [
       {
@@ -304,6 +306,7 @@ export default defineConfig({
           "hyperlocalise/group-spacing": "off",
           "hyperlocalise/no-nested-cards": "off",
           "hyperlocalise/no-hand-made-scroll-list": "off",
+          "hyperlocalise/one-changed-text": "off",
         },
       },
     ],

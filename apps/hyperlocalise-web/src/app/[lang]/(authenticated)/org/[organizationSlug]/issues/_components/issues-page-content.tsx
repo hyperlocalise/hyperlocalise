@@ -80,7 +80,7 @@ export function IssuesPageContent({
           targetLocales: project.targetLocales ?? [],
         }));
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to load projects"), { cause: error });
+        throw new Error(goSvcErrorMessage(error, "Couldn't load projects"), { cause: error });
       }
     },
   });
@@ -97,7 +97,7 @@ export function IssuesPageContent({
       try {
         return await goSvcClient.issueSheet.listOrg(organizationSlug, query);
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to load issues"), { cause: error });
+        throw new Error(goSvcErrorMessage(error, "Couldn't load issues"), { cause: error });
       }
     },
     getNextPageParam: (lastPage, pages) => {

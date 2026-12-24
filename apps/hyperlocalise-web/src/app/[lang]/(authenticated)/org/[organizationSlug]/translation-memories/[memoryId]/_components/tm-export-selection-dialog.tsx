@@ -18,15 +18,8 @@ import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { Box } from "@/components/ui/layout/box";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { saveGoSvcDownload } from "@/lib/go-svc/save-go-svc-download";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -40,7 +33,8 @@ import type { TmEntryBulkTarget } from "./tm-entry-review";
 import {
   DEFAULT_EXPORT_METADATA,
   TmExportFormatField,
-  TmExportMetadataFields,
+  TmExportMetadataField,
+  tmExportMetadataWarning,
 } from "./tm-export-fields";
 import { exportTmSelection } from "./tm-export-selection";
 import { tmExportSelectionDialogMessages as messages } from "./tm-export-selection-dialog.messages";
@@ -112,21 +106,23 @@ export function TmExportSelectionDialog({
   };
 
   return (
-    <Dialog
+    <FormDialog
       open
       onOpenChange={(open) => {
         if (!open) close();
       }}
+      title={<FormattedMessage {...messages.title} />}
+      description={
+        <FormattedMessage {...messages.description} values={{ count: selection.count }} />
+      }
+      submitLabel={<FormattedMessage {...messages.submit} values={{ count: selection.count }} />}
+      submitIcon={<DownloadSimpleIcon data-icon="inline-start" />}
+      pending={pending}
+      cancelWhilePending
+      warning={tmExportMetadataWarning(metadata)}
+      onSubmit={() => exportSelection.mutate()}
     >
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.title} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.description} values={{ count: selection.count }} />
-          </DialogDescription>
-        </DialogHeader>
+      <Box>
         <TmExportFormatField
           value={format}
           formats={selection.onePair ? MEMORY_INTERCHANGE_FORMATS : FORMATS_FOR_MANY_PAIRS}
@@ -134,23 +130,14 @@ export function TmExportSelectionDialog({
           disabled={pending}
           onValueChange={setFormat}
         />
-        <TmExportMetadataFields value={metadata} disabled={pending} onValueChange={setMetadata} />
-        {pending ? (
-          <OperationProgress
-            label={<FormattedMessage {...messages.preparing} />}
-            slowHint={<FormattedMessage {...messages.preparingHint} />}
-          />
-        ) : null}
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={close}>
-            <FormattedMessage {...messages.cancel} />
-          </Button>
-          <Button type="button" disabled={pending} onClick={() => exportSelection.mutate()}>
-            <DownloadSimpleIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.submit} values={{ count: selection.count }} />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        <TmExportMetadataField value={metadata} disabled={pending} onValueChange={setMetadata} />
+      </Box>
+      {pending ? (
+        <OperationProgress
+          label={<FormattedMessage {...messages.preparing} />}
+          slowHint={<FormattedMessage {...messages.preparingHint} />}
+        />
+      ) : null}
+    </FormDialog>
   );
 }

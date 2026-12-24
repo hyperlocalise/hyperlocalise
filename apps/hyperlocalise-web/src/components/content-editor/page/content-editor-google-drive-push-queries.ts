@@ -228,7 +228,7 @@ export async function fetchContentEditorGoogleDrivePushFiles(input: {
     },
   });
   if (!response.ok) {
-    throw new Error("Failed to load Google Drive push files");
+    throw new Error("Couldn't load Google Drive push files");
   }
   const body = await response.json();
   return body.googleDrivePush?.files ?? [];

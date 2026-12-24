@@ -62,13 +62,13 @@ export const semrushConnectionPanelMessages = defineMessages({
     description: "Delete Semrush connection button",
   },
   fetchFailed: {
-    defaultMessage: "Failed to load Semrush connections.",
-    id: "l+wMmn4Krw",
+    defaultMessage: "Couldn't load Semrush connections.",
+    id: "WimcPcAPQz",
     description: "Error when Semrush connections cannot be loaded",
   },
   saveFailed: {
-    defaultMessage: "Failed to save Semrush connection.",
-    id: "o9256BhMtE",
+    defaultMessage: "Couldn't save the Semrush connection.",
+    id: "sn7QJ0ioPE",
     description: "Error when Semrush connection save fails",
   },
   saveSucceeded: {
@@ -77,8 +77,8 @@ export const semrushConnectionPanelMessages = defineMessages({
     description: "Toast when Semrush connection is saved",
   },
   deleteFailed: {
-    defaultMessage: "Failed to delete Semrush connection.",
-    id: "xs2JNm6T2w",
+    defaultMessage: "Couldn't delete the Semrush connection.",
+    id: "I1oSsbHmku",
     description: "Error when Semrush connection delete fails",
   },
   deleteInUse: {

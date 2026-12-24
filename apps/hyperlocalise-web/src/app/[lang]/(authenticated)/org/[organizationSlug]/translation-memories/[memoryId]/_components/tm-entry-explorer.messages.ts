@@ -220,8 +220,8 @@ export const tmEntryExplorerMessages = defineMessages({
     description: "Accessible label for selecting every visible translation memory entry",
   },
   bulkReviewFailed: {
-    defaultMessage: "Unable to update the selected entries.",
-    id: "7BNesLRShh",
+    defaultMessage: "Couldn't update the selected entries.",
+    id: "c3DSbQ+pyd",
     description: "Error shown when bulk translation memory review fails",
   },
   bulkDeleting: {
@@ -277,8 +277,8 @@ export const tmEntryExplorerMessages = defineMessages({
     description: "Toast after a bulk translation memory delete is stopped part way",
   },
   bulkDeleteFailed: {
-    defaultMessage: "Unable to delete the selected entries.",
-    id: "XTuALgEqF+",
+    defaultMessage: "Couldn't delete the selected entries.",
+    id: "tN5W17hqE0",
     description: "Error shown when bulk translation memory delete fails",
   },
   bulkApproved: {
@@ -322,8 +322,8 @@ export const tmEntryExplorerMessages = defineMessages({
     description: "Empty state when a translation memory has no entries",
   },
   error: {
-    defaultMessage: "Unable to load entries.",
-    id: "zY3jTIX8o6",
+    defaultMessage: "Couldn't load entries.",
+    id: "ycIN0wql4U",
     description: "Error state when translation memory entries fail to load",
   },
   previousPage: {

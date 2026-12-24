@@ -46,8 +46,8 @@ export const contentEditorQaHistoryMessages = defineMessages({
     description: "Shown while the QA history of a string loads",
   },
   loadError: {
-    defaultMessage: "QA history could not be loaded.",
-    id: "nnEMBNd57y",
+    defaultMessage: "Couldn't load QA history.",
+    id: "Tb+cWhv3xN",
     description: "Error shown when the QA history of a string fails to load",
   },
   loadMore: {
@@ -126,8 +126,8 @@ export const contentEditorQaHistoryMessages = defineMessages({
     description: "A QA scan was limited to other files or languages",
   },
   runNotCheckedFailed: {
-    defaultMessage: "{source} could not check this string",
-    id: "JxceCPG1vx",
+    defaultMessage: "{source} couldn't check this string",
+    id: "Yp6eKVSSWa",
     description: "A QA scan ran out of time or failed on this string",
   },
   runNotCheckedNew: {

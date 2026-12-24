@@ -121,11 +121,11 @@ describe("NativeGlossaryDetail", () => {
     mocks.pageConcepts.mockResolvedValue(conceptsPage);
     renderDetail();
 
-    expect(await screen.findByText("Unable to load glossary")).toBeTruthy();
+    expect(await screen.findByText("Couldn't load the glossary")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(await screen.findByRole("table")).toBeTruthy();
-    expect(screen.queryByText("Unable to load concepts")).toBeNull();
+    expect(screen.queryByText("Couldn't load concepts")).toBeNull();
     expect(mocks.pageConcepts).toHaveBeenCalledTimes(2);
   });
 
@@ -135,10 +135,10 @@ describe("NativeGlossaryDetail", () => {
     mocks.pageConcepts.mockResolvedValue(conceptsPage);
     renderDetail();
 
-    expect(await screen.findByText("Unable to load concepts")).toBeTruthy();
+    expect(await screen.findByText("Couldn't load concepts")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-    await vi.waitFor(() => expect(screen.queryByText("Unable to load concepts")).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByText("Couldn't load concepts")).toBeNull());
     expect(mocks.pageConcepts).toHaveBeenCalledTimes(2);
   });
 

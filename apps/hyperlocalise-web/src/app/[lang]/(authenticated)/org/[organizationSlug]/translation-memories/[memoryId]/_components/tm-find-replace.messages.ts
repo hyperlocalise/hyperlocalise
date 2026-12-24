@@ -106,18 +106,6 @@ export const tmFindReplaceMessages = defineMessages({
     id: "xc6kvkNPMW",
     description: "Below the number of entries a find and replace changes",
   },
-  before: {
-    defaultMessage: "Before:",
-    id: "dtFxVKOs+M",
-    description:
-      "For screen readers, before the current text of an entry in a find and replace preview",
-  },
-  after: {
-    defaultMessage: "After:",
-    id: "8SrtCpvFjS",
-    description:
-      "For screen readers, before the new text of an entry in a find and replace preview",
-  },
   replace: {
     defaultMessage:
       "{count, plural, =0 {Replace} one {Replace in # entry} other {Replace in # entries}}",
@@ -163,13 +151,13 @@ export const tmFindReplaceMessages = defineMessages({
     description: "Added to the toast after a find and replace that left some entries alone",
   },
   findFailed: {
-    defaultMessage: "Couldn’t search the memory. Try again.",
-    id: "Bl8M8jjK2P",
+    defaultMessage: "Couldn't search the memory. Try again.",
+    id: "FM1ocedxgI",
     description: "Error when the preview of a find and replace failed",
   },
   replaceFailed: {
-    defaultMessage: "Couldn’t replace the text. Try again.",
-    id: "7GVaCxHVlM",
+    defaultMessage: "Couldn't replace the text. Try again.",
+    id: "nGczJEEeS1",
     description: "Error when a find and replace in a translation memory failed",
   },
   interrupted: {

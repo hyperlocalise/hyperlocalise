@@ -26,7 +26,7 @@ export const tmsLiveProjectsQueryKey = (organizationSlug: string) =>
 export async function fetchTmsLiveProjects(tmsApi: GoSvcTmsApi, organizationSlug: string) {
   return loadTmsLiveList(
     async () => (await tmsApi.listProjects<ApiProject>(organizationSlug)).projects,
-    "Failed to load TMS projects",
+    "Couldn't load TMS projects",
   );
 }
 

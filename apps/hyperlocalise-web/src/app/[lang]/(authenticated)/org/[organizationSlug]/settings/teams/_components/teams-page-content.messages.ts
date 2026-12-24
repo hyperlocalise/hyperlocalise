@@ -16,23 +16,23 @@ import { defineMessages } from "react-intl";
 
 export const teamsPageContentMessages = defineMessages({
   loadFailed: {
-    defaultMessage: "Unable to load teams.",
-    id: "R+wRT9+VUQ",
+    defaultMessage: "Couldn't load teams.",
+    id: "U/H8XQTiFw",
     description: "Error loading teams",
   },
   createFailed: {
-    defaultMessage: "Unable to create team.",
-    id: "DPjhjRQyDt",
+    defaultMessage: "Couldn't create the team.",
+    id: "5MhfnEE67c",
     description: "Error creating a team",
   },
   updateFailed: {
-    defaultMessage: "Unable to update team.",
-    id: "wqkEAl7nY6",
+    defaultMessage: "Couldn't update the team.",
+    id: "8T0YPjil7a",
     description: "Error updating a team",
   },
   deleteFailed: {
-    defaultMessage: "Unable to delete team.",
-    id: "amwt3mzL+t",
+    defaultMessage: "Couldn't delete the team.",
+    id: "6shdvi5rPH",
     description: "Error deleting a team",
   },
   teamCreated: {

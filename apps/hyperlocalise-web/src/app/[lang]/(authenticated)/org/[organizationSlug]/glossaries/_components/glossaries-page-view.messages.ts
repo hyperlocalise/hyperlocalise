@@ -190,8 +190,8 @@ export const glossariesPageViewMessages = defineMessages({
     description: "Label for the glossary name field",
   },
   namePlaceholder: {
-    defaultMessage: "Product terminology",
-    id: "CnZV1EVZQu",
+    defaultMessage: "Glossary name",
+    id: "FmZ5Bgi0az",
     description: "Placeholder for the glossary name field",
   },
   descriptionLabel: {
@@ -200,19 +200,25 @@ export const glossariesPageViewMessages = defineMessages({
     description: "Label for the glossary description field",
   },
   descriptionPlaceholder: {
-    defaultMessage: "Where this glossary should be used",
-    id: "zA979oY1xH",
+    defaultMessage: "Add a description…",
+    id: "14+GlUBZZa",
     description: "Placeholder for the glossary description field",
   },
+  sourceLocaleLabel: {
+    defaultMessage: "Source locale",
+    id: "krU/epezb1",
+    description: "Names the field with the source locale of a new glossary",
+  },
   projectLabel: {
-    defaultMessage: "Assign glossary to the following projects:",
-    id: "cnWyuPT5ua",
-    description: "Label for the project multi-select on glossary creation",
+    defaultMessage: "Projects",
+    id: "M2huCAa+YS",
+    description: "Names the field that assigns a new glossary to projects, and its list",
   },
   projectPlaceholder: {
-    defaultMessage: "Select projects",
-    id: "yt3gzzy/zO",
-    description: "Placeholder for the project multi-select",
+    defaultMessage: "Assign to projects",
+    id: "fs8zXshWWm",
+    description:
+      "Shown in the create glossary dialog while no project is chosen. Opens a list of projects",
   },
   projectSearchPlaceholder: {
     defaultMessage: "Search projects",
@@ -223,15 +229,5 @@ export const glossariesPageViewMessages = defineMessages({
     defaultMessage: "No projects use this source locale.",
     id: "wUXhMGSGlH",
     description: "Empty state for the project multi-select",
-  },
-  projectOptional: {
-    defaultMessage: "Optional. You can attach projects from the glossary detail page later.",
-    id: "Ddq6ZN19JX",
-    description: "Help text explaining that glossary project attachment can happen later",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "Ir9T3sKw7D",
-    description: "Cancel button in the create glossary dialog",
   },
 });

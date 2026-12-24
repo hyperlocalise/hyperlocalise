@@ -52,7 +52,7 @@ export function IssuesActions({
           targetLocales: project.targetLocales ?? [],
         }));
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to load projects"), { cause: error });
+        throw new Error(goSvcErrorMessage(error, "Couldn't load projects"), { cause: error });
       }
     },
   });

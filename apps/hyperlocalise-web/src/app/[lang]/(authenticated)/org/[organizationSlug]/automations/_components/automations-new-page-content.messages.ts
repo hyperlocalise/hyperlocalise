@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const automationsNewPageContentMessages = defineMessages({
   createFailed: {
-    defaultMessage: "Failed to create automation",
-    id: "v/lSaCxqUY",
+    defaultMessage: "Couldn't create the automation",
+    id: "CbcgXIGmgB",
     description: "Error when creating a workspace automation fails without an API message",
   },
   createSuccess: {
@@ -26,8 +26,8 @@ export const automationsNewPageContentMessages = defineMessages({
     description: "Toast when a new workspace automation is created successfully",
   },
   createError: {
-    defaultMessage: "Unable to create automation right now",
-    id: "sUjt/GKyKZ",
+    defaultMessage: "Couldn't create the automation",
+    id: "Sb8ewLSGl7",
     description: "Toast when creating a workspace automation fails",
   },
   cancel: {

@@ -271,7 +271,7 @@ describe("TmEntryExplorer", () => {
       .mockRejectedValueOnce(
         new GoSvcClientError({
           code: "memory_unavailable",
-          message: "Unable to load entries.",
+          message: "Couldn't load entries.",
           status: 503,
         }),
       )

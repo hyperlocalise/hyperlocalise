@@ -276,13 +276,42 @@ export async function openExportDialog(
   return dialog;
 }
 
-/** Presses one of the buttons of a labelled choice. */
-export async function chooseOption(dialog: Locator, group: string, option: string) {
-  const button = dialog
-    .getByRole("group", { name: group, exact: true })
-    .getByRole("button", { name: option, exact: true });
-  await button.click();
-  await vi.waitFor(async () => expect(await button.getAttribute("aria-pressed")).toBe("true"));
+/** Picks a value in one of the rows of an export dialog. */
+async function chooseOption(dialog: Locator, label: string, option: string) {
+  const page = dialog.page();
+  const select = dialog.getByRole("combobox", { name: label, exact: true });
+  await select.click();
+  // Some options have a line below them that explains them.
+  const row = page.getByRole("option").filter({ has: page.getByText(option, { exact: true }) });
+  await row.click();
+  await row.waitFor({ state: "hidden" });
+}
+
+/** A field of an export dialog that says its name before its value, such as "Include: Keys". */
+export function exportField(dialog: Locator, name: string) {
+  return dialog.getByRole("button", { name: `${name}:` });
+}
+
+/** Adds the project names, the only detail that is off at first. */
+async function includeProjectNames(dialog: Locator) {
+  const include = exportField(dialog, uiText(panelMessages.exportMetadataLabel));
+  await include.click();
+  const project = dialog
+    .page()
+    .getByRole("menuitemcheckbox", { name: uiText(panelMessages.exportMetadataProject) });
+  await project.click();
+  await vi.waitFor(async () => expect(await project.getAttribute("aria-checked")).toBe("true"));
+  // The list stays open for more, and Escape closes only the list.
+  await project.press("Escape");
+  await project.waitFor({ state: "hidden" });
+}
+
+/** Picks a locale of an export by its code. */
+async function chooseExportLocale(dialog: Locator, name: string, locale: string) {
+  await exportField(dialog, name).click();
+  const option = dialog.page().getByRole("option").filter({ hasText: locale });
+  await option.click();
+  await option.waitFor({ state: "hidden" });
 }
 
 /**
@@ -307,17 +336,15 @@ export async function exportMemory(
       uiText(panelMessages.exportReviewStatusAll),
     );
   }
-  // The only field that is off at first.
-  await dialog.getByText(uiText(panelMessages.exportMetadataProject), { exact: true }).click();
+  await includeProjectNames(dialog);
   if (options.pair) {
-    await chooseLocale(dialog, uiText(panelMessages.sourceLocaleLabel), options.pair.sourceLocale);
-    await chooseLocale(dialog, uiText(panelMessages.targetLocaleLabel), options.pair.targetLocale);
+    const { sourceLocale, targetLocale } = options.pair;
+    await chooseExportLocale(dialog, uiText(panelMessages.sourceLocaleLabel), sourceLocale);
+    // It shows once the source is one locale instead of all of them.
+    await chooseExportLocale(dialog, uiText(panelMessages.targetLocaleLabel), targetLocale);
   }
   await dialog
-    .getByRole("button", {
-      name: uiText(options.pair ? panelMessages.exportPair : panelMessages.exportAll),
-      exact: true,
-    })
+    .getByRole("button", { name: uiText(panelMessages.exportDownload), exact: true })
     .click();
   const attemptId = await waitForReport(page);
   expect(await waitForMemoryImport(attemptId, ["completed", "failed"])).toEqual({
@@ -346,7 +373,7 @@ export async function downloadSelection(page: Page, format: MemoryFormat, count:
     uiText(panelMessages.exportFormatLabel),
     uiText(FORMAT_LABELS[format]),
   );
-  await dialog.getByText(uiText(panelMessages.exportMetadataProject), { exact: true }).click();
+  await includeProjectNames(dialog);
   // The download starts by itself, once the worker has made the file.
   const file = await downloadWith(
     page,

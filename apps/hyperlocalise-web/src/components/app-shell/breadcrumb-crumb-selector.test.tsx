@@ -80,7 +80,7 @@ describe("BreadcrumbCrumbSelector", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Switch project" }));
-    expect(screen.getByRole("menuitem", { name: "Unable to load options" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Couldn't load options" })).toBeInTheDocument();
   });
 
   it("keeps the crumb clickable and lets the user switch among options", async () => {

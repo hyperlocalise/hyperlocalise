@@ -30,11 +30,10 @@ const mocks = vi.hoisted(() => ({
   saveSettings: vi.fn(),
   disconnect: vi.fn(),
   toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
+  toast: { success: mocks.toastSuccess },
 }));
 
 vi.mock("./pipes-connection-panel", () => ({
@@ -94,9 +93,7 @@ describe("CustomerIoConnectionPanel", () => {
     mocks.status = undefined;
     mocks.statusError = true;
     renderPanel();
-    expect(
-      screen.getByText("Unable to load the Customer.io connection right now."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load the Customer.io connection.")).toBeInTheDocument();
   });
 
   it("connects with a key and region", async () => {
@@ -168,7 +165,7 @@ describe("CustomerIoConnectionPanel", () => {
       "Customer.io rejected this key.",
       "Customer.io rejected this key.",
     ],
-    ["network_error", "Unable to reach go-svc", "Failed to save the Customer.io connection."],
+    ["network_error", "Unable to reach go-svc", "Couldn't save the Customer.io connection"],
   ])("explains a failed save (%s)", async (code, message, shown) => {
     mocks.saveSettings.mockRejectedValue(new GoSvcClientError({ code, message }));
     renderPanel();
@@ -177,7 +174,7 @@ describe("CustomerIoConnectionPanel", () => {
     fireEvent.click(screen.getByRole("radio", { name: /^US/ }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => {
-      expect(mocks.toastError).toHaveBeenCalledWith(shown);
+      expect(screen.getByRole("alert")).toHaveTextContent(shown);
     });
     expect(screen.getByLabelText("API key")).toHaveValue("bad");
   });
@@ -203,7 +200,7 @@ describe("CustomerIoConnectionPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Manage" }));
     fireEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
     await waitFor(() => {
-      expect(mocks.toastError).toHaveBeenCalledWith("Failed to disconnect Customer.io.");
+      expect(screen.getByRole("alert")).toHaveTextContent("Couldn't disconnect Customer.io");
     });
   });
 

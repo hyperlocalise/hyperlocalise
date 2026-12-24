@@ -22,8 +22,8 @@ export const keyTranslationJobToastMessages = defineMessages({
   },
   partial: {
     defaultMessage:
-      "AI could not finish {count, plural, one {# translation} other {# translations}}",
-    id: "1m5L+4L9Rw",
+      "AI couldn't finish {count, plural, one {# translation} other {# translations}}",
+    id: "KYfYMHi6AG",
     description:
       "Toast title in the editor when an AI translation started there ended with some strings untranslated",
   },

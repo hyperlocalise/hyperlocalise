@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -99,6 +100,7 @@ export function CanvaConnectionPanel({
   claimId?: string | null;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const connectionsQuery = useCanvaConnections(organizationSlug);
@@ -135,6 +137,7 @@ export function CanvaConnectionPanel({
   });
 
   const saveMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (payload: CanvaConnectionForm) => {
       const displayName = payload.displayName.trim();
       if (!displayName) {
@@ -178,15 +181,12 @@ export function CanvaConnectionPanel({
       });
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(canvaConnectionPanelMessages.saveFailed),
-      );
+      failure.show(intl.formatMessage(canvaConnectionPanelMessages.saveFailed), error);
     },
   });
 
   const deleteMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (connectionId: string) => {
       const response = await api.api.orgs[":organizationSlug"]["canva-connections"][
         ":connectionId"
@@ -210,15 +210,12 @@ export function CanvaConnectionPanel({
       });
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(canvaConnectionPanelMessages.deleteFailed),
-      );
+      failure.show(intl.formatMessage(canvaConnectionPanelMessages.deleteFailed), error);
     },
   });
 
   const regenerateMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (connectionId: string) => {
       const response = await api.api.orgs[":organizationSlug"]["canva-connections"][
         ":connectionId"
@@ -246,15 +243,12 @@ export function CanvaConnectionPanel({
       });
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(canvaConnectionPanelMessages.regenerateFailed),
-      );
+      failure.show(intl.formatMessage(canvaConnectionPanelMessages.regenerateFailed), error);
     },
   });
 
   const authorizeMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (connectionId: string) => {
       if (!claimId) {
         throw new Error(intl.formatMessage(canvaConnectionPanelMessages.claimMissing));
@@ -283,11 +277,7 @@ export function CanvaConnectionPanel({
       });
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(canvaConnectionPanelMessages.authorizeFailed),
-      );
+      failure.show(intl.formatMessage(canvaConnectionPanelMessages.authorizeFailed), error);
     },
   });
 
@@ -316,7 +306,13 @@ export function CanvaConnectionPanel({
     <>
       <CollapsibleIntegrationRow
         name={intl.formatMessage(canvaConnectionPanelMessages.rowName)}
-        description={intl.formatMessage(canvaConnectionPanelMessages.rowDescription)}
+        description={
+          connectionsQuery.isError
+            ? intl.formatMessage(canvaConnectionPanelMessages.fetchFailed)
+            : intl.formatMessage(canvaConnectionPanelMessages.rowDescription)
+        }
+        loadFailed={connectionsQuery.isError}
+        failure={failure.notice}
         icon={<IntegrationLogo src="/images/canva-logo.svg" />}
         isConnected={isConnected}
         userIsAdmin={!disabled}

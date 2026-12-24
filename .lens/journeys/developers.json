@@ -79,6 +79,56 @@
       ]
     },
     {
+      "id": "cli-local",
+      "title": "Command line without an account",
+      "steps": [
+        {
+          "id": "dev.run",
+          "title": "Translate files on your computer with your own AI key",
+          "who": "Developer",
+          "missing": "No journey test. Only its parts are tested on their own.",
+          "steps": [
+            {
+              "id": "dev.run.local",
+              "title": "Use a model that runs on your computer",
+              "who": "Developer",
+              "missing": "No journey test. Only its parts are tested on their own."
+            },
+            {
+              "id": "dev.run.changed",
+              "title": "Translate only what is new or changed",
+              "who": "Developer",
+              "missing": "No journey test. Only its parts are tested on their own."
+            }
+          ]
+        },
+        {
+          "id": "dev.extract",
+          "title": "Collect the texts from React code",
+          "who": "Developer",
+          "missing": "No journey test. Only its parts are tested on their own."
+        },
+        {
+          "id": "dev.ci",
+          "title": "Check translations in a pull request, and stop it when some are missing",
+          "who": "Developer",
+          "missing": "No journey test of the GitHub Action."
+        },
+        {
+          "id": "dev.eval",
+          "title": "Score models and prompts on your own test set",
+          "who": "Developer",
+          "missing": "No journey test. Only its parts are tested on their own."
+        },
+        {
+          "id": "dev.tms",
+          "title": "Push and pull files of Crowdin, Phrase, Lokalise or Smartling",
+          "who": "Developer",
+          "missing": "No journey test. Only its parts are tested on their own."
+        }
+      ]
+    },
+    {
       "id": "api",
       "title": "Public API",
       "steps": [
@@ -225,6 +275,12 @@
           "who": "Manager"
         },
         { "id": "dev.assistant-query", "title": "Raise and answer a query", "who": "Translator" },
+        {
+          "id": "dev.assistant-screenshot",
+          "title": "Add a screenshot to a string, and look at it",
+          "who": "Developer",
+          "missing": "No journey test."
+        },
         { "id": "dev.assistant-task", "title": "Claim and release a task", "who": "Translator" },
         { "id": "dev.assistant-workflow", "title": "Run a workflow once", "who": "Developer" },
         {

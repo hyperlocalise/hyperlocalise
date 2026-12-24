@@ -16,13 +16,13 @@ import { defineMessages } from "react-intl";
 
 export const mailchimpConnectionPanelMessages = defineMessages({
   loadErrorDescription: {
-    defaultMessage: "Unable to load the Mailchimp connection right now.",
-    id: "EIzyJsuyBD",
+    defaultMessage: "Couldn't load the Mailchimp connection.",
+    id: "T1RLciyfT6",
     description: "Mailchimp integration row description when connection status fails to load",
   },
   authorizeUrlFailedToast: {
-    defaultMessage: "Could not start Mailchimp authorization.",
-    id: "g2K+bD6CxQ",
+    defaultMessage: "Couldn't start Mailchimp authorization.",
+    id: "6VFY3xMG09",
     description: "Toast when Mailchimp OAuth URL request fails",
   },
   popupBlockedToast: {
@@ -46,8 +46,8 @@ export const mailchimpConnectionPanelMessages = defineMessages({
     description: "Toast when Mailchimp disconnect succeeds",
   },
   disconnectFailed: {
-    defaultMessage: "Could not disconnect Mailchimp.",
-    id: "q15/6hsAKH",
+    defaultMessage: "Couldn't disconnect Mailchimp.",
+    id: "a/01KDnfIB",
     description: "Toast when Mailchimp disconnect fails",
   },
 });

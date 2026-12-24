@@ -26,8 +26,8 @@ export const inboxNotificationsMessages = defineMessages({
     description: "Empty state when the inbox has neither conversations nor notifications",
   },
   loadError: {
-    defaultMessage: "Unable to load inbox.",
-    id: "wYA642IjdA",
+    defaultMessage: "Couldn't load the inbox.",
+    id: "c3+ANTOoSe",
     description: "Error when the unified inbox list fails to load",
   },
   assigned: {
@@ -254,8 +254,8 @@ export const inboxNotificationsMessages = defineMessages({
       "Explanation when the inbox notification in the URL no longer exists or the reader cannot open it",
   },
   notificationLoadFailed: {
-    defaultMessage: "Could not load this notification.",
-    id: "qx8DtFD/By",
+    defaultMessage: "Couldn't load this notification.",
+    id: "VgH/hGQTga",
     description: "Message when loading the inbox notification in the URL failed",
   },
   jobAssigned: {
@@ -576,12 +576,6 @@ export const inboxNotificationsMessages = defineMessages({
     defaultMessage: "Job failed",
     id: "w+xuIsV+m+",
     description: "Inbox badge label for notifications that a job the reader started failed",
-  },
-  jobFactPreviousDue: {
-    defaultMessage: "Was due",
-    id: "kyhdtgKSsk",
-    description:
-      "Label in the inbox task notification panel for the due date a task had before it changed",
   },
   jobFactAssignedTo: {
     defaultMessage: "Assigned to",

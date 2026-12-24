@@ -285,7 +285,7 @@ describe("a query's Linear issue", () => {
     await userEvent.click(sendButton()!);
     await userEvent.click(await screen.findByText("Engineering"));
     await waitFor(() =>
-      expect(toasts.error).toHaveBeenCalledWith("Could not create the Linear issue."),
+      expect(toasts.error).toHaveBeenCalledWith("Couldn't create the Linear issue."),
     );
   });
 });

@@ -141,7 +141,7 @@ describe("Log time dialog", () => {
       await vi.advanceTimersByTimeAsync(39_000);
       expect(mocks.calls.some((call) => call.endpoint === "time-entries")).toBe(true);
       await vi.advanceTimersByTimeAsync(1_000);
-      await expect(saved).resolves.toMatchObject({ message: "This could not be saved." });
+      await expect(saved).resolves.toMatchObject({ message: "Couldn't save this." });
     } finally {
       vi.useRealTimers();
     }

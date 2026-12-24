@@ -120,7 +120,7 @@ export async function fetchProjectFiles(
   projectId: string,
   limit: number = PROJECT_FILES_PAGE_SIZE,
   branch?: string | null,
-  loadFailedMessage = "Failed to load project files",
+  loadFailedMessage = "Couldn't load project files",
 ) {
   const trimmedBranch = branch?.trim();
   if (parseProviderProjectId(projectId)) {
@@ -180,7 +180,7 @@ export async function fetchProjectFileProgress(
       query: { locale },
     });
     if (!response.ok) {
-      throw await readApiResponseError(response, "Failed to load file progress");
+      throw await readApiResponseError(response, "Couldn't load file progress");
     }
     const body = await response.json();
     return "files" in body ? body.files : [];
@@ -207,7 +207,7 @@ export async function fetchProjectHiddenFileIds(
     param: { organizationSlug, projectId },
   });
   if (!response.ok) {
-    throw await readApiResponseError(response, "Failed to load hidden files");
+    throw await readApiResponseError(response, "Couldn't load hidden files");
   }
   const body = await response.json();
   return new Set("files" in body ? body.files.map((file) => file.externalResourceId) : []);

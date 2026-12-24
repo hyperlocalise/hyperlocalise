@@ -120,7 +120,7 @@ describe("LeaveWorkspaceDialog", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Leave workspace" }));
 
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/dashboard"));
-    expect(screen.queryByText("Could not leave the workspace. Try again.")).toBeNull();
+    expect(screen.queryByText("Couldn't leave the workspace. Try again.")).toBeNull();
   });
 
   it("moves on when the person already left in another tab", async () => {
@@ -164,7 +164,7 @@ describe("LeaveWorkspaceDialog", () => {
     mocks.leavePreview.mockRejectedValueOnce(new Error("down")).mockResolvedValue(emptyPreview);
     renderDialog();
 
-    expect(await screen.findByText("Could not check what changes when you leave.")).toBeTruthy();
+    expect(await screen.findByText("Couldn't check what changes when you leave.")).toBeTruthy();
     expect(
       (screen.getByRole("button", { name: "Leave workspace" }) as HTMLButtonElement).disabled,
     ).toBe(true);
@@ -221,7 +221,7 @@ describe("LeaveWorkspaceDialog", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "Leave workspace" }));
 
-    expect(await screen.findByText("Could not leave the workspace. Try again.")).toBeTruthy();
+    expect(await screen.findByText("Couldn't leave the workspace. Try again.")).toBeTruthy();
     expect(mocks.finishLeavingWorkspaceAction).not.toHaveBeenCalled();
   });
 
@@ -236,7 +236,7 @@ describe("LeaveWorkspaceDialog", () => {
     renderDialog();
 
     expect(await screen.findByText("You are no longer a member of this workspace.")).toBeTruthy();
-    expect(screen.queryByText("Could not check what changes when you leave.")).toBeNull();
+    expect(screen.queryByText("Couldn't check what changes when you leave.")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Continue" }));
 
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/org/beta/dashboard"));

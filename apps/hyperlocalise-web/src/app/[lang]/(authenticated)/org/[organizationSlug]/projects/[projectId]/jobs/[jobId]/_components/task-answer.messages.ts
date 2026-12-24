@@ -41,13 +41,13 @@ export const taskAnswerMessages = defineMessages({
     description: "Toast after the reader declines a task",
   },
   acceptFailed: {
-    defaultMessage: "Could not accept this task",
-    id: "frn51qhsOQ",
+    defaultMessage: "Couldn't accept this task",
+    id: "5Us6mtX1x0",
     description: "Error when accepting a task fails",
   },
   declineFailed: {
-    defaultMessage: "Could not decline this task",
-    id: "8DHvJ6kcS5",
+    defaultMessage: "Couldn't decline this task",
+    id: "VfxBEF89dj",
     description: "Error when declining a task fails",
   },
   noLongerYours: {

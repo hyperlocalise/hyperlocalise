@@ -47,7 +47,7 @@ export function useDomainDeepAudits(input: {
         );
         return body.deepAudits;
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to load deep audits."));
+        throw new Error(goSvcErrorMessage(error, "Couldn't load deep audits."));
       }
     },
     refetchInterval: (query) =>
@@ -79,7 +79,7 @@ export function useDomainDeepAuditDetail(input: {
           input.query,
         );
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to load the deep audit."));
+        throw new Error(goSvcErrorMessage(error, "Couldn't load the deep audit."));
       }
     },
   });
@@ -98,7 +98,7 @@ export function useDeepAuditActions(input: { organizationSlug: string; linkedDom
       try {
         return await client.domains.startDeepAudit(input.organizationSlug, input.linkedDomainId);
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to start the deep audit."));
+        throw new Error(goSvcErrorMessage(error, "Couldn't start the deep audit."));
       }
     },
     onSettled: invalidate,
@@ -113,7 +113,7 @@ export function useDeepAuditActions(input: { organizationSlug: string; linkedDom
           runId,
         );
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to cancel the deep audit."));
+        throw new Error(goSvcErrorMessage(error, "Couldn't cancel the deep audit."));
       }
     },
     onSettled: invalidate,

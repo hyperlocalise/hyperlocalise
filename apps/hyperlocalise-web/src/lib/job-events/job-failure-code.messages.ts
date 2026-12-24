@@ -26,23 +26,23 @@ export const jobFailureCodeMessages = defineMessages({
     description: "Job failure reason when some locales were left unfinished",
   },
   sourceFileMissing: {
-    defaultMessage: "The source file could not be found. It may have been deleted or moved.",
-    id: "qN5vH5cFIw",
+    defaultMessage: "Couldn't find the source file. It may have been deleted or moved.",
+    id: "PHQjashwJH",
     description: "Job failure reason when the source file no longer exists",
   },
   sourceFileUnavailable: {
-    defaultMessage: "The source file couldn't be downloaded.",
-    id: "ZOQ2tKE1Jn",
+    defaultMessage: "Couldn't download the source file.",
+    id: "Kxh4yaI89F",
     description: "Job failure reason when the source file could not be fetched",
   },
   sourceTextUnavailable: {
-    defaultMessage: "The source text couldn't be read from the file.",
-    id: "0uY8+g+/P5",
+    defaultMessage: "Couldn't read the source text from the file.",
+    id: "UEcrHnG87Y",
     description: "Job failure reason when no source text could be read",
   },
   sourceFileInvalid: {
-    defaultMessage: "The source file couldn't be parsed. Check that it is a supported, valid file.",
-    id: "FHInczqkpK",
+    defaultMessage: "Couldn't parse the source file. Check that it is a supported, valid file.",
+    id: "51S4CgRIvI",
     description: "Job failure reason when the source file could not be parsed",
   },
   invalidJob: {
@@ -56,18 +56,18 @@ export const jobFailureCodeMessages = defineMessages({
     description: "Job failure reason when the project was deleted",
   },
   imageFailed: {
-    defaultMessage: "The image couldn't be translated.",
-    id: "cTr+8INKam",
+    defaultMessage: "Couldn't translate the image.",
+    id: "HTUwz2RxzI",
     description: "Job failure reason when image translation failed",
   },
   videoFailed: {
-    defaultMessage: "The video couldn't be translated.",
-    id: "q5WTBFILTP",
+    defaultMessage: "Couldn't translate the video.",
+    id: "FtJLFK3MXT",
     description: "Job failure reason when video translation failed",
   },
   videoUnreadable: {
-    defaultMessage: "The video's length couldn't be read. Export it again as an MP4.",
-    id: "/Hxjhv9wT3",
+    defaultMessage: "Couldn't read the video's length. Export it again as an MP4.",
+    id: "A2SGnjsYaJ",
     description: "Job failure reason when a video file is damaged or has no length",
   },
   videoLength: {
@@ -109,8 +109,8 @@ export const jobFailureCodeMessages = defineMessages({
     description: "Job failure reason when an admin has switched AI off for the project",
   },
   aiCheckFailed: {
-    defaultMessage: "AI usage couldn't be checked. Retry in a few minutes.",
-    id: "GouwKj6LlS",
+    defaultMessage: "Couldn't check AI usage. Try again in a few minutes.",
+    id: "cPd+2ROz1/",
     description: "Job failure reason when the AI usage check failed",
   },
   editorOnly: {
@@ -234,8 +234,8 @@ export const jobFailureCodeMessages = defineMessages({
     description: "Job failure reason when AI answers kept failing the checks on their content",
   },
   translationSaveFailed: {
-    defaultMessage: "Some translations couldn't be saved. Try again.",
-    id: "Qn2cHpxRwG",
+    defaultMessage: "Couldn't save some translations. Try again.",
+    id: "edx5RswCcb",
     description: "Job failure reason when finished translations could not be stored",
   },
   noAnswer: {
@@ -244,8 +244,8 @@ export const jobFailureCodeMessages = defineMessages({
     description: "Job failure reason when strings were never answered and no error was recorded",
   },
   localePrepareFailed: {
-    defaultMessage: "Some languages couldn't be prepared for translation. Try again.",
-    id: "XKey56MQV2",
+    defaultMessage: "Couldn't prepare some languages for translation. Try again.",
+    id: "D5yFzxNZ1E",
     description: "Job failure reason when languages failed before translation started",
   },
   outputAssemblyFailed: {
@@ -278,8 +278,8 @@ export const jobRetryCauseMessages = defineMessages({
     description: "Why a language waits for an automatic retry: the AI provider has an outage",
   },
   other: {
-    defaultMessage: "Some strings couldn't be translated yet.",
-    id: "LMijlIQfza",
+    defaultMessage: "Couldn't translate some strings yet.",
+    id: "v8ytaVOOw+",
     description: "Why a language waits for an automatic retry, when the cause has no own text",
   },
 });

@@ -20,6 +20,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
+import { type FailureNoticeState, useFailureNotice } from "@/components/ui/failure-notice";
+
 import {
   getGithubConnectErrorMessage,
   githubIntegrationRowMessages,
@@ -75,7 +77,7 @@ function useGitHubInstallation(organizationSlug: string) {
         param: { organizationSlug },
       });
       if (!res.ok) {
-        throw new Error("Failed to fetch GitHub installation");
+        throw new Error("Couldn't fetch GitHub installation");
       }
       const data = await res.json();
       return data.installation as GitHubInstallation | null;
@@ -94,7 +96,7 @@ function useGitHubRepositories(organizationSlug: string, enabled: boolean) {
         query: {},
       });
       if (!res.ok) {
-        throw new Error("Failed to fetch GitHub repositories");
+        throw new Error("Couldn't fetch GitHub repositories");
       }
       const data = await res.json();
       return data.repositories as GitHubRepository[];
@@ -113,7 +115,7 @@ function useInstallUrl(organizationSlug: string) {
         param: { organizationSlug },
       });
       if (!res.ok) {
-        throw new Error("Failed to get install URL");
+        throw new Error("Couldn't get install URL");
       }
       const data = await res.json();
       return data.url;
@@ -122,10 +124,15 @@ function useInstallUrl(organizationSlug: string) {
   });
 }
 
-function useSyncRepositories(organizationSlug: string, intl: IntlShape) {
+function useSyncRepositories(
+  organizationSlug: string,
+  intl: IntlShape,
+  failure: FailureNoticeState,
+) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       const res = await api.api.orgs[":organizationSlug"]["github-installation"][
         "repositories"
@@ -148,15 +155,20 @@ function useSyncRepositories(organizationSlug: string, intl: IntlShape) {
       toast.success(intl.formatMessage(githubIntegrationRowMessages.repositoryListRefreshedToast));
     },
     onError: (error) => {
-      toast.error(error.message);
+      failure.show(intl.formatMessage(githubIntegrationRowMessages.refreshFailed), error);
     },
   });
 }
 
-function useUpdateRepositories(organizationSlug: string, intl: IntlShape) {
+function useUpdateRepositories(
+  organizationSlug: string,
+  intl: IntlShape,
+  failure: FailureNoticeState,
+) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    onMutate: failure.clear,
     mutationFn: async (enabledRepositoryIds: string[]) => {
       const res = await api.api.orgs[":organizationSlug"]["github-installation"][
         "repositories"
@@ -183,15 +195,20 @@ function useUpdateRepositories(organizationSlug: string, intl: IntlShape) {
       );
     },
     onError: (error) => {
-      toast.error(error.message);
+      failure.show(intl.formatMessage(githubIntegrationRowMessages.updateFailed), error);
     },
   });
 }
 
-function useDisconnectInstallation(organizationSlug: string, intl: IntlShape) {
+function useDisconnectInstallation(
+  organizationSlug: string,
+  intl: IntlShape,
+  failure: FailureNoticeState,
+) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       const res = await api.api.orgs[":organizationSlug"]["github-installation"].$delete({
         param: { organizationSlug },
@@ -211,7 +228,7 @@ function useDisconnectInstallation(organizationSlug: string, intl: IntlShape) {
       toast.success(intl.formatMessage(githubIntegrationRowMessages.disconnectedToast));
     },
     onError: (error) => {
-      toast.error(error.message);
+      failure.show(intl.formatMessage(githubIntegrationRowMessages.disconnectFailed), error);
     },
   });
 }
@@ -222,6 +239,7 @@ export function GitHubIntegrationRow({
   userCanManage,
 }: GitHubIntegrationRowProps) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState(false);
@@ -248,8 +266,11 @@ export function GitHubIntegrationRow({
     url.searchParams.delete("error");
     window.history.replaceState(null, "", url.toString());
 
-    toast.error(getGithubConnectErrorMessage(intl, errorCode));
-  }, [intl, searchParams]);
+    failure.show(
+      intl.formatMessage(githubIntegrationRowMessages.connectFailed),
+      getGithubConnectErrorMessage(intl, errorCode),
+    );
+  }, [failure, intl, searchParams]);
 
   useEffect(() => {
     if (searchParams?.get("github_connected") !== "1" || handledGithubConnectedRef.current) {
@@ -278,9 +299,9 @@ export function GitHubIntegrationRow({
   );
   const { refetch: getInstallUrl, isFetching: isCreatingInstallUrl } =
     useInstallUrl(organizationSlug);
-  const syncRepositories = useSyncRepositories(organizationSlug, intl);
-  const updateRepositories = useUpdateRepositories(organizationSlug, intl);
-  const disconnect = useDisconnectInstallation(organizationSlug, intl);
+  const syncRepositories = useSyncRepositories(organizationSlug, intl, failure);
+  const updateRepositories = useUpdateRepositories(organizationSlug, intl, failure);
+  const disconnect = useDisconnectInstallation(organizationSlug, intl, failure);
   const [query, setQuery] = useState("");
   const [selectedRepositoryIds, setSelectedRepositoryIds] = useState<Set<string> | null>(null);
 
@@ -316,13 +337,14 @@ export function GitHubIntegrationRow({
   }, [query, repositories]);
 
   const handleConnect = useCallback(async () => {
+    failure.clear();
     const { data: url } = await getInstallUrl();
     if (url) {
       window.location.href = url;
     } else {
-      toast.error(intl.formatMessage(githubIntegrationRowMessages.installUrlFailedToast));
+      failure.show(intl.formatMessage(githubIntegrationRowMessages.installUrlFailedToast));
     }
-  }, [getInstallUrl, intl]);
+  }, [failure, getInstallUrl, intl]);
 
   const toggleRepository = useCallback(
     (repositoryId: string) => {
@@ -394,6 +416,7 @@ export function GitHubIntegrationRow({
       icon={<SimpleBrandIcon icon={siGithub} colored={hasEnabledRepositories} />}
       iconMuted={!hasEnabledRepositories}
       action={action}
+      failure={failure.notice}
       expanded={expanded}
       onExpandedChange={setExpanded}
       onConnect={() => void handleConnect()}

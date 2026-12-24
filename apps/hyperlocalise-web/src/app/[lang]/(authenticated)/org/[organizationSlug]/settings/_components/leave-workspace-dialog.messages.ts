@@ -56,8 +56,8 @@ export const leaveWorkspaceDialogMessages = defineMessages({
       "Button in the leave workspace dialog that moves on to another workspace after access was lost",
   },
   checkFailed: {
-    defaultMessage: "Could not check what changes when you leave.",
-    id: "oiJegD5+SZ",
+    defaultMessage: "Couldn't check what changes when you leave.",
+    id: "C1sLxHElC2",
     description: "Shown when the leave workspace dialog could not load what stops working",
   },
   tryAgain: {
@@ -86,8 +86,8 @@ export const leaveWorkspaceDialogMessages = defineMessages({
       "Heading above automations that sign in to other services with the leaving person's accounts",
   },
   leaveFailed: {
-    defaultMessage: "Could not leave the workspace. Try again.",
-    id: "P3hJ1/69DS",
+    defaultMessage: "Couldn't leave the workspace. Try again.",
+    id: "EaUeRDri3x",
     description: "Error in the leave workspace dialog when leaving failed",
   },
   cancel: {

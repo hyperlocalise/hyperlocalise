@@ -40,6 +40,7 @@ import {
 import type { TmsProviderLiveGlossary } from "@/lib/providers/jobs/tms-provider-live";
 import {
   crowdinGlossariesOrder,
+  type GlossaryCreateErrors,
   type GlossaryCreateForm,
   type GlossaryListFilters,
 } from "../store/glossaries-page-store";
@@ -464,7 +465,7 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
         };
 
   function submitCreateGlossary() {
-    const errors: { name?: string; projectIds?: string } = {};
+    const errors: GlossaryCreateErrors = {};
     if (!createForm.name.trim()) {
       errors.name = intl.formatMessage(glossariesPageContentMessages.nameRequired);
     }
@@ -533,8 +534,8 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
       onCreateDialogOpenChange={(open) => pageStore.setCreateDialogOpen(open)}
       createForm={createForm}
       onCreateFormChange={(form) => pageStore.setCreateForm(form)}
-      projects={(projectsQuery.data ?? []).flatMap(({ id, name, sourceLocale }) =>
-        sourceLocale ? [{ id, name, sourceLocale }] : [],
+      projects={(projectsQuery.data ?? []).flatMap(({ id, name, sourceLocale, icon }) =>
+        sourceLocale ? [{ id, name, sourceLocale, icon }] : [],
       )}
       createErrors={createErrors}
       isCreating={createGlossary.isPending}

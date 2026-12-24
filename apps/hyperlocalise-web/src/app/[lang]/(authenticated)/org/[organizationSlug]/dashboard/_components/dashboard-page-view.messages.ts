@@ -31,8 +31,8 @@ export const dashboardPageViewMessages = defineMessages({
     description: "Accessible label while the dashboard overview is loading",
   },
   overviewLoadError: {
-    defaultMessage: "Workspace overview could not be loaded.",
-    id: "LpAm1eoUb6",
+    defaultMessage: "Couldn't load the workspace overview.",
+    id: "MB4VXiMfEv",
     description: "Error when the overview snapshot fails to load",
   },
   jobsMetric: {

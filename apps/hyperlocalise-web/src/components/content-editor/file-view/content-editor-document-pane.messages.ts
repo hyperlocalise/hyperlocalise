@@ -38,8 +38,8 @@ export const contentEditorDocumentPaneMessages = defineMessages({
       "Document editor: banner when parse/serialize would change the file, so it falls back to raw source",
   },
   saveAbandoned: {
-    defaultMessage: "Couldn't save this document. Reopen it to retry.",
-    id: "EMCGlDDOh2",
+    defaultMessage: "Couldn't save this document. Reopen it to try again.",
+    id: "puXhn8m3lV",
     description: "Document editor: toast when a save started by leaving the file fails",
   },
   reviewPendingSuggestions: {

@@ -21,9 +21,9 @@ export const humanApprovalPanelMessages = defineMessages({
     id: "UQPsFLITlV",
   },
   loadFailed: {
-    defaultMessage: "Could not load this approval request.",
+    defaultMessage: "Couldn't load this approval request.",
     description: "Error shown when an approval request cannot be loaded in Inbox.",
-    id: "DtXtrgUH7z",
+    id: "MFKce9yWyc",
   },
   approve: {
     defaultMessage: "Approve",
@@ -56,8 +56,8 @@ export const humanApprovalPanelMessages = defineMessages({
     id: "jbhJ/zSXbe",
   },
   decisionFailed: {
-    defaultMessage: "Could not save the approval decision.",
+    defaultMessage: "Couldn't save the approval decision.",
     description: "Error shown when an approval decision cannot be saved.",
-    id: "l8ozXVAWsC",
+    id: "RXqKhHeuHU",
   },
 });

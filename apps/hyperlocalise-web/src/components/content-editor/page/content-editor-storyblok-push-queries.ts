@@ -217,7 +217,7 @@ export async function fetchContentEditorStoryblokPushItems(input: {
     },
   });
   if (!response.ok) {
-    throw new Error("Failed to load Storyblok push items");
+    throw new Error("Couldn't load Storyblok push items");
   }
   const body = await response.json();
   const items = (body.storyblokPush as { items?: StoryblokPushItem[] } | null)?.items ?? [];

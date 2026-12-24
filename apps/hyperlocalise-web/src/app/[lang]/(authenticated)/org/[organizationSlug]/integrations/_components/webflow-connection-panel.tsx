@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -73,6 +74,7 @@ export function WebflowConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client, loading: sessionLoading } = useGoSvcClient();
   const displayNameId = useId();
@@ -105,6 +107,7 @@ export function WebflowConnectionPanel({
   }, [connection]);
 
   const discoverMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       const trimmedToken = siteToken.trim();
       try {
@@ -131,7 +134,7 @@ export function WebflowConnectionPanel({
       }
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Discover failed");
+      failure.show("Discover failed", error);
     },
   });
 
@@ -151,6 +154,7 @@ export function WebflowConnectionPanel({
   };
 
   const saveMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       const token = siteToken.trim();
       if (!connection && !token) {
@@ -188,11 +192,12 @@ export function WebflowConnectionPanel({
       toast.success(intl.formatMessage(webflowConnectionPanelMessages.saveSuccess));
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Save failed");
+      failure.show("Save failed", error);
     },
   });
 
   const deleteMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       if (!connection) {
         return;
@@ -210,7 +215,7 @@ export function WebflowConnectionPanel({
       toast.success(intl.formatMessage(webflowConnectionPanelMessages.deleteSuccess));
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Delete failed");
+      failure.show("Delete failed", error);
     },
   });
 
@@ -226,7 +231,13 @@ export function WebflowConnectionPanel({
   return (
     <CollapsibleIntegrationRow
       name={providerName}
-      description={summary?.detail ?? ""}
+      description={
+        connectionsQuery.isError
+          ? intl.formatMessage(webflowConnectionPanelMessages.fetchConnectionsFailed)
+          : (summary?.detail ?? "")
+      }
+      loadFailed={connectionsQuery.isError}
+      failure={failure.notice}
       icon={
         summary?.logoSrc ? (
           <IntegrationLogo src={summary.logoSrc} muted={!isConnected} />

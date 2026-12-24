@@ -26,8 +26,8 @@ export const mailchimpPushUiMessages = defineMessages({
     description: "Toast after a Mailchimp push automation run is queued",
   },
   pushFailed: {
-    id: "IKd49tYfPp",
-    defaultMessage: "Could not queue Mailchimp push",
+    id: "E6V6fQtKsf",
+    defaultMessage: "Couldn't start the Mailchimp push",
     description: "Toast when queuing a Mailchimp push automation run fails",
   },
   selectItemsTitle: {
@@ -87,8 +87,8 @@ export const mailchimpPushUiMessages = defineMessages({
     description: "Shown while mapped Mailchimp items load",
   },
   loadItemsError: {
-    id: "6/Rw622IOT",
-    defaultMessage: "Could not load items",
+    id: "77D+SbQApJ",
+    defaultMessage: "Couldn't load items",
     description: "Error when mapped Mailchimp items fail to load",
   },
   noItems: {

@@ -57,8 +57,8 @@ export const fileDropAreaMessages = defineMessages({
     description: "Error when more files were dropped than can be added",
   },
   notAdded: {
-    defaultMessage: "{name} couldn’t be added.",
-    id: "fWueyKFgA4",
+    defaultMessage: "Couldn't add {name}.",
+    id: "zp2Z1KeHWZ",
     description: "Error when a chosen or dropped file was refused for another reason",
   },
   added: {

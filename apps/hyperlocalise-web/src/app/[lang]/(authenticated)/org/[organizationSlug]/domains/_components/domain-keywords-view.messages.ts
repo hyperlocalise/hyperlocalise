@@ -151,23 +151,23 @@ export const domainKeywordsViewMessages = defineMessages({
     description: "Accessible label for selecting a keyword idea",
   },
   seedError: {
-    defaultMessage: "Could not expand ideas for this market.",
-    id: "PQOjJOrlAv",
+    defaultMessage: "Couldn't expand ideas for this market.",
+    id: "UM2FVugFqE",
     description: "Error toast when seed expansion fails",
   },
   saveError: {
-    defaultMessage: "Could not save the selected keywords.",
-    id: "SCGXq3oGQR",
+    defaultMessage: "Couldn't save the selected keywords.",
+    id: "C5auGwDjiu",
     description: "Error toast when saving keywords fails",
   },
   serpError: {
-    defaultMessage: "Could not load a live SERP for this keyword.",
-    id: "SeT4t9aRFg",
+    defaultMessage: "Couldn't load a live SERP for this keyword.",
+    id: "XN6jvJ/MFa",
     description: "Error toast when live SERP fetch fails",
   },
   ranksError: {
-    defaultMessage: "Could not send keywords to rank tracking.",
-    id: "Imew7qccLy",
+    defaultMessage: "Couldn't send keywords to rank tracking.",
+    id: "fVWej+aWbP",
     description: "Error toast when sending keywords to ranks fails",
   },
 });

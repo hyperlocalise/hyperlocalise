@@ -158,7 +158,7 @@ describe("WorkflowPastSyncPicker", () => {
     await user.click(await screen.findByRole("button", { name: /^Use Repository sync/ }));
 
     expect(
-      await screen.findByText("The files of that sync or upload could not be loaded. Try again."),
+      await screen.findByText("Couldn't load the files of that sync or upload. Try again."),
     ).toBeInTheDocument();
     expect(onLoad).not.toHaveBeenCalled();
   });

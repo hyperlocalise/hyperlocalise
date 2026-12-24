@@ -71,8 +71,8 @@ export const glossaryInterchangeHistoryMessages = defineMessages({
     description: "Empty glossary interchange history message",
   },
   error: {
-    id: "1WHEF2Z8lT",
-    defaultMessage: "History could not be loaded.",
+    id: "JRK6+v2GZ2",
+    defaultMessage: "Couldn't load history.",
     description: "Glossary interchange history load error",
   },
   loadMore: {
