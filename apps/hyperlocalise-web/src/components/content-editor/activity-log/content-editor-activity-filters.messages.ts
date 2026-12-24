@@ -31,9 +31,9 @@ export const contentEditorActivityFiltersMessages = defineMessages({
     description: "Activity filter option that shows changes made by people",
   },
   actorAgent: {
-    defaultMessage: "AI agents",
-    id: "+Yz1meRR5E",
-    description: "Activity filter option that shows changes made by AI agents",
+    defaultMessage: "AI",
+    id: "JYqiYP2H8/",
+    description: "Activity filter option that shows changes made by the AI agent",
   },
   actorApiKey: {
     defaultMessage: "API keys",
