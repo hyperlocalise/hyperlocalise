@@ -17,23 +17,26 @@ import { taskNotificationPath } from "./task-notification-path";
 const task = { organizationSlug: "acme", projectId: "project_1", jobId: "job_1" };
 
 describe("taskNotificationPath", () => {
-  it("opens the answered string in the task's editor, whatever its status", () => {
-    expect(
-      taskNotificationPath({
-        ...task,
-        type: "query_answered",
-        payload: { translationKeyId: "key_1", targetLocale: "fr-FR" },
-      }),
-    ).toBe(
-      "/org/acme/projects/project_1/jobs/job_1/strings?segment=key_1&queueFilter=all&targetLocale=fr-FR",
-    );
-  });
+  it.each(["query_answered", "sent_back"])(
+    "opens the string of %s in the task's editor",
+    (type) => {
+      expect(
+        taskNotificationPath({
+          ...task,
+          type,
+          payload: { translationKeyId: "key_1", targetLocale: "fr-FR" },
+        }),
+      ).toBe(
+        "/org/acme/projects/project_1/jobs/job_1/strings?segment=key_1&queueFilter=all&targetLocale=fr-FR",
+      );
+    },
+  );
 
   it("opens the task for every other notification", () => {
     expect(
       taskNotificationPath({
         ...task,
-        type: "sent_back",
+        type: "job_due_soon",
         payload: { translationKeyId: "key_1", targetLocale: "fr-FR" },
       }),
     ).toBe("/org/acme/projects/project_1/jobs/job_1");
