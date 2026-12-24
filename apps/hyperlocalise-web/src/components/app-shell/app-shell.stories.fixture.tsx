@@ -200,10 +200,7 @@ function AppShellHeaderStoryBar({
       <div className="flex h-(--app-shell-header-height) items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <Row spacing="1.5u" alignY="center" width="auto" minWidth="0">
           <SidebarTrigger className="-ms-1" />
-          <Separator
-            orientation="vertical"
-            className="me-2 data-vertical:h-4 data-vertical:self-auto"
-          />
+          <Separator orientation="vertical" length="short" />
           <AppShellBreadcrumb organizationSlug={APP_SHELL_STORY_ORGANIZATION_SLUG} />
         </Row>
         <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">

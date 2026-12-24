@@ -251,7 +251,7 @@ export const Split: Story = {
         <PlusIcon data-icon="inline-start" />
         Query
       </Button>
-      <ButtonGroupSeparator className="bg-primary-foreground/25" />
+      <ButtonGroupSeparator />
       <Button aria-haspopup="menu" aria-label="More create options" size="icon">
         <CaretDownIcon />
       </Button>

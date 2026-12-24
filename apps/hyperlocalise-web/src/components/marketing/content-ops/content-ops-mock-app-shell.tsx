@@ -514,7 +514,9 @@ export function ContentOpsMockAppShell({
               <span className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground sm:hidden">
                 <ListIcon className="size-4" />
               </span>
-              <Separator orientation="vertical" className="hidden h-4 sm:block" />
+              <Box hideBelow="small">
+                <Separator orientation="vertical" length="short" />
+              </Box>
               <Text lineClamp={1} size="small" tone="subtle">
                 {breadcrumb}
               </Text>
