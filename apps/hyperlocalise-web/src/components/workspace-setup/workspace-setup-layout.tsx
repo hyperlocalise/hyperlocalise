@@ -103,13 +103,7 @@ export function WorkspaceSetupHeadline({ title, detail }: { title: ReactNode; de
 /** A small uppercase label over a group in a step, such as "What we set up". */
 export function WorkspaceSetupSectionHeading({ children }: { children: ReactNode }) {
   return (
-    <Title
-      tagName="h2"
-      typographyRole="group-title"
-      tone="subtlest"
-      capitalization="uppercase"
-      className="text-xs tracking-wider"
-    >
+    <Title tagName="h2" typographyRole="label-title" tone="subtlest" capitalization="label">
       {children}
     </Title>
   );
