@@ -5898,7 +5898,7 @@ function MemberPickerField({
         itemToValue={(member) => member.workosUserId}
         itemToLabel={(member) => member.label}
       >
-        <ComboboxChips id={id} className="w-full">
+        <ComboboxChips id={id}>
           <ComboboxValue>
             {selected.map((member) => (
               <ComboboxChip key={member.workosUserId} value={member}>

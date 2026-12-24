@@ -222,7 +222,7 @@ export function SetupTargetLocalesField({
         filter={matchesQuery}
         disabled={disabled}
       >
-        <ComboboxChips className="min-h-10 w-full" aria-invalid={Boolean(error)}>
+        <ComboboxChips aria-invalid={Boolean(error)}>
           <ComboboxValue>
             {selectedOptions.map((option) => (
               <Tooltip key={option.code}>
@@ -231,7 +231,6 @@ export function SetupTargetLocalesField({
                     <ComboboxChip
                       data-slot="combobox-chip"
                       value={option}
-                      className="h-6 gap-1.5 ps-2"
                       removeLabel={intl.formatMessage(messages.removeLanguage, {
                         language: option.label,
                       })}

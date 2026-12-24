@@ -789,7 +789,7 @@ function TasksPicker({
           );
         }}
       >
-        <ComboboxChips className="max-h-28 w-full overflow-y-auto">
+        <ComboboxChips maxHeight="small">
           <ComboboxValue>
             {selected.map((task) => (
               <Tooltip whenTruncated key={task.id}>
