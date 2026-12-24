@@ -166,12 +166,12 @@ export function UpdateAnnouncer({
           {Preview ? <Preview /> : null}
         </div>
         <Button
-          variant="ghost"
+          variant="floating"
           size="icon-sm"
           onClick={dismiss}
           aria-label={intl.formatMessage(updateAnnouncerMessages.dismiss)}
           shape="pill"
-          className="absolute top-4 end-4 bg-background/80 backdrop-blur hover:bg-background"
+          corner="inset"
         >
           <XIcon />
         </Button>

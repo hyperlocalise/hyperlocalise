@@ -42,6 +42,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "./breadcrumb";
+import { Button, ButtonChevron, ButtonCount, ButtonIndicator } from "./button";
 import { ButtonGroup, ButtonGroupSeparator, ButtonGroupText } from "./button-group";
 import {
   Card,
@@ -1623,5 +1624,31 @@ describe("Avatar", () => {
     expect(screen.getByText("LT").className).toBe(screen.getByText("Linh").className);
     expect(screen.getByText("LT")).not.toHaveClass("text-muted-foreground");
     expect(screen.getByText("MC")).toHaveClass("text-muted-foreground");
+  });
+});
+
+describe("Button", () => {
+  it("takes no className or style, in any part", () => {
+    render(
+      // @ts-expect-error -- a button takes no style
+      <Button data-testid="button" style={{ color: "red" }}>
+        Filter
+        {/* @ts-expect-error -- a chevron takes no className */}
+        <ButtonChevron className="p-9" />
+        {/* @ts-expect-error -- a count takes no className */}
+        <ButtonCount className="p-9">3</ButtonCount>
+        {/* @ts-expect-error -- an indicator takes no className */}
+        <ButtonIndicator className="p-9" />
+      </Button>,
+    );
+    const button = screen.getByTestId("button");
+    expect(button).not.toHaveAttribute("style");
+    expect(button.innerHTML).not.toContain("p-9");
+  });
+
+  it("drops a className that reaches it inside spread props", () => {
+    const spread = { className: "p-9" };
+    render(<Button {...spread}>Save</Button>);
+    expect(screen.getByRole("button")).not.toHaveClass("p-9");
   });
 });

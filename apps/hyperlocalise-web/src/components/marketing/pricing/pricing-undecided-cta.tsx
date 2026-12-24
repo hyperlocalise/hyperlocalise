@@ -62,7 +62,7 @@ export function PricingUndecidedCta({
           <Button
             size="lg"
             variant="outline"
-            className="border-white/40 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 hover:text-white"
+            surface="dark"
             render={<Link href={rewriteAppLocalePath(contactUrl, appLocale)} />}
             onClick={() => trackMarketingCtaClick("contact", "pricing")}
           >
@@ -70,7 +70,7 @@ export function PricingUndecidedCta({
           </Button>
           <Button
             size="lg"
-            className="bg-white text-foreground hover:bg-white/90 dark:bg-white dark:text-black"
+            surface="dark"
             render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
             onClick={() => trackMarketingCtaClick("request_demo", "pricing")}
           >

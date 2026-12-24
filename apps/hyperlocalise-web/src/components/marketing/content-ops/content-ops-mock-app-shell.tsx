@@ -316,8 +316,9 @@ function MockEditorChatPanel({ onClose, closeLabel }: { onClose: () => void; clo
           <Button
             type="button"
             variant="outline"
-            size="sm"
-            className="h-8 max-w-full text-pretty text-xs"
+            size="compact"
+            width="shrink"
+            height="content"
             onClick={() => setStarted(true)}
           >
             {suggestion}
@@ -363,7 +364,6 @@ function MockEditorFooter() {
               type="button"
               variant="ghost"
               size="xs"
-              className="gap-1.5 px-2"
               aria-expanded={openPanel === "glossary"}
               onClick={() => togglePanel("glossary")}
             >
@@ -387,7 +387,6 @@ function MockEditorFooter() {
               type="button"
               variant="ghost"
               size="xs"
-              className="gap-1.5 px-2"
               aria-expanded={openPanel === "issues"}
               onClick={() => togglePanel("issues")}
             >
@@ -402,7 +401,6 @@ function MockEditorFooter() {
               type="button"
               variant="ghost"
               size="xs"
-              className="gap-1.5 px-2"
               aria-expanded={openPanel === "chat"}
               onClick={() => togglePanel("chat")}
             >
@@ -410,7 +408,7 @@ function MockEditorFooter() {
               <FormattedMessage {...chatDockMessages.newChat} />
             </Button>
 
-            <Button type="button" variant="ghost" size="xs" tabIndex={-1} className="gap-1.5 px-2">
+            <Button type="button" variant="ghost" size="xs" tabIndex={-1}>
               <HeadsetIcon className="size-3.5" />
               <FormattedMessage {...appShellFooterMessages.supportLabel} />
             </Button>

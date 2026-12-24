@@ -121,7 +121,7 @@ export function LocalisationAuditForm({
             variant="link"
             onClick={() => setShowFocus(true)}
             tone="muted"
-            className="gap-1 font-normal"
+            weight="regular"
           >
             <PlusIcon className="size-3.5" aria-hidden />
             {copy.focusToggle}

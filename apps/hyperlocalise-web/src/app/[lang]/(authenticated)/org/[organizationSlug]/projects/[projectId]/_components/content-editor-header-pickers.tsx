@@ -187,10 +187,10 @@ export function ContentEditorFileTreePicker({
               render={
                 <Button
                   variant="outline"
-                  size="sm"
-                  width="full"
+                  size="compact"
+                  width="shrink"
                   align="start"
-                  className="h-8 max-w-44 font-mono text-xs"
+                  font="mono"
                   aria-label={intl.formatMessage(
                     contentEditorHeaderPickersMessages.sourceFileAriaLabel,
                   )}
@@ -200,7 +200,7 @@ export function ContentEditorFileTreePicker({
           }
         >
           <FilePickerIcon className="size-4 text-muted-foreground" />
-          <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+          <Text tagName="span" maxWidth="10rem" lineClamp={1} size="inherit">
             {triggerLabel}
           </Text>
         </TooltipTrigger>

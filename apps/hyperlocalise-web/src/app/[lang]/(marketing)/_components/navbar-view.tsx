@@ -357,16 +357,7 @@ function MobileNavigation({ auth, locale }: { auth: NavbarAuthState; locale: App
 
   return (
     <Sheet>
-      <SheetTrigger
-        render={
-          <Button
-            variant="outline"
-            size="icon-sm"
-            shape="pill"
-            className="border-border bg-background/80 backdrop-blur-sm"
-          />
-        }
-      >
+      <SheetTrigger render={<Button variant="floating" size="icon-sm" shape="pill" />}>
         <VisuallyHidden>
           <FormattedMessage {...navbarMessages.openNavigationMenu} />
         </VisuallyHidden>

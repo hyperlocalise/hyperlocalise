@@ -102,7 +102,7 @@ export function ProviderJobDescriptionFieldView({
           size="icon-sm"
           variant="quiet"
           aria-label={intl.formatMessage(providerJobDescriptionFieldMessages.editAriaLabel)}
-          className="absolute top-0 end-0"
+          corner="flush"
           onClick={() => {
             setDraftState({ baseDescription: description, draft: description });
             setIsEditing(true);

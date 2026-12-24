@@ -121,7 +121,7 @@ function ConcordanceResults({
   return (
     <List spacing="1u">
       {matches.map((match) => (
-        <li key={match.id} className="group/tm rounded-lg border border-border-faint p-2.5 text-sm">
+        <li key={match.id} className="group rounded-lg border border-border-faint p-2.5 text-sm">
           <Box
             display="flex"
             alignX="spaceBetween"
@@ -147,7 +147,7 @@ function ConcordanceResults({
               <Button
                 size="xs"
                 variant="ghost"
-                className="opacity-0 group-hover/tm:opacity-100 focus-visible:opacity-100"
+                revealOnHover
                 onClick={() => onInsert(match.targetText)}
               >
                 {intl.formatMessage(messages.assistantInsert)}

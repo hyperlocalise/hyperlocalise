@@ -179,7 +179,6 @@ export function ContentOpsMockStage({
               variant="pill"
               data-active={activeTab === tab.id ? "" : undefined}
               onClick={() => handleTabSelect(tab.id)}
-              className="cursor-pointer px-4 duration-200 data-active:text-foreground data-active:shadow-resting"
             >
               {intl.formatMessage(contentOpsMockStageMessages[tab.labelKey])}
             </Button>
@@ -190,7 +189,6 @@ export function ContentOpsMockStage({
           variant="pill"
           size="icon"
           onClick={handleAutoplayToggle}
-          className="cursor-pointer"
           aria-label={intl.formatMessage(
             autoplayEnabled && !shouldReduceMotion
               ? contentOpsMockStageMessages.autoplayPause

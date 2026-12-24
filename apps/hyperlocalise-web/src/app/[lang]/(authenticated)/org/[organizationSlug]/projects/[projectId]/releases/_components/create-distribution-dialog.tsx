@@ -580,7 +580,8 @@ export function CreateDistributionDialog({
                 <Button
                   type="button"
                   variant="outline"
-                  className="sm:me-auto"
+                  width="full-on-mobile"
+                  selfAlign="start"
                   disabled={isSubmitting}
                   onClick={() => setStep("content")}
                 >

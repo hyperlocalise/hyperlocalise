@@ -94,11 +94,20 @@ function renderProductionJobLink({
 
   if (kind === "content-editor") {
     return (
+      <Button render={<Link href={href} aria-label={ariaLabel} />} size="sm" width="content">
+        <TranslateIcon />
+        {children}
+      </Button>
+    );
+  }
+
+  if (kind === "card-content-editor") {
+    return (
       <Button
         render={<Link href={href} aria-label={ariaLabel} />}
-        size="sm"
-        width="content"
-        className={className}
+        size="icon-compact"
+        height="line"
+        revealOnHover
       >
         <TranslateIcon />
         {children}
@@ -113,7 +122,6 @@ function renderProductionJobLink({
         variant="quiet"
         size="sm"
         width="content"
-        className={className}
       >
         <TranslateIcon />
         {children}

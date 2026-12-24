@@ -16,33 +16,33 @@ import { PlusIcon } from "@phosphor-icons/react";
 import type { MouseEvent } from "react";
 
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/primitives/cn";
 
 export function VisualWorkflowQuickAddButton({
   label,
   handleId,
-  className,
   onAdd,
 }: {
   label: string;
   handleId?: string;
-  className?: string;
   onAdd: (handleId?: string) => void;
 }) {
   return (
-    <Button
-      variant="pill"
-      size="icon-xs"
-      data-visual-workflow-add=""
-      data-visual-workflow-add-handle={handleId ?? ""}
-      className={cn("nodrag nopan z-10 text-foreground shadow-resting", className)}
-      aria-label={label}
-      onClick={(event: MouseEvent<HTMLButtonElement>) => {
-        event.stopPropagation();
-        onAdd(handleId);
-      }}
-    >
-      <PlusIcon className="size-3.5" />
-    </Button>
+    // oxlint-disable-next-line hyperlocalise/no-raw-html -- keeps a press from moving the canvas
+    <span className="nodrag nopan pointer-events-auto z-10 inline-flex">
+      <Button
+        variant="floating"
+        shape="pill"
+        size="icon-2xs"
+        data-visual-workflow-add=""
+        data-visual-workflow-add-handle={handleId ?? ""}
+        aria-label={label}
+        onClick={(event: MouseEvent<HTMLButtonElement>) => {
+          event.stopPropagation();
+          onAdd(handleId);
+        }}
+      >
+        <PlusIcon className="size-3" />
+      </Button>
+    </span>
   );
 }

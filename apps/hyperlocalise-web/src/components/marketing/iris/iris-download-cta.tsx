@@ -17,7 +17,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { irisPageMessages } from "./iris-page.messages";
 import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
+import { ButtonGroup, ButtonGroupSeparator } from "@/components/ui/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,7 +41,6 @@ export function IrisDownloadCta({ source }: { source: string }) {
   return (
     <ButtonGroup>
       <Button
-        className="h-12 px-6 text-base"
         render={<a download href={irisMacDownloadUrl("arm64")} />}
         size="lg"
         onClick={handleDownload("arm64")}
@@ -49,12 +48,12 @@ export function IrisDownloadCta({ source }: { source: string }) {
         <AppleLogoIcon data-icon="inline-start" weight="fill" />
         <FormattedMessage {...irisPageMessages.downloadForMac} />
       </Button>
+      <ButtonGroupSeparator />
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
             <Button
               aria-label={intl.formatMessage(irisPageMessages.moreMacDownloads)}
-              className="h-12 w-11 border-s border-primary-foreground/20"
               size="icon-lg"
             />
           }

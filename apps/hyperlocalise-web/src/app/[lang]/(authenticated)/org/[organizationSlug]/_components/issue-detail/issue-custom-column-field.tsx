@@ -25,7 +25,6 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { TypographyP } from "@/components/ui/typography";
-import { cn } from "@/lib/primitives/cn";
 
 import { IssueAssigneePicker } from "./issue-assignee-picker";
 import { IssueMarkdownField } from "./issue-markdown-field";
@@ -33,7 +32,6 @@ import { issueCustomColumnFieldMessages as messages } from "./issue-custom-colum
 import { issueSheetColumnValueString } from "./issue-sheet-column-utils";
 import type { IssueSheetColumn } from "./issue-sheet-column-types";
 import type { AssignableIssueMember } from "./use-assignable-issue-members";
-import { issuePropertyControlClassName } from "./issue-property-control";
 
 export function IssueCustomColumnField({
   column,
@@ -131,10 +129,7 @@ export function IssueCustomColumnField({
         members={members}
         isLoading={membersLoading}
         disabled={disabled}
-        size={variant === "sidebar" ? "ghost" : "default"}
-        triggerClassName={
-          variant === "sidebar" ? cn(issuePropertyControlClassName, "ms-0 my-0") : undefined
-        }
+        size={variant === "sidebar" ? "row" : "default"}
         onChange={(assigneeUserId) => {
           onChange(assigneeUserId ?? "");
         }}

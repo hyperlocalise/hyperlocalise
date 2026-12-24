@@ -91,16 +91,13 @@ export function NavbarMobileAuthCta({
 
   if (auth.isAuthenticated) {
     return (
-      <Button
-        className="px-3.5"
-        render={<Link href={rewriteAppLocalePath(dashboardHref, locale)} />}
-      >
+      <Button render={<Link href={rewriteAppLocalePath(dashboardHref, locale)} />}>
         <FormattedMessage {...navbarMessages.dashboard} />
       </Button>
     );
   }
 
-  return <DownloadIrisButton className="px-3.5" showBadge={false} source="navbar_mobile" />;
+  return <DownloadIrisButton showBadge={false} source="navbar_mobile" />;
 }
 
 export function NavbarMobileAuthFooter({
@@ -143,7 +140,7 @@ export function NavbarMobileAuthFooter({
         </Button>
       </SheetClose>
       <SheetClose render={downloadIrisLink} onClick={handleDownloadIrisClick}>
-        <Button size="lg" width="full" className="gap-2" render={<span />}>
+        <Button size="lg" width="full" render={<span />}>
           <DownloadIrisLabel />
         </Button>
       </SheetClose>

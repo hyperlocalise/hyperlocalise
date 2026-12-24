@@ -183,8 +183,6 @@ export function DocumentEditorBlockHandle({
     setHovered(null);
   };
 
-  const buttonClass = "w-5 text-subtle-foreground";
-
   return (
     <div
       contentEditable={false}
@@ -199,8 +197,7 @@ export function DocumentEditorBlockHandle({
           render={
             <Button
               variant="quiet"
-              size="icon-xs"
-              className={buttonClass}
+              size="icon-2xs"
               aria-label={intl.formatMessage(messages.addBlock)}
               onMouseDown={(event) => event.preventDefault()}
               onClick={addBelow}
@@ -217,9 +214,8 @@ export function DocumentEditorBlockHandle({
             render={
               <Button
                 variant="quiet"
-                size="icon-xs"
+                size="icon-2xs"
                 draggable
-                className={`${buttonClass} cursor-grab active:cursor-grabbing`}
                 aria-label={intl.formatMessage(messages.blockMenu)}
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}

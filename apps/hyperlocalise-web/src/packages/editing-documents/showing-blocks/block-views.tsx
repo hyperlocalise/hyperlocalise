@@ -215,7 +215,7 @@ function MdxRawView({ node, editor, updateAttributes, selected }: NodeViewProps)
   return (
     <NodeViewWrapper
       className={cn(
-        "group/mdx-raw my-3 rounded-lg border border-dashed border-border bg-muted-faint px-3 py-2",
+        "group my-3 rounded-lg border border-dashed border-border bg-muted-faint px-3 py-2",
         selected && "ring-2 ring-ring/40",
       )}
     >
@@ -232,7 +232,7 @@ function MdxRawView({ node, editor, updateAttributes, selected }: NodeViewProps)
               <Button
                 size="icon-xs"
                 variant="ghost"
-                className="opacity-0 group-hover/mdx-raw:opacity-100 focus-visible:opacity-100"
+                revealOnHover
                 aria-label={intl.formatMessage(messages.mdxEditSource)}
               >
                 <PencilSimpleIcon />

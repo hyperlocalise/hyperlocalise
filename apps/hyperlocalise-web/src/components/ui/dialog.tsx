@@ -195,7 +195,7 @@ function DialogContent({
         render={
           <SDK.DialogClose
             render={
-              <Button variant="ghost" className="absolute top-4 end-4" size="icon-sm">
+              <Button variant="ghost" corner="inset" size="icon-sm">
                 <XIcon />
                 <span className="sr-only">
                   <FormattedMessage {...dialogMessages.close} />

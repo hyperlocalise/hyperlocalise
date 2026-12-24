@@ -85,6 +85,13 @@ function UnassignedAvatar({ className }: { className?: string }) {
   );
 }
 
+const TRIGGER_LOOK = {
+  default: { variant: "field" },
+  sm: { variant: "ghost", size: "icon-sm" },
+  compact: { variant: "quiet", size: "compact", weight: "regular", width: "shrink" },
+  row: { variant: "ghost", size: "sm", weight: "regular", width: "full", align: "start" },
+} as const;
+
 export type IssueAssigneePickerProps = {
   value: string | null;
   onChange: (userId: string | null) => void;
@@ -92,10 +99,12 @@ export type IssueAssigneePickerProps = {
   currentLabel?: string | null;
   disabled?: boolean;
   isLoading?: boolean;
-  className?: string;
-  triggerClassName?: string;
   align?: "start" | "center" | "end";
-  size?: "default" | "sm" | "ghost";
+  /**
+   * `sm` shows only the person's picture. `compact` is for a row of small pickers, and `row` for a
+   * list of fields, where it fills the line.
+   */
+  size?: "default" | "sm" | "compact" | "row";
   /** Replaces "Unassigned" for the option that clears the person. */
   unassignedLabel?: string;
   /** Vendor teams a task can be given to instead of a person. */
@@ -112,8 +121,6 @@ export function IssueAssigneePicker({
   currentLabel,
   disabled = false,
   isLoading = false,
-  className,
-  triggerClassName,
   align = "start",
   size = "default",
   unassignedLabel,
@@ -162,20 +169,7 @@ export function IssueAssigneePicker({
           render={
             <PopoverTrigger
               render={
-                <Button
-                  type="button"
-                  variant={size === "ghost" ? "ghost" : isCompact ? "ghost" : "outline"}
-                  size={isCompact ? "icon-sm" : size === "ghost" ? "default" : "default"}
-                  disabled={disabled || isLoading}
-                  className={cn(
-                    "justify-between gap-2 font-normal",
-                    // Negative margins line the label up with plain text in property lists.
-                    size === "ghost" && "-ms-2 -my-1.5 h-auto px-2 py-1.5 hover:bg-accent-muted",
-                    isCompact &&
-                      "size-8 shrink-0 justify-center rounded-md border-0 bg-transparent p-0 shadow-none hover:bg-accent-muted",
-                    triggerClassName,
-                  )}
-                />
+                <Button type="button" {...TRIGGER_LOOK[size]} disabled={disabled || isLoading} />
               }
             />
           }
@@ -187,7 +181,7 @@ export function IssueAssigneePicker({
             triggerAvatar
           ) : (
             <>
-              <span className={cn("flex min-w-0 flex-1 items-center gap-2 text-start", className)}>
+              <span className="flex min-w-0 flex-1 items-center gap-2 text-start">
                 {triggerAvatar}
                 <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
                   {triggerLabel}
