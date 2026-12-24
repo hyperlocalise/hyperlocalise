@@ -258,6 +258,10 @@ const CONNECTED_SYSTEM_REASON =
   "it is one of the content systems connected to the workspace, which the assistant cannot see";
 const CROWDIN_CONNECTION_REASON =
   "it is filled in from the person's own Crowdin connection when they save";
+const TMS_PROVIDER_REASON =
+  "it is the TMS connected to the workspace, which the assistant cannot see";
+const TMS_PROJECT_REASON = "it is a project's ID in the TMS, which the assistant cannot look up";
+const TMS_CONNECTION_REASON = "it is filled in from the person's own TMS connection when they save";
 const CALLED_WORKFLOW_REASON =
   "it comes from the workflow the person picks, one of the workspace's workflows, which the assistant cannot see";
 
@@ -330,6 +334,23 @@ const PERSON_ONLY_SETTINGS: Partial<Record<VisualCatalogType, Readonly<Record<st
       "it is one of the Crowdin project's members, which the assistant cannot see, and who does the work is the person's decision",
   },
   "action.crowdin_check_progress": { workosUserId: CROWDIN_CONNECTION_REASON },
+  "action.tms_create_job": {
+    provider: TMS_PROVIDER_REASON,
+    tmsProjectId: TMS_PROJECT_REASON,
+    workosUserId: TMS_CONNECTION_REASON,
+    assigneeIds:
+      "it is one of the Lokalise project's members, which the assistant cannot see, and who does the work is the person's decision",
+  },
+  "action.tms_check_progress": {
+    provider: TMS_PROVIDER_REASON,
+    tmsProjectId: TMS_PROJECT_REASON,
+    workosUserId: TMS_CONNECTION_REASON,
+  },
+  "action.tms_get_translations": {
+    provider: TMS_PROVIDER_REASON,
+    tmsProjectId: TMS_PROJECT_REASON,
+    workosUserId: TMS_CONNECTION_REASON,
+  },
   "action.notify_slack": {
     channelId:
       "it takes the Slack channel's ID, not its name, which the assistant cannot look up, and where the message goes is the person's decision",

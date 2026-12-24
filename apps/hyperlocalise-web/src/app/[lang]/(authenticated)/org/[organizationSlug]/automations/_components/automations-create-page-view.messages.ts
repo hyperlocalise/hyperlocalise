@@ -292,6 +292,51 @@ export const automationsCreatePageViewMessages = defineMessages({
     id: "PRKm+wRPu8",
     description: "What the approve-images-before-publish workflow template does",
   },
+  workflowTemplateTranslateInTmsTitle: {
+    defaultMessage: "Translate in your TMS",
+    id: "8K3shBobLM",
+    description:
+      "Title of the workflow template that sends new files to Smartling, Phrase or Lokalise",
+  },
+  workflowTemplateTranslateInTmsDescription: {
+    defaultMessage:
+      "Sends each new source file to Smartling, Phrase or Lokalise as a job, waits until it is done, brings the translations back for review and checks them with QA.",
+    id: "AAUzoIb4He",
+    description: "What the translate-in-your-TMS workflow template does",
+  },
+  workflowTemplateLateTmsJobsTitle: {
+    defaultMessage: "Remind about late TMS jobs",
+    id: "qKaj+Ez5u1",
+    description: "Title of the workflow template that reports late jobs of a TMS",
+  },
+  workflowTemplateLateTmsJobsDescription: {
+    defaultMessage:
+      "Looks over the open jobs in Smartling, Phrase or Lokalise every morning and lists the late ones in Slack. Stays silent when nothing is late.",
+    id: "OUDTpmVx5P",
+    description: "What the remind-about-late-TMS-jobs workflow template does",
+  },
+  stepTmsJob: {
+    defaultMessage: "TMS job",
+    id: "VY08rsNsJc",
+    description:
+      "Step in a featured workflow's flow: a job is opened in Smartling, Phrase or Lokalise",
+  },
+  stepGetTranslations: {
+    defaultMessage: "Bring back",
+    id: "A/+U4u4bny",
+    description:
+      "Step in a featured workflow's flow: finished translations are brought back from the TMS",
+  },
+  stepEveryMorning: {
+    defaultMessage: "Every morning",
+    id: "SO7xao+1HE",
+    description: "Step in a featured workflow's flow: the workflow starts every morning",
+  },
+  stepLateJobs: {
+    defaultMessage: "Late jobs",
+    id: "cbr9fQagir",
+    description: "Step in a featured workflow's flow: late jobs of the TMS are looked up",
+  },
   stepDecide: {
     defaultMessage: "Decide",
     id: "p9pewfQLwB",

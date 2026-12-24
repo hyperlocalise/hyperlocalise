@@ -448,6 +448,14 @@ export function compileWorkflowIssues(
         field: "destinationProjectId",
         reason: "required",
       });
+    // The TMS is a setting a person picks, not an input a step can supply.
+    if (
+      (node.config.kind === "action.tms_create_job" ||
+        node.config.kind === "action.tms_check_progress" ||
+        node.config.kind === "action.tms_get_translations") &&
+      !node.config.provider
+    )
+      add("invalid_node_config", node.id, undefined, { field: "provider", reason: "required" });
     // With nobody to pick from, every run would stop at this step.
     if (
       node.config.kind === "action.pick_assignee" &&
