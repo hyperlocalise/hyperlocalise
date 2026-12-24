@@ -35,6 +35,7 @@ const ROWS: Row[] = [
   {
     key: "dashboard.reviews.summary",
     source: "The dashboard shows how many translations are still waiting for approval.",
+    target: "Das Dashboard zeigt, wie viele Über",
     terms: [
       ["dashboard", "Dashboard"],
       ["translation", "Übersetzung"],
@@ -139,7 +140,7 @@ export const SEGMENTS: ContentEditorSegment[] = ROWS.map((row, index) => ({
   targetText: row.target ?? "",
   sourceLocale: "en-US",
   targetLocale: row.locale ?? "de",
-  status: row.target ? "reviewed" : "pending",
+  status: row.target && index !== 1 ? "reviewed" : "pending",
 }));
 
 export const INTELLIGENCE: Record<string, ContentEditorSegmentIntelligence> = Object.fromEntries(

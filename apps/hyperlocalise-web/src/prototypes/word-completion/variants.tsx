@@ -10,7 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { BookOpenTextIcon, BracketsCurlyIcon, DatabaseIcon } from "@phosphor-icons/react";
+import {
+  BookOpenTextIcon,
+  BracketsCurlyIcon,
+  DatabaseIcon,
+  FolderIcon,
+} from "@phosphor-icons/react";
 import type { EditorView } from "@tiptap/pm/view";
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -29,6 +34,7 @@ const ORIGINS = {
   memory: { Icon: DatabaseIcon, name: "Memory" },
   ai: { Icon: UnicornIcon, name: "AI" },
   placeholder: { Icon: BracketsCurlyIcon, name: "Placeholder" },
+  project: { Icon: FolderIcon, name: "Project" },
 };
 
 function Origin({ suggestion }: { suggestion: Suggestion }) {

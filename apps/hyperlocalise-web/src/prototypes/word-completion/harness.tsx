@@ -70,6 +70,9 @@ function Stage({ variant }: { variant: VariantId }) {
           }),
           (plugin, plugins) => [plugin, ...plugins],
         );
+        editor.commands.focus("end");
+        // Also shows the suggestion when the browser keeps the focus elsewhere.
+        editor.view.dispatch(editor.state.tr.setMeta(completionKey, { type: "refresh" }));
       }
     };
     attach();

@@ -187,10 +187,10 @@ export function createCompletionPlugin({
           return false;
         },
         focus(view) {
-          if (variant === "strip" && view.state.doc.textContent === "")
-            setTimeout(
-              () => !view.isDestroyed && !composing && dispatch(view, { type: "refresh" }),
-            );
+          // The demo starts in the middle of a word, so offer it once the click has placed the cursor.
+          setTimeout(() => {
+            if (!view.isDestroyed && !composing) dispatch(view, { type: "refresh" });
+          }, 60);
           return false;
         },
       },

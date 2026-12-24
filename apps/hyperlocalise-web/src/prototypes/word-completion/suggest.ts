@@ -12,14 +12,21 @@
  */
 import type { ContentEditorSegmentIntelligence } from "@/components/content-editor/shared/types";
 
-export type SuggestionOrigin = "glossary" | "memory" | "ai" | "placeholder";
+import { PROJECT_WORDS } from "./project-words";
+
+export type SuggestionOrigin = "glossary" | "memory" | "ai" | "placeholder" | "project";
 export type Suggestion = { text: string; origin: SuggestionOrigin; detail?: string };
 export type Match = {
   suggestions: Suggestion[];
   /** How many characters before the cursor an accepted suggestion replaces. */
   typedLength: number;
 };
-export type Vocabulary = { words: Suggestion[]; sentences: string[][]; spaceless: boolean };
+export type Vocabulary = {
+  words: Suggestion[];
+  sentences: string[][];
+  spaceless: boolean;
+  locale: string;
+};
 
 const WORD = /\p{L}[\p{L}\p{M}\p{N}]*(?:['’-][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*/gu;
 const WORD_CHARACTER = /[\p{L}\p{M}\p{N}]/u;
@@ -68,7 +75,7 @@ export function buildVocabulary(
     for (const text of found) add({ text, origin: "memory", detail: `${match.matchPercent}%` });
   }
   for (const text of source.match(PLACEHOLDER) ?? []) add({ text, origin: "placeholder" });
-  return { words, sentences, spaceless };
+  return { words, sentences, spaceless, locale };
 }
 
 const fold = (text: string) =>
@@ -101,6 +108,44 @@ function follows(vocabulary: Vocabulary, before: string, word: string) {
   });
 }
 
+const FOLDED = Object.fromEntries(
+  Object.entries(PROJECT_WORDS).map(([locale, words]) => [
+    locale,
+    words.map((text) => ({ text, plain: text.toLowerCase(), folded: fold(text) })),
+  ]),
+);
+
+function projectWords(
+  vocabulary: Vocabulary,
+  before: string,
+  minTyped: number,
+  ignoreAccents: boolean,
+): Match | null {
+  const words = FOLDED[vocabulary.locale.split("-")[0]] ?? [];
+  const tails = vocabulary.spaceless
+    ? [5, 4, 3, 2]
+        .filter((length) => before.length >= length)
+        .map((length) => before.slice(-length))
+    : [before.match(/[\p{L}\p{M}]+(?:-[\p{L}\p{M}]+)*$/u)?.[0] ?? ""];
+  for (const typed of tails) {
+    if (typed.length < minTyped) continue;
+    const wanted = ignoreAccents ? fold(typed) : typed.toLowerCase();
+    const suggestions = words
+      .filter(
+        (word) =>
+          (ignoreAccents ? word.folded : word.plain).startsWith(wanted) &&
+          word.text.length - typed.length >= MIN_CHARACTERS_SAVED,
+      )
+      .slice(0, MAX_SUGGESTIONS)
+      .map(({ text }): Suggestion => ({
+        text: typed[0] !== typed[0].toLowerCase() ? text[0].toUpperCase() + text.slice(1) : text,
+        origin: "project",
+      }));
+    if (suggestions.length > 0) return { suggestions, typedLength: typed.length };
+  }
+  return null;
+}
+
 export function suggest(
   vocabulary: Vocabulary,
   before: string,
@@ -126,7 +171,8 @@ export function suggest(
       };
     })
     .filter((word) => word !== null);
-  if (found.length === 0) return null;
+  const common = projectWords(vocabulary, before, minTyped, ignoreAccents);
+  if (found.length === 0) return common;
   const typedLength = Math.max(...found.map((word) => word.typed));
   const suggestions = found
     .filter((word) => word.typed === typedLength)
@@ -135,6 +181,16 @@ export function suggest(
       (a, b) => a.used - b.used || Number(b.expected) - Number(a.expected) || a.order - b.order,
     )
     .slice(0, MAX_SUGGESTIONS);
+  // The string's own words come first; everyday words of the project fill the rest.
+  if (common?.typedLength === typedLength) {
+    const known = new Set(suggestions.map((word) => word.text.toLowerCase()));
+    suggestions.push(
+      ...common.suggestions
+        .filter((word) => !known.has(word.text.toLowerCase()))
+        .slice(0, MAX_SUGGESTIONS - suggestions.length)
+        .map((word) => ({ ...suggestions[0], detail: undefined, ...word })),
+    );
+  }
   return { suggestions, typedLength };
 }
 
