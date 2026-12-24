@@ -263,8 +263,50 @@
               ]
             },
             {
+              "id": "connect.cms.storyblok",
+              "title": "Translate Storyblok stories",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "connect.cms.storyblok.connect",
+                  "title": "Connect a space",
+                  "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.storyblok.publish",
+                  "title": "Import a folder, approve a translation and push it back",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.storyblok.existing",
+                  "title": "Stories already have translations in Storyblok",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.storyblok.again",
+                  "title": "The story changes or moves, and only new text is translated again",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.storyblok.languages",
+                  "title": "A language the space does not have, or one added later",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.storyblok.trouble",
+                  "title": "Storyblok is busy, fails half way or lost the story",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.storyblok.disconnect",
+                  "title": "Disconnect, and keep the translations",
+                  "who": "Admin"
+                }
+              ]
+            },
+            {
               "id": "connect.cms.others",
-              "title": "Translate Storyblok, Sanity or Intercom content",
+              "title": "Translate Sanity or Intercom content",
               "who": "Manager",
               "missing": "No test.",
               "ticket": "HL-2021"

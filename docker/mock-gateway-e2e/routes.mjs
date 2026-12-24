@@ -38,5 +38,8 @@ export const ROUTES = {
   // Where the files of Contentful's assets are.
   "images.ctfassets.net": "http://contentful-mock:4171",
   "api.webflow.com": "http://webflow-mock:4221",
+  // Storyblok has a host for each region. The other regions have no route.
+  "mapi.storyblok.com": "http://storyblok-mock:4231",
+  "api-us.storyblok.com": "http://storyblok-mock:4231",
   "zernio.com": null,
 };

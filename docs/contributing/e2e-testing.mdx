@@ -68,12 +68,12 @@ When you add a file to the `deps` stage of `Dockerfile.e2e` or to `docker/e2e-ba
 
 ## Start the stack
 
-You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4110, 4120, 4130, 4140, 4150, 4160, 4170, 4180, 4200, 4210, 4220, 4240, 4566, 8080, 8081, 8082, 55432 and 56432 free.
+You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4110, 4120, 4130, 4140, 4150, 4160, 4170, 4180, 4200, 4210, 4220, 4230, 4240, 4566, 8080, 8081, 8082, 55432 and 56432 free.
 
 1. From the repository root, build the images:
 
    ```bash
-   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock contentful-mock crowdin-mock github-mock gitlab-mock google-drive-mock hubspot-mock lara-mock linear-mock lokalise-mock phrase-mock resend-mock slack-mock smartling-mock turbopuffer-mock webflow-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
+   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock contentful-mock crowdin-mock github-mock gitlab-mock google-drive-mock hubspot-mock lara-mock linear-mock lokalise-mock phrase-mock resend-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
    docker compose -f docker-compose.e2e.yml build web
    ```
 
@@ -131,6 +131,7 @@ Local Workspace has the project "Marketing site" with the file `locales/en.json`
 | `http://localhost:4200` | Phrase mock's test controls. `/accounts/<id>/requests` lists the requests of an account. |
 | `http://localhost:4210` | Lokalise mock's test controls. `/accounts/<id>/projects` lists an account's projects as Lokalise holds them. |
 | `http://localhost:4220` | Webflow mock's test controls. `/sites/<site>` lists a site's collections and items, with each language. |
+| `http://localhost:4230` | Storyblok mock's test controls. `/spaces/<space>` lists a space's stories, with the text of each language. |
 | `http://localhost:4240` | Google Drive mock's test controls. `/accounts/<id>/files` lists an account's files, and `/requests` the requests it received. |
 | `http://localhost:4566` | Floci, the local AWS |
 | `localhost:55432` | Postgres. The user, password and database are all `hyperlocalise`. |
@@ -179,6 +180,7 @@ Isolated flows run in parallel across 4 workers by default, sharing one Chromium
 | Crowdin API v2 | Our mock, `docker/crowdin-mock-e2e/server.mjs`, at `https://api.crowdin-mock.test/api/v2` | Only the calls behind live Crowdin projects, glossaries and translation memories. A project has members, branches, directories, files, strings, translations, approvals, comments, progress and tasks (TMS jobs). The app can add, change and remove translations, remove approvals, hide strings, add comments, and change a task's title, description, due date and assignees, and the next read shows it. It also lists the tasks of the member whose token it is (`userId` in the loaded data), for My jobs. Glossaries, concepts, terms and translation memories are read-only. A glossary can be exported as TBX and a memory as TMX, and a test sets how often the app has to ask before a memory's export is ready. There are no project file downloads, uploads or concordance searches, strings can't be filtered by task, and the lists of labels, screenshots and task comments are always empty. A string filter outside the few CroQL conditions the mock knows gets 400. Each connection's data is kept by its token, so tests do not see each other's. A test loads it, makes Crowdin answer empty, fail, or fail or refuse only its exports, and reads the projects it holds and the requests it received, with what each write sent, on `http://localhost:4050`. The [mock gateway](#mock-gateway) puts HTTPS in front of it, there and at `https://api.crowdin.com`. Any other call gets 404. |
 | Contentful | Our mock, `docker/contentful-mock-e2e/server.mjs`, at `https://api.contentful.com`, `https://upload.contentful.com` and `https://images.ctfassets.net` through the [mock gateway](#mock-gateway) | Only the Content Management API calls the app makes: a space's languages and content types, reading and updating entries and assets, uploads, and webhooks. An update needs the current version and replaces the whole entry, as on Contentful. A test loads a space for a token of its own, then edits, publishes or deletes entries as an editor, makes the token expire or Contentful too busy, and reads what the app wrote, with `helpers/contentful-fixture.ts`. Publishing sends the webhook to `web` at once. Any other call gets 404. |
 | Webflow | Our mock, `docker/webflow-mock-e2e/server.mjs`, at `https://api.webflow.com` through the [mock gateway](#mock-gateway) | Only the Data API v2 calls the app makes: sites with their languages, collections, listing and reading items, adding or updating one language of an item, and publishing. It refuses what Webflow's docs say Webflow refuses, such as a slug with spaces. It was not compared with a real site. |
+| Storyblok | Our mock, `docker/storyblok-mock-e2e/server.mjs`, at `https://mapi.storyblok.com` and `https://api-us.storyblok.com` through the [mock gateway](#mock-gateway) | Only the Management API calls the app makes: spaces with their languages, listing stories and folders, and exporting and importing a story's translatable text in one language. A space answers on the host of its region only. It was not compared with a real space. |
 | GitLab.com | Our mock, `docker/gitlab-mock-e2e/server.mjs`, at `https://gitlab.com` through the [mock gateway](#mock-gateway) | See [GitLab](#gitlab). |
 | Google Drive | Our mock, `docker/google-drive-mock-e2e/server.mjs`, at `https://www.googleapis.com` through the [mock gateway](#mock-gateway) | The Drive API v3 calls the app makes: listing folders and shared drives, reading, downloading and exporting files, making folders and uploading files. Folders, the trash and `fields` work as in Drive. A test loads an account for the token of a connected person, changes, trashes or deletes files, makes Drive fail or refuse the token, and reads what the app wrote, with `helpers/google-drive-fixture.ts`. Any other call gets 404. |
 | HubSpot API | Our mock, `docker/hubspot-mock-e2e/server.mjs` | Reached at `https://api.hubapi.com` through the [mock gateway](#mock-gateway). Every account holds the same content: one marketing email, no blog posts and no forms. It accepts any token, and nothing can be changed. Any other call gets 404. |
@@ -252,6 +254,7 @@ Most clients call a fixed HTTPS address, such as `https://api.linear.app`. Insid
 | `hooks.webhook-receiver.test` | Webhook receiver |
 | `api.contentful.com`, `upload.contentful.com`, `images.ctfassets.net` | Contentful mock, for its API, its uploads and its asset files |
 | `api.webflow.com` | Webflow mock |
+| `mapi.storyblok.com`, `api-us.storyblok.com` | Storyblok mock, for spaces in Europe and in the United States |
 | `zernio.com` | No mock yet. The call gets 400. |
 
 - **Unknown calls.** A call to a host without a mock never leaves the stack. The gateway answers 400 and logs `no mock for GET https://...`. Read it with `docker logs hyperlocalise-e2e-mock-gateway-1`, or in a test with `gatewayRequests` in `helpers/mock-gateway.ts`.
@@ -601,6 +604,7 @@ Start from these helpers:
 | `helpers/linear-fixture.ts` | Connect a person's Linear account, load its teams, make Linear fail or the connection expire, and read the issues it received. |
 | `helpers/contentful-fixture.ts` | Make a Contentful space with entries and images, connect it, add an automation that translates it, edit or publish an entry as an editor, make Contentful fail, and read the entries and what a run did. |
 | `helpers/webflow-fixture.ts` | Make a Webflow site with posts, connect it, add an automation that imports it, start an import or a push, edit or delete a post as an editor, make Webflow fail, and read the posts in each language. |
+| `helpers/storyblok-fixture.ts` | Make a Storyblok space with stories, connect it, add an automation that imports it, start an import or a push, edit, move or delete a story as an editor, make Storyblok fail, and read a story in each language. |
 | `helpers/gitlab-fixture.ts` | Make a GitLab project with files and a token for it, connect it on the Integrations page, set up and run a project's sync in the browser or through the API, act as a colleague or a reviewer, make GitLab fail, and read its branches, files, merge requests and the calls that changed something. |
 | `helpers/google-drive-fixture.ts` | Make a Google Drive with folders and files, connect it, add an automation that watches a folder, run the check for changed files, change or trash a file as a person in Drive, and read what the app wrote. |
 | `helpers/slack-fixture.ts` | Make a Slack workspace, connect it on the Integrations page, add the bot to a channel, post as a person, and read a thread or the Slack Connect channel. |
@@ -679,6 +683,7 @@ If you have Lens, run `lens journeys` to check the tags and `lens journeys --gap
 - **A new Crowdin call:** add it to `docker/crowdin-mock-e2e/server.mjs`, then rebuild `crowdin-mock`. Until then the mock answers 404 and logs the call. A new CroQL condition goes in `croqlCondition` in the same file. A test saves a Crowdin connection with `seedCrowdinConnection` in `apps/hyperlocalise-web/src/e2e/helpers/crowdin-glossary-fixture.ts`. `buildCrowdinProject` in `crowdin-project-fixture.ts` makes a project with files, strings and translations, and `provisionCrowdinJobsWorkspace` in `crowdin-jobs-fixture.ts` a workspace with Crowdin tasks.
 - **A new Contentful call:** add it to `docker/contentful-mock-e2e/server.mjs`, then rebuild `contentful-mock`. Until then the mock answers 404 and logs the call.
 - **A new Webflow call:** add it to `docker/webflow-mock-e2e/server.mjs`, then rebuild `webflow-mock`. Until then the mock answers 404 and logs the call.
+- **A new Storyblok call:** add it to `docker/storyblok-mock-e2e/server.mjs`, then rebuild `storyblok-mock`. Until then the mock answers 404 and logs the call.
 - **A new GitLab call:** add it to `docker/gitlab-mock-e2e/server.mjs`, then rebuild `gitlab-mock`. Until then the mock answers 404 and logs the call.
 - **A new Google Drive call:** add it to `docker/google-drive-mock-e2e/server.mjs`, then rebuild `google-drive-mock`. Until then the mock answers 404 and logs the call.
 - **A new HubSpot call:** add it to `docker/hubspot-mock-e2e/server.mjs`, then rebuild `hubspot-mock`. Until then the mock answers 404 and logs the call.
