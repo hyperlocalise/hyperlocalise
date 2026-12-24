@@ -12,17 +12,15 @@
  */
 "use client";
 
+import { DoneIcon, InProgressIcon, ProblemIcon } from "@/components/ui/app-icons";
 import { Row } from "@/components/ui/layout/row";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { createElement, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import {
   CaretDownIcon,
   CaretRightIcon,
-  CheckCircleIcon,
-  CircleHalfIcon,
   ClockCounterClockwiseIcon,
   HandGrabbingIcon,
-  WarningCircleIcon,
   type IconProps,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -88,12 +86,12 @@ type SectionStyle = {
  */
 const sectionStyles: Record<MyJobsIntent, SectionStyle> = {
   attention: {
-    icon: WarningCircleIcon,
+    icon: ProblemIcon,
     iconClassName: "text-warning",
     countIntent: "warning",
   },
   in_progress: {
-    icon: CircleHalfIcon,
+    icon: InProgressIcon,
     iconClassName: "text-info",
     countIntent: "info",
   },
@@ -103,7 +101,7 @@ const sectionStyles: Record<MyJobsIntent, SectionStyle> = {
     countIntent: "neutral",
   },
   completed: {
-    icon: CheckCircleIcon,
+    icon: DoneIcon,
     iconClassName: "text-success",
     countIntent: "success",
   },

@@ -13,15 +13,19 @@
  * Version 2.0 or later.
  */
 
-import { QueriesIcon } from "@/components/ui/app-icons";
 import {
-  AlarmIcon,
+  CancelledIcon,
+  DoneIcon,
+  FailedIcon,
+  NeedsReviewIcon,
+  OverdueIcon,
+  QueriesIcon,
+} from "@/components/ui/app-icons";
+import {
   ArrowUUpLeftIcon,
   BriefcaseIcon,
   CalendarIcon,
   ChatTextIcon,
-  CheckCircleIcon,
-  EyeIcon,
   FlagIcon,
   PlayIcon,
   UserCheckIcon,
@@ -62,10 +66,10 @@ type KindLook = { label: MessageDescriptor; icon: Icon; tone: IconTileTone };
  * that is late or waits for the reader. A cancelled task asks nothing of a vendor, so it is grey.
  */
 const KINDS: Record<InboxUpdateKind, KindLook> = {
-  overdue: { label: messages.overdue, icon: AlarmIcon, tone: "destructive" },
+  overdue: { label: messages.overdue, icon: OverdueIcon, tone: "destructive" },
   sentBack: { label: messages.sentBack, icon: ArrowUUpLeftIcon, tone: "warning" },
-  late: { label: messages.overdue, icon: AlarmIcon, tone: "destructive" },
-  failed: { label: messages.failed, icon: XCircleIcon, tone: "destructive" },
+  late: { label: messages.overdue, icon: OverdueIcon, tone: "destructive" },
+  failed: { label: messages.failed, icon: FailedIcon, tone: "destructive" },
   restarted: { label: messages.restarted, icon: PlayIcon, tone: "subtle" },
   dueSoon: { label: messages.dueSoon, icon: CalendarIcon, tone: "warning" },
   dueLater: { label: messages.dueRemoved, icon: CalendarIcon, tone: "subtle" },
@@ -73,12 +77,12 @@ const KINDS: Record<InboxUpdateKind, KindLook> = {
   answered: { label: messages.queryAnswered, icon: QueriesIcon, tone: "success" },
   assigned: { label: messages.assigned, icon: BriefcaseIcon, tone: "info" },
   claimed: { label: messages.claimed, icon: BriefcaseIcon, tone: "info" },
-  readyForReview: { label: messages.readyForReview, icon: EyeIcon, tone: "success" },
+  readyForReview: { label: messages.readyForReview, icon: NeedsReviewIcon, tone: "success" },
   opened: { label: messages.opened, icon: PlayIcon, tone: "info" },
   available: { label: messages.available, icon: UsersIcon, tone: "category-2" },
-  changedSince: { label: messages.changedSince, icon: CheckCircleIcon, tone: "subtle" },
-  done: { label: messages.done, icon: CheckCircleIcon, tone: "success" },
-  cancelled: { label: messages.cancelled, icon: XCircleIcon, tone: "subtle" },
+  changedSince: { label: messages.changedSince, icon: DoneIcon, tone: "subtle" },
+  done: { label: messages.done, icon: DoneIcon, tone: "success" },
+  cancelled: { label: messages.cancelled, icon: CancelledIcon, tone: "subtle" },
   unclaimed: { label: messages.unclaimed, icon: WarningIcon, tone: "warning" },
   declined: { label: messages.declined, icon: WarningIcon, tone: "warning" },
   mentioned: { label: messages.mentioned, icon: ChatTextIcon, tone: "info" },
@@ -89,20 +93,20 @@ const KINDS: Record<InboxUpdateKind, KindLook> = {
   sourceMistake: { label: messages.sourceMistake, icon: WarningIcon, tone: "warning" },
   qaErrors: { label: messages.qaErrors, icon: WarningIcon, tone: "warning" },
   qaFailed: { label: messages.qaFailed, icon: WarningIcon, tone: "destructive" },
-  termApproved: { label: messages.termApproved, icon: CheckCircleIcon, tone: "success" },
+  termApproved: { label: messages.termApproved, icon: DoneIcon, tone: "success" },
   termRejected: { label: messages.termRejected, icon: XCircleIcon, tone: "destructive" },
   approvalWaiting: { label: messages.approvalWaiting, icon: UserCheckIcon, tone: "info" },
-  approved: { label: messages.approved, icon: CheckCircleIcon, tone: "success" },
+  approved: { label: messages.approved, icon: DoneIcon, tone: "success" },
   rejected: { label: messages.rejected, icon: XCircleIcon, tone: "destructive" },
   changesRequested: { label: messages.changesRequested, icon: ArrowUUpLeftIcon, tone: "warning" },
-  approvalExpired: { label: messages.approvalExpired, icon: AlarmIcon, tone: "subtle" },
-  approvalCancelled: { label: messages.approvalCancelled, icon: XCircleIcon, tone: "subtle" },
+  approvalExpired: { label: messages.approvalExpired, icon: OverdueIcon, tone: "subtle" },
+  approvalCancelled: { label: messages.approvalCancelled, icon: CancelledIcon, tone: "subtle" },
 };
 
 /** To a team a cancelled task is news: what comes after it keeps waiting. */
 const CANCELLED_FOR_MEMBERS: KindLook = {
   label: messages.cancelledMember,
-  icon: XCircleIcon,
+  icon: CancelledIcon,
   tone: "destructive",
 };
 

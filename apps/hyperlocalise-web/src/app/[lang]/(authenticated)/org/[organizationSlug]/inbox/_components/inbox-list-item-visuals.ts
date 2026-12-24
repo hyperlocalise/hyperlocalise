@@ -12,17 +12,22 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ChatIcon, QueriesIcon } from "@/components/ui/app-icons";
+import {
+  CancelledIcon,
+  ChatIcon,
+  DoneIcon,
+  FailedIcon,
+  NeedsReviewIcon,
+  OverdueIcon,
+  QueriesIcon,
+} from "@/components/ui/app-icons";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import type { IconTileTone } from "@/components/ui/icon-tile";
 import {
-  AlarmIcon,
   ArrowUUpLeftIcon,
   WarningIcon,
   BriefcaseIcon,
   CalendarIcon,
-  CheckCircleIcon,
-  EyeIcon,
   ChatTextIcon,
   FlagIcon,
   PlayIcon,
@@ -232,7 +237,7 @@ export function getNotificationListItemVisual(
       };
     case "job_ready_for_review":
       return {
-        typeIcon: EyeIcon,
+        typeIcon: NeedsReviewIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobReadyForReviewType),
         badgeClassName: inboxBadgeIconGreen,
         tone: "green",
@@ -267,14 +272,14 @@ export function getNotificationListItemVisual(
       };
     case "job_completed":
       return {
-        typeIcon: CheckCircleIcon,
+        typeIcon: DoneIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobCompletedType),
         badgeClassName: inboxBadgeIconGreen,
         tone: "green",
       };
     case "job_cancelled":
       return {
-        typeIcon: XCircleIcon,
+        typeIcon: CancelledIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobCancelledType),
         badgeClassName: inboxBadgeIconRed,
         tone: "red",
@@ -302,7 +307,7 @@ export function getNotificationListItemVisual(
       };
     case "job_overdue":
       return {
-        typeIcon: AlarmIcon,
+        typeIcon: OverdueIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobOverdueType),
         badgeClassName: inboxBadgeIconRed,
         tone: "red",
@@ -316,21 +321,21 @@ export function getNotificationListItemVisual(
       };
     case "job_late":
       return {
-        typeIcon: AlarmIcon,
+        typeIcon: OverdueIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobLateType),
         badgeClassName: inboxBadgeIconRed,
         tone: "red",
       };
     case "job_failed":
       return {
-        typeIcon: XCircleIcon,
+        typeIcon: FailedIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobFailedType),
         badgeClassName: inboxBadgeIconRed,
         tone: "red",
       };
     case "glossary_proposal_approved":
       return {
-        typeIcon: CheckCircleIcon,
+        typeIcon: DoneIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.glossaryProposalApprovedType),
         badgeClassName: inboxBadgeIconGreen,
         tone: "green",

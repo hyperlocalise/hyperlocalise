@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DoneIcon, FailedIcon } from "@/components/ui/app-icons";
 import { Grid } from "@/components/ui/layout/grid";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
@@ -19,7 +20,6 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useRef, useState } from "react";
 import {
   BrowsersIcon,
-  CheckCircleIcon,
   DotsThreeIcon,
   FilmStripIcon,
   ImageBrokenIcon,
@@ -638,11 +638,11 @@ function UploadQueue({
                 {row.status === "uploading" ? (
                   <Spinner />
                 ) : row.status === "done" ? (
-                  <CheckCircleIcon
+                  <DoneIcon
                     className={cn("size-4", row.unresolvedCount ? "text-warning" : "text-success")}
                   />
                 ) : row.status === "failed" ? (
-                  <WarningCircleIcon className="size-4 text-destructive" />
+                  <FailedIcon className="size-4 text-destructive" />
                 ) : null}
                 <Text
                   tagName="span"

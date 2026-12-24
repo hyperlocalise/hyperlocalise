@@ -12,21 +12,24 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  CancelledIcon,
+  DoneIcon,
+  FailedIcon,
+  InProgressIcon,
+  NeedsReviewIcon,
+  OverdueIcon,
+  ProblemIcon,
+  QueuedIcon,
+} from "@/components/ui/app-icons";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Badge } from "@/components/ui/badge";
 import { useState, type ComponentType } from "react";
 import {
   ArrowsInLineHorizontalIcon,
-  CheckCircleIcon,
-  CircleDashedIcon,
-  CircleHalfIcon,
   ClockIcon,
-  EyeIcon,
-  ProhibitIcon,
-  QuestionIcon,
-  WarningIcon,
-  XCircleIcon,
+  DotsThreeCircleIcon,
   type IconProps,
   type IconWeight,
 } from "@phosphor-icons/react";
@@ -90,49 +93,49 @@ type ColumnStyle = {
  */
 export const columnStyles: Record<ColumnKey, ColumnStyle> = {
   queued: {
-    icon: CircleDashedIcon,
+    icon: QueuedIcon,
     iconWeight: "bold",
     iconClassName: "text-neutral",
     accentClassName: "border-t-neutral",
     countIntent: "neutral",
   },
   running: {
-    icon: CircleHalfIcon,
+    icon: InProgressIcon,
     iconWeight: "fill",
     iconClassName: "text-info",
     accentClassName: "border-t-info",
     countIntent: "info",
   },
   waiting_for_review: {
-    icon: EyeIcon,
+    icon: NeedsReviewIcon,
     iconWeight: "bold",
     iconClassName: "text-warning",
     accentClassName: "border-t-warning",
     countIntent: "warning",
   },
   failed: {
-    icon: XCircleIcon,
+    icon: FailedIcon,
     iconWeight: "fill",
     iconClassName: "text-destructive",
     accentClassName: "border-t-destructive",
     countIntent: "destructive",
   },
   succeeded: {
-    icon: CheckCircleIcon,
+    icon: DoneIcon,
     iconWeight: "fill",
     iconClassName: "text-success",
     accentClassName: "border-t-success",
     countIntent: "success",
   },
   cancelled: {
-    icon: ProhibitIcon,
+    icon: CancelledIcon,
     iconWeight: "bold",
     iconClassName: "text-subtle-foreground",
     accentClassName: "border-t-neutral-border",
     countIntent: "neutral",
   },
   other: {
-    icon: QuestionIcon,
+    icon: DotsThreeCircleIcon,
     iconWeight: "bold",
     iconClassName: "text-subtle-foreground",
     accentClassName: "border-t-neutral-border",
@@ -276,7 +279,7 @@ export function DueChip({ job, now }: { job: JobRow; now?: number }) {
   const isClosed = isTerminalBoardStatus(job.status);
   const isOverdue = urgency === "overdue" && !isClosed;
   const isSoon = urgency === "soon" && !isClosed;
-  const Icon = isOverdue ? WarningIcon : ClockIcon;
+  const Icon = isOverdue ? OverdueIcon : ClockIcon;
 
   return (
     <Tooltip>
@@ -465,7 +468,7 @@ function JobBoardCard({
               />
             }
           >
-            <WarningIcon className="mt-px size-3.5 shrink-0" weight="fill" />
+            <ProblemIcon className="mt-px size-3.5 shrink-0" weight="fill" />
             <Text tagName="span" lineClamp={2} size="inherit">
               {failureSummary}
             </Text>

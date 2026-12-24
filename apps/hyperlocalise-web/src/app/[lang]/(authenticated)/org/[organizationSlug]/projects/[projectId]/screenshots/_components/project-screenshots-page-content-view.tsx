@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DoneIcon, FailedIcon } from "@/components/ui/app-icons";
 import { Grid } from "@/components/ui/layout/grid";
 import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
 import { Rows } from "@/components/ui/layout/rows";
@@ -21,14 +22,12 @@ import { LoadError } from "@/components/ui/load-error";
 import { FileDropArea } from "@/components/ui/file-drop-area";
 import { type ComponentProps, useState, type ReactNode } from "react";
 import {
-  CheckCircleIcon,
   DotsThreeIcon,
   DownloadSimpleIcon,
   EyeIcon,
   FunnelSimpleIcon,
   GitBranchIcon,
   UploadSimpleIcon,
-  WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -972,8 +971,8 @@ function UploadQueue({
                 }
               >
                 {row.status === "uploading" ? <Spinner /> : null}
-                {row.status === "done" ? <CheckCircleIcon /> : null}
-                {row.status === "failed" ? <WarningCircleIcon /> : null}
+                {row.status === "done" ? <DoneIcon /> : null}
+                {row.status === "failed" ? <FailedIcon /> : null}
                 {row.status === "failed"
                   ? intl.formatMessage(messages.uploadFailed)
                   : uploadStatusLabel(row, intl)}
