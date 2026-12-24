@@ -625,8 +625,38 @@
           "id": "connect.email.loops",
           "title": "Translate Loops emails and send them back",
           "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2022"
+          "steps": [
+            {
+              "id": "connect.email.loops.publish",
+              "title": "Import an email, approve its translation and push it back",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.loops.kinds",
+              "title": "Campaigns and workflow emails, also into Japanese",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.loops.languages",
+              "title": "Regional languages, and a language that Loops cannot name",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.loops.again",
+              "title": "The email changes, and only that is translated again",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.loops.trouble",
+              "title": "Loops is busy, or a push fails half way",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.loops.connect",
+              "title": "A wrong key, translators kept out, and translations kept after disconnecting",
+              "who": "Admin"
+            }
+          ]
         }
       ]
     },
