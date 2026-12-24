@@ -162,6 +162,8 @@ func TestOpenAPIDocumentCoversImplementedResources(t *testing.T) {
 		"/v1/projects/{projectId}/translations/approve":                "post",
 		"/v1/projects/{projectId}/translations/send-to-review":         "post",
 		"/v1/projects/{projectId}/screenshots":                         "post",
+		"/v1/projects/{projectId}/previews":                            "post",
+		"/v1/projects/{projectId}/previews/check":                      "post",
 		"/v1/projects/{projectId}/screenshots/{screenshotId}/finalize": "post",
 		"/v1/projects/{projectId}/screenshots/{screenshotId}/markers":  "post",
 		"/v1/jobs/{jobId}/strings":                                     "delete",

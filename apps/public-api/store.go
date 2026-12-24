@@ -13,6 +13,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/projecttemplate"
+	"github.com/hyperlocalise/hyperlocalise/internal/visualcapture"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -201,6 +202,8 @@ type resourceStore interface {
 	screenshotCoverage(context.Context, principal, string, string) (screenshotCoverage, error)
 	upsertScreenshotMarkers(context.Context, principal, string, string, []screenshotMarkerInput) ([]screenshotMarker, error)
 	deleteScreenshotMarker(context.Context, principal, string, string, string) error
+	storePreview(context.Context, principal, string, string, visualcapture.PreviewInput) (visualcapture.Preview, error)
+	checkPreviews(context.Context, principal, string, string, []visualcapture.DigestCheck) ([]visualcapture.DigestCheckResult, error)
 	listFigmaAttachments(context.Context, principal, string, figmaAttachmentFilters) ([]figmaAttachment, int, error)
 	getFigmaAttachment(context.Context, principal, string, string) (figmaAttachment, error)
 	createFigmaAttachment(context.Context, principal, string, string) (figmaAttachment, error)
