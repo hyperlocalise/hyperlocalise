@@ -38,8 +38,8 @@ Under **Translation & Content Editor behavior**, set **Deliver translations** on
 | --- | --- |
 | **Any time** (the default) | Nothing extra is needed. Each download or sync keeps its own rules: file downloads include text that is not approved unless you ask for approved only, while repository syncs, integrations and releases send approved text. |
 | **Once approved** | It is approved. |
-| **Approved, after one review** | It is approved, and one person has finished a review task on it. |
-| **Approved, after two reviews by different people** | It is approved, and two different people have each finished a review task on it. |
+| **After one review** | It is approved, and one person has finished a review task on it. |
+| **After two reviews** | It is approved, and two different people have each finished a review task on it. |
 
 The choice applies to **Download translations** and zip downloads, `hl sync pull`, GitHub, GitLab and Bitbucket syncs, integrations and design tools, [CDN releases](/platform/developers/cdn-distributions), the public API and MCP downloads. A string that is not ready counts as untranslated there: most files keep its source text, and a repository sync or integration leaves it out as it does any string without an approved translation.
 

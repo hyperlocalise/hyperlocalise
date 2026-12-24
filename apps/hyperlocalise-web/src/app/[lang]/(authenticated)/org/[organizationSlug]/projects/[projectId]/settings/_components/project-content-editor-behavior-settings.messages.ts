@@ -65,8 +65,8 @@ export const projectContentEditorBehaviorMessages = defineMessages({
   },
   deliveryDescription: {
     defaultMessage:
-      "What a string needs before downloads, the CLI, syncs, integrations and releases send its translation. A review counts when a person finishes a proofread task that covers the string.",
-    id: "Pf3FhlFU4D",
+      "What a string needs before downloads, the CLI, syncs, integrations and releases send its translation. After one or two reviews, it must also be approved. A review counts when a person finishes a proofread task that covers the string, and two reviews need two different people.",
+    id: "h6jsWRjS6U",
     description: "Description of the setting for what a translation needs before it is delivered",
   },
   deliveryAny: {
@@ -80,13 +80,13 @@ export const projectContentEditorBehaviorMessages = defineMessages({
     description: "Option: only approved translations are delivered",
   },
   deliveryOneReview: {
-    defaultMessage: "Approved, after one review",
-    id: "PzQpeKo9Hf",
+    defaultMessage: "After one review",
+    id: "m2PHfzudl9",
     description: "Option: a translation is delivered once approved and one review task is finished",
   },
   deliveryTwoReviews: {
-    defaultMessage: "Approved, after two reviews by different people",
-    id: "sp2aaXPtOC",
+    defaultMessage: "After two reviews",
+    id: "u41qJ7IYKk",
     description:
       "Option: a translation is delivered once approved and two people have each finished a review task",
   },

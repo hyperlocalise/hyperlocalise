@@ -122,7 +122,7 @@ describe("ProjectContentEditorBehaviorSettings", () => {
     await user.click(setting);
     await user.click(
       await screen.findByRole("option", {
-        name: "Approved, after two reviews by different people",
+        name: "After two reviews",
       }),
     );
 
