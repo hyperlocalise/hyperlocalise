@@ -533,7 +533,7 @@ func glossaryTermPageWhere(g glossaryRecord, conceptID string, filters glossaryT
 		add(`t.updated_at<=?::timestamptz`, filters.ModifiedTo)
 	}
 	if filters.Search != "" {
-		pattern := "%" + filters.Search + "%"
+		pattern := containsPattern(filters.Search)
 		searchClauses := []string{
 			`t.term ilike ?`,
 			`t.description ilike ?`,

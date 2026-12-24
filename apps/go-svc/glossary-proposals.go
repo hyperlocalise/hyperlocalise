@@ -250,7 +250,7 @@ func (api *glossaryAPI) listGlossaryProposals(r *http.Request, _ glossaryActor, 
 		return nil, 0, invalidGlossary()
 	}
 	if search := trimGlossaryInput(query.Get("search")); search != "" {
-		add(`(t.term ilike ? or c.primary_term ilike ?)`, "%"+search+"%")
+		add(`(t.term ilike ? or c.primary_term ilike ?)`, containsPattern(search))
 	}
 	from := ` from glossary_terms t join glossary_concepts c on c.id=t.concept_id join glossaries g on g.id=t.glossary_id left join users u on u.id=t.created_by_user_id where ` + where
 	var total int

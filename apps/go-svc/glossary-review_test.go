@@ -368,5 +368,11 @@ func TestGlossaryListFiltersAndSort(t *testing.T) {
 	require.EqualValues(t, 3, out["unfilteredTotal"])
 	_, names = list("projectId=" + project + "&source=native")
 	require.Equal(t, []string{"Gamma"}, names)
+	scope.MustGlossary(t, "", "Save 50% now", "en-US")
+	scope.MustGlossary(t, "", "Save 50 now", "en-US")
+	_, names = list("search=50%25")
+	require.Equal(t, []string{"Save 50% now"}, names)
+	_, names = list("search=l_ha")
+	require.Empty(t, names)
 	glossaryCall(t, api, scope, "GET", scope.OrgPath("/glossaries?sort=random"), "", 400)
 }
