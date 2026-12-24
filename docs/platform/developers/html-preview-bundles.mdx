@@ -6,7 +6,7 @@ description: "Package one screen as a portable .hlpreview.zip so reviewers can s
 
 An HTML preview bundle is a saved copy of one screen. Hyperlocalise Platform renders it in the reviewer's browser, so reviewers can see whether a translation fits even when your app is private, local or offline.
 
-Storybook captures and hand-written pages use the same format. Each bundle is one screen at one viewport, locale and variant. To configure Storybook captures, see the [Storybook addon](/platform/developers/storybook-addon).
+Storybook captures, the [browser extension](/platform/connections/browser-extension) and hand-written pages use the same format. Each bundle is one screen at one viewport, locale and variant. To configure Storybook captures, see the [Storybook addon](/platform/developers/storybook-addon).
 
 <Note>
 HTML previews are part of a pilot. The format is stable at version 1.
@@ -143,7 +143,7 @@ Each Storybook story is one card. Pick a viewport, variant or locale to see that
 
 People who can edit the project can:
 
-- **Upload** one or more `.hlpreview.zip` files, such as the CLI's output. You don't need a website. (The [Figma plugin](/platform/connections/figma#strings-from-code) sends its previews itself.) A bundle updates the branch's capture with the same screen, locale, viewport and variant, even when your search hides it. Otherwise it is added as a manual upload. Re-uploading one viewport leaves the other viewports and variants as they were, and uploading the same file again adds nothing.
+- **Upload** one or more `.hlpreview.zip` files, such as the CLI's output. You don't need a website. (The [Figma plugin](/platform/connections/figma#strings-from-code) sends its previews itself, and so does the [browser extension](/platform/connections/browser-extension).) A bundle updates the branch's capture with the same screen, locale, viewport and variant, even when your search hides it. Otherwise it is added as a manual upload. Re-uploading one viewport leaves the other viewports and variants as they were, and uploading the same file again adds nothing.
 - **Replace** a capture with a new bundle of the same screen, locale, viewport and variant.
 - **Delete** a capture with every revision.
 - **Bind strings.** A node whose key is in several files, or on no string of the branch, is listed under **Strings**. Pick the string it shows. A node that names its file is only offered strings of that file. The next upload keeps the choice while the node shows the same key and names the same file.

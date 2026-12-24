@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcetext"
@@ -87,11 +88,13 @@ type projectLocales struct {
 }
 
 type stringFilters struct {
-	Keys          []string
-	KeyPrefix     string
-	Tags          []string
-	Search        string
-	FilePath      string
+	Keys      []string
+	KeyPrefix string
+	Tags      []string
+	Search    string
+	FilePath  string
+	// Branch keeps one version branch's strings. Empty lists every branch's.
+	Branch        string
 	IncludeHidden bool
 	Limit         int
 	Offset        int
@@ -326,6 +329,12 @@ func (s *postgresStore) listStrings(ctx context.Context, actor principal, projec
 	}
 	if filters.FilePath != "" {
 		where.add("f.source_path = ?", filters.FilePath)
+	}
+	if filters.Branch != "" {
+		if _, err := resolveScreenshotBranch(ctx, s.pool, scope, filters.Branch); err != nil {
+			return nil, 0, err
+		}
+		where.add("k.branch_name = ?", nativejob.NormalizeBranchName(filters.Branch))
 	}
 	if condition, pattern, ok := stringSearchCondition(filters.Search); ok {
 		where.add(condition, pattern)

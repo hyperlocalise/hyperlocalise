@@ -1070,6 +1070,7 @@ paths:
                 keyPrefix: { type: string, maxLength: 1000, description: "Keys starting with this text, matched literally and case-sensitively." }
                 search: { type: string, maxLength: 200, description: "Case-insensitive match on key or source text." }
                 filePath: { type: string, maxLength: 2048 }
+                branch: { type: string, maxLength: 255, description: "Only this version branch's strings, for example `main`. Without it, the copy of a string on every branch is listed." }
                 tags:
                   type: array
                   maxItems: 10
