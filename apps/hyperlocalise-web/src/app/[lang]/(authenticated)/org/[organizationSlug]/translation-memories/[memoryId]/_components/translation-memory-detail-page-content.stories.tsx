@@ -310,6 +310,35 @@ export const EditApprovedEntry: Story = {
   },
 };
 
+export const DeleteSelected: Story = {
+  parameters: createDetailStoryParameters({ memory: memoryFixture }),
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      (await canvas.findAllByRole("checkbox", { name: "Select all visible entries" }))[0]!,
+    );
+    await expect(canvas.getByRole("button", { name: "Return to draft" })).toBeEnabled();
+    await userEvent.click(canvas.getByRole("button", { name: "Delete 2 entries" }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: "Delete 2 entries?" }));
+    await expect(
+      dialog.getByText("2 selected · from 2 matching · en-US → fr-FR"),
+    ).toBeInTheDocument();
+    await expect(dialog.getByRole("button", { name: "Export selected" })).toBeEnabled();
+  },
+};
+
+export const ExportSelected: Story = {
+  parameters: createDetailStoryParameters({ memory: memoryFixture }),
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      (await canvas.findAllByRole("checkbox", { name: "Select all visible entries" }))[0]!,
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Export selected" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Export selected entries" }));
+    await userEvent.click(dialog.getByRole("button", { name: "XLIFF" }));
+    await expect(dialog.getByRole("button", { name: "Export 2 entries" })).toBeEnabled();
+  },
+};
+
 export const FindAndReplace: Story = {
   parameters: createDetailStoryParameters({
     memory: memoryFixture,

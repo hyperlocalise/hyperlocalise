@@ -8,9 +8,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 	"io"
 	"log/slog"
+<<<<<<< HEAD
 	"slices"
+=======
+	"net/url"
+>>>>>>> origin/main
 	"strings"
 	"time"
 
@@ -358,6 +363,34 @@ func exportReadLocales(options map[string]any) ([]string, error) {
 	return locales, nil
 }
 
+// exportSelection reads which entries an export of a selection holds: the chosen IDs, or the filters
+// that every entry must match. Both are nil for the whole memory. A value it cannot read is an
+// error, so a broken selection never becomes an export of everything.
+func exportSelection(options []byte) ([]string, *memoryentries.Filters, error) {
+	var selection struct {
+		EntryIDs *[]string          `json:"entryIds"`
+		Filters  *map[string]string `json:"filters"`
+	}
+	if err := json.Unmarshal(options, &selection); err != nil {
+		return nil, nil, err
+	}
+	var ids []string
+	if selection.EntryIDs != nil {
+		if ids = *selection.EntryIDs; len(ids) == 0 {
+			return nil, nil, errors.New("export selection is empty")
+		}
+	}
+	if selection.Filters == nil {
+		return ids, nil, nil
+	}
+	query := url.Values{}
+	for key, value := range *selection.Filters {
+		query.Set(key, value)
+	}
+	filters, err := memoryentries.ParseFilters(query)
+	return ids, &filters, err
+}
+
 func runMemoryExport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Registry, attemptID, format string, options []byte) error {
 	var memoryID, memoryName string
 	if err := pool.QueryRow(ctx, `select a.memory_id, m.name from memory_import_attempts a join memories m on m.id=a.memory_id where a.id=$1`, attemptID).Scan(&memoryID, &memoryName); err != nil {
@@ -390,6 +423,9 @@ func runMemoryExport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 		filter.AllProjectNames, filter.ProjectIDs = exportProjectNames(filters[memoryinterchange.ExportOptionVisibleProjects])
 	}
 	if filter.TargetLocales, err = exportReadLocales(filters); err != nil {
+		return permanentMemoryInterchangeFailure("invalid_options", err)
+	}
+	if filter.EntryIDs, filter.Matching, err = exportSelection(options); err != nil {
 		return permanentMemoryInterchangeFailure("invalid_options", err)
 	}
 	query, args := memoryinterchange.ExportQuery(memoryID, filter)

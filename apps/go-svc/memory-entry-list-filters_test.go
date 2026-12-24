@@ -12,6 +12,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 	"github.com/stretchr/testify/require"
 )
 
@@ -122,11 +123,11 @@ func TestMemoryEntryListWhere(t *testing.T) {
 
 func TestMemoryEntrySearchWhere(t *testing.T) {
 	mixed := "ABCDEF12-3456-4ABC-8DEF-0123456789AB"
-	where, args := memoryEntrySearchWhere(mixed, 3)
+	where, args := memoryentries.SearchWhere(mixed, 3)
 	require.Equal(t, `e.id=$4::uuid or e.external_key=$5 or e.management_search_vector @@ to_tsquery('simple', $6)`, where)
 	require.Equal(t, []any{strings.ToLower(mixed), mixed, "ABCDEF12:* & 3456:* & 4ABC:* & 8DEF:* & 0123456789AB:*"}, args)
 
-	where, args = memoryEntrySearchWhere("&|!", 1)
+	where, args = memoryentries.SearchWhere("&|!", 1)
 	require.Equal(t, `e.external_key=$2`, where)
 	require.Equal(t, []any{"&|!"}, args)
 }
@@ -144,17 +145,17 @@ func TestBuildMemoryEntryTsQuery(t *testing.T) {
 		"a\u00a0b\u3000c\u0085d":       "a:* & b:* & c:* & d:*",
 		"ab\xffcd \xc3":                "ab\uFFFDcd:* & \uFFFD:*",
 	} {
-		require.Equal(t, want, buildMemoryEntryTsQuery(input), input)
+		require.Equal(t, want, memoryentries.TsQuery(input), input)
 	}
 
 	words := make([]string, 60)
 	for i := range words {
 		words[i] = "w" + itoa(i)
 	}
-	query := buildMemoryEntryTsQuery(strings.Join(words, " "))
+	query := memoryentries.TsQuery(strings.Join(words, " "))
 	require.Len(t, strings.Split(query, " & "), 50)
 	require.True(t, strings.HasSuffix(query, "w49:*"))
-	require.Equal(t, query, buildMemoryEntryTsQuery(strings.Join(words[:50], " ")+" "))
+	require.Equal(t, query, memoryentries.TsQuery(strings.Join(words[:50], " ")+" "))
 }
 
 func referenceMemoryEntryTsQuery(input string) string {
@@ -183,7 +184,7 @@ func FuzzBuildMemoryEntryTsQuery(f *testing.F) {
 		f.Add(seed)
 	}
 	f.Fuzz(func(t *testing.T, input string) {
-		got := buildMemoryEntryTsQuery(input)
+		got := memoryentries.TsQuery(input)
 		require.Equal(t, referenceMemoryEntryTsQuery(input), got)
 		require.True(t, utf8.ValidString(got))
 	})

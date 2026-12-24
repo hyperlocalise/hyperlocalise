@@ -122,6 +122,11 @@
               "id": "tm.export.private",
               "title": "Names of closed projects stay out",
               "who": "Manager"
+            },
+            {
+              "id": "tm.export.selected",
+              "title": "Export only the selected entries, also before a delete",
+              "who": "Manager"
             }
           ]
         },
@@ -166,6 +171,11 @@
           "who": "Reviewer",
           "steps": [
             { "id": "tm.review.many", "title": "All that match a search", "who": "Reviewer" },
+            {
+              "id": "tm.review.draft",
+              "title": "Return approved entries to draft",
+              "who": "Reviewer"
+            },
             {
               "id": "tm.review.roles",
               "title": "Who may review, and who may delete",
