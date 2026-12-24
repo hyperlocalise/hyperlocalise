@@ -125,6 +125,11 @@
         },
         { "id": "flow.http", "title": "Call another service", "who": "System" },
         {
+          "id": "flow.linear",
+          "title": "File a Linear issue when a quality check fails",
+          "who": "System"
+        },
+        {
           "id": "flow.decide",
           "title": "Let AI decide which path to take",
           "who": "System"
@@ -202,6 +207,11 @@
             {
               "id": "flow.automation.mcp",
               "title": "It uses the tools of a connected MCP server that an admin allowed",
+              "who": "Admin"
+            },
+            {
+              "id": "flow.automation.linear",
+              "title": "It files a Linear issue through Linear's MCP server",
               "who": "Admin"
             }
           ]

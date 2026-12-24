@@ -223,15 +223,15 @@ export const integrationFaqCopy = {
   linear: [
     {
       question: defineMessage({
-        defaultMessage: "What will the Linear connector do?",
-        id: "qJiaaEFSb/",
-        description: "Linear integration FAQ about upcoming behaviour",
+        defaultMessage: "What does the Linear connector do?",
+        id: "P9zuoNd7yJ",
+        description: "Linear integration FAQ about what it does",
       }),
       answer: defineMessage({
         defaultMessage:
-          "It will turn translation blockers into Linear issues so launch work stays beside the rest of your product pipeline.",
-        id: "un50kSQ0tE",
-        description: "Linear integration FAQ answer about upcoming behaviour",
+          "It turns the QA findings you select into Linear issues, in the team you choose. Each issue has the source text, the translation and a link back to the project.",
+        id: "lvRpgKPGtR",
+        description: "Linear integration FAQ answer about what it does",
       }),
     },
     {
@@ -242,8 +242,8 @@ export const integrationFaqCopy = {
       }),
       answer: defineMessage({
         defaultMessage:
-          "Not yet. Request a demo if Linear tracking is part of your evaluation. GitHub and Slack connectors are available today.",
-        id: "V/ONCrSN83",
+          "Yes. Reviewers, localization managers and admins each connect their own Linear account, and issues are created in their name.",
+        id: "AWK2XSX4Gu",
         description: "Linear integration FAQ answer about availability",
       }),
     },
@@ -255,8 +255,8 @@ export const integrationFaqCopy = {
       }),
       answer: defineMessage({
         defaultMessage:
-          "Issue creation will be tied to review findings you can inspect. Agents draft; humans decide what becomes a ticket.",
-        id: "PJPr/v4DPe",
+          "Not unless you set that up. With the connector, a person picks the findings that become issues.",
+        id: "kRAbW37Jjj",
         description: "Linear integration FAQ answer about agents",
       }),
     },

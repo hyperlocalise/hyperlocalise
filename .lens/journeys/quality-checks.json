@@ -94,6 +94,26 @@
               "title": "Linear is not connected, is down or takes only some",
               "who": "Manager"
             },
+            {
+              "id": "qa.linear.reconnect",
+              "title": "Access was removed in Linear, so connect again",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.linear.team",
+              "title": "There is no team, or the chosen one is gone",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.linear.workspace",
+              "title": "Send findings of several projects at once",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.linear.decided",
+              "title": "Someone ignored a finding meanwhile, or it isn't yours to see",
+              "who": "Reviewer"
+            },
             { "id": "qa.linear.limit", "title": "Too many at once", "who": "Manager" },
             {
               "id": "qa.linear.own",
