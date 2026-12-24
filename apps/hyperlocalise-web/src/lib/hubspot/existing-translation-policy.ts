@@ -121,20 +121,30 @@ export function decideHubspotPushLocaleAction(input: {
  */
 export const HUBSPOT_REMOTE_NEWER_SKEW_MS = 5 * 60 * 1000;
 
+/** HubSpot may finish a save shortly after it answered our push. */
+const HUBSPOT_PUSH_SETTLE_MS = 5000;
+
 /**
  * Whether a locale copy changed in HubSpot after our last push. Unknown
  * timestamps count as newer so callers protect the remote copy instead of
- * clobbering teammate edits.
+ * clobbering teammate edits. `pushedCopyUpdatedAt` is HubSpot's own time of our
+ * push to this copy. Copies pushed before we kept it only have `lastPushedAt`,
+ * which all languages of an item share.
  */
 export function isHubspotRemoteCopyNewer(input: {
   lastPushedAt: Date | null;
   copyUpdatedAt: string | null;
+  pushedCopyUpdatedAt?: string | null;
 }): boolean {
-  if (!input.lastPushedAt || !input.copyUpdatedAt) {
+  const copyTime = Date.parse(input.copyUpdatedAt ?? "");
+  if (Number.isNaN(copyTime)) {
     return true;
   }
-  const copyTime = Date.parse(input.copyUpdatedAt);
-  if (Number.isNaN(copyTime)) {
+  const pushedTime = Date.parse(input.pushedCopyUpdatedAt ?? "");
+  if (!Number.isNaN(pushedTime)) {
+    return copyTime > pushedTime + HUBSPOT_PUSH_SETTLE_MS;
+  }
+  if (!input.lastPushedAt) {
     return true;
   }
   return copyTime > input.lastPushedAt.getTime() + HUBSPOT_REMOTE_NEWER_SKEW_MS;
@@ -145,6 +155,7 @@ export function shouldSkipHubspotRemoteNewerCopy(input: {
   overwriteWhenRemoteNewer: boolean;
   lastPushedAt: Date | null;
   copyUpdatedAt: string | null;
+  pushedCopyUpdatedAt?: string | null;
 }): boolean {
   if (!input.hasCopy || input.overwriteWhenRemoteNewer) {
     return false;
@@ -152,5 +163,6 @@ export function shouldSkipHubspotRemoteNewerCopy(input: {
   return isHubspotRemoteCopyNewer({
     lastPushedAt: input.lastPushedAt,
     copyUpdatedAt: input.copyUpdatedAt,
+    pushedCopyUpdatedAt: input.pushedCopyUpdatedAt,
   });
 }
