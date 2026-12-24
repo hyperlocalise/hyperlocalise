@@ -18,6 +18,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
 import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
 import { organizationImages } from "@/lib/files/organization-images";
@@ -43,7 +44,6 @@ export function ProviderJobDescriptionFieldView({
   maxLength = PROVIDER_JOB_DESCRIPTION_MAX_LENGTH,
   imageUpload = null,
   onSaveDescription,
-  onSaveError,
 }: {
   description: string;
   editable: boolean;
@@ -55,9 +55,9 @@ export function ProviderJobDescriptionFieldView({
   maxLength?: number;
   imageUpload?: { organizationSlug: string; projectId?: string | null } | null;
   onSaveDescription?: (description: string) => Promise<string | void>;
-  onSaveError?: (error: unknown) => void;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const [isEditing, setIsEditing] = useState(initialIsEditing);
   const [draftState, setDraftState] = useState({
     baseDescription: description,
@@ -143,13 +143,17 @@ export function ProviderJobDescriptionFieldView({
               return;
             }
 
+            failure.clear();
             setInternalIsSaving(true);
             try {
               const nextDescription = (await onSaveDescription(draft)) ?? draft;
               setDraftState({ baseDescription: nextDescription, draft: nextDescription });
               setIsEditing(false);
             } catch (error) {
-              onSaveError?.(error);
+              failure.show(
+                intl.formatMessage(providerJobDescriptionFieldMessages.saveFailedFallback),
+                error,
+              );
             } finally {
               setInternalIsSaving(false);
             }
@@ -174,12 +178,14 @@ export function ProviderJobDescriptionFieldView({
           onClick={() => {
             setDraftState({ baseDescription: description, draft: description });
             setIsEditing(false);
+            failure.clear();
             onCancel?.();
           }}
         >
           <FormattedMessage {...providerJobDescriptionFieldMessages.cancel} />
         </Button>
       </Row>
+      {failure.notice}
     </Rows>
   );
 }
@@ -252,13 +258,6 @@ export function ProviderJobDescriptionField({
       isSaving={saveMutation.isPending}
       imageUpload={{ organizationSlug }}
       onSaveDescription={(nextDescription) => saveMutation.mutateAsync(nextDescription)}
-      onSaveError={(error) => {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : intl.formatMessage(providerJobDescriptionFieldMessages.saveFailedFallback),
-        );
-      }}
     />
   );
 }

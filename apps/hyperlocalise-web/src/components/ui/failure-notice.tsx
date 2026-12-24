@@ -12,9 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
+import { toast } from "sonner";
 
 import { Alert } from "./alert";
 import { Button } from "./button";
@@ -71,7 +72,10 @@ export function FailureNotice({ title, reason, action, onDismiss }: FailureNotic
             aria-label={intl.formatMessage(messages.dismiss)}
             onClick={onDismiss}
           >
-            <XIcon aria-hidden />
+            {/* In a span, because side panels hide an icon that ends a button until hover. */}
+            <span className="contents">
+              <XIcon aria-hidden />
+            </span>
           </Button>
         ) : null}
       </div>
@@ -81,14 +85,27 @@ export function FailureNotice({ title, reason, action, onDismiss }: FailureNotic
 
 /**
  * Keeps the last failure of a panel, form or dialog. Call `show` where the action fails, `clear`
- * when any action starts, and render `notice` beside the buttons.
+ * when any action starts, and render `notice` beside the buttons. When people have left the screen
+ * before the action fails, there is no place for it any more, so a toast says it instead.
  */
 export function useFailureNotice() {
   const [failure, setFailure] = useState<{ title: string; reason?: string } | null>(null);
 
+  const isMounted = useRef(false);
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
+
   const show = useCallback((title: string, cause?: unknown) => {
     const reason =
       cause instanceof Error ? cause.message : typeof cause === "string" ? cause : undefined;
+    if (!isMounted.current) {
+      toast.error(asTitle(title), { description: asReason(reason, title) });
+      return;
+    }
     setFailure({ title, reason });
   }, []);
   const clear = useCallback(() => setFailure(null), []);
@@ -107,3 +124,20 @@ export function useFailureNotice() {
 }
 
 export type FailureNoticeState = ReturnType<typeof useFailureNotice>;
+
+/** A small control, such as a field of a side panel, with its failure under it. */
+export function WithFailureNotice({
+  notice,
+  children,
+}: {
+  /** The `notice` of `useFailureNotice`. */
+  notice: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex w-full min-w-0 flex-col gap-1.5">
+      <div className="flex min-w-0 items-center">{children}</div>
+      {notice ? <div data-slot="control-failure">{notice}</div> : null}
+    </div>
+  );
+}

@@ -16,6 +16,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
 import { UrgentIcon } from "@/components/ui/app-icons";
 import { PropertyPill } from "@/components/ui/property-menu";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
@@ -42,9 +43,11 @@ export function JobUrgentField({
   disabled?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   const save = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (next: boolean) => {
       const { job } = await client.job.setUrgent<JobDetailRecord>(organizationSlug, jobId, {
         urgent: next,
@@ -59,7 +62,10 @@ export function JobUrgentField({
     },
     onError: async (error) => {
       const finished = error instanceof GoSvcClientError && error.code === "job_finished";
-      toast.error(intl.formatMessage(finished ? messages.alreadyClosed : messages.saveFailed));
+      failure.show(
+        intl.formatMessage(messages.saveFailed),
+        finished ? intl.formatMessage(messages.alreadyClosed) : undefined,
+      );
       await queryClient.invalidateQueries({ queryKey });
     },
   });
@@ -72,20 +78,22 @@ export function JobUrgentField({
       : undefined;
 
   return (
-    <PropertyPill
-      icon={
-        urgent ? (
-          <UrgentIcon aria-hidden weight="fill" className="text-warning" />
-        ) : (
-          <UrgentIcon aria-hidden />
-        )
-      }
-      empty={!urgent}
-      aria-label={label}
-      disabled={disabled || save.isPending}
-      onClick={() => save.mutate(!urgent)}
-    >
-      {intl.formatMessage(urgent ? urgentBadgeMessages.urgent : messages.mark)}
-    </PropertyPill>
+    <WithFailureNotice notice={failure.notice}>
+      <PropertyPill
+        icon={
+          urgent ? (
+            <UrgentIcon aria-hidden weight="fill" className="text-warning" />
+          ) : (
+            <UrgentIcon aria-hidden />
+          )
+        }
+        empty={!urgent}
+        aria-label={label}
+        disabled={disabled || save.isPending}
+        onClick={() => save.mutate(!urgent)}
+      >
+        {intl.formatMessage(urgent ? urgentBadgeMessages.urgent : messages.mark)}
+      </PropertyPill>
+    </WithFailureNotice>
   );
 }

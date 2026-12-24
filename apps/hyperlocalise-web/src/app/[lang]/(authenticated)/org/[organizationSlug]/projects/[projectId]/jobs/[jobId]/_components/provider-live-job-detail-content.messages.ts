@@ -20,11 +20,6 @@ export const providerLiveJobDetailContentMessages = defineMessages({
     id: "cvXlbbPpLO",
     description: "Error when the live TMS provider job request fails",
   },
-  failedToDeleteJob: {
-    defaultMessage: "Couldn't delete the job ({status})",
-    id: "8j2QKQXs90",
-    description: "Error when deleting a Crowdin task fails with a status code",
-  },
   failedToDeleteJobFallback: {
     defaultMessage: "Couldn't delete the job",
     id: "aE4URrBdmf",

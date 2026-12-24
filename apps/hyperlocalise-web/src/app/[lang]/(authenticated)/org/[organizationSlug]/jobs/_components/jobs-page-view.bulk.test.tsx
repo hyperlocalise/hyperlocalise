@@ -232,6 +232,29 @@ describe("jobs list bulk actions", () => {
     expect(screen.queryByRole("toolbar")).toBeNull();
   });
 
+  it("says on the bar that an action failed, and in the dialog when it is open", async () => {
+    mocks.bulk.mockRejectedValue(new Error("The server is busy."));
+    renderJobs({ canManageJobs: true });
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "Select Copy job_queued" }));
+    const bar = within(screen.getByRole("toolbar"));
+    await userEvent.click(bar.getByRole("button", { name: "Urgent" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Mark as urgent" }));
+    await waitFor(() =>
+      expect(bar.getByRole("alert")).toHaveTextContent(
+        "Couldn't update the selected jobsThe server is busy.",
+      ),
+    );
+
+    await userEvent.click(bar.getByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete 1 job" }));
+    await waitFor(() =>
+      expect(within(dialog).getByRole("alert")).toHaveTextContent("The server is busy."),
+    );
+  });
+
   it("keeps the TMS tab in the store and finds a titled job by its source file name", async () => {
     const titled = {
       ...job("job_titled", "queued"),

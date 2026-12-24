@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -141,6 +141,19 @@ describe("JobReferenceFiles", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Remove file" }));
     await waitFor(() =>
       expect(mocks.removeReferenceFile).toHaveBeenCalledWith("acme", "job_1", "file_1"),
+    );
+  });
+
+  it("keeps the question open when the file can't be removed", async () => {
+    mocks.listReferenceFiles.mockResolvedValue({ files: [brief] });
+    mocks.removeReferenceFile.mockRejectedValue(new Error("The server is busy."));
+    renderFiles(true);
+
+    await userEvent.click(await screen.findByRole("button", { name: /Remove brief\.pdf/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Remove file" }));
+    const dialog = screen.getByRole("alertdialog");
+    await waitFor(() =>
+      expect(within(dialog).getByRole("alert")).toHaveTextContent("The server is busy."),
     );
   });
 });

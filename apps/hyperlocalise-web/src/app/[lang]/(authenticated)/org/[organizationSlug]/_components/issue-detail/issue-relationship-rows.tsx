@@ -13,8 +13,8 @@
 import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
 import { XIcon } from "@phosphor-icons/react";
-import { toast } from "sonner";
 
+import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { StatusPanelControl, StatusPanelItem, StatusPanelRow } from "@/components/ui/status-panel";
 
@@ -60,6 +60,12 @@ export function IssueRelationshipRows({
   canEdit?: boolean;
 }) {
   const intl = useIntl();
+  const addFailure = useFailureNotice();
+  const removeFailure = useFailureNotice();
+  const clearFailures = () => {
+    addFailure.clear();
+    removeFailure.clear();
+  };
   const scope = useIssueDetailLinkScope();
   const { createRelationship, deleteRelationship, isPending } = useIssueRelationshipMutations({
     organizationSlug,
@@ -91,6 +97,7 @@ export function IssueRelationshipRows({
             {ofKind.map(({ id, otherIssue }) => (
               <StatusPanelItem
                 key={id}
+                failure={deleteRelationship.variables === id ? removeFailure.notice : null}
                 media={<IssueStatusIcon status={otherIssue.status} />}
                 action={
                   canEdit ? (
@@ -100,17 +107,13 @@ export function IssueRelationshipRows({
                       size="icon-xs"
                       disabled={disabled || isPending}
                       aria-label={intl.formatMessage(messages.remove)}
-                      onClick={() =>
+                      onClick={() => {
+                        clearFailures();
                         deleteRelationship.mutate(id, {
-                          onError: (error) => {
-                            toast.error(
-                              error instanceof Error
-                                ? error.message
-                                : intl.formatMessage(messages.removeError),
-                            );
-                          },
-                        })
-                      }
+                          onError: (error) =>
+                            removeFailure.show(intl.formatMessage(messages.removeError), error),
+                        });
+                      }}
                     >
                       <XIcon />
                     </Button>
@@ -135,20 +138,19 @@ export function IssueRelationshipRows({
       })}
       {canEdit ? (
         <StatusPanelControl>
-          <IssueRelationshipPicker
-            organizationSlug={organizationSlug}
-            excludeIssueId={issueId}
-            disabled={disabled || isLoading || isPending}
-            onSelect={(input) => {
-              createRelationship.mutate(input, {
-                onError: (error) => {
-                  toast.error(
-                    error instanceof Error ? error.message : intl.formatMessage(messages.addError),
-                  );
-                },
-              });
-            }}
-          />
+          <WithFailureNotice notice={addFailure.notice}>
+            <IssueRelationshipPicker
+              organizationSlug={organizationSlug}
+              excludeIssueId={issueId}
+              disabled={disabled || isLoading || isPending}
+              onSelect={(input) => {
+                clearFailures();
+                createRelationship.mutate(input, {
+                  onError: (error) => addFailure.show(intl.formatMessage(messages.addError), error),
+                });
+              }}
+            />
+          </WithFailureNotice>
         </StatusPanelControl>
       ) : null}
     </>

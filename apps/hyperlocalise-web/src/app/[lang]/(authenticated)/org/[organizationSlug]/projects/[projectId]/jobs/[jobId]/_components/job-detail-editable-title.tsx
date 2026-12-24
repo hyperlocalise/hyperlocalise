@@ -15,8 +15,9 @@
 import { useEffect, useState } from "react";
 import { isComposing } from "@ui-sdk/core";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { Box } from "@/components/ui/layout/box";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Textarea } from "@/components/ui/textarea";
 import { Title } from "@/components/ui/typography";
 
@@ -34,6 +35,7 @@ export function JobDetailEditableTitle({
   onSave?: (nextTitle: string) => Promise<void>;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const [draft, setDraft] = useState(title);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -50,10 +52,14 @@ export function JobDetailEditableTitle({
   }
 
   const commit = async () => {
+    failure.clear();
     const next = draft.trim();
     if (!next) {
       setDraft(title);
-      toast.error(intl.formatMessage(messages.titleRequired));
+      failure.show(
+        intl.formatMessage(messages.saveFailed),
+        intl.formatMessage(messages.titleRequired),
+      );
       return;
     }
     if (next === title) {
@@ -65,8 +71,8 @@ export function JobDetailEditableTitle({
     try {
       await onSave(next);
     } catch (error) {
-      setDraft(title);
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.saveFailed));
+      // What they wrote stays in the field, so leaving it again tries once more.
+      failure.show(intl.formatMessage(messages.saveFailed), error);
     } finally {
       setIsSaving(false);
     }
@@ -102,6 +108,7 @@ export function JobDetailEditableTitle({
         variant="title"
         titleSize="lg"
       />
+      {failure.notice ? <Box paddingTop="1u">{failure.notice}</Box> : null}
     </>
   );
 }

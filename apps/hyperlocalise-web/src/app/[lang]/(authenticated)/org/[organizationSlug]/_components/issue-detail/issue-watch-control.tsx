@@ -14,6 +14,7 @@
  */
 import { FormattedMessage } from "react-intl";
 
+import { Rows } from "@/components/ui/layout/rows";
 import {
   Avatar,
   AvatarFallback,
@@ -76,7 +77,7 @@ export function IssueWatchControl({
     projectId,
     issueId,
   });
-  const { watch, unwatch, isPending } = useIssueSubscriptionMutations({
+  const { watch, unwatch, isPending, failureNotice } = useIssueSubscriptionMutations({
     organizationSlug,
     projectId,
     issueId,
@@ -87,34 +88,37 @@ export function IssueWatchControl({
   const hiddenSubscriberCount = Math.max(0, subscribers.length - visibleSubscribers.length);
 
   return (
-    <Row spacing="1u" alignX="end" alignY="center" width="auto">
-      <Button
-        type="button"
-        variant="link"
-        size="xs"
-        disabled={disabled || isPending}
-        tone="muted"
-        weight="regular"
-        onClick={() => {
-          if (isWatching) {
-            unwatch.mutate();
-            return;
-          }
-          watch.mutate();
-        }}
-      >
-        <FormattedMessage {...(isWatching ? messages.unsubscribe : messages.subscribe)} />
-      </Button>
-      {subscribers.length > 0 ? (
-        <AvatarGroup>
-          {visibleSubscribers.map((subscriber) => (
-            <SubscriberAvatar key={subscriber.userId} subscriber={subscriber} />
-          ))}
-          {hiddenSubscriberCount > 0 ? (
-            <AvatarGroupCount>+{hiddenSubscriberCount}</AvatarGroupCount>
-          ) : null}
-        </AvatarGroup>
-      ) : null}
-    </Row>
+    <Rows spacing="1u">
+      <Row spacing="1u" alignX="end" alignY="center" width="auto">
+        <Button
+          type="button"
+          variant="link"
+          size="xs"
+          disabled={disabled || isPending}
+          tone="muted"
+          weight="regular"
+          onClick={() => {
+            if (isWatching) {
+              unwatch.mutate();
+              return;
+            }
+            watch.mutate();
+          }}
+        >
+          <FormattedMessage {...(isWatching ? messages.unsubscribe : messages.subscribe)} />
+        </Button>
+        {subscribers.length > 0 ? (
+          <AvatarGroup>
+            {visibleSubscribers.map((subscriber) => (
+              <SubscriberAvatar key={subscriber.userId} subscriber={subscriber} />
+            ))}
+            {hiddenSubscriberCount > 0 ? (
+              <AvatarGroupCount>+{hiddenSubscriberCount}</AvatarGroupCount>
+            ) : null}
+          </AvatarGroup>
+        ) : null}
+      </Row>
+      {failureNotice}
+    </Rows>
   );
 }

@@ -25,7 +25,6 @@ const mocks = vi.hoisted(() => ({
   afterCandidates: vi.fn(),
   setAfter: vi.fn(),
   toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -45,7 +44,7 @@ vi.mock("next/link", () => ({
     <a href={href} {...props} />
   ),
 }));
-vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: mocks.toastError } }));
+vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess } }));
 
 import { JobComesAfterField } from "./job-comes-after-field";
 
@@ -164,8 +163,8 @@ describe("JobComesAfterField for a manager", () => {
     fireEvent.click(await screen.findByRole("option", { name: /Translate: guide\.docx/ }));
 
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith(
-        "That task already comes after this one. Pick another task.",
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Couldn't change what this task comes afterThat task already comes after this one. Pick another task.",
       ),
     );
   });
