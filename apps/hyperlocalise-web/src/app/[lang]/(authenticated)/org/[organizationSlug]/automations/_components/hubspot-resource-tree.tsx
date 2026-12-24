@@ -25,6 +25,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
 import type { HubspotLibrary, MarketingLibraryItem } from "@/lib/go-svc/go-svc-marketing-api";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { HubspotResourceKind } from "@/lib/hubspot/constants";
 import { cn } from "@/lib/primitives/cn";
@@ -205,9 +206,16 @@ export function HubspotResourceTree({
   }
 
   if (libraryQuery.isError || !libraryQuery.data) {
+    const { error } = libraryQuery;
+    const mustReconnect =
+      error instanceof GoSvcClientError && error.code === "hubspot_pipes_needs_reauthorization";
     return (
       <TypographyP size="small" tone="subtle">
-        <FormattedMessage {...connectorSettingsMessages.hubspotContentLoadError} />
+        <FormattedMessage
+          {...(mustReconnect
+            ? connectorSettingsMessages.hubspotContentReconnect
+            : connectorSettingsMessages.hubspotContentLoadError)}
+        />
       </TypographyP>
     );
   }

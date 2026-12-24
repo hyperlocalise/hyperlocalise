@@ -120,7 +120,8 @@ export class GitServer {
 
   /**
    * Commits `changes` and points `branch` at the commit. The commit starts from `from`, or else from
-   * the branch. Each change is { path, content }, with the text or bytes, or null to delete the file.
+   * the branch. Each change is { path, content }, with the text, the bytes, { base64 } as tests send
+   * a file that is not text, or null to delete the file.
    * Returns the commit's id.
    */
   commit(repository, { branch, from, message, changes, author = {} }) {
@@ -143,7 +144,7 @@ export class GitServer {
             continue;
           }
           const blob = await this.#text(repository, ["hash-object", "-w", "--stdin"], {
-            input: content,
+            input: content.base64 === undefined ? content : Buffer.from(content.base64, "base64"),
           });
           entries.push(`${FILE_MODE} ${blob}\t${file}\0`);
         }

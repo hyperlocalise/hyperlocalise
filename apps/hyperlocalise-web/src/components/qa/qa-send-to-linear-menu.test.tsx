@@ -109,6 +109,7 @@ describe("QaSendToLinearMenu", () => {
       400,
       "Connect your Linear account to send findings there.",
     ],
+    ["linear_credentials_invalid", 400, "Connect your Linear account to send findings there."],
     ["linear_request_failed", 503, "Could not load Linear teams."],
   ])("explains %s", async (code, status, text) => {
     mocks.listLinearTeams.mockRejectedValue(goSvcError(code, status));
@@ -173,14 +174,28 @@ describe("QaSendToLinearMenu", () => {
     });
   });
 
-  it("offers to connect again when access ended after the teams were listed", async () => {
-    mocks.createLinearQaFindingIssues.mockRejectedValue(goSvcError("linear_not_connected", 400));
+  it.each(["linear_not_connected", "linear_credentials_invalid"])(
+    "offers to connect again when access ended after the teams were listed: %s",
+    async (code) => {
+      mocks.createLinearQaFindingIssues.mockRejectedValue(goSvcError(code, 400));
+      await openMenu();
+      mocks.listLinearTeams.mockRejectedValue(goSvcError(code, 400));
+      await userEvent.click(await screen.findByText("Engineering"));
+      await waitFor(() => expect(mocks.listLinearTeams).toHaveBeenCalledTimes(2));
+      await userEvent.click(screen.getByRole("button", { name: "Send to Linear" }));
+      expect(await screen.findByText("Connect Linear")).toBeInTheDocument();
+    },
+  );
+
+  it("asks for the teams again when Linear refused the chosen one", async () => {
+    mocks.createLinearQaFindingIssues.mockRejectedValue(goSvcError("linear_request_failed", 503));
     await openMenu();
-    mocks.listLinearTeams.mockRejectedValue(goSvcError("linear_not_connected", 400));
+    mocks.listLinearTeams.mockResolvedValue({ teams: [{ id: "t2", key: "OPS", name: "Ops" }] });
     await userEvent.click(await screen.findByText("Engineering"));
     await waitFor(() => expect(mocks.listLinearTeams).toHaveBeenCalledTimes(2));
     await userEvent.click(screen.getByRole("button", { name: "Send to Linear" }));
-    expect(await screen.findByText("Connect Linear")).toBeInTheDocument();
+    expect(await screen.findByText("Ops")).toBeInTheDocument();
+    expect(screen.queryByText("Engineering")).not.toBeInTheDocument();
   });
 
   it("says when there are no teams", async () => {
@@ -241,6 +256,7 @@ describe("QaSendToLinearMenu", () => {
 
   it.each([
     ["linear_not_connected", "Connect your Linear account to send findings there."],
+    ["linear_credentials_invalid", "Connect your Linear account to send findings there."],
     ["linear_request_failed", "Could not create Linear issues."],
   ])("reports %s when nothing was filed", async (code, text) => {
     mocks.createLinearQaFindingIssues.mockRejectedValue(goSvcError(code, 400));

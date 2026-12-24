@@ -12,7 +12,7 @@
  */
 // HL-2024: connecting Phrase TMS, and copying a term base and a translation memory. Phrase is
 // docker/phrase-mock-e2e, reached at its real boundary. Each test has its own workspace and account.
-// A Phrase OAuth connection can't list projects (HL-2159), so no test opens one.
+// Phrase projects can't be opened in the app, by design, so no test opens one.
 import { eq } from "drizzle-orm";
 import type { Locator } from "playwright";
 import { describe, expect, it } from "vite-plus/test";

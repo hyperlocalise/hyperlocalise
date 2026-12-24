@@ -17,10 +17,6 @@ import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import type {
   EngineSetupQueue,
   JobQueue,
-  ProviderAgentCommentQueue,
-  ProviderAgentQaQueue,
-  ProviderAgentTranslationQueue,
-  ProviderAgentWritebackQueue,
   TranslationFileImportQueue,
   TranslationJobEventData,
   ProjectContentSyncQueue,
@@ -60,17 +56,12 @@ import { createVisualWorkflowBatchRoutes } from "./routes/visual-workflow-batche
 import { createVisualWorkflowScopeRoutes } from "./routes/visual-workflow-scope/visual-workflow-scope.route";
 import { createExternalTmsProviderCredentialRoutes } from "./routes/external-tms-provider-credential/external-tms-provider-credential.route";
 import { createTmsProviderRoutes } from "./routes/tms-provider/tms-provider.route";
-import { createTmsAgentAutomationRoutes } from "./routes/tms-agent-automation/tms-agent-automation.route";
 import { createTmsDashboardSummaryRoutes } from "./routes/tms-dashboard-summary/tms-dashboard-summary.route";
 import { createWebhookEndpointRoutes } from "./routes/webhook-endpoint/webhook-endpoint.route";
 import { createHumanApprovalRoutes } from "./routes/human-approval/human-approval.route";
 
 export type OrgScopedRouteOptions = {
   jobQueue: JobQueue<TranslationJobEventData>;
-  providerAgentTranslationQueue: ProviderAgentTranslationQueue;
-  providerAgentQaQueue: ProviderAgentQaQueue;
-  providerAgentCommentQueue: ProviderAgentCommentQueue;
-  providerAgentWritebackQueue: ProviderAgentWritebackQueue;
   fileStorageAdapter?: FileStorageAdapter;
   translationFileImportQueue?: TranslationFileImportQueue;
   translationQaScanQueue?: TranslationQaScanQueue;
@@ -145,16 +136,10 @@ export function createOrgProjectsRoutes(options: OrgScopedRouteOptions) {
     .route("/language-groups", createLanguageGroupRoutes());
 }
 
-export function createOrgTmsRoutes(options: OrgScopedRouteOptions) {
+export function createOrgTmsRoutes() {
   return new Hono()
     .route("/external-tms-provider-credential", createExternalTmsProviderCredentialRoutes())
-    .route(
-      "/tms-provider",
-      createTmsProviderRoutes({
-        providerAgentTranslationQueue: options.providerAgentTranslationQueue,
-      }),
-    )
-    .route("/tms-agent-automation", createTmsAgentAutomationRoutes())
+    .route("/tms-provider", createTmsProviderRoutes())
     .route("/tms-dashboard-summary", createTmsDashboardSummaryRoutes())
     .route("/provider-credential", createProviderCredentialRoutes());
 }
@@ -192,7 +177,7 @@ export function createOrgScopedAppRoutes(options: OrgScopedRouteOptions) {
     .route("/", createOrgInboxRoutes(options))
     .route("/", createOrgKnowledgeRoutes(options))
     .route("/", createOrgProjectsRoutes(options))
-    .route("/", createOrgTmsRoutes(options))
+    .route("/", createOrgTmsRoutes())
     .route("/", createOrgIntegrationsRoutes())
     .route("/", createOrgAgentsRoutes())
     .route("/", createOrgWorkspaceRoutes(options));

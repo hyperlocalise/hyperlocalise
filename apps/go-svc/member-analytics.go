@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/background"
 )
 
 const (
@@ -63,7 +64,10 @@ func (t *gaProductUsageTracker) Track(ctx context.Context, name string, properti
 	if t == nil || strings.TrimSpace(t.apiSecret) == "" {
 		return
 	}
-	go t.post(context.WithoutCancel(ctx), name, maps.Clone(properties))
+	sent := maps.Clone(properties)
+	backgroundWork.Go(ctx, background.Task{
+		Name: "product_usage_event", Timeout: memberProductUsageTimeout, LogAttrs: []any{"event", name},
+	}, func(ctx context.Context) { t.post(ctx, name, sent) })
 }
 
 func (t *gaProductUsageTracker) post(ctx context.Context, name string, properties map[string]string) {

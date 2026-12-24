@@ -28,7 +28,7 @@ func validateICUInvariantWithTokens(format MessageFormat, source, translated str
 		trimmed := trimSpace(source)
 		srcInv, srcErr := icuparser.ParseInvariantWithOptions(trimmed, opts)
 		if srcErr != nil {
-			return false, nil
+			return false, nil //nolint:nilerr // text that does not parse has no tokens to compare
 		}
 		hasTokens := len(srcInv.Placeholders) > 0 || len(srcInv.ICUBlocks) > 0
 		if !hasTokens {
@@ -49,7 +49,7 @@ func validateICUInvariantWithTokens(format MessageFormat, source, translated str
 
 	srcInv, srcErr := icuparser.ParseInvariantWithOptions(source, opts)
 	if srcErr != nil {
-		return false, nil
+		return false, nil //nolint:nilerr // text that does not parse has no tokens to compare
 	}
 	hasTokens := len(srcInv.Placeholders) > 0 || len(srcInv.ICUBlocks) > 0
 	if !hasTokens {
@@ -111,7 +111,7 @@ func (e *placeholderCountError) Error() string { return e.message }
 func validatePlaceholderCounts(source, translated string, opts icuparser.InvariantOptions) error {
 	mismatches, err := icuparser.PlaceholderCountMismatches(source, translated, opts)
 	if err != nil || len(mismatches) == 0 {
-		return nil
+		return nil //nolint:nilerr // text that does not parse has no tokens to compare
 	}
 	parts := make([]string, 0, len(mismatches))
 	var tokens []string

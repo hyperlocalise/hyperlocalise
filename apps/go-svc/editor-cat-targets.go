@@ -376,7 +376,7 @@ func (api *editorCatAPI) resolvedEditorCatTargetKind(r *http.Request, actor edit
 	if !cached {
 		lookedUp, err := api.sourceFileID(r, actor, project, sourcePath)
 		if err != nil {
-			if catErr, ok := err.(*editorCatError); ok && catErr.Code == "source_file_not_found" {
+			if catErr, ok := errors.AsType[*editorCatError](err); ok && catErr.Code == "source_file_not_found" {
 				sourceFileIDs[sourcePath] = ""
 				return kind, nil
 			}

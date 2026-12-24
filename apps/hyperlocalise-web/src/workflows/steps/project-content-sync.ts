@@ -35,3 +35,13 @@ export async function failProjectContentSyncStep(event: ProjectContentSyncEventD
     await import("@/lib/projects/content-sync/project-content-sync");
   await failProjectContentSyncRun({ runId: event.runId });
 }
+
+/** Syncs again if a push arrived during the run. */
+export async function startWaitingProjectContentSyncStep(event: ProjectContentSyncEventData) {
+  "use step";
+
+  const { startWaitingProjectContentSyncRun } =
+    await import("@/lib/projects/content-sync/project-content-sync");
+  const { createProjectContentSyncQueue } = await import("@/workflows/adapters");
+  await startWaitingProjectContentSyncRun({ ...event, queue: createProjectContentSyncQueue() });
+}

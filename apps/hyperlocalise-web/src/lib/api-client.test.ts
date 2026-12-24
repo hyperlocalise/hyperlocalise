@@ -35,7 +35,7 @@ describe("createApiClient", () => {
     expect(typeof org.automations.$get).toBe("function");
     expect(typeof org["external-tms-provider-credential"].$get).toBe("function");
     expect(typeof org["tms-provider"].connection.$get).toBe("function");
-    expect(typeof org["tms-agent-automation"].organization.$get).toBe("function");
+    expect("tms-agent-automation" in org).toBe(false);
     expect(typeof org["tms-dashboard-summary"].$get).toBe("function");
     expect(typeof org["provider-credential"].$get).toBe("function");
     expect(typeof org["contentful-connections"].$get).toBe("function");

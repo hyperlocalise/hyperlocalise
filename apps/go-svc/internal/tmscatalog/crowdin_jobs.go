@@ -157,7 +157,7 @@ func (c *crowdin) GetTask(ctx context.Context, projectID, taskID string) (*Task,
 	}
 	id, err := crowdinIntID(taskID, "taskId")
 	if err != nil {
-		return nil, nil
+		return nil, nil //nolint:nilerr // an ID Crowdin never gives out is a task that does not exist
 	}
 	raw, err := crowdinGet[crowdinTask](ctx, c, "/projects/"+strconv.Itoa(project)+"/tasks/"+strconv.Itoa(id))
 	if err != nil {
@@ -195,7 +195,7 @@ func (c *crowdin) UpdateTask(ctx context.Context, projectID, taskID string, upda
 	}
 	id, err := crowdinIntID(taskID, "taskId")
 	if err != nil {
-		return nil, nil
+		return nil, nil //nolint:nilerr // an ID Crowdin never gives out is a task that does not exist
 	}
 	patches := []crowdinTaskPatch{}
 	if update.Title != nil {
@@ -237,7 +237,7 @@ func (c *crowdin) DeleteTask(ctx context.Context, projectID, taskID string) erro
 	}
 	id, err := crowdinIntID(taskID, "taskId")
 	if err != nil {
-		return nil
+		return nil //nolint:nilerr // an ID Crowdin never gives out is a task that does not exist
 	}
 	err = c.doJSON(ctx, http.MethodDelete, "/projects/"+strconv.Itoa(project)+"/tasks/"+strconv.Itoa(id), nil, nil)
 	var providerErr *ProviderError
@@ -283,7 +283,7 @@ func (c *crowdin) ListTaskComments(ctx context.Context, projectID, taskID string
 	}
 	id, err := crowdinIntID(taskID, "taskId")
 	if err != nil {
-		return nil, nil
+		return nil, nil //nolint:nilerr // an ID Crowdin never gives out is a task that does not exist
 	}
 	raw, err := crowdinList[crowdinTaskComment](ctx, c, "/projects/"+strconv.Itoa(project)+"/tasks/"+strconv.Itoa(id)+"/comments")
 	if err != nil {

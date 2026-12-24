@@ -1,3 +1,8 @@
+import {
+  APPLIED_PAGE_LOCALE_KEY,
+  parseAppliedPageLocale,
+  serializeAppliedPageLocale,
+} from "./applied-page-locale";
 import { buildLocaleCopy, isLocaleCopyPage } from "./locale-copy";
 import type {
   FigmaFileInfo,
@@ -228,6 +233,13 @@ figma.ui.onmessage = async (msg: UiToSandboxMessage) => {
         msg.sourceByKey,
         msg.format,
       );
+      if (msg.format && (count > 0 || readAppliedLocale(page))) {
+        const { projectId } = msg;
+        page.setPluginData(
+          APPLIED_PAGE_LOCALE_KEY,
+          serializeAppliedPageLocale({ projectId, locale: msg.format.locale }),
+        );
+      }
       postToUi({ type: "applied", count, overflowNodeIds });
       return;
     }
@@ -311,6 +323,10 @@ function readPageBindingOnPage(page: PageNode): FigmaPageJobBinding | null {
   return parsePageJobBinding(page.getPluginData(PAGE_BINDING_KEY));
 }
 
+function readAppliedLocale(page: PageNode) {
+  return parseAppliedPageLocale(page.getPluginData(APPLIED_PAGE_LOCALE_KEY));
+}
+
 /** Language copies are outputs, so they are never offered as pages to upload or apply. */
 function listPages(): FigmaPageOption[] {
   return figma.root.children
@@ -318,6 +334,7 @@ function listPages(): FigmaPageOption[] {
     .map((page) => ({
       pageId: page.id,
       pageName: page.name,
+      appliedLocale: readAppliedLocale(page),
     }));
 }
 
@@ -337,6 +354,7 @@ function fileInfoForPage(page: PageNode): FigmaFileInfo {
     fileName: figma.root.name,
     pageId: page.id,
     pageName: page.name,
+    appliedLocale: readAppliedLocale(page),
   };
 }
 

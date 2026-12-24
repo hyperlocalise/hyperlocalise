@@ -113,6 +113,8 @@ const e2eRetry = parseNonNegativeInt(process.env.E2E_RETRY, 0);
 
 export default defineConfig({
   cacheDir: ".cache/vite",
+  // The address of our API, which the Canva app gets when it is built.
+  define: { BACKEND_HOST: JSON.stringify(process.env.E2E_BASE_URL ?? "http://localhost:3000") },
   test: {
     // Vitest v4 compatibility: preserve mock call history.
     // Remove after tests no longer rely on calls from setup or earlier tests.
@@ -176,6 +178,9 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(rootDir, "src"),
+      // The Canva app's own code runs in some flows. Canva gives it these two when it opens it.
+      "@canva/design": path.resolve(rootDir, "src/e2e/plugins/canva-design.ts"),
+      "@canva/user": path.resolve(rootDir, "src/e2e/plugins/canva-user.ts"),
       "next/cache": path.resolve(rootDir, "node_modules/next/cache.js"),
       "next/headers": path.resolve(rootDir, "node_modules/next/headers.js"),
       "next/navigation": path.resolve(rootDir, "node_modules/next/navigation.js"),

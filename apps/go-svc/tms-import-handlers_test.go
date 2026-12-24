@@ -10,6 +10,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmscatalog"
+	"github.com/hyperlocalise/hyperlocalise/internal/background"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
@@ -265,6 +266,60 @@ func TestRunGlossaryAndMemoryTMSImport(t *testing.T) {
 		api.runMemoryTMSImport(t.Context(), conn, stubCatalogProvider{memoryExport: tmscatalog.Export{Content: []byte("<tmx/>")}}, "tm-1", attemptID, key)
 		require.Equal(t, "queued", memoryImportStatus(t, scope, attemptID))
 		require.Equal(t, []memoryInterchangeMessage{{SchemaVersion: 1, AttemptID: attemptID, Operation: "import"}}, publisher.messages)
+	})
+}
+
+// panickingCatalogProvider fails the way a bug in our own code would.
+type panickingCatalogProvider struct{ tmscatalog.Provider }
+
+func (panickingCatalogProvider) ExportGlossary(context.Context, string, int64) (tmscatalog.Export, error) {
+	panic("export bug")
+}
+
+func (panickingCatalogProvider) ExportMemory(context.Context, string, int64) (tmscatalog.Export, error) {
+	panic("export bug")
+}
+
+func TestTMSImportThatIsCutOffIsMarkedAsFailed(t *testing.T) {
+	conn := tmsConnection{ProviderKind: "crowdin", DisplayName: "Crowdin"}
+	interrupted, interrupt := context.WithCancelCause(t.Context())
+	interrupt(background.ErrInterrupted)
+	down := stubCatalogProvider{err: context.Canceled}
+
+	t.Run("glossary, by a shutdown", func(t *testing.T) {
+		api, scope := glossaryTestAPI(t, "admin")
+		runID := insertPendingGlossaryImport(t, scope, scope.MustGlossary(t, "", "Product terms", "en-US"))
+		api.runGlossaryTMSImport(interrupted, conn, down, "g-1", runID, "key")
+
+		var status, code string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select status, error_code from glossary_import_runs where id=$1`, runID).Scan(&status, &code))
+		require.Equal(t, []string{"failed", "tms_import_interrupted"}, []string{status, code})
+	})
+
+	t.Run("memory, by a shutdown", func(t *testing.T) {
+		api, scope := memoryTestAPI(t, "admin")
+		attemptID := insertPendingMemoryImport(t, scope, scope.MustMemory(t, "", "Product TM"))
+		api.runMemoryTMSImport(interrupted, conn, down, "tm-1", attemptID, "key")
+
+		var status, code string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select status, failure_code from memory_import_attempts where id=$1`, attemptID).Scan(&status, &code))
+		require.Equal(t, []string{"failed", "tms_import_interrupted"}, []string{status, code})
+	})
+
+	t.Run("glossary, by a panic", func(t *testing.T) {
+		api, scope := glossaryTestAPI(t, "admin")
+		runID := insertPendingGlossaryImport(t, scope, scope.MustGlossary(t, "", "Product terms", "en-US"))
+		api.startGlossaryTMSImport(t.Context(), conn, panickingCatalogProvider{}, "g-1", runID, "key")
+		require.True(t, backgroundWork.Wait(t.Context()))
+		require.Equal(t, "failed", glossaryImportStatus(t, scope, runID))
+	})
+
+	t.Run("memory, by a panic", func(t *testing.T) {
+		api, scope := memoryTestAPI(t, "admin")
+		attemptID := insertPendingMemoryImport(t, scope, scope.MustMemory(t, "", "Product TM"))
+		api.startMemoryTMSImport(t.Context(), conn, panickingCatalogProvider{}, "tm-1", attemptID, "key")
+		require.True(t, backgroundWork.Wait(t.Context()))
+		require.Equal(t, "failed", memoryImportStatus(t, scope, attemptID))
 	})
 }
 

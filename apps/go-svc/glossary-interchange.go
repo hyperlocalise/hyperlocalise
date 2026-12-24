@@ -240,7 +240,7 @@ func (api *glossaryAPI) getGlossaryInterchangeDownloadHandler(r *http.Request, a
 	var operation, status, location, key string
 	var filename *string
 	err := api.pool.QueryRow(r.Context(), `select operation, status, result_object_location, result_object_key, result_filename from glossary_import_runs where id=$1 and glossary_id=$2 and organization_id=$3`, reportID, g.ID, actor.organizationID).Scan(&operation, &status, &location, &key, &filename)
-	if errorsIsNoRows(err) {
+	if isNoRows(err) {
 		return nil, 0, missingGlossary()
 	}
 	if err != nil {

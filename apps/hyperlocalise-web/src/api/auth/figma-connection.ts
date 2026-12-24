@@ -18,6 +18,8 @@ import { getFigmaConnectionByOauthAccessToken } from "@/lib/figma/oauth";
 export type FigmaConnectionVariables = {
   figmaConnection: {
     id: string;
+    /** The person who signed in. Null for a connection token, which belongs to no one person. */
+    userId: string | null;
     organizationId: string;
     apiKeyId: string;
     enabled: boolean;
@@ -80,6 +82,7 @@ export const figmaConnectionAuthMiddleware = createMiddleware<{
 
   c.set("figmaConnection", {
     id: connection.id,
+    userId: "userId" in connection ? connection.userId : null,
     organizationId: connection.organizationId,
     apiKeyId: connection.apiKeyId,
     enabled: connection.enabled,

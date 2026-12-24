@@ -98,7 +98,7 @@ func (o Options) Middleware(next http.Handler) http.Handler {
 			// pointer so tracing middleware can name the span.
 			r.Pattern = logged.Pattern
 			status := recorder.Status()
-			if recovered != nil && recovered != http.ErrAbortHandler {
+			if recovered != nil && recovered != http.ErrAbortHandler { //nolint:errorlint // a recovered value, never wrapped
 				status = http.StatusInternalServerError
 				Note(logged, "panic", fmt.Sprint(recovered), "stack", string(debug.Stack()))
 			}

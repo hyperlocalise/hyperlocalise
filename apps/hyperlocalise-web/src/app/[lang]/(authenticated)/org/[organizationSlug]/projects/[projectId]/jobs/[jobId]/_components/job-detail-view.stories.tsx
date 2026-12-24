@@ -35,7 +35,6 @@ import { readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
 
 import { ProviderJobDescriptionFieldView } from "../../../../../jobs/_components/provider-job-description-field";
 import {
-  createAgentRunRecords,
   createLiveCrowdinJobComments,
   createLiveCrowdinJobDetail,
   createNativeJobDetail,
@@ -126,24 +125,13 @@ const liveSourceFiles: ProjectFileRecord[] = [
   },
 ];
 
-function syncedProviderMain({
-  agentRuns,
-  agentRunsLoading = false,
-}: {
-  agentRuns?: ReturnType<typeof createAgentRunRecords>;
-  agentRunsLoading?: boolean;
-}) {
+function syncedProviderMain() {
   return (
     <JobProviderDetailSectionView
       job={syncedJobFields}
-      jobId={syncedJob.id}
       organizationSlug={organizationSlug}
       projectId={projectId}
-      agentRuns={agentRuns}
-      agentRunsLoading={agentRunsLoading}
-      onStartAgentRun={() => undefined}
       showProviderMetadata={false}
-      showAgentActions={false}
     />
   );
 }
@@ -314,42 +302,12 @@ export const SyncedCrowdinFallback: Story = {
         onSaveDescription={async (nextDescription) => nextDescription}
       />
     ),
-    renderExtraMain: () => syncedProviderMain({ agentRuns: createAgentRunRecords() }),
+    renderExtraMain: () => syncedProviderMain(),
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Translate marketing homepage")).toBeInTheDocument();
     await expect(canvas.getByText("Properties")).toBeInTheDocument();
     await expect(canvas.queryByText("Provider Details")).not.toBeInTheDocument();
-  },
-};
-
-export const EmptyAgentRuns: Story = {
-  args: {
-    ...taskViewArgsFromRecord(syncedJob),
-    description: "Translate the launch campaign strings.",
-    renderDescriptionField: ({ description }) => (
-      <ProviderJobDescriptionFieldView
-        description={description}
-        editable={false}
-        onSaveDescription={async (nextDescription) => nextDescription}
-      />
-    ),
-    renderExtraMain: () => syncedProviderMain({ agentRuns: [] }),
-  },
-};
-
-export const AgentRunsLoading: Story = {
-  args: {
-    ...taskViewArgsFromRecord(syncedJob),
-    description: "Translate the launch campaign strings.",
-    renderDescriptionField: ({ description }) => (
-      <ProviderJobDescriptionFieldView
-        description={description}
-        editable={false}
-        onSaveDescription={async (nextDescription) => nextDescription}
-      />
-    ),
-    renderExtraMain: () => syncedProviderMain({ agentRunsLoading: true }),
   },
 };
 

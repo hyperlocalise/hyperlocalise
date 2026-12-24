@@ -168,7 +168,7 @@ func (c *crowdin) ListProjectMemories(ctx context.Context, project Project) ([]L
 func (c *crowdin) GetMemory(ctx context.Context, externalID string) (*LiveMemory, error) {
 	id, err := crowdinCanonicalID(externalID, "translation memory id")
 	if err != nil {
-		return nil, nil
+		return nil, nil //nolint:nilerr // an ID Crowdin never gives out is a memory that does not exist
 	}
 	memory, err := crowdinGet[crowdinMemory](ctx, c, "/tms/"+strconv.Itoa(id))
 	if isCrowdinNotFound(err) {

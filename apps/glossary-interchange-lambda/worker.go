@@ -183,7 +183,7 @@ func processRun(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Re
 	var organizationID, glossaryID, userID string
 	var options []byte
 	err := pool.QueryRow(ctx, `update glossary_import_runs set status='running', processing_started_at=now() where id=$1 and operation=$2 and (status='queued' or (status='running' and (processing_started_at is null or processing_started_at < now() - interval '15 minutes'))) returning operation, format, mode, coalesce(source_object_location,''), coalesce(source_object_key,''), options, organization_id::text, glossary_id::text, coalesce(created_by_user_id::text,'')`, message.RunID, message.Operation).Scan(&operation, &format, &mode, &sourceLocation, &sourceKey, &options, &organizationID, &glossaryID, &userID)
-	if err == pgx.ErrNoRows {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return unclaimedOutcome(ctx, pool, message.RunID)
 	}
 	if err != nil {
@@ -205,7 +205,7 @@ func processRun(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Re
 	}
 	if ctx.Err() != nil {
 		// The run stays claimed until the stale-claim window, so SQS must redeliver.
-		return runDone, fmt.Errorf("glossary interchange run interrupted: %w (%v)", ctx.Err(), runErr)
+		return runDone, fmt.Errorf("glossary interchange run interrupted: %w (%v)", ctx.Err(), runErr) //nolint:errorlint // only the interruption decides what happens next
 	}
 	failureCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -700,23 +700,23 @@ func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchang
 	// Only match on an explicitly supplied primary term. Decode may derive
 	// PrimaryTerm from the first term when the cell is blank; using that for
 	// identity would merge unrelated concepts because primary_term is not unique.
-	if lookupErr == pgx.ErrNoRows && shouldLookupConceptByPrimaryTerm(c) {
+	if errors.Is(lookupErr, pgx.ErrNoRows) && shouldLookupConceptByPrimaryTerm(c) {
 		lookupErr = tx.QueryRow(ctx, `select id from glossary_concepts where glossary_id=$1 and primary_term=$2 and archived_at is null order by created_at, id limit 1`, glossaryID, c.PrimaryTerm).Scan(&conceptID)
 	}
-	if lookupErr == pgx.ErrNoRows && options.deduplicate {
+	if errors.Is(lookupErr, pgx.ErrNoRows) && options.deduplicate {
 		if sourceTerm := conceptSourceTerm(c, options.sourceLocale); sourceTerm != "" {
 			lookupErr = tx.QueryRow(ctx, findConceptBySourceTermSQL, glossaryID, options.sourceLocale, sourceTerm).Scan(&conceptID)
 			matchedByDedupe = lookupErr == nil
 		}
 	}
-	if lookupErr != nil && lookupErr != pgx.ErrNoRows {
+	if lookupErr != nil && !errors.Is(lookupErr, pgx.ErrNoRows) {
 		return counts, lookupErr
 	}
 	if mode == "create" && lookupErr == nil {
 		counts.SkipCode = skipConceptExists
 		return counts, nil
 	}
-	if mode == "update" && lookupErr == pgx.ErrNoRows {
+	if mode == "update" && errors.Is(lookupErr, pgx.ErrNoRows) {
 		counts.SkipCode = skipConceptNotFound
 		return counts, nil
 	}
@@ -777,7 +777,7 @@ func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchang
 					updated()
 					continue
 				}
-				if err != pgx.ErrNoRows {
+				if !errors.Is(err, pgx.ErrNoRows) {
 					return counts, err
 				}
 			}
@@ -795,7 +795,7 @@ func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchang
 				updated()
 				continue
 			}
-			if err != pgx.ErrNoRows {
+			if !errors.Is(err, pgx.ErrNoRows) {
 				return counts, err
 			}
 		}

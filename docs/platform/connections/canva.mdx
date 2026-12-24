@@ -27,6 +27,8 @@ App developers enable OAuth in the Canva Developer Portal and on the Hyperlocali
 
 On `localhost`, Integrations may show **Copy token** and **Regenerate token** for debugging API calls. The Canva app connects only through **Connect Hyperlocalise** (OAuth). OAuth consent maps the workspace and may create a default native project when none exist yet; you still **select the native project in the Canva app** after connect.
 
+Everyone signs in for themselves. The app shows the projects you can open in Hyperlocalise, and stops when you leave the workspace.
+
 Connect Canva before you collect texts. Changing the project in the app changes the next collect and apply.
 
 ## Step 1: Match project locales
@@ -58,7 +60,7 @@ If the app shows a reconnect error, disconnect and connect again.
 
 ## Step 4: Upload texts
 
-Upload writes source JSON into the selected project. It does not start translation.
+Upload writes source JSON into the selected project. It does not start translation. You need a role that can change source files: admin, localization manager or developer. Other roles can still apply translations.
 
 1. Select **Pages**. Reload the list if you added or removed pages in the design.
 2. Choose **Upload** and review the text preview.

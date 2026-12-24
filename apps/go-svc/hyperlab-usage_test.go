@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -49,7 +50,7 @@ func TestHyperlabCheckJSONValue(t *testing.T) {
 	} {
 		key, err := checkJSONValue(json.RawMessage(raw))
 		require.ErrorIs(t, err, want, raw)
-		if want == errDuplicateJSONKey {
+		if errors.Is(want, errDuplicateJSONKey) {
 			require.NotEmpty(t, key, raw)
 		}
 	}

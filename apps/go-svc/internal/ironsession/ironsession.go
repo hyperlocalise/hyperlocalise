@@ -82,7 +82,7 @@ func Unseal(sealed, password string, dest any) error {
 
 	plaintext, err := decryptAES256CBC(password, encSalt, iv, ciphertext)
 	if err != nil {
-		return fmt.Errorf("%w: %v", ErrInvalidSeal, err)
+		return fmt.Errorf("%w: %w", ErrInvalidSeal, err)
 	}
 	if err := json.Unmarshal(plaintext, dest); err != nil {
 		return fmt.Errorf("%w: invalid payload", ErrInvalidSeal)

@@ -220,7 +220,7 @@ func (l *lokalise) StringComments(ctx context.Context, ref StringRef) ([]StringC
 	comments := []StringComment{}
 	keyID, err := lokaliseKeyID(ref)
 	if err != nil {
-		return comments, nil
+		return comments, nil //nolint:nilerr // an ID Lokalise never gives out is a string without comments
 	}
 	found, err := lokaliseList[lokaliseComment](ctx, l, lokaliseCommentsPath(ref.ProjectID, keyID), "comments", tmsapi.List{})
 	if notFound(err) {

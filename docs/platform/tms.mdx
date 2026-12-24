@@ -1,7 +1,7 @@
 ---
 title: "TMS-agnostic localization with Hyperlocalise Platform"
 sidebarTitle: "TMS integrations"
-description: "Work with Crowdin, Lokalise, Phrase Strings, or Smartling in Hyperlocalise Platform. Compare connected and native projects, ownership, and review capabilities."
+description: "Work with Crowdin, Lokalise, Phrase, or Smartling in Hyperlocalise Platform. Compare connected and native projects, ownership, and review capabilities."
 ---
 
 Hyperlocalise Platform is infrastructure for multilingual content operations.
@@ -22,7 +22,7 @@ settings still apply.
 | --- | --- | --- | --- | --- |
 | Crowdin | Supported | Supported | Actions depend on project access and provider permissions | [Crowdin CLI](/cli/commands/crowdin) |
 | Lokalise | Supported | Supported | Source files are sent only by [workflow steps](/platform/visual-workflows#work-with-smartling-phrase-and-lokalise) | [Lokalise CLI](/cli/commands/lokalise) |
-| Phrase Strings | Supported | Supported | Source writeback and automated comment push are unsupported | [Phrase Strings CLI](/cli/commands/phrase) |
+| Phrase (Phrase TMS) | Not supported: projects and jobs do not open in Hyperlocalise | Not supported | Term bases and translation memories can be [copied](#copy-glossaries-and-memories-into-platform). Jobs are created and collected only by [workflow steps](/platform/visual-workflows#work-with-smartling-phrase-and-lokalise) | [Phrase Strings CLI](/cli/commands/phrase) |
 | Smartling | Supported | Not supported by the current connector | Jobs are created only by [workflow steps](/platform/visual-workflows#work-with-smartling-phrase-and-lokalise); user-scoped authentication is unsupported | [Smartling CLI](/cli/commands/smartling) |
 
 This is a workspace overview, not a guarantee of every provider API operation.
@@ -30,6 +30,9 @@ For example, a file API may be available even when the connector does not expose
 a Content Editor. POEditor and LILT AI have experimental
 [CLI entry-sync adapters](/cli/storage/overview); that does not establish Platform
 project connections for them.
+
+A Phrase connection signs in to Phrase TMS. Phrase Strings projects cannot be connected
+in Platform. Use the Phrase Strings CLI for them.
 
 ## Native vs connected projects
 
@@ -48,7 +51,7 @@ Connecting a provider does not automatically migrate projects or start translati
 
 1. Open **Integrations**, choose the provider, and complete its available connection flow.
 2. Verify that the intended provider account and project are accessible.
-3. Open the connected project and inspect its files and languages.
+3. Open the connected project and inspect its files and languages. Phrase has no connected projects: copy a term base or run a workflow step instead, and skip the remaining steps.
 4. Review one target locale using the available connector actions.
 5. Verify any saved changes in the provider before expanding the workflow.
 
@@ -58,7 +61,7 @@ may not have permission to change translations.
 
 ## Copy glossaries and memories into Platform
 
-For **Crowdin**, **Phrase Strings**, and **Smartling**, you can copy a provider glossary or translation memory into a native workspace resource without manual file export. Hyperlocalise mints a short-lived token for the acting user, lists resources on the active TMS connection, exports TBX or TMX, and queues the standard interchange import (merge mode for glossaries).
+For **Crowdin**, **Phrase**, and **Smartling**, you can copy a provider glossary or translation memory into a native workspace resource without manual file export. Hyperlocalise mints a short-lived token for the acting user, lists resources on the active TMS connection, exports TBX or TMX, and queues the standard interchange import (merge mode for glossaries).
 
 Use this when you want Platform-side review, automations, or agent search on terminology and segments you already maintain in the TMS. It does not replace live provider projects or write back to the TMS automatically.
 

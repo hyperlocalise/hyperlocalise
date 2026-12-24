@@ -26,7 +26,7 @@ Change checks in **QA** → **Check settings**. You need a role that can edit pr
 | Check | CLI ID | Default | What it catches |
 | --- | --- | --- | --- |
 | **Missing translation** | `not_localized` | Error | The translation is empty. |
-| **Only spaces** | `whitespace_only` | Warning | The translation contains only spaces. |
+| **Only spaces** | `whitespace_only` | Warning | The translation contains only spaces, tabs or line breaks. |
 | **Same as source** | `same_as_source` | Warning | The translation is identical to the source text. |
 | **Unexpected escape characters** | `escaped_char_mismatch` | Warning | The translation adds escapes or control characters, such as `\n`, that the source does not have. |
 | **Character limit exceeded** | `length` | Must fix | The translation is longer than the string's character limit. |
@@ -41,6 +41,8 @@ Change checks in **QA** → **Check settings**. You need a role that can edit pr
 | **Unreachable plural case** | `unreachable_plural_case` | Warning | An ICU plural branch, such as `few`, that the target language never uses. |
 | **Guidelines** | `guideline` | Off | The translation breaks your [translation guidelines](/platform/knowledge/guidelines). Uses AI. |
 | **Estimated quality** | Platform only | Off | AI scores each segment from 0 to 100 for how ready it is to publish. Segments under the threshold become findings. |
+
+A translation with no text is reported once: as **Missing translation** when it is empty, or as **Only spaces** when it contains only spaces. No other check runs on it. If you turn **Only spaces** off, only spaces count as a **Missing translation**.
 
 **Numbers** and **Capitalization** are off by default because many languages legitimately change them, for example by writing numbers in words.
 

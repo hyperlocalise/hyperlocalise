@@ -17,6 +17,7 @@ import type { BrowserContext, Locator, Page, Request } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
+import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
 import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
 import { contentEditorKeyTaskDialogMessages } from "@/components/content-editor/project-file/content-editor-key-task-dialog.messages";
 import {
@@ -518,6 +519,14 @@ export async function openRow(row: Locator) {
     .or(buttons.filter({ hasText: UNTRANSLATED_ROW_TEXT }));
   await closedTranslation.or(openedRow).click({ timeout: EDITOR_TIMEOUT_MS });
   await openedRow.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+}
+
+/** The field of one plural form in an open row: a CLDR category such as `few`, or `=0`. */
+export function pluralField(row: Locator, form: string) {
+  return row.getByRole("textbox", {
+    name: uiText(contentEditorPluralFormsMessages.fieldLabel, { form }),
+    exact: true,
+  });
 }
 
 /** Opens a row and replaces its translation, without saving. */

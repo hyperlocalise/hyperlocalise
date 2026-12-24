@@ -639,6 +639,71 @@ describe("deliverGitLabTranslations", () => {
     );
   });
 
+  describe("a legacy workbook, which is written as .xlsx", () => {
+    const workbook = {
+      relativePath: "en/rates.xls",
+      projectPath: "gitlab/acme/web/en/rates.xls",
+      content: Buffer.from("xls"),
+    };
+    const sheet = {
+      sourceFiles: [workbook],
+      template: "{{locale}}/*.xls",
+      targetLocales: ["fr-FR"],
+      repositoryPaths: ["locales/en/rates.xls", "locales/fr/rates.xlsx"],
+    };
+
+    beforeEach(() => {
+      mocks.keyRows.mockReturnValue([{ key: "s1", isHidden: false, hiddenBySyncAt: null }]);
+      prefilled({ "fr-FR": { s1: "Tarifs" } }, 1);
+      mocks.loadOffice.mockResolvedValue(
+        ok({ content: Buffer.from("new workbook"), extension: ".xlsx" }),
+      );
+    });
+
+    it("is left out when the target already has the same .xlsx", async () => {
+      const writer = fakeWriter({ state: "merged" });
+      const result = await deliver({
+        reader: fakeReader({ target: { "locales/fr/rates.xlsx": "new workbook" } }),
+        writer,
+        ...sheet,
+      });
+      expect(result).toEqual(nothing);
+      expect(writer.commitFiles).not.toHaveBeenCalled();
+      expect(writer.upsertReview).not.toHaveBeenCalled();
+    });
+
+    it("updates an .xlsx that differs, and adds one that is not there", async () => {
+      const updates = fakeWriter();
+      await deliver({
+        reader: fakeReader({ target: { "locales/fr/rates.xlsx": "old workbook" } }),
+        writer: updates,
+        ...sheet,
+      });
+      const file = { path: "locales/fr/rates.xlsx", content: "new workbook" };
+      expect(committedChanges(updates)).toEqual([{ ...file, exists: true }]);
+
+      const adds = fakeWriter();
+      const reader = fakeReader({});
+      await deliver({ reader, writer: adds, ...sheet, repositoryPaths: ["locales/en/rates.xls"] });
+      expect(committedChanges(adds)).toEqual([{ ...file, exists: false }]);
+      expect(reader.readFile).not.toHaveBeenCalled();
+    });
+
+    it("reports a copy that can't be read instead of writing over it", async () => {
+      const reader = fakeReader({});
+      reader.readFile.mockResolvedValue(
+        err({ code: "content_sync_provider_failed", message: "GitLab is down." }),
+      );
+      const writer = fakeWriter();
+      const result = await deliver({ reader, writer, ...sheet });
+      expect(result.error).toEqual({
+        code: "content_sync_provider_failed",
+        message: "GitLab is down.",
+      });
+      expect(writer.commitFiles).not.toHaveBeenCalled();
+    });
+  });
+
   describe("with source text editable in the project", () => {
     const editedEn = Buffer.from('{\n  "title": "Welcome",\n  "nav": { "about": "About" }\n}\n');
 
