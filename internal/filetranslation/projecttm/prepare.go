@@ -128,6 +128,7 @@ func PrepareLocale(ctx context.Context, db DB, in PrepareInput) (LocaleResult, e
 		MemoryScores:     memoryScores,
 		ProjectPrefilled: project.Prefilled,
 		RetryKeys:        project.RetryKeys,
+		WaitingKeys:      project.WaitingKeys,
 	})
 	return localeResult(in.Entries, plan, project, memoryScores, memory), nil
 }

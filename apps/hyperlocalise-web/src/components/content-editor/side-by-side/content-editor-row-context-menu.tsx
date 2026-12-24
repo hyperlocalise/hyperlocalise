@@ -40,7 +40,10 @@ import { useIntl } from "react-intl";
 
 import { useSegmentActivityOpener } from "@/components/content-editor/activity-log/content-editor-segment-activity";
 import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import {
+  contentEditorEditorPanelMessages,
+  contentEditorSourceReviewMessages,
+} from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import {
   DropdownMenu,
@@ -67,6 +70,7 @@ export type ContentEditorRowMenuSelectionActions = {
   unhide?: () => void;
   lock?: () => void;
   unlock?: () => void;
+  approveSource?: () => void;
   editLabels?: () => void;
   createTask?: () => void;
 };
@@ -238,6 +242,14 @@ const RowMenuItems = observer(function RowMenuItems({
   });
 
   const reviewItems = [
+    selection.approveSource && selected.some((item) => item.sourceReviewPending) ? (
+      <RowMenuItem
+        key="approve-source"
+        icon={<CheckIcon aria-hidden />}
+        label={intl.formatMessage(contentEditorSourceReviewMessages.approve)}
+        onSelect={selection.approveSource}
+      />
+    ) : null,
     approve && anyToApprove ? (
       <RowMenuItem
         key="approve"

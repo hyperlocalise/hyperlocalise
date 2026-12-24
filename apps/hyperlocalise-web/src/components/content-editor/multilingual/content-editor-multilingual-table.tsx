@@ -277,6 +277,7 @@ const TranslationCell = observer(function TranslationCell({
   const editable =
     config.canEdit !== false &&
     Boolean(config.onSaveTranslation) &&
+    !segment.sourceReviewPending &&
     !((segment.isLocked || segment.outsideTask) && locale === segment.targetLocale);
   const openTranslation = config.onOpenTranslation ?? onOpenTranslation;
   const label = intl.formatMessage(messages.open, {

@@ -898,6 +898,9 @@ type keySnapshot struct {
 	metadata           string
 	inlineTags         *string
 	position           *int
+	// Who approved the source text and when, in a project that reviews it before translation.
+	sourceApprovedAt *time.Time
+	sourceApprovedBy *string
 	// stamp changes with every write to the string or its translations (see keyStampSQL).
 	stamp string
 }
@@ -943,7 +946,7 @@ func loadKeySnapshots(ctx context.Context, db DB, projectID, branchName string) 
 		select k.id, k.key, k.source_text, k.context, k.type, k.max_length, k.tags, k.is_hidden, f.source_path,
 			k.created_at, k.updated_at, k.branch_base_source_text, k.plural_category, k.plural_target_only,
 			k.imported_source_text, k.design_url, k.hidden_by_sync_at, k.context_edited_at,
-			k.metadata::text, k.inline_tags::text, k.position,
+			k.metadata::text, k.inline_tags::text, k.position, k.source_approved_at, k.source_approved_by_user_id::text,
 			coalesce(translations.list, '[]'), `+keyStampSQL+`
 		from project_translation_keys k
 		cross join lateral (
@@ -970,6 +973,7 @@ func loadKeySnapshots(ctx context.Context, db DB, projectID, branchName string) 
 			&snap.tags, &snap.isHidden, &snap.sourcePath, &snap.createdAt, &snap.updatedAt, &snap.baseSourceText,
 			&snap.pluralCategory, &snap.pluralTarget,
 			&snap.importedSourceText, &snap.designURL, &snap.hiddenBySyncAt, &snap.contextEditedAt, &snap.metadata, &snap.inlineTags, &snap.position,
+			&snap.sourceApprovedAt, &snap.sourceApprovedBy,
 			&translations, &snap.stamp,
 		); err != nil {
 			return nil, err
@@ -1346,13 +1350,13 @@ func copyBranchContent(ctx context.Context, db DB, projectID, fromName, toName s
 				source_text, normalized_source_text, imported_source_text, context, context_edited_at, type,
 				plural_category, plural_target_only,
 				max_length, position, tags, design_url, is_hidden, hidden_by_sync_at, metadata, inline_tags,
-				branch_base_source_text
+				branch_base_source_text, source_approved_at, source_approved_by_user_id
 			)
 			select s.id, k.organization_id, k.project_id, s.file_id, k.key, $3,
 				k.source_text, k.normalized_source_text, k.imported_source_text, k.context, k.context_edited_at, k.type,
 				k.plural_category, k.plural_target_only,
 				k.max_length, k.position, k.tags, k.design_url, k.is_hidden, k.hidden_by_sync_at, k.metadata, k.inline_tags,
-				k.source_text
+				k.source_text, k.source_approved_at, k.source_approved_by_user_id
 			from source s
 			join project_translation_keys k on k.id = s.source_id
 			returning id

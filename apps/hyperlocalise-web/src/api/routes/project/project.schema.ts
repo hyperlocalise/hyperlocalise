@@ -363,6 +363,7 @@ export const projectFileCatQueueFilterSchema = z.enum([
   "with_comments",
   "source_changed",
   "changed_since_sync",
+  "source_review",
 ]);
 
 export const projectFileCatQueueSortSchema = z.enum([
@@ -1302,6 +1303,8 @@ export const projectFileCatSegmentSchema = z.object({
   looksLikeImageUrl: z.boolean().optional(),
   looksLikeVideoUrl: z.boolean().optional(),
   sourceTextEditable: z.boolean().optional(),
+  /** The source text waits for approval, and nobody can translate the string until then. */
+  sourceReviewPending: z.boolean().optional(),
   /** Native files: the tag behind each inline-tag placeholder in `sourceText`, by placeholder name. */
   inlineTags: z.record(z.string(), z.string()).optional(),
   /** Present when the queue spans multiple files (`sourcePath=*`). */

@@ -26,6 +26,7 @@ import {
   contentEditorViewMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import {
+  contentEditorSourceReviewMessages,
   contentEditorEditorPanelMessages,
   contentEditorQueuePanelMessages,
   contentEditorTargetEditorMessages,
@@ -516,7 +517,8 @@ export async function openRow(row: Locator) {
   const buttons = row.getByRole("button");
   const closedTranslation = buttons
     .filter({ has: page.locator('[data-slot="segment-text"]') })
-    .or(buttons.filter({ hasText: UNTRANSLATED_ROW_TEXT }));
+    .or(buttons.filter({ hasText: UNTRANSLATED_ROW_TEXT }))
+    .or(buttons.filter({ hasText: uiText(contentEditorSourceReviewMessages.badge) }));
   await closedTranslation.or(openedRow).click({ timeout: EDITOR_TIMEOUT_MS });
   await openedRow.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
 }

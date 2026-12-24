@@ -121,6 +121,7 @@ export function ProjectTemplateDialog({
     sourceChange: useId(),
     delivery: useId(),
     sourceTextEditable: useId(),
+    sourceReviewRequired: useId(),
     grouping: useId(),
     placeholderPatterns: useId(),
   };
@@ -387,6 +388,22 @@ export function ProjectTemplateDialog({
                     checked={values.sourceTextEditable}
                     disabled={isSaving}
                     onCheckedChange={(checked) => update({ sourceTextEditable: checked })}
+                  />
+                </Field>
+                <Field orientation="horizontal">
+                  <FieldContent>
+                    <FieldLabel htmlFor={ids.sourceReviewRequired}>
+                      <FormattedMessage {...messages.sourceReviewRequiredLabel} />
+                    </FieldLabel>
+                    <FieldDescription>
+                      <FormattedMessage {...messages.sourceReviewRequiredHint} />
+                    </FieldDescription>
+                  </FieldContent>
+                  <Switch
+                    id={ids.sourceReviewRequired}
+                    checked={values.sourceReviewRequired}
+                    disabled={isSaving}
+                    onCheckedChange={(checked) => update({ sourceReviewRequired: checked })}
                   />
                 </Field>
                 <Field orientation="horizontal">

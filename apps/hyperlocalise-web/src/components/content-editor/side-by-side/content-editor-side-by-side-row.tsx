@@ -88,6 +88,11 @@ import {
 import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
 import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
 import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
+import {
+  ContentEditorApproveSourceButton,
+  ContentEditorSourceReviewBadge,
+  useContentEditorSourceReview,
+} from "@/components/content-editor/segment/content-editor-source-review";
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import { ContentEditorSourceChangedBadge } from "@/components/content-editor/segment/content-editor-source-changed-badge";
 import {
@@ -112,6 +117,7 @@ import {
   contentEditorHiddenStringMessages,
   contentEditorLockedStringMessages,
   contentEditorOutsideTaskMessages,
+  contentEditorSourceReviewMessages,
   contentEditorSideBySidePanelMessages,
   contentEditorSourceChangedMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
@@ -472,6 +478,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const showFloatingQaChecking =
     isFocused && !isCompact && !isAssetSegment && isFormatChecksLoading && !showInlineQa;
   const segmentEditing = useContentEditorSegmentEditing();
+  const sourceReview = useContentEditorSourceReview();
+  const canApproveSource = Boolean(sourceReview && segment.sourceReviewPending);
   useContentEditorSegmentEditHotkeys(isFocused ? segment : null);
   const showStringMenu =
     isFocused &&
@@ -497,6 +505,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       {segment.isHidden ? <ContentEditorHiddenStringBadge /> : null}
       {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
       {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
+      {segment.sourceReviewPending ? <ContentEditorSourceReviewBadge /> : null}
       {segment.sourceOutdated ? <ContentEditorSourceChangedBadge /> : null}
     </Row>
   );
@@ -515,6 +524,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           segment.isHidden ? contentEditorHiddenStringMessages.hidden : null,
           segment.isLocked ? contentEditorLockedStringMessages.locked : null,
           segment.outsideTask && !segment.isLocked ? contentEditorOutsideTaskMessages.badge : null,
+          segment.sourceReviewPending ? contentEditorSourceReviewMessages.badge : null,
           segment.sourceOutdated ? contentEditorSourceChangedMessages.badge : null,
         ]
           .filter((message) => message !== null)
@@ -835,6 +845,15 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         </DropdownMenuItem>
       ) : null}
       {compactAiItem}
+      {canApproveSource ? (
+        <DropdownMenuItem
+          disabled={isActionBlocked || sourceReview?.isPending}
+          onClick={() => void sourceReview?.approve([segment.id])}
+        >
+          <CheckIcon className="size-4" aria-hidden />
+          <FormattedMessage {...contentEditorSourceReviewMessages.approve} />
+        </DropdownMenuItem>
+      ) : null}
       {showToolbarLockToggle && onToggleLocked ? (
         <DropdownMenuItem disabled={isActionBlocked} onClick={() => void toggleLockedFromMenu()}>
           {segment.isLocked ? (
@@ -852,13 +871,16 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     </>
   );
   const hasCompactMenuItems =
+    canApproveSource ||
     showCopyClearActions ||
     (showReviewActions && Boolean(onSaveDraft)) ||
     showToolbarLockToggle ||
     Boolean(compactAiItem);
   const lockedReason = segment.isLocked
     ? contentEditorLockedStringMessages.lockedBanner
-    : contentEditorOutsideTaskMessages.banner;
+    : segment.sourceReviewPending
+      ? contentEditorSourceReviewMessages.banner
+      : contentEditorOutsideTaskMessages.banner;
   const compactLock = !isLockedTextTarget ? null : segment.isLocked &&
     showLockToggle &&
     onToggleLocked ? (
@@ -891,6 +913,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       data-slot="cell-actions"
       className="flex h-(--editor-line-height) shrink-0 items-center gap-0.5"
     >
+      <ContentEditorApproveSourceButton segment={segment} />
       {compactLock}
       {showReviewActions && onApprove ? (
         <Tooltip>
@@ -980,7 +1003,11 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         </Text>
       ) : (
         <Text size={isCompact ? "editor" : "small"} tone="subtle">
-          <FormattedMessage {...contentEditorSideBySidePanelMessages.noTranslation} />
+          <FormattedMessage
+            {...(isCompact && segment.sourceReviewPending
+              ? contentEditorSourceReviewMessages.badge
+              : contentEditorSideBySidePanelMessages.noTranslation)}
+          />
         </Text>
       )}
     </div>
@@ -1005,6 +1032,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               disabled={isActionBlocked}
             />
           ) : null}
+          <ContentEditorApproveSourceButton segment={segment} />
           {secondaryActions}
         </Row>
       </Row>
@@ -1599,11 +1627,15 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     <Row spacing="1u" alignY="center">
                       <TranslateIcon className="size-4" aria-hidden />
                       <Text size="editor" tone="subtle">
-                        <FormattedMessage
-                          defaultMessage="Click to translate"
-                          id="G3IbmWT2r1"
-                          description="Placeholder when a side-by-side row has no translation yet"
-                        />
+                        {segment.sourceReviewPending ? (
+                          <FormattedMessage {...contentEditorSourceReviewMessages.badge} />
+                        ) : (
+                          <FormattedMessage
+                            defaultMessage="Click to translate"
+                            id="G3IbmWT2r1"
+                            description="Placeholder when a side-by-side row has no translation yet"
+                          />
+                        )}
                       </Text>
                     </Row>
                   </div>

@@ -285,6 +285,14 @@ const ContentEditorWorkspaceContainerObserver = observer(
               void controller.handleBulkUnlock();
             }
           : undefined,
+      onBulkApproveSource: review?.onBulkApproveSource
+        ? () => {
+            if (isQueueBulkBlocked) {
+              return;
+            }
+            void controller.handleBulkApproveSource();
+          }
+        : undefined,
       onBulkCreateTask: review?.onCreateKeyTask
         ? () => {
             if (isQueueBulkBlocked) {
@@ -315,6 +323,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
       unhide: bulkActions.onBulkUnhide,
       lock: bulkActions.onBulkLock,
       unlock: bulkActions.onBulkUnlock,
+      approveSource: bulkActions.onBulkApproveSource,
       editLabels: bulkActions.onBulkEditTags,
       createTask: bulkActions.onBulkCreateTask,
     };
