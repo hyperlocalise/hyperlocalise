@@ -14,6 +14,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Page, Response } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { jobFileTreeMessages } from "@/packages/creating-jobs/job-file-tree.messages";
 import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { projectFileMoveDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-move-dialog.messages";
@@ -257,7 +258,7 @@ describe("creating a job from files with steps picked by hand", () => {
       const dialog = await openCreateJobDialog(page, project, [LEGAL.name]);
       await dialog
         .getByRole("checkbox", {
-          name: uiText(createJobDialogMessages.selectFolder, { folder: "app" }),
+          name: uiText(jobFileTreeMessages.selectFolder, { folder: "app" }),
           exact: true,
         })
         .check();

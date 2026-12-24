@@ -82,8 +82,9 @@ import {
   addReferenceFilesProblem,
   useAddReferenceFiles,
 } from "../../projects/[projectId]/jobs/[jobId]/_components/use-add-reference-files";
+import { jobFileTreeMessages } from "@/packages/creating-jobs/job-file-tree.messages";
 import { createJobDialogMessages } from "./create-job-dialog.messages";
-import { CreateJobFileTree, type CreateJobFileTreeMeta } from "./create-job-file-tree";
+import { JobFileTree, type JobFileMeta } from "@/packages/creating-jobs/job-file-tree";
 import {
   buildApplyBody,
   defaultTemplateId,
@@ -98,24 +99,23 @@ import {
   CreateJobTemplateProperty,
 } from "./create-job-human-steps-section";
 import {
-  type CreateJobKind,
-  type CreateJobReviewer,
+  type JobKind,
+  type JobReviewer,
   ReviewerProperty,
   SplitProperty,
   StringScopeProperty,
   TaskTypeProperty,
-} from "./create-job-properties";
+} from "@/packages/creating-jobs/job-properties";
 import { CreateJobReferenceFiles } from "./create-job-reference-files";
 import {
   fileCountsFromProgress,
-  OPEN_JOB_STATUSES,
-  planCreateJobGroups,
+  planJobGroups,
   plannedJobCount,
   plannedSplitJobCount,
   scopedStringCount,
-  type CreateJobPlanFile,
-  type CreateJobStringScope,
-} from "./create-job-plan";
+  type JobPlanFile,
+  type JobStringScope,
+} from "@/packages/creating-jobs/job-plan";
 
 /** Long enough to read the count and the reason. */
 const PARTIAL_CREATE_TOAST_MS = 10_000;
@@ -162,6 +162,12 @@ type CreateJobDialogProps = {
 
 type AssigneeOption = PeopleMenuChoice;
 
+/** A file that new native jobs are planned from. */
+type CreateJobPlanFile = JobPlanFile & {
+  storedFileId: string;
+  fileFormat: SupportedTranslationFileFormat;
+};
+
 type FileOption = {
   id: string;
   label: string;
@@ -170,6 +176,9 @@ type FileOption = {
   /** The file's latest job is still open. */
   inOpenJob?: boolean;
 };
+
+/** Job statuses that mean a file is still being worked on. */
+const OPEN_JOB_STATUSES = new Set(["queued", "running", "waiting_for_review"]);
 
 const scopeNeeding = {
   untranslated: "translation",
@@ -254,13 +263,13 @@ export function CreateJobDialog({
   // A translation is the agent's only when the agent is its assignee; otherwise people do it.
   const [model, setModel] = useState<ModelChoice | null>(null);
   const [agentAssigned, setAgentAssigned] = useState(true);
-  const [kind, setKind] = useState<CreateJobKind>("translation");
+  const [kind, setKind] = useState<JobKind>("translation");
   const [dueDate, setDueDate] = useState("");
   const timeZone = displayTimeZone(intl);
   const projectDueDay = projectDueAt ? calendarDay(projectDueAt, timeZone) : "";
   const startDueDate = projectDueDay >= calendarDay(new Date(), timeZone) ? projectDueDay : "";
   const dueAt = dueDate ? endOfCalendarDay(dueDate, timeZone) : undefined;
-  const [scope, setScope] = useState<CreateJobStringScope>("all");
+  const [scope, setScope] = useState<JobStringScope>("all");
   const [withReviewStep, setWithReviewStep] = useState(false);
   const [withSplitByWords, setWithSplitByWords] = useState(false);
   const [reviewerId, setReviewerId] = useState<string | null>(null);
@@ -310,7 +319,7 @@ export function CreateJobDialog({
         return body.files as ProjectFileRecord[];
       } catch (error) {
         throw new Error(
-          goSvcErrorMessage(error, intl.formatMessage(createJobDialogMessages.loadFilesFailed)),
+          goSvcErrorMessage(error, intl.formatMessage(jobFileTreeMessages.loadFilesFailed)),
           { cause: error },
         );
       }
@@ -477,7 +486,7 @@ export function CreateJobDialog({
   const splitByWords = canSplitByWords && withSplitByWords;
 
   // A review of whole files can also go to a team: the first of them to claim it does it.
-  const reviewerOptions = useMemo((): CreateJobReviewer[] => {
+  const reviewerOptions = useMemo((): JobReviewer[] => {
     if (scope !== "all" || splitByWords) {
       return assigneeOptions;
     }
@@ -521,7 +530,7 @@ export function CreateJobDialog({
   });
   const countsByPath = fileCountsFromProgress(fileProgressQueries.map((query) => query.data ?? []));
 
-  const fileMeta = new Map<string, CreateJobFileTreeMeta>(
+  const fileMeta = new Map<string, JobFileMeta>(
     fileOptions.map((file) => [
       file.id,
       {
@@ -546,7 +555,7 @@ export function CreateJobDialog({
   );
   const planGroups = isProviderProject
     ? []
-    : planCreateJobGroups({
+    : planJobGroups({
         files: selectedFiles.filter(isPlanFile),
         assigneeIds: selectedAssignees,
         scope,
@@ -1432,7 +1441,7 @@ export function CreateJobDialog({
             disabled={createJob.isPending}
           />
         ) : null}
-        <CreateJobFileTree
+        <JobFileTree
           files={fileOptions}
           selectedIds={selectedFileIds}
           onSelectedIdsChange={(ids) => {
