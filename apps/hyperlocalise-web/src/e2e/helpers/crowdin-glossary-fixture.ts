@@ -122,6 +122,15 @@ export type CrowdinMockData = {
   memories?: CrowdinMockMemory[];
   /** The member whose token it is. Only their own list of tasks needs it. */
   userId?: number;
+  /** The profile of the token's owner. Only connecting in the browser needs it. */
+  user?: { id: number; username: string; email: string; fullName: string };
+  /** The OAuth app this person signs in to. */
+  oauthApp?: {
+    clientId: string;
+    clientSecret: string;
+    /** How long an access token lasts. Two hours when left out. */
+    accessTokenSeconds?: number;
+  };
 };
 
 /** An API request the mock received with a connection's token. */
