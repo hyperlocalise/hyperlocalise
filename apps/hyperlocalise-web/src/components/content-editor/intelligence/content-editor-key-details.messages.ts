@@ -165,6 +165,11 @@ export const contentEditorKeyDetailsMessages = defineMessages({
     id: "7YaYNoaIOB",
     description: "Toast after removing the note that tells translators where a string is used",
   },
+  removeLimit: {
+    defaultMessage: "Remove limit",
+    id: "9X1i4ss+Uf",
+    description: "Button that removes the string's character limit",
+  },
   limitRemoved: {
     defaultMessage: "Limit removed.",
     id: "ckV00vEXPT",

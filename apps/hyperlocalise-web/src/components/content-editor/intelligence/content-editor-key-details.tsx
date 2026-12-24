@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createContext, useContext, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useId, useRef, useState } from "react";
 import {
   ArrowUpRightIcon,
   CodeIcon,
@@ -35,12 +35,16 @@ import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
-import { StatusPanelProperties, StatusPanelProperty } from "@/components/ui/status-panel";
+import {
+  StatusPanelProperties,
+  StatusPanelProperty,
+  StatusPanelPropertyActions,
+  StatusPanelPropertyField,
+} from "@/components/ui/status-panel";
 import { Spinner } from "@/components/ui/spinner";
 import { FieldError } from "@/components/ui/field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { isValidLabelId } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
-import { cn } from "@/lib/primitives/cn";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
 
 import { contentEditorKeyDetailsMessages as messages } from "./content-editor-key-details.messages";
@@ -115,13 +119,6 @@ export function hasKeyPlaces({ location, component, filePath }: ContentEditorKey
 /** Files are told apart by how their names end, so a long name is cut before this many letters. */
 const FILE_NAME_END = 14;
 
-/** Buttons beside a value. They are taller than its line, and must not push the row apart. */
-function LineButtons({ end = false, children }: { end?: boolean; children: ReactNode }) {
-  return (
-    <span className={cn("-my-0.5 flex shrink-0 items-center", end && "ms-auto")}>{children}</span>
-  );
-}
-
 /** Only the file's name. The whole path shows on hover and is what gets copied. */
 function FileName({ path }: { path: string }) {
   const intl = useIntl();
@@ -139,14 +136,14 @@ function FileName({ path }: { path: string }) {
         </TooltipTrigger>
         <TooltipContent>{path}</TooltipContent>
       </Tooltip>
-      <LineButtons>
+      <StatusPanelPropertyActions>
         <CopyButton
           value={path}
           label={intl.formatMessage(messages.copyFilePath)}
           variant="quiet"
           size="icon-xs"
         />
-      </LineButtons>
+      </StatusPanelPropertyActions>
     </Row>
   );
 }
@@ -375,33 +372,35 @@ function KeyTags({
             <label htmlFor={inputId} className="sr-only">
               <FormattedMessage {...messages.addTagLabel} />
             </label>
-            <Input
-              id={inputId}
-              value={draft}
-              autoFocus
-              placeholder={intl.formatMessage(messages.addTagPlaceholder)}
-              aria-invalid={error ? true : undefined}
-              size="compact"
-              width="4xs"
-              readOnly={isPending}
-              onChange={(event) => {
-                setDraft(event.target.value);
-                setError(null);
-              }}
-              onBlur={() => {
-                if (!ignoreBlurRef.current) {
-                  void add({ close: true });
-                }
-              }}
-              onKeyDown={(event) => {
-                // Keep the editor's own shortcuts from acting on this field's keys.
-                event.stopPropagation();
-                if (event.key === "Escape") {
-                  event.preventDefault();
-                  cancel();
-                }
-              }}
-            />
+            <StatusPanelPropertyField>
+              <Input
+                id={inputId}
+                value={draft}
+                autoFocus
+                placeholder={intl.formatMessage(messages.addTagPlaceholder)}
+                aria-invalid={error ? true : undefined}
+                size="compact"
+                width="4xs"
+                readOnly={isPending}
+                onChange={(event) => {
+                  setDraft(event.target.value);
+                  setError(null);
+                }}
+                onBlur={() => {
+                  if (!ignoreBlurRef.current) {
+                    void add({ close: true });
+                  }
+                }}
+                onKeyDown={(event) => {
+                  // Keep the editor's own shortcuts from acting on this field's keys.
+                  event.stopPropagation();
+                  if (event.key === "Escape") {
+                    event.preventDefault();
+                    cancel();
+                  }
+                }}
+              />
+            </StatusPanelPropertyField>
           </form>
         ) : editing ? (
           <Tooltip disabled={!(tags.length > 0)}>
@@ -512,50 +511,52 @@ function DesignLink({
         <label htmlFor={inputId} className="sr-only">
           <FormattedMessage {...messages.designUrlLabel} />
         </label>
-        <InputGroup size="compact">
-          <InputGroupInput
-            id={inputId}
-            // Not type="url": the browser's own check would block the message below.
-            type="text"
-            inputMode="url"
-            value={draft}
-            autoFocus
-            onFocus={({ currentTarget }) => {
-              // Selected backwards, so that a long address shows how it starts.
-              currentTarget.setSelectionRange(0, currentTarget.value.length, "backward");
-              currentTarget.scrollLeft = 0;
-            }}
-            placeholder="https://www.figma.com/…"
-            aria-invalid={error ? true : undefined}
-            aria-describedby={hintId}
-            readOnly={isPending}
-            onChange={(event) => {
-              setDraft(event.target.value);
-              setError(null);
-            }}
-            onBlur={() => {
-              if (!ignoreBlurRef.current && !error) {
-                submit();
-              }
-            }}
-            onKeyDown={(event) => {
-              event.stopPropagation();
-              if (event.key === "Escape") {
-                event.preventDefault();
-                cancel();
-              }
-            }}
-          />
-          {isPending ? (
-            <InputGroupAddon align="inline-end">
-              <Spinner size="xs" tone="subtle" />
-            </InputGroupAddon>
-          ) : null}
-        </InputGroup>
+        <StatusPanelPropertyField>
+          <InputGroup size="compact">
+            <InputGroupInput
+              id={inputId}
+              // Not type="url": the browser's own check would block the message below.
+              type="text"
+              inputMode="url"
+              value={draft}
+              autoFocus
+              onFocus={({ currentTarget }) => {
+                // Selected backwards, so that a long address shows how it starts.
+                currentTarget.setSelectionRange(0, currentTarget.value.length, "backward");
+                currentTarget.scrollLeft = 0;
+              }}
+              placeholder="https://www.figma.com/…"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={hintId}
+              readOnly={isPending}
+              onChange={(event) => {
+                setDraft(event.target.value);
+                setError(null);
+              }}
+              onBlur={() => {
+                if (!ignoreBlurRef.current && !error) {
+                  submit();
+                }
+              }}
+              onKeyDown={(event) => {
+                event.stopPropagation();
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  cancel();
+                }
+              }}
+            />
+            {isPending ? (
+              <InputGroupAddon align="inline-end">
+                <Spinner size="xs" tone="subtle" />
+              </InputGroupAddon>
+            ) : null}
+          </InputGroup>
+        </StatusPanelPropertyField>
         {error ? (
           <FieldError size="xsmall">{error}</FieldError>
         ) : (
-          <Box tagName="p" id={hintId} textSize="xxsmall" textTone="subtlest" paddingTop="0.5u">
+          <Box tagName="p" id={hintId} textSize="xxsmall" textTone="subtlest" paddingTop="1u">
             <FormattedMessage {...messages.designUrlHint} />
           </Box>
         )}
@@ -625,7 +626,7 @@ function DesignLink({
           </Box>
         )}
         {editing ? (
-          <LineButtons end>
+          <StatusPanelPropertyActions end>
             <Tooltip>
               <TooltipTrigger
                 render={
@@ -661,7 +662,7 @@ function DesignLink({
               </TooltipTrigger>
               <TooltipContent>{intl.formatMessage(messages.removeDesignUrl)}</TooltipContent>
             </Tooltip>
-          </LineButtons>
+          </StatusPanelPropertyActions>
         ) : null}
       </Row>
       {error ? <FieldError size="xsmall">{error}</FieldError> : null}

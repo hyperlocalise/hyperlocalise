@@ -371,6 +371,28 @@ export function StatusPanelProperty({
   );
 }
 
+/** Buttons beside a property's value. They are taller than its line, but don't push the row apart. */
+export function StatusPanelPropertyActions({
+  end = false,
+  children,
+}: {
+  /** At the end of the row, where a list of properties lines its buttons up. */
+  end?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <span className={cn("-my-0.5 flex shrink-0 items-center", end && "ms-auto")}>{children}</span>
+  );
+}
+
+/**
+ * A `compact` field in place of a property's value. It is 8px taller than the line it replaces, so
+ * it grows past the line equally above and below and stays level with the icon and label.
+ */
+export function StatusPanelPropertyField({ children }: { children: ReactNode }) {
+  return <div className="-my-1 min-w-0">{children}</div>;
+}
+
 const SEGMENT_CLASS_NAMES = {
   passed: "bg-success",
   failed: "bg-destructive",

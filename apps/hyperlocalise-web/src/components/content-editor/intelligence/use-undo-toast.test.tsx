@@ -99,8 +99,7 @@ describe("Undo after removing a string detail", () => {
 
   it("puts the limit back", async () => {
     const edit = renderPanel();
-    await userEvent.click(screen.getByRole("button", { name: "Set character limit" }));
-    await userEvent.click(screen.getByRole("button", { name: "Clear" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove limit" }));
     await undo("Limit removed.");
     expect(edit.onSetLimit).toHaveBeenLastCalledWith(20);
   });
