@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -61,6 +62,11 @@ func (s postgresDocumentStore) MarkIndexed(ctx context.Context, documentID, revi
 		return fmt.Errorf("mark guideline document indexed: %w", err)
 	}
 	return nil
+}
+
+func (s postgresDocumentStore) AIDisabled(ctx context.Context, organizationID, projectID string) (bool, error) {
+	disabledBy, err := aipolicy.Read(ctx, s.pool, organizationID, projectID)
+	return disabledBy != aipolicy.On, err
 }
 
 type registryObjectReader struct{ registry *objectstore.Registry }

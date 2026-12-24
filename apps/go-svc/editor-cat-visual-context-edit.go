@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5"
 )
@@ -531,7 +532,12 @@ func (api *editorCatAPI) swapVisualContextImage(r *http.Request, actor editorCat
 		}
 	}
 	var process *editorCatVisualContextMatchProcess
-	if api.matchPublisher != nil {
+	disabledBy, err := aipolicy.Read(r.Context(), tx, actor.OrganizationID, project.ID)
+	if err != nil {
+		return nil, err
+	}
+	// With AI switched off the markers stay where they were, for people to move.
+	if api.matchPublisher != nil && disabledBy == aipolicy.On {
 		process, err = insertVisualContextMatchProcess(r, tx, actor, project, screenshotID, resolvedVisualContextMatch{relocate: true})
 		if err != nil {
 			return nil, err

@@ -234,3 +234,33 @@ func TestNormalizeLocale(t *testing.T) {
 	_, err := NormalizeLocale("not a locale!")
 	require.ErrorIs(t, err, ErrInvalidInput)
 }
+
+func TestAIPolicyKeepsTextFromTheIndex(t *testing.T) {
+	doc := fixtureDocument()
+	index := &fakeIndex{hits: Chunks(doc)}
+	index.onSearch = func() { t.Error("searched while AI is switched off") }
+	service := NewService(&fakeSource{docs: []Document{doc}}, index,
+		WithAIPolicy(func(_ context.Context, scope Scope) (bool, error) { return scope.ProjectID == "proj", nil }))
+
+	result, err := service.Retrieve(t.Context(), doc.Scope, "voice", 5)
+	require.NoError(t, err)
+	require.Equal(t, []Document{doc}, result.Mandatory)
+	require.False(t, result.SearchAvailable)
+	require.ErrorIs(t, service.Sync(t.Context(), doc.Scope), ErrAIDisabled)
+	require.ErrorIs(t, service.IndexDocument(t.Context(), doc), ErrAIDisabled)
+	require.Empty(t, index.writes)
+	require.NoError(t, service.Delete(t.Context(), doc.Scope, doc.ID, doc.Version))
+	require.Len(t, index.deletes, 1)
+}
+
+func TestAIPolicyThatCannotBeReadStopsRetrieval(t *testing.T) {
+	doc := fixtureDocument()
+	index := &fakeIndex{}
+	index.onSearch = func() { t.Error("searched without knowing the policy") }
+	service := NewService(&fakeSource{docs: []Document{doc}}, index,
+		WithAIPolicy(func(context.Context, Scope) (bool, error) { return false, errors.New("database unavailable") }))
+	_, err := service.Retrieve(t.Context(), doc.Scope, "voice", 5)
+	require.Error(t, err)
+	require.Error(t, service.IndexDocument(t.Context(), doc))
+	require.Empty(t, index.writes)
+}

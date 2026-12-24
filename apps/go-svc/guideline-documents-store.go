@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -312,12 +313,18 @@ func deleteGuidelineDocument(ctx context.Context, db dictionaryDB, scope guideli
 
 // listGuidelineDocumentsToSweep selects rows whose ingest message may have been
 // lost: processing past the grace period, ready but not indexed at the current
-// revision, or failed after a transient enqueue error.
+// revision, or failed after a transient enqueue error. A ready document waits while
+// AI is switched off, because indexing it needs a model.
 func listGuidelineDocumentsToSweep(ctx context.Context, db dictionaryDB, olderThan time.Duration, limit int) ([]guidelineDocumentRecord, error) {
 	rows, err := db.Query(ctx, `select `+guidelineDocumentColumns+` from guideline_documents d
 		where d.enqueued_at < now() - make_interval(secs => $1)
 			and (d.status = 'processing'
-				or (d.status = 'ready' and d.indexed_revision_id is distinct from d.revision_id)
+				or (d.status = 'ready' and d.indexed_revision_id is distinct from d.revision_id
+					and coalesce((select `+aipolicy.Level("o", "t", "p")+`
+						from organizations o
+						left join projects p on p.id = d.project_id and p.organization_id = o.id
+						left join teams t on t.id = p.team_id
+						where o.id = d.organization_id), '') = '')
 				or (d.status = 'failed' and d.error_code = 'guideline_ingest_enqueue_failed'))
 		order by d.enqueued_at limit $2`, olderThan.Seconds(), limit)
 	if err != nil {

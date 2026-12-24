@@ -252,7 +252,7 @@
       "issues": [
         {
           "path": [],
-          "message": "Provide a name or slug"
+          "message": "Provide a name, slug or aiDisabled"
         }
       ]
     },

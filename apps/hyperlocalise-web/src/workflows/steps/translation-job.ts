@@ -53,6 +53,7 @@ export type AiFeaturesAllowedStepResult = { ok: true } | { ok: false; error: AiF
 export async function ensureAiFeaturesAllowedStep(input: {
   modelSource?: "managed" | "byok";
   organizationId: string;
+  projectId: string;
 }): Promise<AiFeaturesAllowedStepResult> {
   "use step";
   const { ensureAiFeaturesAllowed } = await import("@/lib/billing/ai-features");

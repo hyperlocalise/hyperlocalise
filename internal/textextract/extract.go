@@ -56,6 +56,8 @@ type Input struct {
 	Filename    string
 	ContentType string
 	Body        io.Reader
+	// NoVision keeps the document from the vision recognizer, as if none were configured.
+	NoVision bool
 }
 
 // Result is normalized UTF-8 text with LF line endings.
@@ -156,11 +158,14 @@ func (e *Extractor) Extract(ctx context.Context, in Input) (Result, error) {
 		text, result.Pages, scanned, err = e.pdf.extract(ctx, data, e.maxPages)
 		// One sparse page is enough: a text-heavy neighbour must not hide it.
 		// Replace the layer only when a recognizer can transcribe the scan.
-		if err == nil && e.vision != nil && scanned {
+		if err == nil && e.vision != nil && !in.NoVision && scanned {
 			text, cut, err = e.recognize(ctx, in.Filename, mediaType, data)
 			result.Method = MethodVision
 		}
 	case FormatImage:
+		if in.NoVision {
+			return Result{}, ErrNoText
+		}
 		text, cut, err = e.recognize(ctx, in.Filename, mediaType, data)
 		result.Method = MethodVision
 	}

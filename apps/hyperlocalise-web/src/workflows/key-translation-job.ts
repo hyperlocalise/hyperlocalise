@@ -361,6 +361,7 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
 
     const aiFeatures = await ensureAiFeaturesAllowedStep({
       organizationId: plan.organizationId,
+      projectId: job.projectId,
       modelSource: translationModelSource(plan.model ?? null),
     });
     if (!aiFeatures.ok) {

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/aws/aws-lambda-go/events"
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
 )
@@ -508,5 +509,32 @@ func TestEntryKeyContextStripsControlCharacters(t *testing.T) {
 	}
 	if got := entryKeyContext(" "); got != "" {
 		t.Fatalf("got %q", got)
+	}
+}
+
+func TestHandleStopsWhenAIWasSwitchedOff(t *testing.T) {
+	work := testWork()
+	work.AIDisabledBy = aipolicy.Team
+	store := &fakeStore{
+		work: work, found: true, items: []pendingString{{Key: "a", SourceText: "Hello"}, {Key: "b", SourceText: "Goodbye"}},
+		result: settleResult{Lease: true, Settled: true, ChunkFailed: true},
+	}
+	var logs bytes.Buffer
+	handler := testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
+		t.Error("asked the model while AI is switched off")
+		return "", nil
+	}, &logs)
+
+	response, err := handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
+	if err != nil || len(response.BatchItemFailures) != 0 {
+		t.Fatalf("response = %+v, err = %v; want the message settled at once", response, err)
+	}
+	if len(store.outcomes) != 1 || !store.outcomes[0].Final {
+		t.Fatalf("outcomes = %+v, want one final outcome", store.outcomes)
+	}
+	for key, decision := range decisionsByKey(store.outcomes[0]) {
+		if decision.Status != promptctx.SegmentFailed || decision.FailureCode != aipolicy.CodeDisabled {
+			t.Errorf("%s = %+v, want failed with %s", key, decision, aipolicy.CodeDisabled)
+		}
 	}
 }

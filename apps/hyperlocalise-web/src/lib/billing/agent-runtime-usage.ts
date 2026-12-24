@@ -207,12 +207,17 @@ export async function trackSucceededAgentRuntimeUsage(input: {
  */
 export async function beginAgentRuntimeUsage(input: {
   organizationId: string;
+  /** The project the run is about, or null: its AI switch decides whether it may run. */
+  projectId: string | null;
   operationKey: string;
   source: string;
   interactionId?: string | null;
   dimensions?: AgentRuntimeUsageDimensions;
 }) {
-  const aiFeatures = await ensureAiFeaturesAllowed({ organizationId: input.organizationId });
+  const aiFeatures = await ensureAiFeaturesAllowed({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+  });
   if (!aiFeatures.ok) {
     throw new AiFeaturesRequiredError(aiFeatures.error);
   }
@@ -255,6 +260,8 @@ export async function completeAgentRuntimeUsage(input: {
  */
 export async function withAgentRuntimeUsageMetering<T>(input: {
   organizationId: string;
+  /** The project the run is about, or null: its AI switch decides whether it may run. */
+  projectId: string | null;
   operationKey: string;
   source: string;
   interactionId?: string | null;
@@ -267,6 +274,7 @@ export async function withAgentRuntimeUsageMetering<T>(input: {
 }): Promise<T> {
   await beginAgentRuntimeUsage({
     organizationId: input.organizationId,
+    projectId: input.projectId,
     operationKey: input.operationKey,
     source: input.source,
     interactionId: input.interactionId,

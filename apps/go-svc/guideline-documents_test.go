@@ -623,6 +623,13 @@ func TestGuidelineDocumentSweepGivesUpOnDocumentsThatNeverFinish(t *testing.T) {
 	require.Zero(t, attempts)
 	require.Equal(t, map[string]bool{unindexed: true}, sweep())
 
+	// Indexing needs a model, so a ready document waits until AI is switched on again.
+	_, err = pool.Exec(t.Context(), `update organizations set ai_disabled = true where id = $1`, env.scope.OrganizationID)
+	require.NoError(t, err)
+	require.Empty(t, sweep())
+	_, err = pool.Exec(t.Context(), `update organizations set ai_disabled = false where id = $1`, env.scope.OrganizationID)
+	require.NoError(t, err)
+
 	// A new file starts over.
 	replaced := env.upload(t, http.MethodPut, path+"/"+stuck, "stuck.txt", []byte("Always use tu."), nil)
 	require.Equal(t, http.StatusAccepted, replaced.Code, replaced.Body.String())

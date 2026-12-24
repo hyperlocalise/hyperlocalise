@@ -43,6 +43,8 @@ type documentStore interface {
 	MarkReady(ctx context.Context, documentID, revisionID, content string, truncated bool) (bool, error)
 	MarkFailed(ctx context.Context, documentID, revisionID, errorCode string) error
 	MarkIndexed(ctx context.Context, documentID, revisionID string) error
+	// AIDisabled tells whether AI is switched off for the document's workspace, team or project.
+	AIDisabled(ctx context.Context, organizationID, projectID string) (bool, error)
 }
 
 type guidelineIndexer interface {
@@ -76,6 +78,9 @@ const (
 	outcomeStale   outcome = "stale"
 	outcomeMissing outcome = "missing"
 	outcomeFailed  outcome = "extraction_failed"
+	// outcomeNotIndexed is a document that is ready but stays out of the index while AI is
+	// switched off. The sweep indexes it after AI is switched on again.
+	outcomeNotIndexed outcome = "ai_disabled"
 )
 
 // process returns an error only when SQS should retry the message.
@@ -84,7 +89,9 @@ func (p *processor) process(ctx context.Context, message ingest.Message) (outcom
 	case ingest.OperationExtractIndex:
 		return p.extractIndex(ctx, message)
 	case ingest.OperationSync:
-		if err := p.indexer.Sync(ctx, guidelines.Scope{OrganizationID: message.OrganizationID, ProjectID: message.ProjectID}); err != nil {
+		if err := p.indexer.Sync(ctx, guidelines.Scope{OrganizationID: message.OrganizationID, ProjectID: message.ProjectID}); errors.Is(err, guidelines.ErrAIDisabled) {
+			return outcomeNotIndexed, nil
+		} else if err != nil {
 			return "", err
 		}
 		return outcomeSynced, nil
@@ -145,6 +152,9 @@ func (p *processor) extractIndex(ctx context.Context, message ingest.Message) (o
 		Content:    doc.Content,
 		Mandatory:  doc.Mandatory,
 	})
+	if errors.Is(err, guidelines.ErrAIDisabled) {
+		return outcomeNotIndexed, nil
+	}
 	if err != nil {
 		return "", err
 	}
@@ -157,6 +167,10 @@ func (p *processor) extractIndex(ctx context.Context, message ingest.Message) (o
 // extract returns a permanent error code for documents that cannot succeed on
 // retry, and an error for transient failures.
 func (p *processor) extract(ctx context.Context, doc storedDocument) (string, bool, string, error) {
+	aiDisabled, err := p.store.AIDisabled(ctx, doc.OrganizationID, doc.ProjectID)
+	if err != nil {
+		return "", false, "", err
+	}
 	body, err := p.objects.Open(ctx, doc.StorageLocationID, doc.StorageKey)
 	if errors.Is(err, objectstore.ErrNotFound) {
 		return "", false, "file_missing", nil
@@ -165,7 +179,7 @@ func (p *processor) extract(ctx context.Context, doc storedDocument) (string, bo
 		return "", false, "", fmt.Errorf("open guideline object: %w", err)
 	}
 	defer func() { _ = body.Close() }()
-	result, err := p.extractor.Extract(ctx, textextract.Input{Filename: doc.Filename, ContentType: doc.ContentType, Body: body})
+	result, err := p.extractor.Extract(ctx, textextract.Input{Filename: doc.Filename, ContentType: doc.ContentType, Body: body, NoVision: aiDisabled})
 	if code := permanentExtractionCode(err); code != "" {
 		return "", false, code, nil
 	}

@@ -11,6 +11,7 @@ import (
 const copySettingsSQL = `
 	update projects c set
 		icon = s.icon,
+		ai_disabled = s.ai_disabled,
 		qa_scan_cadence = s.qa_scan_cadence,
 		issue_template_config = s.issue_template_config,
 		locale_code_mapping = coalesce((
@@ -42,7 +43,7 @@ var copyAttachmentsSQL = []string{
 }
 
 // CopySettings gives projectID, a project just made by Create from sourceProjectID's settings, the
-// rest of that project's settings: icon, QA schedule, language codes, query columns and templates,
+// rest of that project's settings: icon, whether AI is switched off, QA schedule, language codes, query columns and templates,
 // custom field values, dictionaries, guidelines and match penalties. Files, translations, jobs,
 // queries, connections and automations stay behind.
 func CopySettings(ctx context.Context, tx DB, actor Actor, sourceProjectID, projectID string) error {

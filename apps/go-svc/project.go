@@ -13,6 +13,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
@@ -447,6 +448,10 @@ type contentEditorBehavior struct {
 	deliveryRequirement string
 	sourceTextEditable  bool
 	pretranslation      nativeproject.Pretranslation
+	// aiDisabled is the project's own switch. aiDisabledBy is the widest one that is off, among
+	// the workspace's, the owning team's and the project's.
+	aiDisabled   bool
+	aiDisabledBy aipolicy.DisabledBy
 	// grantOnly is true for someone who manages the project only through a grant. The editor
 	// routes hold them to their grants, so the editor offers them no project-wide text changes.
 	grantOnly bool
@@ -466,8 +471,11 @@ func loadContentEditorBehavior(ctx context.Context, db interface {
 			p.approved_translations_on_source_change, p.delivery_requirement, p.source_text_editable,
 			p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
 			p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
-			p.pretranslation_strict_terminology, not `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
+			p.pretranslation_strict_terminology, p.ai_disabled, `+aipolicy.Level("ai_org", "ai_team", "p")+`,
+			not `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
 		from projects p
+		join organizations ai_org on ai_org.id = p.organization_id
+		left join teams ai_team on ai_team.id = p.team_id
 		where `+nativeProjectOwnedWhere+accessSQL,
 		projectID,
 		actor.organizationID,
@@ -477,6 +485,7 @@ func loadContentEditorBehavior(ctx context.Context, db interface {
 		&behavior.deliveryRequirement, &behavior.sourceTextEditable, &behavior.pretranslation.MemoryThreshold,
 		&behavior.pretranslation.ConfirmExactMatches, &behavior.pretranslation.LockExactMatches,
 		&behavior.pretranslation.AIFill, &behavior.pretranslation.StrictTerminology,
+		&behavior.aiDisabled, &behavior.aiDisabledBy,
 		&behavior.grantOnly)
 	return behavior, err
 }
@@ -490,6 +499,8 @@ func (b contentEditorBehavior) response(actor projectActor) map[string]any {
 			"deliveryRequirement":                b.deliveryRequirement,
 			"sourceTextEditable":                 b.sourceTextEditable,
 			"pretranslation":                     b.pretranslation,
+			"aiDisabled":                         b.aiDisabled,
+			"aiDisabledBy":                       b.aiDisabledBy.JSON(),
 			"canManage":                          actor.canManageContentEditorBehavior(),
 			// The content editor's source text control; the same roles the editor route allows.
 			"canEditSourceText": !b.grantOnly && b.sourceTextEditable && actor.canMutateProjects(),

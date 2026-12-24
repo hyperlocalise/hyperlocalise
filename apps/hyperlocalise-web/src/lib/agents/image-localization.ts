@@ -24,6 +24,7 @@ type LocalizeImageAttachmentInput = {
   contextLines?: Array<string | null | undefined>;
   billing?: {
     organizationId: string;
+    projectId: string | null;
     operationKey: string;
     source?: string;
     interactionId?: string | null;

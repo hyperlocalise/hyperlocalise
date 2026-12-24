@@ -302,6 +302,9 @@ func TestExtractImage(t *testing.T) {
 	if got.Format != FormatImage || got.MediaType != "image/png" || got.Method != MethodVision || got.Text != "Do not translate: Hyperlocalise" {
 		t.Fatalf("got %+v", got)
 	}
+	if _, err := extract(t, Options{Vision: vision}, Input{Filename: "chart.png", NoVision: true}, pngHeader); !errors.Is(err, ErrNoText) {
+		t.Fatalf("with NoVision err = %v", err)
+	}
 	vision.err = errors.New("gateway down")
 	if _, err := extract(t, Options{Vision: vision}, Input{}, pngHeader); err == nil || errors.Is(err, ErrNoText) {
 		t.Fatalf("vision failure err = %v", err)

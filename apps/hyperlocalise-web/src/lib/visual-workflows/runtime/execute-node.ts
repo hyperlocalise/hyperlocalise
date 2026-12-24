@@ -710,6 +710,7 @@ export async function executeVisualWorkflowNode(input: {
 
       const aiFeatures = await ensureAiFeaturesAllowed({
         organizationId: input.organizationId,
+        projectId: null,
       });
       if (isErr(aiFeatures)) {
         return {
@@ -740,6 +741,7 @@ export async function executeVisualWorkflowNode(input: {
     case "ai.decide": {
       const aiFeatures = await ensureAiFeaturesAllowed({
         organizationId: input.organizationId,
+        projectId: null,
       });
       if (isErr(aiFeatures)) {
         return {

@@ -57,13 +57,13 @@ func (api *editorCatAPI) postProjectVideoFrameText(w http.ResponseWriter, r *htt
 		writeEditorCatError(w, r, "provider", editorCatFailure(503, "provider_unavailable", "Translation is not configured (set AI_GATEWAY_API_KEY or OPENAI_API_KEY)"))
 		return
 	}
-	if status, code, message, ok := api.ai.ensureAIAllowed(ctx, actor.OrganizationID); !ok {
-		writeEditorCatError(w, r, "ai", editorCatFailure(status, code, message))
-		return
-	}
 	project, file, err := api.resolveEditorCatVideoFrameFile(ctx, actor, r)
 	if err != nil {
 		writeEditorCatError(w, r, "resolve_file", err)
+		return
+	}
+	if status, code, message, ok := api.ai.ensureAIAllowed(ctx, actor.OrganizationID, project.ID); !ok {
+		writeEditorCatError(w, r, "ai", editorCatFailure(status, code, message))
 		return
 	}
 	var body editorCatVideoFrameBody

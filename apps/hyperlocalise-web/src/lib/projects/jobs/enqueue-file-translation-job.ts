@@ -365,6 +365,7 @@ export async function createFileTranslationJob(
 
   const aiFeatures = await ensureTranslationAiFeaturesAllowed({
     organizationId: input.organizationId,
+    projectId: input.projectId,
     metadata: input.metadata,
   });
   if (!aiFeatures.ok) {
@@ -647,6 +648,7 @@ export async function enqueueExistingFileTranslationJob(
 
   const aiFeatures = await ensureTranslationAiFeaturesAllowed({
     organizationId: input.organizationId,
+    projectId: job.projectId,
     metadata: storedJobMetadata(job.inputPayload),
   });
   if (!aiFeatures.ok) {
