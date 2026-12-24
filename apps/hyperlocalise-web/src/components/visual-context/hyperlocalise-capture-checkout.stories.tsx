@@ -180,10 +180,7 @@ export const MissingFont: Story = {
   render: () => (
     <>
       <style>{`@font-face { font-family: "Missing brand font"; src: url("/missing-brand-font.woff2") format("woff2"); }`}</style>
-      <p
-        style={{ fontFamily: '"Missing brand font", sans-serif' }}
-        data-i18n-key="receipt.thanks"
-      >
+      <p style={{ fontFamily: '"Missing brand font", sans-serif' }} data-i18n-key="receipt.thanks">
         Thank you
       </p>
     </>
