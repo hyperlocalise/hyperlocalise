@@ -104,6 +104,10 @@ export function wholeFileMatchesAdvancedQueueFilter(
   if (filter.qaIssues === "with" || filter.qaIssueType) {
     return false;
   }
+  // Queries, authors and origins are kept for strings.
+  if (filter.queries || filter.translatedBy || filter.origin || filter.machineTranslated) {
+    return false;
+  }
   // A whole file has no strings to bind to a screenshot.
   if (
     filter.comments === "with" ||

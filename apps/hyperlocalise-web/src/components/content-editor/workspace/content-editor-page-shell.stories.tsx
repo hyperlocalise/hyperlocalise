@@ -406,9 +406,9 @@ export const FilteredQueue: Story = {
     ...Docked.args,
     queueFilter: "needs_review",
     queueAdvanced: {
-      qaIssues: "with",
-      includeLabelMode: "include_any",
-      includeLabelIds: ["dashboard", "high-impact"],
+      translatedBy: "user:user-linh",
+      excludeLabelMode: "exclude_any",
+      excludeLabelIds: ["high-impact"],
     },
     queuePagination: {
       offset: 0,
@@ -429,9 +429,13 @@ export const FilteredQueue: Story = {
     // It joins the filters that are on: nothing is replaced and there is no Apply button.
     await expect(canvas.getByRole("button", { name: "Filter queue 4" })).toBeInTheDocument();
     await userEvent.keyboard("{Escape}{Escape}");
-    await expect(
-      await canvas.findByRole("button", { name: "Status: Not approved. Change" }),
-    ).toBeInTheDocument();
+    for (const name of [
+      "Status: Not approved. Change",
+      "Translated by: Linh Tran. Change",
+      "Excluded labels: high-impact. Change",
+    ]) {
+      await expect(await canvas.findByRole("button", { name })).toBeInTheDocument();
+    }
   },
 };
 

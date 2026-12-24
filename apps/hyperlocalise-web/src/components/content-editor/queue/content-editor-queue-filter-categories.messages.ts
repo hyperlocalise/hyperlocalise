@@ -37,8 +37,8 @@ export const contentEditorQueueFilterCategoryMessages = defineMessages({
     description: "Content editor filter menu: field for the labels a string has",
   },
   excludedLabels: {
-    defaultMessage: "Not labelled",
-    id: "4ZBBn7oM4F",
+    defaultMessage: "Excluded labels",
+    id: "KwW/kdYwsV",
     description: "Content editor filter menu: field for the labels a string must not have",
   },
   noLabel: {

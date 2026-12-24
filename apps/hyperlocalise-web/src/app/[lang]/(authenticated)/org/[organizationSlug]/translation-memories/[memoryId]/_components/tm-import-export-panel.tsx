@@ -22,7 +22,6 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -31,16 +30,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import type { MemoryExportReviewStatus } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
-  MEMORY_EXPORT_METADATA_FIELDS,
   MEMORY_IMPORT_ACCEPT,
   MEMORY_IMPORT_MAX_BYTES,
   MEMORY_IMPORT_MAX_MEGABYTES,
-  MEMORY_INTERCHANGE_FORMATS,
   memoryExportMetadataParam,
   type MemoryExportMetadataField,
   type MemoryInterchangeFormat,
@@ -54,6 +50,11 @@ import { TmEntryLocaleField } from "./tm-entry-locale-field";
 import { tmImportAttemptsQueryKey } from "./tm-import-history";
 import { buildTmEntryLocaleOptions } from "../store/tm-entry-list-state";
 import { TM_ENTRY_SEARCH_QUERY_KEY } from "./tm-entry-search";
+import {
+  DEFAULT_EXPORT_METADATA,
+  TmExportFormatField,
+  TmExportMetadataFields,
+} from "./tm-export-fields";
 import { tmImportExportPanelMessages as messages } from "./tm-import-export-panel.messages";
 import {
   DEFAULT_TM_IMPORT_OPTIONS,
@@ -64,31 +65,6 @@ import { useTmImport } from "./use-tm-import";
 
 // Exports hold approved entries only.
 const DEFAULT_EXPORT_REVIEW_STATUS: MemoryExportReviewStatus = "approved";
-// What TMX exports held before the choice existed. Project names are left for the user to add.
-const DEFAULT_EXPORT_METADATA: MemoryExportMetadataField[] = ["keys", "context", "author", "dates"];
-
-const exportFormatMessages = {
-  tmx: messages.exportFormatTmx,
-  xliff: messages.exportFormatXliff,
-  xlsx: messages.exportFormatXlsx,
-  csv: messages.exportFormatCsv,
-} satisfies Record<MemoryInterchangeFormat, unknown>;
-
-const exportFormatNoteMessages = {
-  tmx: messages.exportFormatTmxNote,
-  xliff: messages.exportFormatXliffNote,
-  xlsx: messages.exportFormatXlsxNote,
-  csv: messages.exportFormatCsvNote,
-} satisfies Record<MemoryInterchangeFormat, unknown>;
-
-const exportMetadataMessages = {
-  keys: messages.exportMetadataKeys,
-  context: messages.exportMetadataContext,
-  project: messages.exportMetadataProject,
-  author: messages.exportMetadataAuthor,
-  dates: messages.exportMetadataDates,
-} satisfies Record<MemoryExportMetadataField, unknown>;
-
 /** How many entries an export would hold now, for the whole memory or one locale pair. */
 function useExportEstimate({
   organizationSlug,
@@ -325,21 +301,11 @@ export function TmImportExportPanel({
               <FormattedMessage {...messages.exportDescription} />
             </DialogDescription>
           </DialogHeader>
-          <Box display="grid" spacing="1u">
-            <OptionToggle
-              label={intl.formatMessage(messages.exportFormatLabel)}
-              value={exportFormat}
-              disabled={exportMemory.isPending}
-              onValueChange={setExportFormat}
-              options={MEMORY_INTERCHANGE_FORMATS.map((format) => ({
-                value: format,
-                label: intl.formatMessage(exportFormatMessages[format]),
-              }))}
-            />
-            <Text size="xsmall" tone="subtle">
-              <FormattedMessage {...exportFormatNoteMessages[exportFormat]} />
-            </Text>
-          </Box>
+          <TmExportFormatField
+            value={exportFormat}
+            disabled={exportMemory.isPending}
+            onValueChange={setExportFormat}
+          />
           <OptionToggle
             label={intl.formatMessage(messages.exportReviewStatusLabel)}
             value={exportReviewStatus}
@@ -373,38 +339,11 @@ export function TmImportExportPanel({
               onValueChange={setExportTargetLocale}
             />
           </Grid>
-          <fieldset className="grid gap-2" disabled={exportMemory.isPending}>
-            <legend className="mb-2 text-sm font-medium text-foreground">
-              <FormattedMessage {...messages.exportMetadataLabel} />
-            </legend>
-            <Row spacing="2u" spacingY="1u" wrap="wrap" constrainChildren={false} width="auto">
-              {MEMORY_EXPORT_METADATA_FIELDS.map((field) => (
-                <Row key={field} spacing="1u" alignY="center" width="auto">
-                  <Checkbox
-                    id={`tm-export-metadata-${field}`}
-                    checked={exportMetadata.has(field)}
-                    disabled={exportMemory.isPending}
-                    onCheckedChange={(checked) =>
-                      setExportMetadata((current) => {
-                        const next = new Set(current);
-                        if (checked === true) next.add(field);
-                        else next.delete(field);
-                        return next;
-                      })
-                    }
-                  />
-                  <Label htmlFor={`tm-export-metadata-${field}`} weight="regular">
-                    <FormattedMessage {...exportMetadataMessages[field]} />
-                  </Label>
-                </Row>
-              ))}
-            </Row>
-            {!exportMetadata.has("keys") || !exportMetadata.has("context") ? (
-              <Text size="small" tone="subtle">
-                <FormattedMessage {...messages.exportMetadataIdentityNote} />
-              </Text>
-            ) : null}
-          </fieldset>
+          <TmExportMetadataFields
+            value={exportMetadata}
+            disabled={exportMemory.isPending}
+            onValueChange={setExportMetadata}
+          />
           <Box display="grid" spacing="0.5u" textSize="small" textTone="subtle" role="status">
             {hasExportPair ? (
               <ExportEstimate
