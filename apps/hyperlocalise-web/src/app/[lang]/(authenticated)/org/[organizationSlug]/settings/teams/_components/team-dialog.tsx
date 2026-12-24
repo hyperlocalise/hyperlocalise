@@ -12,30 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { type FormEvent, useEffect, useId, useState } from "react";
-import { FloppyDiskIcon } from "@phosphor-icons/react";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { FloppyDiskIcon, HandshakeIcon, PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-} from "@/components/ui/field";
+import { TeamsIcon } from "@/components/ui/app-icons";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
+import { PropertyMenu } from "@/components/ui/property-menu";
 
-import { teamDialogMessages } from "./team-dialog.messages";
+import { teamDialogMessages as messages } from "./team-dialog.messages";
 import {
   createEmptyTeamForm,
   suggestTeamSlug,
@@ -52,6 +39,7 @@ export function TeamDialog({
   description,
   initialValues,
   isSaving,
+  failure,
   onOpenChange,
   onSubmit,
 }: {
@@ -61,6 +49,8 @@ export function TeamDialog({
   description: string;
   initialValues?: TeamFormValues;
   isSaving: boolean;
+  /** Why the last save didn't work. */
+  failure?: ReactNode;
   onOpenChange: (open: boolean) => void;
   onSubmit: (values: TeamFormValues) => void;
 }) {
@@ -68,9 +58,7 @@ export function TeamDialog({
   const [values, setValues] = useState<TeamFormValues>(initialValues ?? createEmptyTeamForm());
   const [errors, setErrors] = useState<TeamFormErrors>({});
   const [slugTouched, setSlugTouched] = useState(false);
-  const nameId = useId();
   const slugId = useId();
-  const vendorId = useId();
 
   useEffect(() => {
     if (open) {
@@ -80,9 +68,7 @@ export function TeamDialog({
     }
   }, [initialValues, mode, open]);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
+  function handleSubmit() {
     const nextErrors = validateTeamForm(values, mode, { intl });
     setErrors(nextErrors);
 
@@ -93,112 +79,104 @@ export function TeamDialog({
     onSubmit(values);
   }
 
+  function changeName(name: string) {
+    setValues((current) => ({
+      ...current,
+      name,
+      slug: mode === "create" && !slugTouched ? suggestTeamSlug(name) : current.slug,
+    }));
+  }
+
   return (
-    <Dialog
+    <FormDialog
       open={open}
       onOpenChange={(nextOpen) => {
-        if (!nextOpen && isSaving) {
-          return;
-        }
-
-        onOpenChange(nextOpen);
+        if (nextOpen || !isSaving) onOpenChange(nextOpen);
       }}
+      title={title}
+      description={description}
+      submitLabel={
+        <FormattedMessage {...(mode === "create" ? messages.createTeam : messages.saveChanges)} />
+      }
+      submitIcon={
+        mode === "create" ? (
+          <PlusIcon data-icon="inline-start" />
+        ) : (
+          <FloppyDiskIcon data-icon="inline-start" />
+        )
+      }
+      pending={isSaving}
+      failure={failure}
+      onSubmit={handleSubmit}
+      warning={
+        mode === "create" && values.isVendor ? (
+          <FormattedMessage {...messages.vendorWarning} />
+        ) : undefined
+      }
+      properties={
+        mode === "create" ? (
+          <PropertyMenu
+            name={intl.formatMessage(messages.typeLabel)}
+            icon={values.isVendor ? <HandshakeIcon /> : <TeamsIcon />}
+            value={intl.formatMessage(values.isVendor ? messages.vendorTeam : messages.ownTeam)}
+            searchPlaceholder={intl.formatMessage(messages.typeSearch)}
+            disabled={isSaving}
+            groups={[
+              {
+                id: "types",
+                options: [
+                  {
+                    value: "own",
+                    label: intl.formatMessage(messages.ownTeam),
+                    icon: <TeamsIcon />,
+                    detail: intl.formatMessage(messages.ownTeamDetail),
+                    checked: !values.isVendor,
+                    onSelect: () => setValues((current) => ({ ...current, isVendor: false })),
+                  },
+                  {
+                    value: "vendor",
+                    label: intl.formatMessage(messages.vendorTeam),
+                    icon: <HandshakeIcon />,
+                    detail: intl.formatMessage(messages.vendorTeamDetail),
+                    checked: values.isVendor === true,
+                    onSelect: () => setValues((current) => ({ ...current, isVendor: true })),
+                  },
+                ],
+              },
+            ]}
+          />
+        ) : undefined
+      }
     >
-      <DialogContent>
-        <form onSubmit={handleSubmit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>{description}</DialogDescription>
-          </DialogHeader>
-
-          <Field>
-            <FieldLabel htmlFor={nameId}>
-              <FormattedMessage {...teamDialogMessages.nameLabel} />
-            </FieldLabel>
-            <Input
-              id={nameId}
-              value={values.name}
-              onChange={(event) => {
-                const name = event.target.value;
-                setValues((current) => ({
-                  ...current,
-                  name,
-                  slug: mode === "create" && !slugTouched ? suggestTeamSlug(name) : current.slug,
-                }));
-              }}
-              aria-invalid={Boolean(errors.name)}
-              disabled={isSaving}
-              placeholder={intl.formatMessage(teamDialogMessages.namePlaceholder)}
-            />
-            <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />
-          </Field>
-
-          <Field>
-            <FieldLabel htmlFor={slugId}>
-              <FormattedMessage {...teamDialogMessages.slugLabel} />
-            </FieldLabel>
-            <Input
-              id={slugId}
-              value={values.slug}
-              onChange={(event) => {
-                setSlugTouched(true);
-                setValues((current) => ({ ...current, slug: event.target.value }));
-              }}
-              aria-invalid={Boolean(errors.slug)}
-              disabled={isSaving}
-              placeholder={intl.formatMessage(teamDialogMessages.slugPlaceholder)}
-            />
-            <FieldDescription>
-              <FormattedMessage {...teamDialogMessages.slugDescription} />
-            </FieldDescription>
-            <FieldError errors={errors.slug ? [{ message: errors.slug }] : undefined} />
-          </Field>
-
-          {mode === "create" ? (
-            <Field orientation="horizontal">
-              <Checkbox
-                id={vendorId}
-                checked={values.isVendor === true}
-                disabled={isSaving}
-                onCheckedChange={(checked) =>
-                  setValues((current) => ({ ...current, isVendor: checked === true }))
-                }
-              />
-              <FieldContent>
-                <FieldLabel htmlFor={vendorId}>
-                  <FormattedMessage {...teamDialogMessages.vendorLabel} />
-                </FieldLabel>
-                <FieldDescription>
-                  <FormattedMessage {...teamDialogMessages.vendorDescription} />
-                </FieldDescription>
-              </FieldContent>
-            </Field>
-          ) : null}
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isSaving}
-              onClick={() => onOpenChange(false)}
-            >
-              <FormattedMessage {...teamDialogMessages.cancel} />
-            </Button>
-            <Button
-              type="submit"
-              pending={isSaving}
-              pendingLabel={<FormattedMessage {...teamDialogMessages.saving} />}
-            >
-              <FloppyDiskIcon data-icon="inline-start" />
-              {mode === "create" ? (
-                <FormattedMessage {...teamDialogMessages.createTeam} />
-              ) : (
-                <FormattedMessage {...teamDialogMessages.saveChanges} />
-              )}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      <FormDialogName
+        label={intl.formatMessage(messages.nameLabel)}
+        placeholder={intl.formatMessage(messages.namePlaceholder)}
+        value={values.name}
+        error={errors.name}
+        disabled={isSaving}
+        onValueChange={changeName}
+      />
+      <Field density="compact">
+        <FieldLabel htmlFor={slugId}>
+          <FormattedMessage {...messages.slugLabel} />
+        </FieldLabel>
+        <Input
+          id={slugId}
+          value={values.slug}
+          font="mono"
+          onChange={(event) => {
+            setSlugTouched(true);
+            setValues((current) => ({ ...current, slug: event.target.value }));
+          }}
+          aria-invalid={Boolean(errors.slug)}
+          disabled={isSaving}
+          placeholder={intl.formatMessage(messages.slugPlaceholder)}
+        />
+        <FieldDescription>
+          <FormattedMessage {...messages.slugDescription} />
+        </FieldDescription>
+        <FieldError errors={errors.slug ? [{ message: errors.slug }] : undefined} />
+      </Field>
+    </FormDialog>
   );
 }

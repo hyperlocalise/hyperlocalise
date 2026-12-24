@@ -18,7 +18,6 @@ import { observer } from "mobx-react-lite";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -131,7 +130,6 @@ const DictionariesPageContentView = observer(function DictionariesPageContentVie
         intl.formatMessage(dictionariesPageContentMessages.createFailed),
       );
       pageStore.setCreateErrors({ ...pageStore.createErrors, submit: message });
-      toast.error(message);
     },
   });
 

@@ -12,48 +12,25 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, useState, type FormEvent } from "react";
-import { WarningCircleIcon } from "@phosphor-icons/react";
+import { useState } from "react";
+import { GlobeIcon, PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { LocaleMenu } from "@/components/locale-menu/locale-menu";
+import { LocalesMenu } from "@/components/locale-menu/locales-menu";
+import { ProjectsMenu } from "@/components/projects-menu/projects-menu";
 import { memoryRoleSelectMessages } from "@/components/translation-memory/memory-role-select.messages";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import {
-  Combobox,
-  ComboboxChip,
-  ComboboxChips,
-  ComboboxChipsInput,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxItem,
-  ComboboxList,
-  ComboboxValue,
-} from "@/components/ui/combobox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Box } from "@/components/ui/layout/box";
-import { LoadError } from "@/components/ui/load-error";
-import { Textarea } from "@/components/ui/textarea";
+import { FailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog, FormDialogName, FormDialogText } from "@/components/ui/form-dialog";
+import { PropertyPill } from "@/components/ui/property-menu";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { COMMON_LOCALES } from "@/lib/i18n/locales";
 
-import { ProjectSourceLocalePicker } from "../../projects/_components/project-locale-picker";
 import { createMemoryDialogMessages as messages } from "./create-memory-dialog.messages";
 import { MEMORY_DESCRIPTION_MAX_LENGTH, MEMORY_NAME_MAX_LENGTH } from "./memory-details-dialog";
-import { MemoryTargetLocalesField } from "./memory-target-locales-field";
-
-type ProjectOption = { id: string; name: string };
 
 type CreateMemoryDialogProps = {
   organizationSlug: string;
@@ -65,38 +42,40 @@ type CreateMemoryDialogProps = {
 };
 
 /** Creates an empty workspace memory with its languages, and adds it to projects. */
-export function CreateMemoryDialog({ open, onClose, ...props }: CreateMemoryDialogProps) {
-  const [isCreating, setIsCreating] = useState(false);
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next && !isCreating) onClose();
-      }}
-    >
-      <DialogContent size="lg">
-        <CreateMemoryForm onClose={onClose} onCreatingChange={setIsCreating} {...props} />
-      </DialogContent>
-    </Dialog>
-  );
+export function CreateMemoryDialog(props: CreateMemoryDialogProps) {
+  // Each time it opens it starts empty, and keeps what was typed while it fades out.
+  const [opened, setOpened] = useState({ open: props.open, count: 0 });
+  if (opened.open !== props.open) {
+    setOpened({ open: props.open, count: opened.count + (props.open ? 1 : 0) });
+  }
+  return <CreateMemoryForm key={opened.count} {...props} />;
 }
 
 function CreateMemoryForm({
   organizationSlug,
+  open,
   onClose,
   onCreated,
   onImportFile,
-  onCreatingChange,
-}: Omit<CreateMemoryDialogProps, "open"> & { onCreatingChange: (isCreating: boolean) => void }) {
+}: CreateMemoryDialogProps) {
   const intl = useIntl();
   const queryClient = useQueryClient();
-  const { client } = useGoSvcClient();
+  const { client, loading } = useGoSvcClient();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [sourceLocale, setSourceLocale] = useState("");
   const [targetLocales, setTargetLocales] = useState<string[]>([]);
-  const [projects, setProjects] = useState<ProjectOption[]>([]);
+  const [projectIds, setProjectIds] = useState<string[]>([]);
   const [submitted, setSubmitted] = useState(false);
+  const projectsQuery = useQuery({
+    queryKey: ["translation-memory-projects", organizationSlug],
+    queryFn: async () => (await client.project.list(organizationSlug)).projects,
+    enabled: open && !loading,
+    select: (projects) =>
+      projects
+        .map(({ id, name, icon }) => ({ id, name, icon }))
+        .toSorted((left, right) => left.name.localeCompare(right.name)),
+  });
 
   const create = useMutation({
     // One request: go-svc saves the memory and its projects together, or neither.
@@ -106,10 +85,8 @@ function CreateMemoryForm({
         description: description.trim(),
         sourceLocale,
         targetLocales,
-        projectIds: projects.map((project) => project.id),
+        projectIds,
       }),
-    onMutate: () => onCreatingChange(true),
-    onSettled: () => onCreatingChange(false),
     onSuccess: async ({ memory }) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["translation-memories", organizationSlug] }),
@@ -137,184 +114,102 @@ function CreateMemoryForm({
   };
   const shown: Partial<typeof errors> = submitted ? errors : { description: errors.description };
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function submit() {
     setSubmitted(true);
-    if (create.isPending || Object.values(errors).some(Boolean)) return;
+    if (Object.values(errors).some(Boolean)) return;
     create.mutate();
   }
 
   return (
-    <form onSubmit={submit} className="contents">
-      <DialogHeader>
-        <DialogTitle>
-          <FormattedMessage {...messages.title} />
-        </DialogTitle>
-        <DialogDescription>
-          <FormattedMessage {...messages.description} />
-        </DialogDescription>
-      </DialogHeader>
-      <Box display="grid" spacing="2u">
-        <Field density="compact">
-          <FieldLabel>
-            <FormattedMessage {...messages.nameLabel} />
-          </FieldLabel>
-          <Input
-            value={name}
-            disabled={create.isPending}
-            placeholder={intl.formatMessage(messages.namePlaceholder)}
-            onChange={(event) => setName(event.target.value)}
+    <FormDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && !create.isPending) onClose();
+      }}
+      title={<FormattedMessage {...messages.title} />}
+      description={<FormattedMessage {...messages.description} />}
+      submitLabel={<FormattedMessage {...messages.create} />}
+      submitIcon={<PlusIcon data-icon="inline-start" />}
+      pending={create.isPending}
+      onSubmit={submit}
+      errors={[shown.sourceLocale, shown.targetLocales]}
+      failure={
+        create.error ? (
+          <FailureNotice
+            title={intl.formatMessage(messages.createFailed)}
+            reason={goSvcErrorMessage(create.error, intl.formatMessage(messages.createFailed))}
           />
-          <FieldError errors={shown.name ? [{ message: shown.name }] : undefined} />
-        </Field>
-        <Field density="compact">
-          <FieldLabel>
-            <FormattedMessage {...messages.descriptionLabel} />
-          </FieldLabel>
-          <Textarea
-            value={description}
-            disabled={create.isPending}
-            placeholder={intl.formatMessage(messages.descriptionPlaceholder)}
-            onChange={(event) => setDescription(event.target.value)}
+        ) : null
+      }
+      note={
+        projectIds.length > 0 ? (
+          <FormattedMessage
+            {...messages.projectsHint}
+            values={{ role: intl.formatMessage(memoryRoleSelectMessages.reference) }}
           />
-          <FieldError errors={shown.description ? [{ message: shown.description }] : undefined} />
-        </Field>
-        <ProjectSourceLocalePicker
-          value={sourceLocale}
-          onChange={(locale) => {
-            setSourceLocale(locale);
-            setTargetLocales(targetLocales.filter((target) => target !== locale));
-          }}
-          disabled={create.isPending}
-          error={shown.sourceLocale}
-          description={<FormattedMessage {...messages.sourceLocaleHint} />}
-        />
-        <MemoryTargetLocalesField
-          value={targetLocales}
-          onChange={setTargetLocales}
-          sourceLocale={sourceLocale}
-          disabled={create.isPending}
-          error={shown.targetLocales}
-        />
-        <MemoryProjectsField
-          organizationSlug={organizationSlug}
-          value={projects}
-          disabled={create.isPending}
-          onChange={setProjects}
-        />
-      </Box>
-      {create.error ? (
-        <Alert intent="destructive" announce="urgent">
-          <WarningCircleIcon />
-          <AlertDescription>
-            {goSvcErrorMessage(create.error, intl.formatMessage(messages.createFailed))}
-          </AlertDescription>
-        </Alert>
-      ) : null}
-      <DialogFooter>
-        <Button type="button" variant="link" disabled={create.isPending} onClick={onImportFile}>
-          <FormattedMessage {...messages.importFile} />
-        </Button>
-        <Button type="button" variant="outline" disabled={create.isPending} onClick={onClose}>
-          <FormattedMessage {...messages.cancel} />
-        </Button>
-        <Button
-          type="submit"
-          pending={create.isPending}
-          pendingLabel={<FormattedMessage {...messages.creating} />}
-        >
-          <FormattedMessage {...messages.create} />
-        </Button>
-      </DialogFooter>
-    </form>
-  );
-}
-
-function MemoryProjectsField({
-  organizationSlug,
-  value,
-  onChange,
-  disabled,
-}: {
-  organizationSlug: string;
-  value: ProjectOption[];
-  onChange: (projects: ProjectOption[]) => void;
-  disabled: boolean;
-}) {
-  const intl = useIntl();
-  const inputId = useId();
-  const { client, loading } = useGoSvcClient();
-  const projectsQuery = useQuery({
-    queryKey: ["translation-memory-projects", organizationSlug],
-    queryFn: async () => (await client.project.list(organizationSlug)).projects,
-    enabled: !loading,
-    select: (projects): ProjectOption[] =>
-      projects
-        .map(({ id, name }) => ({ id, name }))
-        .toSorted((left, right) => left.name.localeCompare(right.name)),
-  });
-
-  return (
-    <Field density="compact">
-      <FieldLabel htmlFor={inputId}>
-        <FormattedMessage {...messages.projectsLabel} />
-      </FieldLabel>
-      {projectsQuery.isError ? (
-        <LoadError
-          size="compact"
-          title={<FormattedMessage {...messages.projectsFailed} />}
-          onRetry={() => void projectsQuery.refetch()}
-          retrying={projectsQuery.isFetching}
-        />
-      ) : (
-        <Combobox
-          multiple
-          items={projectsQuery.data ?? []}
-          value={value}
-          disabled={disabled}
-          itemToValue={(project) => project.id}
-          itemToLabel={(project) => project.name}
-          onValueChange={onChange}
-        >
-          <ComboboxChips maxHeight="small">
-            <ComboboxValue>
-              {value.map((project) => (
-                <ComboboxChip
-                  key={project.id}
-                  value={project}
-                  removeLabel={intl.formatMessage(messages.removeProject, {
-                    project: project.name,
-                  })}
-                >
-                  {project.name}
-                </ComboboxChip>
-              ))}
-            </ComboboxValue>
-            <ComboboxChipsInput
-              id={inputId}
-              placeholder={intl.formatMessage(messages.projectsPlaceholder)}
-            />
-          </ComboboxChips>
-          <ComboboxContent>
-            <ComboboxEmpty>
-              <FormattedMessage {...messages.noProjects} />
-            </ComboboxEmpty>
-            <ComboboxList<ProjectOption>>
-              {(project) => (
-                <ComboboxItem key={project.id} value={project}>
-                  {project.name}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>
-      )}
-      <FieldDescription>
-        <FormattedMessage
-          {...messages.projectsHint}
-          values={{ role: intl.formatMessage(memoryRoleSelectMessages.reference) }}
-        />
-      </FieldDescription>
-    </Field>
+        ) : sourceLocale ? (
+          <FormattedMessage {...messages.sourceLocaleHint} />
+        ) : null
+      }
+      properties={
+        <>
+          <LocaleMenu
+            name={intl.formatMessage(messages.sourceLocaleLabel)}
+            placeholder={intl.formatMessage(messages.sourceLocalePlaceholder)}
+            icon={<GlobeIcon />}
+            value={sourceLocale || null}
+            locales={COMMON_LOCALES}
+            disabled={create.isPending}
+            onValueChange={(locale) => {
+              setSourceLocale(locale);
+              setTargetLocales(targetLocales.filter((target) => target !== locale));
+            }}
+          />
+          <LocalesMenu
+            name={intl.formatMessage(messages.targetLocalesLabel)}
+            placeholder={intl.formatMessage(messages.targetLocalesPlaceholder)}
+            value={targetLocales}
+            sourceLocale={sourceLocale}
+            disabled={create.isPending}
+            onValueChange={setTargetLocales}
+          />
+          <ProjectsMenu
+            name={intl.formatMessage(messages.projectsLabel)}
+            placeholder={intl.formatMessage(messages.projectsPlaceholder)}
+            projects={projectsQuery.data ?? []}
+            value={projectIds}
+            loading={projectsQuery.isPending}
+            onRetry={projectsQuery.isError ? () => void projectsQuery.refetch() : undefined}
+            disabled={create.isPending}
+            onValueChange={setProjectIds}
+          />
+          <PropertyPill
+            empty
+            icon={<UploadSimpleIcon />}
+            disabled={create.isPending}
+            onClick={onImportFile}
+          >
+            <FormattedMessage {...messages.importFile} />
+          </PropertyPill>
+        </>
+      }
+    >
+      <FormDialogName
+        label={intl.formatMessage(messages.nameLabel)}
+        placeholder={intl.formatMessage(messages.namePlaceholder)}
+        value={name}
+        error={shown.name}
+        disabled={create.isPending}
+        onValueChange={setName}
+      />
+      <FormDialogText
+        label={intl.formatMessage(messages.descriptionLabel)}
+        placeholder={intl.formatMessage(messages.descriptionPlaceholder)}
+        value={description}
+        error={shown.description}
+        disabled={create.isPending}
+        onValueChange={setDescription}
+      />
+    </FormDialog>
   );
 }

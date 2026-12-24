@@ -12,37 +12,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { GlobeIcon, PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { LocaleMenu } from "@/components/locale-menu/locale-menu";
-import { ProjectsIcon } from "@/components/ui/app-icons";
+import { ProjectsMenu, type ProjectsMenuProject } from "@/components/projects-menu/projects-menu";
 import { FormDialog, FormDialogName, FormDialogText } from "@/components/ui/form-dialog";
-import { NameSummary } from "@/components/ui/name-summary";
-import { PropertyMenu } from "@/components/ui/property-menu";
 import { COMMON_LOCALES } from "@/lib/i18n/locales";
-
-import {
-  resolveProjectIcon,
-  type ProjectIcon,
-} from "@/packages/choosing-project-icons/project-icon";
-import { ProjectIconTile } from "@/packages/choosing-project-icons/project-icon-tile";
 
 import type { GlossaryCreateErrors, GlossaryCreateForm } from "../store/glossaries-page-store";
 import { glossariesPageViewMessages as messages } from "./glossaries-page-view.messages";
 
-function projectIconTile({ id, icon }: GlossaryCreateProject) {
-  return <ProjectIconTile icon={resolveProjectIcon(icon, id)} size="2xs" />;
-}
-
 /** A project that a new glossary can be assigned to. */
-export type GlossaryCreateProject = {
-  id: string;
-  name: string;
-  sourceLocale: string;
-  /** Without one, the project has the icon that its ID gives it. */
-  icon?: ProjectIcon | null;
-};
+export type GlossaryCreateProject = ProjectsMenuProject & { sourceLocale: string };
 
 export function CreateGlossaryDialog({
   open,
@@ -52,6 +35,7 @@ export function CreateGlossaryDialog({
   projects,
   errors,
   isCreating,
+  failure,
   onSubmit,
 }: {
   open: boolean;
@@ -61,6 +45,7 @@ export function CreateGlossaryDialog({
   projects: readonly GlossaryCreateProject[];
   errors: GlossaryCreateErrors;
   isCreating: boolean;
+  failure?: ReactNode;
   onSubmit: () => void;
 }) {
   const intl = useIntl();
@@ -68,7 +53,6 @@ export function CreateGlossaryDialog({
   const projectsIn = (locale: string) =>
     projects.filter((project) => project.sourceLocale === locale);
   const selectableProjects = projectsIn(form.sourceLocale);
-  const chosenProjects = selectableProjects.filter(({ id }) => form.projectIds.includes(id));
 
   function changeSourceLocale(sourceLocale: string) {
     const offered = new Set(projectsIn(sourceLocale).map(({ id }) => id));
@@ -88,6 +72,7 @@ export function CreateGlossaryDialog({
       submitLabel={<FormattedMessage {...messages.createGlossary} />}
       submitIcon={<PlusIcon data-icon="inline-start" />}
       pending={isCreating}
+      failure={failure}
       onSubmit={onSubmit}
       properties={
         <>
@@ -99,45 +84,14 @@ export function CreateGlossaryDialog({
             disabled={isCreating}
             onValueChange={changeSourceLocale}
           />
-          <PropertyMenu
-            multiple
+          <ProjectsMenu
             name={intl.formatMessage(messages.projectLabel)}
-            icon={
-              chosenProjects.length > 0 ? projectIconTile(chosenProjects[0]!) : <ProjectsIcon />
-            }
-            empty={chosenProjects.length === 0}
-            value={
-              chosenProjects.length > 0 ? (
-                <NameSummary names={chosenProjects.map(({ name }) => name)} />
-              ) : (
-                intl.formatMessage(messages.projectPlaceholder)
-              )
-            }
-            searchPlaceholder={intl.formatMessage(messages.projectSearchPlaceholder)}
+            placeholder={intl.formatMessage(messages.projectPlaceholder)}
+            projects={selectableProjects}
+            value={form.projectIds}
             emptyMessage={intl.formatMessage(messages.projectSelectionEmpty)}
             disabled={isCreating}
-            groups={[
-              {
-                id: "projects",
-                options: selectableProjects.map((project) => {
-                  const { id, name } = project;
-                  const checked = form.projectIds.includes(id);
-                  return {
-                    value: id,
-                    label: name,
-                    icon: projectIconTile(project),
-                    checked,
-                    onSelect: () =>
-                      onFormChange({
-                        ...form,
-                        projectIds: checked
-                          ? form.projectIds.filter((projectId) => projectId !== id)
-                          : [...form.projectIds, id],
-                      }),
-                  };
-                }),
-              },
-            ]}
+            onValueChange={(projectIds) => onFormChange({ ...form, projectIds })}
           />
         </>
       }

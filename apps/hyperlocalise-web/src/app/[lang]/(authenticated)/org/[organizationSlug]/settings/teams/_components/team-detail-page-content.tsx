@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { aiSwitchMessages } from "@/components/ai-switch/ai-switch.messages";
 import { useOptionalAppShellStore } from "@/components/app-shell/store/app-shell-store-context";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { TeamRole } from "@/lib/teams/team.schema";
 import { createTeamsApi, type TeamMemberRow, type TeamsApi } from "./teams-api";
@@ -101,7 +102,9 @@ export function TeamDetailPageContent({
     ]);
   };
 
+  const teamFailure = useFailureNotice();
   const updateTeam = useMutation({
+    onMutate: teamFailure.clear,
     mutationFn: (values: { name: string; slug: string }) =>
       activeTeamsApi.updateTeam(organizationSlug, teamId, toUpdateTeamPayload(values)),
     onSuccess: async () => {
@@ -110,9 +113,8 @@ export function TeamDetailPageContent({
       toast.success(intl.formatMessage(teamDetailPageContentMessages.teamUpdated));
     },
     onError: (error) => {
-      toast.error(
-        goSvcErrorMessage(error, intl.formatMessage(teamDetailPageContentMessages.updateFailed)),
-      );
+      const title = intl.formatMessage(teamDetailPageContentMessages.updateFailed);
+      teamFailure.show(title, goSvcErrorMessage(error, title));
     },
   });
 
@@ -201,12 +203,16 @@ export function TeamDetailPageContent({
       isAddingMember={addMember.isPending}
       isEditOpen={isEditOpen}
       isSavingTeam={updateTeam.isPending}
+      teamFailure={teamFailure.notice}
       isRemovingMember={removeMember.isPending}
       isUpdatingMemberRole={updateMemberRole.isPending}
       editingMember={editingMember}
       removingMember={removingMember}
       onAddMemberOpenChange={setIsAddMemberOpen}
-      onEditOpenChange={setIsEditOpen}
+      onEditOpenChange={(open) => {
+        teamFailure.clear();
+        setIsEditOpen(open);
+      }}
       onAddMember={(input) => addMember.mutate(input)}
       onUpdateTeam={(values) => updateTeam.mutate(values)}
       onUpdateMemberRole={(input) => updateMemberRole.mutate(input)}

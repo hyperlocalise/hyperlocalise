@@ -845,7 +845,8 @@ describe("TmEntryExplorer", () => {
     expect(screen.queryByRole("button", { name: "Delete 1 entry" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Export selected" }));
     const dialog = await screen.findByRole("dialog", { name: "Export selected entries" });
-    await user.click(within(dialog).getByRole("button", { name: "XLIFF" }));
+    await user.click(within(dialog).getByRole("combobox", { name: "File format" }));
+    await user.click(await screen.findByRole("option", { name: /XLIFF/ }));
     await user.click(within(dialog).getByRole("button", { name: "Export 1 entry" }));
 
     await waitFor(() => expect(apiMocks.getAttempt).toHaveBeenCalled());
@@ -860,6 +861,7 @@ describe("TmEntryExplorer", () => {
       expect(within(dialog).getByRole("button", { name: "Export 1 entry" })).toBeEnabled(),
     );
     expect(apiMocks.save).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("Too large");
   });
 
   it("rejects every matching entry with filters, not entry IDs", async () => {

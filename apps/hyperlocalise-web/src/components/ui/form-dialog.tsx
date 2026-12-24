@@ -14,7 +14,7 @@
  */
 import type { FormEvent, KeyboardEvent, ReactNode } from "react";
 import { isComposing } from "@ui-sdk/core";
-import { WarningIcon } from "@phosphor-icons/react";
+import { WarningCircleIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -48,6 +48,8 @@ export function FormDialog({
   description,
   size = "xl",
   properties,
+  errors = [],
+  failure,
   warning,
   note,
   submitLabel,
@@ -66,6 +68,10 @@ export function FormDialog({
   size?: DialogSize;
   /** One line of `PropertyMenu`s above the buttons, up to about five. Use `OptionRow`s for more. */
   properties?: ReactNode;
+  /** What is wrong with `properties`. The name shows its own error. */
+  errors?: readonly (string | undefined)[];
+  /** Why it didn't work, as the `notice` of `useFailureNotice`. What people typed stays. */
+  failure?: ReactNode;
   /** What to know before going on, such as text that will be missing. Not for a field's error. */
   warning?: ReactNode;
   /** What will happen, or what is still missing, beside the buttons: "About 1,284 entries". */
@@ -80,6 +86,8 @@ export function FormDialog({
   onSubmit: () => void;
   children?: ReactNode;
 }) {
+  const shownErrors = errors.filter((error) => error !== undefined);
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!submitDisabled && !pending) onSubmit();
@@ -109,6 +117,19 @@ export function FormDialog({
           <ScrollArea overscroll="contain" height="fill">
             <div className="flex flex-col gap-2 px-5 pt-1 pb-4">{children}</div>
           </ScrollArea>
+          {shownErrors.length > 0 ? (
+            <div className="shrink-0 px-5 pb-3">
+              <Alert intent="destructive" size="compact" announce="urgent">
+                <WarningCircleIcon weight="fill" />
+                <AlertDescription>
+                  {shownErrors.map((error) => (
+                    <div key={error}>{error}</div>
+                  ))}
+                </AlertDescription>
+              </Alert>
+            </div>
+          ) : null}
+          {failure ? <div className="shrink-0 px-5 pb-3">{failure}</div> : null}
           {warning ? (
             <div className="shrink-0 px-5 pb-3">
               <Alert intent="warning" size="compact" announce="polite">
@@ -153,6 +174,8 @@ type FormDialogTextProps = {
   placeholder: string;
   value: string;
   onValueChange: (value: string) => void;
+  /** Shown in red below the field. */
+  error?: string;
   disabled?: boolean;
   maxLength?: number;
 };
@@ -167,7 +190,7 @@ export function FormDialogName({
   value,
   onValueChange,
   ...props
-}: FormDialogTextProps & { error?: string }) {
+}: FormDialogTextProps) {
   return (
     <Field density="compact">
       <FieldLabel visuallyHidden>{label}</FieldLabel>
@@ -191,17 +214,28 @@ export function FormDialogName({
 }
 
 /** Longer text under the name, such as a description. It has no border and grows as people type. */
-export function FormDialogText({ label, value, onValueChange, ...props }: FormDialogTextProps) {
+export function FormDialogText({
+  label,
+  error,
+  value,
+  onValueChange,
+  ...props
+}: FormDialogTextProps) {
   return (
-    // The field has 12px of its own, which this takes back so that its text lines up with the name.
-    <div className="-mx-3">
-      <Textarea
-        {...props}
-        variant="bare"
-        aria-label={label}
-        value={value}
-        onChange={(event) => onValueChange(event.target.value)}
-      />
-    </div>
+    <Field density="compact">
+      <FieldLabel visuallyHidden>{label}</FieldLabel>
+      {/* The field has 12px of its own, which this takes back so that its text lines up with the name. */}
+      <div>
+        <div className="-mx-3">
+          <Textarea
+            {...props}
+            variant="bare"
+            value={value}
+            onChange={(event) => onValueChange(event.target.value)}
+          />
+        </div>
+      </div>
+      <FieldError errors={error ? [{ message: error }] : undefined} />
+    </Field>
   );
 }

@@ -32,9 +32,9 @@ export const createMemoryDialogMessages = defineMessages({
     description: "Label of the name field when creating a translation memory",
   },
   namePlaceholder: {
-    defaultMessage: "Marketing launch memory",
-    id: "AQts7pSekx",
-    description: "Example name in the name field when creating a translation memory",
+    defaultMessage: "Memory name",
+    id: "Hx1SkgFv7E",
+    description: "Shown in the empty name field when creating a translation memory",
   },
   nameRequired: {
     defaultMessage: "Enter a name.",
@@ -48,21 +48,20 @@ export const createMemoryDialogMessages = defineMessages({
       "Error under a field when creating a translation memory with a text that is too long",
   },
   descriptionLabel: {
-    defaultMessage: "Description (optional)",
-    id: "Dr1TOv+dRX",
-    description: "Label of the description field when creating a translation memory",
+    defaultMessage: "Description",
+    id: "iKT62Q+lRg",
+    description: "Names the optional description field when creating a translation memory",
   },
   descriptionPlaceholder: {
-    defaultMessage: "What belongs in this memory?",
-    id: "TZOpN06OLb",
-    description: "Placeholder of the description field when creating a translation memory",
+    defaultMessage: "Add a description…",
+    id: "flhPVOWCw9",
+    description: "Shown in the empty description field when creating a translation memory",
   },
   sourceLocaleHint: {
-    defaultMessage:
-      "The source locale can't change after entries are added. You can add target locales at any time.",
-    id: "0wkXxEXSVo",
+    defaultMessage: "The source locale can't change once the memory has entries.",
+    id: "YKe7z0CmSH",
     description:
-      "Explains, when creating a translation memory, when its source language becomes fixed",
+      "Beside the button that creates a translation memory: when its source language becomes fixed",
   },
   sourceLocaleRequired: {
     defaultMessage: "Choose a source locale.",
@@ -74,40 +73,12 @@ export const createMemoryDialogMessages = defineMessages({
     id: "DOtT4sZo+D",
     description: "Error when creating a translation memory without a target language",
   },
-  projectsLabel: {
-    defaultMessage: "Use in projects (optional)",
-    id: "Ki0dSqRR4v",
-    description: "Label of the project picker when creating a translation memory",
-  },
-  projectsPlaceholder: {
-    defaultMessage: "Add a project",
-    id: "qOFqg3R1Ix",
-    description: "Placeholder of the project picker when creating a translation memory",
-  },
   projectsHint: {
     defaultMessage:
-      "Added with the {role} role, which is read-only, at the lowest priority. You can change this later in each project's settings.",
-    id: "JKzVV31KBu",
+      "Projects use it as {role}, read-only and with the lowest priority. You can change this in each project's settings.",
+    id: "nL2StHkpnv",
     description:
-      "Explains how a new translation memory is added to the chosen projects. role is the name of the read-only role, such as Reference",
-  },
-  noProjects: {
-    defaultMessage: "No projects found",
-    id: "7016pXTM2P",
-    description:
-      "Shown in the project picker of the create translation memory dialog when nothing matches",
-  },
-  projectsFailed: {
-    defaultMessage: "Projects didn't load",
-    id: "wuSphcFO5s",
-    description:
-      "Error in the create translation memory dialog when the projects to choose from cannot be loaded",
-  },
-  removeProject: {
-    defaultMessage: "Remove {project}",
-    id: "7m35drVwn7",
-    description:
-      "Accessible label of the button that takes a project out of the create translation memory dialog",
+      "Beside the button that creates a translation memory, once projects are chosen for it. role is the name of the read-only role, such as Reference",
   },
   importFile: {
     defaultMessage: "Import from a file instead",
@@ -115,20 +86,10 @@ export const createMemoryDialogMessages = defineMessages({
     description:
       "Button in the create translation memory dialog that switches to creating a memory from a file",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "he9hImakCP",
-    description: "Button that closes the create translation memory dialog",
-  },
   create: {
     defaultMessage: "Create memory",
     id: "sYWyxrtfVt",
     description: "Button that creates an empty translation memory",
-  },
-  creating: {
-    defaultMessage: "Creating...",
-    id: "igSjIPUdp0",
-    description: "Button label while a translation memory is created",
   },
   created: {
     defaultMessage: "Translation memory created",
@@ -139,5 +100,38 @@ export const createMemoryDialogMessages = defineMessages({
     defaultMessage: "Couldn't create the translation memory",
     id: "7ksFiguPFG",
     description: "Fallback error when creating a translation memory fails",
+  },
+  sourceLocaleLabel: {
+    defaultMessage: "Source locale",
+    id: "LHyZ21pzAO",
+    description: "Names the field for the source language of a new translation memory",
+  },
+  sourceLocalePlaceholder: {
+    defaultMessage: "Source locale",
+    id: "Cx4Iy+HgBn",
+    description:
+      "Shown on the button that opens the list of source languages while none is chosen, when creating a translation memory",
+  },
+  targetLocalesLabel: {
+    defaultMessage: "Target locales",
+    id: "Q0I1QibadA",
+    description: "Names the field for the target languages of a new translation memory",
+  },
+  targetLocalesPlaceholder: {
+    defaultMessage: "Target locales",
+    id: "0ndPq1aTqq",
+    description:
+      "Shown on the button that opens the list of target languages while none is chosen, when creating a translation memory",
+  },
+  projectsLabel: {
+    defaultMessage: "Use in projects",
+    id: "QQtRcK8DA6",
+    description: "Names the field that adds a new translation memory to projects, and its list",
+  },
+  projectsPlaceholder: {
+    defaultMessage: "Use in projects",
+    id: "8t8ZNys1ku",
+    description:
+      "Shown when creating a translation memory while no project is chosen. Opens a list of projects",
   },
 });

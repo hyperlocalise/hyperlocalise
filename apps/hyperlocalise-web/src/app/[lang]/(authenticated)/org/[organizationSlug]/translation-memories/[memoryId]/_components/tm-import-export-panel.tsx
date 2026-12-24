@@ -19,7 +19,6 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DownloadSimpleIcon, GlobeIcon, TranslateIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { LocaleMenu } from "@/components/locale-menu/locale-menu";
 import { TranslationMemoriesIcon } from "@/components/ui/app-icons";
@@ -31,6 +30,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { OptionRow, OptionSelect } from "@/components/ui/option-row";
 import { StatusIcon } from "@/components/ui/status-panel";
@@ -166,7 +166,9 @@ export function TmImportExportPanel({
     },
   });
 
+  const exportFailure = useFailureNotice();
   const exportMemory = useMutation({
+    onMutate: exportFailure.clear,
     mutationFn: async () => {
       try {
         return await goSvcClient.memory.entries.createExport(organizationSlug, memoryId, {
@@ -188,7 +190,7 @@ export function TmImportExportPanel({
       });
       router.push(`/org/${organizationSlug}/translation-memories/${memoryId}/imports/${attemptId}`);
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => exportFailure.show(intl.formatMessage(messages.exportFailed), error),
   });
 
   return (
@@ -257,7 +259,11 @@ export function TmImportExportPanel({
 
       <FormDialog
         open={exportOpen}
-        onOpenChange={setExportOpen}
+        onOpenChange={(open) => {
+          exportFailure.clear();
+          setExportOpen(open);
+        }}
+        failure={exportFailure.notice}
         title={<FormattedMessage {...messages.exportTitle} />}
         description={<FormattedMessage {...messages.exportDescription} />}
         submitLabel={<FormattedMessage {...messages.exportDownload} />}

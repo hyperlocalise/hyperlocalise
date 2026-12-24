@@ -19,6 +19,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { createTeamsApi, type TeamsApi, type TeamSummaryRow } from "./teams-api";
@@ -67,7 +68,9 @@ export function TeamsPageContent({
     await queryClient.invalidateQueries({ queryKey: teamsQueryKey(organizationSlug) });
   };
 
+  const teamFailure = useFailureNotice();
   const createTeam = useMutation({
+    onMutate: teamFailure.clear,
     mutationFn: (values: TeamFormValues) =>
       activeTeamsApi.createTeam(organizationSlug, toCreateTeamPayload(values)),
     onSuccess: async (team) => {
@@ -77,13 +80,13 @@ export function TeamsPageContent({
       router.push(`/org/${organizationSlug}/settings/teams/${team.id}`);
     },
     onError: (error) => {
-      toast.error(
-        goSvcErrorMessage(error, intl.formatMessage(teamsPageContentMessages.createFailed)),
-      );
+      const title = intl.formatMessage(teamsPageContentMessages.createFailed);
+      teamFailure.show(title, goSvcErrorMessage(error, title));
     },
   });
 
   const updateTeam = useMutation({
+    onMutate: teamFailure.clear,
     mutationFn: (values: { name: string; slug: string }) => {
       if (!editingTeam) {
         throw new Error("No team selected for update.");
@@ -101,9 +104,8 @@ export function TeamsPageContent({
       toast.success(intl.formatMessage(teamsPageContentMessages.teamUpdated));
     },
     onError: (error) => {
-      toast.error(
-        goSvcErrorMessage(error, intl.formatMessage(teamsPageContentMessages.updateFailed)),
-      );
+      const title = intl.formatMessage(teamsPageContentMessages.updateFailed);
+      teamFailure.show(title, goSvcErrorMessage(error, title));
     },
   });
 
@@ -138,11 +140,18 @@ export function TeamsPageContent({
       isCreating={createTeam.isPending}
       editingTeam={editingTeam}
       isUpdatingTeam={updateTeam.isPending}
+      teamFailure={teamFailure.notice}
       deletingTeam={deletingTeam}
       isDeletingTeam={deleteTeam.isPending}
-      onCreateOpenChange={setIsCreateOpen}
+      onCreateOpenChange={(open) => {
+        teamFailure.clear();
+        setIsCreateOpen(open);
+      }}
       onCreateTeam={(values) => createTeam.mutate(values)}
-      onEditingTeamChange={setEditingTeam}
+      onEditingTeamChange={(team) => {
+        teamFailure.clear();
+        setEditingTeam(team);
+      }}
       onUpdateTeam={(values) => updateTeam.mutate(values)}
       onDeletingTeamChange={setDeletingTeam}
       onDeleteTeam={() => deleteTeam.mutate()}
