@@ -518,14 +518,15 @@ function ChoiceRow({
         <FormattedMessage {...label} />
       </Column>
       <ToggleGroup
-        size="sm"
+        size="compact"
+        font="mono"
+        variant="separate"
         aria-label={intl.formatMessage(label)}
         value={[value]}
         onValueChange={onChange}
-        className="flex-wrap"
       >
         {options.map((option) => (
-          <ToggleGroupItem key={option} value={option} className="font-mono text-xs">
+          <ToggleGroupItem key={option} value={option}>
             {option}
           </ToggleGroupItem>
         ))}

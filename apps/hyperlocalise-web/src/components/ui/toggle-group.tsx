@@ -17,39 +17,53 @@ import * as SDK from "@ui-sdk/react/toggle";
 import type { VariantProps } from "class-variance-authority";
 
 import { buttonVariants } from "@/components/ui/button";
+import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import { cn } from "@/lib/primitives/cn";
 
-type SlotProps<T extends React.ElementType> = Omit<
-  React.ComponentProps<T>,
-  "children" | "className"
-> & {
-  children?: React.ReactNode;
-  className?: string;
+type ToggleGroupStyle = {
+  size: NonNullable<VariantProps<typeof buttonVariants>["size"]>;
+  font: "sans" | "mono";
+  variant: "joined" | "separate";
 };
 
-type ToggleGroupSize = NonNullable<VariantProps<typeof buttonVariants>["size"]>;
+const ToggleGroupStyleContext = React.createContext<ToggleGroupStyle>({
+  size: "default",
+  font: "sans",
+  variant: "joined",
+});
 
-const ToggleGroupSizeContext = React.createContext<ToggleGroupSize>("default");
+type ToggleGroupProps<Value extends string> = WithoutStyling<
+  React.ComponentProps<typeof SDK.ToggleGroup<Value>>
+> & {
+  size?: ToggleGroupStyle["size"];
+  /** `mono` for sizes, locales and other codes. */
+  font?: ToggleGroupStyle["font"];
+  /** `separate` puts a gap between the buttons. For a list that can grow long and wrap. */
+  variant?: ToggleGroupStyle["variant"];
+};
 
 /**
- * A row of joined toggle buttons. Single-select by default; pass `multiple`
+ * A row of toggle buttons, joined by default, that wraps when it runs out of space. Single-select by default; pass `multiple`
  * to let several items stay pressed.
  */
 function ToggleGroup<Value extends string>({
-  className,
   size = "default",
+  font = "sans",
+  variant = "joined",
   ...props
-}: SlotProps<typeof SDK.ToggleGroup<Value>> & { size?: ToggleGroupSize }) {
+}: ToggleGroupProps<Value>) {
+  const style = React.useMemo(() => ({ size, font, variant }), [size, font, variant]);
+
   return (
-    <ToggleGroupSizeContext.Provider value={size}>
+    <ToggleGroupStyleContext.Provider value={style}>
       <SDK.ToggleGroup<Value>
+        {...withoutLayoutOverrides(props)}
         className={cn(
-          "flex w-fit items-stretch *:focus-visible:relative *:focus-visible:z-10",
-          className,
+          "flex w-fit flex-wrap items-stretch *:focus-visible:relative *:focus-visible:z-10",
+          variant === "joined" ? "gap-y-1" : "gap-1",
         )}
-        {...props}
       />
-    </ToggleGroupSizeContext.Provider>
+    </ToggleGroupStyleContext.Provider>
   );
 }
 
@@ -57,23 +71,24 @@ function ToggleGroup<Value extends string>({
  * One option in a `ToggleGroup`. The pressed item is filled so it stays
  * distinguishable from a hovered one.
  */
-function ToggleGroupItem<Value extends string>({
-  className,
-  ...props
-}: Omit<SlotProps<typeof SDK.Toggle>, "value"> & { value: Value }) {
-  const size = React.useContext(ToggleGroupSizeContext);
+function ToggleGroupItem<Value extends string>(
+  props: WithoutStyling<Omit<React.ComponentProps<typeof SDK.Toggle>, "value">> & {
+    value: Value;
+  },
+) {
+  const { size, font, variant } = React.useContext(ToggleGroupStyleContext);
 
   return (
     <SDK.Toggle
+      {...withoutLayoutOverrides(props)}
       className={cn(
         buttonVariants({ variant: "outline", size }),
-        "rounded-none not-first:border-s-0 first:rounded-s-lg last:rounded-e-lg",
+        font === "mono" && "font-mono",
         // Shrinking one of several joined buttons would open a gap beside it.
-        "active:scale-none!",
+        variant === "joined" &&
+          "rounded-none not-first:border-s-0 first:rounded-s-lg last:rounded-e-lg active:scale-none!",
         "data-pressed:border-foreground data-pressed:bg-foreground data-pressed:text-background data-pressed:hover:bg-foreground/90 data-pressed:hover:text-background",
-        className,
       )}
-      {...props}
     />
   );
 }

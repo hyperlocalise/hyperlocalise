@@ -217,7 +217,6 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
             size="sm"
             value={[filters.category]}
             aria-label={intl.formatMessage(messages.categoryLabel)}
-            className="flex-wrap"
             onValueChange={([category]) => {
               if (category) {
                 updateFilters({ category });
