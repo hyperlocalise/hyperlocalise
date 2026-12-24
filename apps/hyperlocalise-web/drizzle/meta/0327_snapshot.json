@@ -1,5 +1,5 @@
 {
-  "id": "f5601f97-b237-4f46-b8c8-15d6b8036d5e",
+  "id": "d2cceab7-ced6-4788-86a7-db88c8c925d6",
   "prevId": "d9cf6537-a6e5-4425-a1a5-736b288aa31e",
   "version": "7",
   "dialect": "postgresql",
@@ -185,13 +185,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "ai_disabled": {
-          "name": "ai_disabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "created_at": {
           "name": "created_at",
@@ -411,13 +404,6 @@
         },
         "is_vendor": {
           "name": "is_vendor",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "ai_disabled": {
-          "name": "ai_disabled",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -4382,13 +4368,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'{}'::jsonb"
-        },
-        "ai_disabled": {
-          "name": "ai_disabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "automatically_group_identical_strings": {
           "name": "automatically_group_identical_strings",
@@ -24916,6 +24895,22 @@
           "method": "btree",
           "with": {}
         },
+        "idx_workspace_automation_runs_failed": {
+          "name": "idx_workspace_automation_runs_failed",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"workspace_automation_runs\".\"status\" = 'failed'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "idx_workspace_automation_runs_org_created": {
           "name": "idx_workspace_automation_runs_org_created",
           "columns": [
@@ -26453,6 +26448,22 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_visual_workflow_runs_failed": {
+          "name": "idx_visual_workflow_runs_failed",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"visual_workflow_runs\".\"status\" not in ('queued', 'running', 'succeeded', 'cancelled', 'skipped')",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -33563,6 +33574,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "visual_workflow_id": {
+          "name": "visual_workflow_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "automation_id": {
+          "name": "automation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "type": {
           "name": "type",
           "type": "text",
@@ -33768,6 +33791,36 @@
           "method": "btree",
           "with": {}
         },
+        "idx_issue_notifications_visual_workflow": {
+          "name": "idx_issue_notifications_visual_workflow",
+          "columns": [
+            {
+              "expression": "visual_workflow_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_issue_notifications_automation": {
+          "name": "idx_issue_notifications_automation",
+          "columns": [
+            {
+              "expression": "automation_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "idx_issue_notifications_email_digest": {
           "name": "idx_issue_notifications_email_digest",
           "columns": [
@@ -33926,6 +33979,32 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "issue_notifications_visual_workflow_id_visual_workflows_id_fk": {
+          "name": "issue_notifications_visual_workflow_id_visual_workflows_id_fk",
+          "tableFrom": "issue_notifications",
+          "tableTo": "visual_workflows",
+          "columnsFrom": [
+            "visual_workflow_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "issue_notifications_automation_id_workspace_automations_id_fk": {
+          "name": "issue_notifications_automation_id_workspace_automations_id_fk",
+          "tableFrom": "issue_notifications",
+          "tableTo": "workspace_automations",
+          "columnsFrom": [
+            "automation_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -33934,11 +34013,11 @@
       "checkConstraints": {
         "issue_notifications_single_subject": {
           "name": "issue_notifications_single_subject",
-          "value": "num_nonnulls(\"issue_notifications\".\"issue_id\", \"issue_notifications\".\"qa_run_id\", \"issue_notifications\".\"job_id\", \"issue_notifications\".\"translation_comment_id\", \"issue_notifications\".\"glossary_id\", \"issue_notifications\".\"approval_request_id\") = case when \"issue_notifications\".\"type\" = 'source_changed' and \"issue_notifications\".\"job_id\" is null then 0 else 1 end"
+          "value": "num_nonnulls(\"issue_notifications\".\"issue_id\", \"issue_notifications\".\"qa_run_id\", \"issue_notifications\".\"job_id\", \"issue_notifications\".\"translation_comment_id\", \"issue_notifications\".\"glossary_id\", \"issue_notifications\".\"approval_request_id\", \"issue_notifications\".\"visual_workflow_id\", \"issue_notifications\".\"automation_id\") = case when \"issue_notifications\".\"type\" = 'source_changed' and \"issue_notifications\".\"job_id\" is null then 0 else 1 end"
         },
         "issue_notifications_project_or_organization_subject": {
           "name": "issue_notifications_project_or_organization_subject",
-          "value": "\"issue_notifications\".\"project_id\" is not null or \"issue_notifications\".\"glossary_id\" is not null or \"issue_notifications\".\"approval_request_id\" is not null"
+          "value": "\"issue_notifications\".\"project_id\" is not null or \"issue_notifications\".\"glossary_id\" is not null or \"issue_notifications\".\"approval_request_id\" is not null or \"issue_notifications\".\"visual_workflow_id\" is not null or \"issue_notifications\".\"automation_id\" is not null"
         }
       },
       "isRLSEnabled": false

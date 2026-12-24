@@ -39,7 +39,7 @@ export function LocaleToggle() {
               variant="outline"
               size="icon-sm"
               shape="pill"
-              className="text-base leading-none"
+
               onClick={() => setDialogOpen(true)}
             >
               <Text tagName="span" size="inherit" aria-hidden="true">

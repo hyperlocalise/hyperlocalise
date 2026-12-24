@@ -29,7 +29,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { cn } from "@/lib/primitives/cn";
 
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 
@@ -42,11 +41,7 @@ import { useContentEditorWorkspace } from "./content-editor-workspace-context";
  * Row size and One line per segment, in the grid header. The dockable workspace has
  * them in the header's Layout menu instead.
  */
-export const ContentEditorRowSizeMenu = observer(function ContentEditorRowSizeMenu({
-  className,
-}: {
-  className?: string;
-}) {
+export const ContentEditorRowSizeMenu = observer(function ContentEditorRowSizeMenu() {
   const intl = useIntl();
   const store = useContentEditorWorkspace();
   const { setDensity, setOneLine } = useContentEditorRowPreferenceActions();
@@ -63,13 +58,7 @@ export const ContentEditorRowSizeMenu = observer(function ContentEditorRowSizeMe
           render={
             <DropdownMenuTrigger
               render={
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon-sm"
-                  className={cn("size-7 shrink-0", className)}
-                  aria-label={label}
-                />
+                <Button type="button" variant="outline" size="icon-compact" aria-label={label} />
               }
             />
           }

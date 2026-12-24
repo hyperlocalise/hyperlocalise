@@ -405,11 +405,13 @@ export function CrowdinJobAssigneesField({
           <Button
             type="button"
             variant="ghost"
-            size="default"
+
             disabled={disabled || saveAssignees.isPending || membersQuery.isLoading}
             width="full"
             align="between"
-            className="h-auto min-w-0 max-w-full shrink gap-2 overflow-hidden px-2 py-1.5 font-normal hover:bg-accent-muted"
+            weight="regular"
+            height="content"
+            flushStart
           />
         }
       >

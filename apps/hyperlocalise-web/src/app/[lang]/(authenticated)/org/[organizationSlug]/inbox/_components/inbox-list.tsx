@@ -232,6 +232,8 @@ function inboxTypeFilterLabel(type: InboxTypeFilter, intl: IntlShape): string {
       return intl.formatMessage(inboxListMessages.filterTypeGlossary);
     case "approvals":
       return intl.formatMessage(inboxListMessages.filterTypeApprovals);
+    case "automations":
+      return intl.formatMessage(inboxListMessages.filterTypeAutomations);
     default:
       return assertNever(type);
   }
@@ -318,7 +320,7 @@ function InboxListFiltersToolbar({
                 variant="ghost"
                 size="xs"
                 aria-pressed={isActive}
-                className={cn(isActive && "bg-muted text-foreground")}
+
                 onClick={() => onFiltersChange({ ...filters, read })}
               >
                 <FormattedMessage {...readFilterMessage[read]} />
@@ -341,7 +343,8 @@ function InboxListFiltersToolbar({
                   type="button"
                   variant="outline"
                   size="xs"
-                  className={cn("gap-1 font-normal", typeActive && "border-success-border")}
+                  weight="regular"
+                  data-active={typeActive ? "" : undefined}
                   aria-label={`${intl.formatMessage(inboxListMessages.filterTypeAria)}: ${inboxTypeFilterLabel(filters.type, intl)}`}
                 />
               }
@@ -393,7 +396,8 @@ function InboxListFiltersToolbar({
                   type="button"
                   variant="outline"
                   size="xs"
-                  className={cn("gap-1 font-normal", priorityActive && "border-success-border")}
+                  weight="regular"
+                  data-active={priorityActive ? "" : undefined}
                   aria-label={`${intl.formatMessage(inboxListMessages.filterPriorityAria)}: ${inboxPriorityFilterLabel(filters.priority, intl)}`}
                 />
               }
@@ -515,6 +519,12 @@ export function notificationPreviewText(
     case "approval_requested":
     case "approval_due_soon":
       return approvalSummary(notification, intl);
+    case "glossary_proposals_waiting":
+      return intl.formatMessage(inboxBellMessages.termsWaiting, {
+        count: notification.payload.proposalCount ?? 1,
+      });
+    case "run_failed":
+      return intl.formatMessage(inboxBellMessages.runFailed);
     default:
       if (isStringComment(notification)) {
         return notificationSecondaryText(

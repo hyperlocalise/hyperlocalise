@@ -191,12 +191,11 @@ function localeName(locale: string, intl: IntlShape) {
 }
 
 /** Selected levels carry the same colors as findings: amber warnings, red blocking. */
-const LEVEL_SELECTED_CLASS: Record<QaCheckLevelChoice, string> = {
-  off: "border-foreground/40 bg-muted text-foreground",
-  warning: "border-warning-border bg-warning-muted text-warning hover:bg-warning-muted-hover",
-  error:
-    "border-destructive-border bg-destructive-muted text-destructive hover:bg-destructive-muted-hover",
-};
+const LEVEL_SELECTED_LOOK = {
+  off: { variant: "secondary" },
+  warning: { variant: "outline", tone: "warning" },
+  error: { variant: "destructive" },
+} as const satisfies Record<QaCheckLevelChoice, object>;
 
 function QaLevelControl({
   label,
@@ -223,7 +222,7 @@ function QaLevelControl({
             variant="outline"
             aria-pressed={selected}
             disabled={disabled}
-            className={cn(selected && LEVEL_SELECTED_CLASS[choice])}
+            {...(selected ? LEVEL_SELECTED_LOOK[choice] : null)}
             onClick={() => {
               if (!selected) onChange(choice);
             }}
@@ -726,10 +725,8 @@ const QaLocaleLevels = observer(function QaLocaleLevels({
             type="button"
             size="xs"
             variant="ghost"
-            className={cn(
-              "text-muted-foreground",
-              overrideCount > 0 && "text-foreground underline decoration-dotted",
-            )}
+            tone={overrideCount > 0 ? "content" : "muted"}
+            underline={overrideCount > 0 ? "always" : undefined}
           />
         }
       >

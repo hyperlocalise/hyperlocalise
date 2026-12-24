@@ -33,7 +33,6 @@ import {
   formatLocaleOptionLabel,
 } from "@/lib/i18n/locale-display-names.messages";
 import { COMMON_LOCALES, getLocaleFlagEmoji } from "@/lib/i18n/locales";
-import { cn } from "@/lib/primitives/cn";
 
 import { customLocaleFromQuery, matchesSearchQuery } from "../store/guideline-upload-page-store";
 import { useGuidelineUploadPageStore } from "../store/guideline-upload-store-context";
@@ -66,10 +65,9 @@ function ScopePill({
           variant="outline"
           size="sm"
           aria-invalid={invalid ? true : undefined}
-          className={cn(
-            "h-8 max-w-full rounded-full ps-2.5 pe-2 font-normal",
-            active && "border-primary-border bg-primary-muted hover:bg-primary-muted-hover",
-          )}
+          shape="pill"
+          weight="regular"
+          data-active={active ? "" : undefined}
         />
       }
     >

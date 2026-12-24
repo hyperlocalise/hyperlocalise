@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { RemovableChip } from "@/components/ui/removable-chip";
 import { Grid } from "@/components/ui/layout/grid";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -36,7 +37,6 @@ import {
 } from "./github-repository-automation-view-model";
 import { AUTOMATION_WEEKDAY_MESSAGE_BY_VALUE } from "./github-repository-automation-view-model.messages";
 import { repositoryAutomationSettingsPanelMessages } from "./repository-automation-settings-panel.messages";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
@@ -60,7 +60,6 @@ import { AutomationTimeZoneSelect } from "@/components/automation/automation-tim
 import type { GithubRepositoryAutomationSettings } from "@/lib/agents/github/github-repository-automation-settings";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 
-const MULTIPLICATION_SIGN = "×";
 const api = createApiClient();
 
 type ProjectOption = {
@@ -716,28 +715,22 @@ export function RepositoryAutomationSettingsPanel({
               {form.pushBranches.length > 0 ? (
                 <Row spacing="1u" wrap="wrap" constrainChildren={false}>
                   {form.pushBranches.map((branch) => (
-                    <Badge key={branch} variant="secondary">
+                    <RemovableChip
+                      key={branch}
+                      tone="neutral"
+                      disabled={formDisabled}
+                      removeLabel={intl.formatMessage(
+                        repositoryAutomationSettingsPanelMessages.removeBranchPatternAriaLabel,
+                        { branch },
+                      )}
+                      onRemove={() =>
+                        updateForm({
+                          pushBranches: form.pushBranches.filter((value) => value !== branch),
+                        })
+                      }
+                    >
                       {branch}
-                      <Button
-                        type="button"
-                        variant="quiet"
-                        size="icon-xs"
-                        shape="pill"
-                        className="size-4"
-                        disabled={formDisabled}
-                        aria-label={intl.formatMessage(
-                          repositoryAutomationSettingsPanelMessages.removeBranchPatternAriaLabel,
-                          { branch },
-                        )}
-                        onClick={() =>
-                          updateForm({
-                            pushBranches: form.pushBranches.filter((value) => value !== branch),
-                          })
-                        }
-                      >
-                        {MULTIPLICATION_SIGN}
-                      </Button>
-                    </Badge>
+                    </RemovableChip>
                   ))}
                 </Row>
               ) : null}
@@ -850,7 +843,7 @@ export function RepositoryAutomationSettingsPanel({
                   value={form.scheduledTimezone}
                   onValueChange={(value) => updateForm({ scheduledTimezone: value })}
                   disabled={formDisabled}
-                  className="w-full"
+                  width="full"
                 />
                 <FieldError size="xsmall">{fieldErrors.scheduledTimezone}</FieldError>
               </div>

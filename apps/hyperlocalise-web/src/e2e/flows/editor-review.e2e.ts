@@ -14,6 +14,7 @@ import { and, asc, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { contentEditorAdvancedFilterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
 import { contentEditorActivityFiltersMessages } from "@/components/content-editor/activity-log/content-editor-activity-filters.messages";
 import { contentEditorActivityLogMessages } from "@/components/content-editor/activity-log/content-editor-activity-log.messages";
 import { contentEditorSegmentActivityListMessages } from "@/components/content-editor/activity-log/content-editor-segment-activity-list.messages";
@@ -295,8 +296,8 @@ describe("reviewer in the editor", () => {
       await openContentEditor(page, project, file.sourcePath);
       await filterQueue(
         page,
-        contentEditorQueueFilterCategoryMessages.other,
-        uiText(contentEditorQueuePanelMessages.filterWithComments),
+        contentEditorAdvancedFilterMessages.comments,
+        uiText(contentEditorQueueFilterCategoryMessages.withComments),
       );
       await editorRow(page, "Pay now").waitFor({ state: "detached" });
       await editorRow(page, "Cancel order").waitFor({ state: "detached" });

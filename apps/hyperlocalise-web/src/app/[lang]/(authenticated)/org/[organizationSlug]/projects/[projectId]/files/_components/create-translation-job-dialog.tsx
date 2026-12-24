@@ -147,8 +147,8 @@ function TargetLocalesField({
         <Button
           type="button"
           variant="ghost"
-          size="sm"
-          className="h-auto px-1.5 py-0.5 text-xs"
+          size="xs"
+
           disabled={disabled || locales.length === 0}
           onClick={() => onChange(allSelected ? [] : locales)}
         >

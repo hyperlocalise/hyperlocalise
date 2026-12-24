@@ -310,10 +310,9 @@ export function ProjectDialog({
                     <Button
                       type="button"
                       variant="quiet"
-                      size="sm"
+
                       width="full"
                       align="between"
-                      className="h-9 font-medium hover:bg-accent-muted"
                     >
                       <FormattedMessage {...projectDialogMessages.settings} />
                       <CaretDownIcon

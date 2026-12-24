@@ -329,16 +329,17 @@ function HistoryRun({
         <HistoryEntry key={event.id} event={event} {...entryProps} />
       ))}
       {run.hidden.length > 0 && !expanded ? (
-        <Button
-          type="button"
-          variant="quiet"
-          size="sm"
-          width="content"
-          className="ms-9"
-          onClick={() => setExpanded(true)}
-        >
-          <FormattedMessage {...messages.showMore} values={{ count: run.hidden.length }} />
-        </Button>
+        <Box paddingStart="4u">
+          <Button
+            type="button"
+            variant="quiet"
+            size="sm"
+            width="content"
+            onClick={() => setExpanded(true)}
+          >
+            <FormattedMessage {...messages.showMore} values={{ count: run.hidden.length }} />
+          </Button>
+        </Box>
       ) : null}
     </>
   );

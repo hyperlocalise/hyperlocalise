@@ -198,7 +198,7 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
           <ContentEditorFindContextButton
             {...findContextButtonProps}
             onFindContext={onFindContext}
-            className="w-full justify-center"
+            width="full"
           />
         ) : null}
       </div>

@@ -87,9 +87,8 @@ export function DictionaryLocalePicker({
         render={
           <Button
             type="button"
-            variant="outline"
-            align="between"
-            className="h-10 gap-3 bg-background font-normal"
+            variant="field"
+
             aria-label={intl.formatMessage(messages.triggerLabel, { locale })}
           />
         }

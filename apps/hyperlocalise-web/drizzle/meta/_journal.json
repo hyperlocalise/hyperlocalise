@@ -2294,8 +2294,22 @@
     {
       "idx": 327,
       "version": "7",
-      "when": 1798114276939,
-      "tag": "0327_ai_switch",
+      "when": 1798114131097,
+      "tag": "0327_failed_run_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 328,
+      "version": "7",
+      "when": 1798114499428,
+      "tag": "0328_glossary_proposals_waiting",
+      "breakpoints": true
+    },
+    {
+      "idx": 329,
+      "version": "7",
+      "when": 1798116138836,
+      "tag": "0329_ai_switch",
       "breakpoints": true
     }
   ]

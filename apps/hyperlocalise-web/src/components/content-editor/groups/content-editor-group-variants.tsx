@@ -166,10 +166,12 @@ export function ContentEditorGroupVariantsCell({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
+            size="compact"
             width="full"
             align="start"
-            className="h-full rounded-none font-normal text-xs"
+            height="full"
+            shape="square"
+            weight="regular"
           />
         }
       >
@@ -357,9 +359,9 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
             render={
               <Button
                 type="button"
-                variant="ghost"
+                variant="quiet"
                 size="icon-xs"
-                className={cn("text-muted-foreground", compact && "size-5")}
+
                 aria-label={hint}
               />
             }

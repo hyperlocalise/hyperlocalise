@@ -279,19 +279,14 @@ export function ContentEditorVisualEditorDetailPanel({
         paddingX="2u"
         paddingY="1.5u"
       >
-        <Button
-          variant="default"
-          className="min-h-10 flex-1 sm:flex-none"
-          onClick={onApprove}
-          disabled={!canApprove}
-        >
+        <Button variant="default" width="grow-on-mobile" onClick={onApprove} disabled={!canApprove}>
           <FormattedMessage {...contentEditorEditorPanelMessages.approve} />
           <ContentEditorEditorShortcutKbd shortcut="approve" isMac={isMac} tone="onPrimary" />
         </Button>
         {onSaveDraft ? (
           <Button
             variant="outline"
-            className="min-h-10 flex-1 sm:flex-none"
+            width="grow-on-mobile"
             onClick={onSaveDraft}
             disabled={!canApprove}
           >

@@ -433,7 +433,7 @@ export function AutomationAssistantOpenButton() {
         variant="outline"
         size="xs"
         aria-pressed={assistant.open}
-        className="border-primary/60 bg-background text-primary ring-3 ring-primary/15 hover:bg-primary-muted hover:text-primary aria-pressed:bg-primary-muted"
+        data-active=""
         onClick={() => assistant.setOpen(!assistant.open)}
       >
         <UnicornIcon />

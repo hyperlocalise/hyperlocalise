@@ -253,7 +253,7 @@ function IssueCommentBody({
                 type="button"
                 variant="ghost"
                 size="icon-compact"
-                className="text-muted-foreground hover:text-destructive"
+                tone="critical-on-hover"
                 aria-label={intl.formatMessage(messages.delete)}
                 disabled={deleteComment.isPending}
                 onClick={() => setIsDeleteOpen(true)}

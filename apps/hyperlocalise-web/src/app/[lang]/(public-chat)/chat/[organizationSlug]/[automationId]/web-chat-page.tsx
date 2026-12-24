@@ -364,8 +364,8 @@ export function WebChatPage({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="size-10"
+                size="icon-lg"
+
                 aria-label={intl.formatMessage(webChatPageMessages.attachImage)}
                 disabled={sendMutation.isPending}
                 onClick={() => fileInputRef.current?.click()}
@@ -389,8 +389,8 @@ export function WebChatPage({
               />
               <Button
                 type="submit"
-                size="icon"
-                className="size-10"
+                size="icon-lg"
+
                 disabled={sendMutation.isPending || (!draft.trim() && pendingFiles.length === 0)}
                 aria-label={intl.formatMessage(
                   sendMutation.isPending ? webChatPageMessages.sending : webChatPageMessages.send,

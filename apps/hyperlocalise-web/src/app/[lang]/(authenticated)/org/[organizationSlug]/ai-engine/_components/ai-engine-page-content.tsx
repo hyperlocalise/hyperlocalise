@@ -201,7 +201,7 @@ export function AiEnginePageContent({
                       {settings.canManage && (
                         <Button
                           variant="outline"
-                          className="min-w-24"
+
                           aria-label={t(
                             connection
                               ? providerDialogMessages.manageTitle

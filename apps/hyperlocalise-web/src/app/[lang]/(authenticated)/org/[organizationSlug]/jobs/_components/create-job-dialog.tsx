@@ -199,9 +199,6 @@ type PropertyPickerItem = {
   searchValue?: string;
 };
 
-const propertyTriggerClassName =
-  "h-7 gap-1.5 rounded-md border-0 bg-transparent px-1.5 text-xs font-normal text-muted-foreground shadow-none hover:bg-accent-muted hover:text-foreground";
-
 const KIND_ICON_CLASS_NAMES = {
   translation: "text-info",
   proofread: "text-category-2",
@@ -300,10 +297,12 @@ function CreateJobPropertyPicker({
         render={
           <Button
             type="button"
-            variant="ghost"
+            variant="quiet"
             disabled={disabled || isLoading}
             aria-label={`${ariaLabel}: ${triggerLabel}`}
-            className={cn(propertyTriggerClassName, "max-w-48")}
+            size="compact"
+            weight="regular"
+            width="shrink"
           />
         }
       >
@@ -1489,7 +1488,7 @@ export function CreateJobDialog({
                       type="button"
                       variant="ghost"
                       size="xs"
-                      className="text-warning hover:bg-warning-muted"
+                      tone="warning"
                       disabled={createJob.isPending}
                       onClick={() =>
                         setSelectedFileIds((current) =>
@@ -1659,8 +1658,10 @@ export function CreateJobDialog({
                       trigger={
                         <Button
                           type="button"
-                          variant="ghost"
-                          className={cn(propertyTriggerClassName, dueDate && "text-foreground")}
+                          variant="quiet"
+                          size="compact"
+                          weight="regular"
+                          tone={dueDate ? "content" : undefined}
                         />
                       }
                     >
@@ -1679,14 +1680,12 @@ export function CreateJobDialog({
                         render={
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant="quiet"
                             aria-pressed={splitByWords}
                             disabled={createJob.isPending}
-                            className={cn(
-                              propertyTriggerClassName,
-                              splitByWords &&
-                                "bg-category-2-muted text-category-2 hover:bg-category-2-muted hover:text-category-2",
-                            )}
+                            size="compact"
+                            weight="regular"
+                            data-active={splitByWords ? "" : undefined}
                             onClick={() => setWithSplitByWords((current) => !current)}
                           />
                         }
@@ -1706,14 +1705,12 @@ export function CreateJobDialog({
                         render={
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant="quiet"
                             aria-pressed={withReviewStep}
                             disabled={createJob.isPending}
-                            className={cn(
-                              propertyTriggerClassName,
-                              withReviewStep &&
-                                "bg-category-2-muted text-category-2 hover:bg-category-2-muted hover:text-category-2",
-                            )}
+                            size="compact"
+                            weight="regular"
+                            data-active={withReviewStep ? "" : undefined}
                             onClick={() => setWithReviewStep((current) => !current)}
                           />
                         }

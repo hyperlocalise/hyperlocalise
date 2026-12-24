@@ -37,18 +37,27 @@ const buttonVariants = cva(
         default: "bg-primary-solid text-primary-foreground hover:bg-primary-solid-hover",
         outline:
           "border-border bg-input/30 hover:bg-input/50 hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground data-active:border-primary-border data-active:bg-primary-muted data-active:text-primary",
+        /**
+         * Shows a chosen value and opens a picker, so it looks like a form field. `tone="muted"` is for
+         * a placeholder. For a plain list of options use `Select`.
+         */
+        field:
+          "justify-between border-input bg-input/30 text-start font-normal hover:bg-input/50 aria-expanded:bg-accent",
+        /** Lies on top of a canvas or of text, so nothing shows through it. */
+        floating:
+          "border-border bg-background shadow-resting hover:bg-muted hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground aria-pressed:bg-accent",
         // Toolbar toggles and round icon buttons. Pressed (aria-pressed / data-pressed) or open
         // fills with accent; `data-active` marks a control whose filter is applied.
         pill: "rounded-full border-border bg-background text-muted-foreground hover:bg-accent-muted hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground aria-pressed:border-transparent aria-pressed:bg-accent aria-pressed:text-foreground data-pressed:border-transparent data-pressed:bg-accent data-pressed:text-foreground data-active:border-primary-border data-active:bg-primary-muted data-active:text-primary",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary-hover aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
-          "hover:bg-accent-muted hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground",
+          "hover:bg-accent-muted hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground aria-pressed:bg-accent aria-pressed:text-foreground",
         // Ghost that rests muted: panel headers, row actions, dense editor chrome.
         quiet:
-          "text-muted-foreground hover:bg-accent-muted hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground aria-pressed:bg-accent aria-pressed:text-foreground data-pressed:bg-accent data-pressed:text-foreground",
+          "text-muted-foreground hover:bg-accent-muted hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground not-data-active:aria-pressed:bg-accent not-data-active:aria-pressed:text-foreground data-pressed:bg-accent data-pressed:text-foreground data-active:bg-primary-muted data-active:text-primary data-active:hover:bg-primary-muted-hover data-active:hover:text-primary",
         destructive:
-          "bg-destructive-muted text-destructive hover:border-destructive-border hover:bg-destructive-muted-hover focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
+          "bg-destructive-muted text-destructive hover:border-destructive-border hover:bg-destructive-muted-hover focus-visible:border-destructive/40 focus-visible:ring-destructive/20 aria-pressed:ring-1 aria-pressed:ring-current dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
@@ -67,6 +76,8 @@ const buttonVariants = cva(
         sm: buttonSize("sm", "has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2"),
         lg: buttonSize("lg", "has-data-[icon=inline-end]:pe-3 has-data-[icon=inline-start]:ps-3"),
         icon: CONTROL_SIZES.default.square,
+        /** Only inside a chip or a dense row, where `icon-xs` doesn't fit. */
+        "icon-2xs": cn("size-5 rounded-md", CONTROL_SIZES.xs.icon),
         "icon-xs": cn(CONTROL_SIZES.xs.square, CONTROL_SIZES.xs.icon),
         "icon-compact": CONTROL_SIZES.compact.square,
         "icon-sm": CONTROL_SIZES.sm.square,
@@ -78,10 +89,24 @@ const buttonVariants = cva(
         content: "w-fit",
         /** Fills the row on phones, content width from the `sm` breakpoint. */
         "full-on-mobile": "w-full sm:w-fit",
+        /** Shares the row on phones, and is easy to touch there. */
+        "grow-on-mobile": "min-h-11 flex-1 sm:flex-none lg:min-h-0",
+        /** Content width, and narrower than that where there is no room. Cut the text off inside. */
+        shrink: "max-w-full min-w-0 shrink",
+      },
+      height: {
+        /** Wraps long text and grows with it. */
+        content: "h-auto whitespace-normal",
+        /** Takes the height of a line of text, so a value people can change lines up with plain ones. */
+        line: "-my-1 h-auto py-1",
+        /** As high as the cell or row around it. */
+        full: "h-full",
       },
       shape: {
         rounded: "",
         pill: "rounded-full",
+        /** For a button that fills a row or a cell from edge to edge. */
+        square: "rounded-none",
       },
       align: {
         center: "",
@@ -93,6 +118,12 @@ const buttonVariants = cva(
         default: "",
         muted: "text-muted-foreground hover:text-foreground",
         critical: "text-destructive hover:text-destructive",
+        /** For a delete button that repeats in every row, which would be too much red at rest. */
+        "critical-on-hover": "text-muted-foreground hover:text-destructive",
+        warning: "text-warning hover:text-warning",
+        primary: "text-primary hover:text-primary",
+        /** The normal text color, for a `link` or `quiet` button. */
+        content: "text-foreground",
       },
       /** Where the button sits when its row, column or grid cell has free space. */
       selfAlign: {
@@ -120,6 +151,16 @@ const buttonVariants = cva(
       },
     },
     compoundVariants: [
+      { height: "content", size: ["xs", "compact"], class: "min-h-7 py-1" },
+      { height: "content", size: "sm", class: "min-h-8 py-1.5" },
+      { height: "content", size: "default", class: "min-h-9 py-1.5" },
+      { height: "content", size: "lg", class: "min-h-10 py-3" },
+      {
+        variant: ["outline", "field"],
+        tone: "warning",
+        class:
+          "border-warning-border bg-warning-muted hover:bg-warning-muted-hover aria-pressed:ring-1 aria-pressed:ring-current",
+      },
       // Each margin takes back the size's padding and its 1px border.
       {
         flushStart: true,
@@ -143,13 +184,24 @@ const buttonVariants = cva(
       },
       {
         // Shrinks while pressed. Not when it opens a popup, which is placed against it.
-        variant: ["default", "outline", "pill", "secondary", "ghost", "quiet", "destructive"],
+        variant: [
+          "default",
+          "outline",
+          "field",
+          "floating",
+          "pill",
+          "secondary",
+          "ghost",
+          "quiet",
+          "destructive",
+        ],
         class: "motion-safe:active:not-aria-[haspopup]:scale-[0.97]",
       },
       {
         // A link sits in running text, so it takes no button height or padding.
         variant: "link",
-        class: "h-auto px-0 has-data-[icon=inline-end]:pe-0 has-data-[icon=inline-start]:ps-0",
+        class:
+          "h-auto min-h-0 px-0 py-0 has-data-[icon=inline-end]:pe-0 has-data-[icon=inline-start]:ps-0",
       },
     ],
     defaultVariants: {
@@ -242,6 +294,7 @@ function ButtonRoot({
   variant = "default",
   size = "default",
   width,
+  height,
   shape,
   align,
   tone,
@@ -266,6 +319,7 @@ function ButtonRoot({
     variant,
     size,
     width,
+    height,
     shape,
     align,
     tone,
@@ -359,6 +413,7 @@ function isLeadingIcon(
 /** Same as the icons it replaces, see `CONTROL_SIZES`. */
 const PENDING_SPINNER_SIZE: Partial<Record<NonNullable<ButtonProps["size"]>, string>> = {
   xs: "size-3",
+  "icon-2xs": "size-3",
   "icon-xs": "size-3",
   compact: "size-3.5",
   "icon-compact": "size-3.5",

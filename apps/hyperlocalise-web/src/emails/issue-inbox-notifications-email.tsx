@@ -36,7 +36,8 @@ export type EmailNotificationSubjectKind =
   | "string"
   | "strings"
   | "glossary"
-  | "approval";
+  | "approval"
+  | "run";
 
 export type EmailNotificationItem = {
   id: string;
@@ -57,6 +58,8 @@ export type EmailNotificationItem = {
   errorsChange?: number | null;
   /** How many strings changed source text puts back in review. */
   stringCount?: number | null;
+  /** Glossary terms that wait for the reader's review. */
+  proposalCount?: number | null;
   dueAt?: string | null;
   previousDueAt?: string | null;
   /** `job_marked_urgent`: its urgent files, when only those are urgent. */
@@ -152,10 +155,14 @@ export function actionVerb(type: IssueNotificationType): string {
       return "approved the term you proposed:";
     case "glossary_proposal_rejected":
       return "rejected the term you proposed:";
+    case "glossary_proposals_waiting":
+      return "proposed terms in";
     case "approval_requested":
       return "waits for your approval:";
     case "approval_due_soon":
       return "still waits for your approval:";
+    case "run_failed":
+      return "failed:";
     default:
       return assertNever(type);
   }
@@ -289,6 +296,15 @@ function eventSummary(item: EmailNotificationItem): string | null {
   if (isJobNotification(item)) return jobNotificationSummary(item);
   if (item.type === "source_changed") return sourceChangedSummary(item);
   if (isApprovalNotification(item)) return approvalNotificationSummary(item);
+  if (item.type === "glossary_proposals_waiting") {
+    const count = item.proposalCount ?? 1;
+    return count === 1
+      ? "1 proposed term waits for your review."
+      : `${count} proposed terms wait for your review.`;
+  }
+  if (item.type === "run_failed") {
+    return "The latest run failed. Open it to see why. You will not hear of more failures until a run works again.";
+  }
   return null;
 }
 

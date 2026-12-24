@@ -52,7 +52,7 @@ export function ContentEditorEditorActions({
       {showApprove ? (
         <Button
           variant="default"
-          className="min-h-11 flex-1 sm:flex-none lg:min-h-0"
+          width="grow-on-mobile"
           onClick={onApprove}
           pending={isApproving}
           disabled={!canTriggerApprove}
@@ -66,7 +66,7 @@ export function ContentEditorEditorActions({
       {onSaveDraft ? (
         <Button
           variant="outline"
-          className="min-h-11 flex-1 sm:flex-none lg:min-h-0"
+          width="grow-on-mobile"
           onClick={onSaveDraft}
           pending={isSavingDraft}
           disabled={!canTriggerSaveDraft}

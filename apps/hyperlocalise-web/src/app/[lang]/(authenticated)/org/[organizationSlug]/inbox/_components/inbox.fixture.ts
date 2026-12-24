@@ -448,6 +448,38 @@ export const sourceChangedNotificationFixture = createInboxIssueNotification({
   createdAt: fromNow(-0.5 * HOUR_MS),
 });
 
+/** Translators proposed terms in a glossary the reader manages. */
+export const glossaryProposalsWaitingFixture = createInboxIssueNotification({
+  id: "notification_glossary_waiting_001",
+  type: "glossary_proposals_waiting",
+  projectId: "",
+  issueId: null,
+  glossaryId: "glossary_product",
+  actor: null,
+  payload: {
+    issueTitle: "Acme product terms",
+    glossaryId: "glossary_product",
+    proposalCount: 4,
+  },
+  createdAt: fromNow(-0.5 * HOUR_MS),
+});
+
+/** The nightly run of a workflow the reader made failed. */
+export const runFailedNotificationFixture = createInboxIssueNotification({
+  id: "notification_run_failed_001",
+  type: "run_failed",
+  projectId: "",
+  issueId: null,
+  actor: null,
+  payload: {
+    issueTitle: "Nightly Contentful sync",
+    visualWorkflowId: "6d2c1c53-7a5e-4c44-9a53-0f6d1b8a1f11",
+    runId: "0b8f1f0e-51a5-4d0b-8a43-3f1c9f7a2c22",
+    errorMessage: "Contentful refused the request: the access token has expired.",
+  },
+  createdAt: fromNow(-0.5 * HOUR_MS),
+});
+
 const APPROVAL_INTERACTION_ID = "conversation_approval_001";
 
 export const approvalConversationFixture = createConversation({

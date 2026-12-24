@@ -448,7 +448,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
       <Collapsible>
         <CollapsibleTrigger
           render={
-            <Button type="button" variant="ghost" size="sm" className="self-start px-0">
+            <Button type="button" variant="ghost" size="sm" width="content" flushStart>
               <FormattedMessage {...messages.viewXml} />
             </Button>
           }

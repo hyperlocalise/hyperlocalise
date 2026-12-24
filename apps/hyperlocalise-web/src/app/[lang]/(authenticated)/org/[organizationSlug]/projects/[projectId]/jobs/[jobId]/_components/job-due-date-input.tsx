@@ -68,7 +68,9 @@ export function JobDueDateInput({
             type="button"
             variant="ghost"
             size="sm"
-            className="-ms-2 -my-1 h-auto px-2 py-1 font-normal"
+            weight="regular"
+            height="line"
+            flushStart
           />
         )
       }

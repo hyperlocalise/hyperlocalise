@@ -13,37 +13,36 @@
  * Version 2.0 or later.
  */
 import {
-  ArrowLeftIcon,
   ArrowsDownUpIcon,
   BookmarkIcon,
-  CaretRightIcon,
-  CheckIcon,
-  FunnelSimpleIcon,
-  MagnifyingGlassIcon,
   PlusIcon,
   SlidersHorizontalIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { RemovableChip } from "@/components/ui/removable-chip";
 import { observer } from "mobx-react-lite";
 import { isComposing } from "@ui-sdk/core";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Shortcut } from "@/components/ui/shortcuts/shortcut";
-import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
-import { shortcutsMessages } from "@/components/ui/shortcuts/shortcuts.messages";
-import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
 import { viewToolbarMessages } from "./view-toolbar.messages";
-import { ViewToolbarFilterMenuUiStore, ViewToolbarViewsUiStore } from "./view-toolbar-ui-store";
+import { VIEW_TOOLBAR_TRIGGER_CLASS, ViewToolbarTooltipBody } from "./view-toolbar-trigger";
+import { ViewToolbarViewsUiStore } from "./view-toolbar-ui-store";
+
+export { VIEW_TOOLBAR_TRIGGER_CLASS } from "./view-toolbar-trigger";
+export {
+  ViewToolbarActiveFilters,
+  ViewToolbarFilterMenu,
+  type ViewToolbarActiveFiltersProps,
+  type ViewToolbarFilterMenuProps,
+} from "./view-toolbar-filters";
 
 /* -------------------------------------------------------------------------- */
 /*                                    Types                                   */
@@ -67,6 +66,13 @@ export type ViewToolbarFilterOption = {
   badge?: string;
 };
 
+/** The word between a filter's field and its values, such as `any of`. */
+export type ViewToolbarFilterOperator = {
+  value: string;
+  options: readonly { value: string; label: string }[];
+  onChange?: (value: string) => void;
+};
+
 export type ViewToolbarFilterCategory<TField extends string = string> = {
   id: TField;
   label: string;
@@ -76,6 +82,17 @@ export type ViewToolbarFilterCategory<TField extends string = string> = {
   loading?: boolean;
   /** Called when the category's options are first shown, to load them lazily. */
   onOpen?: () => void;
+  /** `one` when a new choice replaces the last, such as a status or a period. `many` by default. */
+  choice?: "one" | "many";
+  /** Listed below the line, for fields that are needed less often. */
+  secondary?: boolean;
+  /**
+   * How the values are matched. The active filter shows it, and people can change it there. `none`
+   * leaves out the word between the field and its value, as in: Translated by Agent.
+   */
+  operator?: ViewToolbarFilterOperator | "none";
+  /** More controls below the options, such as two dates for a period of one's own. */
+  footer?: ReactNode;
 };
 
 export type ViewToolbarQuickFilter = {
@@ -141,24 +158,6 @@ export type ViewToolbarDisplayProperty<TProp extends string = string> = {
   visible: boolean;
   disabled?: boolean;
 };
-
-/** Icon-only toolbar triggers: round, 32px, with 18px glyphs. */
-export const VIEW_TOOLBAR_TRIGGER_CLASS = "rounded-full [&_svg:not([class*='size-'])]:size-[18px]";
-
-function ViewToolbarTooltipBody({
-  label,
-  shortcut,
-}: {
-  label: ReactNode;
-  shortcut?: string | null;
-}) {
-  return (
-    <>
-      <span>{label}</span>
-      {shortcut ? <Shortcut keys={shortcut} /> : null}
-    </>
-  );
-}
 
 /**
  * Icon-only button for a `ViewToolbar` control, with a tooltip naming it. Promotes to a Dew
@@ -499,338 +498,6 @@ export function ViewToolbarControls({
 }
 
 /* -------------------------------------------------------------------------- */
-/*                           ViewToolbarFilterMenu                            */
-/* -------------------------------------------------------------------------- */
-
-export type ViewToolbarFilterMenuProps<TField extends string = string> = {
-  categories: readonly ViewToolbarFilterCategory<TField>[];
-  selectedValues: Readonly<Partial<Record<TField, readonly string[]>>>;
-  onToggleValue: (field: TField, value: string) => void;
-  quickFilters?: readonly ViewToolbarQuickFilter[];
-  activeCount: number;
-  /** Shown in the active pill instead of the count, for menus whose filter has one name. */
-  activeLabel?: string;
-  shortcutKey?: string | null;
-  ariaLabel?: string;
-};
-
-/**
- * Progressive-disclosure filter pill + frosted glass popover.
- * Renders optional 1-click Quick Filter chips above a cascading category list.
- * Uses a side flyout on desktop (`sm:`) and falls back to inline drill-in on narrow viewports.
- */
-function ViewToolbarFilterMenuImpl<TField extends string = string>({
-  categories,
-  selectedValues,
-  onToggleValue,
-  quickFilters,
-  activeCount,
-  activeLabel,
-  shortcutKey = "f",
-  ariaLabel,
-}: ViewToolbarFilterMenuProps<TField>) {
-  const intl = useIntl();
-  const [ui] = useState(() => new ViewToolbarFilterMenuUiStore());
-  const filterLabel = ariaLabel ?? intl.formatMessage(viewToolbarMessages.filterAriaLabel);
-  const { open, openedByShortcut, activeCategory, optionQuery, isNarrow } = ui;
-
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 639px)");
-    const sync = () => ui.setNarrow(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, [ui]);
-
-  useShortcutGroup(
-    shortcutKey
-      ? {
-          id: "page",
-          label: intl.formatMessage(shortcutsMessages.thisPage),
-          priority: SHORTCUT_PRIORITY.page,
-          shortcuts: [
-            {
-              id: "filter",
-              label: filterLabel,
-              keys: shortcutKey,
-              run: () => ui.toggleFromShortcut(),
-            },
-          ],
-        }
-      : null,
-  );
-
-  const activeCategoryDef = categories.find((cat) => cat.id === activeCategory);
-
-  const filteredOptions = (activeCategoryDef?.options ?? []).filter((opt) =>
-    opt.label.toLowerCase().includes(optionQuery.trim().toLowerCase()),
-  );
-
-  function renderOptionList(cat: ViewToolbarFilterCategory<TField>) {
-    const selectedForField = selectedValues[cat.id] ?? [];
-    return (
-      <>
-        <div className="flex items-center gap-1.5 border-b border-border px-2 pb-1.5 pt-1">
-          <MagnifyingGlassIcon className="size-3.5 shrink-0 text-subtle-foreground" aria-hidden />
-          <input
-            type="text"
-            aria-label={intl.formatMessage(viewToolbarMessages.filterOptionsPlaceholder, {
-              field: cat.label.toLowerCase(),
-            })}
-            value={optionQuery}
-            onChange={(event) => ui.setOptionQuery(event.target.value)}
-            placeholder={intl.formatMessage(viewToolbarMessages.filterOptionsPlaceholder, {
-              field: cat.label.toLowerCase(),
-            })}
-            className="min-w-0 flex-1 bg-transparent text-xs text-foreground placeholder:text-subtle-foreground outline-none"
-          />
-        </div>
-        <ScrollArea maxHeight="medium" overscroll="contain">
-          {filteredOptions.length > 0 ? (
-            <div role="menu" aria-label={cat.label} className="flex flex-col gap-0.5 pt-1">
-              {filteredOptions.map((opt) => {
-                const checked = selectedForField.includes(opt.value);
-                return (
-                  <Tooltip whenTruncated key={opt.value}>
-                    <TooltipTrigger
-                      render={
-                        <button
-                          type="button"
-                          role="menuitemcheckbox"
-                          aria-checked={checked}
-                          onClick={() => onToggleValue(cat.id, opt.value)}
-                          className={cn(
-                            "flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-start text-xs transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent",
-                            checked && "bg-primary-muted/70 font-medium text-primary",
-                          )}
-                        />
-                      }
-                    >
-                      <span
-                        className={cn(
-                          "flex size-3.5 shrink-0 items-center justify-center rounded-sm border transition-colors duration-feedback",
-                          checked
-                            ? "border-primary-solid bg-primary-solid text-primary-foreground"
-                            : "border-border bg-background",
-                        )}
-                      >
-                        {checked ? (
-                          <CheckIcon className="size-2.5" weight="bold" aria-hidden />
-                        ) : null}
-                      </span>
-                      {opt.icon ? <span className="shrink-0">{opt.icon}</span> : null}
-                      <span className="min-w-0 flex-1 truncate">{opt.label}</span>
-                      {opt.badge ? (
-                        <span className="shrink-0 rounded-full border border-primary-border/60 bg-primary-muted px-1.5 py-0.5 text-2xs font-medium whitespace-nowrap text-primary">
-                          {opt.badge}
-                        </span>
-                      ) : null}
-                    </TooltipTrigger>
-                    <TooltipContent>{opt.label}</TooltipContent>
-                  </Tooltip>
-                );
-              })}
-            </div>
-          ) : null}
-          {cat.loading ? (
-            <div aria-busy="true" className="px-2 py-4 text-center text-xs text-subtle-foreground">
-              {intl.formatMessage(viewToolbarMessages.loadingOptions)}
-            </div>
-          ) : filteredOptions.length === 0 ? (
-            <div className="px-2 py-4 text-center text-xs text-subtle-foreground">
-              {intl.formatMessage(viewToolbarMessages.noMatchingOptions)}
-            </div>
-          ) : null}
-        </ScrollArea>
-      </>
-    );
-  }
-
-  return (
-    <Popover open={open} onOpenChange={(nextOpen) => ui.setOpen(nextOpen)}>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <PopoverTrigger
-              render={
-                <Button
-                  type="button"
-                  variant={activeCount > 0 ? "pill" : "quiet"}
-                  size={activeCount > 0 ? "sm" : "icon-sm"}
-                  // With filters on, the button shows their name or count, so its own text names it.
-                  aria-label={activeCount > 0 ? undefined : filterLabel}
-                  data-active={activeCount > 0 ? "" : undefined}
-                  onClick={() => ui.markOpenedByPointer()}
-                  className={cn(VIEW_TOOLBAR_TRIGGER_CLASS, activeCount > 0 && "gap-1.5 px-2.5")}
-                />
-              }
-            />
-          }
-        >
-          <FunnelSimpleIcon weight={activeCount > 0 ? "duotone" : "regular"} aria-hidden />
-          {activeCount > 0 ? <span className="sr-only">{filterLabel} </span> : null}
-          {activeCount > 0 ? (
-            <span
-              className={cn(
-                "max-w-44 truncate text-xs",
-                activeLabel ? "font-medium" : "font-mono text-2xs tabular-nums",
-              )}
-            >
-              {activeLabel ?? intl.formatNumber(activeCount)}
-            </span>
-          ) : null}
-        </TooltipTrigger>
-        <TooltipContent side="bottom">
-          <ViewToolbarTooltipBody label={filterLabel} shortcut={shortcutKey} />
-        </TooltipContent>
-      </Tooltip>
-      <PopoverContent
-        align="end"
-        sideOffset={6}
-        padding="0"
-        spacing="0"
-        animated={!openedByShortcut}
-      >
-        {/* The flyout is placed from this box, which is as large as the popover. */}
-        <div className="relative flex flex-col gap-2 p-2.5">
-          {/* Desktop cascading flyout to the inline-start side (logical end-full mirrors cleanly in RTL) */}
-          {!isNarrow && activeCategoryDef ? (
-            <div
-              role="group"
-              aria-label={activeCategoryDef.label}
-              className="absolute top-14 end-full me-2 z-10 w-60 origin-top-right rtl:origin-top-left rounded-2xl bg-popover p-1.5 text-popover-foreground shadow-floating ring-1 ring-border transition-[opacity,transform] duration-enter ease-out-quint starting:opacity-0 motion-safe:starting:scale-95 motion-reduce:transition-[opacity]"
-            >
-              {renderOptionList(activeCategoryDef)}
-            </div>
-          ) : null}
-
-          {/* Narrow-screen inline drill-in fallback so flyout never clips off-screen */}
-          {isNarrow && activeCategoryDef ? (
-            <div className="flex flex-col gap-1.5">
-              <button
-                type="button"
-                onClick={() => ui.leaveCategory()}
-                aria-label={intl.formatMessage(viewToolbarMessages.backToCategories)}
-                className="inline-flex items-center gap-1.5 self-start rounded-lg px-1.5 py-1 text-xs font-medium text-foreground transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent-muted"
-              >
-                <ArrowLeftIcon
-                  className="size-3.5 text-muted-foreground rtl:rotate-180"
-                  aria-hidden
-                />
-                <span>{activeCategoryDef.label}</span>
-              </button>
-              {renderOptionList(activeCategoryDef)}
-            </div>
-          ) : (
-            <>
-              {quickFilters && quickFilters.length > 0 ? (
-                <>
-                  <div className="flex flex-col gap-1.5">
-                    <div className="px-1 text-2xs font-medium text-muted-foreground">
-                      {intl.formatMessage(viewToolbarMessages.quickFilters)}
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {quickFilters.map((qf) => (
-                        <button
-                          key={qf.id}
-                          type="button"
-                          aria-pressed={qf.active}
-                          onClick={qf.onToggle}
-                          className={cn(
-                            "inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-colors duration-feedback ease-out-quint",
-                            qf.active
-                              ? qf.tone === "warning"
-                                ? "border-warning-border bg-warning-muted text-warning"
-                                : "border-primary-border bg-primary-muted text-primary"
-                              : "border-border bg-background text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
-                          )}
-                        >
-                          {qf.icon ? <span className="shrink-0">{qf.icon}</span> : null}
-                          <span className="truncate">{qf.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="h-px bg-border" />
-                </>
-              ) : null}
-
-              <div className="flex flex-col gap-0.5" role="menu">
-                {categories.map((cat) => {
-                  const count = selectedValues[cat.id]?.length ?? 0;
-                  const focused = activeCategory === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      role="menuitem"
-                      aria-haspopup="menu"
-                      aria-expanded={focused}
-                      onMouseEnter={() => {
-                        if (!isNarrow) {
-                          cat.onOpen?.();
-                        }
-                        ui.hoverCategory(cat.id);
-                      }}
-                      onClick={() => {
-                        cat.onOpen?.();
-                        ui.focusCategory(cat.id);
-                      }}
-                      className={cn(
-                        "flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs text-foreground transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent",
-                        focused && "bg-accent",
-                      )}
-                    >
-                      <span className="flex min-w-0 items-center gap-2">
-                        {cat.icon ? (
-                          <span
-                            className={cn(
-                              "shrink-0",
-                              count > 0 || focused ? "text-primary" : "text-muted-foreground",
-                            )}
-                          >
-                            {cat.icon}
-                          </span>
-                        ) : null}
-                        <span className="truncate">{cat.label}</span>
-                      </span>
-                      <span className="flex shrink-0 items-center gap-1">
-                        {count > 0 ? (
-                          <span className="rounded-full bg-primary-muted px-1.5 font-mono text-2xs font-medium tabular-nums text-primary">
-                            {intl.formatNumber(count)}
-                          </span>
-                        ) : null}
-                        <CaretRightIcon
-                          className="size-3 text-subtle-foreground rtl:rotate-180"
-                          aria-hidden
-                        />
-                      </span>
-                    </button>
-                  );
-                })}
-                {categories.length === 0 ? (
-                  <div className="px-2 py-4 text-center text-xs text-subtle-foreground">
-                    {intl.formatMessage(viewToolbarMessages.noMatchingOptions)}
-                  </div>
-                ) : null}
-              </div>
-            </>
-          )}
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-/**
- * Progressive-disclosure filter pill + frosted glass popover. UI state lives in a MobX
- * {@link ViewToolbarFilterMenuUiStore} per instance.
- */
-export const ViewToolbarFilterMenu = observer(
-  ViewToolbarFilterMenuImpl,
-) as typeof ViewToolbarFilterMenuImpl;
-
-/* -------------------------------------------------------------------------- */
 /*                           ViewToolbarDisplayMenu                           */
 /* -------------------------------------------------------------------------- */
 
@@ -1132,65 +799,5 @@ export function ViewToolbarDisplayMenu<
         </ScrollArea>
       </PopoverContent>
     </Popover>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/*                          ViewToolbarActiveFilters                          */
-/* -------------------------------------------------------------------------- */
-
-export type ViewToolbarActiveFiltersProps<TField extends string = string> = {
-  filters: readonly ViewToolbarActiveFilter<TField>[];
-  onRemove: (field: TField) => void;
-  onClearAll: () => void;
-  trailing?: ReactNode;
-  /** Match the `ViewToolbar` above. */
-  variant?: ViewToolbarVariant;
-};
-
-/**
- * Slim secondary filter chip bar rendered below `ViewToolbar` whenever filters are active.
- */
-export function ViewToolbarActiveFilters<TField extends string = string>({
-  filters,
-  onRemove,
-  onClearAll,
-  trailing,
-  variant = "bar",
-}: ViewToolbarActiveFiltersProps<TField>) {
-  const intl = useIntl();
-  if (filters.length === 0) return null;
-
-  return (
-    <div
-      data-slot="view-toolbar-active-filters"
-      className={cn(
-        "flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted-faint py-1.5",
-        variant === "bar" && "px-4",
-      )}
-    >
-      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-        {filters.map((filter) => (
-          <RemovableChip
-            key={filter.id}
-            label={filter.fieldLabel}
-            removeLabel={intl.formatMessage(viewToolbarMessages.removeFilter, {
-              field: filter.fieldLabel,
-            })}
-            onRemove={() => onRemove(filter.field)}
-          >
-            {filter.valueLabel}
-          </RemovableChip>
-        ))}
-        <button
-          type="button"
-          onClick={onClearAll}
-          className="ms-1 text-xs text-muted-foreground transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground"
-        >
-          {intl.formatMessage(viewToolbarMessages.clearFilters)}
-        </button>
-      </div>
-      {trailing ? <div className="flex shrink-0 items-center gap-1.5">{trailing}</div> : null}
-    </div>
   );
 }

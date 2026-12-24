@@ -133,14 +133,13 @@ function FileTreeFolder({
             <Button
               type="button"
               variant="quiet"
-              size="icon-xs"
+              size="icon-2xs"
               aria-label={intl.formatMessage(
                 open
                   ? createJobDialogMessages.collapseFolder
                   : createJobDialogMessages.expandFolder,
                 { folder: folder.name },
               )}
-              className="size-5"
             />
           }
         >

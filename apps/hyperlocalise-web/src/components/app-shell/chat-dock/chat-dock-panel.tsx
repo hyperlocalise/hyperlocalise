@@ -362,7 +362,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
               <Button
                 variant="ghost"
                 size="compact"
-                className="gap-1 px-2"
+
                 render={<Link href={`/org/${organizationSlug}/inbox/${tab.id}`} />}
               >
                 <FormattedMessage {...chatDockMessages.openInInbox} />

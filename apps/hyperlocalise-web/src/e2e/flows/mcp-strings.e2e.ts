@@ -18,9 +18,9 @@
 import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { contentEditorAdvancedFilterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
 import { jobDetailEditableTitleMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-editable-title.messages";
 import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
-import { contentEditorQueueFilterCategoryMessages as categoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
 import { contentEditorQueuePanelMessages as queueMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { db, schema } from "@/lib/database/client";
 import type { CatReplaceApplyResponse } from "@/lib/go-svc/go-svc-cat-replace.types";
@@ -266,7 +266,11 @@ describe("MCP tools for strings, review, tasks and queries", () => {
       await page
         .getByRole("button", { name: "Remove tag checkout", exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      await filterQueue(page, categoryMessages.other, uiText(queueMessages.filterNotHidden));
+      await filterQueue(
+        page,
+        contentEditorAdvancedFilterMessages.visibility,
+        uiText(queueMessages.filterNotHidden),
+      );
       await editorRow(page, "Old checkout").waitFor({ state: "detached", timeout: UI_TIMEOUT_MS });
       expect(await editorRow(page, "Your basket").count()).toBe(1);
 

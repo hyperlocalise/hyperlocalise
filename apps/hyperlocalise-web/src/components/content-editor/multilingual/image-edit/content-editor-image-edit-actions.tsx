@@ -54,7 +54,7 @@ function ActionButton({
   hint,
   disabled,
   ariaLabel,
-  className,
+  width,
   onClick,
 }: {
   icon: ReactNode;
@@ -62,14 +62,15 @@ function ActionButton({
   hint?: string;
   disabled?: boolean;
   ariaLabel?: string;
-  className?: string;
+  width: "full" | "shrink";
   onClick: () => void;
 }) {
   const button = (
     <Button
       size="sm"
       variant="ghost"
-      className={cn("min-w-0 justify-start", className)}
+      width={width}
+      align="start"
       disabled={disabled}
       focusableWhenDisabled={Boolean(hint)}
       aria-label={ariaLabel}
@@ -155,7 +156,7 @@ export const ContentEditorImageEditActions = observer(function ContentEditorImag
     >
       {onGenerate ? (
         <ActionButton
-          className={layout === "grid" ? "col-span-2 w-full" : undefined}
+          width={layout === "grid" ? "full" : "shrink"}
           icon={
             hasImage ? (
               <ArrowClockwiseIcon data-icon="inline-start" aria-hidden />
@@ -178,7 +179,7 @@ export const ContentEditorImageEditActions = observer(function ContentEditorImag
       ) : null}
       {onEditCopy ? (
         <ActionButton
-          className={layout === "grid" ? "w-full" : undefined}
+          width={layout === "grid" ? "full" : "shrink"}
           icon={<TextTIcon data-icon="inline-start" aria-hidden />}
           label={intl.formatMessage(messages.editCopy)}
           ariaLabel={intl.formatMessage(messages.editCopyAria, { language })}
@@ -188,7 +189,7 @@ export const ContentEditorImageEditActions = observer(function ContentEditorImag
       {canEdit ? (
         <>
           <ActionButton
-            className={layout === "grid" ? "w-full" : undefined}
+            width={layout === "grid" ? "full" : "shrink"}
             icon={<ScribbleIcon data-icon="inline-start" aria-hidden />}
             label={intl.formatMessage(messages.markup)}
             hint={intl.formatMessage(messages.markupHint)}
@@ -196,7 +197,7 @@ export const ContentEditorImageEditActions = observer(function ContentEditorImag
             onClick={() => begin("markup")}
           />
           <ActionButton
-            className={layout === "grid" ? "w-full" : undefined}
+            width={layout === "grid" ? "full" : "shrink"}
             icon={<CommentIcon data-icon="inline-start" aria-hidden />}
             label={intl.formatMessage(messages.comment)}
             hint={intl.formatMessage(messages.commentHint)}
@@ -204,7 +205,7 @@ export const ContentEditorImageEditActions = observer(function ContentEditorImag
             onClick={() => begin("comment")}
           />
           <ActionButton
-            className={layout === "grid" ? "w-full" : undefined}
+            width={layout === "grid" ? "full" : "shrink"}
             icon={<SelectionBackgroundIcon data-icon="inline-start" aria-hidden />}
             label={intl.formatMessage(messages.removeBackground)}
             hint={intl.formatMessage(messages.removeBackgroundHint)}
@@ -212,7 +213,7 @@ export const ContentEditorImageEditActions = observer(function ContentEditorImag
             onClick={() => onRemoveBackground?.()}
           />
           <ActionButton
-            className={layout === "grid" ? "w-full" : undefined}
+            width={layout === "grid" ? "full" : "shrink"}
             icon={<EraserIcon data-icon="inline-start" aria-hidden />}
             label={intl.formatMessage(messages.erase)}
             hint={intl.formatMessage(messages.eraseHint)}

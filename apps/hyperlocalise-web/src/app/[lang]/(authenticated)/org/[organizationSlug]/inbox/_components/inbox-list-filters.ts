@@ -36,6 +36,7 @@ export const INBOX_TYPE_FILTERS = [
   "qa",
   "glossary",
   "approvals",
+  "automations",
 ] as const;
 
 export type InboxTypeFilter = (typeof INBOX_TYPE_FILTERS)[number];
@@ -57,6 +58,7 @@ export const INBOX_NOTIFICATION_TYPE_FILTERS = [
   "qa",
   "glossary",
   "approvals",
+  "automations",
 ] as const satisfies readonly InboxTypeFilter[];
 
 const FILTER_BY_NOTIFICATION_TYPE: Record<InboxIssueNotification["type"], InboxTypeFilter> = {
@@ -87,8 +89,10 @@ const FILTER_BY_NOTIFICATION_TYPE: Record<InboxIssueNotification["type"], InboxT
   qa_scan_failed: "qa",
   glossary_proposal_approved: "glossary",
   glossary_proposal_rejected: "glossary",
+  glossary_proposals_waiting: "glossary",
   approval_requested: "approvals",
   approval_due_soon: "approvals",
+  run_failed: "automations",
 };
 
 export type InboxIndexItem =

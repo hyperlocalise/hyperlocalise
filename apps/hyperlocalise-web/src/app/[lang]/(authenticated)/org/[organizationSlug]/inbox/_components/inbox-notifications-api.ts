@@ -37,6 +37,10 @@ export type InboxIssueNotification = {
     sourcePaths?: string[];
     branch?: string;
     errorCode?: string | null;
+    visualWorkflowId?: string;
+    automationId?: string;
+    runId?: string;
+    errorMessage?: string;
     commentId?: string;
     commentExcerpt?: string;
     previousStatus?: string;

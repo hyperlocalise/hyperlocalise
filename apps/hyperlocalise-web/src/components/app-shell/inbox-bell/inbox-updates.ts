@@ -21,6 +21,7 @@ export type InboxNotification = {
   projectId: string;
   jobId?: string | null;
   translationCommentId?: string | null;
+  glossaryId?: string | null;
   type: string;
   payload: {
     issueTitle: string;
@@ -40,6 +41,11 @@ export type InboxNotification = {
     stringCount?: number;
     sourcePaths?: string[];
     branch?: string;
+    /** A failed run, and the workflow or automation it is of. */
+    visualWorkflowId?: string;
+    automationId?: string;
+    runId?: string;
+    errorMessage?: string;
     declineReason?: string;
     glossaryName?: string;
     proposalCount?: number;
@@ -101,12 +107,14 @@ export type InboxUpdateKind =
   | "qaFailed"
   | "termApproved"
   | "termRejected"
+  | "termsWaiting"
   | "approvalWaiting"
   | "approved"
   | "rejected"
   | "changesRequested"
   | "approvalExpired"
-  | "approvalCancelled";
+  | "approvalCancelled"
+  | "runFailed";
 
 export type InboxUpdate = {
   id: string;
@@ -151,8 +159,10 @@ const KIND_BY_TYPE: Record<string, InboxUpdateKind | undefined> = {
   qa_scan_failed: "qaFailed",
   glossary_proposal_approved: "termApproved",
   glossary_proposal_rejected: "termRejected",
+  glossary_proposals_waiting: "termsWaiting",
   approval_requested: "approvalWaiting",
   approval_due_soon: "approvalWaiting",
+  run_failed: "runFailed",
 };
 
 export type ApprovalStatus = NonNullable<InboxNotification["approval"]>["status"];
@@ -236,20 +246,24 @@ const NEEDS_YOU: readonly InboxUpdateKind[] = [
   "approvalWaiting",
   "late",
   "failed",
+  "runFailed",
   "declined",
   "unclaimed",
   "dueSoon",
   "mentioned",
+  "termsWaiting",
 ];
 /** Nothing tells whether these were dealt with, so they ask only until they are read. */
 const UNTIL_READ: ReadonlySet<InboxUpdateKind> = new Set([
   "late",
   "failed",
+  "runFailed",
   "declined",
   "unclaimed",
   "mentioned",
   "sourceChanged",
   "urgent",
+  "termsWaiting",
 ]);
 const REPLIES: ReadonlySet<InboxUpdateKind> = new Set(["answered", "mentioned", "commented"]);
 

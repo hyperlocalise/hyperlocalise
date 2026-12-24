@@ -136,6 +136,40 @@ export const inboxNotificationsMessages = defineMessages({
     description:
       "Short label for the notification type where a reviewer sent a string back to its translator, in the inbox list",
   },
+  glossaryProposalsWaitingType: {
+    defaultMessage: "Terms to review",
+    id: "EzwZ59muT/",
+    description:
+      "Short label for the notification type about proposed glossary terms that wait for the reader's review",
+  },
+  reviewProposals: {
+    defaultMessage: "Review proposals",
+    id: "w9aEIpRDfP",
+    description:
+      "Inbox panel for proposed glossary terms: button that opens the glossary's review queue",
+  },
+  runFailedType: {
+    defaultMessage: "Run failed",
+    id: "ccsZ4Se9/y",
+    description: "Short label for the notification type about a failed workflow or automation run",
+  },
+  runFailedPanelLabel: {
+    defaultMessage: "Failed run",
+    id: "fApZ/BlSdU",
+    description: "Accessible name of the Inbox panel about a failed workflow or automation run",
+  },
+  workflowRunFailedPanel: {
+    defaultMessage:
+      "The latest run of this workflow failed. You won't hear of more failures until a run works again.",
+    id: "AVPAMihauN",
+    description: "Inbox panel for a failed run of a visual workflow",
+  },
+  automationRunFailedPanel: {
+    defaultMessage:
+      "The latest run of this automation failed. You won't hear of more failures until a run works again.",
+    id: "ql1o01JWdC",
+    description: "Inbox panel for a failed run of an automation",
+  },
   sourceChangedType: {
     defaultMessage: "Source text changed",
     id: "+DrTKx64O6",

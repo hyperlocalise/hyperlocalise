@@ -348,6 +348,20 @@ export function getNotificationListItemVisual(
         badgeClassName: inboxBadgeIconRed,
         tone: "red",
       };
+    case "glossary_proposals_waiting":
+      return {
+        typeIcon: NeedsReviewIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.glossaryProposalsWaitingType),
+        badgeClassName: inboxBadgeIconBlue,
+        tone: "blue",
+      };
+    case "run_failed":
+      return {
+        typeIcon: FailedIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.runFailedType),
+        badgeClassName: inboxBadgeIconRed,
+        tone: "red",
+      };
     case "glossary_proposal_approved":
       return {
         typeIcon: DoneIcon,

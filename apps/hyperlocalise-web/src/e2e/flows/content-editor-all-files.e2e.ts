@@ -16,6 +16,7 @@ import { inArray } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { contentEditorAdvancedFilterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
 import { contentEditorHeaderPickersMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { contentEditorQueueFilterCategoryMessages as categoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
@@ -507,7 +508,11 @@ describe("the editor on every file of a project", () => {
 
       const { firstPage } = await openAllFiles(page, project);
       expect(listed(firstPage)).not.toContain(`${APP}: Old basket`);
-      await filterQueue(page, categoryMessages.other, uiText(queueMessages.filterNotHidden));
+      await filterQueue(
+        page,
+        contentEditorAdvancedFilterMessages.visibility,
+        uiText(queueMessages.filterNotHidden),
+      );
       await expectQueueRows(page, ["Basket", "Delivery"]);
 
       await tickAllLoaded(page);

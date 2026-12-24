@@ -105,7 +105,7 @@ function RecentProjectsStrip({
             }
             variant="outline"
             size="sm"
-            className="max-w-full gap-2 bg-background"
+            width="shrink"
           >
             <ProjectAvatar
               compact
@@ -599,7 +599,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
                   variant="link"
                   onClick={() => pageStore.setSearchQuery("")}
                   underline="always"
-                  className="text-subtle-foreground hover:text-foreground"
+                  tone="muted"
                 >
                   {chunks}
                 </Button>

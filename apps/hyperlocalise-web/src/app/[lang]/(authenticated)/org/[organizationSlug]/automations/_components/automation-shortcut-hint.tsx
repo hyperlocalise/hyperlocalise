@@ -61,7 +61,7 @@ export function AutomationShortcutAffordance() {
             variant="link"
             tone="muted"
             size="xs"
-            className="hidden font-normal sm:inline-flex"
+            weight="regular"
             onClick={() => shortcutStore.setHelpOpen(true)}
           >
             {intl.formatMessage(messages.holdToReveal, { key })}

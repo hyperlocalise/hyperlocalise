@@ -471,9 +471,7 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
                   size="xs"
                   showShortcut={false}
                   // Finding is the one thing to do here; once it has run, trying again is not.
-                  {...(intelligence.agentContext === undefined
-                    ? null
-                    : { variant: "quiet", className: "-me-2.5" })}
+                  {...(intelligence.agentContext === undefined ? null : { variant: "quiet" })}
                 />
               ) : null
             }

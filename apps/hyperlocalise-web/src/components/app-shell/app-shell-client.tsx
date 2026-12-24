@@ -200,12 +200,14 @@ export function AppShellClient({
                 <AppShellHeaderActions />
                 <CommandMenuTrigger shortcut={commandMenuShortcut} />
                 {resolvedTmsUserConnectCta.showConnectCta && organizationSlug ? (
-                  <TmsUserConnectButton
-                    organizationSlug={organizationSlug}
-                    providerKind={resolvedTmsUserConnectCta.providerKind}
-                    providerDisplayName={resolvedTmsUserConnectCta.providerDisplayName}
-                    connectMethod={resolvedTmsUserConnectCta.connectMethod}
-                  />
+                  <Box hideBelow="small">
+                    <TmsUserConnectButton
+                      organizationSlug={organizationSlug}
+                      providerKind={resolvedTmsUserConnectCta.providerKind}
+                      providerDisplayName={resolvedTmsUserConnectCta.providerDisplayName}
+                      connectMethod={resolvedTmsUserConnectCta.connectMethod}
+                    />
+                  </Box>
                 ) : null}
                 {organizationSlug ? (
                   <InboxBell organizationSlug={organizationSlug} audience="member" />

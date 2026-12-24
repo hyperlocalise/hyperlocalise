@@ -559,7 +559,7 @@ function DeleteToolButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="text-muted-foreground hover:text-destructive"
+      tone="critical-on-hover"
     >
       <TrashIcon className="size-4" />
     </Button>
@@ -979,13 +979,7 @@ function HeaderModelSelector({
           render={
             <DropdownMenuTrigger
               disabled={disabled}
-              render={
-                <Button
-                  type="button"
-                  variant="quiet"
-                  className="h-auto gap-1 px-0 py-0 font-normal hover:bg-transparent disabled:opacity-50"
-                />
-              }
+              render={<Button type="button" variant="link" tone="muted" weight="regular" />}
             />
           }
         >
@@ -1097,13 +1091,14 @@ function HeaderProjectSelector({
         render={
           <Button
             type="button"
-            variant="quiet"
+            variant="link"
             aria-label={
               isLoading
                 ? intl.formatMessage(workspaceAutomationFormMessages.projectsMenu)
                 : undefined
             }
-            className="h-auto gap-1 px-0 py-0 font-normal hover:bg-transparent disabled:opacity-50"
+            tone="muted"
+            weight="regular"
           />
         }
       >
@@ -1219,7 +1214,8 @@ function AddToolMenu({
               disabled={disabled}
               width="full"
               align="start"
-              className="flex h-10 shrink rounded-none hover:bg-accent-muted"
+              size="lg"
+              shape="square"
             />
           }
         >
@@ -2156,11 +2152,10 @@ function ContentfulTargetLocalesPicker({
             <Button
               key={locale}
               type="button"
-              size="sm"
+              size="compact"
               variant={isSelected ? "default" : "outline"}
               disabled={disabled}
               onClick={() => toggleLocale(locale)}
-              className="h-8 px-2.5 text-xs"
             >
               {formatLocalePill(locale)}
             </Button>
@@ -2346,7 +2341,8 @@ function SkillsSettings({
                 disabled={disabled}
                 width="full"
                 align="start"
-                className="flex h-10 shrink rounded-none hover:bg-accent-muted"
+                size="lg"
+                shape="square"
               />
             }
           >
@@ -2502,7 +2498,7 @@ function SuggestionChip({
         disabled={disabled || unavailableHint !== null}
         aria-label={unavailableHint ? `${addLabel}, ${unavailableHint}` : addLabel}
         shape="pill"
-        className="gap-1.5 pe-1.5 ps-2.5"
+
         onClick={() => onAdd(suggestion)}
       >
         {suggestion.kind === "skill" ? (
@@ -2526,7 +2522,7 @@ function SuggestionChip({
           name,
         })}
         shape="pill"
-        className="me-0.5"
+
         onClick={() => onDismiss(suggestion)}
       >
         <XIcon />
@@ -4456,6 +4452,7 @@ export function WorkspaceAutomationEditor({
   onChange,
   organizationSlug,
   runHistory,
+  openRunId,
   runHistoryRefreshing,
   onRefreshRunHistory,
   initialEditorTab,
@@ -4492,6 +4489,8 @@ export function WorkspaceAutomationEditor({
   onRefreshRunHistory?: () => void;
   organizationSlug: string;
   runHistory?: WorkspaceAutomationRunRecord[];
+  /** The run whose details the history starts with open. */
+  openRunId?: string;
   runHistoryRefreshing?: boolean;
   initialEditorTab?: WorkspaceAutomationEditorTab;
 }) {
@@ -5269,7 +5268,7 @@ export function WorkspaceAutomationEditor({
                 </Button>
               </Row>
             ) : null}
-            <RunHistoryTable runs={runHistory ?? []} />
+            <RunHistoryTable runs={runHistory ?? []} openRunId={openRunId} />
           </TabsContent>
         ) : null}
       </Tabs>

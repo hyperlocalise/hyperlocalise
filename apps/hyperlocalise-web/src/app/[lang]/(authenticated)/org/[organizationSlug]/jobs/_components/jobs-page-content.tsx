@@ -31,7 +31,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { GoSvcJobApi } from "@/lib/go-svc/go-svc-job-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
 import { contentEditorNewTaskParam } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import type { GoSvcTmsApi } from "@/lib/go-svc/go-svc-tms-api";
@@ -84,7 +83,9 @@ function renderProductionJobLink({
         render={<Link href={href} />}
         variant="ghost"
         align="start"
-        className="-mx-2 h-auto max-w-full min-w-0 px-2 py-1 hover:bg-accent-muted"
+        width="shrink"
+        height="line"
+        flushStart
       >
         {children}
       </Button>
@@ -96,7 +97,8 @@ function renderProductionJobLink({
       <Button
         render={<Link href={href} aria-label={ariaLabel} />}
         size="sm"
-        className={cn("w-fit", className)}
+        width="content"
+        className={className}
       >
         <TranslateIcon />
         {children}
@@ -108,9 +110,10 @@ function renderProductionJobLink({
     return (
       <Button
         render={<Link href={href} aria-label={ariaLabel} />}
-        variant="ghost"
+        variant="quiet"
         size="sm"
-        className={cn("w-fit text-muted-foreground", className)}
+        width="content"
+        className={className}
       >
         <TranslateIcon />
         {children}

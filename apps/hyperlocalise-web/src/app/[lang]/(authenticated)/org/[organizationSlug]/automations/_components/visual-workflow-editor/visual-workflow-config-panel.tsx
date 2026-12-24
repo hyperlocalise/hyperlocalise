@@ -4332,14 +4332,7 @@ export function VisualWorkflowConfigPanel({
             <Collapsible open={failOpen} onOpenChange={setFailOpen}>
               <CollapsibleTrigger
                 render={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    width="full"
-                    align="between"
-                    className="px-1"
-                  />
+                  <Button type="button" variant="ghost" size="sm" width="full" align="between" />
                 }
               >
                 <Row tagName="span" spacing="1u" alignY="center" width="auto">
@@ -5512,7 +5505,7 @@ function AssignmentRuleRow({
                   type="button"
                   variant="outline"
                   size="xs"
-                  className="border-dashed"
+
                   onClick={() =>
                     setAddedConditions((current) => new Set(current).add(condition.value))
                   }
@@ -5621,9 +5614,9 @@ function RuleLocalesField({
               <Button
                 type="button"
                 variant="quiet"
-                size="icon-xs"
+                size="icon-2xs"
                 shape="pill"
-                className="size-4"
+
                 aria-label={intl.formatMessage(messages.pickAssigneeRemoveLocale, {
                   locale: localeName(intl, code),
                 })}

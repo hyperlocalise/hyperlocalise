@@ -466,9 +466,7 @@ export function ActivityLogEventTypeFilter({
   return (
     <Box>
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger
-          render={<Button type="button" variant="pill" size="sm" className="h-9 gap-2 text-xs" />}
-        >
+        <PopoverTrigger render={<Button type="button" variant="pill" />}>
           <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
             <Text tagName="span" tone="subtle" size="inherit">
               <FormattedMessage {...messages.eventTypeLabel} />

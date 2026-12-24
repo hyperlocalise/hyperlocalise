@@ -15,26 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const contentEditorAdvancedFilterMessages = defineMessages({
-  title: {
-    defaultMessage: "Advanced Filter",
-    id: "NPElj+0/8R",
-    description: "Title of the CAT advanced filter dialog",
-  },
-  stringsSection: {
-    defaultMessage: "Strings",
-    id: "irhrhf/9/J",
-    description: "Section heading for string date and label filters",
-  },
-  stringsAdded: {
-    defaultMessage: "Strings added:",
-    id: "+c45W5hmg7",
-    description: "Label for the date range when source strings were added",
-  },
-  stringsUpdated: {
-    defaultMessage: "Strings updated:",
-    id: "sfaBsHFrP0",
-    description: "Label for the date range when source strings were updated",
-  },
   dateFrom: {
     defaultMessage: "From",
     id: "isb/K0+bJy",
@@ -44,48 +24,6 @@ export const contentEditorAdvancedFilterMessages = defineMessages({
     defaultMessage: "To",
     id: "JLd0d6hF/q",
     description: "Placeholder for the end date of a CAT advanced filter range",
-  },
-  includeAll: {
-    defaultMessage: "Labels: Include All",
-    id: "rlIyD6nUs1",
-    description: "Require every selected label to be present",
-  },
-  includeAny: {
-    defaultMessage: "Labels: Include Any",
-    id: "uUFqWybZEn",
-    description: "Require any selected label to be present",
-  },
-  includeModeLabel: {
-    defaultMessage: "Match included labels",
-    id: "bLRsVbBpWl",
-    description:
-      "Accessible name of the select that chooses whether strings need all or any of the chosen labels",
-  },
-  excludeAll: {
-    defaultMessage: "Labels: Exclude All",
-    id: "OHHh7wpY8I",
-    description: "Exclude strings that have every selected label",
-  },
-  excludeAny: {
-    defaultMessage: "Labels: Exclude Any",
-    id: "eCkloCCnpY",
-    description: "Exclude strings that have any selected label",
-  },
-  excludeModeLabel: {
-    defaultMessage: "Match excluded labels",
-    id: "McDUOowR4Q",
-    description:
-      "Accessible name of the select that chooses whether strings with all or any of the chosen labels are left out",
-  },
-  selectPlaceholder: {
-    defaultMessage: "Select…",
-    id: "wQZIWIvkiU",
-    description: "Placeholder for an unset CAT advanced filter select",
-  },
-  selectLabels: {
-    defaultMessage: "Select labels",
-    id: "eoZk//4FTc",
-    description: "Accessible label for the Crowdin label multi-select",
   },
   stringType: {
     defaultMessage: "String type",
@@ -189,78 +127,16 @@ export const contentEditorAdvancedFilterMessages = defineMessages({
     id: "kWx9tZbqdb",
     description: "Label for the hidden/visible string filter",
   },
-  with: {
-    defaultMessage: "With",
-    id: "mbKSlj62Jz",
-    description: "Filter option for strings that have the selected attribute",
-  },
-  without: {
-    defaultMessage: "Without",
-    id: "ntg+tBmHjt",
-    description: "Filter option for strings that lack the selected attribute",
-  },
-  visible: {
-    defaultMessage: "Visible",
-    id: "8Tkb0nDa4O",
-    description: "Filter option for strings that are not hidden",
-  },
-  hidden: {
-    defaultMessage: "Hidden",
-    id: "XK3MzYiVgI",
-    description: "Filter option for hidden source strings",
-  },
-  apply: {
-    defaultMessage: "Apply",
-    id: "FXyyu0UtlW",
-    description: "Button that applies the CAT advanced filter",
-  },
-  reset: {
-    defaultMessage: "Reset",
-    id: "QzojW3g7Ka",
-    description: "Button that clears every CAT advanced filter field",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "XWzTnPsUO3",
-    description: "Button that closes the CAT advanced filter dialog without applying",
-  },
-  labelsCount: {
-    defaultMessage: "{count, plural, one {# label} other {# labels}}",
-    id: "IByZHBXjsG",
-    description: "Summary of how many Crowdin labels are selected",
-  },
-  noLabels: {
-    defaultMessage: "No labels",
-    id: "AHDyYlTLB8",
-    description: "Empty state when a Crowdin project has no labels to filter by",
-  },
   labelSelectionLimit: {
     defaultMessage: "Select up to {count, plural, one {# label} other {# labels}}.",
     id: "IpPTogn1rZ",
     description: "Shown when the Crowdin label filter has reached its selection limit",
-  },
-  dateRangeInvalid: {
-    defaultMessage: "The end date is before the start date.",
-    id: "WpUfrrvg0V",
-    description: "Shown in the CAT advanced filter when a date range ends before it starts",
-  },
-  withoutLabels: {
-    defaultMessage: "Only strings with no labels",
-    id: "+wV4PdYf8D",
-    description: "Advanced filter checkbox: keep only the strings that carry no label",
   },
   timeZoneHint: {
     defaultMessage: "Days are counted in your time zone ({timeZone}).",
     id: "m0DhhLeZbp",
     description:
       "Advanced filter hint under the date ranges, naming the time zone the days are counted in",
-  },
-  titleWithCount: {
-    defaultMessage:
-      "{count, plural, one {Advanced Filter (# field)} other {Advanced Filter (# fields)}}",
-    id: "Yh42Ew7rj0",
-    description:
-      "Filter button label when the CAT advanced filter is on, with how many of its fields are set",
   },
 });
 

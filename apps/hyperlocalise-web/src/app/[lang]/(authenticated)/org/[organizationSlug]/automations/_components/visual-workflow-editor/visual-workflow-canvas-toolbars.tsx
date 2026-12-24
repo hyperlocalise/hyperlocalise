@@ -20,7 +20,6 @@ import { Toolbar } from "@/components/ai-elements/toolbar";
 import { Button } from "@/components/ui/button";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { cn } from "@/lib/primitives/cn";
 
 import { AUTOMATION_SHORTCUT_KEYS } from "../automation-shortcut-keys";
 import { useVisualWorkflowCanvasActions } from "./visual-workflow-canvas-actions";
@@ -54,7 +53,7 @@ function CanvasToolbarButton({
             variant="ghost"
             size="icon-sm"
             aria-label={label}
-            className={cn(destructive ? "text-destructive hover:text-destructive" : null)}
+            tone={destructive ? "critical" : undefined}
             onClick={(event) => {
               // The canvas would otherwise take the click as a click on the pane or the wire.
               event.stopPropagation();

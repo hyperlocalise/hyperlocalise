@@ -229,6 +229,61 @@ export const ReadInPlace: Story = {
   },
 };
 
+/** Proposed terms wait. The row asks until it is read, and the button opens the review queue. */
+export const TermsWaiting: Story = {
+  parameters: {
+    msw: {
+      handlers: inboxHandlers([
+        update("glossary_proposals_waiting", {
+          title: "Acme product terms",
+          task: null,
+          glossaryId: "glossary_1",
+          payload: { proposalCount: 4 },
+          hoursAgo: 0.5,
+        }),
+        ...DAY.slice(2),
+      ]),
+    },
+  },
+  play: async ({ canvas }) => {
+    const inbox = await openInbox(canvas, "Inbox, 13 unread");
+    const row = (await inbox.findByRole("link", { name: "Acme product terms" })).closest("li")!;
+    await expect(row).toHaveTextContent("4 proposed terms wait for your review");
+    await expect(within(row).getByText("Review").closest("a")).toHaveAttribute(
+      "href",
+      "/org/acme/glossaries/glossary_1?tab=proposals",
+    );
+  },
+};
+
+/** A workflow that runs by itself failed. It asks until it is read, and the button opens the run. */
+export const RunFailed: Story = {
+  parameters: {
+    msw: {
+      handlers: inboxHandlers([
+        update("run_failed", {
+          title: "Nightly Contentful sync",
+          task: null,
+          payload: { visualWorkflowId: "workflow_1", runId: "run_1" },
+          hoursAgo: 0.5,
+        }),
+        ...DAY.slice(2),
+      ]),
+    },
+  },
+  play: async ({ canvas }) => {
+    const inbox = await openInbox(canvas, "Inbox, 13 unread");
+    const row = (await inbox.findByRole("link", { name: "Nightly Contentful sync" })).closest(
+      "li",
+    )!;
+    await expect(row).toHaveTextContent("The latest run failed");
+    await expect(within(row).getByText("Open run").closest("a")).toHaveAttribute(
+      "href",
+      "/org/acme/automations/visual-workflows/workflow_1?run=run_1",
+    );
+  },
+};
+
 /** No work waits, so "Other" opens. */
 export const NothingUrgent: Story = {
   parameters: { msw: { handlers: inboxHandlers(DAY.slice(12, 16)) } },

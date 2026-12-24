@@ -77,6 +77,7 @@ export function VisualWorkflowEditorPageContent({
   projectName = null,
   workflow,
   testSetup = EMPTY_VISUAL_WORKFLOW_TEST_SETUP,
+  runId,
   visualWorkflowsApi: injectedApi = visualWorkflowsApi,
 }: {
   /** Whether the person may use the automation assistant on this workflow. */
@@ -87,6 +88,8 @@ export function VisualWorkflowEditorPageContent({
   workflow: VisualWorkflowRecord;
   /** The test data and test run choices saved with the draft. */
   testSetup?: VisualWorkflowTestSetup;
+  /** The run a link asks for. */
+  runId?: string;
   visualWorkflowsApi?: VisualWorkflowsApi;
 }) {
   const router = useRouter();
@@ -254,6 +257,7 @@ export function VisualWorkflowEditorPageContent({
         initialNodes={editorState.nodes}
         initialEdges={editorState.edges}
         initialTestSetup={testSetup}
+        initialRunId={runId}
         onSave={handleSave}
         isSaving={saveMutation.isPending || statusChanging}
         savedDefinition={savedDefinition}

@@ -194,7 +194,7 @@ function SideBySideFileToolbar({
         </Badge>
       ) : null}
       <Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="0.5u">
-        <ContentEditorRowSizeMenu className="me-1" />
+        <ContentEditorRowSizeMenu />
         <Button
           type="button"
           variant="outline"
