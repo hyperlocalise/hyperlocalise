@@ -15,11 +15,7 @@ import { and, eq, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { hasCapability } from "@/api/auth/policy";
 import { isInVendorTeam } from "@/api/auth/vendor-access";
 import type { ApiAuthContext } from "@/api/auth/workos";
-import {
-  glossaryHiddenFromAiSql,
-  memoryHiddenFromAiSql,
-  projectAiOffSql,
-} from "@/lib/ai/ai-policy";
+import { glossaryHiddenFromAiSql, memoryHiddenFromAiSql, projectAiOffSql } from "@/lib/ai/ai-policy";
 import { db, schema } from "@/lib/database/client";
 import { getTmsProviderLiveProject } from "@/lib/providers/jobs/tms-provider-live";
 import {
@@ -112,7 +108,10 @@ function owningTeamReadsLocaleSql(
 
 /** Projects whose content the caller may read: all, or for a model those with AI on. */
 function readableProjectScope(auth: ApiAuthContext): SQL {
-  const inOrganization = eq(schema.projects.organizationId, auth.organization.localOrganizationId);
+  const inOrganization = eq(
+    schema.projects.organizationId,
+    auth.organization.localOrganizationId,
+  );
   return auth.readsForAi
     ? and(inOrganization, sql`not ${projectAiOffSql(schema.projects.id)}`)!
     : inOrganization;
@@ -516,7 +515,12 @@ export async function canAccessGlossary(
     const [glossary] = await db
       .select({ id: schema.glossaries.id })
       .from(schema.glossaries)
-      .where(and(eq(schema.glossaries.id, glossaryId), readableGlossaryScope(auth)))
+      .where(
+        and(
+          eq(schema.glossaries.id, glossaryId),
+          readableGlossaryScope(auth),
+        ),
+      )
       .limit(1);
 
     return glossary ?? null;
@@ -703,7 +707,12 @@ export async function canAccessMemory(
     const [memory] = await db
       .select({ id: schema.memories.id })
       .from(schema.memories)
-      .where(and(eq(schema.memories.id, memoryId), readableMemoryScope(auth)))
+      .where(
+        and(
+          eq(schema.memories.id, memoryId),
+          readableMemoryScope(auth),
+        ),
+      )
       .limit(1);
 
     return memory ?? null;

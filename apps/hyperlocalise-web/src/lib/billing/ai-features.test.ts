@@ -12,13 +12,11 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { autumnCheckMock, organizationHasOwnModelKeyMock, readAiDisabledByMock } = vi.hoisted(
-  () => ({
-    autumnCheckMock: vi.fn(),
-    organizationHasOwnModelKeyMock: vi.fn(),
-    readAiDisabledByMock: vi.fn(),
-  }),
-);
+const { autumnCheckMock, organizationHasOwnModelKeyMock, readAiDisabledByMock } = vi.hoisted(() => ({
+  autumnCheckMock: vi.fn(),
+  organizationHasOwnModelKeyMock: vi.fn(),
+  readAiDisabledByMock: vi.fn(),
+}));
 
 vi.mock("autumn-js", () => ({
   Autumn: class Autumn {
