@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const contentEditorTranslationVersionsMessages = defineMessages({
+export const contentEditorTranslationChangesMessages = defineMessages({
   showChanges: {
     defaultMessage: "Show changes",
     id: "0sbWECmHfr",
@@ -98,80 +98,5 @@ export const contentEditorTranslationVersionsMessages = defineMessages({
     defaultMessage: "Try again",
     id: "G4KAXc/woy",
     description: "Button that loads the earlier versions of a translation again",
-  },
-  alternatives: {
-    defaultMessage: "Alternatives",
-    id: "PdrUOa4VJ6",
-    description:
-      "Heading of the list of other translations of a string that people keep to compare before they pick one",
-  },
-  alternativesLoadError: {
-    defaultMessage: "Alternatives could not be loaded.",
-    id: "ZvcvVDsD9u",
-    description: "Shown when the other translations kept for a string fail to load",
-  },
-  keepAlternative: {
-    defaultMessage: "Keep as alternative",
-    id: "ISayy+GDGD",
-    description:
-      "String menu item that keeps the current translation in the string's list of alternatives, so that another one can be tried",
-  },
-  keepCurrent: {
-    defaultMessage: "Keep current text",
-    id: "5161Yy3aD0",
-    description:
-      "Button above the list of alternatives that adds the text in the editor to that list",
-  },
-  inUse: {
-    defaultMessage: "In use",
-    id: "pTIlL+o7hz",
-    description: "Badge on the alternative that is the same as the text in the editor",
-  },
-  useAlternative: {
-    defaultMessage: "Use",
-    id: "/3Gy5EdoFh",
-    description: "Button that puts an alternative translation in the editor",
-  },
-  useAlternativeLabel: {
-    defaultMessage: "Use alternative {position, number}",
-    id: "x+KE9+yUVE",
-    description:
-      "Screen reader name of the Use button of one alternative translation; position is its place in the list",
-  },
-  deleteAlternativeLabel: {
-    defaultMessage: "Delete alternative {position, number}",
-    id: "GHq/StkgY4",
-    description:
-      "Name of the delete button of one alternative translation; position is its place in the list",
-  },
-  kept: {
-    defaultMessage: "Kept as alternative",
-    id: "1eNN2lPQSB",
-    description: "Toast after the current translation was added to the string's alternatives",
-  },
-  deleted: {
-    defaultMessage: "Alternative deleted",
-    id: "EKhl420eoa",
-    description: "Toast after an alternative translation was deleted, next to an Undo button",
-  },
-  tooMany: {
-    defaultMessage: "This string has the most alternatives it can hold. Delete one first.",
-    id: "LromdTnAG6",
-    description: "Error toast when a string's list of alternative translations is full",
-  },
-  locked: {
-    defaultMessage: "This string is locked, so its alternatives can't be changed.",
-    id: "bLFOLljonZ",
-    description: "Error toast when someone locked the string before an alternative was added",
-  },
-  keepFailed: {
-    defaultMessage: "The text could not be kept as an alternative. Try again.",
-    id: "fTYR5JiXyA",
-    description: "Error toast when adding an alternative translation fails",
-  },
-  deleteFailed: {
-    defaultMessage: "The alternative could not be deleted. Try again.",
-    id: "3qW5JIgRFu",
-    description: "Error toast when deleting an alternative translation fails",
   },
 });

@@ -661,8 +661,6 @@ All paths below are relative to `/v1/orgs/{organizationSlug}/projects/{projectId
 | POST | `/files/detail/cat/document/parse-back` | Map an edited Markdown or HTML document to changed segment targets |
 | POST, PATCH | `/files/detail/cat/translations/status` | Update translation status |
 | POST | `/files/detail/cat/segments/{id}/send-back` | Reviewer sends a translated string back to its translator: rejected, reason posted as a comment, `sent_back` notification |
-| GET, POST | `/files/detail/cat/segments/{id}/alternatives` | Other translations kept beside the string's own, to compare before one is picked: list them, or keep one more (20 per string and language) |
-| DELETE | `/files/detail/cat/segments/{id}/alternatives/{alternativeId}` | Remove a kept alternative: the author's own, or any for someone who approves the language |
 | POST | `/files/detail/cat/comments` | Add a comment |
 | PATCH | `/files/detail/cat/comments/{id}/resolve` | Resolve a legacy native issue comment |
 | POST | `/files/detail/cat/concordance` | Native glossary + TM lookup |

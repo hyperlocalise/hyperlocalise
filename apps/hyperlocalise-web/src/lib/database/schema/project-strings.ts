@@ -328,43 +328,6 @@ export const projectTranslationRevisions = pgTable(
 );
 
 /**
- * Other translations of a string that people keep to compare before one is picked. Never delivered:
- * picking one puts its text in the editor, and the usual save writes it to `project_translations`.
- */
-export const projectTranslationAlternatives = pgTable(
-  "project_translation_alternatives",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    organizationId: uuid("organization_id")
-      .notNull()
-      .references(() => organizations.id, { onDelete: "cascade" }),
-    projectId: text("project_id")
-      .notNull()
-      .references(() => projects.id, { onDelete: "cascade" }),
-    translationKeyId: uuid("translation_key_id")
-      .notNull()
-      .references(() => projectTranslationKeys.id, { onDelete: "cascade" }),
-    targetLocale: text("target_locale").notNull(),
-    text: text("text").notNull(),
-    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
-      onDelete: "set null",
-    }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [
-    // By hash, because a translation can be longer than an index entry.
-    uniqueIndex("project_translation_alternatives_key_locale_text_key").on(
-      table.translationKeyId,
-      table.targetLocale,
-      sql`md5(${table.text})`,
-    ),
-    // Foreign keys that cascade when a project or workspace is deleted.
-    index("idx_project_translation_alternatives_project").on(table.projectId),
-    index("idx_project_translation_alternatives_org").on(table.organizationId),
-  ],
-);
-
-/**
  * Stores CAT comments and review issues attached to native project translation keys.
  */
 export const projectTranslationComments = pgTable(

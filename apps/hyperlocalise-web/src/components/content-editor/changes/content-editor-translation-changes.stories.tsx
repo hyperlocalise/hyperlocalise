@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, within } from "storybook/test";
 
 import {
   contentEditorIntelligenceFixture,
@@ -27,13 +27,12 @@ import {
 } from "@/components/content-editor/workspace/content-editor-density";
 import { ContentEditorWorkspaceContainer } from "@/components/content-editor/workspace/content-editor-workspace-container";
 import { markContentEditorFirstRunSeen } from "@/components/content-editor/workspace/store/content-editor-guidance-store.fixture";
-import type { CatAlternative } from "@/lib/go-svc/go-svc-cat-alternatives.types";
 import type { CatSegmentRevision } from "@/lib/go-svc/go-svc-cat-revisions.types";
 
 import {
-  ContentEditorTranslationVersionsContext,
-  type ContentEditorTranslationVersions,
-} from "./content-editor-translation-versions-context";
+  ContentEditorSavedVersionsContext,
+  type ContentEditorSavedVersions,
+} from "./content-editor-saved-versions-context";
 
 const SEGMENTS: ContentEditorSegment[] = [
   {
@@ -87,75 +86,30 @@ const REVISIONS: CatSegmentRevision[] = [
   },
 ];
 
-const ALTERNATIVES: CatAlternative[] = [
-  {
-    id: "alternative-1",
-    text: "Faites relire les traductions par votre équipe avant leur publication.",
-    createdAt: "2026-12-24T08:10:00.000Z",
-    author: { displayName: "Camille Laurent", userId: "camille" },
-    canDelete: true,
-  },
-  {
-    id: "alternative-2",
-    text: "Votre équipe peut relire les traductions avant leur mise en ligne.",
-    createdAt: "2026-12-24T08:20:00.000Z",
-    author: { displayName: "Noah Petit", userId: "noah" },
-    canDelete: false,
-  },
-];
-
-/** Versions and alternatives of the first string, kept in memory like the server does. */
-function sampleVersions(): ContentEditorTranslationVersions {
-  let kept = ALTERNATIVES;
-  const cat = {
-    segmentRevisions: async (_org: string, _project: string, segmentId: string) => ({
-      revisions: segmentId === "invite" ? REVISIONS : [],
-      nextCursor: null,
-    }),
-    alternatives: async (_org: string, _project: string, segmentId: string) => ({
-      alternatives: segmentId === "invite" ? kept : [],
-    }),
-    addAlternative: async (
-      _org: string,
-      _project: string,
-      _segmentId: string,
-      { text }: { text: string },
-    ) => {
-      const alternative: CatAlternative = {
-        id: `alternative-${kept.length + 1}`,
-        text,
-        createdAt: "2026-12-24T09:00:00.000Z",
-        author: { displayName: "You", userId: "you" },
-        canDelete: true,
-      };
-      kept = [...kept, alternative];
-      return { alternative };
+const VERSIONS: ContentEditorSavedVersions = {
+  client: {
+    cat: {
+      segmentRevisions: async (_org: string, _project: string, segmentId: string) => ({
+        revisions: segmentId === "invite" ? REVISIONS : [],
+        nextCursor: null,
+      }),
     },
-    deleteAlternative: async (_org: string, _project: string, _segmentId: string, id: string) => {
-      kept = kept.filter((alternative) => alternative.id !== id);
-      return { deleted: true as const };
-    },
-  };
-  return {
-    client: { cat } as unknown as ContentEditorTranslationVersions["client"],
-    organizationSlug: "acme",
-    projectId: "project-1",
-    sourcePath: "app/members.json",
-    canEdit: true,
-  };
-}
+  } as unknown as ContentEditorSavedVersions["client"],
+  organizationSlug: "acme",
+  projectId: "project-1",
+  sourcePath: "app/members.json",
+};
 
-const ARABIC_VERSIONS: ContentEditorTranslationVersions = {
-  ...sampleVersions(),
+const ARABIC_VERSIONS: ContentEditorSavedVersions = {
+  ...VERSIONS,
   client: {
     cat: {
       segmentRevisions: async () => ({
         revisions: [{ ...REVISIONS[1]!, text: "ادعُ فريقك لتقييم الترجمات قبل إطلاقها." }],
         nextCursor: null,
       }),
-      alternatives: async () => ({ alternatives: [] }),
     },
-  } as unknown as ContentEditorTranslationVersions["client"],
+  } as unknown as ContentEditorSavedVersions["client"],
 };
 
 function openWith(density: ContentEditorDensity) {
@@ -169,7 +123,7 @@ function openWith(density: ContentEditorDensity) {
 }
 
 const meta = {
-  title: "CAT/Translation Versions",
+  title: "CAT/Translation Changes",
   component: ContentEditorWorkspaceContainer,
   parameters: { layout: "fullscreen" },
   args: {
@@ -191,11 +145,11 @@ const meta = {
   beforeEach: () => openWith("comfortable"),
   decorators: [
     (Story, { id }) => (
-      <ContentEditorTranslationVersionsContext.Provider key={id} value={sampleVersions()}>
+      <ContentEditorSavedVersionsContext.Provider key={id} value={VERSIONS}>
         <div className="h-svh bg-background text-foreground">
           <Story />
         </div>
-      </ContentEditorTranslationVersionsContext.Provider>
+      </ContentEditorSavedVersionsContext.Provider>
     ),
   ],
 } satisfies Meta<typeof ContentEditorWorkspaceContainer>;
@@ -204,15 +158,11 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** What the last person changed, and two other translations to pick from. */
+/** What the last person changed in a machine translation. */
 export const SideBySide: Story = {
   play: async ({ canvas }) => {
     const changes = await canvas.findByRole("group", { name: "Changes in this translation" });
     await expect(await within(changes).findByText("réviser")).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Use alternative 1" }));
-    // The text it replaced is kept, so nothing is lost by trying another one.
-    await expect(await canvas.findByRole("button", { name: "Use alternative 3" })).toBeEnabled();
-    await expect(canvas.getByText("In use")).toBeInTheDocument();
   },
 };
 
@@ -244,9 +194,9 @@ export const RightToLeft: Story = {
   },
   decorators: [
     (Story) => (
-      <ContentEditorTranslationVersionsContext.Provider value={ARABIC_VERSIONS}>
+      <ContentEditorSavedVersionsContext.Provider value={ARABIC_VERSIONS}>
         <Story />
-      </ContentEditorTranslationVersionsContext.Provider>
+      </ContentEditorSavedVersionsContext.Provider>
     ),
   ],
 };

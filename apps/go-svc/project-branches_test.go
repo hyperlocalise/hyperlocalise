@@ -592,14 +592,6 @@ func TestProjectBranchMergeKeepsNewerMainTranslations(t *testing.T) {
 		) select organization_id, project_id, id, translation_key_id, target_locale, text, status, provenance, 'user'
 		from project_translations where id = $1`, branchFarewell)
 	require.NoError(t, err)
-	// Both sides keep "Adieu"; only the branch keeps "Salut".
-	_, err = scope.Pool.Exec(ctx, `
-		insert into project_translation_alternatives (organization_id, project_id, translation_key_id, target_locale, text)
-		select k.organization_id, k.project_id, k.id, 'fr', v.text
-		from project_translation_keys k
-		join (values ('main', 'Adieu'), ('feature', 'Adieu'), ('feature', 'Salut')) as v(branch, text) on v.branch = k.branch_name
-		where k.project_id = $1 and k.key = 'farewell'`, scope.ProjectID)
-	require.NoError(t, err)
 	_, err = scope.Pool.Exec(ctx, `
 		delete from project_translation_keys where project_id = $1 and branch_name = 'feature' and key = 'removed'`, scope.ProjectID)
 	require.NoError(t, err)
@@ -625,13 +617,6 @@ func TestProjectBranchMergeKeepsNewerMainTranslations(t *testing.T) {
 		select count(*) from project_translation_revisions where translation_id = $1`, mainFarewell).Scan(&revisions))
 	// The baseline, the merge's write, and the branch's own revision moved over.
 	require.Equal(t, 3, revisions)
-
-	var alternatives []string
-	require.NoError(t, scope.Pool.QueryRow(ctx, `
-		select array_agg(a.text order by a.text) from project_translation_alternatives a
-		join project_translations t on t.translation_key_id = a.translation_key_id and t.target_locale = a.target_locale
-		where t.id = $1`, mainFarewell).Scan(&alternatives))
-	require.Equal(t, []string{"Adieu", "Salut"}, alternatives)
 
 	var hidden bool
 	require.NoError(t, scope.Pool.QueryRow(ctx, `

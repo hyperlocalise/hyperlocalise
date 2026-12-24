@@ -12,7 +12,7 @@
  */
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorTranslationVersionsMessages as messages } from "@/components/content-editor/versions/content-editor-translation-versions.messages";
+import { contentEditorTranslationChangesMessages as messages } from "@/components/content-editor/changes/content-editor-translation-changes.messages";
 
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -23,7 +23,6 @@ import {
   openRow,
   provisionEditorFixture,
   readTranslations,
-  rowText,
   SAVED,
   saveDraft,
   typeTranslation,
@@ -35,12 +34,12 @@ const SHOWN = { timeout: 30_000 };
 const SOURCE = "Invite your team";
 
 /** Signs in as a localization manager and opens the one string of a new file, in French. */
-async function openString(text?: string) {
+async function openString() {
   const page = getE2ePage();
   await page.context().clearCookies();
   const identity = await loginWithRole(page, "localization_manager");
   const { project, file } = await provisionEditorFixture(identity, [
-    { key: "members.invite", sourceText: SOURCE, ...(text ? { text } : {}) },
+    { key: "members.invite", sourceText: SOURCE },
   ]);
   await openContentEditor(page, project, file.sourcePath);
   const row = editorRow(page, SOURCE);
@@ -48,7 +47,7 @@ async function openString(text?: string) {
   return { page, project, row };
 }
 
-describe("the earlier and other translations of a string", () => {
+describe("changes in a translation", () => {
   useE2eBrowser();
 
   // @journey editor.changes
@@ -86,43 +85,6 @@ describe("the earlier and other translations of a string", () => {
       await vi.waitFor(async () => expect(await marked()).toEqual(change), SHOWN);
       await changes.getByRole("button", { name: uiText(messages.hideChanges) }).click();
       await changes.waitFor({ state: "detached" });
-    },
-    TEST_TIMEOUT_MS,
-  );
-
-  // @journey editor.alternatives
-  it(
-    "keeps two translations of a string, and approves the one picked",
-    async () => {
-      const { page, project, row } = await openString("Invitez votre équipe");
-      await chooseStringAction(page, row, messages.keepAlternative);
-      const alternatives = row.getByRole("region", { name: uiText(messages.alternatives) });
-      await alternatives.getByText("Invitez votre équipe").waitFor({ state: "visible" });
-
-      await typeTranslation(page, row, "Conviez vos collègues");
-      // Picking the first keeps the text it replaces, which was never saved.
-      await alternatives
-        .getByRole("button", { name: uiText(messages.useAlternativeLabel, { position: 1 }) })
-        .click();
-      await vi.waitFor(async () => expect(await rowText(row)).toBe("Invitez votre équipe"), SHOWN);
-      await alternatives.getByText("Conviez vos collègues").waitFor({ state: "visible" });
-
-      await alternatives
-        .getByRole("button", { name: uiText(messages.useAlternativeLabel, { position: 2 }) })
-        .click();
-      await vi.waitFor(async () => expect(await rowText(row)).toBe("Conviez vos collègues"), SHOWN);
-      await approveTranslation(row);
-      await vi.waitFor(async () => {
-        expect(await readTranslations(project.projectId)).toEqual({
-          "members.invite": expect.objectContaining({ text: "Conviez vos collègues" }),
-        });
-      }, SAVED);
-
-      await openRow(row);
-      await alternatives
-        .getByRole("button", { name: uiText(messages.deleteAlternativeLabel, { position: 1 }) })
-        .click();
-      await alternatives.getByText("Invitez votre équipe").waitFor({ state: "detached" });
     },
     TEST_TIMEOUT_MS,
   );

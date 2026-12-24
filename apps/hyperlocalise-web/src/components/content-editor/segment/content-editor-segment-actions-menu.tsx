@@ -44,8 +44,10 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
-import { ContentEditorTranslationVersionsMenuItems } from "@/components/content-editor/versions/content-editor-translation-versions-actions";
-import { useContentEditorTranslationVersions } from "@/components/content-editor/versions/content-editor-translation-versions-context";
+import {
+  ContentEditorShowChangesMenuItem,
+  useContentEditorChangesToggle,
+} from "@/components/content-editor/changes/content-editor-translation-changes-actions";
 
 import {
   useContentEditorSegmentEditing,
@@ -84,14 +86,14 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
   const targetText = segment?.targetText ?? "";
   const status = segment?.status ?? "pending";
   const canSendBack = Boolean(segment && sendBack?.canSendBack({ ...segment, targetText, status }));
-  const versions = useContentEditorTranslationVersions(segment);
+  const changesToggle = useContentEditorChangesToggle(segment);
   const openActivity = useSegmentActivityOpener();
   const canOpenActivity = Boolean(openActivity && activity);
   const hasShareOrIssue = Boolean(segmentShareUrl || onAddToIssueSheet);
 
   const hasOtherItems = hasShareOrIssue || canOpenActivity || canEditSegment || canSendBack;
 
-  if (!leadingItems && !versions && !hasOtherItems) {
+  if (!leadingItems && !changesToggle && !hasOtherItems) {
     return null;
   }
 
@@ -119,11 +121,13 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
       </Tooltip>
       <DropdownMenuContent align="end" width="xs">
         {leadingItems ? <DropdownMenuGroup>{leadingItems}</DropdownMenuGroup> : null}
-        {leadingItems && (versions || hasOtherItems) ? <DropdownMenuSeparator /> : null}
-        {versions && segment ? (
-          <ContentEditorTranslationVersionsMenuItems segment={segment} versions={versions} />
+        {leadingItems && (changesToggle || hasOtherItems) ? <DropdownMenuSeparator /> : null}
+        {changesToggle ? (
+          <DropdownMenuGroup>
+            <ContentEditorShowChangesMenuItem ui={changesToggle} />
+          </DropdownMenuGroup>
         ) : null}
-        {versions && hasOtherItems ? <DropdownMenuSeparator /> : null}
+        {changesToggle && hasOtherItems ? <DropdownMenuSeparator /> : null}
         {canEditSegment && segment && segmentEditing ? (
           <DropdownMenuGroup>
             <DropdownMenuItem

@@ -1139,8 +1139,6 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 
 	sort.Strings(opened)
 	require.Equal(t, []string{
-		// An alternative they kept for a string of the task.
-		"DELETE cat/segments/{externalStringId}/alternatives/{alternativeId}",
 		// A vendor team's manager removing someone they brought in (vendor-team-members.go).
 		"DELETE vendorTeamMembers/{workosUserId}",
 		// The editor, held to the file and languages of an open task the person owns.
@@ -1150,7 +1148,6 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"GET cat/queue",
 		// Where the next untranslated string of that queue is.
 		"GET cat/queue/next-untranslated",
-		"GET cat/segments/{externalStringId}/alternatives",
 		"GET cat/segments/{externalStringId}/comments",
 		// The person's own questions about a string of the task, and the answers.
 		"GET cat/segments/{externalStringId}/questions",
@@ -1172,8 +1169,6 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"POST cat/operations/{operationId}/undo",
 		"POST cat/replace",
 		"POST cat/replace/preview",
-		// Keep another translation of a string of the task, and delete one's own.
-		"POST cat/segments/{externalStringId}/alternatives",
 		// Ask a question about a string of the task.
 		"POST cat/segments/{externalStringId}/questions",
 		"POST cat/segments/{externalStringId}/revisions/{revisionId}/restore",

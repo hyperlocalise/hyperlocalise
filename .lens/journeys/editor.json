@@ -125,11 +125,6 @@
               "who": "Translator"
             },
             {
-              "id": "editor.alternatives",
-              "title": "Keep several translations of a string and pick one",
-              "who": "Translator"
-            },
-            {
               "id": "editor.type.table",
               "title": "Type every language in one table",
               "who": "Manager"

@@ -124,7 +124,7 @@ import type {
 } from "@/components/content-editor/shared/types";
 import type { ContentEditorDensity } from "@/components/content-editor/workspace/content-editor-density";
 
-import { ContentEditorTranslationVersionsSection } from "@/components/content-editor/versions/content-editor-translation-versions-section";
+import { ContentEditorTranslationChangesSection } from "@/components/content-editor/changes/content-editor-translation-changes-section";
 import { ContentEditorSideBySideAiSuggestion } from "./content-editor-side-by-side-ai-suggestion";
 import { ContentEditorSideBySideTmSuggestion } from "./content-editor-side-by-side-tm-suggestion";
 import { glossarySourceTermsToHighlight } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
@@ -979,17 +979,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   );
 
   // Identical strings whose translations differ show a text box each, with nothing to compare.
-  const versions =
+  const changes =
     isFocused && !isAssetSegment && !isTargetLoading && !hasTranslationVariants ? (
-      <ContentEditorTranslationVersionsSection
-        segment={segment}
-        onUseAlternative={(text) =>
-          pluralForms ? onPluralFormChange?.(segment.id, text) : onTargetChange(text)
-        }
-      />
+      <ContentEditorTranslationChangesSection segment={segment} />
     ) : null;
-  // Comfortable shows them right under the text box, above the suggestions and Approve.
-  const showVersionsUnderEditor = !pluralForms && canEdit && !isLockedTextTarget && !isCompact;
+  // Comfortable shows it right under the text box, above the suggestions and Approve.
+  const showChangesUnderEditor = !pluralForms && canEdit && !isLockedTextTarget && !isCompact;
 
   return (
     <div
@@ -1450,7 +1445,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                           blocks={sourceMessageAnalysis.icuBlocks}
                         />
                       ) : null}
-                      {versions}
+                      {changes}
                       {bestTmMatch && onUseTmMatch ? (
                         <ContentEditorSideBySideTmSuggestion
                           key={`${segment.id}:${bestTmMatch.id}`}
@@ -1581,7 +1576,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                 )}
               </button>
             )}
-            {versions && !showVersionsUnderEditor ? <Rows spacing="1u">{versions}</Rows> : null}
+            {changes && !showChangesUnderEditor ? changes : null}
             {!showQaBelow ? null : !isFormatChecksLoading && qaIssues.length > 0 ? (
               <ContentEditorSideBySideQaLines formatChecks={formatChecks} onActivate={openQa} />
             ) : (

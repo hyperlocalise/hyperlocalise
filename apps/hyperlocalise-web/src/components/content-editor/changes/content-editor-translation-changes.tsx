@@ -40,8 +40,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Text } from "@/components/ui/typography";
 import { withCatBranch } from "@/lib/go-svc/go-svc-cat-api";
 
-import type { ContentEditorTranslationVersions } from "./content-editor-translation-versions-context";
-import { contentEditorTranslationVersionsMessages as messages } from "./content-editor-translation-versions.messages";
+import type { ContentEditorSavedVersions } from "./content-editor-saved-versions-context";
+import { contentEditorTranslationChangesMessages as messages } from "./content-editor-translation-changes.messages";
 import { findChangesBaseline } from "./translation-changes";
 
 /** The newest versions, in one request: older ones are in the string's history. */
@@ -65,7 +65,7 @@ export const ContentEditorTranslationChanges = observer(function ContentEditorTr
   onHide,
 }: {
   segment: ContentEditorSegment;
-  versions: ContentEditorTranslationVersions;
+  versions: ContentEditorSavedVersions;
   baseline: ContentEditorChangesBaseline;
   onBaselineChange: (baseline: ContentEditorChangesBaseline) => void;
   onHide: () => void;

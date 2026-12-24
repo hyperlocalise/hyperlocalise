@@ -30,8 +30,8 @@ import {
   contentEditorEditorPanelMessages,
   contentEditorLockedStringMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
-import { ContentEditorShowChangesButton } from "@/components/content-editor/versions/content-editor-translation-versions-actions";
-import { ContentEditorTranslationVersionsSection } from "@/components/content-editor/versions/content-editor-translation-versions-section";
+import { ContentEditorShowChangesButton } from "@/components/content-editor/changes/content-editor-translation-changes-actions";
+import { ContentEditorTranslationChangesSection } from "@/components/content-editor/changes/content-editor-translation-changes-section";
 import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 
@@ -171,16 +171,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
       {isPluralSource || pluralForms ? null : (
         <ContentEditorIcuStructureSummary blocks={sourceMessageAnalysis.icuBlocks} />
       )}
-      {isLoading ? null : (
-        <ContentEditorTranslationVersionsSection
-          segment={segment}
-          onUseAlternative={(text) =>
-            pluralForms && onPluralFormChange
-              ? onPluralFormChange(segment.id, text)
-              : onTargetChange(text)
-          }
-        />
-      )}
+      {isLoading ? null : <ContentEditorTranslationChangesSection segment={segment} />}
     </Rows>
   );
 });

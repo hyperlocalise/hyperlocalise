@@ -15,32 +15,26 @@ import { createContext, use } from "react";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 
-/** Reads a string's saved versions and keeps other translations of it. Native projects only. */
-export type ContentEditorTranslationVersions = {
+/** Where a string's saved versions are read from. Native projects only. */
+export type ContentEditorSavedVersions = {
   client: Pick<GoSvcClient, "cat">;
   organizationSlug: string;
   projectId: string;
   /** The open file, for a string that does not say which file it is from. */
   sourcePath: string;
   branch?: string | null;
-  /** This person may change translations in the open language. */
-  canEdit: boolean;
 };
 
 /** Null where strings have no versions here, such as in a connected TMS. */
-export const ContentEditorTranslationVersionsContext =
-  createContext<ContentEditorTranslationVersions | null>(null);
-
-export type TranslationVersionsSegment = Pick<
-  ContentEditorSegment,
-  "id" | "targetLocale" | "sourcePath" | "contentKind"
->;
+export const ContentEditorSavedVersionsContext = createContext<ContentEditorSavedVersions | null>(
+  null,
+);
 
 /** The versions of a text string, or null where there are none to show. */
-export function useContentEditorTranslationVersions(
+export function useContentEditorSavedVersions(
   segment: Pick<ContentEditorSegment, "contentKind"> | undefined,
 ) {
-  const versions = use(ContentEditorTranslationVersionsContext);
+  const versions = use(ContentEditorSavedVersionsContext);
   const isText = segment && (segment.contentKind === undefined || segment.contentKind === "text");
   return isText ? versions : null;
 }

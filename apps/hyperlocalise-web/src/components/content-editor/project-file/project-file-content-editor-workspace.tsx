@@ -80,9 +80,9 @@ import {
 import { contentEditorSourceTextEditorMessages } from "@/components/content-editor/segment/content-editor-source-text-editor.messages";
 import { ContentEditorSegmentEditsProvider } from "@/components/content-editor/segment/content-editor-segment-edits";
 import {
-  ContentEditorTranslationVersionsContext,
-  type ContentEditorTranslationVersions,
-} from "@/components/content-editor/versions/content-editor-translation-versions-context";
+  ContentEditorSavedVersionsContext,
+  type ContentEditorSavedVersions,
+} from "@/components/content-editor/changes/content-editor-saved-versions-context";
 import {
   ContentEditorStringQuestionsContext,
   type ContentEditorStringQuestions,
@@ -2463,7 +2463,7 @@ export function ProjectFileContentEditorWorkspace({
     targetLocale,
     taskScoped,
   ]);
-  const translationVersions = useMemo<ContentEditorTranslationVersions | null>(
+  const savedVersions = useMemo<ContentEditorSavedVersions | null>(
     () =>
       isNativeProject && catGoSvcClient
         ? {
@@ -2472,18 +2472,9 @@ export function ProjectFileContentEditorWorkspace({
             projectId,
             sourcePath,
             branch,
-            canEdit: canEditTranslations,
           }
         : null,
-    [
-      branch,
-      canEditTranslations,
-      catGoSvcClient,
-      isNativeProject,
-      organizationSlug,
-      projectId,
-      sourcePath,
-    ],
+    [branch, catGoSvcClient, isNativeProject, organizationSlug, projectId, sourcePath],
   );
   const refreshAfterReplace = useCallback(
     () =>
@@ -2730,7 +2721,7 @@ export function ProjectFileContentEditorWorkspace({
                   historyWithoutGrouping={taskHistory}
                   targetLocale={targetLocale}
                 >
-                  <ContentEditorTranslationVersionsContext.Provider value={translationVersions}>
+                  <ContentEditorSavedVersionsContext.Provider value={savedVersions}>
                     <ContentEditorTmSearchContext.Provider value={tmSearch}>
                       <ContentEditorSegmentEditsProvider
                         enabled={canEditSegments}
@@ -3030,7 +3021,7 @@ export function ProjectFileContentEditorWorkspace({
                         </ContentEditorSegmentSendBackProvider>
                       </ContentEditorSegmentEditsProvider>
                     </ContentEditorTmSearchContext.Provider>
-                  </ContentEditorTranslationVersionsContext.Provider>
+                  </ContentEditorSavedVersionsContext.Provider>
                 </ContentEditorGroupingView>
                 <ContentEditorLinkedIssuesDialog
                   open={linkedIssuesOpen}
