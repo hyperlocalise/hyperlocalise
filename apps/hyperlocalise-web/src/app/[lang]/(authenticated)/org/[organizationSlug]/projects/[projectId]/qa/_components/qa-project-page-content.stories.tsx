@@ -344,6 +344,8 @@ export const History: Story = {
 };
 
 export const Settings: Story = {
+  // This story saves settings, so it needs its own copy.
+  parameters: { msw: { handlers: createQaMswHandlers() } },
   play: async ({ canvas, canvasElement }) => {
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
@@ -434,7 +436,8 @@ export const SettingsLocked: Story = {
     },
   },
   play: async ({ canvas, canvasElement }) => {
-    await expect(await canvas.findByRole("button", { name: "QA settings" })).toBeInTheDocument();
+    // Open the dialog over a finished page: it dims and blocks only what is there when it opens.
+    await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Run QA check" })).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
@@ -456,7 +459,8 @@ export const SettingsError: Story = {
     },
   },
   play: async ({ canvas, canvasElement }) => {
-    await expect(await canvas.findByRole("button", { name: "QA settings" })).toBeInTheDocument();
+    // Open the dialog over a finished page: it dims and blocks only what is there when it opens.
+    await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
     await userEvent.click(dialog.getByRole("tab", { name: "Schedule" }));
@@ -469,6 +473,8 @@ export const SettingsError: Story = {
 };
 
 export const RunScan: Story = {
+  // This story starts a scan, so it needs its own copy.
+  parameters: { msw: { handlers: createQaMswHandlers() } },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("button", { name: "Run QA check" })).toBeEnabled();
     await userEvent.click(await canvas.findByRole("button", { name: "Run QA check" }));
@@ -549,7 +555,6 @@ export const ChangeCheckSetting: Story = {
   },
 };
 
-/** A scan that ends while the page is open shows its results without a reload. */
 export const SearchFindings: Story = {
   play: async ({ canvas }) => {
     const search = await canvas.findByRole("searchbox", { name: "Search findings" });
@@ -563,6 +568,7 @@ export const SearchFindings: Story = {
   },
 };
 
+/** A scan that ends while the page is open shows its results without a reload. */
 export const ScanFinishes: Story = {
   parameters: { msw: { handlers: qaProjectFinishingMswHandlers() } },
   play: async ({ canvas }) => {

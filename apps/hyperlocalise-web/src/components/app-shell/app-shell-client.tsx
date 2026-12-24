@@ -233,7 +233,10 @@ export function AppShellClient({
                 canInviteMembers={canInviteMembers}
               />
 
-              <SidebarInset className="mx-2 my-1.5 min-h-0 min-w-0 flex-row overflow-hidden rounded-2xl border border-border bg-surface-raised shadow-raised md:ms-0 md:me-3">
+              <SidebarInset
+                tagName="div"
+                className="mx-2 my-1.5 min-h-0 min-w-0 flex-row overflow-hidden rounded-2xl border border-border bg-surface-raised shadow-raised md:ms-0 md:me-3"
+              >
                 <AppShellScopedPanel organizationSlug={organizationSlug} />
                 <div
                   className={cn(
