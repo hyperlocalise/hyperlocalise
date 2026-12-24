@@ -148,7 +148,8 @@ function subjectNoun(item: EmailNotificationItem): string {
   if (item.subjectKind === "glossary") {
     return item.issueTitle;
   }
-  return item.subjectKind === "string" ? "the string" : "the issue";
+  // A string sent back to someone who reaches it only through their task is about that task.
+  return item.subjectKind === "string" || item.type === "sent_back" ? "the string" : "the issue";
 }
 
 export function jobNotificationSummary(item: EmailNotificationItem): string {

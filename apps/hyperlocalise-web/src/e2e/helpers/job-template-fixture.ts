@@ -260,6 +260,37 @@ async function choosePeople(page: Page, step: Locator, people: readonly Teammate
   }
 }
 
+/** Gives a step of the template dialog to a team, whose lead or members then take it. */
+export async function claimStepForTeam(
+  page: Page,
+  dialog: Locator,
+  index: number,
+  teamName: string,
+) {
+  const step = templateStep(dialog, index);
+  const messages = jobTemplateAssignmentFieldsMessages;
+  await chooseOption(
+    page,
+    step.getByLabel(uiText(messages.modeLabel), { exact: true }),
+    uiText(messages.modeClaim),
+  );
+  await chooseOption(
+    page,
+    step.getByLabel(uiText(messages.kindLabel, { index: 1 }), { exact: true }),
+    uiText(messages.team),
+  );
+  await chooseOption(page, step.getByLabel(uiText(messages.chooseTeam), { exact: true }), teamName);
+}
+
+/** Has the open template dialog's jobs start with people's work, without an AI translation. */
+export async function startWithoutAi(dialog: Locator) {
+  const toggle = dialog.getByRole("switch", {
+    name: uiText(jobTemplateDialogMessages.startWithAiLabel),
+  });
+  await toggle.click();
+  await expect.poll(() => toggle.getAttribute("aria-checked")).toBe("false");
+}
+
 /**
  * Makes a template on the settings page: AI translation, then one step per person, each given to
  * that person. A new template starts as MTPE: a post-edit, then a proofread.
