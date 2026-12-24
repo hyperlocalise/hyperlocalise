@@ -32,9 +32,14 @@ import { IssuesProjectImportDialog } from "./issues-project-import-dialog";
 export function IssuesActions({
   organizationSlug,
   onIssuesChanged,
+  onIssueCreated,
+  createdLabel = null,
 }: {
   organizationSlug: string;
   onIssuesChanged: () => Promise<void>;
+  onIssueCreated: (issue: { id: string }) => Promise<void>;
+  /** The `labelAt()` of `useDoneMark`, for a query just created. */
+  createdLabel?: string | null;
 }) {
   const [createOpen, setCreateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -75,6 +80,7 @@ export function IssuesActions({
         <Button
           type="button"
           size="compact"
+          done={createdLabel}
           onClick={() => setCreateOpen(true)}
           disabled={projectsQuery.isLoading}
         >
@@ -88,7 +94,7 @@ export function IssuesActions({
         onOpenChange={setCreateOpen}
         organizationSlug={organizationSlug}
         projects={projects}
-        onCreated={onIssuesChanged}
+        onCreated={onIssueCreated}
       />
       <IssuesProjectImportDialog
         open={importOpen}

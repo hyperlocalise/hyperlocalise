@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/dialog";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { StatusIcon } from "@/components/ui/status-panel";
 import { Rows } from "@/components/ui/layout/rows";
 import {
   Select,
@@ -336,7 +337,6 @@ export function IssueSheetImportDialog({
     const result = await importMutation.mutateAsync(false);
     setPreviewResult(result.import);
     await onImported();
-    toast.success(intl.formatMessage(messages.importSuccess, { count: result.import.created }));
     setStep("done");
   };
 
@@ -602,19 +602,22 @@ export function IssueSheetImportDialog({
 
         {step === "done" && previewResult ? (
           <Rows spacing="1.5u">
-            <TypographyP size="small">
-              {[
-                intl.formatMessage(messages.importSummaryCreated, {
-                  count: previewResult.created,
-                }),
-                intl.formatMessage(messages.importSummaryDuplicates, {
-                  count: previewResult.skippedDuplicates,
-                }),
-                intl.formatMessage(messages.importSummaryInvalid, {
-                  count: previewResult.skippedInvalid,
-                }),
-              ].join(" ")}
-            </TypographyP>
+            <Row spacing="1u" alignY="start">
+              <StatusIcon status="finished" />
+              <TypographyP size="small">
+                {[
+                  intl.formatMessage(messages.importSummaryCreated, {
+                    count: previewResult.created,
+                  }),
+                  intl.formatMessage(messages.importSummaryDuplicates, {
+                    count: previewResult.skippedDuplicates,
+                  }),
+                  intl.formatMessage(messages.importSummaryInvalid, {
+                    count: previewResult.skippedInvalid,
+                  }),
+                ].join(" ")}
+              </TypographyP>
+            </Row>
           </Rows>
         ) : null}
 

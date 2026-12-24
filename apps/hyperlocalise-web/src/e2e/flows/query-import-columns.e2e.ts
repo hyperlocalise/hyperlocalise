@@ -148,7 +148,9 @@ async function runImport(page: Page, dialog: Locator, count: number) {
       .click(),
   );
   expect(response.status()).toBe(201);
-  await expectToast(page, uiText(importMessages.importSuccess, { count }));
+  await dialog
+    .getByText(uiText(importMessages.importSummaryCreated, { count }))
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   return ((await response.json()) as ImportAnswer).import;
 }
 

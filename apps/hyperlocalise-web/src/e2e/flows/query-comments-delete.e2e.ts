@@ -15,6 +15,7 @@
  */
 import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { issueCommentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-comment.messages";
@@ -27,6 +28,7 @@ import { contentEditorEditorPanelMessages } from "@/components/content-editor/sh
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
+import { waitForDone } from "../helpers/done-mark";
 import {
   activityEntry,
   entryText,
@@ -101,7 +103,7 @@ async function deleteComment(page: Page, text: string) {
   await button(comment(page, text), messages.delete).click();
   const response = await saveQuery(page, () => confirmInDialog(page, messages.deleteConfirmAction));
   expect(response.status()).toBe(204);
-  await expectToast(page, uiText(messages.deleted));
+  await waitForDone(page, messages.deleted);
   await comment(page, text).waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
 }
 
@@ -223,7 +225,7 @@ describe("query comments and deletion", () => {
         button(page.getByTestId("issue-comment"), messages.save).click(),
       );
       expect(edited.status()).toBe(200);
-      await expectToast(page, uiText(messages.updated));
+      await waitForDone(page, doneMarkMessages.saved);
       await openQuery(page, project, query);
       const body = "Is it one item or many? Both occur.";
       await comment(page, body).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });

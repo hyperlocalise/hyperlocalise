@@ -17,6 +17,7 @@ import { useCallback, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { useAuth } from "@workos-inc/authkit-nextjs/components";
 
+import { useDoneMark } from "@/components/ui/done-mark";
 import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
 import {
   extractMentionIdsFromMarkdown,
@@ -79,6 +80,7 @@ export function IssueCommentComposer({
   const [value, setValue] = useState("");
   const [editorKey, setEditorKey] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const posted = useDoneMark();
 
   const displayName =
     [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
@@ -124,10 +126,11 @@ export function IssueCommentComposer({
       });
       setValue("");
       setEditorKey((key) => key + 1);
+      posted.show(intl.formatMessage(messages.posted));
     } finally {
       setIsSubmitting(false);
     }
-  }, [disabled, isSubmitting, onSubmit, parentId, value]);
+  }, [disabled, intl, isSubmitting, onSubmit, parentId, posted, value]);
 
   const placeholder = replyToName
     ? intl.formatMessage(messages.replyPlaceholder, { name: replyToName })
@@ -158,6 +161,7 @@ export function IssueCommentComposer({
           />
         </Box>
         <Box display="flex" flexSize="fixed" alignY="center" spacing="0.25u">
+          {posted.markAt()}
           {onCancel ? (
             <Button
               type="button"
@@ -215,6 +219,7 @@ export function IssueCommentComposer({
         paddingX="1.5u"
         paddingBottom="1u"
       >
+        {posted.markAt()}
         {onCancel ? (
           <Button
             type="button"

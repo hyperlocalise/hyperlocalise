@@ -28,6 +28,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
@@ -128,6 +130,9 @@ export function IssueSheetPageContent({
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [importFormat, setImportFormat] = useState<IssueSheetImportFormat>("csv");
 
+  const created = useDoneMark();
+  const [createdIssueId, setCreatedIssueId] = useState<string | null>(null);
+
   const requestFailed = intl.formatMessage(messages.requestFailed);
   const savedViews = useWorkspaceSavedViews({
     organizationSlug,
@@ -190,6 +195,8 @@ export function IssueSheetPageContent({
     isPending: isBulkPending,
     pendingCount,
     countedProgress,
+    actionResult,
+    actionFailure,
   } = useIssueBulkActions({
     organizationSlug,
     onSettled: selection.applyBulkResult,
@@ -224,12 +231,21 @@ export function IssueSheetPageContent({
                   }}
                 />
                 {canManageColumns ? (
-                  <Button variant="quiet" size="compact" onClick={() => setColumnDialogOpen(true)}>
+                  <Button
+                    variant="quiet"
+                    size="compact"
+                    done={created.labelAt("column")}
+                    onClick={() => setColumnDialogOpen(true)}
+                  >
                     <PlusIcon data-icon="inline-start" />
                     <FormattedMessage {...messages.column} />
                   </Button>
                 ) : null}
-                <Button size="compact" onClick={() => setCreateDialogOpen(true)}>
+                <Button
+                  size="compact"
+                  done={created.labelAt("query")}
+                  onClick={() => setCreateDialogOpen(true)}
+                >
                   <PlusIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.issue} />
                 </Button>
@@ -250,6 +266,7 @@ export function IssueSheetPageContent({
           selectionDisabled={isBulkPending}
           disableInlineEdits={!canEditIssues || selection.someSelected || isBulkPending}
           onIssueSelectionChange={(issue, checked) => selection.toggleIssue(issue, checked)}
+          newIssueId={created.labelAt("query") ? createdIssueId : null}
           onIssueActivate={(issue) => {
             router.push(
               buildIssueDetailHref({
@@ -273,6 +290,8 @@ export function IssueSheetPageContent({
             isPending={isBulkPending}
             pendingCount={pendingCount}
             countedProgress={countedProgress}
+            actionResult={actionResult}
+            actionFailure={actionFailure}
             onSelectAllLoaded={selection.selectAllLoaded}
             onClearSelection={selection.clearSelection}
             onAssign={(assigneeUserId) =>
@@ -297,14 +316,21 @@ export function IssueSheetPageContent({
         onOpenChange={setCreateDialogOpen}
         organizationSlug={organizationSlug}
         projectId={projectId}
-        onCreated={refresh}
+        onCreated={async (issue) => {
+          await refresh();
+          setCreatedIssueId(issue.id);
+          created.show(intl.formatMessage(doneMarkMessages.created), "query");
+        }}
       />
       <CreateColumnDialog
         open={columnDialogOpen}
         onOpenChange={setColumnDialogOpen}
         organizationSlug={organizationSlug}
         projectId={projectId}
-        onCreated={refresh}
+        onCreated={async () => {
+          await refresh();
+          created.show(intl.formatMessage(doneMarkMessages.added), "column");
+        }}
       />
       <IssueSheetImportDialog
         open={importDialogOpen}
@@ -364,7 +390,6 @@ function CreateColumnDialog({
       }
     },
     onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.columnAdded));
       onOpenChange(false);
       setIcon(null);
       await onCreated();

@@ -118,6 +118,7 @@ export function IssueListRow({
   selected = false,
   selectionDisabled = false,
   disableInlineEdits = false,
+  isNew = false,
   onSelectionChange,
 }: {
   organizationSlug: string;
@@ -129,6 +130,8 @@ export function IssueListRow({
   selected?: boolean;
   selectionDisabled?: boolean;
   disableInlineEdits?: boolean;
+  /** Just created: it flashes once. */
+  isNew?: boolean;
   onSelectionChange?: (issue: IssueGroupedListItem, checked: boolean, shiftKey: boolean) => void;
 }) {
   const intl = useIntl();
@@ -145,6 +148,7 @@ export function IssueListRow({
         className={cn(
           "flex h-9 items-center gap-2.5 border-t border-border-faint px-3 text-sm first:border-t-0",
           selected ? "bg-primary-muted/40" : "hover:bg-accent-muted",
+          isNew && "animate-suggestion-flash motion-reduce:animate-none",
         )}
       >
         {selectionEnabled ? (
@@ -248,6 +252,7 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
   selectionDisabled = false,
   disableInlineEdits = false,
   onIssueSelectionChange,
+  newIssueId,
 }: {
   organizationSlug: string;
   issues: T[];
@@ -271,6 +276,8 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
   selectionDisabled?: boolean;
   disableInlineEdits?: boolean;
   onIssueSelectionChange?: (issue: T, checked: boolean) => void;
+  /** The query just created here, which flashes once. */
+  newIssueId?: string | null;
 }) {
   const intl = useIntl();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -380,6 +387,7 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
                       selected={isIssueSelected?.(issue as T) ?? false}
                       selectionDisabled={selectionDisabled}
                       disableInlineEdits={disableInlineEdits}
+                      isNew={issue.id === newIssueId}
                       onSelectionChange={(item, checked, shiftKey) =>
                         select(issueRowKey(item), checked, shiftKey)
                       }

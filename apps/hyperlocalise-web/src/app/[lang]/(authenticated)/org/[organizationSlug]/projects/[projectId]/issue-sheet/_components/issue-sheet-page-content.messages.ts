@@ -185,11 +185,6 @@ export const issueSheetPageContentMessages = defineMessages({
     id: "vcWkRHmX1+",
     description: "Submit button in the add column dialog",
   },
-  columnAdded: {
-    defaultMessage: "Column added",
-    id: "NO+1ZaqMKM",
-    description: "Toast when a custom Issue Sheet column is created successfully",
-  },
   columnCreateFailed: {
     defaultMessage: "Column create failed",
     id: "EAE54Sl6XL",

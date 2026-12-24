@@ -64,10 +64,13 @@ export function useIssueCommentMutations({
   organizationSlug,
   projectId,
   issueId,
+  onDeleted,
 }: {
   organizationSlug: string;
   projectId: string;
   issueId: string;
+  /** Called once a comment is deleted, before the comments are fetched again. */
+  onDeleted?: () => void;
 }) {
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
@@ -150,7 +153,10 @@ export function useIssueCommentMutations({
         throw new Error(goSvcErrorMessage(error, "Couldn't delete the comment"), { cause: error });
       }
     },
-    onSuccess: invalidate,
+    onSuccess: () => {
+      onDeleted?.();
+      return invalidate();
+    },
   });
 
   const retryAgentReply = useMutation({

@@ -19,6 +19,7 @@ import {
   UserCircleIcon,
   UserMinusIcon,
 } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ISSUE_BULK_ACTION_MAX_ITEMS } from "@/api/routes/issues/issues-bulk.schema";
@@ -32,6 +33,7 @@ import {
 import type { OperationProgressProps } from "@/components/ui/operation-progress";
 
 import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
+import type { SelectionResultState } from "@/components/ui/selection-result";
 
 import { IssuePriorityIcon } from "./issue-detail/issue-priority-icon";
 import { IssueAssigneePicker } from "./issue-detail/issue-assignee-picker";
@@ -61,6 +63,8 @@ export function IssueBulkActionBar({
   isPending,
   pendingCount,
   countedProgress,
+  actionResult,
+  actionFailure,
   onSelectAllLoaded,
   onClearSelection,
   onAssign,
@@ -79,6 +83,9 @@ export function IssueBulkActionBar({
   isPending: boolean;
   pendingCount: number;
   countedProgress: Partial<OperationProgressProps>;
+  /** What the last action did, and the request that did not work: from `useIssueBulkActions`. */
+  actionResult?: SelectionResultState;
+  actionFailure?: ReactNode;
   onSelectAllLoaded: () => void;
   onClearSelection: () => void;
   onAssign: (assigneeUserId: string) => void;
@@ -103,6 +110,8 @@ export function IssueBulkActionBar({
       scope={hasMore || loadedCount > ISSUE_BULK_ACTION_MAX_ITEMS ? "loaded" : "list"}
       onSelectAll={onSelectAllLoaded}
       onClear={onClearSelection}
+      result={actionResult}
+      failure={actionFailure}
       note={
         selectionLimitReached ? (
           <FormattedMessage

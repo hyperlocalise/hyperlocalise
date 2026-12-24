@@ -15,12 +15,14 @@
  * findings is in qa-jira-issues.e2e.ts, which also covers accounts that stop working.
  */
 import type { Page } from "playwright";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { describe, expect, it } from "vite-plus/test";
 
 import { issueJiraRowMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-jira-row.messages";
 
 import { e2eUrl } from "../constants";
 import { useE2eBrowser } from "../fixtures/browser";
+import { waitForDone } from "../helpers/done-mark";
 import { toast } from "../helpers/bilingual-files";
 import { signInMember } from "../helpers/content-editor-fixture";
 import {
@@ -77,10 +79,7 @@ describe("Jira issues from queries", () => {
       await pickJiraProject(page, LOCALIZATION);
       await jiraLink(page).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await sendButton(page).count()).toBe(0);
-      await toast(page, uiPattern(messages.sent, { destination: LOCALIZATION.name })).waitFor({
-        state: "visible",
-        timeout: UI_TIMEOUT_MS,
-      });
+      await waitForDone(page, doneMarkMessages.created);
 
       const [issue, ...others] = await readJiraIssues(jira);
       expect(others).toEqual([]);

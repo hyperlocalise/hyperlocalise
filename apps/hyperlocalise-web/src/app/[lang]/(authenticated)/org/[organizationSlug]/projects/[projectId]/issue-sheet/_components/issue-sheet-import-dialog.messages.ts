@@ -232,9 +232,4 @@ export const issueSheetImportDialogMessages = defineMessages({
     id: "rBC3hmwUDA",
     description: "Fallback toast when Issue Sheet CSV import fails",
   },
-  importSuccess: {
-    defaultMessage: "{count, plural, one {Imported # issue} other {Imported # issues}}",
-    id: "0WhMJRn0yU",
-    description: "Toast when Issue Sheet CSV import completes successfully",
-  },
 });
