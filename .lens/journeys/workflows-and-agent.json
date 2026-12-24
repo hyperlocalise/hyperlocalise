@@ -194,16 +194,12 @@
             {
               "id": "flow.chat.work",
               "title": "Attach a file, and ask for a translation",
-              "who": "Anyone",
-              "missing": "Only a greeting is tested.",
-              "ticket": "HL-1670"
+              "who": "Anyone"
             },
             {
               "id": "flow.chat.stop",
               "title": "Stop a reply, or reload during one",
-              "who": "Anyone",
-              "missing": "No test.",
-              "ticket": "HL-1670"
+              "who": "Anyone"
             },
             {
               "id": "flow.chat.private",
@@ -213,9 +209,7 @@
             {
               "id": "flow.chat.public",
               "title": "A visitor asks on the public chat page",
-              "who": "Anyone",
-              "missing": "No test opens the public chat page.",
-              "ticket": "HL-1279"
+              "who": "Anyone"
             }
           ]
         }

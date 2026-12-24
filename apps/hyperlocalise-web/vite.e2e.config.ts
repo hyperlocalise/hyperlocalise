@@ -62,6 +62,8 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/task-changes.e2e.ts",
   // Runs the same two jobs. The reminder job also sends everyone's email digest.
   "src/e2e/flows/notification-settings.e2e.ts",
+  // Runs the global automation schedule, and checks that an archived workspace has no run.
+  "src/e2e/flows/archive-workspace.e2e.ts",
   // Runs the global translation-qa-scan job, which starts every project's daily scan.
   "src/e2e/flows/qa-daily-scan.e2e.ts",
   // Runs the global project-content-sync job, and holds GitLab while a sync is going.

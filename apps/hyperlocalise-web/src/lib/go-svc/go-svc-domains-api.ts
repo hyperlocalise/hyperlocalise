@@ -79,6 +79,9 @@ async function ensureOk(response: Response, body: { message?: string; error?: st
   });
 }
 
+/** go-svc's maxRankCheckBatchSize: it refuses a request with more. */
+const MAX_TRACKED_KEYWORDS_PER_REQUEST = 20;
+
 export class GoSvcDomainsApi {
   constructor(private readonly request: GoSvcRequest) {}
 
@@ -399,7 +402,8 @@ export class GoSvcDomainsApi {
     });
   }
 
-  trackRanks(
+  /** Checks the keywords' rankings and follows them, in as many requests as that takes. */
+  async trackRanks(
     organizationSlug: string,
     linkedDomainId: string,
     body: {
@@ -415,11 +419,16 @@ export class GoSvcDomainsApi {
     },
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.empty(researchPath(organizationSlug, linkedDomainId, "ranks"), {
-      method: "POST",
-      body,
-      ...options,
-    });
+    for (let start = 0; start < body.keywords.length; start += MAX_TRACKED_KEYWORDS_PER_REQUEST) {
+      await this.request.empty(researchPath(organizationSlug, linkedDomainId, "ranks"), {
+        method: "POST",
+        body: {
+          ...body,
+          keywords: body.keywords.slice(start, start + MAX_TRACKED_KEYWORDS_PER_REQUEST),
+        },
+        ...options,
+      });
+    }
   }
 
   refreshRanks(

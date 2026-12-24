@@ -80,6 +80,16 @@ export async function revokeKeyAtProvider(key: string) {
   expect(response.status).toBe(200);
 }
 
+/** Lets the replies go on that MOCK_AI_HOLD_<name> stopped after their first words. */
+export async function releaseHeldReply(name: string) {
+  const response = await fetch(new URL("/released", AI_MOCK_URL), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+  expect(response.status).toBe(200);
+}
+
 /** Opens the AI engine page and waits for it to hydrate. */
 export async function openAiEngine(page: Page, organizationSlug: string) {
   await openPage(page, organizationPath(organizationSlug, "/ai-engine"), "page-ai-engine");

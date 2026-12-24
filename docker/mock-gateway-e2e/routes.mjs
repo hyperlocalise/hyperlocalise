@@ -50,4 +50,17 @@ export const ROUTES = {
   "api.eu.intercom.io": "http://intercom-mock:4271",
   "api.au.intercom.io": "http://intercom-mock:4271",
   "zernio.com": null,
+  // Vercel BotID, which decides whether a visitor is a bot. Nothing else of Vercel's API has a mock.
+  "api.vercel.com": "http://botid-mock:4280",
+  // DataForSEO, the search data behind Domains.
+  "api.dataforseo.com": "http://dataforseo-mock:4291",
+  // The part of Search Console's API that inspects a page. The rest is on www.googleapis.com.
+  "searchconsole.googleapis.com": "http://google-drive-mock:4241",
 };
+
+/**
+ * Websites that tests make: every name one level below this. dns.mjs answers for them, so they need
+ * no network alias.
+ */
+export const WEBSITE_DOMAIN = "website-mock.test";
+export const WEBSITE_MOCK = "http://website-mock:4301";

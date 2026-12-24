@@ -7,7 +7,8 @@
 // - A mock that cannot be reached gets 502 and a log line.
 //
 // It is also the stack's DNS server (dns.mjs): any other outside name does not exist, unless
-// E2E_ALLOWED_HOSTS holds it.
+// E2E_ALLOWED_HOSTS holds it. The websites that tests make, one level below WEBSITE_DOMAIN, lead here
+// too and go to website-mock.
 //
 // Controls, over plain HTTP on 4070:
 //
@@ -16,6 +17,8 @@
 //   optional.
 // - GET /blocked?host=<host>: the outside names that were asked for and refused, each once. The filter
 //   is optional.
+// - POST /dns { host, txt, address }: the TXT records of a name below WEBSITE_DOMAIN, and an address
+//   other than this gateway's. Both are optional, and replace what the name had.
 import { copyFileSync, readFileSync } from "node:fs";
 import { lookup } from "node:dns/promises";
 import { createServer as createHttpServer, request as httpRequest } from "node:http";
@@ -24,7 +27,7 @@ import { networkInterfaces } from "node:os";
 import { pipeline } from "node:stream";
 
 import { startDns } from "./dns.mjs";
-import { ROUTES } from "./routes.mjs";
+import { ROUTES, WEBSITE_DOMAIN, WEBSITE_MOCK } from "./routes.mjs";
 
 const SERVICE_PORT = 443;
 const CONTROL_PORT = 4070;
@@ -37,6 +40,24 @@ const ALLOWED_HOSTS = (process.env.E2E_ALLOWED_HOSTS ?? "")
   .split(",")
   .map((host) => host.trim().toLowerCase())
   .filter(Boolean);
+
+/** What a test gave the names below WEBSITE_DOMAIN, by name. */
+const websiteNames = new Map();
+
+const isWebsiteName = (host) => host.endsWith(`.${WEBSITE_DOMAIN}`);
+
+/** This gateway's address in the stack. */
+function ownAddress() {
+  return Object.values(networkInterfaces())
+    .flat()
+    .find(({ family, internal }) => family === "IPv4" && !internal).address;
+}
+
+function website(host) {
+  return isWebsiteName(host)
+    ? { address: ownAddress(), txt: [], ...websiteNames.get(host) }
+    : null;
+}
 
 const recorded = [];
 const blocked = new Set();
@@ -94,7 +115,11 @@ function handleService(req, res) {
     console.error(`mock-gateway: ${message}`);
     sendJson(res, status, { error: "mock_gateway", message });
   };
-  const mock = Object.hasOwn(ROUTES, host) ? ROUTES[host] : null;
+  const mock = Object.hasOwn(ROUTES, host)
+    ? ROUTES[host]
+    : isWebsiteName(host)
+      ? WEBSITE_MOCK
+      : null;
   if (!mock) {
     req.resume();
     refuse(400, `no mock for ${req.method} https://${host}${path}`);
@@ -128,7 +153,15 @@ function handleService(req, res) {
   req.pipe(upstream);
 }
 
-function handleControl(req, res) {
+async function readJson(req) {
+  const chunks = [];
+  for await (const chunk of req) {
+    chunks.push(chunk);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+}
+
+async function handleControl(req, res) {
   const url = new URL(req.url, "http://localhost");
   if (req.method === "GET" && url.pathname === "/health") {
     sendJson(res, 200, { ok: true });
@@ -146,6 +179,16 @@ function handleControl(req, res) {
   if (req.method === "GET" && url.pathname === "/blocked") {
     const host = url.searchParams.get("host");
     sendJson(res, 200, { hosts: [...blocked].filter((name) => !host || name === host) });
+    return;
+  }
+  if (req.method === "POST" && url.pathname === "/dns") {
+    const { host, txt = [], address } = await readJson(req);
+    if (typeof host !== "string" || !isWebsiteName(host)) {
+      sendJson(res, 400, { error: `host must be below ${WEBSITE_DOMAIN}` });
+      return;
+    }
+    websiteNames.set(host, address ? { txt, address } : { txt });
+    sendJson(res, 200, { ok: true });
     return;
   }
   sendJson(res, 404, { error: "not_found" });
@@ -166,13 +209,18 @@ const servers = [
     ),
     SERVICE_PORT,
   ],
-  [createHttpServer(handleControl), CONTROL_PORT],
+  [
+    createHttpServer((req, res) => {
+      handleControl(req, res).catch((error) => sendJson(res, 500, { error: error.message }));
+    }),
+    CONTROL_PORT,
+  ],
 ];
 for (const [server, port] of servers) {
   server.listen(port, "0.0.0.0", () => console.log(`mock-gateway listening on ${port}`));
 }
 
-startDns({ allowed: ALLOWED_HOSTS, onBlocked: recordBlocked });
+startDns({ allowed: ALLOWED_HOSTS, onBlocked: recordBlocked, website });
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => process.exit(0));
