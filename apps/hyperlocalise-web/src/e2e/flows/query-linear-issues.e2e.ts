@@ -79,7 +79,7 @@ describe("Linear issues from queries", () => {
       expect(issue!.description).toContain("It is on the checkout button.");
       expect(issue!.description).toContain("fr-FR");
       expect(await linearLink(page).getAttribute("href")).toBe(issue!.url);
-      await toast(page, uiPattern(messages.sent, { team: team.name })).waitFor({
+      await toast(page, uiPattern(messages.sent, { destination: team.name })).waitFor({
         state: "visible",
         timeout: UI_TIMEOUT_MS,
       });

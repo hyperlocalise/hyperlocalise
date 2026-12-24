@@ -128,6 +128,8 @@ export type WorkspaceQaFinding = {
   issueIdentifier?: string | null;
   /** The issue someone sent this finding to Linear as. */
   linearIssue?: { identifier: string; url: string } | null;
+  /** The same in Jira. */
+  jiraIssue?: { identifier: string; url: string } | null;
   needsRecheck?: boolean;
   mqm?: QaFindingMqm;
 };
@@ -211,6 +213,8 @@ export type ProjectQaFinding = {
   issueIdentifier?: string | null;
   /** The issue someone sent this finding to Linear as. */
   linearIssue?: { identifier: string; url: string } | null;
+  /** The same in Jira. */
+  jiraIssue?: { identifier: string; url: string } | null;
   needsRecheck?: boolean;
   mqm?: QaFindingMqm;
 };

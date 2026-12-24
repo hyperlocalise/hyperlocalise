@@ -990,8 +990,10 @@ export type GoSvcIssueSheetIssue = {
   canEdit?: boolean;
   /** The issue this query, or the QA finding it was made from, was sent to Linear as. */
   linearIssue?: { identifier: string; url: string } | null;
-  /** The person may send the project's queries to Linear. Only on a single query. */
-  canSendToLinear?: boolean;
+  /** The same in Jira. */
+  jiraIssue?: { identifier: string; url: string } | null;
+  /** The person may send the project's queries to Linear and Jira. Only on a single query. */
+  canSendToIssueTracker?: boolean;
   priority?: string | null;
 };
 

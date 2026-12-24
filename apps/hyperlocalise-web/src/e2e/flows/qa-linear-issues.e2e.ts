@@ -123,7 +123,7 @@ describe("Linear issues from QA findings", () => {
 
       await selectFindings(page, [PROBLEM_KEYS.numbers, PROBLEM_KEYS.spelling]);
       await sendToTeam(page, chosen);
-      await toast(page, uiPattern(messages.sent, { count: 2, team: chosen.name })).waitFor({
+      await toast(page, uiPattern(messages.sent, { count: 2, destination: chosen.name })).waitFor({
         state: "visible",
         timeout: UI_TIMEOUT_MS,
       });
@@ -261,7 +261,7 @@ describe("Linear issues from QA findings", () => {
       await sendToTeam(page, team);
       await toast(
         page,
-        uiPattern(messages.sent, { count: LINEAR_QA_FINDING_ISSUES_MAX, team: team.name }),
+        uiPattern(messages.sent, { count: LINEAR_QA_FINDING_ISSUES_MAX, destination: team.name }),
       ).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect((await readLinearIssues(linear)).map(({ title }) => title)).toEqual(
         keys.slice(1).map(issueTitle),
@@ -351,7 +351,7 @@ describe("Linear issues from QA findings", () => {
         uiPattern(messages.partlySent, {
           count: filed.length,
           total: KEYS.length,
-          team: team.name,
+          destination: team.name,
         }),
       ).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect((await readLinearIssues(linear)).map(({ title }) => title)).toEqual(
@@ -363,7 +363,7 @@ describe("Linear issues from QA findings", () => {
 
       await setLinearMode(linear, "normal");
       await sendToTeam(page, team);
-      await toast(page, uiPattern(messages.sent, { count: 1, team: team.name })).waitFor({
+      await toast(page, uiPattern(messages.sent, { count: 1, destination: team.name })).waitFor({
         state: "visible",
         timeout: UI_TIMEOUT_MS,
       });
@@ -440,7 +440,7 @@ describe("Linear issues from QA findings", () => {
 
       // The finding is still selected.
       await sendToTeam(page, team);
-      await toast(page, uiPattern(messages.sent, { count: 1, team: team.name })).waitFor({
+      await toast(page, uiPattern(messages.sent, { count: 1, destination: team.name })).waitFor({
         state: "visible",
         timeout: UI_TIMEOUT_MS,
       });
@@ -492,7 +492,10 @@ describe("Linear issues from QA findings", () => {
       await teamItem(page, managerTeam).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await teamItem(page, adminTeam).count()).toBe(0);
       await teamItem(page, managerTeam).click();
-      await toast(page, uiPattern(messages.sent, { count: 1, team: managerTeam.name })).waitFor({
+      await toast(
+        page,
+        uiPattern(messages.sent, { count: 1, destination: managerTeam.name }),
+      ).waitFor({
         state: "visible",
         timeout: UI_TIMEOUT_MS,
       });
@@ -532,7 +535,7 @@ describe("Linear issues from QA findings", () => {
 
       // The finding is still selected.
       await sendToTeam(page, team);
-      await toast(page, uiPattern(messages.sent, { count: 1, team: team.name })).waitFor({
+      await toast(page, uiPattern(messages.sent, { count: 1, destination: team.name })).waitFor({
         state: "visible",
         timeout: UI_TIMEOUT_MS,
       });
@@ -568,7 +571,7 @@ describe("Linear issues from QA findings", () => {
       expect(await readLinearIssues(linear)).toEqual([]);
 
       await sendToTeam(page, kept);
-      await toast(page, uiPattern(messages.sent, { count: 1, team: kept.name })).waitFor({
+      await toast(page, uiPattern(messages.sent, { count: 1, destination: kept.name })).waitFor({
         state: "visible",
         timeout: UI_TIMEOUT_MS,
       });
@@ -592,7 +595,7 @@ describe("Linear issues from QA findings", () => {
       await openPage(page, organizationPath(project.organizationSlug, "/qa"), "page-qa");
       await selectFindings(page, ["home.title", "cart.title"]);
       await sendToTeam(page, team);
-      const sent = toast(page, uiPattern(messages.sent, { count: 2, team: team.name }));
+      const sent = toast(page, uiPattern(messages.sent, { count: 2, destination: team.name }));
       await sent.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       const issues = await readLinearIssues(linear);
@@ -652,7 +655,7 @@ describe("Linear issues from QA findings", () => {
         uiPattern(messages.partlySent, {
           count: open.length,
           total: KEYS.length,
-          team: team.name,
+          destination: team.name,
         }),
       ).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       const titles = async () => (await readLinearIssues(linear)).map(({ title }) => title);

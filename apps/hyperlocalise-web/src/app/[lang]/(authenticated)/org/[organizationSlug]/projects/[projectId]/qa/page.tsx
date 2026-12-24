@@ -36,14 +36,14 @@ async function ProjectQaLoader({
   const { organizationSlug, projectId } = await params;
   const auth = await requireAppAuthContext({ organizationSlug });
   const canPromoteFindings = hasCapability(auth.membership.role, "write_back:translation");
-  const canSendToLinear = hasCapability(auth.membership.role, "reviews:approve");
+  const canSendToIssueTracker = hasCapability(auth.membership.role, "reviews:approve");
 
   return (
     <QaProjectPageContent
       organizationSlug={organizationSlug}
       projectId={projectId}
       canPromoteFindings={canPromoteFindings}
-      canSendToLinear={canSendToLinear}
+      canSendToIssueTracker={canSendToIssueTracker}
     />
   );
 }

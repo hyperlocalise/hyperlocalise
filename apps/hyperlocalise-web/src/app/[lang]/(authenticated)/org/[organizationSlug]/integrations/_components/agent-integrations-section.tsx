@@ -49,6 +49,7 @@ import {
   workspacePipesSourceControlSlugs,
   type WorkspaceIntegrationSummary,
 } from "@/lib/integrations/workspace-integrations";
+import { JIRA_PIPES_SLUG } from "@/lib/jira/constants";
 import { LINEAR_PIPES_SLUG } from "@/lib/linear/constants";
 import type { PipesProviderSlug } from "@/lib/pipes/providers";
 
@@ -176,8 +177,8 @@ export function CollaborationIntegrationsSection({
   organizationSlug,
   userCanManage,
   userIsAdmin,
-  userCanConnectLinear,
-}: AgentIntegrationsSectionProps & { userIsAdmin: boolean; userCanConnectLinear: boolean }) {
+  userCanConnectIssueTrackers,
+}: AgentIntegrationsSectionProps & { userIsAdmin: boolean; userCanConnectIssueTrackers: boolean }) {
   const comingSoonCollaborationAgents = useWorkspaceIntegrations(
     workspaceComingSoonCollaborationSlugs,
   );
@@ -190,7 +191,7 @@ export function CollaborationIntegrationsSection({
         organizationSlug={organizationSlug}
         slugs={workspacePipesCollaborationSlugs}
         disabled={!userIsAdmin}
-        enabledSlugs={userCanConnectLinear ? [LINEAR_PIPES_SLUG] : []}
+        enabledSlugs={userCanConnectIssueTrackers ? [JIRA_PIPES_SLUG, LINEAR_PIPES_SLUG] : []}
       />
       {comingSoonCollaborationAgents.map((agent, index) => (
         <ComingSoonIntegrationRow

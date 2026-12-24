@@ -13,7 +13,6 @@
 "use client";
 
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { LinearTeamMenu } from "@/components/linear/linear-team-menu";
@@ -23,6 +22,7 @@ import type { LinearTeamOption } from "@/lib/go-svc/go-svc-dev-tools-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { LINEAR_QA_FINDING_ISSUES_MAX } from "@/lib/linear/qa-finding-issues-limits";
 
+import { toastFindingsSent } from "./qa-findings-sent-toast";
 import { qaSendToLinearMenuMessages as messages } from "./qa-send-to-linear-menu.messages";
 
 /** Files the selected QA findings as Linear issues in a team the person picks. */
@@ -35,41 +35,19 @@ export function QaSendToLinearMenu({
   organizationSlug: string;
   findingIds: readonly string[];
   disabled: boolean;
-  /** The findings that now have a Linear issue. */
+  /** Called with the findings that got an issue. The others stay selected, to send again. */
   onSent: (findingIds: string[]) => void;
 }) {
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
 
   async function send(team: LinearTeamOption) {
-    const {
-      issues,
-      alreadySent = [],
-      failedCount,
-      skippedCount,
-    } = await goSvcClient.devTools.createLinearQaFindingIssues(organizationSlug, {
+    const sent = await goSvcClient.devTools.createLinearQaFindingIssues(organizationSlug, {
       teamId: team.id,
       findingIds: [...findingIds],
     });
-    const missed = failedCount + skippedCount;
-    const first = issues[0] ?? alreadySent[0];
-    const values = { count: issues.length, total: issues.length + missed, team: team.name };
-    toast.success(
-      issues.length === 0 && missed === 0
-        ? intl.formatMessage(messages.alreadySent, { count: alreadySent.length })
-        : intl.formatMessage(missed > 0 ? messages.partlySent : messages.sent, values),
-      first
-        ? {
-            action: {
-              label: intl.formatMessage(linearTeamMenuMessages.openIssue, {
-                identifier: first.identifier,
-              }),
-              onClick: () => window.open(first.url, "_blank", "noopener,noreferrer"),
-            },
-          }
-        : undefined,
-    );
-    onSent([...issues, ...alreadySent].map((issue) => issue.findingId));
+    const texts = { ...messages, openIssue: linearTeamMenuMessages.openIssue };
+    onSent(toastFindingsSent(intl, texts, team.name, sent));
   }
 
   return (

@@ -7,7 +7,7 @@ import (
 	"net/http"
 )
 
-// registerDevTools adds the routes for Bitbucket, Linear, Figma and the email agent.
+// registerDevTools adds the routes for Bitbucket, Linear, Jira, Figma and the email agent.
 func (api *pipesAPI) registerDevTools(mux *http.ServeMux, verifier SessionVerifier) {
 	register := func(method, path, capability string, fn func(*pipesAPI, *http.Request, pipesActor) (any, int, error)) {
 		registerAuthenticated(mux, verifier, method+" "+orgRoutePrefix+path, api.handleCapability(capability, bindActor(api, fn)))
@@ -22,6 +22,9 @@ func (api *pipesAPI) registerDevTools(mux *http.ServeMux, verifier SessionVerifi
 	register(http.MethodGet, "/linear/teams", "reviews:approve", (*pipesAPI).listLinearTeams)
 	register(http.MethodPost, "/linear/qa-finding-issues", "reviews:approve", (*pipesAPI).createLinearQaFindingIssues)
 	register(http.MethodPost, "/linear/query-issues", "reviews:approve", (*pipesAPI).createLinearQueryIssue)
+	register(http.MethodGet, "/jira/projects", "reviews:approve", (*pipesAPI).listJiraProjects)
+	register(http.MethodPost, "/jira/qa-finding-issues", "reviews:approve", (*pipesAPI).createJiraQaFindingIssues)
+	register(http.MethodPost, "/jira/query-issues", "reviews:approve", (*pipesAPI).createJiraQueryIssue)
 
 	register(http.MethodGet, "/figma-connections", "integrations:read", (*pipesAPI).listFigmaConnections)
 	register(http.MethodPost, "/figma-connections", "provider_credentials:write", (*pipesAPI).createFigmaConnection)

@@ -54,6 +54,7 @@ import {
   issueTypeValues,
 } from "./issue-detail-utils";
 import { IssueExternalLinkRow } from "./issue-external-link-row";
+import { IssueJiraRow } from "./issue-jira-row";
 import { IssueLinearRow } from "./issue-linear-row";
 import { buildIssueLocaleOptions } from "./issue-locale-picker";
 import { IssuePanelLink } from "./issue-panel-link";
@@ -531,6 +532,12 @@ export function IssueStatusPanel({
         )}
         {linkRow}
         <IssueLinearRow
+          organizationSlug={organizationSlug}
+          projectId={projectId}
+          issue={issue}
+          disabled={disabled}
+        />
+        <IssueJiraRow
           organizationSlug={organizationSlug}
           projectId={projectId}
           issue={issue}

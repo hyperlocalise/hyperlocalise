@@ -1,0 +1,66 @@
+---
+title: "Connect Jira"
+description: "Connect your Jira Cloud account to create Jira issues from QA findings and queries, each with a link back to Hyperlocalise."
+---
+
+Connect your Jira account in workspace **Integrations**, or from **Send to Jira** on a QA page or a query. Hyperlocalise uses the connection to list the projects you can create issues in, and to create the issues you choose. It does not change, close or delete existing issues.
+
+## Prerequisites
+
+| Requirement | Description |
+| --- | --- |
+| Reviewer, localization manager, or admin | Each person connects and disconnects their own Jira account. [Other roles](/platform/workspace/roles) can't. |
+| Jira Cloud account | An Atlassian account that can create issues in the projects you want to use. You sign in to Atlassian to approve access. Hyperlocalise never sees your password. Jira Data Center and Jira Server are not supported. |
+
+## Connect Jira
+
+1. Open **Integrations**. Jira is listed under **Collaboration**.
+2. Choose **Connect** on **Jira**.
+3. Sign in to Atlassian in the window that opens, pick the site to use, and approve access. If your company lets only admins approve new apps, ask a Jira admin.
+
+The row then shows **Connected**. Issues are created in the name of the person whose connection is used.
+
+If access expires, the row shows **Reconnect**. Choose it and approve access again. If someone removes the access in Atlassian itself, the row can still show **Connected**. **Send to Jira** then offers **Connect Jira**: choose it to approve access again.
+
+## File QA findings in Jira
+
+1. On a native project's **QA** page, or on the workspace **QA** overview, open the findings table.
+2. Select one or more open findings (at most 25 per action).
+3. Choose **Send to Jira** and find the Jira project by its name or key. If your account has several sites, each project shows its site.
+
+Hyperlocalise creates one issue per finding. The summary has the check type, language and string key. The description has the finding's message, the source and the translation, and a link back to the project's **QA** page. Findings with **Error** severity get **High** priority and warnings get **Medium**, if the Jira project uses those priority names. Otherwise the issue gets the project's default.
+
+If Jira creates only some of the issues, the findings without one stay selected, so you can send them again. A finding that someone ignored in the meantime gets no issue.
+
+A finding with an issue shows its key, such as **Jira LOC-12**, on the QA page. Its details link to the issue. **Send to Jira** leaves out findings that have one, also when a colleague created it, so no finding gets two issues in Jira. The key stays with the finding in later scans until a scan no longer finds the problem. If the problem comes back after that, you can send it again.
+
+## Send a query to Jira
+
+Open the query and choose **Send to Jira** under **Links** in its side panel, then pick the Jira project. The issue gets the query's title, description, project, string, language and source text, and a link back to the query. Priority **P0** becomes **Highest** in Jira, **P1** **High** and **P2** **Medium**.
+
+Afterwards the panel links to the issue, for everyone who can open the query, and it can't be sent a second time. A query created from a QA finding shares one issue with that finding. The query must be open or in progress.
+
+A finding or query can have one issue in Jira and one in [Linear](/platform/connections/linear).
+
+## Issue types and required fields
+
+Hyperlocalise creates a **Task** if the project has that type and nothing in it stops us. Otherwise it tries **Bug**, **Story** and the project's other types. It does not create subtasks or epics.
+
+Some projects require fields that Hyperlocalise can't fill, such as a team or a cost centre. If every issue type has one, no issue is created and the message names the fields. Ask the project's admin to make them optional or to give them a default value, or choose another project.
+
+## What it does not do
+
+Hyperlocalise does not sync status, comments or assignees between Jira and your workspace. Close or reopen findings and queries in the workspace when the work in Jira is done.
+
+## If something goes wrong
+
+| Message | What to do |
+| --- | --- |
+| **Connect your Jira account to send findings there.** | Choose **Connect Jira** and approve access. |
+| **You can't create issues in any Jira project.** | Ask a Jira admin for the **Create issues** permission in the project you need, or connect the Atlassian site that has it. |
+| **This Jira project requires fields we can't fill** | See [Issue types and required fields](#issue-types-and-required-fields). |
+| **Could not create Jira issues.** | Jira may be unavailable. Try again in a few minutes. |
+
+## Disconnect Jira
+
+Open **Integrations** and choose **Disconnect** on **Jira**. Hyperlocalise stops using the connection immediately. To remove access on the Atlassian side too, open your Atlassian account's **Connected apps** and remove it there.
