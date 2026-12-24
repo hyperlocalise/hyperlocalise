@@ -40,10 +40,11 @@ const PROVIDER_KEY_REJECTED_PATTERN = new RegExp(
 );
 
 // A machine translation profile is named after its provider (`mtProfileLines`). CLIs before
-// `error.reason` only print the engine's error code.
+// `error.reason` only print the engine's error code, and give a key that Google refuses the code of
+// any other bad request.
 const ENGINE_KEY_REJECTED_PATTERN = new RegExp(
   `for profile "(${ownKeyMachineTranslationEngines.map((engine) => engine.provider).join("|")})"` +
-    " \\([^)\\n]*\\): mt_auth_failed\\b",
+    " \\([^)\\n]*\\): (?:mt_auth_failed\\b|[^\\n]*API key not valid)",
 );
 
 /** The provider that refused the workspace's own API key, or null when none did. */

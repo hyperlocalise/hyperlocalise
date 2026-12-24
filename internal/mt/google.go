@@ -66,6 +66,9 @@ type googleErrorResponse struct {
 			Domain string `json:"domain"`
 			Reason string `json:"reason"`
 		} `json:"errors"`
+		Details []struct {
+			Reason string `json:"reason"`
+		} `json:"details"`
 	} `json:"error"`
 }
 
@@ -161,7 +164,7 @@ func googleHTTPError(statusCode int, path string, body []byte) *Error {
 	message := googleErrorMessage(statusCode, parsed, body)
 
 	switch {
-	case statusCode == http.StatusBadRequest && reason == "keyInvalid":
+	case statusCode == http.StatusBadRequest && (reason == "keyInvalid" || refusesGoogleKey(parsed)):
 		return &Error{Code: ErrorCodeAuthFailed, Message: message, StatusCode: statusCode, Path: path}
 	case statusCode == http.StatusBadRequest:
 		return &Error{Code: ErrorCodeUpstream, Message: message, StatusCode: statusCode, Path: path}
@@ -185,6 +188,17 @@ func firstGoogleError(parsed googleErrorResponse) (reason, domain string) {
 		return "", ""
 	}
 	return parsed.Error.Errors[0].Reason, parsed.Error.Errors[0].Domain
+}
+
+// refusesGoogleKey reports whether the answer says that the key is not valid. Its older reason is
+// then only "badRequest".
+func refusesGoogleKey(parsed googleErrorResponse) bool {
+	for _, detail := range parsed.Error.Details {
+		if detail.Reason == "API_KEY_INVALID" {
+			return true
+		}
+	}
+	return false
 }
 
 func googleErrorMessage(statusCode int, parsed googleErrorResponse, body []byte) string {

@@ -117,6 +117,18 @@ func TestGoogleClientTranslateAuthFailedInvalidAPIKey(t *testing.T) {
 	require.Equal(t, ErrorCodeAuthFailed, typed.Code)
 }
 
+func TestGoogleClientTranslateAuthFailedInvalidAPIKeyDetails(t *testing.T) {
+	client := newGoogleTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","errors":[{"message":"API key not valid. Please pass a valid API key.","domain":"global","reason":"badRequest"}],"status":"INVALID_ARGUMENT","details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"API_KEY_INVALID","domain":"googleapis.com"}]}}`))
+	})
+
+	_, err := client.Translate(t.Context(), Request{SourceLocale: "en", TargetLocale: "fr", Sources: []string{"hi"}})
+	typed, ok := AsError(err)
+	require.True(t, ok)
+	require.Equal(t, ErrorCodeAuthFailed, typed.Code)
+}
+
 func TestGoogleClientTranslateRateLimited429(t *testing.T) {
 	client := newGoogleTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusTooManyRequests)

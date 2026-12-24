@@ -56,6 +56,15 @@ describe("rejectedKeyProvider", () => {
     expect(rejectedKeyProvider(output("mt_rate_limited"))).toBeNull();
   });
 
+  it("knows Google's own answer to an invalid key, which older CLIs call a bad request", () => {
+    const output = (reason: string) =>
+      `mt batch translation failed for profile "google_translate" (en-US -> fr-FR): mt_upstream_error: Google Cloud Translation error (400): ${reason}`;
+    expect(rejectedKeyProvider(output("API key not valid. Please pass a valid API key."))).toBe(
+      "google_translate",
+    );
+    expect(rejectedKeyProvider(output("Bad language pair"))).toBeNull();
+  });
+
   it("is null for the managed gateway and for other failures", () => {
     expect(rejectedKeyProvider(failure("ai_gateway", "401 Unauthorized"))).toBeNull();
     expect(rejectedKeyProvider(failure("openai", "429 Too Many Requests"))).toBeNull();
