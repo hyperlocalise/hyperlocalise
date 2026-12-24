@@ -330,7 +330,7 @@ The emulator's version is set in two places: `docker/workos-emulator-e2e/package
 
 ### GitLab
 
-The mock keeps real Git repositories, so what the app commits through GitLab's API can also be cloned, and the other way round. A test makes its own project with `createGitLabProject` in `helpers/gitlab-fixture.ts`, and gets an access token that reaches only that project. It can then change files as a colleague, merge or close a merge request as a reviewer, make the token expire or GitLab go down, and read the files on any branch.
+The mock keeps real Git repositories, so what the app commits through GitLab's API can also be cloned, and the other way round. A test makes its own project with `createGitLabProject` in `helpers/gitlab-fixture.ts`, and gets an access token that reaches only that project. It can then change files as a colleague, merge or close a merge request as a reviewer, make the token expire or GitLab go down, hold GitLab's answers while a sync is going, and read the files on any branch.
 
 - **Permissions are checked.** Reading files needs the Reporter role and the `read_api` scope, and writing needs Developer and `api`. Git needs `read_repository`, `write_repository` or `api`. An unknown token gets 401.
 - **Only access tokens.** The **GitLab.com sign-in** row on the Integrations page is a [Pipes connection](#pipes-connections), and its token does not work here.
@@ -638,9 +638,9 @@ Start from these helpers:
 | `helpers/contentful-fixture.ts` | Make a Contentful space with entries and images, connect it, add an automation that translates it, edit or publish an entry as an editor, make Contentful fail, and read the entries and what a run did. |
 | `helpers/webflow-fixture.ts` | Make a Webflow site with posts, connect it, add an automation that imports it, start an import or a push, edit or delete a post as an editor, make Webflow fail, and read the posts in each language. |
 | `helpers/storyblok-fixture.ts` | Make a Storyblok space with stories, connect it, add an automation that imports it, start an import or a push, edit, move or delete a story as an editor, make Storyblok fail, and read a story in each language. |
-| `helpers/gitlab-fixture.ts` | Make a GitLab project with files and a token for it, connect it on the Integrations page, act as a colleague or a reviewer, make GitLab fail, and read its branches, files, merge requests and the calls that changed something. |
+| `helpers/gitlab-fixture.ts` | Make a GitLab project with files and a token for it, connect it on the Integrations page, act as a colleague or a reviewer, make GitLab fail or wait, and read its branches, files, merge requests and the calls that changed something. |
 | `helpers/bitbucket-fixture.ts` | Make a Bitbucket repository with files and an account for it, connect it on the Integrations page, push as a colleague, forge a push, review a pull request, make Bitbucket fail, and read its branches, files, pull requests, webhooks and calls. |
-| `helpers/content-sync-fixture.ts` | Set up a project's sync with GitLab or Bitbucket in the browser, run it there or through the API, wait for a run, and read the runs and the project's strings. |
+| `helpers/content-sync-fixture.ts` | Set up a project's sync with GitLab or Bitbucket in the browser, run it there or through the API, wait for a run, and read its settings and runs and the project's strings. |
 | `helpers/sanity-fixture.ts` | Make a Sanity project with documents, connect it, add an automation that imports it, start an import or a push, edit, publish or delete a document as an editor, make Sanity fail, and read the documents and drafts. |
 | `helpers/intercom-fixture.ts` | Fill an Intercom workspace with articles, connect it without the sign-in window, add an automation that imports it, start an import or a push, edit, publish or delete an article as an editor, make Intercom fail, and read the articles and drafts. |
 | `helpers/google-drive-fixture.ts` | Make a Google Drive with folders and files, connect it, add an automation that watches a folder, run the check for changed files, change or trash a file as a person in Drive, and read what the app wrote. |

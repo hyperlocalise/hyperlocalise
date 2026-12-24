@@ -64,6 +64,8 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/notification-settings.e2e.ts",
   // Runs the global translation-qa-scan job, which starts every project's daily scan.
   "src/e2e/flows/qa-daily-scan.e2e.ts",
+  // Runs the global project-content-sync job, and holds GitLab while a sync is going.
+  "src/e2e/flows/content-sync-schedule.e2e.ts",
   // Runs the global jobs that restart lost uploads, guidelines and scans, and pauses a worker.
   "src/e2e/flows/recovery-sweeps.e2e.ts",
   // Runs the global jobs that go on with waiting workflow runs and announce job changes.
