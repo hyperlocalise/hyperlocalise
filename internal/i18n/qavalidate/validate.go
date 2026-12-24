@@ -170,7 +170,9 @@ func (p Policy) Validate() error {
 // checks this version does not know and turns off the ones the caller did not send. It returns the
 // names of both.
 func (p *Policy) Reconcile() (unknown, missing []string) {
-	p.applyDefaults()
+	if p.Checks == nil {
+		p.Checks = map[string]Setting{}
+	}
 	for name := range p.Checks {
 		if !slices.Contains(checkTypes, name) {
 			unknown = append(unknown, name)

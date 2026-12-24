@@ -25,3 +25,6 @@ if readelf --program-headers "$OUT/bootstrap" | grep -q INTERP; then
 fi
 
 bash apps/go-svc/build/fetch-dictionaries.sh "$REPO_ROOT" "$REPO_ROOT/$OUT/assets/hunspell" "$REPO_ROOT/$OUT/assets/licenses"
+# The fetch script leaves some dictionaries readable only by their owner, and Lambda runs the program
+# as another user.
+chmod -R a+rX "$OUT/assets"

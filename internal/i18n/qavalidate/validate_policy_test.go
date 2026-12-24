@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -530,5 +531,32 @@ func TestValidateBatchWhitespaceMismatch(t *testing.T) {
 	}
 	if len(report.Results[0].Checks) != 0 {
 		t.Fatalf("checks = %+v, want none when format was off", report.Results[0].Checks)
+	}
+}
+
+func TestReconcileTurnsOffEveryCheckTheCallerLeftOut(t *testing.T) {
+	policy := Policy{Version: PolicyVersion, Checks: map[string]Setting{
+		"format":  {Enabled: true, Severity: "error"},
+		"made_up": {Enabled: true, Severity: "warning"},
+	}}
+	unknown, missing := policy.Reconcile()
+	if !slices.Equal(unknown, []string{"made_up"}) {
+		t.Fatalf("unknown = %v", unknown)
+	}
+	if len(missing) != len(checkTypes)-1 {
+		t.Fatalf("missing = %v, want every check but format", missing)
+	}
+	for name, setting := range policy.Checks {
+		if setting.Enabled != (name == "format") {
+			t.Errorf("%s enabled = %v", name, setting.Enabled)
+		}
+	}
+	if err := policy.Validate(); err != nil {
+		t.Fatal(err)
+	}
+
+	var empty Policy
+	if _, missing := empty.Reconcile(); len(missing) != len(checkTypes) {
+		t.Fatalf("missing = %v, want every check", missing)
 	}
 }
