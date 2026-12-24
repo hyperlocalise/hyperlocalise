@@ -40,6 +40,17 @@ func linkedProjectAllLocalesSQL(org, user int) string {
 		` or ` + projectGrantAllLocalesAccessSQL("p.id", "$"+itoa(user), "$"+itoa(org)) + `)`
 }
 
+// linkedProjectReadLocalesSQL lists, in rows, the languages the user reads a linked project p in,
+// when linkedProjectAllLocalesSQL is false.
+func linkedProjectReadLocalesSQL(org, user int) string {
+	o, u := "$"+itoa(org), "$"+itoa(user)
+	return `select unnest(p.owning_team_locales) as locale where ` + linkedProjectTeamSQL(org, user) + `
+      union all
+      select granted.locale from project_access_grants linked cross join unnest(linked.locales) granted(locale)
+      where linked.project_id=p.id and linked.organization_id=` + o + `
+        and ` + projectGrantLocaleAccessSQL("p.id", u, o, "granted.locale")
+}
+
 // memoryEntryReadPredicate is true for the entries (aliased entry) of a memory the user can open
 // that are in a language they may read. Parameters are as for memoryAccessPredicate.
 func memoryEntryReadPredicate(alias, entry string, org, user, manager int) string {
@@ -85,11 +96,7 @@ func libraryReadLocales(ctx context.Context, db dictionaryDB, table, linkTable, 
     from `+linkTable+` link
     join projects p on p.id=link.project_id and p.organization_id=$1
     cross join lateral (
-      select unnest(p.owning_team_locales) as locale where `+linkedProjectTeamSQL(1, 2)+`
-      union all
-      select granted.locale from project_access_grants linked cross join unnest(linked.locales) granted(locale)
-      where linked.project_id=p.id and linked.organization_id=$1
-        and `+projectGrantLocaleAccessSQL("p.id", "$2", "$1", "granted.locale")+`
+      `+linkedProjectReadLocalesSQL(1, 2)+`
     ) readable
     where link.`+linkColumn+`=lib.id and link.organization_id=$1), '{}'::text[])
 from `+table+` lib where lib.id=any($4::uuid[]) and not (`+fullAccessSQL+`)`, organizationID, userID, false, ids)

@@ -122,6 +122,24 @@ describe("Human Approval compiler", () => {
     );
   });
 
+  it("accepts hours to decide in instead of a fixed deadline", () => {
+    const result = compileVisualWorkflowV3Definition(
+      workflow({
+        id: "approval",
+        type: "flow.human_approval",
+        config: {
+          kind: "flow.human_approval",
+          reviewerType: "user",
+          reviewerId: "user_123",
+          prompt: "Review this artifact",
+          dueInHours: 48,
+        },
+      }),
+    );
+
+    expect(result.issues).toEqual([]);
+  });
+
   it("accepts required values supplied through bindings", () => {
     const result = compileVisualWorkflowV3Definition(
       workflow({

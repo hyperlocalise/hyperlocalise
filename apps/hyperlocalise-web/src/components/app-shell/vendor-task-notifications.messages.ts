@@ -37,6 +37,22 @@ export const vendorTaskNotificationsMessages = defineMessages({
     id: "aU0JfXfmuT",
     description: "Button in the vendor task updates menu that marks every update read",
   },
+  emailMe: {
+    defaultMessage: "Email me about my tasks",
+    id: "4zFHvoEhM8",
+    description:
+      "Switch in the vendor task updates menu that turns emails about their tasks on or off",
+  },
+  emailLoadError: {
+    defaultMessage: "Could not load your email setting.",
+    id: "NnEItA9ksv",
+    description: "Shown in the vendor task updates menu when the email setting fails to load",
+  },
+  emailSaveError: {
+    defaultMessage: "Could not save your email setting.",
+    id: "izk12CIOid",
+    description: "Toast when the email setting in the vendor task updates menu fails to save",
+  },
   assigned: {
     defaultMessage: "You were given this task",
     id: "SZRKj9gYdJ",

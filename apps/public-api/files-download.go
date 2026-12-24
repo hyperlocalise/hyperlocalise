@@ -24,6 +24,7 @@ const fileDownloadWriteTimeout = 10 * time.Minute
 var (
 	errStoredFileNotFound     = fmt.Errorf("%w: stored file", errResourceNotFound)
 	errFileStorageUnavailable = errors.New("file storage is not configured")
+	errTranslationsNeedReview = errors.New("translations need review")
 )
 
 // storedFileDownload is an open stored file. The caller closes Body.
@@ -52,14 +53,16 @@ func (s *postgresStore) storedFileStore(provider string) (objectstore.Store, err
 func (s *postgresStore) openStoredFile(ctx context.Context, actor principal, fileID string) (storedFileDownload, error) {
 	var projectID, createdBy *string
 	var provider, key string
-	var conversationOpen, conversationHidden bool
+	var conversationOpen, conversationHidden, heldForReview bool
 	var file storedFileDownload
 	err := s.pool.QueryRow(ctx, `SELECT f.project_id, f.created_by_user_id::text, f.storage_provider, f.storage_key,
 			f.filename, f.content_type,
-			`+storedFileConversationOpenPredicate(actor)+`, `+storedFileConversationHiddenPredicate(actor)+`
+			`+storedFileConversationOpenPredicate(actor)+`, `+storedFileConversationHiddenPredicate(actor)+`,
+			f.source_kind = 'job_output' AND EXISTS (SELECT 1 FROM projects p
+				WHERE p.id = f.project_id AND p.delivery_requirement <> 'any')
 		FROM stored_files f
 		WHERE f.id = $3 AND f.organization_id = $1`, actor.OrganizationID, actor.UserID, fileID).
-		Scan(&projectID, &createdBy, &provider, &key, &file.Filename, &file.ContentType, &conversationOpen, &conversationHidden)
+		Scan(&projectID, &createdBy, &provider, &key, &file.Filename, &file.ContentType, &conversationOpen, &conversationHidden, &heldForReview)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return storedFileDownload{}, errStoredFileNotFound
 	}
@@ -80,6 +83,10 @@ func (s *postgresStore) openStoredFile(ctx context.Context, actor principal, fil
 		}
 	} else if !isWorkspaceOperator(actor) && createdBy != nil && *createdBy != actor.UserID {
 		return storedFileDownload{}, errStoredFileNotFound
+	}
+	// A job's own output holds text as the job wrote it, before any review.
+	if heldForReview {
+		return storedFileDownload{}, errTranslationsNeedReview
 	}
 	store, err := s.storedFileStore(provider)
 	if err != nil {
@@ -117,6 +124,9 @@ func (s apiServer) fileDownload(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, errStoredFileNotFound):
 		writeError(w, http.StatusNotFound, "file_not_found", "File not found")
+		return
+	case errors.Is(err, errTranslationsNeedReview):
+		writeError(w, http.StatusConflict, "translations_need_review", "This project delivers translations only after review. Download the translated file instead of the job's output.")
 		return
 	case errors.Is(err, errFileStorageUnavailable):
 		logRequestFailure(w, "store_request_failed", "download file", err)

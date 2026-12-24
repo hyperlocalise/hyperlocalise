@@ -111,6 +111,26 @@ describe("DownloadTranslationsDialog", () => {
     expect(revokeObjectUrlMock).toHaveBeenCalledWith("blob:translation");
   });
 
+  it("says what the project delivers, and does not offer to download the rest", () => {
+    renderDialog(
+      <DownloadTranslationsDialog
+        open
+        onOpenChange={() => undefined}
+        organizationSlug="acme"
+        projectId="proj_1"
+        sourcePaths={["marketing/home.json"]}
+        initialSourcePath="marketing/home.json"
+        targetLocales={["fr-FR"]}
+        deliveryRequirement="two_reviews"
+      />,
+    );
+
+    const approvedOnly = screen.getByRole("checkbox", { name: "Approved translations only" });
+    expect(approvedOnly).toBeChecked();
+    expect(approvedOnly).toBeDisabled();
+    expect(screen.getByText(/two people have finished a review task/)).toBeInTheDocument();
+  });
+
   it("keeps the chosen language and files when the lists refresh while it is open", () => {
     const dialog = () => (
       <IntlProvider locale="en" messages={{}}>

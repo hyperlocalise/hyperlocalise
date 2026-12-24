@@ -134,6 +134,50 @@ func TestTeamShareWithReviewerApprovesInItsLanguages(t *testing.T) {
 	require.ErrorIs(t, err, errLocaleForbidden)
 }
 
+func TestLimitedOwningTeamReadsQAFindingsInItsLanguages(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	item := f.createString(t, "", "home.title", "Welcome", nil)
+	for locale, text := range map[string]string{"de": "Wilkommen", "fr": "Bienvenu"} {
+		_, err := f.store.putTranslation(ctx, f.actor, f.project, item.ID, locale, translationWrite{Text: text, Status: "draft"})
+		require.NoError(t, err)
+	}
+	runID := uuid.NewString()
+	f.exec(t, `INSERT INTO translation_qa_runs (id, organization_id, project_id, trigger, status, summary, finding_count, error_count, completed_at)
+		VALUES ($1, $2, $3, 'manual', 'succeeded', '{"byCheckType":{}}'::jsonb, 2, 2, now())`, runID, f.actor.OrganizationID, f.project)
+	f.exec(t, `INSERT INTO translation_qa_findings (run_id, organization_id, project_id, translation_key_id, key, target_locale,
+			check_type, severity, category, message, source_text, target_text)
+		VALUES ($1, $2, $3, $4, 'home.title', 'de', 'spelling', 'error', 'spelling', 'Misspelled', 'Welcome', 'Wilkommen'),
+			($1, $2, $3, $4, 'home.title', 'fr', 'spelling', 'error', 'spelling', 'Misspelled', 'Welcome', 'Bienvenu')`,
+		runID, f.actor.OrganizationID, f.project, item.ID)
+	listed := func(actor principal, filters qaFindingFilters) []string {
+		t.Helper()
+		filters.Status, filters.Limit = "open", 10
+		findings, total, _, err := f.store.listQAFindings(ctx, actor, f.project, filters)
+		require.NoError(t, err)
+		require.Len(t, findings, total)
+		locales := []string{}
+		for _, finding := range findings {
+			locales = append(locales, finding.Locale)
+		}
+		return locales
+	}
+
+	translator := f.member(t, "translator")
+	f.joinDefaultTeam(t, translator.UserID)
+	require.Equal(t, []string{"de", "fr"}, listed(translator, qaFindingFilters{}))
+	f.exec(t, `UPDATE projects SET owning_team_locales = '{fr}' WHERE id = $1`, f.project)
+	require.Equal(t, []string{"fr"}, listed(translator, qaFindingFilters{}))
+	require.Equal(t, []string{"fr"}, listed(translator, qaFindingFilters{RunID: runID}))
+	require.Empty(t, listed(translator, qaFindingFilters{Locale: "de"}))
+	require.Equal(t, []string{"de", "fr"}, listed(f.actor, qaFindingFilters{}), "an admin reads every language")
+
+	// A share adds its languages to the team's.
+	f.exec(t, `INSERT INTO project_access_grants (organization_id, project_id, user_id, role, locales)
+		VALUES ($1, $2, $3, 'viewer', '{de}')`, f.actor.OrganizationID, f.project, translator.UserID)
+	require.Equal(t, []string{"de", "fr"}, listed(translator, qaFindingFilters{}))
+}
+
 func TestLimitedOwningTeamWorksOnlyInItsLanguages(t *testing.T) {
 	f := newDBFixture(t)
 	ctx := t.Context()

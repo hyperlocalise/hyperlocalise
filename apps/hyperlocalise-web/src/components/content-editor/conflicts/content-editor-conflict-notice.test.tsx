@@ -16,6 +16,10 @@ import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ContentEditorEditsStore } from "../project-file/live-sync/content-editor-edits-store";
+import {
+  ContentEditorRefusedSaves,
+  ContentEditorRefusedSavesContext,
+} from "../project-file/content-editor-refused-saves";
 import type { ContentEditorCellNotice } from "../project-file/live-sync/content-editor-conflicts-store";
 import type { ContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync";
 import { ContentEditorLiveSyncContext } from "../project-file/live-sync/content-editor-live-sync-context";
@@ -84,6 +88,47 @@ describe("ContentEditorConflictNotice", () => {
     await press("Keep mine");
     expect(toastError).toHaveBeenCalledExactlyOnceWith("Fix the glossary term first");
     expect(screen.getByRole("button", { name: "Keep mine" })).toHaveProperty("disabled", false);
+  });
+
+  it("shows the newer text without live sync, until the row is saved or the text is taken", async () => {
+    const refusedSaves = new ContentEditorRefusedSaves();
+    const discard = vi.fn();
+    let isDirty = true;
+    let settle = () => {};
+    refusedSaves.attachDrafts({
+      isDirty: () => isDirty,
+      subscribe: (listener) => {
+        settle = listener;
+        return () => {};
+      },
+      discard,
+    });
+    renderWithContentEditorProviders(
+      <ContentEditorRefusedSavesContext.Provider value={refusedSaves}>
+        <ContentEditorConflictNotice segmentIds={["a"]} targetLocale="fr" />
+      </ContentEditorRefusedSavesContext.Provider>,
+    );
+
+    act(() => refusedSaves.show(cell, "Coucou", false));
+    expect(screen.getByRole("alert").textContent).toContain("Save again to replace");
+    expect(screen.getByText("Coucou")).toBeTruthy();
+    // The editor's own save does this, with its checks.
+    expect(screen.queryByRole("button", { name: "Keep mine" })).toBeNull();
+    act(() => settle());
+    expect(screen.queryByRole("alert")).toBeTruthy();
+    isDirty = false;
+    act(() => settle());
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    // A row with no unsaved text shows the newer text itself.
+    act(() => refusedSaves.show(cell, "Coucou", false));
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    isDirty = true;
+    act(() => refusedSaves.show(cell, "Coucou", false));
+    await press("Take theirs");
+    expect(discard).toHaveBeenCalledExactlyOnceWith({ ...cell, savedText: "Coucou" });
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("keeps the new text out of the way until it is asked for", async () => {

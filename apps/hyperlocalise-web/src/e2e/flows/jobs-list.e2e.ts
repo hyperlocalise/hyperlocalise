@@ -13,7 +13,7 @@
 import { randomUUID } from "node:crypto";
 
 import type { Locator, Page } from "playwright";
-import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { jobsGroupedListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-grouped-list.messages";
 import { jobsKanbanBoardMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-kanban-board.messages";
@@ -42,12 +42,16 @@ import {
   type JobsListStatus,
   type SeededListJob,
 } from "../helpers/jobs-list-fixture";
+import {
+  chooseStatus,
+  openFilters,
+  searchBox,
+  waitForListQuery,
+} from "../helpers/jobs-list-toolbar";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 /** Time for the first jobs to arrive from go-svc after the page opens. */
 const LIST_LOAD_TIMEOUT_MS = 30_000;
-/** Time for a filter change to reach the URL: the search waits 250 ms before it is written. */
-const URL_UPDATE = { timeout: 10_000, interval: 100 };
 const DATE_GROUP_ORDER: readonly JobsListDateGroup[] = [
   "today",
   "yesterday",
@@ -95,36 +99,6 @@ function jobsWhere(predicate: (job: SeededListJob) => boolean) {
   return world.jobs.filter(predicate);
 }
 
-function searchBox(page: Page) {
-  return page.getByRole("searchbox", { name: uiText(jobsListToolbarMessages.searchLabel) });
-}
-
-/** The toolbar's Filter button, with or without its count of active filters. */
-function filterButton(page: Page) {
-  return page.getByRole("button", {
-    name: new RegExp(`^${uiText(jobsListToolbarMessages.filterButton)}`),
-  });
-}
-
-async function openFilters(page: Page) {
-  await filterButton(page).click();
-  const popover = page
-    .getByRole("dialog")
-    .filter({ hasText: uiText(jobsListToolbarMessages.filterPopoverTitle) });
-  await popover.waitFor({ state: "visible" });
-  return popover;
-}
-
-async function chooseStatus(page: Page, status: JobsListStatus | "all") {
-  const popover = await openFilters(page);
-  await popover.getByRole("combobox").click();
-  await page
-    .getByRole("option", { name: uiText(getJobsStatusFilterMessage(status)), exact: true })
-    .click();
-  await page.keyboard.press("Escape");
-  await popover.waitFor({ state: "hidden" });
-}
-
 async function setAvailableToMe(page: Page, checked: boolean) {
   const popover = await openFilters(page);
   await popover
@@ -156,24 +130,6 @@ function clearFiltersButton(page: Page) {
     name: uiText(jobsListToolbarMessages.clearFilters),
     exact: true,
   });
-}
-
-function listQuery(page: Page) {
-  const params = new URL(page.url()).searchParams;
-  const query: Record<string, string> = {};
-  for (const key of ["search", "status", "available", "source"]) {
-    const value = params.get(key);
-    if (value !== null) query[key] = value;
-  }
-  return query;
-}
-
-/**
- * Waits until the list's URL has these query values, and none of the other list keys. The list
- * writes them with a client-side replace, which loads no page, so `waitForURL` would wait forever.
- */
-async function waitForListQuery(page: Page, expected: Record<string, string>) {
-  await vi.waitFor(() => expect(listQuery(page)).toEqual(expected), URL_UPDATE);
 }
 
 async function openWorkspaceJobs(page: Page) {

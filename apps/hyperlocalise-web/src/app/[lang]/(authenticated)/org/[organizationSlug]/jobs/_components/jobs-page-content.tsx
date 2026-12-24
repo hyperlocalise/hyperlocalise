@@ -53,6 +53,7 @@ import { JobsPageErrorMessage, JobsPageView } from "./jobs-page-view";
 import { jobsPageContentMessages } from "./jobs-page-content.messages";
 import { useJobsListUrlState } from "./use-jobs-list-url-state";
 import {
+  fetchMyNativeJobs,
   fetchNativeWorkspaceJobs,
   fetchTmsWorkspaceJobs,
   nativeJobsQueryKey as buildNativeJobsQueryKey,
@@ -237,7 +238,7 @@ export const JobsPageContent = observer(function JobsPageContent({
     queryKey: [...nativeJobsQueryKey, "assigned"],
     enabled: scope === "personal" && !projectId,
     queryFn: async () =>
-      fetchNativeWorkspaceJobs(goSvcClient.job, organizationSlug, statusFilter, "assigned"),
+      fetchMyNativeJobs(goSvcClient.job, organizationSlug, statusFilter, "assigned"),
   });
   // Unclaimed tasks the person may claim (`task-audience.ts`), a vendor included.
   const availableNativeJobsQuery = useQuery({
@@ -250,7 +251,7 @@ export const JobsPageContent = observer(function JobsPageContent({
     queryKey: [...nativeJobsQueryKey, "created"],
     enabled: !isVendor && scope === "personal" && !projectId,
     queryFn: async () =>
-      fetchNativeWorkspaceJobs(goSvcClient.job, organizationSlug, statusFilter, "created"),
+      fetchMyNativeJobs(goSvcClient.job, organizationSlug, statusFilter, "created"),
   });
   const tmsJobsQuery = useQuery({
     queryKey: tmsJobsQueryKey,

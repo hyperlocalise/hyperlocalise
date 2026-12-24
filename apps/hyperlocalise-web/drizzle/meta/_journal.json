@@ -2147,8 +2147,15 @@
     {
       "idx": 306,
       "version": "7",
-      "when": 1798085084079,
-      "tag": "0306_sync_change_scopes",
+      "when": 1798084661097,
+      "tag": "0306_delivery_requirement",
+      "breakpoints": true
+    },
+    {
+      "idx": 307,
+      "version": "7",
+      "when": 1798090024601,
+      "tag": "0307_sync_change_scopes",
       "breakpoints": true
     }
   ]

@@ -1982,6 +1982,18 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "sSzIe3av3r",
     description: "Human Approval deadline field",
   },
+  humanApprovalDeadlineHint: {
+    defaultMessage:
+      "A fixed date and time. Leave it empty in a workflow that runs more than once, and set the hours below.",
+    id: "PVA3iyttSq",
+    description: "Hint under the Human Approval deadline field",
+  },
+  humanApprovalDueInHoursHint: {
+    defaultMessage:
+      "Counted from when the step asks for the approval, for example 48 for two days. Used when the deadline above is empty.",
+    id: "5QWcD3fyOp",
+    description: "Hint under the Due in (hours) setting of a Human Approval step",
+  },
   waitModeDuration: {
     defaultMessage: "Duration",
     id: "CPWLg67zI3",

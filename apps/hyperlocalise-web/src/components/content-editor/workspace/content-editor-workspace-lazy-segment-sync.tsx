@@ -20,6 +20,7 @@ import type { ProjectFileContentEditorQueueFile } from "@/api/routes/project/pro
 
 import { multilingualCellId } from "@/components/content-editor/multilingual/store/content-editor-multilingual-drafts-store";
 import { useNativeTargetLoader } from "@/components/content-editor/project-file/content-editor-native-target-context";
+import { useContentEditorRefusedSaves } from "@/components/content-editor/project-file/content-editor-refused-saves";
 import { resolveCatFileIdentity } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
 import { useContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import type { ContentEditorCell } from "@/components/content-editor/project-file/live-sync/content-editor-conflicts-store";
@@ -193,6 +194,7 @@ export function ContentEditorWorkspaceLazySegmentSync({
   ]);
 
   const liveSync = useContentEditorLiveSync();
+  const refusedSaves = useContentEditorRefusedSaves();
   useLayoutEffect(() => {
     const { segments, multilingualDrafts } = store;
     // The key of the All languages view's cells.
@@ -202,7 +204,7 @@ export function ContentEditorWorkspaceLazySegmentSync({
       const draft = multilingualDrafts.cells.get(multilingualKey(cell));
       return draft?.dirty ? draft : undefined;
     };
-    return liveSync?.attachDrafts({
+    return (liveSync ?? refusedSaves)?.attachDrafts({
       isDirty: (segmentId, locale) =>
         multilingualDrafts.dirtyCellIds.has(multilingualCellId(segmentId, locale)) ||
         (locale === targetLocale &&
@@ -238,7 +240,7 @@ export function ContentEditorWorkspaceLazySegmentSync({
         if (cell.targetLocale === targetLocale) store.discardDraft(cell.segmentId);
       },
     });
-  }, [liveSync, projectId, store, targetLocale]);
+  }, [liveSync, projectId, refusedSaves, store, targetLocale]);
   useLayoutEffect(() => {
     if (!liveSync) return;
     const detachPresence = store.attachPresence(liveSync.presence);

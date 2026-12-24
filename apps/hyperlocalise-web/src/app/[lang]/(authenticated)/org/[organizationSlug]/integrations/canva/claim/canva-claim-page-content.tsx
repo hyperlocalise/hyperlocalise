@@ -32,6 +32,7 @@ export function CanvaClaimPageContent({
 }) {
   return (
     <Box
+      tagName="main"
       centered
       width="full"
       maxWidth="article"

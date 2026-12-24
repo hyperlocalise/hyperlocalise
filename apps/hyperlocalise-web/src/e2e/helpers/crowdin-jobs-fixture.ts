@@ -32,6 +32,7 @@ import {
 } from "./crowdin-glossary-fixture";
 import type { EmulatorIdentity } from "./emulator-identity";
 import { provisionNativeProjectFixture } from "./issue-sheet-fixture";
+import { seedMyJobs } from "./my-jobs-fixture";
 
 const DAY_MS = 86_400_000;
 export const CROWDIN_TARGET_LANGUAGE = "fr";
@@ -125,6 +126,52 @@ export async function provisionCrowdinJobsWorkspace(admin: EmulatorIdentity) {
 }
 
 export type CrowdinJobsWorkspace = Awaited<ReturnType<typeof provisionCrowdinJobsWorkspace>>;
+
+/**
+ * A workspace whose admin is Ana in Crowdin. Of the three tasks, the running one and the one in
+ * review are Ana's, and the third is Ben's. Two post-edits of our own are due before and after the
+ * review. Sign this person in once before, so their user row exists.
+ */
+export async function provisionCrowdinMyJobs(admin: EmulatorIdentity) {
+  const native = await provisionNativeProjectFixture(admin, "Native jobs");
+  const { suffix, project, members, leaver, tasks } = buildCrowdinJobsAccount();
+  const own: Record<keyof typeof tasks, CrowdinMockTask> = {
+    translate: tasks.translate,
+    inReview: {
+      ...tasks.inReview,
+      assignees: [members.ana],
+      deadline: new Date(Date.now() + 2 * DAY_MS).toISOString(),
+    },
+    withLeaver: { ...tasks.withLeaver, assignees: [members.ben, leaver] },
+  };
+  const nativeJob = (title: string, dueInDays: number) => ({
+    title: `${title} ${suffix}`,
+    status: "waiting_for_review" as const,
+    step: "edit" as const,
+    makerUserId: native.userId,
+    ownerUserId: native.userId,
+    dueInDays,
+  });
+  const [dueInThreeDays, dueTomorrow] = await seedMyJobs(native, [
+    nativeJob("Due in three days", 3),
+    nativeJob("Due tomorrow", 1),
+  ]);
+  await seedCrowdinConnection({
+    organizationId: native.organizationId,
+    userIds: [native.userId],
+    data: {
+      projects: [{ ...project, tasks: Object.values(own) }],
+      glossaries: [],
+      userId: members.ana.id,
+    },
+  });
+  return {
+    organizationSlug: native.organizationSlug,
+    project,
+    tasks: own,
+    nativeJobIds: { dueInThreeDays: dueInThreeDays!, dueTomorrow: dueTomorrow! },
+  };
+}
 
 /** The app's page of a Crowdin task. */
 export function crowdinJobPath(workspace: CrowdinJobsWorkspace, task: { id: number }) {

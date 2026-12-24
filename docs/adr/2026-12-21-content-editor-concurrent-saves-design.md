@@ -25,7 +25,9 @@ A translator, a reviewer and a manager can have the same string open at once, in
 File view saves a document, an Office file, an image or a video as one file. The same rule applies.
 
 - **A file saved as one piece** (AsciiDoc, plain text, Word, Excel or PowerPoint without strings, an uploaded image or video). The upload names the stored file the person started from as `baseFileId`, or an empty value when there was none. The stored file's ID is the version: every save stores a new one. If another file is stored and its bytes differ, the server answers **409 `stale_base`** with its address in `details.targetAssetUrl`, and stores nothing. Both servers check it: the web app's upload route, which the browser editor uses ([`file-variant-base.ts`](../../apps/hyperlocalise-web/src/lib/projects/files/file-variant-base.ts)), and go-svc, which Iris uses ([`editor-cat-images.go`](../../apps/go-svc/editor-cat-images.go)).
+- **An AI edit of an image** (a mark, a comment, an erased area, a removed background). The edit names the picture it was drawn on as `baseFileId`. If another one is stored, both servers refuse it with the same 409 before they call the model. An edit without `baseFileId` is still refused when someone saves while the model works.
 - **A document written from its strings** (Markdown, MDX, HTML). Two people may change different paragraphs, so the file itself is not compared. The parse-back request carries `baseContent`, the document before the edit, and go-svc compares three texts: a paragraph the person did not touch is left alone, one only they changed is saved with its `baseVersion`, and one both changed is returned in `conflicts` and not saved ([`editor-cat-document-parse-back.go`](../../apps/go-svc/editor-cat-document-parse-back.go)). `keepMine` saves it after the person chose. The stored copy is written before the strings, so the editor compares again afterwards and rewrites the copy if someone saved in between. With live edits on, each paragraph waits for the server's answer before it counts as saved.
+- **A string of a connected TMS project.** A TMS gives no version, so the web app sends `baseText`, the translation the person saw. go-svc reads the string from the TMS again before it saves, and answers `stale_base` when the TMS holds another text ([`project-tms-strings.go`](../../apps/go-svc/project-tms-strings.go)). No TMS can check and save in one step, so a change that lands between that read and the save is still replaced. There is no live sync here: the editor shows the newer text under the field, and saving again replaces it.
 - The editor keeps the person's edits on screen, stops autosaving and offers **Keep mine**, **Take theirs** and **Download theirs**. Keep mine names the newer file as its base, so a third person's save is still not replaced.
 - A draft kept for later remembers what it was typed into. Restored over a newer version, it is refused like any other old edit.
 
@@ -33,7 +35,7 @@ Paragraphs added to or removed from a Markdown document have no string. They are
 
 ### Compatibility
 
-`baseVersion`, `baseFileId` and `baseContent` are optional. Older Iris copies and API clients that leave them out get the old behaviour: their save replaces whatever is stored. Do not make them required; installed Iris copies would then fail every save.
+`baseVersion`, `baseText`, `baseFileId` and `baseContent` are optional. Older Iris copies and API clients that leave them out get the old behaviour: their save replaces whatever is stored. Do not make them required; installed Iris copies would then fail every save.
 
 ## Consequences
 

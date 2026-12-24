@@ -346,7 +346,7 @@ func glossaryConceptSearchWhere(search, termLimit string, argOffset int) (string
 		args = append(args, value)
 		clauses = append(clauses, strings.ReplaceAll(clause, "?", "$"+itoa(argOffset+len(args))))
 	}
-	pattern := "%" + search + "%"
+	pattern := containsPattern(search)
 	add(`c.primary_term ilike ?`, pattern)
 	add(`c.subject ilike ?`, pattern)
 	add(`c.definition ilike ?`, pattern)

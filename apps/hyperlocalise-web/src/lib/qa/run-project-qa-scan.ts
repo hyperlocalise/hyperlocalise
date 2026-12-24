@@ -60,7 +60,10 @@ import { qaSeverityForMqm } from "./mqm";
 import { countSourceWords } from "./qa-scoring";
 import { effectiveEstimationThreshold } from "./quality-domains";
 import type { QeDecide, QeVisualContext } from "./quality-decision";
-import { estimateQualityClassifyThenExplain } from "./quality-estimate-pipeline";
+import {
+  estimateQualityClassifyThenExplain,
+  qeEstimateNeedsErrors,
+} from "./quality-estimate-pipeline";
 import {
   isEstimableSegment,
   QE_SEGMENTS_PER_STEP,
@@ -1050,8 +1053,9 @@ async function commitEstimatePage(
  * Estimates the quality of the next page of translated segments when the run's policy enables
  * `quality_estimate`. Runs after every key page is validated. A segment whose source, translation,
  * domain and estimator version are unchanged reuses its stored estimate instead of calling the
- * model. Segments below the threshold become findings, replacing any this run already wrote for
- * them, so a retried step does not duplicate them.
+ * model, unless a raised threshold now needs its errors. Segments below the threshold become
+ * findings, replacing any this run already wrote for them, so a retried step does not duplicate
+ * them.
  */
 export async function estimateTranslationQaQualityPage(input: {
   runId: string;
@@ -1152,19 +1156,22 @@ export async function estimateTranslationQaQualityPage(input: {
   let incomplete = false;
   for (const row of rows) {
     const previous = storedById.get(row.translationId);
-    if (
-      previous &&
+    const reusable =
+      previous !== undefined &&
       previous.sourceHash === row.sourceHash &&
       previous.targetHash === row.targetHash &&
       previous.domain === domain &&
-      previous.estimatorVersion === QUALITY_ESTIMATOR_VERSION
-    ) {
+      previous.estimatorVersion === QUALITY_ESTIMATOR_VERSION;
+    if (reusable) {
+      // One that needs its errors is also a miss, and keeps this estimate if the model fails.
       estimates.set(row.translationId, {
         score: previous.score,
         reason: previous.reason,
         errors: previous.errors,
       });
-    } else if (isEstimableSegment(row)) {
+      if (!qeEstimateNeedsErrors(previous, threshold)) continue;
+    }
+    if (isEstimableSegment(row)) {
       misses.push({ ...row, id: row.translationId });
     }
   }

@@ -51,8 +51,10 @@ import { requireProviderExternalResourceId } from "./project-file-content-editor
 import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";
 import { useInvalidateCatSegmentComments } from "./use-content-editor-segment-comments";
 import { projectFileCatSegmentCommentsQueryKey } from "./content-editor-segment-comments-key";
+import type { ContentEditorRefusedSaves } from "./content-editor-refused-saves";
 import { projectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
 import {
+  loadedSegmentTargetText,
   loadedSegmentTargetVersion,
   useInvalidateCatSegmentTarget,
   useSyncCatSegmentTargetAfterSave,
@@ -362,6 +364,8 @@ export function useContentEditorMutations(input: {
   groupScope?: ContentEditorGroupSaveScope | null;
   /** Sends saves and comments through Harmonia for the strings it follows. */
   liveSync?: ContentEditorLiveSync | null;
+  /** Shows a refused save where there is no live sync to do it. */
+  refusedSaves?: ContentEditorRefusedSaves;
   /** The server has approved a translation, which can be some time after it was sent. */
   onApprovalSynced?: () => void;
 }) {
@@ -572,6 +576,39 @@ export function useContentEditorMutations(input: {
         prefersGoSvcCat(input) && (group || baseVersion !== undefined)
           ? (liveSync?.editRoute(cell) ?? "rest")
           : "rest";
+      const refuseStaleSave = async () => {
+        const seen = targetInput ? loadedSegmentTargetText(queryClient, targetInput) : undefined;
+        // Show the newer text, so the person decides with it in front of them. A failed
+        // refresh still leaves the message saying why the save was refused.
+        if (targetInput) {
+          try {
+            await invalidateSegmentTarget(targetInput, { evenIfLive: true });
+          } catch {
+            // Keep the refusal below.
+          }
+        }
+        if (route !== "rest") {
+          liveSync?.showConflict(cell, mutationInput.approve ?? false);
+        }
+        if (!liveSync && targetInput) {
+          const theirs = loadedSegmentTargetText(queryClient, targetInput);
+          // The same text as before means the refresh failed: there is nothing newer to show.
+          if (theirs !== undefined && theirs !== seen) {
+            const { externalStringId: segmentId, targetLocale } = cell;
+            input.refusedSaves?.show(
+              { sourcePath, targetLocale, segmentId },
+              theirs,
+              mutationInput.approve ?? false,
+            );
+          }
+        }
+        const message = intl.formatMessage(
+          useContentEditorMutationsMessages.translationChangedSinceLoaded,
+        );
+        // One toast however many rows a bulk approve finds changed.
+        toast.warning(message, { id: TRANSLATION_CHANGED_TOAST_ID });
+        return new ContentEditorStaleTranslationError(message);
+      };
       const saveLive = async () => {
         const shown = queryClient.getQueryData<ProjectFileContentEditorTranslation | null>(
           projectFileCatSegmentTargetQueryKey({
@@ -644,24 +681,7 @@ export function useContentEditorMutations(input: {
                 throw new ContentEditorSessionExpiredError(showSessionExpired());
               }
               if (!(error instanceof GoSvcClientError) || error.code !== "stale_base") throw error;
-              // Show the newer text, so the person decides with it in front of them. A failed
-              // refresh still leaves the message saying why the save was refused.
-              if (targetInput) {
-                try {
-                  await invalidateSegmentTarget(targetInput, { evenIfLive: true });
-                } catch {
-                  // Keep the refusal below.
-                }
-              }
-              if (route !== "rest") {
-                liveSync?.showConflict(cell, mutationInput.approve ?? false);
-              }
-              const message = intl.formatMessage(
-                useContentEditorMutationsMessages.translationChangedSinceLoaded,
-              );
-              // One toast however many rows a bulk approve finds changed.
-              toast.warning(message, { id: TRANSLATION_CHANGED_TOAST_ID });
-              throw new ContentEditorStaleTranslationError(message);
+              throw await refuseStaleSave();
             });
           if ("isLive" in saved) return saved;
           // Product analytics only; Reports learns of the save from the Go service's activity
@@ -678,6 +698,9 @@ export function useContentEditorMutations(input: {
           return { translation: saved.translation, isLive: false };
         },
         async () => {
+          const baseText = targetInput
+            ? loadedSegmentTargetText(queryClient, targetInput)
+            : undefined;
           const response = await apiClient.api.orgs[":organizationSlug"].projects[
             ":projectId"
           ].files.detail.cat.translations.$post({
@@ -692,11 +715,14 @@ export function useContentEditorMutations(input: {
               externalResourceId,
               text: mutationInput.text,
               approve: mutationInput.approve,
+              ...(baseText !== undefined ? { baseText } : {}),
             },
           });
 
           if (response.status !== 200) {
-            throw new Error(await readApiError(response, fallback));
+            const refusal = await readApiResponseError(response, fallback);
+            if (refusal.code === "stale_base") throw await refuseStaleSave();
+            throw new Error(refusal.message);
           }
 
           const body = await response.json();
@@ -1877,7 +1903,28 @@ export function useContentEditorMutations(input: {
           catOptions,
         );
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
+        if (!(error instanceof GoSvcClientError) || error.code !== "stale_base") {
+          throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
+        }
+        // Read the newer text, so the reviewer decides with it in front of them and the next try is
+        // about that text. A failed read still leaves the message saying why.
+        await Promise.allSettled([
+          queueSync.refreshRows([mutationInput.externalStringId]),
+          invalidateSegmentTarget(
+            {
+              organizationSlug: input.organizationSlug,
+              projectId: input.projectId,
+              ...identity,
+              targetLocale: input.targetLocale,
+              externalStringId: mutationInput.externalStringId,
+            },
+            { evenIfLive: true },
+          ),
+        ]);
+        throw new Error(
+          intl.formatMessage(contentEditorSegmentSendBackMessages.changedSinceLoaded),
+          { cause: error },
+        );
       }
     },
     // The row's status changed and a comment was added: read the row, its target and comments.

@@ -107,6 +107,7 @@ async function scan(agent: string, projectId: string) {
 describe("MCP tools for QA, glossaries, memories, dictionaries and guidelines", () => {
   useE2eBrowser();
 
+  // @journey dev.assistant-qa
   it(
     "scans a project, ignores a finding, files a query for another, and turns a check off",
     async () => {
@@ -225,6 +226,7 @@ describe("MCP tools for QA, glossaries, memories, dictionaries and guidelines", 
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-library
   it(
     "makes a glossary and changes a memory entry, which the editor then suggests",
     async () => {
@@ -348,6 +350,7 @@ describe("MCP tools for QA, glossaries, memories, dictionaries and guidelines", 
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-library
   it(
     "adds a dictionary word, which the editor and the next scan accept",
     async () => {
@@ -394,6 +397,8 @@ describe("MCP tools for QA, glossaries, memories, dictionaries and guidelines", 
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-library
+  // @journey guide.upload.refused
   it(
     "uploads a guideline, checks copy against it, and says why a damaged one failed",
     async () => {
@@ -466,6 +471,7 @@ describe("MCP tools for QA, glossaries, memories, dictionaries and guidelines", 
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-automation
   it(
     "makes, changes and deletes an automation",
     async () => {
@@ -510,6 +516,7 @@ describe("MCP tools for QA, glossaries, memories, dictionaries and guidelines", 
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-access
   it(
     "gives a translator, a reviewer, a developer and a member what the app gives them",
     async () => {
@@ -645,6 +652,7 @@ describe("MCP tools for QA, glossaries, memories, dictionaries and guidelines", 
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-access
   it(
     "answers that another team's project is not there, and shows none of its resources",
     async () => {

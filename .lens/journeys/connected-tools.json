@@ -110,11 +110,56 @@
           ]
         },
         {
-          "id": "connect.others",
-          "title": "Work on Phrase, Lokalise or Smartling projects",
+          "id": "connect.lokalise",
+          "title": "Work on a Lokalise project",
           "who": "Translator",
-          "missing": "No test.",
-          "ticket": "HL-2024"
+          "steps": [
+            {
+              "id": "connect.lokalise.connect",
+              "title": "Connect Lokalise, and disconnect it",
+              "who": "Admin"
+            },
+            {
+              "id": "connect.lokalise.refused",
+              "title": "Lokalise is down, or access is refused",
+              "who": "Translator"
+            },
+            {
+              "id": "connect.lokalise.changed",
+              "title": "Someone changed the translation in Lokalise meanwhile",
+              "who": "Translator"
+            }
+          ]
+        },
+        {
+          "id": "connect.smartling",
+          "title": "Connect Smartling and see its projects",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "connect.smartling.refused",
+              "title": "Smartling is down, or refuses the credentials",
+              "who": "Admin"
+            }
+          ]
+        },
+        {
+          "id": "connect.phrase",
+          "title": "Connect Phrase, and disconnect it",
+          "who": "Admin",
+          "bugs": [
+            {
+              "ticket": "HL-2159",
+              "title": "A Phrase connection can't show projects, though the Integrations page promises it"
+            }
+          ],
+          "steps": [
+            {
+              "id": "connect.phrase.refused",
+              "title": "Phrase is down, or access is refused",
+              "who": "Admin"
+            }
+          ]
         }
       ]
     },
@@ -126,8 +171,63 @@
           "id": "connect.cms",
           "title": "Translate Contentful, Webflow, Storyblok, Sanity or Intercom",
           "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2021"
+          "steps": [
+            {
+              "id": "connect.cms.contentful",
+              "title": "Translate Contentful entries",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "connect.cms.contentful.connect",
+                  "title": "Connect a space",
+                  "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.contentful.publish",
+                  "title": "A published entry gets a translated draft",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.contentful.again",
+                  "title": "The entry changes, or already has a translation",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.contentful.languages",
+                  "title": "Regions of a language, and a language the space does not have",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.contentful.trouble",
+                  "title": "Contentful is busy, refuses the token or lost the entry",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.contentful.webhook",
+                  "title": "A forged or repeated event starts nothing",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.contentful.disconnect",
+                  "title": "Disconnect, and keep the translations",
+                  "who": "Admin",
+                  "bugs": [
+                    {
+                      "ticket": "HL-2126",
+                      "title": "Contentful: no way to disconnect a space in the app"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "connect.cms.others",
+              "title": "Translate Webflow, Storyblok, Sanity or Intercom content",
+              "who": "Manager",
+              "missing": "No test.",
+              "ticket": "HL-2021"
+            }
+          ]
         },
         {
           "id": "connect.email",

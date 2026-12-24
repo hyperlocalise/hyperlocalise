@@ -60,6 +60,10 @@ import {
 import { shouldPrefillTranslation } from "@/lib/projects/translations/translation-prefill";
 import { ooxmlHasLetter } from "@/lib/translation/ooxml/ooxml-paragraph";
 import { sandboxCliParsesOffice } from "@/lib/translation/sandbox-cli-version";
+import {
+  findDeliverableTranslationIds,
+  loadProjectDeliveryRequirement,
+} from "@/lib/projects/delivery/delivery-requirement";
 
 type ProjectRecord = typeof schema.projects.$inferSelect;
 
@@ -148,6 +152,8 @@ async function loadFileStrings(input: {
   const missingStrings: TranslationAsSourceMissingString[] = [];
   const strings = new Map<string, SentString>();
 
+  const requirement = await loadProjectDeliveryRequirement(input);
+
   for (let offset = 0; ; offset += KEYS_PAGE_SIZE) {
     const keys = await listProjectTranslationKeysForFile({
       organizationId: input.organizationId,
@@ -171,11 +177,18 @@ async function loadFileStrings(input: {
     const translationByKeyId = new Map(
       translations.map((translation) => [translation.translationKeyId, translation]),
     );
+    const deliverableIds = await findDeliverableTranslationIds({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      requirement,
+      translations,
+    });
 
     for (const key of keys) {
       const translation = translationByKeyId.get(key.id);
       const approved =
         translation?.status === "approved" &&
+        deliverableIds.has(translation.id) &&
         shouldPrefillTranslation({ targetText: translation.text, status: translation.status });
       strings.set(key.key, {
         sourceText: key.sourceText,

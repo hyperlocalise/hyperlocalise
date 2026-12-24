@@ -14,7 +14,6 @@ import { CaretDownIcon, KeyIcon, MagnifyingGlassIcon } from "@phosphor-icons/rea
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
-import { Badge } from "./badge";
 import {
   InputGroup,
   InputGroupAddon,
@@ -25,6 +24,7 @@ import {
 } from "./input-group";
 import { Kbd } from "./kbd";
 import { Box } from "./layout/box";
+import { RemovableChip } from "./removable-chip";
 import { Text } from "./typography";
 
 const meta = {
@@ -101,9 +101,9 @@ export const ChosenValues: Story = {
       <InputGroupAddon overflow="scroll">
         <MagnifyingGlassIcon className="shrink-0" />
         {["checkout", "payment", "onboarding", "email", "settings", "billing"].map((tag) => (
-          <Badge key={tag} variant="secondary">
+          <RemovableChip key={tag} tone="neutral" removeLabel={`Remove ${tag}`} onRemove={() => {}}>
             {tag}
-          </Badge>
+          </RemovableChip>
         ))}
       </InputGroupAddon>
       <InputGroupInput aria-label="Search strings" placeholder="Search" />

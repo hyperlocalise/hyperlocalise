@@ -36,6 +36,10 @@ import {
   type SupportedTranslationFileFormat,
 } from "@/lib/translation/file-formats";
 import { DOTLOTTIE_CONTENT_TYPE } from "@/lib/translation/lottie/lottie-translation-export";
+import {
+  loadProjectDeliveryRequirement,
+  requiresApproval,
+} from "@/lib/projects/delivery/delivery-requirement";
 
 export type McpDownloadTranslationsDetail = {
   filename: string;
@@ -114,11 +118,13 @@ export async function downloadMcpTranslations(input: {
     };
   }
 
+  const approvedTranslationsOnly = requiresApproval(await loadProjectDeliveryRequirement(input));
   const officeDownload = await loadProjectOfficeTranslationDownload({
     organizationId: input.organizationId,
     projectId: input.projectId,
     sourcePath: input.sourcePath,
     targetLocale: input.locale,
+    approvedTranslationsOnly,
   });
   if (isErr(officeDownload)) {
     return { ok: false, error: officeTranslationDownloadFailure(input.sourcePath).code };
@@ -145,6 +151,7 @@ export async function downloadMcpTranslations(input: {
     projectId: input.projectId,
     sourcePath: input.sourcePath,
     targetLocale: input.locale,
+    approvedTranslationsOnly,
   });
   if (isErr(pdfDownload)) {
     return { ok: false, error: mcpPdfTranslationDownloadErrorCode(pdfDownload.error) };
@@ -169,6 +176,7 @@ export async function downloadMcpTranslations(input: {
     projectId: input.projectId,
     sourcePath: input.sourcePath,
     targetLocale: input.locale,
+    approvedTranslationsOnly,
   });
   if (isErr(htmlDownload)) {
     if (htmlDownload.error.code === "source_content_not_found") {
@@ -203,6 +211,7 @@ export async function downloadMcpTranslations(input: {
     projectId: input.projectId,
     sourcePath: input.sourcePath,
     targetLocale: input.locale,
+    approvedTranslationsOnly,
     includeAllSourceKeys: true,
   });
 

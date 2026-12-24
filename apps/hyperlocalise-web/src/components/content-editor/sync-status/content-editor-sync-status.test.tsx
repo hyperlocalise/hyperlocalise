@@ -22,12 +22,14 @@ import { create } from "@bufbuild/protobuf";
 
 import { ContentEditorEditsStore } from "../project-file/live-sync/content-editor-edits-store";
 import { renderWithContentEditorProviders } from "../shared/content-editor-test-utils";
+import { ContentEditorSegmentStore } from "../workspace/store/content-editor-segment-store";
 import { ContentEditorSyncStatus, UNSYNCED_NOTICE_DELAY_MS } from "./content-editor-sync-status";
 
 const dismiss = vi.fn(() => Promise.resolve());
-let edits: ContentEditorEditsStore;
+let edits: ContentEditorEditsStore | null;
+const segments = new ContentEditorSegmentStore();
 vi.mock("../workspace/content-editor-workspace-context", () => ({
-  useContentEditorWorkspace: () => ({ edits }),
+  useContentEditorWorkspace: () => ({ edits, segments }),
 }));
 
 const edit = pendingEdit(create(ScopeSchema), {
@@ -35,7 +37,7 @@ const edit = pendingEdit(create(ScopeSchema), {
   value: { keyId: "a", locale: "fr", text: "Salut" },
 });
 const show = (state: Partial<EditsState>) =>
-  act(() => edits.update({ pending: [], rejected: [], connection: "online", ...state }));
+  act(() => edits?.update({ pending: [], rejected: [], connection: "online", ...state }));
 
 describe("ContentEditorSyncStatus", () => {
   beforeEach(() => {
@@ -58,6 +60,39 @@ describe("ContentEditorSyncStatus", () => {
     expect(screen.getByRole("button").textContent).toBe("1 unsynced change");
     show({});
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("tells a screen reader when an edit is saved", () => {
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe("");
+    show({ pending: [edit] });
+    expect(status.textContent).toBe("");
+    show({});
+    expect(status.textContent).toBe("Saved");
+    show({ pending: [edit] });
+    expect(status.textContent).toBe("");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("tells a screen reader when a save is done in a workspace without Harmonia", () => {
+    cleanup();
+    edits = null;
+    renderWithContentEditorProviders(<ContentEditorSyncStatus />);
+    const status = screen.getByRole("status");
+    const save = (hasFailed: boolean) => {
+      act(() => void segments.beginWrite("a", "approve"));
+      expect(status.textContent).toBe("");
+      act(() => {
+        if (hasFailed) segments.recordFailedWrite();
+        segments.endWrite("a");
+      });
+    };
+    save(false);
+    expect(status.textContent).toBe("Saved");
+    save(true);
+    expect(status.textContent).toBe("");
+    save(false);
+    expect(status.textContent).toBe("Saved");
   });
 
   it("says at once that the connection is down", () => {

@@ -60,6 +60,31 @@ export const jobFailureCodeMessages = defineMessages({
     id: "cTr+8INKam",
     description: "Job failure reason when image translation failed",
   },
+  videoFailed: {
+    defaultMessage: "The video couldn't be translated.",
+    id: "q5WTBFILTP",
+    description: "Job failure reason when video translation failed",
+  },
+  videoUnreadable: {
+    defaultMessage: "The video's length couldn't be read. Export it again as an MP4.",
+    id: "/Hxjhv9wT3",
+    description: "Job failure reason when a video file is damaged or has no length",
+  },
+  videoLength: {
+    defaultMessage: "Only videos of 3 to 30 seconds can be translated.",
+    id: "UNCQyjMxKI",
+    description: "Job failure reason when a video is too short or too long to translate",
+  },
+  videoRegionBlocked: {
+    defaultMessage: "Video translation isn't available in your region yet.",
+    id: "hDvTN5ecId",
+    description: "Job failure reason when the AI provider does not serve the region",
+  },
+  videoModelUnavailable: {
+    defaultMessage: "The video model isn't available right now. Retry later.",
+    id: "EBsCknJfxb",
+    description: "Job failure reason when the AI model for videos cannot be used",
+  },
   creditsExhausted: {
     defaultMessage: "Your workspace is out of AI credits. Add credits, then retry.",
     id: "5yOeakcU5Y",

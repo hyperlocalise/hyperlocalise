@@ -31,6 +31,7 @@ import {
   ComboboxList,
 } from "@/components/ui/combobox";
 import { Rows } from "@/components/ui/layout/rows";
+import { LoadError } from "@/components/ui/load-error";
 import {
   Select,
   SelectTrigger,
@@ -45,7 +46,7 @@ import {
   formatAutomationTimeZoneLabel,
   listAutomationTimeZones,
 } from "@/lib/agents/automation-time-zones";
-import { isUserEditorDensity } from "@/lib/user-preferences/user-preferences";
+import { isUserEditorDensity, type UserPreferences } from "@/lib/user-preferences/user-preferences";
 
 import { preferencesFormMessages as messages } from "./preferences-form.messages";
 
@@ -71,7 +72,19 @@ function timezoneOffsetLabel(timezone: string, locale: string) {
 
 export function PreferencesForm() {
   const intl = useIntl();
-  const { isLoading, isSaving, preferences, update } = useUserPreferences();
+  const {
+    isError,
+    isLoading,
+    isRetrying,
+    isSaving,
+    preferences,
+    retry,
+    update: save,
+  } = useUserPreferences();
+  // The provider says when a save failed, and shows the saved value again.
+  const update = (patch: Partial<UserPreferences>) => {
+    void save(patch).catch(() => undefined);
+  };
   const [languageOpen, setLanguageOpen] = useState(false);
   const language = useMemo(
     () =>
@@ -106,6 +119,17 @@ export function PreferencesForm() {
     );
   }
 
+  if (isError) {
+    return (
+      <LoadError
+        size="compact"
+        title={<FormattedMessage {...messages.loadError} />}
+        onRetry={retry}
+        retrying={isRetrying}
+      />
+    );
+  }
+
   const themes = [
     { value: "system", label: intl.formatMessage(themeToggleMessages.system) },
     { value: "light", label: intl.formatMessage(themeToggleMessages.light) },
@@ -125,7 +149,7 @@ export function PreferencesForm() {
             disabled={isSaving}
             onValueChange={(value) => {
               if (value === "system" || value === "light" || value === "dark") {
-                void update({ theme: value });
+                update({ theme: value });
               }
             }}
           >
@@ -158,7 +182,7 @@ export function PreferencesForm() {
             disabled={isSaving}
             onValueChange={(value) => {
               if (isUserEditorDensity(value)) {
-                void update({ editorDensity: value });
+                update({ editorDensity: value });
               }
             }}
           >
@@ -192,7 +216,7 @@ export function PreferencesForm() {
             checked={preferences.editorOneLine}
             disabled={isSaving}
             onCheckedChange={(checked) => {
-              void update({ editorOneLine: checked });
+              update({ editorOneLine: checked });
             }}
           />
         </SettingsItem>
@@ -226,7 +250,7 @@ export function PreferencesForm() {
             value={selectedTimezone}
             onValueChange={(next) => {
               if (next) {
-                void update({ timezone: next.id });
+                update({ timezone: next.id });
               }
             }}
             itemToValue={(item) => item.id}
@@ -268,7 +292,7 @@ export function PreferencesForm() {
             disabled={isSaving}
             onValueChange={(value) => {
               if (value === "h12" || value === "h23") {
-                void update({ hourCycle: value });
+                update({ hourCycle: value });
               }
             }}
           >

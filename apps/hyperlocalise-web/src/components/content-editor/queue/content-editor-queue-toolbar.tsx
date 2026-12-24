@@ -422,10 +422,7 @@ export function ContentEditorQueueToolbar({
                 />
               )}
               {isSearching && tagSearch.active ? null : (
-                <ContentEditorShortcutHint
-                  shortcut="searchStrings"
-                  className="top-1/2 end-2 -translate-y-1/2"
-                />
+                <ContentEditorShortcutHint shortcut="searchStrings" placement="fieldEnd" />
               )}
               {tagSearch.suggestions}
             </div>

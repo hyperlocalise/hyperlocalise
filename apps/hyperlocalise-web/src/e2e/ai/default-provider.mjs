@@ -14,8 +14,8 @@
  * Loaded before the web app in the Docker e2e stack (`NODE_OPTIONS` in docker-compose.e2e.yml).
  * The app names managed models by id ("openai/..."), and the AI SDK sends those to Vercel AI
  * Gateway over the gateway's own protocol. This sends them to `AI_GATEWAY_BASE_URL` instead, as
- * OpenAI requests, which the AI mock answers. Decisions keep the gateway's protocol, because the
- * mock knows it.
+ * OpenAI requests, which the AI mock answers. Decisions and videos keep the gateway's protocol,
+ * because the mock knows it.
  */
 import { createOpenAI } from "@ai-sdk/openai";
 import { createGateway } from "ai";
@@ -37,4 +37,5 @@ globalThis.AI_SDK_DEFAULT_PROVIDER = {
   embeddingModel: (modelId) => openai.embeddingModel(withoutVendor(modelId)),
   imageModel: (modelId) => openai.imageModel(withoutVendor(modelId)),
   decisionModel: (modelId) => gateway.decisionModel(modelId),
+  videoModel: (modelId) => gateway.videoModel(modelId),
 };

@@ -187,7 +187,7 @@ A narrowed check resolves earlier findings only for the file and languages it ch
 
 ## Pause for a reviewer
 
-**Human approval** pauses the run until an authorized reviewer decides. Configure a reviewer (a person or a team), optional prompt text, and a deadline. A [vendor](/platform/workspace/roles#vendors) cannot be the reviewer: the step fails with `vendor_cannot_approve`. The reviewer opens the request from **Inbox** and chooses **Approve**, **Reject**, or **Request changes**. If nobody decides before the deadline, the request expires and the error branch can continue. Wire the decision into later steps; do not treat a paused run as failed.
+**Human approval** pauses the run until an authorized reviewer decides. Configure a reviewer (a person or a team), the approval request text, and how long they have. **Due in (hours)** counts from when the step asks for the approval, so each run gets its own deadline; a new step starts with `24`. **Deadline** is a fixed date and time instead, and is used first when both are set: leave it empty in a workflow that runs more than once, or later runs expire as soon as they reach the step. A [vendor](/platform/workspace/roles#vendors) cannot be the reviewer: the step fails with `vendor_cannot_approve`. The reviewer opens the request from **Inbox** and chooses **Approve**, **Reject**, or **Request changes**. If nobody decides before the deadline, the request expires and the error branch can continue. Wire the decision into later steps; do not treat a paused run as failed.
 
 ## Route people and due dates
 

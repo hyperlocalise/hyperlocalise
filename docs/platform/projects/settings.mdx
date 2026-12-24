@@ -26,7 +26,42 @@ Under **Translation & Content Editor behavior**, use **Automatically merge ident
 
 **Allow source text editing** lets source text in JSON, JSONC and ARB files be edited in the Content Editor and through the API, and makes uploads and repository syncs keep those edits; a GitLab sync sends them back in its merge request. See [Edit source text in Hyperlocalise](/platform/guides/update-source-content#edit-source-text-in-hyperlocalise).
 
+**Deliver translations** decides what a translation needs before it leaves the project. See [Choose when translations are delivered](#choose-when-translations-are-delivered).
+
 For tone and terminology, configure [guidelines, glossaries, and translation memories](/platform/knowledge).
+
+## Choose when translations are delivered
+
+Under **Translation & Content Editor behavior**, set **Deliver translations** on a native project. Admins and localization managers can change it.
+
+| Choice | A translation is delivered when |
+| --- | --- |
+| **Any time** (the default) | Nothing extra is needed. Each download or sync keeps its own rules: file downloads include text that is not approved unless you ask for approved only, while repository syncs, integrations and releases send approved text. |
+| **Once approved** | It is approved. |
+| **After one review** | It is approved, and one person has finished a review task on it. |
+| **After two reviews** | It is approved, and two different people have each finished a review task on it. |
+
+The choice applies to **Download translations** and zip downloads, `hl sync pull`, GitHub, GitLab and Bitbucket syncs, integrations and design tools, [CDN releases](/platform/developers/cdn-distributions), the public API and MCP downloads. A string that is not ready counts as untranslated there: most files keep its source text, and a repository sync or integration leaves it out as it does any string without an approved translation.
+
+### Which reviews count
+
+- A review counts when a person finishes a **Proofread** task that covers the string in that language. A task on a whole file covers every string in the file, and a task on part of a file covers only its own strings.
+- Post-edit tasks, tasks done by an agent, tasks in a connected TMS and tasks without an owner do not count. Two tasks finished by one person count once.
+- The latest review must be finished after the last approval. If someone changes a reviewed translation and approves it again, it needs one more review task before it is delivered.
+- When a string's source text changes and its translation is approved again, its reviews start over. Translations you keep approved through a source change keep their reviews.
+- Images, videos and documents saved as whole files follow the same rules. A new source file starts their reviews over.
+- Reopening or deleting a review task takes its review away.
+- Strings merged from a [version branch](/platform/projects/branches) need review tasks on the main branch's file.
+
+To give each language two reviews by different people, use the **Two-step review** [job template](/platform/translation/job-templates) or [workflow template](/platform/visual-workflows). A **TEP** chain counts as one review, because its first check is a post-edit. With **After two reviews**, add a second proofread step to it, or its text is never delivered.
+
+### What the setting does not hold back
+
+- Review files: bilingual exports from the Content Editor, and lists of strings from the API, which show each string's status.
+- Previews in the Content Editor and in the design tools.
+- Files and releases that were made before you changed the setting. Publish a new release to apply it to your apps.
+
+A Contentful automation writes new AI translations straight into Contentful, before anyone could review them. Its runs fail with `contentful_project_delivers_after_review` in a project set to anything other than **Any time**. Runs that write nothing back still work.
 
 ## Choose how the project uses its translation memories
 

@@ -83,20 +83,58 @@ export function collectEntryLocaleKeys(entry: {
   return [...localeKeys];
 }
 
-export function resolveContentfulLocaleKeys(input: {
+/**
+ * Maps the locales a run translates into to the space's locales. A target needs its own locale in
+ * the space: the same one, the language alone (`fr` for `fr-CA`), or the only region of a language
+ * asked for without one (`fr-FR` for `fr`). It is never the source locale, whose text a write would
+ * replace, and never another region. Targets without a locale are named in `skipped`.
+ */
+export function resolveContentfulTargetLocales(input: {
   preferredLocales: readonly string[];
   spaceLocaleCodes: readonly string[];
-  entryLocaleKeys?: readonly string[];
-  defaultLocale?: string | null;
-}) {
-  const candidates = [...new Set([...input.spaceLocaleCodes, ...(input.entryLocaleKeys ?? [])])];
-
-  return input.preferredLocales.map(
-    (preferredLocale) =>
-      resolveContentfulLocaleKey(preferredLocale, candidates, {
-        defaultLocale: input.defaultLocale,
-      }) ?? preferredLocale,
+  sourceLocale: string;
+}): { locales: string[]; skipped: string[] } {
+  const source = normalizeContentfulLocaleTag(input.sourceLocale);
+  const available = input.spaceLocaleCodes.filter(
+    (locale) => normalizeContentfulLocaleTag(locale) !== source,
   );
+  // Exact matches first, so `fr-CA` does not take `fr` from a target that is `fr` itself.
+  const matches = new Map<string, string>();
+  for (const preferred of input.preferredLocales) {
+    const match = findExactLocale(preferred, available);
+    if (match) {
+      matches.set(preferred, match);
+    }
+  }
+  const taken = new Set(matches.values());
+  for (const preferred of input.preferredLocales) {
+    if (matches.has(preferred)) {
+      continue;
+    }
+    const match = findLocaleOfLanguage(preferred, available);
+    if (match && !taken.has(match)) {
+      matches.set(preferred, match);
+      taken.add(match);
+    }
+  }
+  return {
+    locales: [...taken],
+    skipped: input.preferredLocales.filter((preferred) => !matches.has(preferred)),
+  };
+}
+
+function findExactLocale(preferred: string, available: readonly string[]) {
+  const normalized = normalizeContentfulLocaleTag(preferred);
+  return available.find((locale) => normalizeContentfulLocaleTag(locale) === normalized);
+}
+
+function findLocaleOfLanguage(preferred: string, available: readonly string[]) {
+  const language = contentfulLocaleLanguage(preferred);
+  if (normalizeContentfulLocaleTag(preferred) !== language) {
+    return findExactLocale(language, available);
+  }
+  const regions = available.filter((locale) => contentfulLocaleLanguage(locale) === language);
+  return regions.length === 1 ? regions[0] : undefined;
 }
 
 export function resolveContentfulSourceLocale(input: {

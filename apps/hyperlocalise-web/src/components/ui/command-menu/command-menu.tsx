@@ -474,7 +474,7 @@ export const CommandMenuTrigger = observer(function CommandMenuTrigger({
       <span className="max-sm:sr-only">
         <FormattedMessage {...messages.trigger} />
       </span>
-      {shortcut ? <Shortcut keys={shortcut} aria-hidden className="max-sm:hidden" /> : null}
+      {shortcut ? <Shortcut keys={shortcut} aria-hidden hideBelow="small" /> : null}
     </Button>
   );
 });

@@ -62,6 +62,11 @@ export const projectTranslationKeys = pgTable(
     sourceText: text("source_text").notNull(),
     normalizedSourceText: text("normalized_source_text").notNull(),
     /**
+     * When `sourceText` last changed; null while it is as first written. A database trigger sets
+     * it. Review tasks finished before it read another source: see `delivery-requirement.ts`.
+     */
+    sourceTextChangedAt: timestamp("source_text_changed_at", { withTimezone: true }),
+    /**
      * The source text as last imported from a file. Null until an import writes it; then the
      * three-way rule in `upsertKeysFromEntries` can tell a platform edit from a repository edit.
      */

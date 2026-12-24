@@ -209,7 +209,10 @@ export function VendorShellClient({
             <SidebarRail />
           </Sidebar>
 
-          <SidebarInset className="h-svh max-h-svh min-h-0 overflow-hidden bg-background">
+          <SidebarInset
+            tagName="div"
+            className="h-svh max-h-svh min-h-0 overflow-hidden bg-background"
+          >
             <div className="sticky top-0 z-20 shrink-0 border-b border-border bg-background/96 backdrop-blur">
               <div className="flex h-(--app-shell-header-height) items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
                 <Row spacing="1.5u" alignY="center" width="auto" minWidth="0">

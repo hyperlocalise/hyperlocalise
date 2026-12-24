@@ -175,10 +175,17 @@ async function mintSmartlingAccessToken(input: {
     };
   } catch (error) {
     if (error instanceof SmartlingApiError) {
+      if (error.status === 401 || error.status === 403) {
+        // One code of ours for every refusal, so go-svc can tell it from "no TMS connected".
+        throw new ExternalTmsAccessTokenError(
+          "smartling_auth_invalid",
+          "Smartling refused the saved credentials. Update them in Integrations, then try again.",
+        );
+      }
       throw new ExternalTmsAccessTokenError(
         error.code ?? "smartling_auth_failed",
-        "Smartling rejected the stored credential.",
-        error.status === 401 || error.status === 403 ? 400 : 502,
+        "Smartling could not check the saved credentials.",
+        502,
       );
     }
     throw error;

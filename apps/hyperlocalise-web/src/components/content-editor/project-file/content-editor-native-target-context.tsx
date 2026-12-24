@@ -15,6 +15,10 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { ContentEditorLiveSync } from "./live-sync/content-editor-live-sync";
 import { ContentEditorLiveSyncContext } from "./live-sync/content-editor-live-sync-context";
+import {
+  ContentEditorRefusedSavesContext,
+  type ContentEditorRefusedSaves,
+} from "./content-editor-refused-saves";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import {
   createTargetBatcher,
@@ -58,17 +62,22 @@ export function useNativeTargetBatcher({
 export function NativeTargetProvider({
   loader,
   liveSync = null,
+  refusedSaves = null,
   children,
 }: {
   loader: ContentEditorTargetBatcher | null;
   /** Set when the editor follows its strings live as well. */
   liveSync?: ContentEditorLiveSync | null;
+  /** Shows refused saves in an editor without live sync. */
+  refusedSaves?: ContentEditorRefusedSaves | null;
   children: ReactNode;
 }) {
   return (
     <NativeTargetContext.Provider value={loader}>
       <ContentEditorLiveSyncContext.Provider value={liveSync}>
-        {children}
+        <ContentEditorRefusedSavesContext.Provider value={refusedSaves}>
+          {children}
+        </ContentEditorRefusedSavesContext.Provider>
       </ContentEditorLiveSyncContext.Provider>
     </NativeTargetContext.Provider>
   );

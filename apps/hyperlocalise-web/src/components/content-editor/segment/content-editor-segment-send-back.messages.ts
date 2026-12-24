@@ -69,6 +69,13 @@ export const contentEditorSegmentSendBackMessages = defineMessages({
     description:
       "Toast after a reviewer sent a string back but no other person had translated it, so no notification went out",
   },
+  changedSinceLoaded: {
+    defaultMessage:
+      "Someone changed this translation after you opened it. Check the new text, then send it back again if it still needs work.",
+    id: "o8e4yWksmt",
+    description:
+      "Error when a send back is refused because another person changed the translation since the editor loaded it; the editor then shows their text",
+  },
   failedToSendBack: {
     defaultMessage: "Could not send the string back",
     id: "Aul0VeyI8H",

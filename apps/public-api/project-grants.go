@@ -187,6 +187,17 @@ func (scope projectScope) readsAllLocales() bool {
 	return scope.Grant == nil || scope.Grant.allowsAllLocales(projectGrantRead)
 }
 
+// limitedReadLocales is the project's target locales the person may read through an owning team
+// limited to some languages, on a project loaded by loadProjectScope. limited is false when they
+// read every language.
+func (scope projectScope) limitedReadLocales() (locales []string, limited bool) {
+	if scope.LanguageLimit == nil {
+		return nil, false
+	}
+	narrowed := projectScope{TargetLocales: scope.TargetLocales, Grant: scope.LanguageLimit}
+	return narrowed.readableLocales(), !narrowed.readsAllLocales()
+}
+
 // requireLocales fails unless the person may do action in every one of locales. An empty list
 // means every language of the project, which needs the action everywhere.
 func (scope projectScope) requireLocales(action projectGrantAction, locales []string) error {

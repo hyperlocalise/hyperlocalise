@@ -332,6 +332,44 @@ describe("dispatchContentChangeEvents", () => {
     expect((await sent()).filter((type) => type === "file.translated")).toHaveLength(2);
   });
 
+  it("sends progress again when a string is added and finished between two ticks", async () => {
+    const seed = await seedProject(1);
+    const endpoint = await addEndpoint(seed.organizationId, ["file.translated", "file.approved"]);
+    async function tick() {
+      await dispatchContentChangeEvents({ organizationId: seed.organizationId });
+      await dispatchContentChangeEvents({ organizationId: seed.organizationId });
+      const rows = await db
+        .select({ type: schema.webhookDeliveries.eventType })
+        .from(schema.webhookDeliveries)
+        .where(eq(schema.webhookDeliveries.endpointId, endpoint.id));
+      return rows.map((row) => row.type).sort();
+    }
+
+    await translate(seed, seed.keyIds, "approved");
+    const first = ["file.approved", "file.translated"];
+    expect(await tick()).toEqual(first);
+
+    const added = await seed.addKeys(1, 10);
+    await translate(seed, added, "approved");
+    const second = ["file.approved", "file.approved", "file.translated", "file.translated"];
+    expect(await tick()).toEqual(second);
+    expect(await tick()).toEqual(second);
+
+    // A changed translation is approved again: always translated, but newly approved.
+    await translate(seed, added, "draft");
+    await translate(seed, added, "approved");
+    const third = ["file.approved", ...second];
+    expect(await tick()).toEqual(third);
+
+    // A new string that is hidden at once never held the file back.
+    const [hidden] = await seed.addKeys(1, 20);
+    await db
+      .update(schema.projectTranslationKeys)
+      .set({ isHidden: true })
+      .where(eq(schema.projectTranslationKeys.id, hidden!));
+    expect(await tick()).toEqual(third);
+  });
+
   it("sends progress again after a translation is deleted and added back", async () => {
     const seed = await seedProject(1);
     const endpoint = await addEndpoint(seed.organizationId, ["file.translated"]);

@@ -18,6 +18,10 @@ import { readSanityTranslationMap, type SanityTranslationMap } from "./document-
 import { sourceKeysMissingApprovedTranslations } from "./push-sanity-translations";
 import { isSanityStampSegmentKey } from "./segment-file";
 import type { SanityDocumentRecord } from "./sanity-field-value";
+import {
+  loadProjectDeliveryRequirement,
+  requiresApproval,
+} from "@/lib/projects/delivery/delivery-requirement";
 
 function fieldPathsFromStampKeys(translations: SanityTranslationMap): SanityTranslationMap {
   const mapped: SanityTranslationMap = {};
@@ -67,12 +71,16 @@ export async function buildSanityPluginWritePlan(input: {
   });
   const sourceKeys = keyRows.map((row) => row.key);
 
+  const requirement = await loadProjectDeliveryRequirement({
+    organizationId,
+    projectId: input.projectId,
+  });
   const loaded = await translationService.loadAsPrefilledEntries({
     organizationId,
     projectId: input.projectId,
     sourcePath: input.sourcePath,
     targetLocale: input.targetSanityLocale,
-    approvedTranslationsOnly: false,
+    approvedTranslationsOnly: requiresApproval(requirement),
     readyTranslationsOnly: false,
   });
   const stampTranslations = readSanityTranslationMap(loaded.prefilled);

@@ -133,6 +133,8 @@ Permission: `files:read`
 
 Returns the file bytes with `Content-Type` and `Content-Disposition`.
 
+In a project that [delivers after approval or reviews](/platform/projects/settings#choose-when-translations-are-delivered), a file that a translation job made returns `409 translations_need_review`, because its text is as the job wrote it. Use [`translations/download`](#download-a-reconstructed-translation) instead.
+
 ### Use a translation as another project's source
 
 `POST /v1/projects/{projectId}/files/translation-source`
@@ -887,7 +889,7 @@ Optional query parameters change what goes into the file. Booleans are `true` or
 | Parameter | Default | Effect |
 |---|---|---|
 | `branch` | `main` | Native version branch to export (128 characters at most). An unknown branch returns `404 branch_not_found`. |
-| `approvedOnly` | `false` | Only approved translations count. Others are treated as untranslated. |
+| `approvedOnly` | `false` | Only approved translations count. Others are treated as untranslated. A project that [delivers after approval or reviews](/platform/projects/settings#choose-when-translations-are-delivered) always works this way, and also leaves out strings whose reviews are not finished. |
 | `skipUntranslatedStrings` | `false` | Leave untranslated strings out of the file instead of writing their source text. JSON, JSONC, and YAML only; other formats return `422 skip_untranslated_strings_unsupported`. |
 | `skipUntranslatedFiles` | `false` | Return `404 file_untranslated` instead of a file when none of its strings has a translation. |
 
