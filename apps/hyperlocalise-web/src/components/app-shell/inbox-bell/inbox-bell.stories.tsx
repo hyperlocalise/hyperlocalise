@@ -78,6 +78,13 @@ const DAY = [
     actor: MIA,
     hoursAgo: 1,
   }),
+  update("job_marked_urgent", {
+    title: "Proofread the spring sale strings",
+    task: { targetLocales: ["fr-FR"] },
+    payload: { urgentFiles: [{ id: "file-1", path: "locales/en/checkout.json" }] },
+    actor: MIA,
+    hoursAgo: 1,
+  }),
   update("job_unclaimed", {
     title: "Post-edit help-center.md",
     task: { isReaders: false, targetLocales: ["fr-FR", "fr-CA", "fr-BE"] },

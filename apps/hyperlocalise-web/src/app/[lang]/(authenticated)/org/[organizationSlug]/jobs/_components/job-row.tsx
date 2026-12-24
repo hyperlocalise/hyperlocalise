@@ -62,6 +62,9 @@ export type ApiJob = {
   externalTitle: string | null;
   externalDueDate: string | null;
   dueAt?: string | null;
+  /** A manager marked the whole job, or this many of its files, as urgent. */
+  urgent?: boolean;
+  urgentFileCount?: number;
   externalTargetLocales: string[] | null;
   externalAssignedUsers: string[] | null;
   externalSyncState: string | null;

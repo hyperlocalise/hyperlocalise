@@ -197,7 +197,14 @@ const jobRecordColumnsSQL = `j.id, j.organization_id::text, j.project_id, j.crea
             j.assignment_mode::text, j.auto_strategy::text, j.claim_within_hours, ` + taskAudienceJSONSQL + `,
             j.generation_provenance->'model',
             (select jta.answered_at from job_task_answers jta
-                where jta.job_id = j.id and jta.user_id = j.owner_user_id and jta.answer = 'accepted')`
+                where jta.job_id = j.id and jta.user_id = j.owner_user_id and jta.answer = 'accepted'),
+            j.is_urgent, ` + urgentFileCountSQL
+
+// urgentFileCountSQL counts the files marked as urgent that the job still has strings of.
+const urgentFileCountSQL = `case when cardinality(j.urgent_source_file_ids) = 0 then 0 else (
+                select count(distinct jkf.repository_source_file_id)::int from translation_job_keys jk
+                join project_translation_keys jkf on jkf.id = jk.translation_key_id and not jkf.is_hidden
+                where jk.job_id = j.id and jkf.repository_source_file_id = any(j.urgent_source_file_ids)) end`
 
 const jobRecordFromSQL = `from jobs j
         left join translation_job_details t on t.job_id = j.id
@@ -242,6 +249,9 @@ type jobRecord struct {
 	ExternalTitle           *string         `json:"externalTitle"`
 	ExternalDueDate         *string         `json:"externalDueDate"`
 	DueAt                   *string         `json:"dueAt"`
+	// Whether a manager marked the whole job as urgent, and how many of its files they marked.
+	Urgent                  bool            `json:"urgent"`
+	UrgentFileCount         int             `json:"urgentFileCount"`
 	ExternalTargetLocales   json.RawMessage `json:"externalTargetLocales"`
 	ExternalAssignedUsers   json.RawMessage `json:"externalAssignedUsers"`
 	ExternalURL             *string         `json:"externalUrl"`
@@ -277,6 +287,8 @@ type jobRecord struct {
 	LaterOpenJobCount *int `json:"laterOpenJobCount,omitempty"`
 	// Set on a job's own page: the file the job is on, as the editor names it.
 	TaskFile *jobTaskFile `json:"taskFile,omitempty"`
+	// Set on the page of a job on chosen strings: the files they are in, urgent ones first.
+	Files []jobFile `json:"files,omitempty"`
 	// What generated the job's translations: provider, model and credentialSource (byok or gateway).
 	// Null until the job has run. A job that pinned its model also names it in its input metadata.
 	GenerationModel json.RawMessage `json:"generationModel"`
@@ -498,7 +510,7 @@ func scanJobRecord(row pgx.Row) (jobWithProjectRecord, error) {
 		&job.ExternalStatus, &job.ExternalTitle, &dueDate, &job.ExternalTargetLocales, &job.ExternalAssignedUsers, &job.ExternalURL,
 		&job.ExternalSyncState, &job.ExternalProviderPayload, &job.LinkedJobID, &createdAt, &updatedAt, &completedAt, &dueAt, &job.ProjectName, &job.KeyCount,
 		&job.AfterJobID, &job.OwnerTeamID, &job.AssignmentMode, &job.AutoStrategy, &job.ClaimWithinHours, &job.Audience, &job.GenerationModel,
-		&acceptedAt,
+		&acceptedAt, &job.Urgent, &job.UrgentFileCount,
 	)
 	if err != nil {
 		return jobWithProjectRecord{}, err
@@ -774,6 +786,9 @@ func (api *projectAPI) loadJobDetail(ctx context.Context, actor projectActor, jo
 	}
 	jobs[0].LaterOpenJobCount = &later
 	if jobs[0].DeclinedBy, err = loadTaskDeclines(ctx, api.pool, actor, jobID); err != nil {
+		return jobWithProjectRecord{}, err
+	}
+	if jobs[0].Files, err = loadJobFiles(ctx, api.pool, actor.organizationID, jobID); err != nil {
 		return jobWithProjectRecord{}, err
 	}
 	if actor.isVendor() {

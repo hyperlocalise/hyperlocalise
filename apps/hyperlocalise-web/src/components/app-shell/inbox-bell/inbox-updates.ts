@@ -32,6 +32,8 @@ export type InboxNotification = {
     interactionId?: string;
     /** A new due date: the one the reader was last told. */
     previousDueAt?: string | null;
+    urgent?: boolean;
+    urgentFiles?: { id: string; path: string }[];
     targetLocales?: string[];
     errorsChange?: number;
     declineReason?: string;
@@ -72,6 +74,7 @@ export type InboxUpdateKind =
   | "dueSoon"
   | "dueLater"
   | "dueChanged"
+  | "urgent"
   | "answered"
   | "assigned"
   | "claimed"
@@ -126,6 +129,7 @@ const KIND_BY_TYPE: Record<string, InboxUpdateKind | undefined> = {
   job_due_soon: "dueSoon",
   job_overdue: "overdue",
   job_due_changed: "dueChanged",
+  job_marked_urgent: "urgent",
   job_late: "late",
   job_failed: "failed",
   job_unclaimed: "unclaimed",
@@ -205,9 +209,10 @@ export function currentUpdateKind(
   return kind;
 }
 
-/** Late first, then what someone handed back or a workflow waits for, then what is about to be late. */
+/** Late first, then what a manager marked as urgent, what someone handed back or a workflow waits for, then what is about to be late. */
 const NEEDS_YOU: readonly InboxUpdateKind[] = [
   "overdue",
+  "urgent",
   "sentBack",
   "approvalWaiting",
   "late",
@@ -224,6 +229,7 @@ const UNTIL_READ: ReadonlySet<InboxUpdateKind> = new Set([
   "declined",
   "unclaimed",
   "mentioned",
+  "urgent",
 ]);
 const REPLIES: ReadonlySet<InboxUpdateKind> = new Set(["answered", "mentioned", "commented"]);
 

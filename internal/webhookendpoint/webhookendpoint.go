@@ -51,6 +51,7 @@ var JobEventTypes = []string{
 	"job.status_changed",
 	"job.assignee_changed",
 	"job.due_date_changed",
+	"job.urgency_changed",
 	"job.details_changed",
 }
 

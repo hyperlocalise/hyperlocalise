@@ -281,6 +281,29 @@ describe("decideJobChangeNotification", () => {
   });
 });
 
+describe("a mark as urgent", () => {
+  const changed = { ...event, type: "job.urgency_changed" as const, actorUserId: "manager" };
+  const urgent = { ...job, isUrgent: true };
+
+  it("tells the owner of an open task that it, or a file in it, is urgent", () => {
+    for (const marked of [urgent, { ...job, urgentSourceFileIds: ["file-1"] }]) {
+      expect(decideJobChangeNotification(changed, marked)).toEqual({
+        type: "job_marked_urgent",
+        recipientUserId: "owner",
+        actorUserId: "manager",
+        dedupeKey: "job_marked_urgent:job_1:event_1",
+      });
+    }
+  });
+
+  it("stays quiet when nothing is urgent any more, and for the owner's own mark", () => {
+    expect(decideJobChangeNotification(changed, job)).toBeNull();
+    expect(decideJobChangeNotification({ ...changed, actorUserId: "owner" }, urgent)).toBeNull();
+    expect(decideJobChangeNotification(changed, { ...urgent, status: "succeeded" })).toBeNull();
+    expect(decideJobChangeNotification(changed, { ...urgent, ownerUserId: null })).toBeNull();
+  });
+});
+
 describe("a new due date", () => {
   const changed = { ...event, type: "job.due_date_changed" as const };
 

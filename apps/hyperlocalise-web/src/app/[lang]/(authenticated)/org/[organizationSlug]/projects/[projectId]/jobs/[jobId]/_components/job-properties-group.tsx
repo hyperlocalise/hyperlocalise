@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 import { CalendarBlankIcon, UserIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
+import { UrgentIcon } from "@/components/ui/app-icons";
 import {
   StatusIcon,
   StatusPanelControl,
@@ -26,10 +27,14 @@ import { jobDetailViewMessages } from "./job-detail-view.messages";
 import { JobStatusControl, type JobStatusAction } from "./job-status-control";
 
 /** A field as it stands in the panel: something to change it with, or only its text. */
-export type JobPanelField = { control: ReactNode } | { text: ReactNode; icon?: ReactNode };
+export type JobPanelField =
+  | { control: ReactNode; detail?: ReactNode }
+  | { text: ReactNode; icon?: ReactNode };
 
 /** Properties of a job that this group shows, so the page leaves them out of Details. */
 export const JOB_PANEL_PROPERTY_IDS = ["status", "assignees", "due-date"];
+
+const URGENT_ICON = <UrgentIcon aria-hidden weight="fill" className="text-warning" />;
 
 export type JobPropertiesGroupProps = {
   statusIcon: StatusPanelStatus;
@@ -40,6 +45,8 @@ export type JobPropertiesGroupProps = {
   /** What the assignee does right now, such as "Translating". */
   assigneeDetail?: ReactNode;
   dueDate: JobPanelField | null;
+  /** Whether the job is urgent. Null when it is not and the person cannot mark it. */
+  urgent?: JobPanelField | null;
   disabled?: boolean;
 };
 
@@ -54,13 +61,13 @@ function FieldRow({
 }) {
   if (!field) return null;
   return "control" in field ? (
-    <StatusPanelControl detail={detail}>{field.control}</StatusPanelControl>
+    <StatusPanelControl detail={detail ?? field.detail}>{field.control}</StatusPanelControl>
   ) : (
     <StatusPanelRow icon={field.icon ?? icon} label={field.text} detail={detail} />
   );
 }
 
-/** What people change on a job, at the top of its side panel: status, assignee and due date. */
+/** What people change on a job, at the top of its side panel: status, assignee, due date and urgency. */
 export function JobPropertiesGroup({
   statusIcon,
   statusLabel,
@@ -68,6 +75,7 @@ export function JobPropertiesGroup({
   assignee,
   assigneeDetail,
   dueDate,
+  urgent = null,
   disabled = false,
 }: JobPropertiesGroupProps) {
   const intl = useIntl();
@@ -94,6 +102,7 @@ export function JobPropertiesGroup({
         field={dueDate}
         icon={<CalendarBlankIcon aria-hidden className="text-subtle-foreground" />}
       />
+      <FieldRow field={urgent} icon={URGENT_ICON} />
     </StatusPanelGroup>
   );
 }

@@ -222,6 +222,36 @@ describe("buildMyJobsSections", () => {
     ]);
   });
 
+  it("lists what a manager marked as urgent first, apart from the same file's other tasks", () => {
+    const task = {
+      status: "waiting_for_review",
+      inputPayload: { sourceFileId: "file-1" },
+    } as const;
+    const [attention] = buildMyJobsSections(
+      [
+        job({
+          ...task,
+          id: "fr",
+          inputPayload: { ...task.inputPayload, targetLocales: ["fr-FR"] },
+        }),
+        job({ id: "failed", status: "failed" }),
+        job({
+          ...task,
+          id: "de",
+          inputPayload: { ...task.inputPayload, targetLocales: ["de-DE"] },
+          urgent: true,
+        }),
+      ],
+      "assigned",
+      NOW,
+    );
+    expect(attention?.items.map((item) => item.jobs.map(({ id }) => id))).toEqual([
+      ["de"],
+      ["failed"],
+      ["fr"],
+    ]);
+  });
+
   it("lists failures before reviews", () => {
     const [attention] = buildMyJobsSections(
       [

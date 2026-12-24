@@ -12,7 +12,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import type { IssueNotificationPayload } from "@/lib/database/schema/issue-sheet";
@@ -46,6 +46,8 @@ export type JobNotificationSnapshot = {
   createdByUserId: string | null;
   assigneeType: "user" | "agent" | null;
   dueAt: Date | null;
+  isUrgent?: boolean;
+  urgentSourceFileIds?: string[];
   inputPayload: unknown;
   /** The job this task waits for; set on a task that opens when an earlier one ends. */
   afterJobId?: string | null;
@@ -60,7 +62,12 @@ export type JobNotificationSnapshot = {
 
 export type JobNotificationDecision =
   | {
-      type: "job_assigned" | "job_ready_for_review" | "job_opened" | "job_due_changed";
+      type:
+        | "job_assigned"
+        | "job_ready_for_review"
+        | "job_opened"
+        | "job_due_changed"
+        | "job_marked_urgent";
       recipientUserId: string;
       actorUserId: string | null;
       dedupeKey: string;
@@ -100,8 +107,8 @@ function isOpenStatus(status: string): boolean {
 /**
  * Who a job change should tell, if anyone. Assignment tells the new owner unless they created
  * the job for themselves. A job reaching review tells its owner; a task that waited for an earlier
- * one tells its owner it is open, so they can start; a new due date tells the owner of an open task
- * for people. Agent jobs, finished jobs and workspace-level jobs tell nobody. The event id is in
+ * one tells its owner it is open, so they can start; a new due date, or a mark as urgent, tells the
+ * owner of an open task for people. Agent jobs, finished jobs and workspace-level jobs tell nobody. The event id is in
  * the dedupe key, so a replayed event is a no-op while assigning someone again later notifies them
  * again. An unassignment (no assignee on the event) tells nobody.
  *
@@ -137,6 +144,17 @@ export function decideJobChangeNotification(
       recipientUserId: job.ownerUserId,
       actorUserId: event.actorUserId ?? null,
       dedupeKey: `job_due_changed:${job.id}:${event.id}`,
+    };
+  }
+
+  if (event.type === "job.urgency_changed") {
+    if (taskStepOfJob(job) === null || event.actorUserId === job.ownerUserId) return null;
+    if (!job.isUrgent && !job.urgentSourceFileIds?.length) return null;
+    return {
+      type: "job_marked_urgent",
+      recipientUserId: job.ownerUserId,
+      actorUserId: event.actorUserId ?? null,
+      dedupeKey: `job_marked_urgent:${job.id}:${event.id}`,
     };
   }
 
@@ -333,6 +351,8 @@ const jobSnapshotColumns = {
   createdByUserId: schema.jobs.createdByUserId,
   assigneeType: schema.jobs.assigneeType,
   dueAt: schema.jobs.dueAt,
+  isUrgent: schema.jobs.isUrgent,
+  urgentSourceFileIds: schema.jobs.urgentSourceFileIds,
   inputPayload: schema.jobs.inputPayload,
   afterJobId: schema.jobs.afterJobId,
   assignmentMode: schema.jobs.assignmentMode,
@@ -346,6 +366,7 @@ export function isJobChangeEventSilent(
     case "job.created":
     case "job.assignee_changed":
     case "job.due_date_changed":
+    case "job.urgency_changed":
       return event.assigneeType === "agent";
     case "job.status_changed":
       return (
@@ -463,6 +484,13 @@ export async function notifyForJobChangeEvent(
       payload.previousDueAt = known.dueAt;
     }
   }
+  if (decision.type === "job_marked_urgent") {
+    payload.urgent = job.isUrgent;
+    payload.urgentFiles = await listUrgentFiles(job, database);
+    if (!(await isNewlyUrgent(event, decision.recipientUserId, payload, database))) {
+      return [];
+    }
+  }
 
   return issueNotificationService.notifyJob({
     organizationId: job.organizationId,
@@ -502,6 +530,85 @@ async function lastKnownDueDate(
     .orderBy(desc(notifications.createdAt), desc(notifications.id))
     .limit(1);
   return last ? { dueAt: last.payload.dueAt ?? null } : null;
+}
+
+/** Enough to name them in a notice. */
+const URGENT_FILES_LIMIT = 100;
+
+/** The files of a job marked as urgent that it still has strings of. */
+async function listUrgentFiles(
+  job: { id: string; urgentSourceFileIds: string[] },
+  database: DatabaseClient,
+): Promise<{ id: string; path: string }[]> {
+  if (job.urgentSourceFileIds.length === 0) return [];
+  return database
+    .selectDistinct({
+      id: schema.repositorySourceFiles.id,
+      path: schema.repositorySourceFiles.sourcePath,
+    })
+    .from(schema.translationJobKeys)
+    .innerJoin(
+      schema.projectTranslationKeys,
+      eq(schema.projectTranslationKeys.id, schema.translationJobKeys.translationKeyId),
+    )
+    .innerJoin(
+      schema.repositorySourceFiles,
+      eq(schema.repositorySourceFiles.id, schema.projectTranslationKeys.repositorySourceFileId),
+    )
+    .where(
+      and(
+        eq(schema.translationJobKeys.jobId, job.id),
+        inArray(schema.repositorySourceFiles.id, job.urgentSourceFileIds),
+        eq(schema.projectTranslationKeys.isHidden, false),
+      ),
+    )
+    .orderBy(schema.repositorySourceFiles.id)
+    .limit(URGENT_FILES_LIMIT);
+}
+
+/**
+ * Whether the reader was not told yet that this much of the task is urgent. Taking a mark off tells
+ * nobody, so after that the same mark is news again.
+ */
+async function isNewlyUrgent(
+  event: Pick<JobChangeEventRecord, "id" | "jobId" | "occurredAt">,
+  userId: string,
+  { urgent, urgentFiles = [] }: Pick<IssueNotificationPayload, "urgent" | "urgentFiles">,
+  database: DatabaseClient,
+): Promise<boolean> {
+  if (!urgent && urgentFiles.length === 0) return false;
+  const notifications = schema.issueNotifications;
+  const [last] = await database
+    .select({ payload: notifications.payload, createdAt: notifications.createdAt })
+    .from(notifications)
+    .where(
+      and(
+        eq(notifications.jobId, event.jobId),
+        eq(notifications.recipientUserId, userId),
+        eq(notifications.type, "job_marked_urgent"),
+      ),
+    )
+    .orderBy(desc(notifications.createdAt), desc(notifications.id))
+    .limit(1);
+  if (!last) return true;
+  const known = new Set(last.payload.urgentFiles?.map((file) => file.id));
+  if ((urgent && !last.payload.urgent) || urgentFiles.some((file) => !known.has(file.id))) {
+    return true;
+  }
+  const events = schema.jobChangeEvents;
+  const [changedBetween] = await database
+    .select({ id: events.id })
+    .from(events)
+    .where(
+      and(
+        eq(events.jobId, event.jobId),
+        eq(events.type, "job.urgency_changed"),
+        gte(events.occurredAt, last.createdAt),
+        lt(events.occurredAt, event.occurredAt),
+      ),
+    )
+    .limit(1);
+  return changedBetween !== undefined;
 }
 
 /**

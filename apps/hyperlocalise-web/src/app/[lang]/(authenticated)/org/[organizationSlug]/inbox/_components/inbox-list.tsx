@@ -21,7 +21,7 @@ import Link from "next/link";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
-import { formatNewDueDate } from "@/components/app-shell/inbox-bell/inbox-update-row";
+import { formatNewDueDate, formatUrgent } from "@/components/app-shell/inbox-bell/inbox-update-row";
 import { isDueType } from "@/components/app-shell/inbox-bell/inbox-updates";
 import {
   InboxViewSwitch,
@@ -460,6 +460,8 @@ export function notificationPreviewText(
       return intl.formatMessage(inboxNotificationsMessages.jobCancelled);
     case "job_failed":
       return intl.formatMessage(inboxNotificationsMessages.jobFailed);
+    case "job_marked_urgent":
+      return formatUrgent(notification.payload, intl);
     case "job_due_soon":
     case "job_overdue":
     case "job_due_changed":

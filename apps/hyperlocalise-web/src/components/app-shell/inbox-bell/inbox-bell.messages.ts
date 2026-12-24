@@ -405,6 +405,17 @@ export const inboxBellMessages = defineMessages({
     description:
       "Inbox update: the due date of the reader's task changed. Both are a date and time, the new one first",
   },
+  taskUrgent: {
+    defaultMessage: "This task is urgent",
+    id: "t7Be1niKJe",
+    description: "Inbox update: a manager marked the reader's task as urgent",
+  },
+  filesUrgent: {
+    defaultMessage: "{count, plural, one {{file} is urgent} other {# files are urgent}}",
+    id: "4ktYnZUAea",
+    description:
+      "Inbox update: a manager marked some files of the reader's task as urgent. {file} is the path of the only one",
+  },
   approvalWaiting: {
     defaultMessage: "Waits for your approval, {duration} left",
     id: "b3Yo4WDQLn",

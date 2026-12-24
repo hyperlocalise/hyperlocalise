@@ -35,6 +35,7 @@ export type GoSvcBulkJobActionBody =
         ownerWorkosUserId?: string | null;
         ownerTeamId?: string;
         dueAt?: string | null;
+        urgent?: boolean;
       };
     }
   | { action: "cancel"; jobIds: string[]; cascade?: boolean }
@@ -303,6 +304,23 @@ export class GoSvcJobApi {
       orgPath(organizationSlug, "jobs", jobId, "after"),
       { method: "PUT", body, ...options },
     );
+  }
+
+  /**
+   * Marks an unfinished job as urgent or not, for a manager or its creator. With `sourceFileId`,
+   * only that file of a job on chosen strings.
+   */
+  setUrgent<T>(
+    organizationSlug: string,
+    jobId: string,
+    body: { urgent: boolean; sourceFileId?: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ job: T }>(orgPath(organizationSlug, "jobs", jobId, "urgent"), {
+      method: "PUT",
+      body,
+      ...options,
+    });
   }
 
   /** The open jobs of the task's project it may come after, without loops. */

@@ -293,6 +293,18 @@
           ]
         },
         {
+          "id": "manage.urgent",
+          "title": "Mark a job as urgent, and its owner is told",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "manage.urgent.file",
+              "title": "Mark one file in a job as urgent",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
           "id": "manage.cancel",
           "title": "Cancel one step, and the next keeps waiting",
           "who": "Manager",

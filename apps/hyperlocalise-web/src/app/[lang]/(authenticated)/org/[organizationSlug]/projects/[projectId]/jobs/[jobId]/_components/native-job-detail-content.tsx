@@ -81,6 +81,7 @@ import {
 import { getJobDisplayStatusMessage } from "../../../../../jobs/_components/jobs-page-view.messages";
 import { getProviderPayloadString } from "../../../../../jobs/_components/provider-crowdin-job-display";
 import { buildJobDetailHref } from "../../../../../jobs/_components/jobs-view-helpers";
+import { urgentBadgeMessages } from "../../../../../jobs/_components/urgent-badge.messages";
 
 import { isJobStatusActive } from "./build-job-activity";
 import { hasJobActivityFeed, JobActivitySection } from "./job-activity-section";
@@ -111,6 +112,8 @@ import { JobProviderDetailSection } from "./job-provider-detail-section";
 import { NativeJobDescriptionField } from "./native-job-description-field";
 import { JobComesAfterField } from "./job-comes-after-field";
 import { jobComesAfterFieldMessages } from "./job-comes-after-field.messages";
+import { JobFilesSection } from "./job-files-section";
+import { JobUrgentField } from "./job-urgent-field";
 import { NativeJobDueDateField } from "./native-job-due-date-field";
 import {
   isNativeFileTranslationJob,
@@ -616,7 +619,11 @@ export function NativeJobDetailContent({
       return body.job;
     },
     onSuccess: async (updatedJob) => {
-      queryClient.setQueryData(jobQueryKey, updatedJob);
+      // This answer has less than the page read, such as no files.
+      queryClient.setQueryData(jobQueryKey, (current: JobDetailRecord | undefined) => ({
+        ...current,
+        ...updatedJob,
+      }));
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
     },
   });
@@ -890,6 +897,35 @@ export function NativeJobDetailContent({
         ]
       : []),
   ];
+  const isOpenJob =
+    job?.status === "queued" || job?.status === "running" || job?.status === "waiting_for_review";
+  const canMarkUrgent = isNativeEditable && canManageThisJob && isOpenJob;
+  const files = job?.type === "keys" ? (job.files ?? []) : [];
+  const urgentFileCount = job?.urgent ? 0 : (job?.urgentFileCount ?? 0);
+  const urgentFilesText = urgentFileCount > 0 && (
+    <FormattedMessage {...urgentBadgeMessages.urgentFiles} values={{ count: urgentFileCount }} />
+  );
+  const urgentField: JobPanelField | null =
+    !job || !isOpenJob
+      ? null
+      : canMarkUrgent
+        ? {
+            control: (
+              <JobUrgentField
+                organizationSlug={organizationSlug}
+                jobId={jobId}
+                urgent={job.urgent ?? false}
+                queryKey={jobQueryKey}
+                disabled={propertyEditDisabled}
+              />
+            ),
+            detail: urgentFilesText,
+          }
+        : job.urgent
+          ? { text: <FormattedMessage {...urgentBadgeMessages.urgent} /> }
+          : urgentFilesText
+            ? { text: urgentFilesText }
+            : null;
   const panelPropertyIds = isProviderBacked
     ? []
     : showAgentPanel
@@ -916,6 +952,7 @@ export function NativeJobDetailContent({
       : job?.dueAt
         ? panelField("due-date", false)
         : null,
+    urgent: urgentField,
     disabled: jobActionPending,
   };
   // A failed job's notice carries Retry next to the reason; the header keeps it otherwise.
@@ -1152,7 +1189,20 @@ export function NativeJobDetailContent({
                   }
                 />
               )
-            : undefined
+            : files.length > 1
+              ? () => (
+                  <JobFilesSection
+                    organizationSlug={organizationSlug}
+                    jobId={jobId}
+                    files={files}
+                    contentEditorHref={showCatAction ? contentEditorHref : null}
+                    canMarkUrgent={canMarkUrgent}
+                    showUrgent={isOpenJob}
+                    queryKey={jobQueryKey}
+                    disabled={propertyEditDisabled}
+                  />
+                )
+              : undefined
         }
         renderReportSection={
           job && !isProviderBackedJob(job) && !taskOwnerOnly
