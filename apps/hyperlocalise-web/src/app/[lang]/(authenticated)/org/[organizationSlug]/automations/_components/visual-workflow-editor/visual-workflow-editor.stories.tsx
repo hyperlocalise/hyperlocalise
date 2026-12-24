@@ -176,6 +176,10 @@ const tepTemplateDraft = fromVisualWorkflowV3Definition(
   buildVisualWorkflowTemplate("tep-on-upload"),
 );
 
+const twoStepReviewTemplateDraft = fromVisualWorkflowV3Definition(
+  buildVisualWorkflowTemplate("two-step-review-on-upload"),
+);
+
 /** The MTPE template as it opens: four steps in a line, one run for a whole sync. */
 export const MtpeTemplate: Story = {
   name: "Template: MTPE",
@@ -195,6 +199,18 @@ export const TepTemplate: Story = {
     initialName: "TEP: translate, edit, proofread",
     initialNodes: tepTemplateDraft.nodes,
     initialEdges: tepTemplateDraft.edges,
+    previewMode: true,
+    playgroundMode: true,
+  },
+};
+
+/** The two-step review template as it opens: AI translation, then two reviews by different people. */
+export const TwoStepReviewTemplate: Story = {
+  name: "Template: Two-step review",
+  args: {
+    initialName: "Two-step review: AI translation, then two reviewers",
+    initialNodes: twoStepReviewTemplateDraft.nodes,
+    initialEdges: twoStepReviewTemplateDraft.edges,
     previewMode: true,
     playgroundMode: true,
   },

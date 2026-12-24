@@ -14,6 +14,7 @@ On **Automations → New automation**, **Start a localisation workflow** offers 
 | **AI translation on upload** | **Source upload** → **AI translate** → **Check progress** and **Wait** until the job finishes → **Run QA** on that job's file and languages → **If** → **Notify Slack** with the result. If the translation does not finish within 90 minutes, a third Slack step says so. |
 | **MTPE: AI translation, then post-edit** | **Source upload**, once for each sync or upload → **AI translate** → **Assign task** → **Notify Slack**. There is one post-edit task per language, due in 48 hours, for the person your rules name. One task covers every file of the sync, and waits for the machine translation through **Comes after**. |
 | **TEP: translate, edit, proofread** | **Source upload**, once for each sync or upload → **Assign task** for translate, edit and proofread → **Notify Slack**. Each step makes one task per language, given to a team, first to claim it, due in 72 hours and waiting for the one before it. The translator, editor and proofreader each finish with **Mark done**. The edit and proofread steps ask for a different reviewer, so nobody checks their own work. |
+| **Two-step review: two different reviewers** | **Source upload**, once for each sync or upload → **AI translate** → **Assign task** for the first review and for the second → **Notify Slack**. Each review is a **Proofread** task per language, given to a team, first to claim it. The first review is due in 72 hours and the second in 144. The first opens when the AI translation is done, the second when the first is marked done. Nobody who did the first review can do the second. |
 | **Review done: QA, then fix or deliver** | **Job changed** on finished **Post-edit** or **Proofread** tasks → **Run QA** on that task's files and languages → **If**. Passing work is announced in Slack. Failing work goes back to the same person as one new post-edit task on the same files, due in 24 hours. When they mark it done, the workflow runs again, until QA passes. |
 | **AI translation with a QA gate** | **Source upload** → **AI translate** → **Check progress** and **Wait** → **Run QA** on that job's file and languages → **If** `needsHumanReview`. Work that needs no review is announced in Slack as ready to ship. Otherwise, **For each** language: **Pick assignee** → **Assign task** (post-edit review, due in 48 hours), then Slack says how many segments were flagged. |
 | **Route files by content type** | **Source upload** → **File read** → [**Decide**](/platform/automation/decide) whether the file is UI, marketing or legal copy. UI copy goes to **AI translate**; marketing, legal and uncertain files each post to Slack. |
@@ -23,9 +24,12 @@ Before you publish, the issue list names what is left for you:
 
 1. On the trigger, choose the project, or leave **Any project**. On **Source upload**, narrow it to some files with [path patterns](#choose-which-uploads-start-a-workflow).
 2. On each **Pick assignee**, add the people who do that kind of work.
-3. On each **Notify Slack**, pick the channel.
+3. On each **Assign task** that goes to a team, choose the team. For a two-step review you can choose a different team for each review, such as linguists and then clinical reviewers. If both go to the same team, it needs at least two people who can do the work.
+4. On each **Notify Slack**, pick the channel.
 
-Use **Review done** alongside MTPE or TEP. With TEP, remove **Post-edit** from the trigger's **Job kinds** so QA runs once the proofread is done rather than after editing.
+If people translate instead of AI, use **TEP**: its edit and proofread steps are two reviews by two different people.
+
+Use **Review done** alongside MTPE or TEP. With a two-step review it runs after each review. With TEP, remove **Post-edit** from the trigger's **Job kinds** so QA runs once the proofread is done rather than after editing.
 
 ## Choose which uploads start a workflow
 
