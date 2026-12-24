@@ -2,11 +2,11 @@ package main
 
 import (
 	"context"
-	"os"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
@@ -20,14 +20,8 @@ type documentFixture struct {
 
 func newDocumentFixture(t *testing.T) documentFixture {
 	t.Helper()
-	url := strings.TrimSpace(os.Getenv("DATABASE_URL"))
-	if url == "" {
-		t.Skip("set DATABASE_URL to run guideline ingest database tests")
-	}
 	ctx := t.Context()
-	pool, err := pgxpool.New(ctx, url)
-	require.NoError(t, err)
-	t.Cleanup(pool.Close)
+	pool := testenv.NewPool(t)
 	require.NoError(t, pool.Ping(ctx))
 	suffix := uuid.NewString()
 	f := documentFixture{
@@ -36,7 +30,7 @@ func newDocumentFixture(t *testing.T) documentFixture {
 		organizationID: uuid.NewString(),
 		projectID:      "project_" + strings.ReplaceAll(suffix[:8], "-", ""),
 	}
-	_, err = pool.Exec(ctx, `insert into organizations (id, workos_organization_id, name, slug, lifecycle_status) values ($1, $2, $3, $4, 'active')`,
+	_, err := pool.Exec(ctx, `insert into organizations (id, workos_organization_id, name, slug, lifecycle_status) values ($1, $2, $3, $4, 'active')`,
 		f.organizationID, "org_"+suffix, "Acme "+suffix, "org-"+strings.ReplaceAll(suffix[:12], "-", ""))
 	require.NoError(t, err)
 	_, err = pool.Exec(ctx, `insert into projects (id, organization_id, name, identifier, source) values ($1, $2, 'Project', $3, 'native')`,
