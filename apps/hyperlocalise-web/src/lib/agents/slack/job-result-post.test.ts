@@ -17,10 +17,10 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { postMock, contentMock } = vi.hoisted(() => {
-  process.env.HYPERLOCALISE_PUBLIC_APP_URL = "https://app.example.com";
-  return { postMock: vi.fn(), contentMock: vi.fn() };
-});
+const { postMock, contentMock } = vi.hoisted(() => ({
+  postMock: vi.fn(),
+  contentMock: vi.fn(),
+}));
 
 vi.mock("@/lib/agents/slack/post-channel-message", () => ({ postSlackChannelMessage: postMock }));
 vi.mock("@/lib/file-storage/records", async (importOriginal) => ({

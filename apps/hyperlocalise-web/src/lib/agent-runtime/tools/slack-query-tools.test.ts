@@ -15,10 +15,11 @@ import "dotenv/config";
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { activityMock, featureMock, threadUrlMock } = vi.hoisted(() => {
-  process.env.HYPERLOCALISE_PUBLIC_APP_URL = "https://app.example.com";
-  return { activityMock: vi.fn(), featureMock: vi.fn(), threadUrlMock: vi.fn() };
-});
+const { activityMock, featureMock, threadUrlMock } = vi.hoisted(() => ({
+  activityMock: vi.fn(),
+  featureMock: vi.fn(),
+  threadUrlMock: vi.fn(),
+}));
 
 vi.mock("@/lib/billing/autumn-boolean-feature-access", () => ({
   isAutumnBooleanFeatureEnabled: featureMock,
@@ -30,6 +31,7 @@ import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import type { ToolContext } from "@/lib/agent-contracts/tool-context";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
+import { env } from "@/lib/env";
 import { ensureRepositorySourceFile } from "@/lib/file-storage/records";
 import { upsertProjectTranslationKeysFromEntries } from "@/lib/projects/translations/project-translation-service";
 
@@ -37,6 +39,7 @@ import { createFindProjectStringsTool } from "./find-project-strings-tool";
 import { createRaiseQueryTool } from "./raise-query-tool";
 
 const projectFixture = createProjectTestFixture();
+const APP_URL = env.HYPERLOCALISE_PUBLIC_APP_URL!;
 const THREAD_URL = "https://acme.slack.com/archives/C0123456789/p1700000000000100";
 const SOURCE_PATH = "locales/en.json";
 
@@ -157,10 +160,9 @@ describe("find_project_strings", () => {
       sourceText: "Pay now",
       sourcePath: SOURCE_PATH,
       context: "Button at the end of checkout",
-      url: expect.stringMatching(
-        /^https:\/\/app\.example\.com\/org\/.+content-editor\?.*segment=checkout\.pay$/,
-      ),
+      url: expect.stringMatching(/\/org\/.+content-editor\?.*segment=checkout\.pay$/),
     });
+    expect(result.strings[0]!.url).toContain(`${APP_URL}/org/`);
     expect(result.notFound).toEqual(["Nothing like it"]);
   });
 
@@ -229,7 +231,8 @@ describe("raise_query", () => {
       reporterUserId: context().localUserId,
     });
     expect(result).toMatchObject({ success: true, identifier: query!.identifier });
-    expect(result.url).toMatch(new RegExp(`^https://app\\.example\\.com/org/.+/${query!.id}$`));
+    expect(result.url).toContain(`${APP_URL}/org/`);
+    expect(result.url).toMatch(new RegExp(`/${query!.id}$`));
     expect(activityMock).toHaveBeenCalledWith(
       expect.objectContaining({ queryId: query!.id, source: "slack" }),
     );
