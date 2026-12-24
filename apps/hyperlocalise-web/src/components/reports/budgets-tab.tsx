@@ -35,7 +35,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { budgetsTabMessages as messages } from "./budgets-tab.messages";
 import { formatUsd } from "./report-format";
 import { DownloadCsvButton, ReportEmpty, ReportSectionState } from "./report-section";
-import { budgetsQuery, useReportCsv, useBudgets, type ReportSettings } from "./reports-queries";
+import { useReportCsv, useBudgets, type ReportSettings } from "./reports-queries";
+import { budgetsQuery } from "./reports-section-queries";
 import { SetBudgetDialog } from "./set-budget-dialog";
 
 type BudgetStatus = "on_track" | "over_80" | "forecast_over" | "over_budget";

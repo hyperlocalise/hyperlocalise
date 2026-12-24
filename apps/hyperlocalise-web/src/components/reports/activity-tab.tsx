@@ -53,13 +53,8 @@ import { ReportSection, ReportSectionState, DownloadCsvButton } from "./report-s
 import { Stat, StatGroup, StatGroupSkeleton } from "@/components/ui/stat";
 import { Sparkline } from "@/components/ui/sparkline";
 import { reportsPageMessages as pageMessages } from "./reports-page.messages";
-import {
-  useReportCsv,
-  stepTimesQuery,
-  useActivityReport,
-  useStepTimes,
-  type SectionInput,
-} from "./reports-queries";
+import { useReportCsv, useActivityReport, useStepTimes } from "./reports-queries";
+import { stepTimesQuery, type SectionInput } from "./reports-section-queries";
 import type { ReportsUrlState } from "./reports-url-state";
 import { SegmentedSwitch } from "./segmented-switch";
 

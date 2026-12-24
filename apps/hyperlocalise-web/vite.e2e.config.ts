@@ -97,6 +97,8 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/report-raw-data.e2e.ts",
   // Runs the same job.
   "src/e2e/flows/report-filters-quotes.e2e.ts",
+  // Runs the same job, and the global report-emails job, which sends every report that is due.
+  "src/e2e/flows/report-emails.e2e.ts",
   // Runs the same job.
   "src/e2e/flows/cost-estimates.e2e.ts",
   // Runs the same job, and job-change-events to open the task that waits for another.

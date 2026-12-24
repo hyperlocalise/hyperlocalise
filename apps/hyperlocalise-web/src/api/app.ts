@@ -47,6 +47,7 @@ import { createSnapshotCleanupRoutes } from "./routes/cron/snapshot-cleanup.rout
 import { createSyncChangesRetentionRoutes } from "./routes/cron/sync-changes-retention.route";
 import { createWorkLedgerPartitionsRoutes } from "./routes/cron/work-ledger-partitions.route";
 import { createIssueNotificationDigestRoutes } from "./routes/cron/issue-notification-digest.route";
+import { createReportEmailsRoutes } from "./routes/cron/report-emails.route";
 import { createReportingCaptureRoutes } from "./routes/cron/reporting-capture.route";
 import { createTranslationQaScanRoutes } from "./routes/cron/translation-qa-scan.route";
 import { createGuidelineIngestSweepRoutes } from "./routes/cron/guideline-ingest-sweep.route";
@@ -167,6 +168,7 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
     )
     .route("/cron/issue-notification-digest", createIssueNotificationDigestRoutes())
     .route("/cron/reporting-capture", createReportingCaptureRoutes())
+    .route("/cron/report-emails", createReportEmailsRoutes())
     .route("/cron/guideline-ingest-sweep", createGuidelineIngestSweepRoutes())
     .route("/cron/source-ingest-sweep", createSourceIngestSweepRoutes())
     .route("/cron/job-change-events", createJobChangeEventsCronRoutes())

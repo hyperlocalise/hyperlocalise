@@ -37,12 +37,8 @@ import {
   ReportSectionState,
 } from "./report-section";
 import { Stat, StatGroup, StatGroupSkeleton } from "@/components/ui/stat";
-import {
-  contributorsQuery,
-  useContributors,
-  useReportCsv,
-  type SectionInput,
-} from "./reports-queries";
+import { useContributors, useReportCsv } from "./reports-queries";
+import { contributorsQuery, type SectionInput } from "./reports-section-queries";
 import type { ReportsUrlState } from "./reports-url-state";
 import { UnitSwitch } from "./word-counts-tab";
 

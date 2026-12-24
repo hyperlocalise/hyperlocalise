@@ -57,6 +57,31 @@ A task uses its own card for the step when set; otherwise the project budget's c
 
 Administrators with **billing:write** create and edit rate cards and budgets.
 
+## Get a report by email
+
+You can get any report except **Cost estimate** by email, without opening the page. This needs **billing:read** access.
+
+1. Open **Reports**, choose the report, and set its filters.
+2. Select **Email this report**.
+3. Choose how often it comes: every day, every week on a day you pick, or every month on the 1st.
+4. Select **Schedule email**.
+
+Each email has the main figures, the first rows of the table, the report as a CSV file, and a link to the report with the same filters and dates.
+
+| How often | What it covers |
+| --- | --- |
+| Every day | The day before |
+| Every week | The 7 days before |
+| Every month | The month before |
+
+**Budgets** has no dates, so its email shows the budgets as they are that morning.
+
+Emails come at about 7:00 in your time zone. Reports counts UTC days, so where 7:00 is before the UTC day has ended, the email comes shortly after 01:00 UTC instead. In Sydney, for example, that is late morning. If recent work is still being counted, the email waits up to three hours for it.
+
+A schedule belongs to the person who made it, and only they get the email. Scheduling the same report with the same filters again changes the schedule you have. You can have up to 20 in each workspace.
+
+To see, change, or stop your report emails, select **Email this report** on any report, or follow **Change or stop it** in an email. No email comes after you leave the workspace, lose access to Reports' money tabs, or the report's project is deleted.
+
 ## MCP, API, and exports
 
 Coding agents with billing access can call MCP `get_report` with `report` set to `activity`, `words`, `time`, `ai`, `costs`, or `contributors`, plus the same optional filters as the page (`from`, `to`, `projectId`, `jobId`, `targetLocale`, `step`, `unit`, and word-count `split` / `per` / `mode`). See [MCP tool reference](/platform/developers/mcp-tools#jobs).
