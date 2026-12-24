@@ -355,6 +355,8 @@ export class GoSvcMemoryEntriesApi {
       contentType?: string;
       /** Exact size of the upload; the signed PUT accepts nothing else. */
       byteSize: number;
+      /** The memory was made for this import, so cancelling may delete it while it is empty. */
+      newMemory?: boolean;
     },
     options: GoSvcRequestOptions = {},
   ) {

@@ -42,8 +42,11 @@ import {
   fetchTranslationMemory,
   translationMemoryQueryKey,
 } from "@/lib/memory/translation-memory-query";
+import { readMemoryImportReview } from "@/lib/memory/memory-import-review";
 
 import { tmImportAttemptDetailMessages as messages } from "./tm-import-attempt-detail.messages";
+import { TmImportProgress } from "./tm-import-progress";
+import { TmImportReview } from "./tm-import-review";
 
 const IMPORT_COUNT_FIELDS = [
   ["totalRead", messages.totalRead],
@@ -288,10 +291,12 @@ export function TmImportAttemptDetail({
       }
     },
     refetchInterval: (query) => {
-      const status = query.state.data?.memoryImportAttempt.status;
-      return status === "upload_pending" || status === "queued" || status === "running"
-        ? 3_000
-        : false;
+      const attempt = query.state.data?.memoryImportAttempt;
+      if (!attempt || !["upload_pending", "queued", "running"].includes(attempt.status)) {
+        return false;
+      }
+      // Someone is waiting for the preview to go on; an import can finish on its own.
+      return attempt.mode === "preview" ? 1_500 : 3_000;
     },
   });
   const memoryQuery = useQuery({
@@ -360,6 +365,7 @@ export function TmImportAttemptDetail({
     attemptQuery.data as MemoryInterchangeAttemptResponse;
   const memoryLabel = memoryQuery.data?.name ?? attempt.memoryId;
   const affectedEntriesUrl = `/org/${organizationSlug}/translation-memories/${memoryId}?origin=import&importBatchId=${encodeURIComponent(attempt.importBatchId)}`;
+  // A completed export's file, or the list of every change an import makes.
   const downloadExport = async () => {
     setDownloadPending(true);
     try {
@@ -398,6 +404,12 @@ export function TmImportAttemptDetail({
     memoryQuery.isSuccess &&
     memoryQuery.data != null &&
     memoryQuery.data.status !== "archived";
+  const importReview =
+    attempt.operation === "import" &&
+    attempt.status === "preview_completed" &&
+    canConfirmPreviewImport
+      ? readMemoryImportReview(attempt.counts)
+      : null;
   const countItems = memoryInterchangeCountItems(attempt);
   const reportSamples = memoryInterchangeReportSamples(attempt);
   const showReportSamples =
@@ -432,21 +444,27 @@ export function TmImportAttemptDetail({
         }
         badge={<StatusBadge status={attempt.status} />}
         description={
-          <FormattedMessage
-            {...(attempt.operation === "export" ? messages.exportSubtitle : messages.subtitle)}
-          />
+          importReview ? (
+            filename
+          ) : (
+            <FormattedMessage
+              {...(attempt.operation === "export" ? messages.exportSubtitle : messages.subtitle)}
+            />
+          )
         }
         actions={
           attempt.operation === "import" ? (
             <>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={downloadPending}
-                onClick={() => void downloadReport()}
-              >
-                <FormattedMessage {...messages.download} />
-              </Button>
+              {importReview ? null : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={downloadPending}
+                  onClick={() => void downloadReport()}
+                >
+                  <FormattedMessage {...messages.download} />
+                </Button>
+              )}
               {attempt.status === "completed" || attempt.status === "partially_successful" ? (
                 <Button render={<OrgNavLink href={affectedEntriesUrl} />}>
                   <FormattedMessage {...messages.affectedEntries} />
@@ -480,8 +498,32 @@ export function TmImportAttemptDetail({
       ) : null}
 
       {attempt.operation === "import" &&
+      (attempt.status === "queued" || attempt.status === "running") ? (
+        <TmImportProgress
+          organizationSlug={organizationSlug}
+          memoryId={memoryId}
+          attempt={attempt}
+          canCancel={canConfirmPreviewImport}
+        />
+      ) : null}
+
+      {importReview ? (
+        <TmImportReview
+          organizationSlug={organizationSlug}
+          memoryId={memoryId}
+          attempt={attempt}
+          review={importReview}
+          localeCoverage={memoryQuery.data?.localeCoverage ?? []}
+          downloading={downloadPending}
+          onDownloadReport={() => void downloadExport()}
+          onChanged={() => attemptQuery.refetch()}
+        />
+      ) : null}
+
+      {attempt.operation === "import" &&
       attempt.status === "preview_completed" &&
-      canConfirmPreviewImport ? (
+      canConfirmPreviewImport &&
+      !importReview ? (
         <Alert>
           <AlertTitle>
             <FormattedMessage {...messages.previewCompleted} />
@@ -501,117 +543,121 @@ export function TmImportAttemptDetail({
         </Alert>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <FormattedMessage {...messages.overview} />
-          </CardTitle>
-          <CardAction>
-            <StatusBadge status={attempt.status} />
-          </CardAction>
-        </CardHeader>
-        <CardContent>
-          <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
-            <MetadataItem label={<FormattedMessage {...messages.translationMemory} />}>
-              {memoryLabel}
-            </MetadataItem>
-            <MetadataItem
-              label={
-                <FormattedMessage
-                  {...(attempt.operation === "export" ? messages.exportedBy : messages.actor)}
-                />
-              }
-            >
-              {attempt.actorDisplayName || intl.formatMessage(messages.systemActor)}
-            </MetadataItem>
-            <MetadataItem label={<FormattedMessage {...messages.started} />}>
-              {intl.formatDate(new Date(attempt.createdAt), {
-                dateStyle: "medium",
-                timeStyle: "short",
-              })}
-            </MetadataItem>
-            <MetadataItem label={<FormattedMessage {...messages.completedAt} />}>
-              {attempt.completedAt
-                ? intl.formatDate(new Date(attempt.completedAt), {
+      {importReview ? null : (
+        <>
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <FormattedMessage {...messages.overview} />
+              </CardTitle>
+              <CardAction>
+                <StatusBadge status={attempt.status} />
+              </CardAction>
+            </CardHeader>
+            <CardContent>
+              <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+                <MetadataItem label={<FormattedMessage {...messages.translationMemory} />}>
+                  {memoryLabel}
+                </MetadataItem>
+                <MetadataItem
+                  label={
+                    <FormattedMessage
+                      {...(attempt.operation === "export" ? messages.exportedBy : messages.actor)}
+                    />
+                  }
+                >
+                  {attempt.actorDisplayName || intl.formatMessage(messages.systemActor)}
+                </MetadataItem>
+                <MetadataItem label={<FormattedMessage {...messages.started} />}>
+                  {intl.formatDate(new Date(attempt.createdAt), {
                     dateStyle: "medium",
                     timeStyle: "short",
-                  })
-                : intl.formatMessage(messages.unknown)}
-            </MetadataItem>
-            <MetadataItem label={<FormattedMessage {...messages.filename} />}>
-              {filename}
-            </MetadataItem>
-            <MetadataItem label={<FormattedMessage {...messages.byteSize} />}>
-              {attempt.sourceByteSize === null
-                ? intl.formatMessage(messages.unknown)
-                : intl.formatNumber(attempt.sourceByteSize, {
-                    style: "unit",
-                    unit: "byte",
-                    unitDisplay: "short",
                   })}
-            </MetadataItem>
-            <MetadataItem label={<FormattedMessage {...messages.format} />}>
-              {attempt.format.toUpperCase()}
-            </MetadataItem>
-            <MetadataItem label={<FormattedMessage {...messages.sourceLanguage} />}>
-              {attempt.headerSrclang || intl.formatMessage(messages.unknown)}
-            </MetadataItem>
-            <MetadataItem label={<FormattedMessage {...messages.status} />}>
-              <StatusBadge status={attempt.status} />
-            </MetadataItem>
-            <TmInterchangeFailureDetails
-              failureCode={attempt.failureCode}
-              failureMessage={attempt.failureMessage}
-            />
-            <MetadataItem label={<FormattedMessage {...messages.sha256} />}>
-              <code className="break-all text-xs">{attempt.sourceSha256}</code>
-            </MetadataItem>
-            <MetadataItem label={<FormattedMessage {...messages.options} />}>
-              <pre className="overflow-x-auto whitespace-pre-wrap text-xs">
-                {JSON.stringify(attempt.options, null, 2)}
-              </pre>
-            </MetadataItem>
-          </dl>
-        </CardContent>
-      </Card>
+                </MetadataItem>
+                <MetadataItem label={<FormattedMessage {...messages.completedAt} />}>
+                  {attempt.completedAt
+                    ? intl.formatDate(new Date(attempt.completedAt), {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })
+                    : intl.formatMessage(messages.unknown)}
+                </MetadataItem>
+                <MetadataItem label={<FormattedMessage {...messages.filename} />}>
+                  {filename}
+                </MetadataItem>
+                <MetadataItem label={<FormattedMessage {...messages.byteSize} />}>
+                  {attempt.sourceByteSize === null
+                    ? intl.formatMessage(messages.unknown)
+                    : intl.formatNumber(attempt.sourceByteSize, {
+                        style: "unit",
+                        unit: "byte",
+                        unitDisplay: "short",
+                      })}
+                </MetadataItem>
+                <MetadataItem label={<FormattedMessage {...messages.format} />}>
+                  {attempt.format.toUpperCase()}
+                </MetadataItem>
+                <MetadataItem label={<FormattedMessage {...messages.sourceLanguage} />}>
+                  {attempt.headerSrclang || intl.formatMessage(messages.unknown)}
+                </MetadataItem>
+                <MetadataItem label={<FormattedMessage {...messages.status} />}>
+                  <StatusBadge status={attempt.status} />
+                </MetadataItem>
+                <TmInterchangeFailureDetails
+                  failureCode={attempt.failureCode}
+                  failureMessage={attempt.failureMessage}
+                />
+                <MetadataItem label={<FormattedMessage {...messages.sha256} />}>
+                  <code className="break-all text-xs">{attempt.sourceSha256}</code>
+                </MetadataItem>
+                <MetadataItem label={<FormattedMessage {...messages.options} />}>
+                  <pre className="overflow-x-auto whitespace-pre-wrap text-xs">
+                    {JSON.stringify(attempt.options, null, 2)}
+                  </pre>
+                </MetadataItem>
+              </dl>
+            </CardContent>
+          </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <FormattedMessage {...messages.results} />
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {countItems.length > 0 ? (
-            <dl
-              className={
-                countItems.length === 1
-                  ? "grid max-w-xs gap-3"
-                  : "grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7"
-              }
-            >
-              {countItems.map(({ label, value }) => (
-                <Box key={label.id} borderRadius="panel" background="faint" padding="1.5u">
-                  <dt className="text-xs text-muted-foreground">
-                    <FormattedMessage {...label} />
-                  </dt>
-                  <dd className="mt-1 text-xl font-semibold">{intl.formatNumber(value)}</dd>
-                </Box>
-              ))}
-            </dl>
-          ) : (
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage
-                {...(attempt.operation === "export"
-                  ? messages.pendingExportCounts
-                  : messages.pendingCounts)}
-              />
-            </TypographyP>
-          )}
-        </CardContent>
-      </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <FormattedMessage {...messages.results} />
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {countItems.length > 0 ? (
+                <dl
+                  className={
+                    countItems.length === 1
+                      ? "grid max-w-xs gap-3"
+                      : "grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7"
+                  }
+                >
+                  {countItems.map(({ label, value }) => (
+                    <Box key={label.id} borderRadius="panel" background="faint" padding="1.5u">
+                      <dt className="text-xs text-muted-foreground">
+                        <FormattedMessage {...label} />
+                      </dt>
+                      <dd className="mt-1 text-xl font-semibold">{intl.formatNumber(value)}</dd>
+                    </Box>
+                  ))}
+                </dl>
+              ) : (
+                <TypographyP size="small" tone="subtle">
+                  <FormattedMessage
+                    {...(attempt.operation === "export"
+                      ? messages.pendingExportCounts
+                      : messages.pendingCounts)}
+                  />
+                </TypographyP>
+              )}
+            </CardContent>
+          </Card>
+        </>
+      )}
 
-      {showReportSamples ? (
+      {showReportSamples && !importReview ? (
         <Card>
           <CardHeader>
             <CardTitle>
@@ -652,7 +698,7 @@ export function TmImportAttemptDetail({
         </Card>
       ) : null}
 
-      {attempt.operation === "import" ? (
+      {attempt.operation === "import" && (!importReview || diagnostics.length > 0) ? (
         <Card>
           <CardHeader>
             <CardTitle>

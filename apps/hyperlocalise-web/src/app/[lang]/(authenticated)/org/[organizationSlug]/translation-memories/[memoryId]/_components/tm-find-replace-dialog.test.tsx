@@ -67,6 +67,7 @@ function renderDialog() {
         <TmFindReplaceDialog
           organizationSlug="acme"
           memoryId="mem_1"
+          localeCoverage={["de-DE", "fr-FR"]}
           onReplaced={onReplaced}
           onClose={onClose}
         />
@@ -118,21 +119,53 @@ describe("TmFindReplaceDialog", () => {
     ]);
     expect(onReplaced).toHaveBeenCalled();
     expect(toast.warning).toHaveBeenCalledWith(
-      expect.stringMatching(/^Changed 2 entries\. 1 entry stayed as it was/),
+      expect.stringMatching(/^Changed 2 entries\. They are drafts now\. 1 entry stayed as it was/),
     );
   });
 
   it("keeps to the list's filters, unless they are turned off", async () => {
-    url.search = "targetLocale=fr-FR&sort=updated_at";
+    url.search = "targetLocale=fr-FR&reviewStatus=approved&sort=updated_at";
     renderDialog();
     await find();
     expect(previewReplace).toHaveBeenLastCalledWith("acme", "mem_1", {
       ...request,
-      filters: { targetLocale: "fr-FR" },
+      filters: { targetLocale: "fr-FR", reviewStatus: "approved" },
     });
     await userEvent.click(screen.getByRole("checkbox", { name: /filters/ }));
     await userEvent.click(screen.getByRole("button", { name: "Find" }));
+    // The locale has its own field, which still says French.
+    expect(previewReplace).toHaveBeenLastCalledWith("acme", "mem_1", {
+      ...request,
+      filters: { targetLocale: "fr-FR" },
+    });
+    await userEvent.click(screen.getByRole("combobox", { name: "Target locale" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Every locale" }));
+    await userEvent.click(screen.getByRole("button", { name: "Find" }));
     expect(previewReplace).toHaveBeenLastCalledWith("acme", "mem_1", { ...request, filters: {} });
+  });
+
+  it("looks in both texts, and says what stays because of a placeholder", async () => {
+    const [sample] = preview().replacePreview.samples;
+    previewReplace.mockResolvedValue(
+      preview({
+        matching: 1,
+        skipped: 3,
+        skippedMarkup: 2,
+        samples: [{ ...sample, replacedSource: "Your bag", replacedTarget: null }],
+      }),
+    );
+    renderDialog();
+    await userEvent.click(screen.getByRole("button", { name: "Both" }));
+    await find();
+    expect(previewReplace).toHaveBeenLastCalledWith("acme", "mem_1", {
+      ...request,
+      field: "both",
+      filters: {},
+    });
+    expect(await screen.findByText("Your bag")).toBeInTheDocument();
+    expect(screen.queryByText("Votre panier")).not.toBeInTheDocument();
+    expect(screen.getByText(/2 more entries stay as they are/)).toBeInTheDocument();
+    expect(screen.getByText(/1 more entry has this text/)).toBeInTheDocument();
   });
 
   it("asks to find again after the text changes", async () => {

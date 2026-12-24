@@ -6,10 +6,12 @@
 package memoryadapt
 
 import (
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/icuparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 )
 
@@ -249,4 +251,37 @@ func wrap(tags [][2]string, text string) string {
 		text = tag[0] + text + tag[1]
 	}
 	return text
+}
+
+// SameMarkup reports whether an edit of a text kept its placeholders, tags and markup: the same
+// ones, written the same, in the same order. For a message with plural or select branches it is the
+// message's structure that must stay, because its braces also hold words.
+func SameMarkup(before, after string) bool {
+	if before == after {
+		return true
+	}
+	if icuPattern.MatchString(before) {
+		if invariant, err := icuparser.ParseInvariant(before); err == nil {
+			changed, err := icuparser.ParseInvariant(after)
+			if err != nil || !reflect.DeepEqual(invariant, changed) {
+				return false
+			}
+			mismatches, err := icuparser.PlaceholderCountMismatches(before, after, icuparser.InvariantOptions{})
+			return err == nil && len(mismatches) == 0 && slices.Equal(markupOf(before, false), markupOf(after, false))
+		}
+	} else if icuPattern.MatchString(after) {
+		return false
+	}
+	return slices.Equal(markupOf(before, true), markupOf(after, true))
+}
+
+// markupOf returns a text's tags and markup, and its placeholders when asked to.
+func markupOf(text string, placeholders bool) []string {
+	var found []string
+	for _, p := range piecesOf(text) {
+		if p.kind == kindMarkup || p.kind == kindTag || (placeholders && p.kind == kindPlaceholder) {
+			found = append(found, p.text)
+		}
+	}
+	return found
 }

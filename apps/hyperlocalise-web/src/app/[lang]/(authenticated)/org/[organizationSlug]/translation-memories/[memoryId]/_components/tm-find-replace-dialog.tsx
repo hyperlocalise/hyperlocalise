@@ -38,6 +38,13 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List } from "@/components/ui/list";
 import { OperationProgress } from "@/components/ui/operation-progress";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -45,6 +52,7 @@ import type {
   MemoryEntryReplacePreview,
   MemoryEntryReplaceRequest,
 } from "@/lib/go-svc/go-svc-client.types";
+import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -55,17 +63,41 @@ import {
 import { replaceInTmEntries } from "./tm-find-replace";
 import { tmFindReplaceMessages as messages } from "./tm-find-replace.messages";
 
-const FIELDS = ["target", "source"] as const;
+const FIELDS = ["target", "source", "both"] as const;
+const FIELD_MESSAGES = {
+  target: messages.fieldTarget,
+  source: messages.fieldSource,
+  both: messages.fieldBoth,
+} satisfies Record<(typeof FIELDS)[number], unknown>;
+/** The value of the option that sets no locale. */
+const EVERY_LOCALE = "all";
+
+/** The texts of an entry that change, the source first. */
+function changesOf(
+  sample: MemoryEntryReplacePreview["samples"][number],
+  field: (typeof FIELDS)[number],
+) {
+  if (field !== "both") {
+    const before = field === "target" ? sample.targetText : sample.sourceText;
+    return [{ text: field, before, after: sample.replacedText }];
+  }
+  return [
+    { text: "source" as const, before: sample.sourceText, after: sample.replacedSource },
+    { text: "target" as const, before: sample.targetText, after: sample.replacedTarget },
+  ].flatMap(({ after, ...change }) => (after == null ? [] : [{ ...change, after }]));
+}
 
 /** Finds text in the entries of a memory, shows what would change, then changes all of them. */
 export function TmFindReplaceDialog({
   organizationSlug,
   memoryId,
+  localeCoverage,
   onReplaced,
   onClose,
 }: {
   organizationSlug: string;
   memoryId: string;
+  localeCoverage: string[];
   onReplaced: () => unknown;
   onClose: () => void;
 }) {
@@ -73,10 +105,15 @@ export function TmFindReplaceDialog({
   const id = useId();
   const { client } = useGoSvcClient();
   const searchParams = useSearchParams();
-  const listFilters = tmEntryListStateToBulkFilters(
-    parseTmEntryListSearchParams(new URLSearchParams(searchParams.toString())),
+  // The filters the list had when this opened. The locale has its own field.
+  const [{ targetLocale: listLocale, ...listFilters }] = useState(() =>
+    tmEntryListStateToBulkFilters(
+      parseTmEntryListSearchParams(new URLSearchParams(searchParams.toString())),
+    ),
   );
   const isListFiltered = Object.keys(listFilters).length > 0;
+  const [locale, setLocale] = useState(listLocale ?? EVERY_LOCALE);
+  const locales = [...new Set([...localeCoverage, ...(listLocale ? [listLocale] : [])])].toSorted();
   const [input, setInput] = useState<Omit<MemoryEntryReplaceRequest, "filters">>({
     find: "",
     replace: "",
@@ -96,6 +133,7 @@ export function TmFindReplaceDialog({
     },
   });
   const found = preview.data;
+  const skippedMarkup = found?.skippedMarkup ?? 0;
 
   const replace = useMutation({
     mutationFn: ({
@@ -174,7 +212,13 @@ export function TmFindReplaceDialog({
                 event.preventDefault();
                 if (!input.find || preview.isPending || replace.isPending) return;
                 replace.reset();
-                preview.mutate({ ...input, filters: onlyFiltered ? listFilters : {} });
+                preview.mutate({
+                  ...input,
+                  filters: {
+                    ...(onlyFiltered ? listFilters : {}),
+                    ...(locale === EVERY_LOCALE ? {} : { targetLocale: locale }),
+                  },
+                });
               }}
             >
               <Rows spacing="2u">
@@ -218,13 +262,39 @@ export function TmFindReplaceDialog({
                   >
                     {FIELDS.map((field) => (
                       <ToggleGroupItem key={field} value={field}>
-                        <FormattedMessage
-                          {...(field === "target" ? messages.fieldTarget : messages.fieldSource)}
-                        />
+                        <FormattedMessage {...FIELD_MESSAGES[field]} />
                       </ToggleGroupItem>
                     ))}
                   </ToggleGroup>
                 </Rows>
+                <Field density="compact">
+                  <FieldLabel id={`${id}-locale`}>
+                    <FormattedMessage {...messages.localeLabel} />
+                  </FieldLabel>
+                  <Select
+                    value={locale}
+                    disabled={replace.isPending}
+                    onValueChange={(value) => {
+                      if (!value) return;
+                      setLocale(value);
+                      change({});
+                    }}
+                  >
+                    <SelectTrigger aria-labelledby={`${id}-locale`}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={EVERY_LOCALE}>
+                        {intl.formatMessage(messages.allLocales)}
+                      </SelectItem>
+                      {locales.map((option) => (
+                        <SelectItem key={option} value={option}>
+                          {formatLocaleOptionLabel(intl, option)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
                 <Row spacing="2u" wrap="wrap" constrainChildren={false} width="auto">
                   {(["matchCase", "wholeWord"] as const).map((option) => (
                     <Label key={option} weight="regular">
@@ -293,12 +363,21 @@ export function TmFindReplaceDialog({
                       />
                     ) : null}
                   </Text>
-                  {found.skipped > 0 ? (
+                  {(
+                    [
+                      [messages.previewSkippedMarkup, skippedMarkup],
+                      [messages.previewSkipped, found.skipped - skippedMarkup],
+                    ] as const
+                  ).map(([message, count]) =>
+                    count > 0 ? (
+                      <Text key={message.id} size="small" tone="subtle">
+                        <FormattedMessage {...message} values={{ count }} />
+                      </Text>
+                    ) : null,
+                  )}
+                  {found.matching > 0 ? (
                     <Text size="small" tone="subtle">
-                      <FormattedMessage
-                        {...messages.previewSkipped}
-                        values={{ count: found.skipped }}
-                      />
+                      <FormattedMessage {...messages.history} />
                     </Text>
                   ) : null}
                 </Box>
@@ -306,31 +385,37 @@ export function TmFindReplaceDialog({
                   <Box border="standard" borderRadius="medium">
                     <List variant="divided">
                       {found.samples.map((sample) => {
-                        const inTarget = found.request.field === "target";
                         return (
                           <Box key={sample.id} tagName="li" paddingX="1.5u" paddingY="1u">
                             <Rows spacing="0.25u">
                               <Text size="xsmall" tone="subtle" breakBehavior="anywhere">
-                                {`${sample.sourceLocale} → ${sample.targetLocale} · `}
-                                {inTarget ? sample.sourceText : sample.targetText}
+                                {`${sample.sourceLocale} → ${sample.targetLocale}`}
+                                {found.request.field === "target" ? ` · ${sample.sourceText}` : ""}
+                                {found.request.field === "source" ? ` · ${sample.targetText}` : ""}
                               </Text>
-                              <Text
-                                size="small"
-                                tone="subtle"
-                                decoration="line-through"
-                                breakBehavior="anywhere"
-                              >
-                                <VisuallyHidden>
-                                  <FormattedMessage {...messages.before} />{" "}
-                                </VisuallyHidden>
-                                {inTarget ? sample.targetText : sample.sourceText}
-                              </Text>
-                              <Text size="small" breakBehavior="anywhere">
-                                <VisuallyHidden>
-                                  <FormattedMessage {...messages.after} />{" "}
-                                </VisuallyHidden>
-                                {sample.replacedText}
-                              </Text>
+                              {changesOf(sample, found.request.field).map(
+                                ({ text, before, after }) => (
+                                  <Rows key={text} spacing="0.25u">
+                                    <Text
+                                      size="small"
+                                      tone="subtle"
+                                      decoration="line-through"
+                                      breakBehavior="anywhere"
+                                    >
+                                      <VisuallyHidden>
+                                        <FormattedMessage {...messages.before} />{" "}
+                                      </VisuallyHidden>
+                                      {before}
+                                    </Text>
+                                    <Text size="small" breakBehavior="anywhere">
+                                      <VisuallyHidden>
+                                        <FormattedMessage {...messages.after} />{" "}
+                                      </VisuallyHidden>
+                                      {after}
+                                    </Text>
+                                  </Rows>
+                                ),
+                              )}
                             </Rows>
                           </Box>
                         );

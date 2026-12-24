@@ -80,6 +80,21 @@
           "who": "Manager",
           "steps": [
             {
+              "id": "tm.import.languages",
+              "title": "Map or skip each language of the file",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.import.preview",
+              "title": "See what changes, and go back to the languages",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.import.cancel",
+              "title": "Cancel before anything is saved",
+              "who": "Manager"
+            },
+            {
               "id": "tm.import.review",
               "title": "Imported entries wait for review",
               "who": "Manager"
@@ -189,7 +204,14 @@
         {
           "id": "tm.replace",
           "title": "Find and replace in many entries",
-          "who": "Manager"
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.replace.both",
+              "title": "In both texts, without touching placeholders or newer edits",
+              "who": "Manager"
+            }
+          ]
         },
         {
           "id": "tm.synced",

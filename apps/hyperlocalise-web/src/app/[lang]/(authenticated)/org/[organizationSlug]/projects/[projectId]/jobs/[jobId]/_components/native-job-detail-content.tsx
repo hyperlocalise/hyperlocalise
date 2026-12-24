@@ -127,6 +127,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { JOB_ACTIVITY_POLL_INTERVAL_MS, useJobActivity } from "./use-job-activity";
+import { JobReferenceFiles } from "./job-reference-files";
 import { JobOpenQueriesNotice } from "./job-open-queries-notice";
 import { TaskAnswerActions, type TaskAnswerState } from "./task-answer-actions";
 import { taskAnswerMessages } from "./task-answer.messages";
@@ -1175,6 +1176,16 @@ export function NativeJobDetailContent({
                   <MarkdownPreview value={fieldDescription} variant="minimal" />
                 )
               : undefined
+        }
+        referenceFiles={
+          job && !isProviderBacked && job.projectId ? (
+            <JobReferenceFiles
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              jobId={jobId}
+              canAdd={isNativeEditable}
+            />
+          ) : null
         }
         renderFilesSection={
           job && isNativeFileTranslationJob(job)

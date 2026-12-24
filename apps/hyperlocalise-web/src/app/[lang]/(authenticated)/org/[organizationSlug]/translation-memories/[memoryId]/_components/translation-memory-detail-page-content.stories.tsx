@@ -343,11 +343,11 @@ export const FindAndReplace: Story = {
   parameters: createDetailStoryParameters({
     memory: memoryFixture,
     entries: [
-      createEntry({ sourceText: "Open your basket", targetText: "Ouvrir votre panier" }),
+      createEntry({ sourceText: "Open Acme Pay", targetText: "Ouvrir Acme Pay" }),
       createEntry({
         id: "44444444-4444-4444-8444-444444444444",
-        sourceText: "Your basket is empty",
-        targetText: "Votre panier est vide",
+        sourceText: "Your wallet is empty",
+        targetText: "Votre compte Acme Pay est vide",
       }),
       createEntry({ id: "55555555-5555-4555-8555-555555555556" }),
     ],
@@ -358,10 +358,11 @@ export const FindAndReplace: Story = {
     );
     await userEvent.click(await screen.findByRole("menuitem", { name: "Find and replace" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Find and replace" }));
-    await userEvent.type(dialog.getByLabelText("Find"), "panier");
-    await userEvent.type(dialog.getByLabelText("Replace with"), "sac");
+    await userEvent.type(dialog.getByLabelText("Find"), "Acme Pay");
+    await userEvent.type(dialog.getByLabelText("Replace with"), "Nova");
+    await userEvent.click(dialog.getByRole("button", { name: "Both" }));
     await userEvent.click(dialog.getByRole("button", { name: "Find" }));
-    await expect(await dialog.findByText("Votre sac est vide")).toBeInTheDocument();
+    await expect(await dialog.findByText("Votre compte Nova est vide")).toBeInTheDocument();
     await expect(dialog.getByRole("button", { name: "Replace in 2 entries" })).toBeEnabled();
   },
 };

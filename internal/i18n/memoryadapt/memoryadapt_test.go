@@ -43,6 +43,33 @@ func TestAdapt(t *testing.T) {
 	}
 }
 
+func TestSameMarkup(t *testing.T) {
+	plural := "{count, plural, one {<b>{name}</b> has # basket} other {<b>{name}</b> has # baskets}}"
+	for name, tc := range map[string]struct {
+		before, after string
+		same          bool
+	}{
+		"words":                     {"Open {name}'s <b>basket</b>", "Open {name}'s <b>bag</b>", true},
+		"numbers and links":         {"Version 2 at https://a.test", "Version 3 at https://b.test", true},
+		"renamed placeholder":       {"Your name, {name}", "Your nom, {nom}", false},
+		"removed placeholder":       {"%s baskets", "baskets", false},
+		"added placeholder":         {"Hi", "Hi {name}", false},
+		"swapped placeholders":      {"{a} {b}", "{b} {a}", false},
+		"changed tag":               {"<b>Hi</b>", "<i>Hi</i>", false},
+		"changed attribute":         {`<a href="/basket">Hi</a>`, `<a href="/bag">Hi</a>`, false},
+		"markup":                    {"\x1eHLMDPH_8E6D_0\x1fHi", "Hi", false},
+		"words in branches":         {plural, strings.ReplaceAll(plural, "basket", "bag"), true},
+		"placeholder in a branch":   {plural, strings.Replace(plural, "{name}", "{who}", 1), false},
+		"tag in a branch":           {plural, strings.ReplaceAll(plural, "b>", "i>"), false},
+		"branch name":               {plural, strings.Replace(plural, "one {", "un {", 1), false},
+		"broken message":            {plural, strings.TrimSuffix(plural, "}"), false},
+		"becomes a message":         {"Hi", "{n, plural, other {Hi}}", false},
+		"message that cannot parse": {"{n, plural, one {x}", "{n, plural, one {y}", false},
+	} {
+		require.Equal(t, tc.same, SameMarkup(tc.before, tc.after), name)
+	}
+}
+
 // Whatever the texts, a translation that is adapted has the string's pieces and only words the
 // entry had, and one that is not adapted is untouched.
 func FuzzAdapt(f *testing.F) {
