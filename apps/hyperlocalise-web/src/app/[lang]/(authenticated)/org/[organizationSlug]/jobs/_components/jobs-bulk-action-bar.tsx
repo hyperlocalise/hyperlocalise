@@ -18,10 +18,10 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarBlankIcon,
+  MinusIcon,
   ProhibitIcon,
   TrashIcon,
   UserCircleIcon,
-  XIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -59,6 +59,8 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { OperationProgress } from "@/components/ui/operation-progress";
+import { PersonAvatar } from "@/components/ui/person-avatar";
+import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import type { GoSvcBulkJobActionResult } from "@/lib/go-svc/go-svc-job-api";
@@ -142,18 +144,23 @@ function memberLabel(member: { displayName: string; email: string }) {
 }
 
 /**
- * The bar shown over the jobs list while jobs are ticked. Each action runs on every ticked job;
+ * The bar shown under the jobs list while jobs are ticked. Each action runs on every ticked job;
  * jobs that cannot take it (a running job cannot be deleted, a finished one cannot be cancelled)
  * stay ticked and are counted in the message, so the person sees which are left.
  */
 export function JobsBulkActionBar({
   organizationSlug,
   selectedJobIds,
+  jobCount,
+  onSelectAll,
   onClearSelection,
   onJobsSettled,
 }: {
   organizationSlug: string;
   selectedJobIds: readonly string[];
+  /** How many jobs the list shows. */
+  jobCount: number;
+  onSelectAll: () => void;
   onClearSelection: () => void;
   /** Called with the jobs the action changed, so they can be unticked. */
   onJobsSettled: (changedJobIds: string[]) => void;
@@ -263,192 +270,162 @@ export function JobsBulkActionBar({
   const setUrgent = (urgent: boolean) =>
     void runBulkAction({ action: "update", changes: { urgent } });
 
-  if (count === 0 && !isPending) {
-    return null;
-  }
-
   return (
     <>
-      <div
-        role="toolbar"
-        aria-label={intl.formatMessage(messages.toolbarAria)}
-        className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-xl border bg-card px-3 py-2 shadow-resting"
+      <SelectionBar
+        count={count}
+        total={jobCount}
+        onSelectAll={onSelectAll}
+        onClear={onClearSelection}
+        busy={isPending}
+        progress={
+          isPending && confirm === null
+            ? {
+                label: (
+                  <FormattedMessage
+                    {...messages.updatingProgress}
+                    values={{ count: pendingCount }}
+                  />
+                ),
+                ...countedProgress,
+              }
+            : null
+        }
       >
-        <Text tagName="span" size="small" weight="medium" numeric="tabular" aria-live="polite">
-          <FormattedMessage {...messages.selectedCount} values={{ count }} />
-        </Text>
-        {isPending && confirm === null ? (
-          <OperationProgress
-            layout="inline"
-            label={
-              <FormattedMessage {...messages.updatingProgress} values={{ count: pendingCount }} />
-            }
-            {...countedProgress}
-          />
-        ) : null}
-        <Row
-          spacing="1u"
-          pushToEnd
-          alignY="center"
-          wrap="wrap"
-          constrainChildren={false}
-          width="auto"
-        >
-          <Popover open={assignOpen} onOpenChange={setAssignOpen}>
-            <PopoverTrigger
-              render={<Button type="button" variant="outline" size="sm" disabled={isPending} />}
-            >
-              <UserCircleIcon />
-              <FormattedMessage {...messages.assign} />
-            </PopoverTrigger>
-            <PopoverContent align="end" padding="0" sideOffset={4}>
-              <Command>
-                <CommandInput placeholder={intl.formatMessage(messages.searchMembers)} />
-                <CommandList>
-                  <CommandGroup>
-                    <CommandItem value="__unassign__" onSelect={() => assign(null)}>
-                      <FormattedMessage {...messages.unassign} />
-                    </CommandItem>
-                  </CommandGroup>
-                  {members.length > 0 ? <CommandSeparator /> : null}
-                  <CommandGroup heading={intl.formatMessage(messages.membersGroup)}>
-                    <CommandItems
-                      items={members}
-                      search={(member) => ({
-                        label: memberLabel(member),
-                        keywords: [member.email],
-                      })}
-                    >
-                      {(member) => (
-                        <CommandItem
-                          key={member.workosUserId}
-                          value={member.workosUserId}
-                          onSelect={() => assign(member.workosUserId)}
+        <Popover open={assignOpen} onOpenChange={setAssignOpen}>
+          <PopoverTrigger render={<SelectionBarAction icon={<UserCircleIcon />} opensMenu />}>
+            <FormattedMessage {...messages.assign} />
+          </PopoverTrigger>
+          <PopoverContent align="end" padding="0" sideOffset={4}>
+            <Command>
+              <CommandInput placeholder={intl.formatMessage(messages.searchMembers)} />
+              <CommandList>
+                <CommandGroup>
+                  <CommandItem value="__unassign__" onSelect={() => assign(null)}>
+                    <FormattedMessage {...messages.unassign} />
+                  </CommandItem>
+                </CommandGroup>
+                {members.length > 0 ? <CommandSeparator /> : null}
+                <CommandGroup heading={intl.formatMessage(messages.membersGroup)}>
+                  <CommandItems
+                    items={members}
+                    search={(member) => ({
+                      label: memberLabel(member),
+                      keywords: [member.email],
+                    })}
+                  >
+                    {(member) => (
+                      <CommandItem
+                        key={member.workosUserId}
+                        value={member.workosUserId}
+                        onSelect={() => assign(member.workosUserId)}
+                      >
+                        <PersonAvatar
+                          userId={member.workosUserId}
+                          name={memberLabel(member)}
+                          size="xs"
+                        />
+                        <Text
+                          tagName="span"
+                          minWidth="0"
+                          flexSize="grow"
+                          lineClamp={1}
+                          size="inherit"
                         >
-                          <Text
-                            tagName="span"
-                            minWidth="0"
-                            flexSize="grow"
-                            lineClamp={1}
-                            size="inherit"
-                          >
-                            <Text tagName="span" display="block" lineClamp={1} size="inherit">
-                              {memberLabel(member)}
-                            </Text>
-                            {memberLabel(member) !== member.email ? (
-                              <Text
-                                tagName="span"
-                                display="block"
-                                lineClamp={1}
-                                size="xsmall"
-                                tone="subtle"
-                              >
-                                {member.email}
-                              </Text>
-                            ) : null}
+                          <Text tagName="span" display="block" lineClamp={1} size="inherit">
+                            {memberLabel(member)}
                           </Text>
-                        </CommandItem>
-                      )}
-                    </CommandItems>
-                  </CommandGroup>
-                </CommandList>
-                <CommandEmpty>
-                  {membersQuery.isLoading ? (
-                    <FormattedMessage {...messages.membersLoading} />
-                  ) : membersQuery.error ? (
-                    membersQuery.error.message
-                  ) : (
-                    <FormattedMessage {...messages.membersEmpty} />
-                  )}
-                </CommandEmpty>
-              </Command>
-            </PopoverContent>
-          </Popover>
+                          {memberLabel(member) !== member.email ? (
+                            <Text
+                              tagName="span"
+                              display="block"
+                              lineClamp={1}
+                              size="xsmall"
+                              tone="subtle"
+                            >
+                              {member.email}
+                            </Text>
+                          ) : null}
+                        </Text>
+                      </CommandItem>
+                    )}
+                  </CommandItems>
+                </CommandGroup>
+              </CommandList>
+              <CommandEmpty>
+                {membersQuery.isLoading ? (
+                  <FormattedMessage {...messages.membersLoading} />
+                ) : membersQuery.error ? (
+                  membersQuery.error.message
+                ) : (
+                  <FormattedMessage {...messages.membersEmpty} />
+                )}
+              </CommandEmpty>
+            </Command>
+          </PopoverContent>
+        </Popover>
 
-          <Popover open={dueOpen} onOpenChange={setDueOpen}>
-            <PopoverTrigger
-              render={<Button type="button" variant="outline" size="sm" disabled={isPending} />}
-            >
-              <CalendarBlankIcon />
-              <FormattedMessage {...messages.dueDate} />
-            </PopoverTrigger>
-            <PopoverContent align="end" width="auto" padding="1.5u" spacing="1.5u" sideOffset={4}>
-              <DateInput
-                calendar={false}
-                aria-label={intl.formatMessage(messages.dueDateInputAria)}
-                aria-invalid={(dueMissing && !dueDraft) || undefined}
-                value={dueDraft}
-                onValueChange={setDueDraft}
-              />
-              <Calendar value={dueDraft || null} onValueChange={setDueDraft} />
-              <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-                <Button type="button" variant="ghost" size="sm" onClick={() => setDueAt(null)}>
-                  <FormattedMessage {...messages.clearDueDate} />
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  // Never disabled: a typed date only counts once this press leaves its field.
-                  onClick={() => {
-                    if (dueDraft) setDueAt(endOfCalendarDay(dueDraft, displayTimeZone(intl)));
-                    else setDueMissing(true);
-                  }}
-                >
-                  <FormattedMessage {...messages.applyDueDate} />
-                </Button>
-              </Row>
-            </PopoverContent>
-          </Popover>
+        <Popover open={dueOpen} onOpenChange={setDueOpen}>
+          <PopoverTrigger render={<SelectionBarAction icon={<CalendarBlankIcon />} opensMenu />}>
+            <FormattedMessage {...messages.dueDate} />
+          </PopoverTrigger>
+          <PopoverContent align="end" width="auto" padding="1.5u" spacing="1.5u" sideOffset={4}>
+            <DateInput
+              calendar={false}
+              aria-label={intl.formatMessage(messages.dueDateInputAria)}
+              aria-invalid={(dueMissing && !dueDraft) || undefined}
+              value={dueDraft}
+              onValueChange={setDueDraft}
+            />
+            <Calendar value={dueDraft || null} onValueChange={setDueDraft} />
+            <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
+              <Button type="button" variant="ghost" size="sm" onClick={() => setDueAt(null)}>
+                <FormattedMessage {...messages.clearDueDate} />
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                // Never disabled: a typed date only counts once this press leaves its field.
+                onClick={() => {
+                  if (dueDraft) setDueAt(endOfCalendarDay(dueDraft, displayTimeZone(intl)));
+                  else setDueMissing(true);
+                }}
+              >
+                <FormattedMessage {...messages.applyDueDate} />
+              </Button>
+            </Row>
+          </PopoverContent>
+        </Popover>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={<Button type="button" variant="outline" size="sm" disabled={isPending} />}
-            >
-              <UrgentIcon />
-              <FormattedMessage {...messages.urgent} />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setUrgent(true)}>
-                <FormattedMessage {...messages.markUrgent} />
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setUrgent(false)}>
-                <FormattedMessage {...messages.markNotUrgent} />
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={<SelectionBarAction icon={<UrgentIcon />} tone="critical" opensMenu />}
+          >
+            <FormattedMessage {...messages.urgent} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => setUrgent(true)}>
+              <UrgentIcon className="text-destructive" />
+              <FormattedMessage {...messages.markUrgent} />
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setUrgent(false)}>
+              <MinusIcon className="text-muted-foreground" />
+              <FormattedMessage {...messages.markNotUrgent} />
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={isPending}
-            onClick={() => setConfirm("cancel")}
-          >
-            <ProhibitIcon />
-            <FormattedMessage {...messages.cancelJobs} />
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            size="sm"
-            disabled={isPending}
-            onClick={() => setConfirm("delete")}
-          >
-            <TrashIcon />
-            <FormattedMessage {...messages.deleteJobs} />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            disabled={isPending}
-            aria-label={intl.formatMessage(messages.clearSelection)}
-            onClick={onClearSelection}
-          >
-            <XIcon />
-          </Button>
-        </Row>
-      </div>
+        <SelectionBarAction
+          icon={<ProhibitIcon />}
+          tone="warning"
+          onClick={() => setConfirm("cancel")}
+        >
+          <FormattedMessage {...messages.cancelJobs} />
+        </SelectionBarAction>
+        <SelectionBarAction icon={<TrashIcon />} destructive onClick={() => setConfirm("delete")}>
+          <FormattedMessage {...messages.deleteJobs} />
+        </SelectionBarAction>
+      </SelectionBar>
 
       <AlertDialog
         open={confirm !== null}

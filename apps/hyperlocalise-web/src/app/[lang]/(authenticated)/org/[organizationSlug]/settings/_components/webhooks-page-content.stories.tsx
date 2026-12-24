@@ -109,6 +109,27 @@ export const SecretRotated: Story = {
   },
 };
 
+/** A failure shows in the row of the endpoint it is about. */
+export const TestNotDelivered: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.post("/api/orgs/:organizationSlug/webhook-endpoints/:endpointId/test", () =>
+          HttpResponse.json({ webhookDelivery: webhookDeliveriesFixture[0] }),
+        ),
+        ...webhookHandlers(),
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    const [send] = await canvas.findAllByRole("button", { name: "Send test" });
+    await userEvent.click(send!);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Couldn't deliver the test event",
+    );
+  },
+};
+
 export const CreateRefused: Story = {
   parameters: {
     msw: {

@@ -28,7 +28,6 @@ const {
   useProjectPageQueryMock,
   patchMock,
   updateMock,
-  toastErrorMock,
   toastSuccessMock,
   searchParamsState,
   routerPushMock,
@@ -37,7 +36,6 @@ const {
   useProjectPageQueryMock: vi.fn(),
   patchMock: vi.fn(),
   updateMock: vi.fn(),
-  toastErrorMock: vi.fn(),
   toastSuccessMock: vi.fn(),
   searchParamsState: { value: new URLSearchParams() },
   routerPushMock: vi.fn(),
@@ -59,7 +57,6 @@ vi.mock("next/navigation", () => ({
 vi.mock("sonner", () => ({
   toast: {
     success: (...args: unknown[]) => toastSuccessMock(...args),
-    error: (...args: unknown[]) => toastErrorMock(...args),
   },
 }));
 
@@ -400,7 +397,7 @@ describe("ProjectSettingsPageContent", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows a toast and skips PATCH when the identifier is invalid", async () => {
+  it("says so under the field and skips PATCH when the identifier is invalid", async () => {
     const user = userEvent.setup();
     renderSettings();
 
@@ -410,16 +407,25 @@ describe("ProjectSettingsPageContent", () => {
 
     await user.click(screen.getByRole("button", { name: "Save general settings" }));
 
-    await waitFor(() =>
-      expect(toastErrorMock).toHaveBeenCalledWith(
-        "Use 1–10 letters or numbers, starting with a letter (e.g. HL).",
-      ),
-    );
+    await waitFor(() => expect(identifier).toHaveFocus());
     expect(updateMock).not.toHaveBeenCalled();
     expect(patchMock).not.toHaveBeenCalled();
     expect(
       screen.getByText("Use 1–10 letters or numbers, starting with a letter (e.g. HL)."),
     ).toBeInTheDocument();
+  });
+
+  it("shows a failed save under the section it belongs to", async () => {
+    const user = userEvent.setup();
+    updateMock.mockRejectedValue(new Error("down"));
+    renderSettings();
+
+    await user.type(await screen.findByLabelText("Identifier"), "2");
+    await user.click(screen.getByRole("button", { name: "Save general settings" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't save the project settings",
+    );
   });
 
   it("does not wipe in-progress identifier edits when the same project data is refetched", async () => {

@@ -17,8 +17,8 @@ import { isComposing } from "@ui-sdk/core";
 import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { SettingsItem } from "@/components/settings/settings-item";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { Input } from "@/components/ui/input";
@@ -40,6 +40,7 @@ export function AccountProfileForm({
   lastName: string;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const { client } = useGoSvcClient();
   const [first, setFirst] = useState(firstName);
   const [last, setLast] = useState(lastName);
@@ -48,6 +49,7 @@ export function AccountProfileForm({
   const [editing, setEditing] = useState<"first" | "last" | null>(null);
 
   const saveMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: (next: { firstName: string; lastName: string }) =>
       client.account.updateProfile(next),
     onSuccess: (account) => {
@@ -60,7 +62,8 @@ export function AccountProfileForm({
     onError: (error) => {
       setFirst(savedFirst);
       setLast(savedLast);
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.saveError)));
+      const title = intl.formatMessage(messages.saveError);
+      failure.show(title, goSvcErrorMessage(error, title));
     },
   });
 
@@ -69,7 +72,10 @@ export function AccountProfileForm({
     const trimmedLast = last.trim();
     if (trimmedFirst === "") {
       setFirst(savedFirst);
-      toast.error(intl.formatMessage(messages.firstNameRequired));
+      failure.show(
+        intl.formatMessage(messages.saveError),
+        intl.formatMessage(messages.firstNameRequired),
+      );
       return;
     }
     if (trimmedFirst === savedFirst && trimmedLast === savedLast) {
@@ -85,6 +91,7 @@ export function AccountProfileForm({
     setFirst(savedFirst);
     setLast(savedLast);
     setEditing(null);
+    failure.clear();
   }
 
   return (
@@ -139,6 +146,9 @@ export function AccountProfileForm({
           </Button>
         </Box>
       ) : null}
+      {editing === "first" && failure.notice ? (
+        <Box paddingBottom="2u">{failure.notice}</Box>
+      ) : null}
       <SettingsItem label={intl.formatMessage(messages.lastName)}>
         {editing === "last" ? null : (
           <>
@@ -189,6 +199,7 @@ export function AccountProfileForm({
           </Button>
         </Box>
       ) : null}
+      {editing === "last" && failure.notice ? <Box paddingBottom="2u">{failure.notice}</Box> : null}
       <SettingsItem label={intl.formatMessage(messages.email)}>
         <Text tagName="span" size="small" tone="subtle">
           {email}

@@ -26,7 +26,6 @@ const mocks = vi.hoisted(() => ({
   listDocuments: vi.fn(),
   deleteDocument: vi.fn(),
   toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("@/lib/api-client-instance", () => ({
@@ -51,7 +50,7 @@ vi.mock("@/components/app-shell/org-nav-link", () => ({
   OrgNavLink: ({ href }: { href: string }) => <a href={href}>project</a>,
 }));
 vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
+  toast: { success: mocks.toastSuccess },
 }));
 
 import { SampleWorkspaceSection } from "./sample-workspace-section";
@@ -112,7 +111,7 @@ describe("SampleWorkspaceSection removal", () => {
     await confirmRemoval();
 
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Couldn't remove sample data"),
+      expect(screen.getByRole("alert")).toHaveTextContent("Couldn't remove sample data"),
     );
     expect(mocks.remove).not.toHaveBeenCalled();
     expect(mocks.toastSuccess).not.toHaveBeenCalled();

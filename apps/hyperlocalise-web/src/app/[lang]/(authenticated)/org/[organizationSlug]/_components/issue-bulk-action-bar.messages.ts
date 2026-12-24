@@ -15,21 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const issueBulkActionBarMessages = defineMessages({
-  selectedCount: {
-    defaultMessage: "{count, plural, one {# issue selected} other {# issues selected}}",
-    id: "3ql4zcu6fu",
-    description: "Summary of how many issues are selected for bulk actions",
-  },
-  selectAllLoaded: {
-    defaultMessage: "Select all loaded",
-    id: "MBw6r00XBp",
-    description: "Bulk action to select every issue in the current loaded list",
-  },
-  clearSelection: {
-    defaultMessage: "Clear selection",
-    id: "jMXm5EYCQP",
-    description: "Bulk action to clear the current issue selection",
-  },
   assign: {
     defaultMessage: "Assign",
     id: "pNAbj0ztLi",
@@ -91,11 +76,6 @@ export const issueBulkActionBarMessages = defineMessages({
     defaultMessage: "{count, plural, one {Updating # issue} other {Updating # issues}}",
     id: "RIdPKViD1t",
     description: "Shown in the issue bulk action bar while the change is saved",
-  },
-  selectAllLoadedAria: {
-    defaultMessage: "Select all loaded issues",
-    id: "yD2L9eM3l9",
-    description: "Accessible label for the select-all-loaded checkbox",
   },
   rowSelectAria: {
     defaultMessage: "Select issue {title}",

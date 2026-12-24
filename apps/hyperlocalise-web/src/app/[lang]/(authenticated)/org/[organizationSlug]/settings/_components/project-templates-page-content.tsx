@@ -161,7 +161,6 @@ export function ProjectTemplatesPageContent({
       setDeleting(null);
       toast.success(intl.formatMessage(messages.deleted));
     },
-    onError: (error) => toast.error(error.message),
   });
 
   // Roles for a template saved before roles depend on which memories can take writes, so the
@@ -335,6 +334,7 @@ export function ProjectTemplatesPageContent({
         onOpenChange={(open) => {
           if (!open) {
             setDeleting(null);
+            deleteTemplate.reset();
           }
         }}
         title={<FormattedMessage {...messages.deleteTitle} />}
@@ -344,6 +344,7 @@ export function ProjectTemplatesPageContent({
         icon={TrashIcon}
         destructive
         pending={deleteTemplate.isPending}
+        error={deleteTemplate.error?.message}
         onConfirm={() => {
           if (deleting) {
             deleteTemplate.mutate(deleting.id);

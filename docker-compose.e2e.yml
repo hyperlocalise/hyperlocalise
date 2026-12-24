@@ -863,9 +863,9 @@ services:
       dockerfile: docker/zendesk-mock-e2e/Dockerfile
     init: true
     ports:
-      - "127.0.0.1:4360:4360"
+      - "127.0.0.1:4370:4370"
     healthcheck:
-      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4360/health"]
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4370/health"]
       interval: 2s
       timeout: 5s
       retries: 30

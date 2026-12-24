@@ -103,8 +103,6 @@ export function IssuesPageView({
 
       {filterBar}
 
-      {canEditIssues ? bulkActionBar : null}
-
       <IssueGroupedList
         organizationSlug={organizationSlug}
         issues={issues}
@@ -128,6 +126,8 @@ export function IssuesPageView({
         empty={<IssueListEmpty isFiltered={isFiltered} />}
         error={<FormattedMessage {...issuesPageViewMessages.loadError} />}
       />
+
+      {canEditIssues ? bulkActionBar : null}
     </PageShell>
   );
 }

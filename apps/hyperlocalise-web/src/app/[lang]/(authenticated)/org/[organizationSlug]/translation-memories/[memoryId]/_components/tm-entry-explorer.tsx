@@ -17,7 +17,14 @@ import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
-import { DotsThreeIcon, TrashIcon } from "@phosphor-icons/react";
+import {
+  ArrowCounterClockwiseIcon,
+  CheckCircleIcon,
+  DotsThreeIcon,
+  DownloadSimpleIcon,
+  TrashIcon,
+  XCircleIcon,
+} from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, FormattedNumber, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
@@ -46,6 +53,8 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { OperationProgress } from "@/components/ui/operation-progress";
+import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
+import { useRangeSelection } from "@/hooks/use-range-selection";
 import {
   Table,
   TableBody,
@@ -349,7 +358,6 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   const someVisibleSelected = selectedVisibleIds.length > 0 && !allVisibleSelected;
   const matchingScope = allMatchingSelected && allVisibleSelected;
   const selectionCount = matchingScope ? total : selectedVisibleIds.length;
-  const canSelectAllMatching = allVisibleSelected && !matchingScope && total > entries.length;
   const pendingDraftCount = reviewSummaryQuery.data?.pending ?? 0;
   const rejectedCount = reviewSummaryQuery.data?.rejected ?? 0;
   const canSelectEntries = canReview || canBulkDelete || canExport;
@@ -501,6 +509,17 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
     },
   });
 
+  const select = useRangeSelection({
+    ids: visibleEntryIds,
+    selectedCount: selectionCount,
+    onSelect: (entryIds, selected) => {
+      if (matchingScope) {
+        store.setVisibleSelection(visibleEntryIds, true);
+      }
+      for (const entryId of entryIds) store.toggleEntryId(entryId, selected);
+    },
+  });
+
   const bulkBusy = bulkReview.isPending || bulkDelete.isPending;
 
   const goNext = () => {
@@ -591,7 +610,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
     });
 
   return (
-    <Box tagName="section" display="grid" spacing="2u" aria-labelledby="tm-entries-heading">
+    <Rows tagName="section" spacing="2u" aria-labelledby="tm-entries-heading">
       <Row
         spacing="1.5u"
         alignX="spaceBetween"
@@ -629,153 +648,6 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         reviewCounts={{ pending: pendingDraftCount, rejected: rejectedCount }}
         usage={usage}
       />
-
-      {canSelectEntries && (selectionCount > 0 || reviewRun) ? (
-        <Box
-          display="flex"
-          flexWrap="wrap"
-          alignY="center"
-          spacing="1u"
-          borderRadius="medium"
-          border="standard"
-          borderTone="primary"
-          background="primary"
-          paddingX="1.5u"
-          paddingY="1u"
-          role="region"
-          aria-label={intl.formatMessage(messages.selectionBarLabel)}
-        >
-          <TypographyP size="small" weight="medium" aria-live="polite">
-            {reviewRun ? (
-              <FormattedMessage
-                {...(reviewRun.target.kind === "matching"
-                  ? messages.allMatchingSelected
-                  : messages.selectedCount)}
-                values={{ count: reviewRun.count }}
-              />
-            ) : matchingScope ? (
-              <FormattedMessage {...messages.allMatchingSelected} values={{ count: total }} />
-            ) : allVisibleSelected && canSelectAllMatching ? (
-              <FormattedMessage
-                {...messages.allVisibleSelected}
-                values={{ count: selectedVisibleIds.length }}
-              />
-            ) : (
-              <FormattedMessage
-                {...messages.selectedCount}
-                values={{ count: selectedVisibleIds.length }}
-              />
-            )}
-          </TypographyP>
-          {canSelectAllMatching ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="link"
-
-              disabled={bulkBusy}
-              onClick={() => store.selectAllMatching()}
-            >
-              <FormattedMessage {...messages.selectAllMatching} values={{ count: total }} />
-            </Button>
-          ) : null}
-          <Button
-            type="button"
-            size="sm"
-            variant="link"
-            tone="muted"
-            disabled={bulkBusy}
-            onClick={() => store.clearSelection()}
-          >
-            <FormattedMessage {...messages.clearSelection} />
-          </Button>
-          {reviewRun ? (
-            <OperationProgress
-              layout="inline"
-              label={intl.formatMessage(BULK_REVIEW_MESSAGES[reviewRun.reviewStatus].running)}
-              completed={reviewRun.target.kind === "matching" ? bulkDone : undefined}
-              total={
-                reviewRun.target.kind === "matching" && reviewRun.totalKnown
-                  ? reviewRun.count
-                  : undefined
-              }
-              onStop={
-                reviewRun.target.kind === "matching" && reviewRun.count > TM_ENTRY_BULK_BATCH_SIZE
-                  ? stopBulk
-                  : undefined
-              }
-              isStopping={bulkStopping}
-            />
-          ) : null}
-          <Row
-            spacing="1u"
-            pushToEnd
-            alignY="center"
-            wrap="wrap"
-            constrainChildren={false}
-            width="auto"
-          >
-            {canReview ? (
-              <>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={bulkBusy}
-                  onClick={() => startReview("approved")}
-                >
-                  <FormattedMessage {...messages.approveSelected} />
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={bulkBusy}
-                  onClick={() => startReview("rejected")}
-                >
-                  <FormattedMessage {...messages.rejectSelected} />
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={bulkBusy}
-                  onClick={() => startReview("pending")}
-                >
-                  <FormattedMessage {...messages.returnSelectedToDraft} />
-                </Button>
-              </>
-            ) : null}
-            {canExport ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={bulkBusy}
-                onClick={() => openExport(bulkTarget, selectionCount)}
-              >
-                <FormattedMessage {...messages.exportSelected} />
-              </Button>
-            ) : null}
-            {canBulkDelete ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                tone="critical"
-
-                disabled={bulkBusy}
-                onClick={() => store.setConfirmBulkDeleteOpen(true)}
-              >
-                <FormattedMessage
-                  {...messages.deleteSelectedCount}
-                  values={{ count: selectionCount }}
-                />
-              </Button>
-            ) : null}
-          </Row>
-        </Box>
-      ) : null}
 
       <VisuallyHidden tagName="div" role="status" aria-live="polite">
         {statusMessage}
@@ -930,12 +802,9 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                         <Checkbox
                           checked={isChecked}
                           disabled={bulkBusy}
-                          onCheckedChange={(checked) => {
-                            if (matchingScope) {
-                              store.setVisibleSelection(visibleEntryIds, true);
-                            }
-                            store.toggleEntryId(entry.id, checked === true);
-                          }}
+                          onCheckedChange={(checked, { shiftKey }) =>
+                            select(entry.id, checked === true, shiftKey)
+                          }
                           aria-label={intl.formatMessage(messages.selectEntryAria, {
                             sourceText: entry.sourceText,
                           })}
@@ -1067,6 +936,80 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
             </Row>
           ) : null}
         </Row>
+      ) : null}
+
+      {canSelectEntries ? (
+        <SelectionBar
+          count={reviewRun ? reviewRun.count : selectionCount}
+          total={total}
+          onSelectAll={() => {
+            store.setVisibleSelection(visibleEntryIds, true);
+            if (total > entries.length) store.selectAllMatching();
+          }}
+          onClear={() => store.clearSelection()}
+          busy={bulkBusy}
+          progress={
+            reviewRun
+              ? {
+                  label: intl.formatMessage(BULK_REVIEW_MESSAGES[reviewRun.reviewStatus].running),
+                  completed: reviewRun.target.kind === "matching" ? bulkDone : undefined,
+                  total:
+                    reviewRun.target.kind === "matching" && reviewRun.totalKnown
+                      ? reviewRun.count
+                      : undefined,
+                  onStop:
+                    reviewRun.target.kind === "matching" &&
+                    reviewRun.count > TM_ENTRY_BULK_BATCH_SIZE
+                      ? stopBulk
+                      : undefined,
+                  isStopping: bulkStopping,
+                }
+              : null
+          }
+        >
+          {canReview ? (
+            <>
+              <SelectionBarAction
+                icon={<CheckCircleIcon />}
+                tone="success"
+                onClick={() => startReview("approved")}
+              >
+                <FormattedMessage {...messages.approveSelected} />
+              </SelectionBarAction>
+              <SelectionBarAction
+                icon={<XCircleIcon />}
+                tone="critical"
+                onClick={() => startReview("rejected")}
+              >
+                <FormattedMessage {...messages.rejectSelected} />
+              </SelectionBarAction>
+              <SelectionBarAction
+                icon={<ArrowCounterClockwiseIcon />}
+                tone="warning"
+                onClick={() => startReview("pending")}
+              >
+                <FormattedMessage {...messages.returnSelectedToDraft} />
+              </SelectionBarAction>
+            </>
+          ) : null}
+          {canExport ? (
+            <SelectionBarAction
+              icon={<DownloadSimpleIcon />}
+              onClick={() => openExport(bulkTarget, selectionCount)}
+            >
+              <FormattedMessage {...messages.exportSelected} />
+            </SelectionBarAction>
+          ) : null}
+          {canBulkDelete ? (
+            <SelectionBarAction
+              icon={<TrashIcon />}
+              destructive
+              onClick={() => store.setConfirmBulkDeleteOpen(true)}
+            >
+              <FormattedMessage {...messages.deleteSelected} />
+            </SelectionBarAction>
+          ) : null}
+        </SelectionBar>
       ) : null}
 
       <ConfirmDialog
@@ -1290,6 +1233,6 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
           ) : null}
         </Row>
       ) : null}
-    </Box>
+    </Rows>
   );
 });
