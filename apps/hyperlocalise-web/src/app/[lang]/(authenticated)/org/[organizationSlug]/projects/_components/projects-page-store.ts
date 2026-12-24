@@ -17,7 +17,7 @@ import { PROJECTS_PAGE_SIZE } from "./projects-table";
 import { recordRecentProjectVisit, resolveRecentProjects } from "./recent-projects";
 
 export type ProjectSourceFilter = "all" | "tms" | "native";
-export type ProjectDialogMode = "create" | "edit" | null;
+export type ProjectDialogMode = "create" | "copy" | "edit" | null;
 
 export class ProjectsPageStore {
   readonly organizationSlug: string;
@@ -25,6 +25,8 @@ export class ProjectsPageStore {
   sourceFilter: ProjectSourceFilter = "all";
   projectDialogMode: ProjectDialogMode = null;
   editingProject: ProjectListRow | null = null;
+  /** The native project the dialog copies, in copy mode. */
+  copiedProject: ProjectListRow | null = null;
   deleteProject: ProjectListRow | null = null;
   /** The native project the Save as template dialog copies, or null when it is closed. */
   templateSourceProject: ProjectListRow | null = null;
@@ -82,6 +84,12 @@ export class ProjectsPageStore {
     this.projectDialogMode = "create";
   }
 
+  openCopyProjectDialog(project: ProjectListRow) {
+    this.copiedProject = project;
+    this.editingProject = null;
+    this.projectDialogMode = "copy";
+  }
+
   openEditProjectDialog(project: ProjectListRow) {
     this.editingProject = project;
     this.projectDialogMode = "edit";
@@ -94,6 +102,7 @@ export class ProjectsPageStore {
 
     this.projectDialogMode = null;
     this.editingProject = null;
+    this.copiedProject = null;
   }
 
   setTemplateSourceProject(project: ProjectListRow | null) {

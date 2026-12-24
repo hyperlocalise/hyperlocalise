@@ -1164,7 +1164,7 @@ func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryA
 		return nil, nil, nil, "", err
 	}
 	// The import is saved, so failing to read it back leaves concepts out of the response only.
-	applied, err := api.importedConcepts(ctx, g, w.appliedIDs)
+	applied, err := importedConcepts(ctx, api.pool, g, w.appliedIDs)
 	if err != nil {
 		slog.ErrorContext(ctx, "glossary_import_read_back_failed", "glossary_id", g.ID, "error", err)
 	}

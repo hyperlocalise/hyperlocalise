@@ -30,7 +30,13 @@ export type ConceptTermType = "" | GlossaryTermType;
 export type ConceptGender = "" | GlossaryGender;
 export type ConceptUsageStatus = "" | GlossaryTermUsageStatus;
 
-export const GLOSSARY_DETAIL_TABS = ["concepts", "proposals", "activity", "settings"] as const;
+export const GLOSSARY_DETAIL_TABS = [
+  "concepts",
+  "find",
+  "proposals",
+  "activity",
+  "settings",
+] as const;
 export type GlossaryDetailTab = (typeof GLOSSARY_DETAIL_TABS)[number];
 
 /** The tab a page address asks for, such as `?tab=proposals`. */

@@ -55,6 +55,32 @@ export const projectsPageContentMessages = defineMessages({
     id: "rzRd9sk8q6",
     description: "Toast after a project is created successfully",
   },
+  projectCopied: {
+    defaultMessage: "Project copied",
+    id: "m7AKPGZsHe",
+    description: "Toast after a new project was made with another project's settings",
+  },
+  copyProjectFailed: {
+    defaultMessage: "Couldn't copy the project.",
+    id: "drRnCaaZtu",
+    description: "Fallback error when copying a project fails",
+  },
+  copyProjectTitle: {
+    defaultMessage: "Copy project",
+    id: "JOPSegtNxE",
+    description: "Title of the dialog that copies a project",
+  },
+  copyProjectDescription: {
+    defaultMessage:
+      "The new project gets the settings, translation memories and glossaries of {projectName}. Files, translations, jobs and connections are not copied.",
+    id: "/dBYn6k0bq",
+    description: "Description of the dialog that copies a project",
+  },
+  copyProjectName: {
+    defaultMessage: "{projectName} (copy)",
+    id: "33/qw/V6ar",
+    description: "Name suggested for the copy of a project",
+  },
   projectUpdated: {
     defaultMessage: "Project updated",
     id: "cgByBDP5Dl",

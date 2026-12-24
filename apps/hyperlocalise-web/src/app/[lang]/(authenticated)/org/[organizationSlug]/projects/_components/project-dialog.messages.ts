@@ -51,6 +51,11 @@ export const projectDialogMessages = defineMessages({
     id: "FSEMG7Cgay",
     description: "Hint shown after a project template is chosen in the new project dialog",
   },
+  copyAccessLabel: {
+    defaultMessage: "Share the copy with the same teams and people",
+    id: "hnvuuY4irG",
+    description: "Checkbox in the dialog that copies a project",
+  },
   nameLabel: {
     defaultMessage: "Name",
     id: "6Lz1ZPrrNj",

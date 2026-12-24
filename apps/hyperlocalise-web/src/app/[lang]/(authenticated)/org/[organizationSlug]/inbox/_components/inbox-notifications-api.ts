@@ -55,6 +55,7 @@ export type InboxIssueNotification = {
     reasonCode?: string;
     reviewNote?: string;
     declineReason?: string;
+    previousDueAt?: string | null;
   };
   actor: {
     /** Absent from an older go-svc, which knows only people. */
