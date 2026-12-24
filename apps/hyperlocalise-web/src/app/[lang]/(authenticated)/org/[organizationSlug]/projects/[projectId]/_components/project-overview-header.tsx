@@ -63,7 +63,7 @@ import { formatTmsUserConnectProviderLabel } from "@/lib/providers/credentials/t
 import { RelativeTime } from "@/components/ui/relative-time";
 import { SearchField } from "@/components/ui/search-field";
 
-import { ProjectDueDateButton, ProjectDueDateText } from "../../_components/project-due-date";
+import { ProjectDueDateButton, ProjectDueDate } from "../../_components/project-due-date";
 import type { ProjectListRow } from "../../_components/project-list";
 import { withBranchParam } from "./project-locale-progress-list-model";
 import { projectProviderBranchesQueryKey } from "../files/_components/project-files-branch-filter";
@@ -362,7 +362,7 @@ export function ProjectOverviewHeader({
               onChange={onDueDateChange}
             />
           ) : (
-            <ProjectDueDateText project={project} />
+            <ProjectDueDate project={project} />
           )}
         </>
       ) : null}

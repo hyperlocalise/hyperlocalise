@@ -35,11 +35,6 @@ export const myJobsViewMessages = defineMessages({
     id: "nB9r8OZp9Q",
     description: "Link on an unclaimed task in My jobs to its page, where the reader can claim it",
   },
-  availableDue: {
-    defaultMessage: "Due {when}",
-    id: "Zrj9hczEa3",
-    description: "Due date of an unclaimed task in My jobs, for example 'Due in 2 days'",
-  },
   tabsAriaLabel: {
     defaultMessage: "My jobs lists",
     id: "F6V26YfJpm",

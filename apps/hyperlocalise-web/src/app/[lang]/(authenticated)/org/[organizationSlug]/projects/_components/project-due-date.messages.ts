@@ -23,16 +23,6 @@ export const projectDueDateMessages = defineMessages({
     id: "Avxj7CoewI",
     description: "Button that picks the date a whole project is due, when it has none",
   },
-  due: {
-    defaultMessage: "Due {date}",
-    id: "WlvSyuZOpP",
-    description: "When a whole project is due, such as 'Due Jan 14, 2027'",
-  },
-  overdue: {
-    defaultMessage: "Overdue since {date}",
-    id: "umXPWEuM0Y",
-    description: "A project whose due date has passed while it still has open jobs",
-  },
   saved: {
     defaultMessage:
       "{count, plural, =0 {Project due date saved.} one {Project due date saved. # open job moved with it.} other {Project due date saved. # open jobs moved with it.}}",

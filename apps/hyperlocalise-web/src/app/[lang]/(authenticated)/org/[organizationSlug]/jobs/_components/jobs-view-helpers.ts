@@ -114,18 +114,6 @@ export function sortBoardJobs<T extends BoardSortableJob & MarkedJob>(
   );
 }
 
-export type DueUrgency = "overdue" | "soon" | "upcoming";
-
-const DUE_SOON_WINDOW_MS = 24 * 60 * 60 * 1000;
-
-export function getDueUrgency(dueDate: string | null, now = Date.now()): DueUrgency | null {
-  const due = toTimestamp(dueDate);
-  if (due === null) return null;
-  if (due < now) return "overdue";
-  if (due - now <= DUE_SOON_WINDOW_MS) return "soon";
-  return "upcoming";
-}
-
 export { buildJobContentEditorHref, canOpenJobContentEditor, type JobContentEditorTarget };
 
 export function readJobsViewMode(): JobsViewMode {

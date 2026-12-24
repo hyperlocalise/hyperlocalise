@@ -23,14 +23,13 @@ import {
   HoverPreviewSection,
   HoverPreviewSkeleton,
 } from "@/components/ui/hover-preview";
+import { DueDate } from "@/components/ui/due-date";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { Text } from "@/components/ui/typography";
 import { LanguageList } from "@/components/ui/language";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 import { isOverviewJobKind } from "@/lib/workspace/overview-snapshot-model";
 
-import { formatDueLabel } from "../../dashboard/_components/overview-format";
 import { formatOverviewJobKind } from "../../dashboard/_components/overview-titles";
 import { getJobName, getJobTargetLocaleIds, type JobRow } from "../../jobs/_components/job-row";
 import { columnStyles } from "../../jobs/_components/jobs-kanban-board";
@@ -38,7 +37,6 @@ import { jobsPageContentMessages } from "../../jobs/_components/jobs-page-conten
 import { getJobDisplayStatusMessage } from "../../jobs/_components/jobs-page-view.messages";
 import {
   buildJobDetailHref,
-  getDueUrgency,
   isKanbanStatus,
   jobDueDate,
 } from "../../jobs/_components/jobs-view-helpers";
@@ -87,7 +85,6 @@ function JobPreviewRow({
   const job = item.jobs[0]!;
   const href = buildJobDetailHref(organizationSlug, job.projectId, job.id);
   const due = jobDueDate(job);
-  const urgency = getDueUrgency(due, now);
   const locales = [...new Set(item.jobs.flatMap(getJobTargetLocaleIds))];
 
   return (
@@ -113,14 +110,7 @@ function JobPreviewRow({
       }
       meta={
         due ? (
-          <Text
-            tagName="span"
-            size="inherit"
-            weight={urgency === "overdue" || urgency === "soon" ? "medium" : undefined}
-            tone={urgency === "overdue" ? "critical" : urgency === "soon" ? "warn" : undefined}
-          >
-            {formatDueLabel(due, now, intl)}
-          </Text>
+          <DueDate value={due} now={now} showTooltip={false} />
         ) : (
           <RelativeTime value={job.updatedAt} format="compact" showTooltip={false} />
         )

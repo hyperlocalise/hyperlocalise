@@ -30,11 +30,6 @@ export const jobsKanbanBoardMessages = defineMessages({
     id: "mYcDqMLO3I",
     description: "Fallback project badge when a kanban job has no project name",
   },
-  dueMeta: {
-    defaultMessage: "Due {due}",
-    id: "kPJq84MgiE",
-    description: "Relative due date on a kanban job card",
-  },
   noJobs: {
     defaultMessage: "No jobs",
     id: "O3GC76fqH9",
@@ -79,10 +74,5 @@ export const jobsKanbanBoardMessages = defineMessages({
     defaultMessage: "+{count}",
     id: "EpcpRJ0HL9",
     description: "Avatar showing how many more assignees a kanban job card has",
-  },
-  overdueMeta: {
-    defaultMessage: "Overdue, was due {due}",
-    id: "6PGWQNvIwm",
-    description: "Tooltip on a kanban job card due chip when the job is past its due date",
   },
 });

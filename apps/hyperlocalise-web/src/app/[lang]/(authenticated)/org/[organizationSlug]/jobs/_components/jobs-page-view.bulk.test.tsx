@@ -320,10 +320,10 @@ describe("jobs list bulk actions", () => {
       ],
     });
     expect(screen.getByText(/^Unfinished: Japanese.*Italian/)).toBeVisible();
-    const dueChip = document.querySelector("[data-slot='due-chip']")!;
-    expect(dueChip).toBeVisible();
-    await userEvent.hover(dueChip);
-    expect((await screen.findByRole("tooltip")).textContent).toMatch(/^Due /);
+    const dueDate = document.querySelector("[data-slot='due-date']")!;
+    expect(dueDate).toBeVisible();
+    await userEvent.hover(dueDate);
+    expect((await screen.findByRole("tooltip")).textContent).toMatch(/^Nov 21, 2026/);
   });
 
   it.each([
