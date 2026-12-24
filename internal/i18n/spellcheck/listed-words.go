@@ -106,3 +106,14 @@ func languageOf(locale string) string {
 	language, _, _ := strings.Cut(locale, "-")
 	return language
 }
+
+// scriptOf returns the script of a locale that names one, such as "Latn" for
+// "sr-Latn-RS", and "" for the others.
+func scriptOf(locale string) string {
+	_, rest, _ := strings.Cut(locale, "-")
+	script, _, _ := strings.Cut(rest, "-")
+	if len(script) != 4 {
+		return ""
+	}
+	return script
+}

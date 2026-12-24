@@ -155,7 +155,7 @@ async function importTranslations(page: Page, entries: Record<string, string>) {
   await chooseFileAction(page, SOURCE_PATH, projectFileTreeContextMenuMessages.importTranslations);
   const dialog = page.getByRole("dialog", { name: uiText(importTranslationsDialogMessages.title) });
   const file = jsonFile(`${TARGET_LOCALE}.json`, entries);
-  await dialog.locator('input[type="file"]').setInputFiles({
+  await dialog.locator('input[type="file"]:not([webkitdirectory])').setInputFiles({
     name: file.name,
     mimeType: file.mimeType,
     buffer: Buffer.from(file.content),

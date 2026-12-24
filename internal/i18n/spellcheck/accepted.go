@@ -211,7 +211,7 @@ func exactText(text string) string {
 // NormalizeWord returns a dictionary entry as it is stored: trimmed, NFC, and
 // with each run of spaces made one space. It reports false for an entry that is
 // too long, has no letter or digit, or has a character other than letters,
-// marks, digits, spaces, apostrophes, hyphens, '.' and '&'.
+// marks, digits, spaces, apostrophes, hyphens, '.', '&' and the Catalan '·'.
 func NormalizeWord(word string) (string, bool) {
 	normalized := norm.NFC.String(strings.Join(strings.Fields(word), " "))
 	if utf8.RuneCountInString(normalized) > MaxWordLength {
@@ -223,7 +223,7 @@ func NormalizeWord(word string) (string, bool) {
 		switch {
 		case unicode.IsLetter(r) || unicode.IsDigit(r):
 			hasWordChar = true
-		case unicode.IsMark(r) || isApostrophe(r) || isHyphen(r) || r == ' ' || r == '.' || r == '&':
+		case unicode.IsMark(r) || isApostrophe(r) || isHyphen(r) || r == ' ' || r == '.' || r == '&' || r == middleDot:
 		default:
 			return "", false
 		}

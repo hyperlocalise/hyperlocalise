@@ -69,9 +69,8 @@ import {
 } from "@/lib/projects/files/bilingual-file-inspection";
 import {
   allowedTranslationImportProtections,
-  TranslationImportProtectionOptions,
-} from "@/packages/importing-translations/translation-import-protection-options";
-import { TranslationImportStatusToggle } from "@/packages/importing-translations/translation-import-status-toggle";
+  TranslationImportOptions,
+} from "@/packages/importing-translations/translation-import-options";
 import {
   defaultTranslationImportProtections,
   defaultTranslationImportStatus,
@@ -1431,22 +1430,18 @@ export function ProjectFilesPageContentView({
             </List>
           </Box>
           {bilingualUploads && [...bilingualUploads.values()].some((option) => option.include) ? (
-            <>
-              <TranslationImportStatusToggle
-                className="mt-3"
-                value={bilingualImportStatus}
-                onChange={(status) => onBilingualImportStatusChange?.(status)}
+            <Box paddingTop="1.5u">
+              <TranslationImportOptions
+                status={bilingualImportStatus}
+                onStatusChange={(status) => onBilingualImportStatusChange?.(status)}
+                protections={bilingualImportProtections}
+                onProtectionsChange={(protections) =>
+                  onBilingualImportProtectionsChange?.(protections)
+                }
                 disabled={isUploading}
                 canApprove={canApproveBilingualImports}
               />
-              <TranslationImportProtectionOptions
-                className="mt-3"
-                value={bilingualImportProtections}
-                onChange={(protections) => onBilingualImportProtectionsChange?.(protections)}
-                disabled={isUploading}
-                canApprove={canApproveBilingualImports}
-              />
-            </>
+            </Box>
           ) : null}
         </Box>
       ) : null}

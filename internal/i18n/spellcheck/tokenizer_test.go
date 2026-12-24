@@ -44,6 +44,11 @@ func TestTokenize(t *testing.T) {
 			want: []string{"l'\u00e9cole"},
 		},
 		{
+			name: "middle dot is word-internal only between two l",
+			in:   "Instal\u00b7laci\u00f3 COL\u00b7LEGI instal&middot;lar Preu\u00b7Data l\u00b7",
+			want: []string{"Instal\u00b7laci\u00f3", "COL\u00b7LEGI", "instal\u00b7lar", "Preu", "Data", "l"},
+		},
+		{
 			name: "polynesian okina is word-internal",
 			in:   "\u02BBokina",
 			want: []string{"\u02BBokina"},

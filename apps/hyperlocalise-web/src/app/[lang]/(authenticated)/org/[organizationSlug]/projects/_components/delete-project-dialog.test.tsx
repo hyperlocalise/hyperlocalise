@@ -20,7 +20,7 @@ import { useState } from "react";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { DeleteProjectDialog, projectDeleteConfirmationMatches } from "./delete-project-dialog";
+import { DeleteProjectDialog } from "./delete-project-dialog";
 import type { ProjectListRow } from "./project-list";
 
 afterEach(() => {
@@ -43,23 +43,15 @@ function renderDialog(onDelete = vi.fn()) {
   return onDelete;
 }
 
-describe("projectDeleteConfirmationMatches", () => {
-  it("matches the exact name and ignores surrounding whitespace", () => {
-    expect(projectDeleteConfirmationMatches("  Marketing Site ", "Marketing Site")).toBe(true);
-    expect(projectDeleteConfirmationMatches("marketing site", "Marketing Site")).toBe(false);
-    expect(projectDeleteConfirmationMatches("   ", "")).toBe(false);
-  });
-});
-
 describe("DeleteProjectDialog", () => {
   it("keeps Delete disabled until the project name is typed exactly", async () => {
     const user = userEvent.setup();
     const onDelete = renderDialog();
 
-    const deleteButton = await screen.findByRole("button", { name: "Delete" });
+    const deleteButton = await screen.findByRole("button", { name: "Delete project" });
     expect(deleteButton).toBeDisabled();
 
-    const input = screen.getByRole("textbox", { name: "Project name" });
+    const input = screen.getByRole("textbox", { name: "Type Marketing Site to confirm" });
     await user.type(input, "Marketing");
     expect(deleteButton).toBeDisabled();
 
@@ -97,7 +89,10 @@ describe("DeleteProjectDialog", () => {
 
     await user.click(screen.getByRole("button", { name: "Choose project" }));
     const dialog = await screen.findByRole("alertdialog");
-    await user.type(screen.getByRole("textbox", { name: "Project name" }), project.name);
+    await user.type(
+      screen.getByRole("textbox", { name: "Type Marketing Site to confirm" }),
+      project.name,
+    );
 
     // Replacing the element during its exit animation leaves an invisible overlay on the page.
     const added: Node[] = [];
@@ -117,6 +112,8 @@ describe("DeleteProjectDialog", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Choose project" }));
-    expect(await screen.findByRole("textbox", { name: "Project name" })).toHaveValue("");
+    expect(
+      await screen.findByRole("textbox", { name: "Type Marketing Site to confirm" }),
+    ).toHaveValue("");
   });
 });

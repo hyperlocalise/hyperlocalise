@@ -78,9 +78,13 @@ import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/
 
 import { jobReferenceFilesMessages } from "../../projects/[projectId]/jobs/[jobId]/_components/job-reference-files.messages";
 import { uploadJobReferenceFile } from "../../projects/[projectId]/jobs/[jobId]/_components/job-reference-files-upload";
-import { useAddReferenceFiles } from "../../projects/[projectId]/jobs/[jobId]/_components/use-add-reference-files";
+import {
+  addReferenceFilesProblem,
+  useAddReferenceFiles,
+} from "../../projects/[projectId]/jobs/[jobId]/_components/use-add-reference-files";
+import { jobFileTreeMessages } from "@/packages/creating-jobs/job-file-tree.messages";
 import { createJobDialogMessages } from "./create-job-dialog.messages";
-import { CreateJobFileTree, type CreateJobFileTreeMeta } from "./create-job-file-tree";
+import { JobFileTree, type JobFileMeta } from "@/packages/creating-jobs/job-file-tree";
 import {
   buildApplyBody,
   defaultTemplateId,
@@ -95,24 +99,23 @@ import {
   CreateJobTemplateProperty,
 } from "./create-job-human-steps-section";
 import {
-  type CreateJobKind,
-  type CreateJobReviewer,
+  type JobKind,
+  type JobReviewer,
   ReviewerProperty,
   SplitProperty,
   StringScopeProperty,
   TaskTypeProperty,
-} from "./create-job-properties";
+} from "@/packages/creating-jobs/job-properties";
 import { CreateJobReferenceFiles } from "./create-job-reference-files";
 import {
   fileCountsFromProgress,
-  OPEN_JOB_STATUSES,
-  planCreateJobGroups,
+  planJobGroups,
   plannedJobCount,
   plannedSplitJobCount,
   scopedStringCount,
-  type CreateJobPlanFile,
-  type CreateJobStringScope,
-} from "./create-job-plan";
+  type JobPlanFile,
+  type JobStringScope,
+} from "@/packages/creating-jobs/job-plan";
 
 /** Long enough to read the count and the reason. */
 const PARTIAL_CREATE_TOAST_MS = 10_000;
@@ -153,10 +156,17 @@ type CreateJobDialogProps = {
   /** When the whole project is due. A new job starts with that date while it is still ahead. */
   projectDueAt?: string | null;
   /** Called with the ids of the jobs created, when the response gave them. */
+  /** Runs once there are new jobs. The page says so beside its button and points them out. */
   onCreated?: (jobIds: readonly string[]) => void;
 };
 
 type AssigneeOption = PeopleMenuChoice;
+
+/** A file that new native jobs are planned from. */
+type CreateJobPlanFile = JobPlanFile & {
+  storedFileId: string;
+  fileFormat: SupportedTranslationFileFormat;
+};
 
 type FileOption = {
   id: string;
@@ -166,6 +176,9 @@ type FileOption = {
   /** The file's latest job is still open. */
   inOpenJob?: boolean;
 };
+
+/** Job statuses that mean a file is still being worked on. */
+const OPEN_JOB_STATUSES = new Set(["queued", "running", "waiting_for_review"]);
 
 const scopeNeeding = {
   untranslated: "translation",
@@ -250,13 +263,13 @@ export function CreateJobDialog({
   // A translation is the agent's only when the agent is its assignee; otherwise people do it.
   const [model, setModel] = useState<ModelChoice | null>(null);
   const [agentAssigned, setAgentAssigned] = useState(true);
-  const [kind, setKind] = useState<CreateJobKind>("translation");
+  const [kind, setKind] = useState<JobKind>("translation");
   const [dueDate, setDueDate] = useState("");
   const timeZone = displayTimeZone(intl);
   const projectDueDay = projectDueAt ? calendarDay(projectDueAt, timeZone) : "";
   const startDueDate = projectDueDay >= calendarDay(new Date(), timeZone) ? projectDueDay : "";
   const dueAt = dueDate ? endOfCalendarDay(dueDate, timeZone) : undefined;
-  const [scope, setScope] = useState<CreateJobStringScope>("all");
+  const [scope, setScope] = useState<JobStringScope>("all");
   const [withReviewStep, setWithReviewStep] = useState(false);
   const [withSplitByWords, setWithSplitByWords] = useState(false);
   const [reviewerId, setReviewerId] = useState<string | null>(null);
@@ -306,7 +319,7 @@ export function CreateJobDialog({
         return body.files as ProjectFileRecord[];
       } catch (error) {
         throw new Error(
-          goSvcErrorMessage(error, intl.formatMessage(createJobDialogMessages.loadFilesFailed)),
+          goSvcErrorMessage(error, intl.formatMessage(jobFileTreeMessages.loadFilesFailed)),
           { cause: error },
         );
       }
@@ -473,7 +486,7 @@ export function CreateJobDialog({
   const splitByWords = canSplitByWords && withSplitByWords;
 
   // A review of whole files can also go to a team: the first of them to claim it does it.
-  const reviewerOptions = useMemo((): CreateJobReviewer[] => {
+  const reviewerOptions = useMemo((): JobReviewer[] => {
     if (scope !== "all" || splitByWords) {
       return assigneeOptions;
     }
@@ -517,7 +530,7 @@ export function CreateJobDialog({
   });
   const countsByPath = fileCountsFromProgress(fileProgressQueries.map((query) => query.data ?? []));
 
-  const fileMeta = new Map<string, CreateJobFileTreeMeta>(
+  const fileMeta = new Map<string, JobFileMeta>(
     fileOptions.map((file) => [
       file.id,
       {
@@ -542,7 +555,7 @@ export function CreateJobDialog({
   );
   const planGroups = isProviderProject
     ? []
-    : planCreateJobGroups({
+    : planJobGroups({
         files: selectedFiles.filter(isPlanFile),
         assigneeIds: selectedAssignees,
         scope,
@@ -644,6 +657,25 @@ export function CreateJobDialog({
   const failure = useFailureNotice();
   const createRun = useBulkRun<"upload" | "create" | "attach">();
   const addReferenceFiles = useAddReferenceFiles(organizationSlug, projectId);
+  /** From a toast, because the dialog is closed by then. */
+  const addLeftOutFiles = async (files: File[], jobIds: string[]) => {
+    const result = await addReferenceFiles.add(files, jobIds);
+    if (result.failed.length === 0) {
+      toast.success(
+        intl.formatMessage(jobReferenceFilesMessages.added, { count: result.succeeded.length }),
+      );
+      return;
+    }
+    toast.error(addReferenceFilesProblem(intl, result), {
+      duration: PARTIAL_CREATE_TOAST_MS,
+      action: {
+        label: intl.formatMessage(operationProgressMessages.retryFailed),
+        onClick: () => void addLeftOutFiles(result.failed, jobIds),
+      },
+    });
+  };
+  /** What was left when people pressed Stop, in the footer of the dialog that is still open. */
+  const [stoppedNote, setStoppedNote] = useState<string | null>(null);
   type CreateResult = {
     count: number;
     jobIds: string[];
@@ -953,7 +985,10 @@ export function CreateJobDialog({
   }
 
   const createJob = useMutation({
-    onMutate: failure.clear,
+    onMutate: () => {
+      failure.clear();
+      setStoppedNote(null);
+    },
     mutationFn: async (): Promise<CreateResult & { notAttached: File[] }> => {
       // Sent first, so that a file that can't be uploaded leaves no job without it.
       const uploads = new Map<File, string>();
@@ -1013,7 +1048,7 @@ export function CreateJobDialog({
             duration: PARTIAL_CREATE_TOAST_MS,
             action: {
               label: intl.formatMessage(operationProgressMessages.retryFailed),
-              onClick: () => void addReferenceFiles.add(result.notAttached, result.jobIds),
+              onClick: () => void addLeftOutFiles(result.notAttached, result.jobIds),
             },
           },
         );
@@ -1021,13 +1056,13 @@ export function CreateJobDialog({
       if (result.unfinished) {
         const { total, filesWithJob, filesLeft, errorMessage } = result.unfinished;
         if (errorMessage === null) {
-          toast.info(
-            intl.formatMessage(createJobDialogMessages.createStopped, {
-              createdCount: result.count,
-              totalCount: total,
-              filesLeft,
-            }),
-          );
+          const stopped = intl.formatMessage(createJobDialogMessages.createStopped, {
+            createdCount: result.count,
+            totalCount: total,
+            filesLeft,
+          });
+          if (filesLeft === 0) toast.info(stopped);
+          else setStoppedNote(stopped);
         } else {
           const title = intl.formatMessage(createJobDialogMessages.unfinishedTitle, {
             createdCount: result.count,
@@ -1049,16 +1084,11 @@ export function CreateJobDialog({
         if (filesLeft === 0) onOpenChange(false);
         return;
       }
-      toast.success(
-        result.count === 1
-          ? intl.formatMessage(createJobDialogMessages.createSuccessOne)
-          : intl.formatMessage(createJobDialogMessages.createSuccessMany, { count: result.count }),
-      );
       onOpenChange(false);
     },
     onError: async (error) => {
       if (error instanceof UploadStoppedError) {
-        toast.info(intl.formatMessage(jobReferenceFilesMessages.uploadStopped));
+        setStoppedNote(intl.formatMessage(jobReferenceFilesMessages.uploadStopped));
         return;
       }
       if (error instanceof PartialCreateJobsError && error.createdCount > 0) {
@@ -1119,6 +1149,7 @@ export function CreateJobDialog({
     );
 
   function footerNote() {
+    if (stoppedNote) return stoppedNote;
     if (titleRequired && !title.trim()) {
       return <FormattedMessage {...createJobDialogMessages.needTitleHint} />;
     }
@@ -1278,6 +1309,7 @@ export function CreateJobDialog({
       onOpenChange={(next) => {
         if (!next && createJob.isPending) return;
         failure.clear();
+        setStoppedNote(null);
         onOpenChange(next);
       }}
       title={<FormattedMessage {...createJobDialogMessages.title} />}
@@ -1409,10 +1441,13 @@ export function CreateJobDialog({
             disabled={createJob.isPending}
           />
         ) : null}
-        <CreateJobFileTree
+        <JobFileTree
           files={fileOptions}
           selectedIds={selectedFileIds}
-          onSelectedIdsChange={setSelectedFileIds}
+          onSelectedIdsChange={(ids) => {
+            setStoppedNote(null);
+            setSelectedFileIds(ids);
+          }}
           isLoading={filesQuery.isLoading}
           loadError={filesQuery.error?.message}
           onRetry={() => void filesQuery.refetch()}

@@ -20,6 +20,7 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
 import { issueDetailPanelMessages as panel } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
 import { issueExternalLinkRowMessages as linkMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-external-link-row.messages";
@@ -31,6 +32,7 @@ import { jobDetailAssigneeFieldMessages } from "@/app/[lang]/(authenticated)/org
 import { nativeJobDueDateFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-due-date-field.messages";
 import { db, schema } from "@/lib/database/client";
 
+import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl, organizationPath } from "../constants";
 import { loginAsIdentity, useE2eBrowser } from "../fixtures/browser";
 import { openSecondBrowser, REFUSED_STATUSES } from "../helpers/access-fixture";
@@ -342,12 +344,12 @@ describe("the side panels of queries and tasks", () => {
       const typed = page.getByRole("textbox", { name: label, exact: true });
       await typed.fill(day);
       await typed.press("Enter");
-      await expectToast(page, uiText(nativeJobDueDateFieldMessages.saveSuccess));
+      await waitForDone(page, doneMarkMessages.saved);
       await page
         .getByRole("button", { name: uiText(issueAssigneePickerMessages.triggerAria) })
         .click({ timeout: UI_TIMEOUT_MS });
       await assigneeOption(page, second).click({ timeout: UI_TIMEOUT_MS });
-      await expectToast(page, uiText(jobDetailAssigneeFieldMessages.saveSuccess));
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(async () => {
         const { dueAt, ownerUserId } = await readJob(task!.id);
         expect(ownerUserId).toBe(second.userId);

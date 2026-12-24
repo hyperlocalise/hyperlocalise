@@ -25,11 +25,6 @@ export const nativeJobDueDateFieldMessages = defineMessages({
     id: "OwekW9l8dU",
     description: "Accessible label for the native job due date input",
   },
-  saveSuccess: {
-    defaultMessage: "Due date updated",
-    id: "e4ecBMTJAg",
-    description: "Toast after a native job's due date is saved",
-  },
   saveFailed: {
     defaultMessage: "Couldn't update the due date",
     id: "VePDpO3djR",

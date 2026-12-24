@@ -20,6 +20,7 @@ import { and, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
 import { providerJobDescriptionFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/provider-job-description-field.messages";
 import { jobActivityViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-activity-view.messages";
@@ -34,6 +35,7 @@ import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organ
 import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
 import { db, schema } from "@/lib/database/client";
 
+import { waitForDone } from "../helpers/done-mark";
 import {
   getE2ePage,
   loginAsAdmin,
@@ -60,7 +62,6 @@ import {
   confirmInDialog,
   displayNameOf,
   expectActivity,
-  expectToast,
   expectToastCount,
   jobButton,
   jobPath,
@@ -168,7 +169,7 @@ describe("the job page", () => {
           exact: true,
         })
         .click();
-      await expectToast(page, uiText(providerJobDescriptionFieldMessages.saveSuccess));
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(async () => {
         expect((await readJob(taskId)).description).toBe("Keep prices in euros.");
       }, SAVED);
@@ -179,7 +180,7 @@ describe("the job page", () => {
       const typedDate = page.getByRole("textbox", { name: dueDateLabel, exact: true });
       await typedDate.fill("2027-03-15");
       await typedDate.press("Enter");
-      await expectToast(page, uiText(nativeJobDueDateFieldMessages.saveSuccess));
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(async () => {
         const { dueAt } = await readJob(taskId);
         expect(dueAt).not.toBeNull();
@@ -198,7 +199,7 @@ describe("the job page", () => {
         .or(page.getByRole("option").filter({ hasText: second.identity.email }))
         .first()
         .click({ timeout: UI_TIMEOUT_MS });
-      await expectToast(page, uiText(jobDetailAssigneeFieldMessages.saveSuccess));
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(async () => {
         expect((await readJob(taskId)).ownerUserId).toBe(second.userId);
       }, SAVED);
@@ -305,7 +306,7 @@ describe("the job page", () => {
       await openJobPage(page, project, postEdit!);
       await chooseJobAction(page, jobMessages.cancelJob);
       await confirmInDialog(page, jobMessages.skipThisStep);
-      await expectToast(page, uiText(jobMessages.jobCancelled));
+      await waitForDone(page, jobMessages.jobCancelled);
       await vi.waitFor(async () => {
         expect(await readStatuses([postEdit!, proofread!])).toEqual(["cancelled", "queued"]);
       }, SAVED);
@@ -321,7 +322,7 @@ describe("the job page", () => {
       await openJobPage(page, project, laterPostEdit!);
       await chooseJobAction(page, jobMessages.cancelJob);
       await confirmInDialog(page, jobMessages.cancelWithLaterSteps);
-      await expectToast(page, uiText(jobMessages.cancelledWithLaterSteps, { count: 1 }));
+      await waitForDone(page, jobMessages.cancelledWithLaterSteps, { count: 1 });
       await vi.waitFor(async () => {
         expect(await readStatuses([laterPostEdit!, laterProofread!])).toEqual([
           "cancelled",
@@ -413,7 +414,7 @@ describe("the job page", () => {
         );
       expect(broken?.sourceText).toBe("Sign out");
       await jobButton(page, jobMessages.retryJob).first().click();
-      await expectToast(page, uiText(jobMessages.jobQueuedForRetry));
+      await waitForDone(page, jobMessages.jobQueuedForRetry);
 
       // The same job runs again and succeeds; Retry makes no new job.
       await vi.waitFor(async () => {
@@ -462,7 +463,7 @@ describe("the job page", () => {
       await openJobPage(page, project, aiJob!);
       await chooseJobAction(page, jobMessages.markAsFailed);
       await confirmInDialog(page, jobMessages.markFailedConfirm);
-      await expectToast(page, uiText(jobMessages.jobMarkedAsFailed));
+      await waitForDone(page, jobMessages.jobMarkedAsFailed);
 
       await vi.waitFor(async () => {
         expect(await readJob(aiJob!)).toMatchObject({

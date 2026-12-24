@@ -97,6 +97,8 @@ export const Features: Story = {
         named("WorkspaceIcon", "Workspace"),
         named("MembersIcon", "Members"),
         named("TeamsIcon", "Teams"),
+        named("PersonIcon", "A person, where there is no avatar"),
+        named("ImportIcon", "Import"),
         named("IntegrationsIcon", "Integrations"),
         named("ActivityIcon", "Activity logs"),
         named("CommentIcon", "Comment"),

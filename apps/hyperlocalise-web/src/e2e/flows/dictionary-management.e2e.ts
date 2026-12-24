@@ -54,6 +54,7 @@ import {
   waitForDictionary,
   waitForFlaggedWords,
 } from "../helpers/dictionary-fixture";
+import { deleteDialog } from "../helpers/delete-dialog";
 import { failRequests } from "../helpers/failing-requests";
 import { callGoSvc, captureGoSvcAuth, goSvcOrgUrl } from "../helpers/glossary-access-fixture";
 import { downloadWith, UI_WAIT } from "../helpers/glossary-interchange-fixture";
@@ -277,8 +278,13 @@ describe("Managing a spellcheck dictionary", () => {
         { locale: "fr-FR", word: PRODUCT },
       ];
       const dictionary = await seedDictionary(organizationId, { words, projects: [project] });
-      const dialog = page.getByRole("alertdialog", {
-        name: uiText(dictionaryDeleteDialogMessages.title),
+      const {
+        dialog,
+        confirm: confirmDelete,
+        cancel,
+      } = deleteDialog(page, {
+        title: uiText(dictionaryDeleteDialogMessages.title, { dictionaryName: dictionary.name }),
+        confirm: uiText(dictionaryDeleteDialogMessages.confirm),
       });
       const openDelete = async () => {
         await chooseMenuItem(
@@ -291,7 +297,6 @@ describe("Managing a spellcheck dictionary", () => {
       const says = (text: string) =>
         dialog.getByText(text).waitFor({ state: "visible", ...UI_WAIT });
       const archiveInstead = button(dialog, uiText(dictionaryDeleteDialogMessages.archiveInstead));
-      const confirmDelete = button(dialog, uiText(dictionaryDeleteDialogMessages.confirm));
       const isDictionary = (url: URL) => url.pathname.endsWith(`/dictionaries/${dictionary.id}`);
       const deletes: string[] = [];
       page.on("request", (request) => {
@@ -303,7 +308,6 @@ describe("Managing a spellcheck dictionary", () => {
       // The words of both languages, and the project that uses them.
       await says(
         uiText(dictionaryDeleteDialogMessages.deletes, {
-          dictionaryName: dictionary.name,
           count: 3,
         }),
       );
@@ -313,7 +317,7 @@ describe("Managing a spellcheck dictionary", () => {
           count: 3,
         }),
       );
-      await button(dialog, uiText(dictionaryDeleteDialogMessages.cancel)).click();
+      await cancel.click();
       await dialog.waitFor({ state: "hidden", ...UI_WAIT });
       await waitForDictionary(organizationId, { status: "active" });
 
@@ -348,7 +352,7 @@ describe("Managing a spellcheck dictionary", () => {
         }),
       );
       expect(await archiveInstead.count()).toBe(0);
-      await button(dialog, uiText(dictionaryDeleteDialogMessages.cancel)).click();
+      await cancel.click();
       await dialog.waitFor({ state: "hidden", ...UI_WAIT });
       await button(page, uiText(dictionaryStatusMessages.restore)).click();
       await waitForDictionary(organizationId, { status: "active" });

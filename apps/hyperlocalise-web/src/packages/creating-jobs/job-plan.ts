@@ -10,23 +10,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { SupportedTranslationFileFormat } from "@/lib/translation/file-formats";
-
 /** Which strings of the picked files a new native job takes. */
-export type CreateJobStringScope = "all" | "untranslated" | "unapproved";
+export type JobStringScope = "all" | "untranslated" | "unapproved";
 
-/** Job statuses that mean a file is still being worked on. */
-export const OPEN_JOB_STATUSES = new Set(["queued", "running", "waiting_for_review"]);
-
-export type CreateJobPlanFile = {
+/** A file as the plan needs it. The app's own files can hold more, and come back whole. */
+export type JobPlanFile = {
   id: string;
   label: string;
-  storedFileId: string;
-  fileFormat: SupportedTranslationFileFormat;
 };
 
 /** What the per-locale progress says about a file; unknown while it loads. */
-export type CreateJobFileCounts = {
+export type JobFileCounts = {
   /** Strings in the file. */
   total: number;
   /** Most strings missing a translation in any one of the picked languages. */
@@ -35,9 +29,9 @@ export type CreateJobFileCounts = {
   unapproved: number;
 };
 
-export type CreateJobPlanGroup = {
+export type JobPlanGroup<File extends JobPlanFile = JobPlanFile> = {
   assigneeId: string | null;
-  files: CreateJobPlanFile[];
+  files: File[];
   /** Strings the group's jobs hold, as far as the counts know. */
   strings: number;
 };
@@ -54,8 +48,8 @@ type FileProgressRow = {
  */
 export function fileCountsFromProgress(
   progressByLocale: ReadonlyArray<ReadonlyArray<FileProgressRow>>,
-): Map<string, CreateJobFileCounts> {
-  const counts = new Map<string, CreateJobFileCounts>();
+): Map<string, JobFileCounts> {
+  const counts = new Map<string, JobFileCounts>();
   for (const rows of progressByLocale) {
     for (const row of rows) {
       if (!row.sourcePath) continue;
@@ -73,8 +67,8 @@ export function fileCountsFromProgress(
 
 /** The strings of a file a job in this scope would hold; null when the counts are unknown. */
 export function scopedStringCount(
-  counts: CreateJobFileCounts | undefined,
-  scope: CreateJobStringScope,
+  counts: JobFileCounts | undefined,
+  scope: JobStringScope,
 ): number | null {
   if (!counts) return null;
   if (scope === "untranslated") return counts.untranslated;
@@ -88,12 +82,12 @@ export function scopedStringCount(
  * file. A file with nothing to do in the scope is left out; a file whose counts are unknown counts
  * as one string, so it still goes to someone.
  */
-export function planCreateJobGroups(input: {
-  files: CreateJobPlanFile[];
+export function planJobGroups<File extends JobPlanFile>(input: {
+  files: File[];
   assigneeIds: string[];
-  scope: CreateJobStringScope;
-  countsByPath: ReadonlyMap<string, CreateJobFileCounts>;
-}): CreateJobPlanGroup[] {
+  scope: JobStringScope;
+  countsByPath: ReadonlyMap<string, JobFileCounts>;
+}): JobPlanGroup<File>[] {
   const weighted = input.files.flatMap((file) => {
     const strings = scopedStringCount(input.countsByPath.get(file.label), input.scope);
     if (strings === 0 && input.scope !== "all") return [];
@@ -101,7 +95,7 @@ export function planCreateJobGroups(input: {
   });
 
   const assignees = input.assigneeIds.length > 0 ? input.assigneeIds : [null];
-  const groups: CreateJobPlanGroup[] = assignees.map((assigneeId) => ({
+  const groups: JobPlanGroup<File>[] = assignees.map((assigneeId) => ({
     assigneeId,
     files: [],
     strings: 0,
@@ -127,8 +121,8 @@ export function planCreateJobGroups(input: {
 
 /** How many jobs a plan creates: one per file for every string, else one per group. */
 export function plannedJobCount(
-  groups: CreateJobPlanGroup[],
-  scope: CreateJobStringScope,
+  groups: JobPlanGroup[],
+  scope: JobStringScope,
   withReviewStep: boolean,
 ) {
   const firstSteps =

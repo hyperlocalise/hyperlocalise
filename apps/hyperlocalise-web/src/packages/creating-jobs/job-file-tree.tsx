@@ -37,21 +37,21 @@ import { SearchField } from "@/components/ui/search-field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
-import { createJobDialogMessages } from "./create-job-dialog.messages";
+import { jobFileTreeMessages } from "./job-file-tree.messages";
 import {
   allFolderPaths,
-  buildCreateJobFileTree,
-  collectCreateJobFileIds,
-  filterCreateJobFileTree,
+  buildFileTree,
+  collectFileIds,
+  filterFileTree,
   folderFileIdsByPath,
   folderSelectionState,
   topLevelFolderPaths,
-  type CreateJobFileTreeFolder,
-  type CreateJobFileTreeItem,
-  type CreateJobFileTreeNode,
-} from "./create-job-file-tree-model";
+  type FileTreeFolderNode,
+  type JobFile,
+  type FileTreeEntry,
+} from "./choosing-files/file-tree";
 
-export type CreateJobFileTreeMeta = {
+export type JobFileMeta = {
   strings: number | null;
   inOpenJob: boolean;
 };
@@ -116,7 +116,7 @@ function FileTreeFolder({
   folderIdsByPath,
   fileMeta,
 }: {
-  folder: CreateJobFileTreeFolder;
+  folder: FileTreeFolderNode;
   fileIds: string[];
   depth: number;
   selectedIds: string[];
@@ -125,13 +125,13 @@ function FileTreeFolder({
   onToggleIds: (ids: string[], shouldSelect: boolean) => void;
   onExpandedChange: (path: string, open: boolean) => void;
   folderIdsByPath: ReadonlyMap<string, string[]>;
-  fileMeta?: ReadonlyMap<string, CreateJobFileTreeMeta>;
+  fileMeta?: ReadonlyMap<string, JobFileMeta>;
 }) {
   const intl = useIntl();
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const state = folderSelectionState(fileIds, selectedSet);
   const open = expandedPaths.has(folder.path);
-  const selectFolderLabel = intl.formatMessage(createJobDialogMessages.selectFolder, {
+  const selectFolderLabel = intl.formatMessage(jobFileTreeMessages.selectFolder, {
     folder: folder.path,
   });
 
@@ -147,7 +147,7 @@ function FileTreeFolder({
         <CollapsibleTrigger
           variant="text"
           aria-label={intl.formatMessage(
-            open ? createJobDialogMessages.collapseFolder : createJobDialogMessages.expandFolder,
+            open ? jobFileTreeMessages.collapseFolder : jobFileTreeMessages.expandFolder,
             { folder: folder.name },
           )}
         >
@@ -200,7 +200,7 @@ function FileTreeNode({
   folderIdsByPath,
   fileMeta,
 }: {
-  node: CreateJobFileTreeNode;
+  node: FileTreeEntry;
   depth: number;
   selectedIds: string[];
   expandedPaths: Set<string>;
@@ -208,14 +208,14 @@ function FileTreeNode({
   onToggleIds: (ids: string[], shouldSelect: boolean) => void;
   onExpandedChange: (path: string, open: boolean) => void;
   folderIdsByPath: ReadonlyMap<string, string[]>;
-  fileMeta?: ReadonlyMap<string, CreateJobFileTreeMeta>;
+  fileMeta?: ReadonlyMap<string, JobFileMeta>;
 }) {
   const intl = useIntl();
   if (node.type === "folder") {
     return (
       <FileTreeFolder
         folder={node}
-        fileIds={folderIdsByPath.get(node.path) ?? collectCreateJobFileIds(node)}
+        fileIds={folderIdsByPath.get(node.path) ?? collectFileIds(node)}
         depth={depth}
         selectedIds={selectedIds}
         expandedPaths={expandedPaths}
@@ -252,10 +252,10 @@ function FileTreeNode({
       {meta?.inOpenJob ? (
         <Tooltip>
           <TooltipTrigger render={<Badge intent="warning" appearance="muted" size="sm" />}>
-            {intl.formatMessage(createJobDialogMessages.fileInOpenJob)}
+            {intl.formatMessage(jobFileTreeMessages.fileInOpenJob)}
           </TooltipTrigger>
           <TooltipContent>
-            {intl.formatMessage(createJobDialogMessages.fileInOpenJobTitle)}
+            {intl.formatMessage(jobFileTreeMessages.fileInOpenJobTitle)}
           </TooltipContent>
         </Tooltip>
       ) : null}
@@ -263,7 +263,7 @@ function FileTreeNode({
         <>
           <Box tagName="span" flexSize="grow" />
           <Text tagName="span" flexSize="fixed" size="inherit" tone="subtle" numeric="tabular">
-            {intl.formatMessage(createJobDialogMessages.fileStringCount, { count: meta.strings })}
+            {intl.formatMessage(jobFileTreeMessages.fileStringCount, { count: meta.strings })}
           </Text>
         </>
       ) : null}
@@ -271,7 +271,7 @@ function FileTreeNode({
   );
 }
 
-export function CreateJobFileTree({
+export function JobFileTree({
   files,
   selectedIds,
   onSelectedIdsChange,
@@ -281,7 +281,7 @@ export function CreateJobFileTree({
   disabled,
   fileMeta,
 }: {
-  files: CreateJobFileTreeItem[];
+  files: JobFile[];
   selectedIds: string[];
   onSelectedIdsChange: (ids: string[]) => void;
   isLoading?: boolean;
@@ -290,14 +290,14 @@ export function CreateJobFileTree({
   onRetry?: () => void;
   disabled?: boolean;
   /** Per file id: its string count in the picked scope and whether it is in an open job. */
-  fileMeta?: ReadonlyMap<string, CreateJobFileTreeMeta>;
+  fileMeta?: ReadonlyMap<string, JobFileMeta>;
 }) {
   const intl = useIntl();
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
-  const tree = useMemo(() => buildCreateJobFileTree(files), [files]);
+  const tree = useMemo(() => buildFileTree(files), [files]);
   const folderIdsByPath = useMemo(() => folderFileIdsByPath(tree), [tree]);
-  const filteredTree = useMemo(() => filterCreateJobFileTree(tree, query), [query, tree]);
+  const filteredTree = useMemo(() => filterFileTree(tree, query), [query, tree]);
   const defaultExpanded = useMemo(() => topLevelFolderPaths(tree), [tree]);
   const [expandedPaths, setExpandedPaths] = useState<Set<string>>(() => new Set(defaultExpanded));
   const treeKey = useMemo(() => files.map((file) => file.id).join("\0"), [files]);
@@ -329,7 +329,7 @@ export function CreateJobFileTree({
     });
   }
 
-  const filesLabel = intl.formatMessage(createJobDialogMessages.filesLabel);
+  const filesLabel = intl.formatMessage(jobFileTreeMessages.filesLabel);
 
   return (
     <Rows spacing="0.5u">
@@ -341,7 +341,7 @@ export function CreateJobFileTree({
             </Text>{" "}
             {files.length > 0 ? (
               <Text tagName="span" size="inherit" tone="subtle" numeric="tabular">
-                {intl.formatMessage(createJobDialogMessages.filesSelectedCount, {
+                {intl.formatMessage(jobFileTreeMessages.filesSelectedCount, {
                   count: selectedIds.length,
                   total: files.length,
                 })}
@@ -359,7 +359,7 @@ export function CreateJobFileTree({
                 disabled={disabled}
                 onClick={() => onSelectedIdsChange(files.map((file) => file.id))}
               >
-                <FormattedMessage {...createJobDialogMessages.selectAll} />
+                <FormattedMessage {...jobFileTreeMessages.selectAll} />
               </Button>
             ) : null}
             {selectedIds.length > 0 ? (
@@ -370,14 +370,14 @@ export function CreateJobFileTree({
                 disabled={disabled}
                 onClick={() => onSelectedIdsChange([])}
               >
-                <FormattedMessage {...createJobDialogMessages.clear} />
+                <FormattedMessage {...jobFileTreeMessages.clear} />
               </Button>
             ) : null}
             <Button
               type="button"
               variant="ghost"
               size="icon-compact"
-              aria-label={intl.formatMessage(createJobDialogMessages.searchFiles)}
+              aria-label={intl.formatMessage(jobFileTreeMessages.searchFiles)}
               aria-pressed={searching}
               disabled={disabled}
               onClick={() => {
@@ -401,8 +401,8 @@ export function CreateJobFileTree({
               event.preventDefault();
             }
           }}
-          placeholder={intl.formatMessage(createJobDialogMessages.searchFiles)}
-          label={intl.formatMessage(createJobDialogMessages.searchFiles)}
+          placeholder={intl.formatMessage(jobFileTreeMessages.searchFiles)}
+          label={intl.formatMessage(jobFileTreeMessages.searchFiles)}
           disabled={disabled}
           size="sm"
         />
@@ -411,16 +411,16 @@ export function CreateJobFileTree({
       {isLoading ? (
         <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
           <Spinner />
-          <FormattedMessage {...createJobDialogMessages.loading} />
+          <FormattedMessage {...jobFileTreeMessages.loading} />
         </Row>
       ) : loadError ? (
         <FailureNotice
-          title={intl.formatMessage(createJobDialogMessages.loadFilesFailed)}
+          title={intl.formatMessage(jobFileTreeMessages.loadFilesFailed)}
           reason={loadError}
           action={
             onRetry ? (
               <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-                <FormattedMessage {...createJobDialogMessages.retryFiles} />
+                <FormattedMessage {...jobFileTreeMessages.retryFiles} />
               </Button>
             ) : null
           }
@@ -429,8 +429,8 @@ export function CreateJobFileTree({
         <Text size="small" tone="subtle">
           <FormattedMessage
             {...(files.length === 0
-              ? createJobDialogMessages.noFilesAvailable
-              : createJobDialogMessages.filesSearchEmpty)}
+              ? jobFileTreeMessages.noFilesAvailable
+              : jobFileTreeMessages.filesSearchEmpty)}
           />
         </Text>
       ) : (

@@ -114,6 +114,48 @@ export const FilteredContributors: Story = {
   },
 };
 
+const savedView = {
+  list: "reports",
+  projectId: null,
+  description: "",
+  createdAt: "2026-12-24T00:00:00Z",
+  updatedAt: "2026-12-24T00:00:00Z",
+};
+
+/** The person's views of every report sit above the open one's filters. A view opens its report. */
+export const SavedViews: Story = {
+  parameters: {
+    msw: {
+      handlers: createReportsMswHandlers({
+        savedViews: [
+          {
+            ...savedView,
+            id: "view_words",
+            name: "German words",
+            icon: { type: "icon", name: "translate", color: "periwinkle" },
+            state: { tab: "words", range: "90", language: "de-DE" },
+          },
+          {
+            ...savedView,
+            id: "view_people",
+            name: "Who worked last week",
+            icon: null,
+            state: { tab: "contributors", range: "7" },
+          },
+        ],
+      }),
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("button", { name: "German words", pressed: false }),
+    ).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("button", { name: "Who worked last week", pressed: false }),
+    ).toBeInTheDocument();
+  },
+};
+
 export const WordCountsByTask: Story = {
   parameters: {
     nextjs: {

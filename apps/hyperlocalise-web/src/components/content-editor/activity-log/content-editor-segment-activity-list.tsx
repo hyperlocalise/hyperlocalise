@@ -38,7 +38,7 @@ import {
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list";
 import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages";
 import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
-import { translationOriginMessages } from "@/components/content-editor/shared/translation-origin.messages";
+import { TRANSLATION_ORIGIN_WRITERS } from "@/components/content-editor/shared/translation-origin-writer";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -47,6 +47,7 @@ import type { CatSegmentRevision } from "@/lib/go-svc/go-svc-cat-revisions.types
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Rows } from "@/components/ui/layout/rows";
+import { WrittenBy } from "@/components/ui/written-by";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
@@ -224,10 +225,10 @@ function ActivityEntry({
                 {intl.formatMessage(messages.editedAfterApproval)}
               </Badge>
             ) : null}
-            {origin && origin !== "unknown" ? (
-              <Badge variant="outline" size="xs" weight="regular">
-                {intl.formatMessage(translationOriginMessages[origin])}
-              </Badge>
+            {origin ? (
+              <Text tagName="span" size="xsmall">
+                <WrittenBy writer={TRANSLATION_ORIGIN_WRITERS[origin]} />
+              </Text>
             ) : null}
             <Box tagName="span" pushToEnd flexSize="fixed" textSize="xsmall" textTone="subtle">
               <RelativeTime value={item.createdAt} now={now} />

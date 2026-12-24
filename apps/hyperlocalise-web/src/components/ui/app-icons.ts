@@ -48,6 +48,8 @@ export {
   ChatTextIcon as CommentIcon,
   ClockCounterClockwiseIcon as ActivityIcon,
   PlugIcon as IntegrationsIcon,
+  UploadSimpleIcon as ImportIcon,
+  UserIcon as PersonIcon,
   UsersIcon as MembersIcon,
   UsersThreeIcon as TeamsIcon,
 } from "@phosphor-icons/react/ssr";
