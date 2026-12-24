@@ -250,10 +250,12 @@ function selectedSummary(
   if (selected.length === 0) return null;
   if (selected.length > 1) return formatNumber(selected.length);
   const option = category.options.find(({ value }) => value === selected[0]);
-  return option ? (
-    <FilterValue filter={{ valueIcon: option.icon, valueLabel: option.label }} />
-  ) : (
-    formatNumber(1)
+  if (!option) return formatNumber(1);
+  return (
+    <>
+      {option.icon ? <span className="shrink-0">{option.icon}</span> : null}
+      <span className="truncate">{option.label}</span>
+    </>
   );
 }
 
@@ -714,19 +716,6 @@ const CHIP_BUTTON_CLASS = cn(
   "aria-expanded:bg-background [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background",
 );
 
-function FilterValue({
-  filter: { valueIcon, valueLabel },
-}: {
-  filter: Pick<ViewToolbarActiveFilter, "valueIcon" | "valueLabel">;
-}) {
-  return (
-    <>
-      {valueIcon ? <span className="shrink-0">{valueIcon}</span> : null}
-      <span className="truncate">{valueLabel}</span>
-    </>
-  );
-}
-
 function FilterChip<TField extends string>({
   filter,
   category,
@@ -788,6 +777,12 @@ function FilterChip<TField extends string>({
           <span className="shrink-0 px-1 text-foreground">{operatorLabel}</span>
         )
       ) : null}
+      {filter.valueIcon ? (
+        // Outside the button, so the initials of an avatar are not read as part of its text.
+        <span className={cn("shrink-0", category?.operator !== "none" && "ps-0.5")}>
+          {filter.valueIcon}
+        </span>
+      ) : null}
       {category && onToggleValue ? (
         <Popover
           onOpenChange={(open) => {
@@ -798,10 +793,7 @@ function FilterChip<TField extends string>({
             render={
               <button
                 type="button"
-                className={cn(
-                  CHIP_BUTTON_CLASS,
-                  "inline-flex min-w-0 items-center gap-1 font-medium",
-                )}
+                className={cn(CHIP_BUTTON_CLASS, "min-w-0 truncate font-medium")}
                 aria-label={intl.formatMessage(viewToolbarMessages.changeFilter, {
                   field: filter.fieldLabel,
                   value: filter.valueLabel,
@@ -809,7 +801,7 @@ function FilterChip<TField extends string>({
               />
             }
           >
-            <FilterValue filter={filter} />
+            {filter.valueLabel}
           </PopoverTrigger>
           <PopoverContent align="start" sideOffset={6} width="sm" padding="0" spacing="0">
             <div className="p-1.5">
@@ -822,9 +814,7 @@ function FilterChip<TField extends string>({
           </PopoverContent>
         </Popover>
       ) : (
-        <span className="inline-flex min-w-0 items-center gap-1 px-1.5 font-medium">
-          <FilterValue filter={filter} />
-        </span>
+        <span className="min-w-0 truncate px-1.5 font-medium">{filter.valueLabel}</span>
       )}
       <button
         type="button"

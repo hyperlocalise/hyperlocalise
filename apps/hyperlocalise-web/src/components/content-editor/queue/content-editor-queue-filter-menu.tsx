@@ -296,6 +296,30 @@ function buildFields({
         },
     footer: labelLimit(advanced.includeLabelIds),
   });
+  add(showLabels && (labels.length > 0 || Boolean(advanced.excludeLabelIds?.length)), {
+    id: "excluded_labels",
+    label: text(messages.excludedLabels),
+    icon: <TagIcon className="size-4" aria-hidden />,
+    options: labelOptions(advanced.excludeLabelIds),
+    loading: labelsLoading,
+    onOpen: onOpenLabels,
+    operator: {
+      value: advanced.excludeLabelMode ?? "exclude_all",
+      options: [
+        { value: "exclude_any", label: text(messages.anyOf) },
+        { value: "exclude_all", label: text(messages.allOf) },
+      ],
+      onChange: (mode) =>
+        onChange({
+          ...filters,
+          advanced: {
+            ...advanced,
+            excludeLabelMode: mode as ContentEditorAdvancedQueueFilter["excludeLabelMode"],
+          },
+        }),
+    },
+    footer: labelLimit(advanced.excludeLabelIds),
+  });
   add(available.has("has_issues"), {
     id: "has_issues",
     label: text(messages.queries),
@@ -462,31 +486,6 @@ function buildFields({
       { value: "not_approved", label: text(advancedMessages.notApproved) },
     ],
   });
-  add(showLabels && (labels.length > 0 || Boolean(advanced.excludeLabelIds?.length)), {
-    id: "excluded_labels",
-    label: text(messages.excludedLabels),
-    icon: <TagIcon className="size-4" aria-hidden />,
-    secondary: true,
-    options: labelOptions(advanced.excludeLabelIds),
-    loading: labelsLoading,
-    onOpen: onOpenLabels,
-    operator: {
-      value: advanced.excludeLabelMode ?? "exclude_all",
-      options: [
-        { value: "exclude_any", label: text(messages.anyOf) },
-        { value: "exclude_all", label: text(messages.allOf) },
-      ],
-      onChange: (mode) =>
-        onChange({
-          ...filters,
-          advanced: {
-            ...advanced,
-            excludeLabelMode: mode as ContentEditorAdvancedQueueFilter["excludeLabelMode"],
-          },
-        }),
-    },
-    footer: labelLimit(advanced.excludeLabelIds),
-  });
   return fields;
 }
 
@@ -542,7 +541,9 @@ export const ContentEditorQueueFilterRegistration = observer(
     const labels = labelsQuery.data;
     const labelsLoading = labelsQuery.isLoading;
 
-    const namesAuthor = filters.filter === "translated_by" && Boolean(filters.qualifier);
+    const namesAuthor = selectedQueueFilterValues(filters).translated_by.some(
+      (value) => value !== ANY_VALUE,
+    );
     useEffect(() => {
       // The row names the member or job as soon as the editor opens with the filter on.
       if (namesAuthor) translatedBy.want();
