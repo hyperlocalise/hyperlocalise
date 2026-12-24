@@ -13,6 +13,7 @@
  * Comments on a query, from the first reply to the last deletion, and what is left when the query
  * itself is deleted. Mentions are in issue-comment-mentions.e2e.ts.
  */
+import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
 import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
@@ -68,7 +69,7 @@ import {
   signInWithProject,
   type Query,
 } from "../helpers/query-fixture";
-import { uiText } from "../helpers/ui-text";
+import { uiPattern, uiText } from "../helpers/ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
 /** Several people sign in in turn. */
@@ -112,8 +113,7 @@ async function deleteComment(page: Page, text: string) {
 async function askToDelete(page: Page) {
   await chooseMenuItem(page, button(page, panel.queryActions), uiText(panel.deleteQuery));
   const question = page.getByRole("alertdialog", {
-    name: uiText(panel.deleteConfirmTitle),
-    exact: true,
+    name: uiPattern(panel.deleteConfirmTitle),
   });
   await question.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   return question;
@@ -307,9 +307,9 @@ describe("query comments and deletion", () => {
       await button(comment(page, body), messages.delete).click();
       await page
         .getByRole("alertdialog")
-        .getByText(uiText(messages.deleteConfirmDescription), { exact: true })
+        .getByText(uiText(messages.deleteConfirmDescription, { count: 1 }), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      await confirmInDialog(page, messages.cancel);
+      await confirmInDialog(page, deleteDialogMessages.cancel);
       await page.getByRole("alertdialog").waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await readComments(query.id)).toHaveLength(3);
       await deleteComment(page, body);
@@ -359,7 +359,7 @@ describe("query comments and deletion", () => {
       const before = await readProjectQueries(project.projectId);
       const notices = await readQueryNotices(id);
       const question = await askToDelete(page);
-      await button(question, panel.deleteCancel).click();
+      await button(question, deleteDialogMessages.cancel).click();
       await question.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await readProjectQueries(project.projectId)).toEqual(before);
       expect(await readComments(id)).toHaveLength(1);

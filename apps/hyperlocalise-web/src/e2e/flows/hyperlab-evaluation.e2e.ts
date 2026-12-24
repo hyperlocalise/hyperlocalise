@@ -453,7 +453,7 @@ describe("Hyperlab evaluation: experiments", () => {
       const remove = uiText(hyperlabMessages.deleteVariant);
       await removed.getByRole("button", { name: remove, exact: true }).click();
       const confirm = page.getByRole("alertdialog", {
-        name: uiText(hyperlabMessages.deleteVariantConfirmTitle),
+        name: uiText(hyperlabMessages.deleteVariantConfirmTitle, { name: "blue" }),
       });
       await confirm.getByRole("button", { name: remove, exact: true }).click();
       // An open dialog hides the card behind it, so the card would look gone too early.

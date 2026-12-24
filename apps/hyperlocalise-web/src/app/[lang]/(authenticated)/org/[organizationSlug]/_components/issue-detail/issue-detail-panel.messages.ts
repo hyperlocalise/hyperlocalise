@@ -202,29 +202,25 @@ export const issueDetailPanelMessages = defineMessages({
     description: "Menu item to delete the current query",
   },
   deleteConfirmTitle: {
-    defaultMessage: "Delete this query?",
-    id: "YlkCv2/Rn6",
+    defaultMessage: "Delete {identifier}?",
+    id: "Yj3HYWnavE",
     description: "Title for query delete confirmation",
   },
   deleteConfirmDescription: {
-    defaultMessage: "This permanently deletes the query and its comments. This cannot be undone.",
-    id: "+04m/XO8wC",
+    defaultMessage:
+      "“{title}” goes away with its comments and links. The translation it is about stays as it is.",
+    id: "5PUvdwDgPH",
     description: "Description for query delete confirmation",
   },
   deleteConfirmAction: {
-    defaultMessage: "Delete",
-    id: "n+ysONBMTA",
+    defaultMessage: "Delete query",
+    id: "2k73FMO+Ok",
     description: "Confirm button to delete a query",
   },
-  deleteCancel: {
-    defaultMessage: "Cancel",
-    id: "X7vOeOtWkz",
-    description: "Cancel button on query delete confirmation",
-  },
   deleteFailed: {
-    defaultMessage: "Couldn't delete this query.",
-    id: "CH4QqfcwCQ",
-    description: "Toast when query delete fails",
+    defaultMessage: "Couldn't delete this query",
+    id: "hvScBs2dVn",
+    description: "Error in the question that deletes a query",
   },
   deleted: {
     defaultMessage: "Query deleted",

@@ -40,7 +40,7 @@ import type { EmulatorIdentity, PersonName } from "../helpers/emulator-identity"
 import { readTermIds } from "../helpers/glossary-bulk-fixture";
 import { importCsvInApp } from "../helpers/glossary-interchange-fixture";
 import { localIds, seedGlossary, waitForPathId } from "../helpers/library-fixture";
-import { uiText } from "../helpers/ui-text";
+import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -355,7 +355,7 @@ describe("glossary activity", () => {
           .getByRole("button", { name: uiText(detailMessages.deleteConcept), exact: true })
           .click();
         await page
-          .getByRole("alertdialog", { name: uiText(detailMessages.confirmDeleteConceptTitle) })
+          .getByRole("alertdialog", { name: uiPattern(detailMessages.confirmDeleteConceptTitle) })
           .getByRole("button", { name: uiText(detailMessages.deleteConcept), exact: true })
           .click();
         await page.waitForURL((url) => url.pathname.endsWith(`/glossaries/${glossary.id}`), {

@@ -14,7 +14,8 @@
  */
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import { useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
@@ -110,10 +111,13 @@ function IssueCommentBody({
   organizationSlug,
   projectId,
   issueId,
+  replyCount,
   deletedMark,
   onDeleted,
 }: {
   comment: IssueComment;
+  /** Its own replies and theirs, which are deleted with it. */
+  replyCount: number;
   searchMentions: MarkdownMentions["search"];
   organizationSlug: string;
   projectId: string;
@@ -154,10 +158,6 @@ function IssueCommentBody({
     });
     setIsEditing(false);
     saved.show(intl.formatMessage(doneMarkMessages.saved));
-  };
-
-  const confirmDelete = async () => {
-    await deleteComment.mutateAsync(comment.id);
   };
 
   const handleMentionNavigate = (mention: ParsedMarkdownMention) => {
@@ -276,17 +276,29 @@ function IssueCommentBody({
         ) : null}
       </Column>
 
-      <ConfirmDialog
+      <DeleteDialog
         open={isDeleteOpen}
-        onOpenChange={setIsDeleteOpen}
-        title={<FormattedMessage {...messages.deleteConfirmTitle} />}
-        description={<FormattedMessage {...messages.deleteConfirmDescription} />}
-        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        onOpenChange={(open) => {
+          setIsDeleteOpen(open);
+          if (!open) deleteComment.reset();
+        }}
+        title={
+          <FormattedMessage {...messages.deleteConfirmTitle} values={{ author: authorName }} />
+        }
+        description={
+          <FormattedMessage {...messages.deleteConfirmDescription} values={{ count: replyCount }} />
+        }
         confirmLabel={<FormattedMessage {...messages.deleteConfirmAction} />}
-        icon={TrashIcon}
-        destructive
         pending={deleteComment.isPending}
-        onConfirm={() => void confirmDelete()}
+        failure={
+          deleteComment.error ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.deleteFailed)}
+              reason={deleteComment.error.message}
+            />
+          ) : null
+        }
+        onConfirm={() => deleteComment.mutate(comment.id)}
       />
     </IssueCommentRow>
   );
@@ -375,6 +387,10 @@ function IssueCommentThreadCard({
             <IssueCommentBody
               key={comment.id}
               comment={comment}
+              replyCount={
+                replies.filter((reply) => reply.id !== comment.id && isWithin(reply, comment))
+                  .length
+              }
               searchMentions={searchMentions}
               organizationSlug={organizationSlug}
               projectId={projectId}
