@@ -12,6 +12,7 @@
  */
 import { z } from "zod";
 
+import { isCatDeferredToApp } from "@/lib/go-svc/go-svc-error";
 import {
   isVisualContextScreenshotFile,
   isVisualContextScreenshotTooLarge,
@@ -134,8 +135,14 @@ export function registerVisualContextMcpTools(registry: WorkspaceToolRegistry) {
     async ({ project, ...body }, context) => {
       const { client, org, signal } = context;
       const { id } = await resolveProject(context, project);
-      const { stringContext } = await client.cat.stringContext(org, id, body, { signal });
-      return { summary: stringContext.summary, cached: stringContext.cached };
+      try {
+        const { stringContext } = await client.cat.stringContext(org, id, body, { signal });
+        return { summary: stringContext.summary, cached: stringContext.cached };
+      } catch (error) {
+        // go-svc has checked the person's access by now; the app runs the lookup itself.
+        if (!isCatDeferredToApp(error)) throw error;
+        return registry.findFreshStringContext({ projectId: id, ...body });
+      }
     },
   );
 
