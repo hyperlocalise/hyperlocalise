@@ -220,6 +220,7 @@ function backgroundEdit(image: TranslatedImage, targetLocale: string, content: B
 describe("translated images", () => {
   useE2eBrowser();
 
+  // @journey document.image
   it(
     "shows an image in every language, and makes a new one with the wording a person writes",
     async () => {
@@ -261,6 +262,7 @@ describe("translated images", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.image.part
   it(
     "changes a marked area, erases an object and removes the background, each as a new version",
     async () => {
@@ -313,6 +315,7 @@ describe("translated images", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.image.reference
   it(
     "sends the reference images of a note with the edit, and leaves out other files",
     async () => {
@@ -364,6 +367,7 @@ describe("translated images", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.image.version
   it(
     "downloads the approved image, asks before editing it, and goes back to an earlier one",
     async () => {
@@ -413,6 +417,7 @@ describe("translated images", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.image.failed
   it(
     "keeps the last image when the AI service refuses an edit or an upload is not usable",
     async () => {
@@ -446,6 +451,7 @@ describe("translated images", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.image.clash
   it(
     "refuses an edit of an image that a colleague replaced meanwhile",
     async () => {
@@ -494,6 +500,7 @@ describe("translated images", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.image.source
   it(
     "sends translations back to review when the source image changes, until they are made again",
     async () => {
@@ -540,6 +547,7 @@ describe("translated images", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.image.comment
   it(
     "keeps the comments on an image with its language, with a reply and a resolved thread",
     async () => {
@@ -585,6 +593,7 @@ describe("translated images", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.image.roles
   it(
     "keeps people the project is shared with to their own languages, and translators from approving",
     async () => {
@@ -685,6 +694,7 @@ function animation(text: string) {
 describe("translated animations", () => {
   useE2eBrowser();
 
+  // @journey document.lottie
   it(
     "translates the text of a Lottie animation, plays both, and leaves the rest as it was",
     async () => {

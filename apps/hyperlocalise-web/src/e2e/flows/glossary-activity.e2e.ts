@@ -303,6 +303,7 @@ async function seedOtherGlossary(manager: Manager & { organizationId: string }, 
 describe("glossary activity", () => {
   useE2eBrowser();
 
+  // @journey term.history
   it(
     "HL-1398: shows who created, changed and deleted a concept, with the changed fields, after it is gone",
     async () => {
@@ -447,6 +448,7 @@ describe("glossary activity", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.history
   it(
     "HL-1398: filters by event type, finds an event by its detail, and loads more past the first page",
     async () => {
@@ -519,6 +521,7 @@ describe("glossary activity", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.history.none
   it(
     "HL-1398: records no update for a cancelled edit or a save the server rejects",
     async () => {
@@ -607,6 +610,7 @@ describe("glossary activity", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.history
   it(
     "HL-1398: shows nothing for a search with no match, and recovers with Retry after a failed load",
     async () => {

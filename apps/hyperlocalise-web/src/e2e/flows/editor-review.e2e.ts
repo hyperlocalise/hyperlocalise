@@ -443,6 +443,7 @@ describe("reviewer in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.history
   it(
     "lists each change in the file activity with its author and time, and filters it",
     async () => {

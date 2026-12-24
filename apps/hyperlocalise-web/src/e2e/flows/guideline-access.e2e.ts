@@ -220,6 +220,7 @@ function guidelineLink(page: Page, slug: string) {
 describe("Guideline access", () => {
   useE2eBrowser();
 
+  // @journey guide.access
   it(
     "lets a localization manager upload, read, download, edit, assign and delete a guideline",
     async () => {
@@ -353,6 +354,7 @@ describe("Guideline access", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.check
   it(
     "still checks a translator's text in the editor against the guideline",
     async () => {
@@ -405,6 +407,7 @@ describe("Guideline access", () => {
       world = await provisionStoredGuideline(getE2ePage());
     }, TEST_TIMEOUT_MS);
 
+    // @journey guide.access
     it.each(ROLES_WITHOUT_GUIDELINES)(
       "closes the pages and the API to a %s, and changes nothing",
       async (role) => {
@@ -454,6 +457,7 @@ describe("Guideline access", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey guide.access
     it(
       "hides the guideline from an admin of another workspace",
       async () => {
@@ -504,6 +508,7 @@ describe("Guideline access", () => {
     );
   });
 
+  // @journey guide.access
   it(
     "shows the feature teaser and refuses the API on a plan without guidelines",
     async () => {

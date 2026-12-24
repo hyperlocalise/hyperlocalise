@@ -90,6 +90,7 @@ async function projectStatus(authorization: string, member: EmulatorIdentity, pr
 describe("a removed member", () => {
   useE2eBrowser();
 
+  // @journey people.remove
   it(
     "loses their open page, API key, MCP session and grants, and a new invitation brings none back",
     async () => {
@@ -171,6 +172,7 @@ describe("a removed member", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.remove.directory
   it(
     "loses access when WorkOS reports the membership deleted, and a badly signed report changes nothing",
     async () => {

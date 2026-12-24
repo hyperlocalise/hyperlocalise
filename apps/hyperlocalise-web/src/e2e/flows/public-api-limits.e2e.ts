@@ -55,6 +55,7 @@ async function callOnce(secret: string) {
 describe("public API limits", () => {
   useE2eBrowser();
 
+  // @journey dev.key.limit
   it(
     "stops a key after 1,200 requests in a minute, says when to go on, and spares other keys",
     async () => {
@@ -105,6 +106,7 @@ describe("public API limits", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.key.limit
   it(
     "refuses a file over 25 MB with a clear error, and stores nothing",
     async () => {

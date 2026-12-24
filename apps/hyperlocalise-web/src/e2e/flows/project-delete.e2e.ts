@@ -108,6 +108,7 @@ async function existingProjectIds(...projectIds: string[]) {
 describe("deleting a project", () => {
   useE2eBrowser();
 
+  // @journey project.delete
   it(
     "deletes only the project whose exact name was typed",
     async () => {
@@ -169,6 +170,7 @@ describe("deleting a project", () => {
 
   // The file menu leaves Delete out for a translator, but anyone can call the API, so the server's
   // refusal is what protects the data.
+  // @journey project.delete.refused
   it(
     "refuses a translator who deletes a file or the project through the API",
     async () => {

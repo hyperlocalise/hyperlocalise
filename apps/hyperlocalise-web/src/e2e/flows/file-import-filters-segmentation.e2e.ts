@@ -122,6 +122,7 @@ async function chooseCustomRules(dialog: Locator) {
 describe("import filters", () => {
   useE2eBrowser();
 
+  // @journey files.filters
   it(
     "leaves an excluded JSON path out, also in the next version, and brings it back with its translations",
     async () => {
@@ -216,6 +217,7 @@ describe("import filters", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.filters.json
   it(
     "shows sibling JSON fields as the string's context and character limit",
     async () => {
@@ -263,6 +265,7 @@ describe("import filters", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.filters.html
   it(
     "leaves out the text of a skipped HTML tag and attribute, and refuses an invalid tag name",
     async () => {
@@ -319,6 +322,7 @@ describe("import filters", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.filters.excel
   it(
     "translates the chosen XLSX column, with its context column, into the chosen target column",
     async () => {
@@ -385,6 +389,7 @@ describe("import filters", () => {
 describe("segmentation", () => {
   useE2eBrowser();
 
+  // @journey files.split
   it(
     "splits a paragraph into its sentences, joins them in the download, and keeps the translation from before",
     async () => {
@@ -470,6 +475,7 @@ describe("segmentation", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.split.rules
   it(
     "follows a file's own rule not to split after an abbreviation, and refuses an invalid rule",
     async () => {
@@ -537,6 +543,7 @@ describe("segmentation", () => {
 describe("who can change a file's import filters and segmentation", () => {
   useE2eBrowser();
 
+  // @journey files.filters.roles
   it(
     "lets a localization manager and a developer save them, and refuses a translator with 403",
     async () => {

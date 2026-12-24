@@ -157,6 +157,7 @@ function commentsPath(project: NativeProjectFixture, query: Query, suffix = "") 
 describe("questions to the agent in a query", () => {
   useE2eBrowser();
 
+  // @journey query.agent
   it(
     "are answered once in the thread with the place in the code, also when the model is slow",
     async () => {
@@ -198,6 +199,7 @@ describe("questions to the agent in a query", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.agent.repository
   it(
     "say what to connect without a repository, and are answered once it is there",
     async () => {
@@ -235,6 +237,7 @@ describe("questions to the agent in a query", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.agent.failed
   it(
     "can be asked again after the answer failed or never came",
     async () => {
@@ -286,6 +289,7 @@ describe("questions to the agent in a query", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.agent.deleted
   it(
     "leave nothing behind when the query is deleted before the answer comes",
     async () => {
@@ -333,6 +337,7 @@ describe("questions to the agent in a query", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.agent.refused
   it(
     "are refused to a translator who cannot open the project, and search none of its code",
     async () => {

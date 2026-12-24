@@ -135,6 +135,7 @@ const isFocused = (locator: Locator) =>
 describe("Releases: keyboard and announcements", () => {
   useE2eBrowser();
 
+  // @journey home.devices > deliver.access
   it(
     "opens each dialog from the keyboard and gives focus back to its button",
     { timeout: TEST_TIMEOUT },
@@ -194,6 +195,7 @@ describe("Releases: keyboard and announcements", () => {
     },
   );
 
+  // @journey deliver.access
   it("announces what is missing and what failed", { timeout: TEST_TIMEOUT }, async () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);
@@ -300,6 +302,7 @@ describe("Releases: layout", () => {
     }
   }
 
+  // @journey home.devices > deliver.access
   it("fits a phone, with long names and translations", { timeout: TEST_TIMEOUT }, async () => {
     const page = getE2ePage();
     const session = await signInWithHyperlab(page);
@@ -344,6 +347,7 @@ describe("Releases: layout", () => {
     );
   });
 
+  // @journey home.devices > deliver.access
   it("stays readable in the dark theme", { timeout: TEST_TIMEOUT }, async () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);
@@ -368,6 +372,7 @@ describe("Releases: layout", () => {
     expect(background).toBeLessThan(0.1);
   });
 
+  // @journey deliver.access
   it(
     "mirrors for right-to-left, and shows Arabic from the right in any layout",
     { timeout: TEST_TIMEOUT },
@@ -420,6 +425,7 @@ describe("Releases: layout", () => {
     },
   );
 
+  // @journey deliver.access
   it("has room for longer interface languages", { timeout: TEST_TIMEOUT }, async () => {
     const page = getE2ePage();
     const session = await signInWithHyperlab(page);

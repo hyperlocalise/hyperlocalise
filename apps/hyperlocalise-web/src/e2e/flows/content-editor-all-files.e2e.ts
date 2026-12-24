@@ -166,6 +166,7 @@ function manyStrings(name: string, count: number): SeededString[] {
 describe("the editor on every file of a project", () => {
   useE2eBrowser();
 
+  // @journey editor.open.all
   it(
     "lists the strings of three files with their total, loads more past the first 50, and saves the last one in its Markdown file",
     async () => {
@@ -231,6 +232,7 @@ describe("the editor on every file of a project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.open.all
   it(
     "saves and approves a string in its own file when another file has the same key",
     async () => {
@@ -281,6 +283,7 @@ describe("the editor on every file of a project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.open.all.together
   it(
     "narrows every file by Needs review, a tag and a search, and approves what is left in each",
     async () => {
@@ -373,6 +376,7 @@ describe("the editor on every file of a project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.open.all
   it(
     "downloads the filtered strings under their files, and imports a correction into the right one",
     async () => {
@@ -430,6 +434,7 @@ describe("the editor on every file of a project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.merged
   it(
     "updates the copies in other files with one save while identical strings are merged",
     async () => {
@@ -471,6 +476,7 @@ describe("the editor on every file of a project", () => {
 
   // A string hidden by hand stays in the list with a badge until Not hidden is on (HL-1380 asks
   // whether it should). One its file no longer has is never listed.
+  // @journey editor.open.all.together
   it(
     "leaves hidden strings out of the list and out of Approve",
     async () => {
@@ -520,6 +526,7 @@ describe("the editor on every file of a project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.open.all.together
   it(
     "leaves the strings of a hidden file out of the list, Approve and merged rows",
     async () => {
@@ -577,6 +584,7 @@ describe("the editor on every file of a project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.open.all.branch
   it(
     "shows and changes only the open version branch's strings",
     async () => {
@@ -626,6 +634,7 @@ describe("the editor on every file of a project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.open.all
   it(
     "lets a translator read the strings outside their task, and change only those in it",
     async () => {
@@ -673,6 +682,7 @@ describe("the editor on every file of a project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.open.all
   it(
     "keeps the filter, the search and every file when the language changes",
     async () => {

@@ -221,6 +221,7 @@ function projectProgress(page: Page, reviewed: number, awaiting: number) {
 describe("workspace overview", () => {
   useE2eBrowser();
 
+  // @journey home.overview.new
   it(
     "ticks off the steps of a new workspace as each is done",
     async () => {
@@ -283,6 +284,7 @@ describe("workspace overview", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey home.overview.attention
   it(
     "lists late and failed jobs, and opens each one",
     async () => {
@@ -376,6 +378,7 @@ describe("workspace overview", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey home.overview.own
   it(
     "gives a translator their own work first, and only that of projects they can open",
     async () => {
@@ -522,6 +525,7 @@ describe("workspace overview", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey home.overview.clear
   it(
     "says when everything is reviewed, and stops saying it when a string is not",
     async () => {
@@ -552,6 +556,7 @@ describe("workspace overview", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey home.overview.clear
   it(
     "says that late and failed work did not load, instead of that everything is done",
     async () => {

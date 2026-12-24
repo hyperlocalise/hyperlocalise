@@ -145,6 +145,7 @@ async function readChatMessages(organizationId: string, senderType: "user" | "ag
 describe("Editor side panels", () => {
   useE2eBrowser();
 
+  // @journey editor.context
   it(
     "shows the guideline and style guide of this project, not another's",
     async () => {
@@ -172,6 +173,7 @@ describe("Editor side panels", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.read
   it(
     "shows the style guide on a plan without guidelines",
     async () => {
@@ -195,6 +197,7 @@ describe("Editor side panels", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.read
   it(
     "shows the empty state when the project has no guideline",
     async () => {
@@ -213,6 +216,7 @@ describe("Editor side panels", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.read
   it(
     "shows a translator who has only a task the guidance of the task's project",
     async () => {
@@ -258,6 +262,7 @@ describe("Editor side panels", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.fix
   it(
     "lists a QA finding in the string's history, and who fixed it and when",
     async () => {
@@ -359,6 +364,7 @@ describe("Editor side panels", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.suggest.ai
   it(
     "sends the AI the focused string, and the next one after moving to another row",
     async () => {

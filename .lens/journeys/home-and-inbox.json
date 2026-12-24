@@ -1,0 +1,151 @@
+{
+  "title": "Home, inbox and preferences",
+  "order": 2,
+  "about": "What a person sees first, how they hear about work, and their own settings.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
+  "stages": [
+    {
+      "id": "overview",
+      "title": "Start the day",
+      "steps": [
+        {
+          "id": "home.overview",
+          "title": "Open the workspace overview",
+          "who": "Anyone",
+          "steps": [
+            {
+              "id": "home.overview.new",
+              "title": "A new workspace shows the next steps",
+              "who": "Admin"
+            },
+            {
+              "id": "home.overview.attention",
+              "title": "See late and failed work, and open it",
+              "who": "Manager"
+            },
+            {
+              "id": "home.overview.own",
+              "title": "A translator sees their own work first",
+              "who": "Translator"
+            },
+            {
+              "id": "home.overview.clear",
+              "title": "Everything is reviewed, or the numbers did not load",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "home.jobs",
+          "title": "Work from the jobs list",
+          "who": "Anyone",
+          "steps": [
+            {
+              "id": "home.jobs.find",
+              "title": "Search and filter, also from a copied link",
+              "who": "Anyone"
+            },
+            {
+              "id": "home.jobs.board",
+              "title": "See the jobs as a board, or for one project",
+              "who": "Manager"
+            },
+            {
+              "id": "home.jobs.scope",
+              "title": "See only what you can reach or claim",
+              "who": "Translator"
+            },
+            {
+              "id": "home.jobs.mine",
+              "title": "My jobs puts the next task first",
+              "who": "Translator",
+              "missing": "Tests open My jobs to reach one task. None checks its sections, their order, the grouped rows or the button on a row.",
+              "ticket": "HL-2050"
+            },
+            {
+              "id": "home.jobs.panel",
+              "title": "Change a task from its side panel",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "home.command",
+          "title": "Find a page or a project with the command menu",
+          "who": "Anyone",
+          "missing": "No test opens the command menu.",
+          "ticket": "HL-2033"
+        }
+      ]
+    },
+    {
+      "id": "inbox",
+      "title": "Hear about work",
+      "steps": [
+        {
+          "id": "home.inbox",
+          "title": "Read the Inbox",
+          "who": "Anyone",
+          "steps": [
+            {
+              "id": "home.inbox.gone",
+              "title": "The project or query of a notice is gone",
+              "who": "Anyone"
+            },
+            {
+              "id": "home.inbox.panel",
+              "title": "Work through notices with the item beside the list",
+              "who": "Anyone"
+            }
+          ]
+        },
+        {
+          "id": "home.settings",
+          "title": "Choose what to be told about",
+          "who": "Anyone",
+          "steps": [
+            {
+              "id": "home.settings.digest",
+              "title": "One email a day with what is unread",
+              "who": "Anyone"
+            },
+            {
+              "id": "home.settings.now",
+              "title": "An email for each notice at once",
+              "who": "Anyone"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "own",
+      "title": "Your own settings",
+      "steps": [
+        { "id": "home.language", "title": "Use the app in another language", "who": "Anyone" },
+        {
+          "id": "home.time",
+          "title": "Choose the time zone and the date format",
+          "who": "Anyone"
+        },
+        { "id": "home.theme", "title": "Use the dark theme", "who": "Anyone" },
+        { "id": "home.name", "title": "Change your name", "who": "Anyone" },
+        {
+          "id": "home.devices",
+          "title": "Work on a phone, with the keyboard or in the dark theme",
+          "who": "Anyone",
+          "missing": "Only Releases and the editor's layout are tested this way. Files, jobs, review and settings are not.",
+          "ticket": "HL-1940"
+        },
+        {
+          "id": "home.browsers",
+          "title": "Work in Safari or Firefox, or type with an input method",
+          "who": "Anyone",
+          "missing": "The tests run in Chromium only.",
+          "ticket": "HL-1941"
+        }
+      ]
+    }
+  ]
+}

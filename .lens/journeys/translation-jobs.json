@@ -1,7 +1,9 @@
 {
   "title": "Translation jobs and review",
+  "order": 5,
   "about": "From handing out the work to an approved translation. The stages follow a job, because one job passes through several people.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
   "stages": [
     {
       "id": "start",
@@ -115,9 +117,7 @@
             {
               "id": "ai.failed.auto",
               "title": "The automatic retry succeeds, and the next step opens",
-              "who": "System",
-              "missing": "Known bug: the next step still waits for the first, failed job.",
-              "ticket": "HL-2057"
+              "who": "System"
             },
             {
               "id": "ai.failed.retry",

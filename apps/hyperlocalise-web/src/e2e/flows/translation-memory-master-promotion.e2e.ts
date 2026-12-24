@@ -144,6 +144,7 @@ function filePath(name: string) {
 describe("Master TM promotion when a task chain finishes", () => {
   useE2eBrowser();
 
+  // @journey tm.master.auto
   it(
     "promotes the task's approved strings into auto Master TMs once the last step is done",
     async () => {
@@ -279,6 +280,7 @@ describe("Master TM promotion when a task chain finishes", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.master.auto
   it(
     "promotes after a single step or a cancelled later step, never twice, and never fails a task",
     async () => {

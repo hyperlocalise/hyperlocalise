@@ -244,6 +244,7 @@ async function readBothBranches(projectId: string) {
 describe("merging a version branch through the public API", () => {
   useE2eBrowser();
 
+  // @journey branch.merge.script
   it.each([
     {
       strategy: "use_branch",
@@ -353,6 +354,7 @@ describe("merging a version branch through the public API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.merge.script
   it(
     "keeps the merged branch's files and strings when asked to, and its name with them",
     async () => {
@@ -385,6 +387,7 @@ describe("merging a version branch through the public API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.merge.script.refused
   it(
     "refuses a branch that has an active child, and one that is already merged",
     async () => {
@@ -423,6 +426,7 @@ describe("merging a version branch through the public API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.merge.script.refused
   it(
     "lets a read-only key and a translator's key preview and not merge, and hides the project from others",
     async () => {

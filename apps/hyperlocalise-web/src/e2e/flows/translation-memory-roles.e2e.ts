@@ -199,6 +199,7 @@ async function createProjectFromTemplate(
 describe("translation memory roles", () => {
   useE2eBrowser();
 
+  // @journey tm.approve.roles
   it(
     "sets each memory's role in project settings and on the memory's page",
     async () => {
@@ -299,6 +300,7 @@ describe("translation memory roles", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.approve.roles
   it(
     "refuses roles the API cannot store, keeps roles for old clients, and lets a translator only look",
     async () => {
@@ -402,6 +404,7 @@ describe("translation memory roles", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.approve.roles
   it(
     "gives new projects the roles their template picked, and keeps them when a project is saved as a template",
     async () => {

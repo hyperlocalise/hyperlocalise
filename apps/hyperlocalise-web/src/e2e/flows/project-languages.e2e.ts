@@ -65,6 +65,7 @@ const GERMAN = {
 describe("project languages", () => {
   useE2eBrowser();
 
+  // @journey project.remove
   it(
     "keeps the translations of a removed language and brings them back with it",
     async () => {

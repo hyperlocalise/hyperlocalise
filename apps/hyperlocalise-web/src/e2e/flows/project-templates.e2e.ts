@@ -278,6 +278,7 @@ async function readProjectMemories(projectId: string) {
 describe("project templates", () => {
   useE2eBrowser();
 
+  // @journey project.template
   it(
     "saves a project as a template and gives its settings, not its content, to a new project",
     async () => {
@@ -369,6 +370,7 @@ describe("project templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.template.edit
   it(
     "creates, edits and deletes a template in settings without changing the projects made from it",
     async () => {
@@ -494,6 +496,7 @@ describe("project templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.template.edit
   it(
     "refuses a template name that is in use",
     async () => {
@@ -530,6 +533,7 @@ describe("project templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.template.values
   it(
     "uses the project dialog's values, and refuses a source language its glossary does not have",
     async () => {
@@ -588,6 +592,7 @@ describe("project templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.template.gone
   it(
     "drops a deleted glossary and memory from the template",
     async () => {
@@ -643,6 +648,7 @@ describe("project templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.template.roles
   it(
     "lets everyone who can create a project use a template, and only managers change one",
     async () => {

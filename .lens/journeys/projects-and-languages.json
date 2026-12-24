@@ -1,0 +1,244 @@
+{
+  "title": "Projects and languages",
+  "order": 3,
+  "about": "From a new project to one more language, and how a project is set up.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
+  "stages": [
+    {
+      "id": "create",
+      "title": "Create a project",
+      "steps": [
+        {
+          "id": "project.create",
+          "title": "Create a project with its languages",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "project.create.refused",
+              "title": "A missing name, a taken identifier or a wrong language is refused",
+              "who": "Manager"
+            },
+            {
+              "id": "project.create.leave",
+              "title": "The form asks before it drops what was typed",
+              "who": "Manager"
+            },
+            {
+              "id": "project.create.roles",
+              "title": "Managers and developers create and edit, translators don't",
+              "who": "Developer"
+            }
+          ]
+        },
+        {
+          "id": "project.template",
+          "title": "Start from a project template",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "project.template.edit",
+              "title": "Make or change a template, and old projects stay as they are",
+              "who": "Manager"
+            },
+            {
+              "id": "project.template.values",
+              "title": "What is typed in the dialog wins over the template",
+              "who": "Manager"
+            },
+            {
+              "id": "project.template.gone",
+              "title": "A glossary or memory of the template was deleted",
+              "who": "Manager"
+            },
+            {
+              "id": "project.template.roles",
+              "title": "Who may use a template, and who may change it",
+              "who": "Developer"
+            }
+          ]
+        },
+        { "id": "project.find", "title": "Find a project, or open a recent one", "who": "Anyone" }
+      ]
+    },
+    {
+      "id": "setup",
+      "title": "Set it up",
+      "steps": [
+        {
+          "id": "project.edit",
+          "title": "Change the name and the identifier",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "project.edit.issues",
+              "title": "Queries made before keep their number",
+              "who": "Anyone"
+            },
+            {
+              "id": "project.edit.source",
+              "title": "Change the source language, while nothing depends on it",
+              "who": "Manager"
+            },
+            {
+              "id": "project.edit.icon",
+              "title": "Change the project's icon",
+              "who": "Manager",
+              "missing": "No test changes an icon.",
+              "ticket": "HL-2041"
+            },
+            {
+              "id": "project.edit.templates",
+              "title": "Change a job template, and old jobs stay as they are",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "project.edit.templates.limits",
+                  "title": "Ten steps at most, and Translate only first",
+                  "who": "Manager"
+                },
+                {
+                  "id": "project.edit.templates.clash",
+                  "title": "Someone else saved it first",
+                  "who": "Manager"
+                },
+                {
+                  "id": "project.edit.templates.roles",
+                  "title": "A translator can look, and change nothing",
+                  "who": "Translator"
+                }
+              ]
+            },
+            {
+              "id": "project.edit.jobtemplate",
+              "title": "Choose the job template that new jobs start with",
+              "who": "Manager",
+              "missing": "No test sets a project's default job template.",
+              "ticket": "HL-2041"
+            },
+            {
+              "id": "project.edit.fields",
+              "title": "Label projects with fields of your own",
+              "who": "Manager",
+              "missing": "No test makes, sets or renames a custom field.",
+              "ticket": "HL-1942"
+            }
+          ]
+        },
+        { "id": "project.pages", "title": "Every page of a project opens", "who": "Anyone" }
+      ]
+    },
+    {
+      "id": "languages",
+      "title": "Languages",
+      "steps": [
+        {
+          "id": "project.add",
+          "title": "Add a language to a translated project",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "project.add.variant",
+              "title": "Canadian French next to French",
+              "who": "Manager"
+            },
+            {
+              "id": "project.add.access",
+              "title": "Shares and teams limited to a language keep their limit",
+              "who": "Manager"
+            },
+            {
+              "id": "project.add.libraries",
+              "title": "Guidelines and dictionaries of another language stay out",
+              "who": "Manager"
+            },
+            {
+              "id": "project.add.refused",
+              "title": "The source language or a language it has is not offered",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "project.remove",
+          "title": "Remove a language, and bring its translations back",
+          "who": "Manager"
+        },
+        {
+          "id": "project.domain",
+          "title": "Mark a project as regulated content, so people must review it",
+          "who": "Manager",
+          "missing": "No test sets a content domain or follows it to the human review.",
+          "ticket": "HL-2040"
+        }
+      ]
+    },
+    {
+      "id": "progress",
+      "title": "Follow progress",
+      "steps": [
+        {
+          "id": "project.overview",
+          "title": "See the next step and what needs attention",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "project.overview.share",
+              "title": "Each language's share counts words, without hidden strings",
+              "who": "Manager"
+            },
+            {
+              "id": "project.overview.find",
+              "title": "Filter, search and sort the languages",
+              "who": "Manager"
+            },
+            {
+              "id": "project.overview.start",
+              "title": "Translate chosen languages from the overview",
+              "who": "Manager"
+            },
+            {
+              "id": "project.overview.branch",
+              "title": "See the numbers of a branch",
+              "who": "Manager"
+            },
+            {
+              "id": "project.overview.translator",
+              "title": "A translator is not offered what they can't do",
+              "who": "Translator"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "end",
+      "title": "End a project",
+      "steps": [
+        {
+          "id": "project.delete",
+          "title": "Delete a project by typing its name",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "project.delete.refused",
+              "title": "A translator can't delete it",
+              "who": "Translator"
+            }
+          ]
+        },
+        {
+          "id": "project.archive",
+          "title": "Archive a project, and restore it",
+          "who": "Developer",
+          "bugs": [
+            {
+              "ticket": "HL-2081",
+              "title": "An archived project still accepts uploads and new jobs through the public API"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -162,6 +162,7 @@ describe("a visual workflow that depends on a job", () => {
   );
 
   // @journey edit.done > after.next-project
+  // @journey files.source.auto
   it(
     "sends the approved translation of a finished task to a second project as its source file",
     async () => {

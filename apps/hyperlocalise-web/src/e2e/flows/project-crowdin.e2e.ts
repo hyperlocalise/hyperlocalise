@@ -46,6 +46,7 @@ const TEST_TIMEOUT_MS = 240_000;
 describe("live Crowdin project (HL-1256)", () => {
   useE2eBrowser();
 
+  // @journey connect.crowdin
   it(
     "lists the project's files and saves new, changed and approved translations to Crowdin",
     async () => {

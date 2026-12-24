@@ -77,6 +77,7 @@ function daysSinceFriday() {
 describe.skipIf(!REPORTS_ENABLED)("raw report data", () => {
   useE2eBrowser();
 
+  // @journey report.words.volume
   it(
     "gives the volume of each week from Friday, and weighted words for each person and vendor",
     async () => {
@@ -213,6 +214,7 @@ describe.skipIf(!REPORTS_ENABLED)("raw report data", () => {
     TIMEOUT,
   );
 
+  // @journey report.late
   it(
     "counts tasks delivered on time, late, overdue and pending, and lists each with its times",
     async () => {
@@ -414,6 +416,7 @@ describe.skipIf(!REPORTS_ENABLED)("raw report data", () => {
     TIMEOUT,
   );
 
+  // @journey report.words.machine
   it(
     "splits each month's finished words of a language pair into machine and human",
     async () => {

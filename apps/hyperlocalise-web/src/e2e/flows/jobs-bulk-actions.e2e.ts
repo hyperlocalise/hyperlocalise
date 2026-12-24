@@ -249,6 +249,7 @@ describe("bulk actions on the jobs list", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey manage.cancel > manage.delete
   it(
     "changes nothing on Keep jobs or Clear selection",
     async () => {

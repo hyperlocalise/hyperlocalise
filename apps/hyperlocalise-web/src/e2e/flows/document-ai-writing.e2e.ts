@@ -184,6 +184,7 @@ async function saveFrom(page: Page, text: string) {
 describe("asking AI about a selected passage", () => {
   useE2eBrowser();
 
+  // @journey document.ai
   it(
     "shows a suggestion for each action, saves only the accepted one, and reopens an approved text",
     async () => {
@@ -236,6 +237,7 @@ describe("asking AI about a selected passage", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.ai
   it(
     "replaces only what was selected: half a word, then two paragraphs",
     async () => {
@@ -270,6 +272,7 @@ describe("asking AI about a selected passage", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.ai.terms
   it(
     "puts the approved term in with Use glossary",
     async () => {
@@ -313,6 +316,7 @@ describe("asking AI about a selected passage", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.ai.busy
   it(
     "says when AI is busy or refuses, keeps the text, and works on the next try",
     async () => {
@@ -359,6 +363,7 @@ describe("asking AI about a selected passage", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.ai.colleague
   it(
     "keeps the text a colleague saved while a suggestion was open",
     async () => {
@@ -389,6 +394,7 @@ describe("asking AI about a selected passage", () => {
 describe("translating a document's blocks with AI", () => {
   useE2eBrowser();
 
+  // @journey document.ai.accept
   it(
     "HL-2076: saves the accepted suggestion only, and loses the open ones when the person leaves",
     async () => {
@@ -437,6 +443,7 @@ describe("translating a document's blocks with AI", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.ai.structure
   it(
     "keeps headings, bold, links, lists, tables and placeholders in the saved file",
     async () => {
@@ -487,6 +494,7 @@ describe("translating a document's blocks with AI", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.ai.block
   it(
     "translates one block over a change made by hand, and undoes it",
     async () => {
@@ -525,6 +533,7 @@ describe("translating a document's blocks with AI", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.ai.terms
   it(
     "HL-2077: gives each block its own glossary terms, and names how many blocks failed",
     async () => {
@@ -572,6 +581,7 @@ describe("translating a document's blocks with AI", () => {
 describe("who gets AI writing help", () => {
   useE2eBrowser();
 
+  // @journey document.ai.roles
   it.each([
     { name: "without an open task", taskLocale: null },
     { name: "whose task is in another language", taskLocale: GERMAN },
@@ -615,6 +625,7 @@ describe("who gets AI writing help", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.ai.roles
   it(
     "lets a translator accept a suggestion for a string of their open task",
     async () => {

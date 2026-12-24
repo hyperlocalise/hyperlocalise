@@ -272,6 +272,7 @@ async function expectCoverage(page: Page, covered: number, total: number) {
 describe("matching a screenshot to its strings", () => {
   useE2eBrowser();
 
+  // @journey query.screenshot.match
   it(
     "suggests the strings on a screenshot, and counts only the accepted ones as covered",
     async () => {
@@ -328,6 +329,7 @@ describe("matching a screenshot to its strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.screenshot.match
   it.each([
     { image: "without text", text: "", status: "completed" },
     // The AI mock calls this an image it cannot read.
@@ -367,6 +369,7 @@ describe("matching a screenshot to its strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.screenshot.match.replace
   it(
     "keeps the boxes that still fit a new image, moves the others, and asks to repair lost ones",
     async () => {
@@ -418,6 +421,7 @@ describe("matching a screenshot to its strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.screenshot.match.refused
   it(
     "refuses to replace an image with a PDF or one over 10 MB",
     async () => {
@@ -450,6 +454,7 @@ describe("matching a screenshot to its strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.screenshot.match
   it(
     "suggests both strings of a text that shows twice, at the first place it shows",
     async () => {
@@ -476,6 +481,7 @@ describe("matching a screenshot to its strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.screenshot.match.hidden
   it(
     "leaves a hidden string out of coverage and matching, and drops the link of a deleted one",
     async () => {
@@ -522,6 +528,7 @@ describe("matching a screenshot to its strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.screenshot.branch
   it(
     "matches a branch's screenshot to the branch's strings, and leaves main as it is",
     async () => {
@@ -553,6 +560,7 @@ describe("matching a screenshot to its strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.screenshot.roles
   it(
     "lets a member look at the boxes, but not change them",
     async () => {

@@ -22,6 +22,7 @@ import { uiText } from "../helpers/ui-text";
 describe("teams", () => {
   useE2eBrowser();
 
+  // @journey people.teams
   it("creates a team and opens its detail page", async () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);

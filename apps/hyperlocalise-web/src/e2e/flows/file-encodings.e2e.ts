@@ -125,6 +125,7 @@ async function readIngestError(projectId: string, sourcePath: string) {
 describe("the encoding and line endings of a file", () => {
   useE2eBrowser();
 
+  // @journey files.format.encoding
   it.each(ENCODED_FILES)(
     "keeps them in the download: $name",
     async ({ filename, frenchFilename, write }) => {
@@ -172,6 +173,7 @@ describe("the encoding and line endings of a file", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.format.encoding
   it.each([
     {
       name: "JSON gets a byte order mark and Windows line endings",
@@ -220,6 +222,7 @@ describe("a text over two lines", () => {
   useE2eBrowser();
 
   // These two formats keep the line break of the file inside the string.
+  // @journey files.format.encoding
   it.each([
     {
       filename: "notes.txt",
@@ -280,6 +283,7 @@ describe("the file of a job on the queued pipeline", () => {
     await enableWorkspaceFlag(workspace.identity, WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG);
   }, 180_000);
 
+  // @journey files.format.encoding
   it.each([
     { fileFormat: "strings", name: ".strings in UTF-16 BE" },
     { fileFormat: "csv", name: "CSV with a byte order mark and Windows line endings" },
@@ -314,6 +318,7 @@ describe("the file of a job on the queued pipeline", () => {
 describe("the name of the file a job makes", () => {
   useE2eBrowser();
 
+  // @journey files.format.encoding
   it.each([
     { runs: "in the sandbox", pipeline: false },
     { runs: "on the queued pipeline", pipeline: true },
@@ -361,6 +366,7 @@ describe("a CSV that Excel saved in Windows-1252", () => {
     windowsLines(`${SOURCE_ROWS.map((row) => row.join(",")).join("\n")}\n`),
   );
 
+  // @journey files.format.encoding.refused
   it(
     "is refused as a source file with the reason, until it is saved as UTF-8",
     async () => {
@@ -391,6 +397,7 @@ describe("a CSV that Excel saved in Windows-1252", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.format.encoding.refused
   it(
     "is refused as a file of translations with the reason, and changes none",
     async () => {
@@ -443,6 +450,7 @@ describe("a CSV that Excel saved in Windows-1252", () => {
 describe("a file name with accents, spaces or Japanese characters", () => {
   useE2eBrowser();
 
+  // @journey files.format.encoding
   it(
     "stays the same in the list, the download and the zip",
     async () => {

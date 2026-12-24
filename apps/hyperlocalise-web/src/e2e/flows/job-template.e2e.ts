@@ -290,6 +290,7 @@ describe("job templates", () => {
     },
     TEST_TIMEOUT_MS,
   );
+  // @journey project.edit.templates
   it(
     "use an edited template's steps for the next job, and leave jobs already made alone",
     async () => {
@@ -469,6 +470,7 @@ describe("job templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.edit.templates.roles
   it(
     "show templates to a translator read-only, and refuse their changes through the API",
     async () => {

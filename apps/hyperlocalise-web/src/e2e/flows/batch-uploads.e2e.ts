@@ -219,6 +219,7 @@ describe("uploading several files, and files that cannot be read", () => {
     project = await provisionNativeProjectFixture(admin, "Batch uploads E2E");
   }, TEST_TIMEOUT_MS);
 
+  // @journey files.upload
   it(
     "uploads three files of different formats together, each with its strings",
     async () => {
@@ -236,6 +237,7 @@ describe("uploading several files, and files that cannot be read", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.upload.choose
   it(
     "does not upload a file removed from the list",
     async () => {
@@ -258,6 +260,7 @@ describe("uploading several files, and files that cannot be read", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.version
   it(
     "adds a version to a file the project has, and creates the new one next to it",
     async () => {
@@ -279,6 +282,7 @@ describe("uploading several files, and files that cannot be read", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.upload.choose
   it(
     "keeps the first 10 of 12 files",
     async () => {
@@ -311,6 +315,7 @@ describe("uploading several files, and files that cannot be read", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.upload.choose
   it(
     "lists a file chosen twice once",
     async () => {
@@ -340,6 +345,7 @@ describe("uploading several files, and files that cannot be read", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.upload.refused
   it(
     "refuses an unsupported format and an empty file, and says which file and why",
     async () => {
@@ -372,6 +378,7 @@ describe("uploading several files, and files that cannot be read", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.upload.empty
   it(
     "finishes reading a file that has no strings",
     async () => {
@@ -384,6 +391,7 @@ describe("uploading several files, and files that cannot be read", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.upload.refused
   it(
     "marks a broken file with the reason, until a corrected version is uploaded",
     async () => {
@@ -426,6 +434,7 @@ describe("uploading several files, and files that cannot be read", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.upload.partly
   it(
     "keeps and shows the saved files when one is refused, and leaves only that one to send again",
     async () => {
@@ -466,6 +475,7 @@ describe("uploading several files, and files that cannot be read", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.upload.roles
   it(
     "does not let a translator upload source files or import translations",
     async () => {

@@ -20,6 +20,7 @@ import { uiText } from "../helpers/ui-text";
 describe("dashboard", () => {
   useE2eBrowser();
 
+  // @journey home.overview
   it("shows workspace overview panels for a signed-in admin", async () => {
     const page = getE2ePage();
     await loginAsAdmin(page);

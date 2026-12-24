@@ -302,6 +302,7 @@ async function expectReadOnlyEditor(page: Page, text: string) {
 describe("project sharing levels", () => {
   useE2eBrowser();
 
+  // @journey people.share.level
   it(
     "lets a reviewer with a Reviewer share for French approve French, in the editor and the public API, and nothing in German",
     async () => {
@@ -370,6 +371,7 @@ describe("project sharing levels", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.share
   it(
     "opens a project shared with a team to each person in it, and closes it for someone who leaves",
     async () => {
@@ -443,6 +445,7 @@ describe("project sharing levels", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.share.level
   it(
     "lets a developer upload, import and change settings and branches with a Manager share, but not with a Reviewer share, and never approve",
     async () => {
@@ -542,6 +545,7 @@ describe("project sharing levels", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.share.level
   it(
     "lets a workspace reviewer with a Viewer share read and download, and refuses a save, an approval and an import in the app, the API and MCP",
     async () => {
@@ -670,6 +674,7 @@ describe("project sharing levels", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.share.level
   it(
     "does not let a translator approve with a Reviewer share",
     async () => {
@@ -730,6 +735,7 @@ describe("project sharing levels", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.share.level
   it(
     "adds up a Viewer share for every language and a team's Translator share for French: French is edited, German is only read",
     async () => {
@@ -791,6 +797,7 @@ describe("project sharing levels", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.share.live
   it(
     "applies a lower level to the next save of someone who has the editor open",
     async () => {
@@ -836,6 +843,7 @@ describe("project sharing levels", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.share.language
   it.each(["share", "owning team"] as const)(
     "shows a person whose %s covers only French only French in the project's translation memory and glossary",
     async (access) => {

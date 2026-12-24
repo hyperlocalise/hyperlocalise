@@ -121,6 +121,7 @@ const searchParam = (page: Page, name: string) => new URL(page.url()).searchPara
 describe.skipIf(!REPORTS_ENABLED)("report filters and quotes", () => {
   useE2eBrowser();
 
+  // @journey report.quote
   it(
     "names the unit in a printed quote as in Excel, and quotes nothing go-svc now refuses",
     async () => {
@@ -182,6 +183,7 @@ describe.skipIf(!REPORTS_ENABLED)("report filters and quotes", () => {
     TIMEOUT,
   );
 
+  // @journey report.filter
   it(
     "drops a language the newly chosen project does not have, and keeps one it has",
     async () => {
@@ -205,6 +207,7 @@ describe.skipIf(!REPORTS_ENABLED)("report filters and quotes", () => {
     TIMEOUT,
   );
 
+  // @journey report.filter
   it(
     "says that a task search failed, and finds the task once it is tried again",
     async () => {

@@ -197,6 +197,7 @@ async function openEntryDetails(page: Page, sourceText: string) {
 describe("translation memory entries", () => {
   useE2eBrowser();
 
+  // @journey tm.add
   it(
     "HL-1662: adds an entry by hand, and a project that uses the memory gets it as a match",
     async () => {
@@ -246,6 +247,7 @@ describe("translation memory entries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.review
   it(
     "HL-1662: approves two drafts and rejects one, and the next job reuses only the approved ones",
     async () => {
@@ -342,6 +344,7 @@ describe("translation memory entries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.review.many
   it(
     "HL-1662: approves every entry that matches a search and a language, on every page, and no other",
     async () => {
@@ -410,6 +413,7 @@ describe("translation memory entries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.tidy
   it(
     "HL-1662: cleans up rejected entries and entries that copy the source, as many as the dialog says",
     async () => {
@@ -443,6 +447,7 @@ describe("translation memory entries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.tidy
   it(
     "HL-1662: changes nothing when a bulk delete is cancelled, and deletes only the ticked entries when it is not",
     async () => {
@@ -479,6 +484,7 @@ describe("translation memory entries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.edit
   it(
     "HL-1662: edits an entry, and its change history says what happened and who did it",
     async () => {
@@ -551,6 +557,7 @@ describe("translation memory entries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.review.roles
   it(
     "HL-1662: lets a reviewer review but not delete, and a translator do neither, in the app and the API",
     async () => {
@@ -622,6 +629,7 @@ describe("translation memory entries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.synced
   it(
     "HL-1662: keeps a memory synced from a provider read-only, even for an admin",
     async () => {
@@ -689,6 +697,7 @@ describe("translation memory entries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.delete
   it(
     "HL-1662: deletes a memory a project uses, which stops its matches and keeps the project's translations",
     async () => {

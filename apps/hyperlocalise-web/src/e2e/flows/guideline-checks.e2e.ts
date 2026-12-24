@@ -134,6 +134,7 @@ async function guidelineAnswer(page: Page, text: string) {
 describe("Guideline checks", () => {
   useE2eBrowser();
 
+  // @journey guide.check
   it(
     "shows a broken guideline in the editor, explains it and clears it once the text is fixed",
     async () => {
@@ -184,6 +185,7 @@ describe("Guideline checks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.check.scan
   it(
     "reports only the string and the language that break the guideline in a QA scan",
     async () => {
@@ -223,6 +225,7 @@ describe("Guideline checks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.check.scan
   it(
     "explains a finding of a QA scan and keeps the guideline text it cites",
     async () => {
@@ -255,6 +258,7 @@ describe("Guideline checks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.check.scan
   it(
     "does not check guidelines in a QA scan when the project has the check off",
     async () => {
@@ -275,6 +279,7 @@ describe("Guideline checks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.check.scan
   it(
     "does not use a guideline of another project in a QA scan",
     async () => {
@@ -297,6 +302,7 @@ describe("Guideline checks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.check.failed
   it.each([
     { problem: "the guideline check fails", haltCode: "guideline_check_failed" },
     { problem: "the check limit is reached", haltCode: "guideline_check_limit_reached" },

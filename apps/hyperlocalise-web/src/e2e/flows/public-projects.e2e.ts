@@ -148,6 +148,7 @@ const inactiveBadge = uiText(projectsTableMessages.inactiveBadge);
 describe("projects through the public API", () => {
   useE2eBrowser();
 
+  // @journey project.archive > dev.project
   it(
     "is made from a template, changed, archived, restored and deleted, and the app follows",
     async () => {
@@ -298,6 +299,7 @@ describe("projects through the public API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.project
   it(
     "names downloaded files after the customer's own language codes",
     async () => {
@@ -355,6 +357,7 @@ describe("projects through the public API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.project.template
   it(
     "saves a project as a template, changes the template and deletes it, and keeps its projects",
     async () => {
@@ -462,6 +465,7 @@ describe("projects through the public API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.project.refused
   it(
     "refuses keys that may not change projects or templates, and changes nothing",
     async () => {
@@ -546,6 +550,7 @@ describe("projects through the public API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.project
   it(
     "lists every project once, page by page, and misses none that was there while others are added",
     async () => {

@@ -306,6 +306,7 @@ describe("pre-translation settings", () => {
       expect(PIPELINE_RUN.test(job.runId ?? "")).toBe(pipeline);
     }
 
+    // @journey translate.pre
     it(
       "fills only the exact match from memory by default, and has AI translate the rest",
       async () => {
@@ -324,6 +325,7 @@ describe("pre-translation settings", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey translate.pre
     it.each<{ rule: string; changes: Changes; exact: { status?: string; locked?: boolean } }>([
       {
         rule: "fills a close match for review once the threshold is below its score",
@@ -362,6 +364,7 @@ describe("pre-translation settings", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey translate.pre.off
     it(
       "leaves strings without a match untranslated, and asks AI for nothing, with AI off",
       async () => {
@@ -382,6 +385,7 @@ describe("pre-translation settings", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey translate.pre.job
     it(
       "uses a job's own settings for that job, and keeps the project's",
       async () => {
@@ -416,6 +420,7 @@ describe("pre-translation settings", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey translate.pre.keep
     it(
       "does not replace approved or locked translations with memory matches",
       async () => {
@@ -445,6 +450,7 @@ describe("pre-translation settings", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey translate.pre.force
     it(
       "force translates only empty and rejected strings, without memory, even with AI off",
       async () => {
@@ -537,6 +543,7 @@ describe("pre-translation settings", () => {
     const openSettingsWithAuth = (page: Page, project: NativeProjectFixture) =>
       captureGoSvcAuth(page, /\/content-editor-behavior$/, () => openSettings(page, project));
 
+    // @journey translate.pre.refused
     it(
       "refuses a threshold below 50 or above 100, for a project and for a job",
       async () => {
@@ -575,6 +582,7 @@ describe("pre-translation settings", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey translate.pre.refused
     it(
       "lets only admins and localization managers change the project's settings",
       async () => {

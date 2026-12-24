@@ -619,7 +619,7 @@ Start from these helpers:
 
 ### Say which journey a test takes
 
-`.lens/journeys/<area>.json` is the tree of what people can do in one area. The first area is translation jobs and review. When you add or change a test there, write the steps it takes on the line above it, in order:
+`.lens/journeys/<area>.json` is the tree of what people can do in one area, such as glossaries or branches. When you add or change a test, write the steps it takes on the line above it, in order. A test can pass through several areas. Billing, marketing pages and tests of the stack itself have no area.
 
 ```ts
 // @journey start.template > ai.done > edit.done
@@ -630,7 +630,8 @@ it("opens the edit when the AI ends", async () => {
 - A test of a step also counts for the steps above it.
 - Never write in the tree that a step is tested. Lens, our internal tool, works that out from the tags.
 - When you find a step that no test takes, add it to the tree with a `missing` note. When you add its test, delete the note.
-- `model` in the same file lists what every action does to every job status. When you add a status or an action, decide there what it does.
+- An open bug is in `bugs` on the step where people meet it, and gives the step the status bug. When you fix a bug, delete it from its step. This repository is public, so leave out security problems.
+- `model` in `translation-jobs.json` lists what every action does to every job status. When you add a status or an action, decide there what it does.
 
 If you have Lens, run `lens journeys` to check the tags and `lens journeys --gaps` to see what is not tested. A test without a tag still runs as before.
 

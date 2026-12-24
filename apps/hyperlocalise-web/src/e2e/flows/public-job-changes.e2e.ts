@@ -111,6 +111,7 @@ function branchJob(projectId: string, keys: string[], branch: string) {
 describe("changing jobs through the public API", () => {
   useE2eBrowser();
 
+  // @journey dev.job.change
   it(
     "adds and removes a job's strings and languages",
     async () => {
@@ -206,6 +207,7 @@ describe("changing jobs through the public API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.job.clash
   it(
     "keeps a job out of the strings another open task holds (HL-2078)",
     async () => {
@@ -244,6 +246,7 @@ describe("changing jobs through the public API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.job.clash
   it(
     "keeps a job on its own version branch (HL-2079)",
     async () => {
@@ -304,6 +307,7 @@ describe("changing jobs through the public API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.job.change
   it(
     "changes several jobs with one call, all of them or none",
     async () => {
@@ -385,6 +389,7 @@ describe("changing jobs through the public API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.job.change
   it(
     "holds 5,000 strings and no more",
     async () => {
@@ -430,6 +435,7 @@ describe("changing jobs through the public API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.job.refused
   it(
     "refuses keys that may not change a job, and changes nothing",
     async () => {

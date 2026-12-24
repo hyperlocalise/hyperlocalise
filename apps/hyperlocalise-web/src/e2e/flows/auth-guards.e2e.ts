@@ -18,6 +18,7 @@ import { getE2ePage, useE2eBrowser } from "../fixtures/browser";
 describe("auth guards", () => {
   useE2eBrowser();
 
+  // @journey people.signin
   it("sends unauthenticated dashboard visits to the sign-in form", async () => {
     const page = getE2ePage();
     await page.goto(e2eUrl(`/${E2E_DEFAULT_LOCALE}/dashboard`), {
@@ -27,6 +28,7 @@ describe("auth guards", () => {
     await page.locator('input[name="email"]').waitFor({ state: "visible", timeout: 30_000 });
   });
 
+  // @journey people.signin
   it("renders the public access denied page", async () => {
     const page = getE2ePage();
     await page.goto(e2eUrl("/auth/access-denied"), { waitUntil: "domcontentloaded" });
