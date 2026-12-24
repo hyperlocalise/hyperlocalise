@@ -52,6 +52,8 @@ Because the content domain is set, every run takes the review path. QA and the e
 
 If your rules ask for two reviews of every translation, for example for a medical device, use the **Two-step review** template instead. It gives each language a first and a second review after the AI translation, and nobody who did the first can do the second. For jobs you create by hand, a [job template](/platform/translation/job-templates) has the same starting point.
 
+Then hold back what is not reviewed yet: in the project settings, set **Deliver translations** to **Approved, after two reviews by different people**. Downloads, syncs, integrations and releases leave a string out until both reviews are finished. See [Choose when translations are delivered](/platform/projects/settings#choose-when-translations-are-delivered).
+
 To add a formal sign-off, such as a medical or legal reviewer approving a release, add a **Human approval** step after the review tasks. The run waits until the named person or team chooses **Approve**, **Reject**, or **Request changes** in **Inbox**. See [Pause for a reviewer](/platform/visual-workflows#pause-for-a-reviewer).
 
 ## 5. Limit who can approve

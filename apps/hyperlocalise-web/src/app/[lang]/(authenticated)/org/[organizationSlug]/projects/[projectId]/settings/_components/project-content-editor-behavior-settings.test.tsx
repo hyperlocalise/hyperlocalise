@@ -113,6 +113,31 @@ describe("ProjectContentEditorBehaviorSettings", () => {
     expect(apiMocks.previewContentEditorBehavior).not.toHaveBeenCalled();
   });
 
+  it("delivers at any time until another choice is saved", async () => {
+    const user = userEvent.setup();
+    renderSettings();
+    const setting = await screen.findByRole("combobox", { name: "Deliver translations" });
+    expect(setting).toHaveTextContent("Any time");
+
+    await user.click(setting);
+    await user.click(
+      await screen.findByRole("option", {
+        name: "Approved, after two reviews by different people",
+      }),
+    );
+
+    await waitFor(() =>
+      expect(apiMocks.updateContentEditorBehavior).toHaveBeenCalledWith("acme", "project_1", {
+        deliveryRequirement: "two_reviews",
+      }),
+    );
+  });
+
+  it("keeps the delivery choice from people who cannot manage the project", async () => {
+    renderSettings(false);
+    expect(await screen.findByRole("combobox", { name: "Deliver translations" })).toBeDisabled();
+  });
+
   it("turns source text editing on at once and asks before turning it off", async () => {
     const user = userEvent.setup();
     renderSettings();

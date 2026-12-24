@@ -16,7 +16,9 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
+import type { ApiAuthContext } from "@/api/auth/workos";
 import { db, schema } from "@/lib/database/client";
+import { getFigmaLocalizationStatus } from "@/lib/figma/localize-file";
 import { buildOtaReleaseSnapshot } from "@/lib/ota/snapshot";
 import { loadProjectFileVariant } from "@/lib/projects/files/file-variant-download";
 import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/translations/project-translation-service";
@@ -372,6 +374,49 @@ describe("the ways out", () => {
 
     await project.addReview({ owner: await addPerson(), finishedAt: at(20) });
     expect((await load(true)).prefilled).toEqual({ greeting: "Texte de greeting" });
+  });
+
+  it("gives the Figma plugin saved text once it is reviewed, never the job's own file", async () => {
+    const project = await setUp("one_review");
+    const key = "figma.k.title";
+    await project.addString(key, at(10));
+    const jobId = `job_${randomUUID()}`;
+    await db.insert(schema.jobs).values({
+      ...project.scope,
+      id: jobId,
+      kind: "translation",
+      status: "succeeded",
+      // There is no such file, so reading it would fail the pull.
+      outcomePayload: {
+        outputFiles: [{ fileId: "file_unreviewed", locale: FRENCH, filename: "fr.json" }],
+      },
+      inputPayload: {
+        targetLocales: [FRENCH],
+        metadata: {
+          integration: "figma-plugin",
+          figmaFileKey: "design",
+          figmaPageId: "1:1",
+          sourcePath: project.sourcePath,
+        },
+      },
+    });
+    await db.insert(schema.translationJobDetails).values({
+      jobId,
+      type: "file",
+      sourceFileVersionId: project.versionId,
+      outcomeKind: "file_result",
+    });
+    const auth = {
+      organization: { localOrganizationId: project.scope.organizationId },
+      activeOrganization: { localOrganizationId: project.scope.organizationId },
+      membership: { role: "admin" },
+    } as ApiAuthContext;
+    const pull = async () =>
+      (await getFigmaLocalizationStatus({ auth, jobId })).translationsByLocale[FRENCH] ?? {};
+
+    expect(await pull()).toEqual({});
+    await project.addReview({ owner: await addPerson(), finishedAt: at(20) });
+    expect(await pull()).toEqual({ [key]: `Texte de ${key}` });
   });
 
   it("leaves a string out of a release until its reviews are done", async () => {
