@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import type { FailureNoticeState } from "@/components/ui/failure-notice";
 import { isWorkspaceOperatorRole } from "@/api/auth/policy";
 import { Button } from "@/components/ui/button";
 import {
@@ -56,12 +57,15 @@ export function AutomationOwnerField({
   authorUserId,
   authorName,
   disabled = false,
+  failure,
 }: {
   organizationSlug: string;
   automationId: string;
   authorUserId: string | null;
   authorName?: string | null;
   disabled?: boolean;
+  /** Shows that the owner was not changed. The place the field is in renders its `notice`. */
+  failure: FailureNoticeState;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -93,6 +97,7 @@ export function AutomationOwnerField({
       : authorName?.trim() || intl.formatMessage(messages.unknownOwner);
 
   const saveOwner = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (nextAuthorUserId: string) => {
       const response = await apiClient.api.orgs[":organizationSlug"].automations[
         ":automationId"
@@ -115,7 +120,7 @@ export function AutomationOwnerField({
       toast.success(intl.formatMessage(messages.saveSuccess));
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.saveFailed));
+      failure.show(intl.formatMessage(messages.saveFailed), error);
     },
   });
 

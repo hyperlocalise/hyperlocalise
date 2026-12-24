@@ -15,8 +15,8 @@
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
 import type { WorkspaceAutomationTemplate } from "@/lib/agents/workspace-automation-templates";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
@@ -72,7 +72,10 @@ export function AutomationsCreatePageContent({
     enabled: assistantEnabled,
   });
 
+  const failure = useFailureNotice();
+
   const createWorkflow = useMutation({
+    onMutate: failure.clear,
     mutationFn: (templateId: VisualWorkflowTemplateId | undefined) =>
       templateId
         ? injectedVisualWorkflowsApi.createVisualWorkflow(organizationSlug, {
@@ -83,8 +86,11 @@ export function AutomationsCreatePageContent({
       void queryClient.invalidateQueries({ queryKey: ["visual-workflows", organizationSlug] });
       router.push(`${buildAutomationsPath(organizationSlug)}/visual-workflows/${workflow.id}`);
     },
-    onError: () => {
-      toast.error(intl.formatMessage(automationsCreatePageViewMessages.workflowCreateFailed));
+    onError: (error) => {
+      failure.show(
+        intl.formatMessage(automationsCreatePageViewMessages.workflowCreateFailed),
+        error,
+      );
     },
   });
 
@@ -98,6 +104,7 @@ export function AutomationsCreatePageContent({
       // Stays busy after success too, while the canvas opens.
       creatingWorkflow={createWorkflow.isPending || createWorkflow.isSuccess}
       creatingTemplateId={createWorkflow.variables ?? null}
+      createFailure={failure.notice}
       onCreateWorkflow={(templateId) => createWorkflow.mutate(templateId)}
       renderAutomationLink={renderProductionAutomationLink}
     />

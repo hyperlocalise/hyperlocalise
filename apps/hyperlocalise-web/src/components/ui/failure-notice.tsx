@@ -21,6 +21,9 @@ import { Alert } from "./alert";
 import { Button } from "./button";
 import { failureNoticeMessages as messages } from "./failure-notice.messages";
 
+/** A button in the notice that fixes the problem, such as Undo or Reload. */
+export type FailureNoticeAction = { label: ReactNode; onClick: () => void };
+
 export type FailureNoticeProps = {
   /** What was not done, starting with "Couldn't": "Couldn't save the glossary". */
   title: string;
@@ -87,9 +90,14 @@ export function FailureNotice({ title, reason, action, onDismiss }: FailureNotic
  * Keeps the last failure of a panel, form or dialog. Call `show` where the action fails, `clear`
  * when any action starts, and render `notice` beside the buttons. When people have left the screen
  * before the action fails, there is no place for it any more, so a toast says it instead.
+ * `show` can also take a button that fixes the problem, which closes the notice.
  */
 export function useFailureNotice() {
-  const [failure, setFailure] = useState<{ title: string; reason?: string } | null>(null);
+  const [failure, setFailure] = useState<{
+    title: string;
+    reason?: string;
+    action?: FailureNoticeAction;
+  } | null>(null);
 
   const isMounted = useRef(false);
   useEffect(() => {
@@ -99,14 +107,14 @@ export function useFailureNotice() {
     };
   }, []);
 
-  const show = useCallback((title: string, cause?: unknown) => {
+  const show = useCallback((title: string, cause?: unknown, action?: FailureNoticeAction) => {
     const reason =
       cause instanceof Error ? cause.message : typeof cause === "string" ? cause : undefined;
     if (!isMounted.current) {
       toast.error(asTitle(title), { description: asReason(reason, title) });
       return;
     }
-    setFailure({ title, reason });
+    setFailure({ title, reason, action });
   }, []);
   const clear = useCallback(() => setFailure(null), []);
 
@@ -116,7 +124,26 @@ export function useFailureNotice() {
       show,
       clear,
       notice: failure ? (
-        <FailureNotice title={failure.title} reason={failure.reason} onDismiss={clear} />
+        <FailureNotice
+          title={failure.title}
+          reason={failure.reason}
+          action={
+            failure.action ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  clear();
+                  failure.action?.onClick();
+                }}
+              >
+                {failure.action.label}
+              </Button>
+            ) : undefined
+          }
+          onDismiss={clear}
+        />
       ) : null,
     }),
     [clear, failure, show],

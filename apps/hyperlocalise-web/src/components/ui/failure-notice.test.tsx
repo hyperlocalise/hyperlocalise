@@ -11,7 +11,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { act, render, screen, renderHook } from "@testing-library/react";
+import { act, fireEvent, render, screen, renderHook } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -60,6 +60,18 @@ describe("useFailureNotice", () => {
     act(() => result.current.show("Couldn't save the glossary", "The server is busy."));
     expect(result.current.notice).not.toBeNull();
     expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it("closes when people use its button", () => {
+    const onClick = vi.fn();
+    const { result } = setUp();
+    act(() =>
+      result.current.show("Couldn't save the glossary", undefined, { label: "Undo", onClick }),
+    );
+    render(<IntlProvider locale="en">{result.current.notice}</IntlProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(result.current.notice).toBeNull();
   });
 
   it("falls back to a toast once they have left it", () => {
