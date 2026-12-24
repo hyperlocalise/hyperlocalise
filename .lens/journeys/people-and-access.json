@@ -79,6 +79,13 @@
             }
           ]
         },
+        {
+          "id": "people.archive",
+          "title": "Archive the workspace, and everyone is refused",
+          "who": "Admin",
+          "missing": "Tests only check that other roles cannot archive it.",
+          "ticket": "HL-1265"
+        },
         { "id": "people.pages", "title": "Every settings page opens", "who": "Admin" }
       ]
     },
@@ -284,9 +291,7 @@
             {
               "id": "people.leave.sync",
               "title": "A repository sync that used their account asks for a reconnect",
-              "who": "Admin",
-              "missing": "The case is written down in the test file, but Bitbucket has no stand-in to run it against.",
-              "ticket": "HL-1674"
+              "who": "Admin"
             }
           ]
         }

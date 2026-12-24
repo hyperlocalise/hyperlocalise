@@ -44,7 +44,7 @@ const TASK = {
   pullRequestNumber: 42,
   headSha: "old",
   baseSha: "base",
-  additionalPrompt: null,
+  additionalPrompt: "",
   trigger: "auto_review" as const,
 };
 

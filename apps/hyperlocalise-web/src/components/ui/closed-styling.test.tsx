@@ -15,6 +15,8 @@ import { render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./accordion";
+import { AgentLoader, AgentProgress, AgentProgressFinish } from "./agent-progress";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "./alert";
 import {
   AlertDialog,
@@ -287,6 +289,51 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of an accordion", () => {
+    render(
+      // @ts-expect-error An accordion takes no className
+      <Accordion data-testid="accordion" className="p-9" defaultValue={["files"]}>
+        {/* @ts-expect-error An accordion item takes no className */}
+        <AccordionItem data-testid="item" value="files" className="p-9">
+          {/* @ts-expect-error An accordion trigger takes no className */}
+          <AccordionTrigger data-testid="trigger" className="p-9" style={{ color: "red" }}>
+            Files
+          </AccordionTrigger>
+          {/* @ts-expect-error An accordion content takes no className */}
+          <AccordionContent data-testid="content" className="p-9">
+            JSON
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>,
+    );
+
+    for (const id of ["accordion", "item", "trigger", "content"]) {
+      expect(screen.getByTestId(id)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByText("JSON")).not.toHaveClass("p-9");
+    expect(screen.getByTestId("trigger").style.color).toBe("");
+  });
+
+  it("ignores styling passed to the progress of an agent", () => {
+    render(
+      <>
+        {/* @ts-expect-error The mark of an agent takes no className */}
+        <AgentLoader label="Working" className="p-9" />
+        {/* @ts-expect-error The progress of an agent takes no className */}
+        <AgentProgress value={40} aria-label="German" className="p-9" />
+        {/* @ts-expect-error The progress of an agent takes no className */}
+        <AgentProgress value={null} aria-label="Preparing" className="p-9" />
+        {/* @ts-expect-error The end of a progress takes no className */}
+        <AgentProgressFinish aria-label="French" onDone={() => {}} className="p-9" />
+      </>,
+    );
+
+    expect(screen.getByRole("img", { name: "Working" })).not.toHaveClass("p-9");
+    for (const name of ["German", "Preparing", "French"]) {
+      expect(screen.getByRole("progressbar", { name })).not.toHaveClass("p-9");
+    }
   });
 
   it("ignores styling passed to the parts of a progress bar", () => {

@@ -252,10 +252,24 @@
               ]
             },
             {
-              "id": "query.screenshot.send",
-              "title": "The CLI, the API or a Figma frame sends it",
+              "id": "query.screenshot.cli",
+              "title": "The CLI sends a folder of screenshots",
               "who": "Developer",
-              "missing": "No test sends a screenshot from outside the app.",
+              "missing": "No test.",
+              "ticket": "HL-2029"
+            },
+            {
+              "id": "query.screenshot.api",
+              "title": "The public API sends one",
+              "who": "Developer",
+              "missing": "No test.",
+              "ticket": "HL-2029"
+            },
+            {
+              "id": "query.screenshot.figma",
+              "title": "A Figma frame is attached to strings",
+              "who": "Developer",
+              "missing": "No test.",
               "ticket": "HL-2029"
             }
           ]

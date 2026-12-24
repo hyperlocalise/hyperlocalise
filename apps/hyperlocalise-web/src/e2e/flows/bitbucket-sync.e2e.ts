@@ -279,7 +279,7 @@ describe("Bitbucket sync", { timeout: FLOW_TIMEOUT_MS }, () => {
     expect((await readBitbucketRepository(bitbucket)).hooks).toEqual([]);
   });
 
-  // @journey connect.bitbucket.left
+  // @journey connect.bitbucket.left > people.leave.sync
   it("asks for a new connection when the admin who connected it leaves, and works again with another's", async () => {
     const page = getE2ePage();
     const admin = await loginAsAdmin(page);

@@ -13,10 +13,10 @@
 import "dotenv/config";
 
 import { eq } from "drizzle-orm";
-import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { db, schema } from "@/lib/database/client";
-import { type Result } from "@/lib/primitives/result/results";
+import { err, ok, type Result } from "@/lib/primitives/result/results";
 
 import { createContentfulConnection } from "@/lib/contentful/connections";
 import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
@@ -27,6 +27,13 @@ import {
   updateWorkspaceAutomationRun,
 } from "./workspace-automations";
 
+const { googleDriveFingerprintMock } = vi.hoisted(() => ({ googleDriveFingerprintMock: vi.fn() }));
+
+vi.mock("@/lib/google-drive/import-google-drive-files", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/google-drive/import-google-drive-files")>()),
+  computeGoogleDriveSelectionFingerprint: googleDriveFingerprintMock,
+}));
+
 function expectOk<T, E>(result: Result<T, E>): T {
   if (!result.ok) {
     throw new Error("expected ok result");
@@ -34,6 +41,7 @@ function expectOk<T, E>(result: Result<T, E>): T {
   return result.value;
 }
 import {
+  dispatchChangedGoogleDriveWorkspaceAutomations,
   dispatchContentfulWorkspaceAutomationForManual,
   dispatchContentfulWorkspaceAutomationForSchedule,
   dispatchManualWorkspaceAutomationRun,
@@ -1748,5 +1756,72 @@ describe("workspace automation dispatcher", () => {
       organizationId: scope.organizationId,
     });
     expect(runs).toHaveLength(2);
+  });
+
+  describe("Google Drive changes", () => {
+    async function seedGoogleDriveAutomation() {
+      const scope = await seedDispatchScope();
+      const automation = await seedSourceUploadAutomation({
+        ...scope,
+        name: "Translate Drive files",
+      });
+      // Saving a Drive automation needs a connected account, which these tests do not have.
+      await db
+        .update(schema.workspaceAutomations)
+        .set({
+          triggerConfig: { mode: "google_drive" },
+          toolConfig: {
+            googleDrive: {
+              enabled: true,
+              folderIds: [crypto.randomUUID()],
+              ingest: { enabled: true, projectId: scope.projectId },
+            },
+          },
+        })
+        .where(eq(schema.workspaceAutomations.id, automation.id));
+      return { ...scope, automation };
+    }
+
+    /** Checks every watched drive once, and returns the runs this automation has by now. */
+    async function checkDrive(input: { automation: { id: string } }) {
+      await dispatchChangedGoogleDriveWorkspaceAutomations({ queue });
+      return db
+        .select({ triggerSource: schema.workspaceAutomationRuns.triggerSource })
+        .from(schema.workspaceAutomationRuns)
+        .where(eq(schema.workspaceAutomationRuns.automationId, input.automation.id));
+    }
+
+    const queue = { enqueue: vi.fn(async () => ({ ids: ["queued"] })) };
+
+    it("starts one run a day when access to the drive is lost", async () => {
+      const scope = await seedGoogleDriveAutomation();
+      googleDriveFingerprintMock.mockResolvedValue(err({ code: "google_drive_access_lost" }));
+
+      await checkDrive(scope);
+
+      expect(await checkDrive(scope)).toEqual([{ triggerSource: "google_drive" }]);
+    });
+
+    it("waits when Google Drive does not answer", async () => {
+      const scope = await seedGoogleDriveAutomation();
+      googleDriveFingerprintMock.mockResolvedValue(
+        err({ code: "google_drive_selection_unreadable" }),
+      );
+
+      expect(await checkDrive(scope)).toEqual([]);
+    });
+
+    it("starts a run when the only selected file is gone, and none for an empty folder", async () => {
+      const scope = await seedGoogleDriveAutomation();
+      googleDriveFingerprintMock.mockResolvedValue(
+        ok({ fingerprint: "empty", fileCount: 0, missingCount: 0 }),
+      );
+      expect(await checkDrive(scope)).toEqual([]);
+
+      googleDriveFingerprintMock.mockResolvedValue(
+        ok({ fingerprint: "gone", fileCount: 0, missingCount: 1 }),
+      );
+      expect(await checkDrive(scope)).toHaveLength(1);
+    });
   });
 });

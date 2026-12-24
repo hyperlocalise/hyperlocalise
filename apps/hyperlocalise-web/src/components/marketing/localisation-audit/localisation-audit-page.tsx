@@ -184,9 +184,13 @@ export function LocalisationAuditPage({ locale, leaderboard }: LocalisationAudit
             <Accordion>
               {faqs.map((faq) => (
                 <AccordionItem key={faq.question} value={faq.question}>
-                  <AccordionTrigger className="text-base">{faq.question}</AccordionTrigger>
-                  <AccordionContent className="space-y-3 text-muted-foreground">
-                    {faq.answer}
+                  <AccordionTrigger>
+                    <Text tagName="span" size="medium" weight="medium">
+                      {faq.question}
+                    </Text>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <Box textTone="subtle">{faq.answer}</Box>
                   </AccordionContent>
                 </AccordionItem>
               ))}

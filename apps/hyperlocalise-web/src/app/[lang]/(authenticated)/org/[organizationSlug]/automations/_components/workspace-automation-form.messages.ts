@@ -1103,6 +1103,11 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "RDYoEaU2oe",
     description: "Run history trigger source for Contentful runs",
   },
+  triggerSourceGoogleDrive: {
+    defaultMessage: "Google Drive",
+    id: "tM1DkMXIgD",
+    description: "Run history trigger source for runs started by a change in Google Drive",
+  },
   triggerSourceSourceUpload: {
     defaultMessage: "Source upload",
     id: "HS6xLp94fT",
