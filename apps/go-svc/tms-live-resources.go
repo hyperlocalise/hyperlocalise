@@ -311,6 +311,7 @@ func (api *memoryAPI) getLiveMemoryHandler(r *http.Request, actor memoryActor, p
 		ExternalMemoryID:     &memory.ExternalID,
 		LocaleCoverage:       memory.Languages,
 		SourceLocales:        []string{},
+		TargetLocales:        []string{},
 		SegmentCount:         memory.SegmentCount,
 		CapabilityMode:       &mode,
 		SegmentCapabilities:  json.RawMessage(`{"search":true}`),

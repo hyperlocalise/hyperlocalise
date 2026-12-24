@@ -179,6 +179,9 @@ const TranslationMemoryDetailPageContentView = observer(
     const alignHref = `/org/${organizationSlug}/translation-memories/${memoryId}/align`;
     const settingsHref = `/org/${organizationSlug}/translation-memories/${memoryId}/settings`;
     const canFindReplace = memory?.capabilities?.bulk_mutation?.allowed ?? false;
+    // A live provider memory has no stored entries to select.
+    const canExport =
+      (memory?.capabilities?.export?.allowed ?? false) && !parseLiveProviderMemoryId(memoryId);
     const canReview = memory?.capabilities?.review.allowed ?? false;
     const canDeleteMemory = memory?.capabilities?.delete.allowed ?? false;
     const projectCount = attachedProjectsQuery.data?.length ?? memory?.projectCount ?? 0;
@@ -430,6 +433,7 @@ const TranslationMemoryDetailPageContentView = observer(
           canEdit={canEdit}
           canReview={canReview}
           canBulkDelete={canEdit}
+          canExport={canExport}
           isDeleting={deleteEntry.isPending}
           onDeleteEntry={(entryId) => deleteEntry.mutate(entryId)}
           emptyActions={
@@ -460,6 +464,7 @@ const TranslationMemoryDetailPageContentView = observer(
           <TmFindReplaceDialog
             organizationSlug={organizationSlug}
             memoryId={memoryId}
+            localeCoverage={memory.localeCoverage}
             onReplaced={invalidateEntries}
             onClose={() => pageStore.closeDialog("find-replace")}
           />
@@ -477,7 +482,12 @@ const TranslationMemoryDetailPageContentView = observer(
           organizationSlug={organizationSlug}
           memory={
             pageStore.dialog === "details"
-              ? { ...memory, sourceLocales: memory.sourceLocales ?? [] }
+              ? {
+                  ...memory,
+                  sourceLocales: memory.sourceLocales ?? [],
+                  sourceLocale: memory.sourceLocale ?? null,
+                  targetLocales: memory.targetLocales ?? [],
+                }
               : null
           }
           onClose={() => pageStore.closeDialog("details")}

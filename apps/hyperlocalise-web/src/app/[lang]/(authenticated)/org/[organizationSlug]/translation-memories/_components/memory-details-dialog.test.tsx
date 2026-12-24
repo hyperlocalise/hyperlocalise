@@ -40,6 +40,8 @@ function renderDialog(overrides: Partial<MemoryDetails> = {}) {
     name: "Product UI",
     description: "Web app",
     sourceLocales: ["en-US"],
+    sourceLocale: null,
+    targetLocales: [],
     ...overrides,
   };
   let refresh: (changes: Partial<MemoryDetails>) => void = () => undefined;
@@ -146,10 +148,24 @@ describe("MemoryDetailsDialog", () => {
     expect(locale).toHaveAccessibleDescription(/can't change after entries are added/);
   });
 
-  it("says how a memory without entries gets its source locale", async () => {
-    renderDialog({ sourceLocales: [] });
-    const locale = await field(/^Source locale/);
-    expect(locale).toHaveValue("Not set yet");
-    expect(locale).toHaveAccessibleDescription(/first entries set the source locale/);
+  it("lets the source locale change while there are no entries, and the targets at any time", async () => {
+    const { user } = renderDialog({
+      sourceLocales: [],
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+    });
+    const source = await screen.findByRole("combobox", { name: "Source locale" });
+    expect(source).toHaveTextContent("English (United States) (en-US)");
+    await user.click(source);
+    await user.click(await screen.findByRole("option", { name: /\(ja-JP\)$/ }));
+    await user.click(screen.getByRole("combobox", { name: "Target locales" }));
+    await user.click(await screen.findByRole("option", { name: /\(de-DE\)$/ }));
+    await user.click(save());
+    await waitFor(() =>
+      expect(updateMock).toHaveBeenCalledWith("acme", "memory-1", {
+        sourceLocale: "ja-JP",
+        targetLocales: ["fr-FR", "de-DE"],
+      }),
+    );
   });
 });

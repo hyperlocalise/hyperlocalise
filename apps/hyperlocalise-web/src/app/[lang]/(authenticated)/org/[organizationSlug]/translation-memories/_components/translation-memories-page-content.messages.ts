@@ -40,11 +40,6 @@ export const translationMemoriesPageContentMessages = defineMessages({
     id: "2AHzit242a",
     description: "Fallback error when creating a translation memory fails",
   },
-  memoryCreated: {
-    defaultMessage: "Translation memory created",
-    id: "xZLc+H/X20",
-    description: "Toast after a translation memory is created successfully",
-  },
   memoryCreatedAndImported: {
     defaultMessage: "Translation memory created. Import started.",
     id: "svlHtA8AVW",
@@ -55,10 +50,21 @@ export const translationMemoriesPageContentMessages = defineMessages({
     id: "ht4R+ZpGJt",
     description: "Toast when memory creation succeeds but the follow-up TMX or CSV import fails",
   },
+  importUploadFailed: {
+    defaultMessage: "The file could not be uploaded, so no memory was created. Try again.",
+    id: "rru3WOfFnM",
+    description: "Toast when a new memory is removed again because its file could not be uploaded",
+  },
   nameRequired: {
     defaultMessage: "Translation memory name is required.",
     id: "p+mx30+l3M",
     description: "Validation error when the create translation memory name field is empty",
+  },
+  importFileRequired: {
+    defaultMessage: "Choose a file to import.",
+    id: "iiz94jF8PW",
+    description:
+      "Validation error when creating a translation memory from a file without choosing one",
   },
   importFileInvalid: {
     defaultMessage: "Choose a TMX, XLIFF, XLSX, or CSV file.",

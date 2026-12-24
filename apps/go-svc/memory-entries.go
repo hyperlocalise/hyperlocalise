@@ -436,7 +436,7 @@ func (api *memoryAPI) deleteMemoryEntry(ctx context.Context, actor memoryActor, 
 	if denied, err := api.denyMemoryAction(ctx, actor, m, "edit", true, true); denied {
 		return nil, 0, err
 	}
-	deleted, err := deleteMemoryEntriesAudited(ctx, api.pool, m.ID, []string{entryID}, actor.userID)
+	deleted, err := deleteMemoryEntriesAudited(ctx, api.pool, m.ID, []string{entryID}, m.readLocales, actor.userID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -449,18 +449,19 @@ func (api *memoryAPI) deleteMemoryEntry(ctx context.Context, actor memoryActor, 
 
 // deleteMemoryEntriesAudited deletes entries of one memory and records a "deleted" event for
 // each on its timeline, which outlives the entry. It returns how many were deleted.
-func deleteMemoryEntriesAudited(ctx context.Context, db dictionaryDB, memoryID string, entryIDs []string, actorUserID string) (int, error) {
+func deleteMemoryEntriesAudited(ctx context.Context, db dictionaryDB, memoryID string, entryIDs, readLocales []string, actorUserID string) (int, error) {
 	var deleted int
 	err := db.QueryRow(ctx, `
         with deleted as (
             delete from memory_entries where memory_id=$1 and id = any($2::uuid[])
+                and ($4::text[] is null or target_locale = any($4))
             returning id, memory_id, version
         ), events as (
             insert into memory_entry_events (memory_entry_id, memory_id, event_type, actor_kind, actor_user_id, version, changed_fields, attributes, occurred_at)
             select id, memory_id, 'deleted', 'user', nullif($3, '')::uuid, version, '[]'::jsonb, '{}'::jsonb, now()
             from deleted
         )
-        select count(*) from deleted`, memoryID, entryIDs, actorUserID).Scan(&deleted)
+        select count(*) from deleted`, memoryID, entryIDs, actorUserID, readLocales).Scan(&deleted)
 	return deleted, err
 }
 

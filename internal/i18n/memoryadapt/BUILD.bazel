@@ -5,7 +5,10 @@ go_library(
     srcs = ["memoryadapt.go"],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryadapt",
     visibility = ["//:__subpackages__"],
-    deps = ["//internal/i18n/memoryinterchange"],
+    deps = [
+        "//internal/i18n/icuparser",
+        "//internal/i18n/memoryinterchange",
+    ],
 )
 
 go_test(

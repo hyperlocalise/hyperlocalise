@@ -20,6 +20,8 @@ const memory = {
   name: "Product UI",
   description: "Core product translations for the web app and onboarding emails.",
   sourceLocales: ["en-US"],
+  sourceLocale: "en-US",
+  targetLocales: ["de-DE", "fr-FR"],
 };
 
 const meta = {

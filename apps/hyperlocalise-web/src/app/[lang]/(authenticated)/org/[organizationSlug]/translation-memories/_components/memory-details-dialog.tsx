@@ -39,14 +39,23 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { translationMemoryQueryKey } from "@/lib/memory/translation-memory-query";
 
+import { ProjectSourceLocalePicker } from "../../projects/_components/project-locale-picker";
 import type { MemoryDetails } from "../store/translation-memories-page-store";
 import { memoryDetailsDialogMessages as messages } from "./memory-details-dialog.messages";
+import { MemoryTargetLocalesField } from "./memory-target-locales-field";
 
 export const MEMORY_NAME_MAX_LENGTH = 200;
 /** Enough to say what a memory is for. A longer one from before this limit stays until it changes. */
 export const MEMORY_DESCRIPTION_MAX_LENGTH = 280;
 
-/** Edits the name and description of a workspace memory. The library and the memory's page share it. */
+type MemoryChanges = {
+  name?: string;
+  description?: string;
+  sourceLocale?: string;
+  targetLocales?: string[];
+};
+
+/** Edits the name, description and languages of a workspace memory. The library and the memory's page share it. */
 export function MemoryDetailsDialog({
   organizationSlug,
   memory,
@@ -61,7 +70,7 @@ export function MemoryDetailsDialog({
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   const save = useMutation({
-    mutationFn: ({ id, ...body }: { id: string; name?: string; description?: string }) =>
+    mutationFn: ({ id, ...body }: MemoryChanges & { id: string }) =>
       client.memory.update(organizationSlug, id, body),
     onSuccess: async (_, { id }) => {
       await Promise.all([
@@ -108,7 +117,7 @@ type MemoryDetailsFormProps = {
   isSaving: boolean;
   error: string | null;
   onCancel: () => void;
-  onSave: (changes: { id: string; name?: string; description?: string }) => void;
+  onSave: (changes: MemoryChanges & { id: string }) => void;
 };
 
 /** Keeps the last memory on show while the dialog fades out, after the caller has cleared it. */
@@ -133,13 +142,25 @@ function MemoryDetailsForm({
   const countId = useId();
   // What the person started from. `memory` can be refreshed while they type, and comparing with the
   // newer values would send an untouched field back and undo someone else's edit.
-  const [initial] = useState({ name: memory.name, description: memory.description });
+  const [initial] = useState({
+    name: memory.name,
+    description: memory.description,
+    sourceLocale: memory.sourceLocale ?? "",
+    targetLocales: memory.targetLocales,
+  });
   const [name, setName] = useState(initial.name);
   const [description, setDescription] = useState(initial.description);
+  const [sourceLocale, setSourceLocale] = useState(initial.sourceLocale);
+  const [targetLocales, setTargetLocales] = useState(initial.targetLocales);
   const [submitted, setSubmitted] = useState(false);
 
   const nameChanged = name.trim() !== initial.name;
   const descriptionChanged = description.trim() !== initial.description.trim();
+  // With entries the language is fixed, also when they came while the dialog was open.
+  const sourceLocaleChanged =
+    memory.sourceLocales.length === 0 && sourceLocale !== initial.sourceLocale;
+  const targetLocalesChanged =
+    targetLocales.toSorted().join() !== initial.targetLocales.toSorted().join();
   const tooLong = (max: number) => intl.formatMessage(messages.nameTooLong, { max });
   const nameError = !name.trim()
     ? intl.formatMessage(messages.nameRequired)
@@ -155,15 +176,17 @@ function MemoryDetailsForm({
     event.preventDefault();
     setSubmitted(true);
     if (isSaving || nameError || descriptionError) return;
-    if (!nameChanged && !descriptionChanged) {
+    if (!nameChanged && !descriptionChanged && !sourceLocaleChanged && !targetLocalesChanged) {
       onCancel();
       return;
     }
-    // Only what changed, so someone else's edit to the other field stays.
+    // Only what changed, so someone else's edit to another field stays.
     onSave({
       id: memory.id,
       ...(nameChanged ? { name: name.trim() } : {}),
       ...(descriptionChanged ? { description: description.trim() } : {}),
+      ...(sourceLocaleChanged ? { sourceLocale } : {}),
+      ...(targetLocalesChanged ? { targetLocales } : {}),
     });
   }
 
@@ -218,7 +241,26 @@ function MemoryDetailsForm({
           />
           <FieldError errors={descriptionError ? [{ message: descriptionError }] : undefined} />
         </Field>
-        <MemorySourceLocaleField sourceLocales={memory.sourceLocales} />
+        {memory.sourceLocales.length > 0 ? (
+          <FixedSourceLocaleField memory={memory} />
+        ) : (
+          <ProjectSourceLocalePicker
+            value={sourceLocale}
+            onChange={(locale) => {
+              setSourceLocale(locale);
+              setTargetLocales(targetLocales.filter((target) => target !== locale));
+            }}
+            disabled={isSaving}
+            description={<FormattedMessage {...messages.sourceLocaleHint} />}
+          />
+        )}
+        <MemoryTargetLocalesField
+          value={targetLocales}
+          onChange={setTargetLocales}
+          sourceLocale={sourceLocale}
+          disabled={isSaving}
+          description={<FormattedMessage {...messages.targetLocalesHint} />}
+        />
       </Box>
       {error && !isSaving ? (
         <Alert intent="destructive" announce="urgent">
@@ -242,15 +284,12 @@ function MemoryDetailsForm({
   );
 }
 
-/** The source language, which entries fix, and why it cannot be edited here. */
-function MemorySourceLocaleField({ sourceLocales }: { sourceLocales: readonly string[] }) {
+/** The source language of a memory with entries, and why it cannot be edited. */
+function FixedSourceLocaleField({ memory }: { memory: MemoryDetails }) {
   const intl = useIntl();
-  const hint =
-    sourceLocales.length === 0
-      ? messages.sourceLocaleUnsetHint
-      : sourceLocales.length === 1
-        ? messages.sourceLocaleFixed
-        : messages.sourceLocalesFixed;
+  const locales = [
+    ...new Set([...(memory.sourceLocale ? [memory.sourceLocale] : []), ...memory.sourceLocales]),
+  ];
   return (
     <Field density="compact">
       <FieldLabel>
@@ -259,20 +298,16 @@ function MemorySourceLocaleField({ sourceLocales }: { sourceLocales: readonly st
       <InputGroup>
         <InputGroupInput
           readOnly
-          value={
-            sourceLocales.length === 0
-              ? intl.formatMessage(messages.sourceLocaleUnset)
-              : sourceLocales.map((locale) => formatLocaleOptionLabel(intl, locale)).join(", ")
-          }
+          value={locales.map((locale) => formatLocaleOptionLabel(intl, locale)).join(", ")}
         />
-        {sourceLocales.length > 0 ? (
-          <InputGroupAddon align="inline-end">
-            <LockSimpleIcon aria-hidden />
-          </InputGroupAddon>
-        ) : null}
+        <InputGroupAddon align="inline-end">
+          <LockSimpleIcon aria-hidden />
+        </InputGroupAddon>
       </InputGroup>
       <FieldDescription>
-        <FormattedMessage {...hint} />
+        <FormattedMessage
+          {...(locales.length === 1 ? messages.sourceLocaleFixed : messages.sourceLocalesFixed)}
+        />
       </FieldDescription>
     </Field>
   );

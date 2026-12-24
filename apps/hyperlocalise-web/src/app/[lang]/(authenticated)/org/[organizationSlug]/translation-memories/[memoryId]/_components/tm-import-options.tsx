@@ -78,10 +78,13 @@ export function OptionToggle<Value extends string>({
 export function TmImportOptionsFields({
   value,
   disabled,
+  showConflictMode = true,
   onValueChange,
 }: {
   value: TmImportOptions;
   disabled?: boolean;
+  /** Off for an empty memory, which has no entries to keep or overwrite. */
+  showConflictMode?: boolean;
   onValueChange: (value: TmImportOptions) => void;
 }) {
   const intl = useIntl();
@@ -97,16 +100,21 @@ export function TmImportOptionsFields({
           { value: "approved", label: intl.formatMessage(messages.importReviewStatusApproved) },
         ]}
       />
-      <OptionToggle
-        label={intl.formatMessage(messages.importConflictModeLabel)}
-        value={value.conflictMode}
-        disabled={disabled}
-        onValueChange={(conflictMode) => onValueChange({ ...value, conflictMode })}
-        options={[
-          { value: "add", label: intl.formatMessage(messages.importConflictModeAdd) },
-          { value: "overwrite", label: intl.formatMessage(messages.importConflictModeOverwrite) },
-        ]}
-      />
+      {showConflictMode ? (
+        <OptionToggle
+          label={intl.formatMessage(messages.importConflictModeLabel)}
+          value={value.conflictMode}
+          disabled={disabled}
+          onValueChange={(conflictMode) => onValueChange({ ...value, conflictMode })}
+          options={[
+            { value: "add", label: intl.formatMessage(messages.importConflictModeAdd) },
+            {
+              value: "overwrite",
+              label: intl.formatMessage(messages.importConflictModeOverwrite),
+            },
+          ]}
+        />
+      ) : null}
     </>
   );
 }

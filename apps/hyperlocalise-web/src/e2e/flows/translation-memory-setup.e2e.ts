@@ -16,10 +16,10 @@ import { asc, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { tmImportAttemptDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-attempt-detail.messages";
 import { tmEntryExplorerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.messages";
 import { tmProjectsDialogMessages as projectsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-projects-dialog.messages";
 import { translationMemoryDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
+import { createMemoryDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/create-memory-dialog.messages";
 import { translationMemoriesPageContentMessages as createMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-content.messages";
 import { translationMemoriesPageViewMessages as listMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-view.messages";
 import { translationMemoriesTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-table.messages";
@@ -31,14 +31,7 @@ import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
-import {
-  dismissUpdateAnnouncer,
-  getE2ePage,
-  loginAsAdmin,
-  openDialog,
-  openPage,
-  useE2eBrowser,
-} from "../fixtures/browser";
+import { getE2ePage, loginAsAdmin, openDialog, openPage, useE2eBrowser } from "../fixtures/browser";
 import {
   chooseStringAction,
   editorRow,
@@ -49,6 +42,14 @@ import {
   seedSourceFile,
   signInMember,
 } from "../helpers/content-editor-fixture";
+import {
+  chooseMemoryLocales,
+  createMemoryDescriptionField,
+  createMemoryNameField,
+  openCreateMemoryDialog,
+  openMemoryFromFileDialog,
+  submitCreateMemory,
+} from "../helpers/create-memory-fixture";
 import {
   openEditorTool,
   SHOWN,
@@ -82,6 +83,8 @@ import {
   entryRow,
   importEntriesButton,
   openMemoryPage,
+  previewImportButton,
+  previewMemoryImport,
   readAttempt,
   snapshotEntries,
 } from "../helpers/translation-memory-fixture";
@@ -251,21 +254,7 @@ function memoriesPath(world: World) {
   return organizationPath(world.slug, "/translation-memories");
 }
 
-/** Opens the translation memories page and its create dialog. */
-async function openCreateDialog(world: World) {
-  const { page } = world;
-  await openPage(page, memoriesPath(world), "page-translation-memories");
-  await dismissUpdateAnnouncer(page, 1_000);
-  return openDialog(
-    page,
-    page
-      .getByTestId("page-translation-memories")
-      .getByRole("button", { name: uiText(listMessages.createMemory), exact: true })
-      .first(),
-    uiText(listMessages.createDialogTitle),
-  );
-}
-
+/** The parts of the dialog that creates a memory from a file. */
 function nameBox(dialog: Locator) {
   return dialog.getByPlaceholder(uiText(listMessages.namePlaceholder), { exact: true });
 }
@@ -331,13 +320,12 @@ describe("setting up a translation memory", () => {
       const name = `Ferry memory ${world.suffix}`;
       const description = `Use for ferry strings ${world.suffix}`;
 
-      const dialog = await openCreateDialog(world);
-      await nameBox(dialog).fill(name);
-      await dialog
-        .getByPlaceholder(uiText(listMessages.descriptionPlaceholder), { exact: true })
-        .fill(description);
-      await submitCreate(dialog);
-      await expectToast(page, uiText(createMessages.memoryCreated));
+      const dialog = await openCreateMemoryDialog(page, world.slug);
+      await createMemoryNameField(dialog).fill(name);
+      await createMemoryDescriptionField(dialog).fill(description);
+      await chooseMemoryLocales(dialog, { sourceLocale: "en-US", targetLocales: ["fr-FR"] });
+      await submitCreateMemory(dialog);
+      await expectToast(page, uiText(createMemoryDialogMessages.created));
 
       // It opens the new memory, with no entries and no projects.
       const memoryId = await waitForPathId(page, /\/translation-memories\/[^/]+$/);
@@ -385,7 +373,7 @@ describe("setting up a translation memory", () => {
       const { page } = world;
       const name = `Ferry strings ${world.suffix}`;
 
-      const dialog = await openCreateDialog(world);
+      const dialog = await openMemoryFromFileDialog(page, world.slug);
       await chooseFile(dialog, setupCsv(world, `${name}.csv`));
       await vi.waitFor(async () => expect(await nameBox(dialog).inputValue()).toBe(name), SHOWN);
       await submitCreate(dialog);
@@ -399,7 +387,8 @@ describe("setting up a translation memory", () => {
       // The report is a preview: the memory is empty until the import is confirmed.
       expect(await readMemoryEntries(attempt.memoryId)).toEqual([]);
 
-      await importEntriesButton(page).click({ timeout: 60_000 });
+      await previewMemoryImport(page, attempt.id);
+      await importEntriesButton(page).click();
       expect(
         await waitForMemoryImport(attempt.id, ["completed", "partially_successful", "failed"]),
       ).toEqual({ status: "completed", failureCode: null });
@@ -427,14 +416,17 @@ describe("setting up a translation memory", () => {
 
       let dialog!: Locator;
       const auth = await captureGoSvcAuth(page, /\/translation-memories$/, async () => {
-        dialog = await openCreateDialog(world);
+        dialog = await openMemoryFromFileDialog(page, world.slug);
       });
 
-      // A name of only spaces, without a file.
+      // A name of only spaces, then no file.
       await nameBox(dialog).fill("   ");
       await submitCreate(dialog);
       await dialog
         .getByText(uiText(createMessages.nameRequired), { exact: true })
+        .waitFor({ state: "visible" });
+      await dialog
+        .getByText(uiText(createMessages.importFileRequired), { exact: true })
         .waitFor({ state: "visible" });
       const blank = await callGoSvc(
         auth,
@@ -470,9 +462,7 @@ describe("setting up a translation memory", () => {
       await chooseFile(dialog, setupCsv(world, "ferry-strings.csv"));
       await submitCreate(dialog);
       await waitForImportReport(page);
-      await page
-        .getByRole("button", { name: uiText(tmImportAttemptDetailMessages.importEntries) })
-        .waitFor({ state: "visible", timeout: 60_000 });
+      await previewImportButton(page).waitFor({ state: "visible", timeout: 60_000 });
       expect(createRequests).toHaveLength(1);
       expect(await readMemories(world.organizationId)).toMatchObject([{ name }]);
     },
