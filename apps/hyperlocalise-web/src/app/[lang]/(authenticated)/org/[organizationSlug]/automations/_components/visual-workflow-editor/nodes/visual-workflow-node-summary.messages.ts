@@ -233,6 +233,26 @@ export const visualWorkflowNodeSummaryMessages = defineMessages({
     id: "Ti4dqB/SwM",
     description: "Card subtitle of a Crowdin progress step that checks tasks too",
   },
+  noTms: {
+    defaultMessage: "No TMS picked",
+    id: "tcuFw4nOw8",
+    description: "Card subtitle of a TMS step before a translation management system is picked",
+  },
+  tmsSmartling: {
+    defaultMessage: "Smartling",
+    id: "F87EXAxtX0",
+    description: "Card subtitle of a TMS step that works with Smartling",
+  },
+  tmsPhrase: {
+    defaultMessage: "Phrase",
+    id: "qVJ+v1y7u8",
+    description: "Card subtitle of a TMS step that works with Phrase",
+  },
+  tmsLokalise: {
+    defaultMessage: "Lokalise",
+    id: "bUxWXgPiwr",
+    description: "Card subtitle of a TMS step that works with Lokalise",
+  },
   oneCondition: {
     defaultMessage: "1 condition",
     id: "j9rLhrTP4T",

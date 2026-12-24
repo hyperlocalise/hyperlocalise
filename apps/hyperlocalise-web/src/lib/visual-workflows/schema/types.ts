@@ -62,6 +62,9 @@ export type VisualCatalogType =
   | "action.crowdin_pre_translate"
   | "action.crowdin_create_task"
   | "action.crowdin_check_progress"
+  | "action.tms_create_job"
+  | "action.tms_check_progress"
+  | "action.tms_get_translations"
   | "logic.if"
   | "logic.switch"
   | "logic.set"
@@ -127,6 +130,13 @@ export const JOB_CHANGED_JOB_KINDS: readonly VisualJobChangedJobKind[] = JOB_KIN
 );
 
 export type VisualCrowdinTaskType = "translate" | "proofread";
+
+/** The TMSs the provider-neutral TMS steps work with. Crowdin has steps of its own. */
+export const VISUAL_TMS_PROVIDERS = ["smartling", "phrase", "lokalise"] as const;
+export type VisualTmsProvider = (typeof VISUAL_TMS_PROVIDERS)[number];
+
+/** Translations brought back go to review, or the ones that changed are approved. */
+export type VisualTmsImportMode = "needs_review" | "approve_changed";
 
 export type VisualComparisonOperator =
   | "equal"
@@ -736,6 +746,50 @@ export type VisualNodeConfig =
       /** A pre-translation whose status is reported alongside the progress. */
       preTranslationId: string;
       /** Whose Crowdin connection the step uses; set by the server when the workflow is saved. */
+      workosUserId?: string;
+      onError?: VisualNodeErrorBehavior;
+    }
+  | {
+      kind: "action.tms_create_job";
+      /** Empty until the person picks one; publishing asks for it. */
+      provider: VisualTmsProvider | "";
+      /** The project's ID in the TMS. */
+      tmsProjectId: string;
+      /** The uploaded source file, a version of a project file here. */
+      sourceFileId: string;
+      /** Comma-separated language codes; empty means every target language of the TMS project. */
+      languageIds: string;
+      title: string;
+      description: string;
+      /** ISO date, a period such as `+3d`, or a template; empty means no due date. */
+      dueAt?: string;
+      /** Comma-separated user ids. Lokalise only: the other TMSs assign by their own workflow. */
+      assigneeIds: string;
+      /** Whose TMS connection the step uses; set by the server when the workflow is saved. */
+      workosUserId?: string;
+      onError?: VisualNodeErrorBehavior;
+    }
+  | {
+      kind: "action.tms_check_progress";
+      provider: VisualTmsProvider | "";
+      tmsProjectId: string;
+      /** Comma-separated job ids; empty looks over every open job of the TMS project. */
+      jobIds: string;
+      /** Whose TMS connection the step uses; set by the server when the workflow is saved. */
+      workosUserId?: string;
+      onError?: VisualNodeErrorBehavior;
+    }
+  | {
+      kind: "action.tms_get_translations";
+      provider: VisualTmsProvider | "";
+      tmsProjectId: string;
+      jobIds: string;
+      /** The source file the translations belong to, the one that was sent. */
+      sourceFileId: string;
+      /** Comma-separated language codes; empty means every language of the jobs. */
+      languageIds: string;
+      importMode: VisualTmsImportMode;
+      /** Whose TMS connection the step uses; set by the server when the workflow is saved. */
       workosUserId?: string;
       onError?: VisualNodeErrorBehavior;
     }

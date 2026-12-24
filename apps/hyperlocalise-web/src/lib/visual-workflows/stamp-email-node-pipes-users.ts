@@ -22,6 +22,9 @@ const CREDENTIAL_OWNER_KINDS = new Set<VisualNodeConfig["kind"]>([
   "action.crowdin_pre_translate",
   "action.crowdin_create_task",
   "action.crowdin_check_progress",
+  "action.tms_create_job",
+  "action.tms_check_progress",
+  "action.tms_get_translations",
   "action.pick_assignee",
 ]);
 
@@ -33,6 +36,9 @@ type CredentialOwnerNodeConfig = Extract<
       | "action.crowdin_pre_translate"
       | "action.crowdin_create_task"
       | "action.crowdin_check_progress"
+      | "action.tms_create_job"
+      | "action.tms_check_progress"
+      | "action.tms_get_translations"
       | "action.pick_assignee";
   }
 >;

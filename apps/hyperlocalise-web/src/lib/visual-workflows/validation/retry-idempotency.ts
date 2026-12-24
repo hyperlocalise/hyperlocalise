@@ -31,6 +31,8 @@ const EXTERNAL_TYPES: ReadonlySet<VisualCatalogType> = new Set([
   "action.update_job",
   "action.crowdin_pre_translate",
   "action.crowdin_create_task",
+  "action.tms_create_job",
+  "action.tms_get_translations",
   "ai.agent",
   "ai.decide",
 ]);
@@ -63,6 +65,9 @@ const REPEATABLE_ACTION_TYPES: ReadonlySet<VisualCatalogType> = new Set([
   "action.update_job",
   "action.pick_assignee",
   "action.crowdin_check_progress",
+  "action.tms_check_progress",
+  // Importing the same translations again leaves them as they are.
+  "action.tms_get_translations",
   // Only reads its inputs and asks a decision model; a repeat bills the tokens again, nothing more.
   "ai.decide",
 ]);

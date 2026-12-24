@@ -34,12 +34,22 @@ type SmartlingFile = {
   strings: { hashcode: string; key: string; text: string }[];
 };
 
+type SmartlingJob = {
+  translationJobUid: string;
+  jobName: string;
+  jobStatus: string;
+  targetLocaleIds: string[];
+  dueDate: string | null;
+};
+
 type SmartlingProject = {
   id: string;
   name: string;
   sourceLocale: string;
   targetLocales: string[];
   files: SmartlingFile[];
+  /** Jobs somebody made in Smartling before the test. None when left out. */
+  jobs?: SmartlingJob[];
 };
 
 export type SmartlingGlossary = {
@@ -72,7 +82,7 @@ type SmartlingRequest = {
   method: string;
   path: string;
   query: Record<string, string>;
-  /** The JSON body of a call that is not a GET. */
+  /** The JSON body of a call that is not a GET, or the fields of a form with its file as text. */
   body?: unknown;
 };
 
@@ -185,6 +195,19 @@ export async function setSmartlingMode(
   mode: "normal" | "fail" | "revoked",
 ) {
   await control("PUT", account, "/mode", { mode });
+}
+
+/**
+ * Gives a job this status, as its people do. `files` holds the published file for each locale, with
+ * the strings that are done.
+ */
+export async function setSmartlingJobStatus(
+  account: SmartlingAccount,
+  jobId: string,
+  status: "IN_PROGRESS" | "COMPLETED" | "CANCELLED",
+  files: Record<string, string> = {},
+) {
+  await control("PUT", account, `/jobs/${encodeURIComponent(jobId)}`, { status, files });
 }
 
 /** Every request Smartling received from the app, oldest first. */

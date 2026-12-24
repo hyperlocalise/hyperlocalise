@@ -52,6 +52,13 @@ import {
   CardHeader,
   CardTitle,
 } from "./card";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "./carousel";
 import { ChartContainer, ChartLegendContent, ChartTooltipContent } from "./chart";
 import { Checkbox } from "./checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./collapsible";
@@ -302,6 +309,29 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a carousel", () => {
+    render(
+      <IntlProvider locale="en">
+        {/* @ts-expect-error A carousel takes no className */}
+        <Carousel className="p-9" style={{ color: "red" }}>
+          {/* @ts-expect-error Carousel content takes no className */}
+          <CarouselContent className="p-9">
+            {/* @ts-expect-error A carousel item takes no className */}
+            <CarouselItem className="p-9">Slide</CarouselItem>
+          </CarouselContent>
+          {/* @ts-expect-error A carousel button takes no className */}
+          <CarouselPrevious className="p-9" />
+          {/* @ts-expect-error A carousel button takes no className */}
+          <CarouselNext className="p-9" />
+        </Carousel>
+      </IntlProvider>,
+    );
+
+    expect(screen.getByText("Slide")).toBeInTheDocument();
+    expect(document.querySelector(".p-9")).toBeNull();
+    expect(screen.getByRole("region").style.color).toBe("");
   });
 
   it("ignores styling passed to the parts of a chart", () => {

@@ -179,6 +179,9 @@ const tepTemplateDraft = fromVisualWorkflowV3Definition(
 const twoStepReviewTemplateDraft = fromVisualWorkflowV3Definition(
   buildVisualWorkflowTemplate("two-step-review-on-upload"),
 );
+const translateInTmsTemplateDraft = fromVisualWorkflowV3Definition(
+  buildVisualWorkflowTemplate("translate-in-tms"),
+);
 
 /** The MTPE template as it opens: four steps in a line, one run for a whole sync. */
 export const MtpeTemplate: Story = {
@@ -213,6 +216,24 @@ export const TwoStepReviewTemplate: Story = {
     initialEdges: twoStepReviewTemplateDraft.edges,
     previewMode: true,
     playgroundMode: true,
+  },
+};
+
+/** The template that sends a file to another TMS. Its first TMS step asks which TMS to use. */
+export const TranslateInTmsTemplate: Story = {
+  name: "Template: Translate in your TMS",
+  args: {
+    initialName: "Translate in your TMS",
+    initialNodes: translateInTmsTemplateDraft.nodes,
+    initialEdges: translateInTmsTemplateDraft.edges,
+    previewMode: true,
+    playgroundMode: true,
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: /TMS job.*TMS is required/ }));
+    await expect(
+      await canvas.findByRole("textbox", { name: "TMS project ID" }),
+    ).toBeInTheDocument();
   },
 };
 
