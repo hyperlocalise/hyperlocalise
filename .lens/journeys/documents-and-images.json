@@ -79,6 +79,11 @@
               "id": "document.paragraph.added",
               "title": "A paragraph that is only in the translation",
               "who": "Translator"
+            },
+            {
+              "id": "document.paragraph.links",
+              "title": "Links that lead elsewhere than in the source",
+              "who": "Translator"
             }
           ]
         },

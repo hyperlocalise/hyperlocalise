@@ -17,7 +17,7 @@ import { extractInternalMarkupSpans } from "./content-editor-internal-markup";
 import {
   collectStandardMarkdownDelimiters,
   formatMarkdownMarkupForDisplay,
-  recoverMarkdownMarkupTokens,
+  protectMarkdownMarkupKeepingLinks,
   type MarkdownMarkupDisplayOptions,
 } from "./content-editor-markdown-markup";
 
@@ -257,7 +257,7 @@ export function persistMarkdownCatTarget(
 ): string {
   const heading = headingLiteral ?? sourceHeadingIdLiteral(sourceText, serializedDisplay);
   const withHeading = reattachMarkdownHeadingId(serializedDisplay, heading);
-  return recoverMarkdownMarkupTokens(sourceText, withHeading) ?? withHeading;
+  return protectMarkdownMarkupKeepingLinks(sourceText, withHeading);
 }
 
 export type MarkdownEditorDoc = {
