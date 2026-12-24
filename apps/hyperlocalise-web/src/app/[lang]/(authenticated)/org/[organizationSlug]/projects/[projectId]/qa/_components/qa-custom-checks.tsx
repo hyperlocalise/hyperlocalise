@@ -28,7 +28,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Text } from "@/components/ui/typography";
-import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import { Language } from "@/components/ui/language";
 import { qaCustomCheckError, type QaCustomCheckError } from "@/lib/qa/custom-check-error";
 import {
   MAX_QA_CUSTOM_CHECK_MESSAGE_LENGTH,
@@ -92,7 +92,7 @@ export const QaCustomChecks = observer(function QaCustomChecks({
                   ) : null}
                   {rule.locales?.map((locale) => (
                     <Badge key={locale} variant="outline">
-                      {formatLocaleDisplayName(intl, locale)}
+                      <Language locale={locale} show="name" />
                     </Badge>
                   ))}
                 </Row>
@@ -306,7 +306,7 @@ const QaCustomCheckForm = observer(function QaCustomCheckForm({
                       store.updateCustomCheck({ locales: next.length > 0 ? next : undefined });
                     }}
                   />
-                  {formatLocaleDisplayName(intl, locale)}
+                  <Language locale={locale} show="name" />
                 </label>
               ))}
             </Row>

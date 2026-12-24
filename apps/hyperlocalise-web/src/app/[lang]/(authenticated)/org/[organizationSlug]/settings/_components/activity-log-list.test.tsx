@@ -222,7 +222,7 @@ describe("ActivityLogList", () => {
     );
 
     expect(screen.getByText(/added a translation/)).toBeInTheDocument();
-    expect(screen.getByText("fr-FR")).toBeInTheDocument();
+    expect(screen.getByText("French (France)")).toBeInTheDocument();
     expect(screen.getByText("Model: Claude Sonnet 4.5")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open job" })).toHaveAttribute(
       "href",

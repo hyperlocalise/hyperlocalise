@@ -108,7 +108,7 @@ describe("video refinement workspace", () => {
     await user.click(screen.getByRole("tab", { name: "On-screen text" }));
     await user.click(screen.getByRole("button", { name: "Add text manually" }));
     await user.type(screen.getByLabelText("Original text"), "Welcome");
-    await user.type(screen.getByLabelText("Exact replacement (fr)"), "Bienvenue");
+    await user.type(screen.getByLabelText(/^Exact replacement/), "Bienvenue");
     await user.click(screen.getByRole("button", { name: "Generate new version" }));
     expect(props.onRegenerate).toHaveBeenCalledWith({
       instructions: expect.stringContaining(

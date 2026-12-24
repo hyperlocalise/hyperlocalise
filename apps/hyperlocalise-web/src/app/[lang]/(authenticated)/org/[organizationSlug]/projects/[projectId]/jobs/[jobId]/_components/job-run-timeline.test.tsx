@@ -158,7 +158,7 @@ describe("Agent timeline", () => {
       screen.getByText("The AI provider is busy. Attempt 2 of 3 starts in 9 minutes."),
     ).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Show timeline" }));
-    expect(await screen.findByText("Waiting to retry de-DE")).toBeVisible();
+    expect(await screen.findByText(/^Waiting to retry/)).toBeVisible();
     expect(screen.getByText("Attempt 2 of 3 · The AI provider is busy.")).toBeVisible();
 
     rerender(at(13));
@@ -171,11 +171,11 @@ describe("Agent timeline", () => {
       createdAt: new Date(JOB_ACTIVITY_FIXTURE_START + 13 * 60_000).toISOString(),
     } as typeof progress;
     rerender(at(14, [...waitingToRetryJobEvents, later]));
-    expect(screen.getByText("Retried de-DE")).toBeVisible();
+    expect(screen.getByText(/^Retried/)).toHaveTextContent("German (Germany)");
   });
   it.each([
-    { cancelledAt: 5, title: "Stopped before retrying de-DE" },
-    { cancelledAt: 13, title: "Retried de-DE" },
+    { cancelledAt: 5, title: "Stopped before retrying" },
+    { cancelledAt: 13, title: "Retried" },
   ])("says '$title' for a job cancelled after $cancelledAt minutes", async (scenario) => {
     const user = userEvent.setup();
     const [cancelled] = jobEventsFixture([
@@ -264,7 +264,7 @@ describe("Agent timeline", () => {
     await user.click(screen.getByRole("button", { name: "Show timeline" }));
     await user.click(
       await screen.findByRole("button", {
-        name: /Couldn't translate fr-FR.*3 strings failed · The AI provider was too busy/,
+        name: /Couldn't translate French.*3 strings failed · The AI provider was too busy/,
       }),
     );
     const details = within(screen.getByRole("region", { name: "Failure details" }));
@@ -314,7 +314,7 @@ describe("Agent timeline", () => {
     );
     await user.click(screen.getByRole("button", { name: "Show timeline" }));
     expect(screen.getByText("Run start not recorded")).toBeVisible();
-    await user.click(screen.getByRole("button", { name: /translate fr-FR/ }));
+    await user.click(screen.getByRole("button", { name: /translate French/ }));
     expect(screen.getByText("Not recorded")).toBeVisible();
   });
 });

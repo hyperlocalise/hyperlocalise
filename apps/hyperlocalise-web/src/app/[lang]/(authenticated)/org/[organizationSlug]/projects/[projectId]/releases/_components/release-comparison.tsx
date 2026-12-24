@@ -42,6 +42,8 @@ import {
   ViewToolbarFilterMenu,
   type ViewToolbarActiveFilter,
 } from "@/components/ui/view-toolbar";
+import { Language } from "@/components/ui/language";
+import { languageFilterOption } from "@/components/ui/view-toolbar-language-option";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import type { OtaHistoryChange, OtaReleaseComparison } from "@/lib/ota/release-history";
 
@@ -347,10 +349,7 @@ function ComparisonChanges({
                   label: localeLabel,
                   options: diff.locales
                     .filter((locale) => locale.changes > 0)
-                    .map(({ locale }) => ({
-                      value: locale,
-                      label: formatLocaleDisplayName(intl, locale),
-                    })),
+                    .map(({ locale }) => languageFilterOption(intl, locale)),
                 },
                 {
                   id: "exportPath",
@@ -443,7 +442,7 @@ function ComparisonChanges({
                       {change.key}
                     </Text>
                     <Text tagName="span" size="xsmall" tone="subtle">
-                      {formatLocaleDisplayName(intl, change.locale)}
+                      <Language locale={change.locale} show="name" />
                     </Text>
                   </TableRowHeader>
                   <TableCell>

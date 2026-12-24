@@ -25,12 +25,6 @@ export const memoryListMessages = defineMessages({
     id: "k7+7pXhrLD",
     description: "Fallback when a translation memory has no locale coverage",
   },
-  localeCoverageOverflow: {
-    defaultMessage: "{locales} +{count}",
-    id: "B+FxSZUvzp",
-    description:
-      "Locale coverage summary showing the first locales plus how many more are not listed",
-  },
   unknownSegmentCount: {
     defaultMessage: "Unknown",
     id: "dHB1MtjiIw",

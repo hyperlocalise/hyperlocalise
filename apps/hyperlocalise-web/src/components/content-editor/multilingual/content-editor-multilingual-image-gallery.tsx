@@ -38,6 +38,7 @@ import { Text, Title } from "@/components/ui/typography";
 import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Language } from "@/components/ui/language";
 import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
 import { useContentEditorSegmentTarget } from "@/components/content-editor/project-file/use-content-editor-segment-target";
 import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
@@ -116,7 +117,6 @@ function GalleryCard({
   children: ReactNode;
   footer?: ReactNode;
 }) {
-  const intl = useIntl();
   return (
     <Box
       tagName="article"
@@ -141,11 +141,8 @@ function GalleryCard({
       >
         <Box minWidth="0">
           <Title tagName="h3" lineClamp={1} typographyRole="group-title" tone="content">
-            {formatLocaleDisplayName(intl, locale)}
+            <Language locale={locale} />
           </Title>
-          <Text font="mono" size="xsmall" tone="subtle">
-            {locale}
-          </Text>
         </Box>
         {badge}
       </Box>
@@ -599,10 +596,7 @@ export const ContentEditorMultilingualImageGallery = observer(
                         });
                       }}
                     >
-                      {formatLocaleDisplayName(intl, locale)}{" "}
-                      <Text tagName="span" tone="subtle" size="inherit">
-                        {locale}
-                      </Text>
+                      <Language locale={locale} />
                     </DropdownMenuCheckboxItem>
                   ))}
                 </DropdownMenuGroup>

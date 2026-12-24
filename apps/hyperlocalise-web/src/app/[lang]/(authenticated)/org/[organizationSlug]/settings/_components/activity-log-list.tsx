@@ -46,6 +46,7 @@ import { Row } from "@/components/ui/layout/row";
 import { List, ListItem } from "@/components/ui/list";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Language } from "@/components/ui/language";
 
 import { activityLogsPageContentMessages as messages } from "./activity-logs-page-content.messages";
 
@@ -505,11 +506,7 @@ function ActivityLogRow({
               textSize="xsmall"
               textTone="subtle"
             >
-              {targetLocale ? (
-                <Text tagName="span" font="mono" size="inherit">
-                  {targetLocale}
-                </Text>
-              ) : null}
+              {targetLocale ? <Language locale={targetLocale} show="name" /> : null}
               {modelId ? (
                 <Tooltip>
                   <TooltipTrigger render={<Box tagName="span" />}>

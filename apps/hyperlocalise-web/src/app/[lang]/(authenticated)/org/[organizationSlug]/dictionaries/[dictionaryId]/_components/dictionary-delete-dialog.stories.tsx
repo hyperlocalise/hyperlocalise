@@ -13,6 +13,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, waitFor, within } from "storybook/test";
 
+import { FailureNotice } from "@/components/ui/failure-notice";
+
 import { DictionaryDeleteDialog } from "./dictionary-delete-dialog";
 
 const meta = {
@@ -67,5 +69,16 @@ export const Archived: Story = {
   play: async () => {
     const dialog = within(await screen.findByRole("alertdialog"));
     await expect(dialog.queryByRole("button", { name: "Archive instead" })).toBeNull();
+  },
+};
+
+export const NotDeleted: Story = {
+  args: {
+    failure: (
+      <FailureNotice
+        title="Couldn't delete the dictionary"
+        reason="Only workspace admins can delete a dictionary that projects use."
+      />
+    ),
   },
 };

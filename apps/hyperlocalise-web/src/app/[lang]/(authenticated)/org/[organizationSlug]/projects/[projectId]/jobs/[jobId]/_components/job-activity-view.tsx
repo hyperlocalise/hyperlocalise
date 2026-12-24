@@ -42,6 +42,7 @@ import { cn } from "@/lib/primitives/cn";
 import type { JobDetailField, JobRetryPlan } from "@/lib/job-events/job-events-contract";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { Language } from "@/components/ui/language";
 import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import {
@@ -224,7 +225,7 @@ function RunSummary({ run, explained }: { run: JobActivityRun; explained: boolea
             values={{
               done,
               total,
-              locale: locale.locale,
+              locale: <Language locale={locale.locale} show="code" />,
               remaining: intl.formatMessage(messages.remaining, {
                 count: remainingStrings(locale),
               }),
@@ -380,7 +381,7 @@ function LocaleRow({
     >
       <LocaleStatusIcon locale={locale} live={live} />
       <Text lineHeight="loose" tagName="span" lineClamp={1} weight="medium" size="inherit">
-        {locale.locale}
+        <Language locale={locale.locale} />
       </Text>
       <Box
         tagName="span"

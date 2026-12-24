@@ -257,22 +257,33 @@ export function getCommonLocaleDisplayNameMessage(locale: string): MessageDescri
   return commonLocaleMessageByCode[canonical as CommonLocale];
 }
 
+type LocaleNameIntl = {
+  /** The app's language, for names that have no message. English when left out. */
+  locale?: string;
+  formatMessage: (descriptor: MessageDescriptor) => string;
+};
+
 /** Localised display name for a BCP-47 tag; falls back to Intl.DisplayNames for unknown tags. */
-export function formatLocaleDisplayName(
-  intl: { formatMessage: (descriptor: MessageDescriptor) => string },
-  locale: string,
-): string {
+export function formatLocaleDisplayName(intl: LocaleNameIntl, locale: string): string {
   const message = getCommonLocaleDisplayNameMessage(locale);
   if (message) {
     return intl.formatMessage(message);
   }
-  return getLocaleLabel(locale);
+  return getLocaleLabel(locale, intl.locale);
 }
 
 /** Display name with locale code, e.g. "French (France) (fr-FR)". */
-export function formatLocaleOptionLabel(
-  intl: { formatMessage: (descriptor: MessageDescriptor) => string },
-  locale: string,
-): string {
+export function formatLocaleOptionLabel(intl: LocaleNameIntl, locale: string): string {
   return `${formatLocaleDisplayName(intl, locale)} (${canonicalizeLocale(locale) ?? locale})`;
+}
+
+/**
+ * Names in one sentence, such as "French (France) and German (Germany)". For text that has to be a
+ * string, such as an accessible name. Anywhere else, show `LanguageList`.
+ */
+export function formatLocaleNameList(
+  intl: LocaleNameIntl & { formatList: (values: string[]) => string },
+  locales: readonly string[],
+): string {
+  return intl.formatList(locales.map((locale) => formatLocaleDisplayName(intl, locale)));
 }

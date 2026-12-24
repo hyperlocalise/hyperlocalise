@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -44,6 +44,8 @@ type DeleteDialogContentProps = {
   projects: DictionaryDeleteProjects;
   archiving: boolean;
   deleting: boolean;
+  /** The `notice` of `useFailureNotice`, shown above the buttons. */
+  failure?: ReactNode;
   onArchive: () => void;
   onDelete: () => void;
 };
@@ -79,6 +81,7 @@ const DeleteDialogBody = memo(
     projects,
     archiving,
     deleting,
+    failure,
     onArchive,
     onDelete,
   }: DeleteDialogContentProps & { open: boolean }) {
@@ -99,6 +102,7 @@ const DeleteDialogBody = memo(
             <FormattedMessage {...messages.permanent} />
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {failure}
         <AlertDialogFooter>
           {status === "archived" ? null : (
             <AlertDialogAction

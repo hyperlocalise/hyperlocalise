@@ -57,7 +57,7 @@ import {
   readTranslationJobs,
 } from "../helpers/job-page-fixture";
 import { BACKGROUND_WORK } from "../helpers/public-api";
-import { uiText } from "../helpers/ui-text";
+import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -284,10 +284,7 @@ describe("AI translation of ticked strings that goes wrong", () => {
           .getByRole("img", { name: uiText(jobActivityViewMessages.localeStatusFailed) })
           .waitFor({ state: "visible" });
         await jobButton(page, jobActivityViewMessages.showTimeline).click();
-        const failure = activityRow(
-          page,
-          uiText(jobActivityViewMessages.stepLocaleFailed, { locale: FRENCH }),
-        );
+        const failure = activityRow(page, uiPattern(jobActivityViewMessages.stepLocaleFailed));
         await failure.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         const reason = await failure.textContent();
         expect(reason).toContain(uiText(jobActivityViewMessages.failedStrings, { count: 1 }));

@@ -30,11 +30,6 @@ export const multilingualMessages = defineMessages({
     id: "BnVSqljQov",
     description: "Multilingual table key label",
   },
-  source: {
-    defaultMessage: "{language} (source)",
-    id: "1A3oOwAeXf",
-    description: "Multilingual table source label",
-  },
   missing: {
     defaultMessage: "Not translated",
     id: "CuNKMtOPln",

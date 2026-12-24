@@ -29,6 +29,7 @@ import {
 } from "@phosphor-icons/react";
 import type { IntlShape, MessageDescriptor } from "react-intl";
 
+import { LanguageList } from "@/components/ui/language";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { isAgentAssignedJob, readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
 import { nativeJobSourceFileDisplayLabel } from "@/lib/projects/jobs/native-job-source-file-display";
@@ -38,7 +39,6 @@ import type { TmsProviderLiveJobDetail } from "@/lib/providers/jobs/tms-provider
 import { JOB_STATUS_KINDS } from "../../../../../jobs/_components/job-status-kind";
 import { getJobDisplayStatusMessage } from "../../../../../jobs/_components/jobs-page-view.messages";
 import {
-  formatLocaleList,
   formatReadinessProgress,
   formatWordsToDo,
   getReadinessNumber,
@@ -209,12 +209,10 @@ export function jobDetailTaskProperties(
         intl.formatMessage(messages.percentTranslated, { progress }))
       : null;
   const providerName = formatProviderKind(input.externalProviderKind);
-  const targetLocales = formatLocaleList(
-    resolveProviderTargetLocales(
-      input.externalProviderKind,
-      payload,
-      input.externalTargetLocales?.length ? input.externalTargetLocales : input.nativeTargetLocales,
-    ),
+  const targetLocales = resolveProviderTargetLocales(
+    input.externalProviderKind,
+    payload,
+    input.externalTargetLocales?.length ? input.externalTargetLocales : input.nativeTargetLocales,
   );
   const kindLabel = formatJobKind(input.kind, intl);
   const taskType =
@@ -256,7 +254,7 @@ export function jobDetailTaskProperties(
       id: "target-locales",
       icon: TranslateIcon,
       label: intl.formatMessage(messages.labelTargetLocales),
-      value: targetLocales,
+      value: <LanguageList locales={targetLocales} show="full" empty={emptyValue} />,
     },
     {
       id: "assignees",

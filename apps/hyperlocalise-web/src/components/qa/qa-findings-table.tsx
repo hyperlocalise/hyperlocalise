@@ -65,9 +65,9 @@ import { Field, FieldLabel, FieldDescription } from "@/components/ui/field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
 import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
+import { Language } from "@/components/ui/language";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { cn } from "@/lib/primitives/cn";
 import { contentEditorGuidelineCheckMessages } from "@/components/content-editor/project-file/content-editor-guideline-checks.messages";
 import {
@@ -717,7 +717,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
               textTone="subtle"
             >
               <Text tagName="span" size="inherit" tone="content">
-                {formatLocaleOptionLabel(intl, finding.targetLocale)}
+                <Language locale={finding.targetLocale} />
               </Text>
               <Text
                 tagName="span"
@@ -932,7 +932,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         </Rows>
         <Rows spacing="0.5u">
           <Text size="xsmall" weight="medium" tone="subtle">
-            {formatLocaleOptionLabel(intl, finding.targetLocale)}
+            <Language locale={finding.targetLocale} />
           </Text>
           {annotating ? (
             <QaMqmSelectableText

@@ -18,6 +18,7 @@ import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { Title } from "@/components/ui/typography";
 import { Rows } from "@/components/ui/layout/rows";
+import { Language } from "@/components/ui/language";
 
 import { ContentEditorMessagePreview } from "./content-editor-target-editor";
 
@@ -43,7 +44,7 @@ export function ContentEditorEditorSourceSection({
         <Title tagName="h3" typographyRole="label-title" tone="subtle">
           <FormattedMessage
             {...contentEditorEditorPanelMessages.sourceHeading}
-            values={{ locale: sourceLocale }}
+            values={{ locale: <Language locale={sourceLocale} show="code" /> }}
           />
         </Title>
       </Rows>

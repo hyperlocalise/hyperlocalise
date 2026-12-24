@@ -221,11 +221,6 @@ export const jobsPageViewMessages = defineMessages({
     id: "AeHzXlSphR",
     description: "Personal jobs page heading",
   },
-  noLocalesOrAssignees: {
-    defaultMessage: "No locales or assignees",
-    id: "c4wtcYLzS0",
-    description: "Task details fallback when a job has neither locales nor assignees",
-  },
   unfinishedLocales: {
     defaultMessage: "Unfinished: {locales}",
     id: "lj5gu7kJqA",

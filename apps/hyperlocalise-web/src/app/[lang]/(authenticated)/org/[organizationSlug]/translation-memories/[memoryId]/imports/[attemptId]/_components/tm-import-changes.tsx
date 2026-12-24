@@ -31,6 +31,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import type {
   MemoryImportSampleChange,
   MemoryImportSummary,
@@ -174,8 +175,8 @@ export function TmImportSampleChanges({ samples }: { samples: MemoryImportSample
                 >
                   <SampleTranslation sample={sample} />
                 </TableCell>
-                <TableCell mono label={<FormattedMessage {...messages.localeColumn} />}>
-                  {sample.targetLocale}
+                <TableCell label={<FormattedMessage {...messages.localeColumn} />}>
+                  <Language locale={sample.targetLocale} show="name" />
                 </TableCell>
               </TableRow>
             );

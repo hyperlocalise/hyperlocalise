@@ -271,8 +271,8 @@ describe("CreateTranslationJobDialog", () => {
 
     renderDialog();
 
-    expect(screen.getByText("fr-FR")).toBeInTheDocument();
-    expect(screen.getByText("de-DE")).toBeInTheDocument();
+    expect(screen.getByText("French (France)")).toBeInTheDocument();
+    expect(screen.getByText("German (Germany)")).toBeInTheDocument();
     expect(screen.getByText("🇫🇷")).toBeInTheDocument();
     expect(screen.getByText("🇩🇪")).toBeInTheDocument();
 
@@ -340,8 +340,8 @@ describe("CreateTranslationJobDialog", () => {
     view.rerender(dialogTree(queryClient, { open: false, targetLocales: ["vi", "fr-FR"] }));
     view.rerender(dialogTree(queryClient, { targetLocales: ["de-DE"] }));
 
-    expect(screen.queryByText("vi")).not.toBeInTheDocument();
-    expect(screen.getByText("de-DE")).toBeInTheDocument();
+    expect(screen.queryByText("Vietnamese")).not.toBeInTheDocument();
+    expect(screen.getByText("German (Germany)")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Translate with agent" }));
 

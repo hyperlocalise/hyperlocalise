@@ -16,13 +16,14 @@ import { useState } from "react";
 import { CheckIcon, XIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { toast } from "sonner";
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
 import { readableEnumLabel } from "@/components/glossary/glossary-term-property-pickers";
-import { LocaleName } from "@/components/locale-name/locale-name";
+
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
@@ -51,6 +52,7 @@ import type {
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { Language } from "@/components/ui/language";
 
 import { usageStatusMessages } from "./glossary-concept-status-table";
 import { GlossaryProposalRejectPopover } from "./glossary-proposal-reject-popover";
@@ -94,6 +96,7 @@ export function GlossaryProposalsTab({
   canReview: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
@@ -117,6 +120,7 @@ export function GlossaryProposalsTab({
   const selected = proposals.filter(({ termId }) => selectedIds.has(termId));
 
   const review = useMutation({
+    onMutate: failure.clear,
     mutationFn: (body: ReviewGlossaryProposalsBody) =>
       goSvcClient.glossary.proposals.review(organizationSlug, glossaryId, body),
     onSuccess: ({ reviewedTermIds, skippedTermIds }, { decision }) => {
@@ -131,14 +135,23 @@ export function GlossaryProposalsTab({
           : undefined,
       );
     },
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.reviewFailed))),
+    onError: (error) => {
+      const title = intl.formatMessage(messages.reviewFailed);
+      failure.show(title, goSvcErrorMessage(error, title));
+    },
     // After a failure too: someone else may have reviewed these terms first.
     onSettled: () => invalidateGlossaryContents(queryClient, organizationSlug, glossaryId),
   });
 
   const selectAll = () => setSelectedIds(new Set(proposals.map(({ termId }) => termId)));
-  const clearSelection = () => setSelectedIds(new Set());
+  const clearSelection = () => {
+    setSelectedIds(new Set());
+    failure.clear();
+  };
+  const reviewedIds = review.variables?.termIds ?? [];
+  /** The row to show a failure in. The bar shows it for selected terms. */
+  const failedTermId =
+    reviewedIds.length === 1 && !selectedIds.has(reviewedIds[0]!) ? reviewedIds[0] : null;
   const select = useRangeSelection({
     ids: proposals.map(({ termId }) => termId),
     selectedCount: selected.length,
@@ -243,7 +256,9 @@ export function GlossaryProposalsTab({
                   <Text weight="medium" breakBehavior="anywhere" size="inherit">
                     {proposal.term}
                   </Text>
-                  <LocaleName locale={proposal.locale} className="text-xs text-muted-foreground" />
+                  <Text tagName="span" size="xsmall" tone="subtle">
+                    <Language locale={proposal.locale} show="name" />
+                  </Text>
                 </TableCell>
                 <TableCell maxWidth="large">
                   <Text breakBehavior="anywhere" size="inherit">
@@ -261,6 +276,9 @@ export function GlossaryProposalsTab({
                         {proposal.reason}
                       </Text>
                     </Box>
+                  ) : null}
+                  {proposal.termId === failedTermId && failure.notice ? (
+                    <Box paddingTop="1u">{failure.notice}</Box>
                   ) : null}
                 </TableCell>
                 <TableCell tone="subtle">
@@ -352,6 +370,7 @@ export function GlossaryProposalsTab({
           onSelectAll={selectAll}
           onClear={clearSelection}
           busy={review.isPending}
+          failure={failedTermId ? null : failure.notice}
         >
           <SelectionBarAction
             icon={<DoneIcon />}

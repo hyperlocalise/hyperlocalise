@@ -125,6 +125,19 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`content-editor-string-questions.tsx`](apps/hyperlocalise-web/src/components/content-editor/intelligence/content-editor-string-questions.tsx).
   <!-- 2026-12-24: "The ui look good but a bit like comments, we need some visual clarity", approved with "write all" -->
 
+- **Anything people look for has a color cue in front of its text: an icon, a flag, an avatar or a status color, then the word. The text always stays, because color or a picture alone leaves people guessing.**
+  Why: translators scan long lists all day. They find a color or a shape before they read, and the word confirms it.
+  Not for: prose, form labels, and columns where every row would have the same icon.
+  Example: [`Language`](apps/hyperlocalise-web/src/components/ui/language.tsx), [`PersonAvatar`](apps/hyperlocalise-web/src/components/ui/person-avatar.tsx) and [`app-icons`](apps/hyperlocalise-web/src/components/ui/app-icons.ts).
+  <!-- 2026-12-24: "we almost always want to have color cue, icon/emoji with text to provide quick glance" -->
+
+- **A language is its flag, its name and its code, in that order: "🇩🇪 German (Germany) de-DE". Use [`Language`](apps/hyperlocalise-web/src/components/ui/language.tsx), and `LanguageList` or `LanguageRoute` for several. A narrow column shows the flag and the code, with the name on hover. A language that belongs to no single country, such as Arabic, Catalan or Latin American Spanish, shows its letters on a colored tile instead of a flag, unless its code names the country.**
+  Why: the flag is found first, the name is what people say, and the code tells `fr-FR` from `fr-CA`. A guessed flag, such as Egypt's for all Arabic, is wrong for most of its readers.
+  Not for: text that has to be a string, such as an accessible name or a toast. Use `formatLocaleDisplayName` or `formatLocaleNameList` there, never the bare code.
+  Lint: `hyperlocalise/require-language-cue`.
+  Example: [`language.stories.tsx`](apps/hyperlocalise-web/src/components/ui/language.stories.tsx).
+  <!-- 2026-12-24: "Language we want flag for color cue, add tickets for disabling flag due to cultural politics later" (HL-2383, HL-2382) -->
+
 - **A feature or status has one icon, the same one everywhere. Take it from [`app-icons`](apps/hyperlocalise-web/src/components/ui/app-icons.ts): the left menu sets the icon of a feature. Lightning means automations and nothing else. An icon must not already mean something else to most people: a question mark means help, a seal means a verified account, and signal waves mean live.**
   Why: people learn an icon in the menu, then look for it on the page. A second icon for the same thing, or a second meaning for the same icon, sends them to the wrong place.
   Not for: icons people pick for themselves, such as project and column icons.

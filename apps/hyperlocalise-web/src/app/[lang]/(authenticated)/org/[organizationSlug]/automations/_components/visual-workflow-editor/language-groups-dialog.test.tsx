@@ -73,7 +73,7 @@ describe("LanguageGroupsDialog", () => {
       name: "CJK",
       locales: ["ja", "ko", "zh-CN"],
     });
-    expect(await screen.findByText("ja, ko, zh-CN")).toBeTruthy();
+    expect(await screen.findByText("Japanese")).toBeTruthy();
     // The form is ready for the next group.
     expect(
       (within(form).getByRole("textbox", { name: "Group name" }) as HTMLInputElement).value,

@@ -253,4 +253,14 @@ export const dictionaryDetailMessages = defineMessages({
     id: "/aJO77A96v",
     description: "Help shown instead of the add field on an archived dictionary",
   },
+  restoreWordsFailed: {
+    defaultMessage: "Couldn't bring back these words",
+    id: "/xJlf8Qshx",
+    description: "Error shown above the word list when undoing a removal from a dictionary fails",
+  },
+  exportAllFailed: {
+    defaultMessage: "Couldn't export this dictionary",
+    id: "A4A5KfKM/x",
+    description: "Error shown under the page title when exporting the words of every locale fails",
+  },
 });

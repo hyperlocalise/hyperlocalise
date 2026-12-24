@@ -14,7 +14,7 @@
  */
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Column } from "@/components/ui/layout/column";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { CaretDownIcon, TranslateIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -35,6 +35,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { SearchField } from "@/components/ui/search-field";
 import type { DictionaryWord, DictionaryWordSort } from "@/lib/spellcheck-dictionary/client";
 import { cn } from "@/lib/primitives/cn";
@@ -76,6 +77,7 @@ export function DictionaryWordsPanel({
   onBulkDelete,
   onBulkMove,
   bulkPending,
+  bulkFailure,
   hasMore,
   loadingMore,
   pageSize,
@@ -112,6 +114,8 @@ export function DictionaryWordsPanel({
   onBulkMove: (wordIds: string[], locale: string) => Promise<void>;
   /** The bulk action that is running, with how many words it covers. */
   bulkPending: { action: "delete" | "move"; count: number } | null;
+  /** The `notice` of `useFailureNotice`, shown in the bar for selected words. */
+  bulkFailure?: ReactNode;
   hasMore: boolean;
   loadingMore: boolean;
   pageSize: number;
@@ -145,7 +149,7 @@ export function DictionaryWordsPanel({
     try {
       await action();
     } catch {
-      // The toast has said why. The words stay selected to try again.
+      // The bar says why. The words stay selected to try again.
       return;
     }
     clearSelection();
@@ -159,7 +163,7 @@ export function DictionaryWordsPanel({
         title={
           <FormattedMessage
             {...(loadError.more ? messages.loadMoreFailed : messages.loadFailed)}
-            values={{ locale }}
+            values={{ locale: <Language locale={locale} show="code" /> }}
           />
         }
         retrying={loadError.retrying}
@@ -202,7 +206,10 @@ export function DictionaryWordsPanel({
         textAlign="center"
       >
         <Text size="small" weight="semibold">
-          <FormattedMessage {...messages.emptyWords} values={{ locale }} />
+          <FormattedMessage
+            {...messages.emptyWords}
+            values={{ locale: <Language locale={locale} show="code" /> }}
+          />
         </Text>
         {canEdit ? (
           <TypographyP size="small" tone="subtle">
@@ -292,7 +299,10 @@ export function DictionaryWordsPanel({
           textSize="small"
           textWeight="semibold"
         >
-          <FormattedMessage {...messages.localeWordCount} values={{ count: localeTotal, locale }} />
+          <FormattedMessage
+            {...messages.localeWordCount}
+            values={{ count: localeTotal, locale: <Language locale={locale} show="code" /> }}
+          />
         </Box>
         <ul className="grid grid-cols-2 gap-px bg-border md:grid-cols-3 xl:grid-cols-4">
           {words.map((word) => (
@@ -490,6 +500,7 @@ export function DictionaryWordsPanel({
           scope={hasMore ? "loaded" : "list"}
           onSelectAll={selectAll}
           onClear={clearSelection}
+          failure={bulkFailure}
           progress={
             bulkPending
               ? {
@@ -518,7 +529,7 @@ export function DictionaryWordsPanel({
                     key={target}
                     onClick={() => void runBulk(() => onBulkMove(selectedIds, target))}
                   >
-                    {target}
+                    <Language locale={target} />
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>

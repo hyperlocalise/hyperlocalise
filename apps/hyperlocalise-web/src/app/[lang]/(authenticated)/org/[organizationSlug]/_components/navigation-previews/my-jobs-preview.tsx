@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/hover-preview";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Text } from "@/components/ui/typography";
+import { LanguageList } from "@/components/ui/language";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 import { isOverviewJobKind } from "@/lib/workspace/overview-snapshot-model";
@@ -88,21 +89,28 @@ function JobPreviewRow({
   const due = jobDueDate(job);
   const urgency = getDueUrgency(due, now);
   const locales = [...new Set(item.jobs.flatMap(getJobTargetLocaleIds))];
-  const hiddenLocales = locales.length - VISIBLE_LOCALES;
 
   return (
     <HoverPreviewRow
       render={href ? <OrgNavLink href={href} /> : undefined}
       icon={<JobStatusIcon job={job} intl={intl} />}
       title={stripDefaultTitleTimestamp(getJobName(job, intl))}
-      detail={[
-        job.projectName,
-        formatOverviewJobKind(isOverviewJobKind(job.kind) ? job.kind : null, null, intl),
-        locales.slice(0, VISIBLE_LOCALES).join(", "),
-        hiddenLocales > 0 && `+${intl.formatNumber(hiddenLocales)}`,
-      ]
-        .filter(Boolean)
-        .join(" · ")}
+      detail={
+        <>
+          {[
+            job.projectName,
+            formatOverviewJobKind(isOverviewJobKind(job.kind) ? job.kind : null, null, intl),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+          {locales.length > 0 ? (
+            <>
+              {" "}
+              · <LanguageList locales={locales} show="code" limit={VISIBLE_LOCALES} />
+            </>
+          ) : null}
+        </>
+      }
       meta={
         due ? (
           <Text

@@ -41,7 +41,7 @@ import {
   type TranslationImportCase,
   UNFINISHED_PO,
 } from "../helpers/translation-import-files";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { languageOptionText, uiPattern, uiText } from "../helpers/ui-text";
 
 /**
  * Imports finished translations from another tool with **Import translations**, one case for each
@@ -118,7 +118,10 @@ function localeSelect(dialog: Locator) {
 
 async function chooseLocale(dialog: Locator, locale: string) {
   await localeSelect(dialog).click();
-  await dialog.page().getByRole("option", { name: locale, exact: true }).click();
+  await dialog
+    .page()
+    .getByRole("option", { name: languageOptionText(locale), exact: true })
+    .click();
   await localeSelect(dialog).filter({ hasText: locale }).waitFor({ state: "visible" });
 }
 

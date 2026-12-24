@@ -19,6 +19,7 @@ import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -222,6 +223,7 @@ const TmSettingsForm = observer(function TmSettingsForm({
   settings: MemorySettings;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   // Made once, so a refetch does not drop unsaved changes.
@@ -230,14 +232,17 @@ const TmSettingsForm = observer(function TmSettingsForm({
   const locales = buildTmEntryLocaleOptions({ localeCoverage });
 
   const save = useMutation({
+    onMutate: failure.clear,
     mutationFn: () => client.memory.updateSettings(organizationSlug, memoryId, store.changes),
     onSuccess: (body) => {
       queryClient.setQueryData(tmSettingsQueryKey(organizationSlug, memoryId), body.settings);
       store.reset(body.settings);
       toast.success(intl.formatMessage(messages.saved));
     },
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.saveFailed))),
+    onError: (error) => {
+      const title = intl.formatMessage(messages.saveFailed);
+      failure.show(title, goSvcErrorMessage(error, title));
+    },
   });
   const disabled = save.isPending;
 
@@ -334,6 +339,7 @@ const TmSettingsForm = observer(function TmSettingsForm({
           </FieldContent>
         </Field>
       </Section>
+      {failure.notice}
       <Row alignX="spaceBetween" alignY="center" spacing="2u" collapseBelow="small">
         <Text size="small" tone="subtle">
           <FormattedMessage {...messages.appliesToNew} />
