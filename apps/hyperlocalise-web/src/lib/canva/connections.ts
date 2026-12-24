@@ -81,7 +81,10 @@ function serializeConnection(connection: CanvaConnectionRow): CanvaConnectionSum
   };
 }
 
-export async function assertApiKeyUsableForCanva(input: { organizationId: string; apiKeyId: string }) {
+export async function assertApiKeyUsableForCanva(input: {
+  organizationId: string;
+  apiKeyId: string;
+}) {
   const [apiKey] = await db
     .select({
       id: schema.organizationApiKeys.id,
@@ -437,8 +440,13 @@ async function replaceUnusableCanvaConnection(input: {
   userId: string;
 }): Promise<CanvaConnectionSummary> {
   const { organizationId, id: connectionId } = input.connection;
-  await renewCanvaConnectionKeyOfFormerMember({ organizationId, connectionId, userId: input.userId });
-  const connection = (await getCanvaConnection({ organizationId, connectionId })) ?? input.connection;
+  await renewCanvaConnectionKeyOfFormerMember({
+    organizationId,
+    connectionId,
+    userId: input.userId,
+  });
+  const connection =
+    (await getCanvaConnection({ organizationId, connectionId })) ?? input.connection;
   try {
     await assertApiKeyUsableForCanva({
       organizationId,

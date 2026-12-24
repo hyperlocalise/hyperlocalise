@@ -300,7 +300,12 @@ describe("Translating designs with the Figma plugin", () => {
     async () => {
       const { page, project, accessToken } = await provisionPlugin(["pl-PL"]);
       const cart = figmaPage("Cart", {
-        Bag: { Count: "3 items", Greeting: "Hi 👋🏽", Arabic: "مرحبا بكم", Address: "Line 1\nLine 2" },
+        Bag: {
+          Count: "3 items",
+          Greeting: "Hi 👋🏽",
+          Arabic: "مرحبا بكم",
+          Address: "Line 1\nLine 2",
+        },
       });
       const file = new FigmaFile("Shop", [cart]);
       await askFigma(
@@ -355,12 +360,7 @@ describe("Translating designs with the Figma plugin", () => {
 
       // The design shows the form for a sample number. A text without a translation stays.
       const copy = await plugin.apply(cart, "pl-PL", "copy", { count: "3" });
-      expect(copy.texts()).toEqual([
-        "3 elementy",
-        "Cześć 👋🏽",
-        "‏مرحبا‎ Witamy",
-        "Line 1 Line 2",
-      ]);
+      expect(copy.texts()).toEqual(["3 elementy", "Cześć 👋🏽", "‏مرحبا‎ Witamy", "Line 1 Line 2"]);
     },
     TEST_TIMEOUT_MS,
   );

@@ -201,7 +201,9 @@ describe("Translating designs with the Canva app", () => {
 
       // The admin can open every project. The translator is not in this one's new team.
       await setProjectTeam(project.projectId, await createTeam(project.organizationId, "Closed"));
-      await expect(theirs.apply("fr-FR")).rejects.toMatchObject({ code: "canva_project_not_found" });
+      await expect(theirs.apply("fr-FR")).rejects.toMatchObject({
+        code: "canva_project_not_found",
+      });
       await app.apply("en-US");
       expect(poster.texts()).toEqual(["Shop now"]);
 

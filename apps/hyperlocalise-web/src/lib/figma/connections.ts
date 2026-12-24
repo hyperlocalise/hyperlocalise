@@ -430,8 +430,13 @@ async function replaceUnusableFigmaConnection(input: {
   userId: string;
 }): Promise<FigmaConnectionSummary> {
   const { organizationId, id: connectionId } = input.connection;
-  await renewFigmaConnectionKeyOfFormerMember({ organizationId, connectionId, userId: input.userId });
-  const connection = (await getFigmaConnection({ organizationId, connectionId })) ?? input.connection;
+  await renewFigmaConnectionKeyOfFormerMember({
+    organizationId,
+    connectionId,
+    userId: input.userId,
+  });
+  const connection =
+    (await getFigmaConnection({ organizationId, connectionId })) ?? input.connection;
   try {
     await assertApiKeyUsableForFigma({
       organizationId,

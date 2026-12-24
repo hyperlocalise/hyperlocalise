@@ -92,9 +92,9 @@ async function refusesWithoutConsent(
 
   const { attempt, code } = await getSignInCode(page, plugin);
   const { codeVerifier: otherVerifier } = await plugin.start();
-  await expect(
-    plugin.exchange({ ...attempt, codeVerifier: otherVerifier }, code),
-  ).rejects.toThrow("invalid_grant");
+  await expect(plugin.exchange({ ...attempt, codeVerifier: otherVerifier }, code)).rejects.toThrow(
+    "invalid_grant",
+  );
   await expect(
     plugin.exchange({ ...attempt, redirectUri: otherRedirectUri }, code),
   ).rejects.toThrow("invalid_grant");

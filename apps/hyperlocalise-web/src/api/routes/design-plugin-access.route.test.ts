@@ -19,12 +19,18 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { createApp } from "@/api/app";
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
-import { generateCanvaConnectionToken, hashCanvaConnectionToken } from "@/lib/canva/connection-token";
+import {
+  generateCanvaConnectionToken,
+  hashCanvaConnectionToken,
+} from "@/lib/canva/connection-token";
 import { ensureCanvaConnection } from "@/lib/canva/connections";
 import { issueCanvaOauthTokens } from "@/lib/canva/oauth";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
-import { generateFigmaConnectionToken, hashFigmaConnectionToken } from "@/lib/figma/connection-token";
+import {
+  generateFigmaConnectionToken,
+  hashFigmaConnectionToken,
+} from "@/lib/figma/connection-token";
 import { ensureFigmaConnection } from "@/lib/figma/connections";
 import { issueFigmaOauthTokens } from "@/lib/figma/oauth";
 import { createMemoryFileStorageAdapter } from "@/lib/file-storage/memory";

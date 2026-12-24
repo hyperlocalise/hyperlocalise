@@ -134,7 +134,9 @@ export function openFigmaPlugin(
       const source = await pullFigmaSourcePage({ ...place, locale: sourceLocale });
       let translations: Record<string, string> | undefined;
       if (locale === sourceLocale) {
-        translations = Object.fromEntries(source.entries.map(({ key, source: text }) => [key, text]));
+        translations = Object.fromEntries(
+          source.entries.map(({ key, source: text }) => [key, text]),
+        );
       } else {
         const pulled = await pullFigmaTranslations({ ...place, locale });
         translations = pickTranslationsForLocale(

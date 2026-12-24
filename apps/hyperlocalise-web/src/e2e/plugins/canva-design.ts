@@ -25,8 +25,7 @@ class TextBox {
     readPlaintext: () => this.plaintext,
     readTextRegions: () => [{ text: this.plaintext }],
     replaceText: ({ index, length }: { index: number; length: number }, text: string) => {
-      this.plaintext =
-        this.plaintext.slice(0, index) + text + this.plaintext.slice(index + length);
+      this.plaintext = this.plaintext.slice(0, index) + text + this.plaintext.slice(index + length);
     },
   };
 }
