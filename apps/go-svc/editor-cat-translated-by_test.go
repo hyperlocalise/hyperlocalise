@@ -107,6 +107,12 @@ func editorCatTranslatedByKeys(t *testing.T, api *editorCatAPI, scope *testenv.S
 	if qualifier != "" {
 		query.Set("queueFilterQualifier", qualifier)
 	}
+	return editorCatQueueKeys(t, api, scope, query)
+}
+
+// editorCatQueueKeys are the keys of the strings a queue request lists, sorted.
+func editorCatQueueKeys(t *testing.T, api *editorCatAPI, scope *testenv.Scope, query url.Values) []string {
+	t.Helper()
 	rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?"+query.Encode()), "")
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	var body struct {
@@ -186,6 +192,59 @@ func TestEditorCatQueueTranslatedByFilter(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			require.Equal(t, tc.allFiles, editorCatTranslatedByKeys(t, api, scope, "*", tc.qualifier))
 			require.Equal(t, tc.fileA, editorCatTranslatedByKeys(t, api, scope, "a.json", tc.qualifier))
+		})
+	}
+}
+
+func TestEditorCatQueueCombinesQuickFilters(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	ctx := t.Context()
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	at := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	add := func(key, author, origin, status string, tags []string, query bool) {
+		revision := editorCatTranslatedByRevision{text: key + " fr", provenance: "agent", actorKind: "agent", at: at}
+		if author == "member" {
+			revision.provenance, revision.actorKind, revision.actorUserID = "manual", "user", scope.UserID
+		}
+		mustEditorCatTranslatedByString(t, scope, fileID, key, revision.provenance, "", revision)
+		_, err := scope.Pool.Exec(ctx, `
+            update project_translations t set origin=$3::project_translation_origin, status=$4::project_translation_status
+            from project_translation_keys k
+            where k.id = t.translation_key_id and k.project_id=$1 and k.key=$2`, scope.ProjectID, key, origin, status)
+		require.NoError(t, err)
+		_, err = scope.Pool.Exec(ctx, `update project_translation_keys set tags=$3 where project_id=$1 and key=$2`, scope.ProjectID, key, tags)
+		require.NoError(t, err)
+		if query {
+			_, err = scope.Pool.Exec(ctx, `
+                insert into project_translation_comments (
+                    organization_id, project_id, translation_key_id, target_locale, text, type, issue_type, status
+                ) select organization_id, project_id, id, 'fr', 'What is this?', 'issue', 'context_request', 'unresolved'
+                from project_translation_keys where project_id=$1 and key=$2`, scope.ProjectID, key)
+			require.NoError(t, err)
+		}
+	}
+	add("agent.query", "agent", "machine", "needs_review", []string{"checkout"}, true)
+	add("agent.query.legal", "agent", "machine", "needs_review", []string{"checkout", "legal"}, true)
+	add("agent.query.approved", "agent", "machine", "approved", []string{}, true)
+	add("agent.quiet", "agent", "machine", "needs_review", []string{}, false)
+	add("member.query", "member", "human", "needs_review", []string{}, true)
+
+	for _, tc := range []struct {
+		name, filter, advanced string
+		want                   []string
+	}{
+		{"status and queries", "needs_review", `{"queries":"any"}`, []string{"agent.query", "agent.query.legal", "member.query"}},
+		{"status, query type and author", "needs_review", `{"queries":"context_request","translatedBy":"agent"}`, []string{"agent.query", "agent.query.legal"}},
+		{"another query type", "needs_review", `{"queries":"source_mistake"}`, []string{}},
+		{"without a status", "has_issues", `{"translatedBy":"agent","origin":"machine","machineTranslated":"agent"}`, []string{"agent.query", "agent.query.approved", "agent.query.legal"}},
+		{"origin and author that exclude each other", "all", `{"translatedBy":"agent","origin":"human"}`, []string{}},
+		{"with a label left out", "needs_review", `{"queries":"any","translatedBy":"agent","excludeLabelMode":"exclude_any","excludeLabelIds":["legal"]}`, []string{"agent.query"}},
+		{"a value the filter does not know is ignored", "reviewed", `{"origin":"spelling"}`, []string{"agent.query.approved"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, editorCatQueueKeys(t, api, scope, url.Values{
+				"sourcePath": {"a.json"}, "targetLocale": {"fr"}, "queueFilter": {tc.filter}, "queueAdvanced": {tc.advanced},
+			}))
 		})
 	}
 }

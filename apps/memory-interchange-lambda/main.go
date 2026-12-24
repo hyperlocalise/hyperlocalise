@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"log/slog"
 	"os"
 	"strings"
@@ -116,7 +117,9 @@ func decodeMemoryInterchangeMessage(body string, message *memoryInterchangeMessa
 	if err := jsonUnmarshal([]byte(body), message); err != nil {
 		return errors.New("invalid memory interchange message")
 	}
-	if message.SchemaVersion != 1 || message.AttemptID == "" || (message.Operation != "import" && message.Operation != "export") {
+	knownVersion := message.SchemaVersion == 1 ||
+		(message.SchemaVersion == memoryinterchange.ExportSelectionSchemaVersion && message.Operation == "export")
+	if !knownVersion || message.AttemptID == "" || (message.Operation != "import" && message.Operation != "export") {
 		return errors.New("unsupported memory interchange message")
 	}
 	return nil

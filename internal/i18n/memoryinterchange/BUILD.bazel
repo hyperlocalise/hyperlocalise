@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "export.go",
         "import_plan.go",
+        "import_summary.go",
         "interchange.go",
         "issues.go",
         "match_score.go",
@@ -18,6 +19,7 @@ go_library(
     deps = [
         "//internal/csvsafe",
         "//internal/i18n/editor-export",
+        "//internal/memoryentries",
         "@com_github_xuri_excelize_v2//:excelize",
         "@org_golang_x_text//language",
         "@org_golang_x_text//unicode/norm",
@@ -30,6 +32,7 @@ go_test(
         "formats_test.go",
         "import_plan_equivalence_test.go",
         "import_plan_test.go",
+        "import_summary_test.go",
         "interchange_benchmark_test.go",
         "interchange_fuzz_test.go",
         "interchange_test.go",

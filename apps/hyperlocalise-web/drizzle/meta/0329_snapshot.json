@@ -1,5 +1,5 @@
 {
-  "id": "25a2b477-9e06-4b01-b52c-4d0491f20e76",
+  "id": "ffb043e0-9c17-427b-b6de-9bb2e08f2636",
   "prevId": "ad1987ea-4f1a-4e83-a237-588ad1a2f032",
   "version": "7",
   "dialect": "postgresql",
@@ -185,13 +185,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "ai_disabled": {
-          "name": "ai_disabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "created_at": {
           "name": "created_at",
@@ -411,13 +404,6 @@
         },
         "is_vendor": {
           "name": "is_vendor",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "ai_disabled": {
-          "name": "ai_disabled",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -4382,13 +4368,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'{}'::jsonb"
-        },
-        "ai_disabled": {
-          "name": "ai_disabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "automatically_group_identical_strings": {
           "name": "automatically_group_identical_strings",
@@ -28101,6 +28080,157 @@
         }
       },
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.job_reference_files": {
+      "name": "job_reference_files",
+      "schema": "",
+      "columns": {
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "job_id": {
+          "name": "job_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "stored_file_id": {
+          "name": "stored_file_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "added_by_user_id": {
+          "name": "added_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "idx_job_reference_files_stored_file": {
+          "name": "idx_job_reference_files_stored_file",
+          "columns": [
+            {
+              "expression": "stored_file_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_job_reference_files_organization": {
+          "name": "idx_job_reference_files_organization",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_job_reference_files_added_by_user": {
+          "name": "idx_job_reference_files_added_by_user",
+          "columns": [
+            {
+              "expression": "added_by_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "job_reference_files_organization_id_organizations_id_fk": {
+          "name": "job_reference_files_organization_id_organizations_id_fk",
+          "tableFrom": "job_reference_files",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "job_reference_files_job_id_jobs_id_fk": {
+          "name": "job_reference_files_job_id_jobs_id_fk",
+          "tableFrom": "job_reference_files",
+          "tableTo": "jobs",
+          "columnsFrom": [
+            "job_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "job_reference_files_stored_file_id_stored_files_id_fk": {
+          "name": "job_reference_files_stored_file_id_stored_files_id_fk",
+          "tableFrom": "job_reference_files",
+          "tableTo": "stored_files",
+          "columnsFrom": [
+            "stored_file_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "job_reference_files_added_by_user_id_users_id_fk": {
+          "name": "job_reference_files_added_by_user_id_users_id_fk",
+          "tableFrom": "job_reference_files",
+          "tableTo": "users",
+          "columnsFrom": [
+            "added_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "job_reference_files_job_id_stored_file_id_pk": {
+          "name": "job_reference_files_job_id_stored_file_id_pk",
+          "columns": [
+            "job_id",
+            "stored_file_id"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},

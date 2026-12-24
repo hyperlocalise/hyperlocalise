@@ -515,11 +515,22 @@ func (api *projectAPI) bulkDeleteJobs(ctx context.Context, actor projectActor, j
 		projectID *string
 	}
 	deleted := []deletedJob{}
+	var referenceFileIDs []string
 	if len(ids) > 0 {
 		if _, err := updateJobsTracked(ctx, tx, "", `status = 'waiting_for_review', updated_at = now()`,
 			`j.after_job_id = any($1::text[]) and not (j.id = any($1::text[]))
                 and j.status = 'queued' and j.kind = 'proofread'`, ids); err != nil {
 			return nil, err
+		}
+		if err := keepReferenceFilesOfDeletedJobs(ctx, tx, ids); err != nil {
+			return nil, err
+		}
+		fileRows, err := tx.Query(ctx, `select distinct stored_file_id from job_reference_files where job_id = any($1::text[])`, ids)
+		if err != nil {
+			return nil, fmt.Errorf("list reference files of deleted jobs: %w", err)
+		}
+		if referenceFileIDs, err = pgx.CollectRows(fileRows, pgx.RowTo[string]); err != nil {
+			return nil, fmt.Errorf("list reference files of deleted jobs: %w", err)
 		}
 		rows, err := tx.Query(ctx, `delete from jobs where id = any($1::text[])
             returning id, kind::text, project_id`, ids)
@@ -562,6 +573,7 @@ func (api *projectAPI) bulkDeleteJobs(ctx context.Context, actor projectActor, j
 	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("commit job delete: %w", err)
 	}
+	api.removeUnusedReferenceFiles(ctx, actor.organizationID, referenceFileIDs)
 
 	for _, job := range deleted {
 		api.publishJobActivity(ctx, actor, "job_deleted", job.id, job.kind, job.projectID, nil)

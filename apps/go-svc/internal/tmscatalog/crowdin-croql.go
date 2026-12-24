@@ -45,7 +45,12 @@ func crowdinStringsCroql(query StringListQuery, fileIDs []int, status string) st
 		parts = append(parts, fmt.Sprintf("(identifier contains %[1]s or text contains %[1]s)", croqlString(search)))
 	}
 	language := crowdinLanguageCroql("language = @language:" + croqlString(query.Locale))
-	parts = append(parts, language.queueFilter(query.Filter, query.Qualifier)...)
+	if query.Filter == "needs_review" && query.withQueries() {
+		// On its own this status leaves strings with a query out; asked for together, they stay.
+		parts = append(parts, language.status(query.Filter))
+	} else {
+		parts = append(parts, language.queueFilter(query.Filter, query.Qualifier)...)
+	}
 	if query.Advanced != nil {
 		parts = append(parts, language.advancedFilter(*query.Advanced)...)
 	}
@@ -143,6 +148,11 @@ func (l crowdinLanguageCroql) advancedFilter(filter StringFilter) []string {
 	add(map[string]string{"with": "count of comments > 0", "without": "count of comments = 0"}[filter.Comments])
 	add(map[string]string{"with": "count of screenshots > 0", "without": "count of screenshots = 0"}[filter.Screenshots])
 	add(map[string]string{"hidden": "is hidden", "visible": "not is hidden"}[filter.Visibility])
+	for _, quick := range [][2]string{{"has_issues", filter.Queries}, {"machine_translated", filter.MachineTranslated}} {
+		if quick[1] != "" {
+			parts = append(parts, l.queueFilter(quick[0], strings.TrimPrefix(quick[1], anyQualifier))...)
+		}
+	}
 	return parts
 }
 

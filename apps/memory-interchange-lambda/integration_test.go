@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"slices"
 	"strings"
 	"testing"
 
@@ -704,6 +705,40 @@ func TestMemoryExportNamesOnlyVisibleProjects(t *testing.T) {
 	require.NotContains(t, export(`{"metadata":"project","visibleProjects":["other"]}`), "Secret launch")
 	require.NotContains(t, export(`{"metadata":"project"}`), "Secret launch")
 	require.NotContains(t, export(`{"metadata":"keys","visibleProjects":"all"}`), "Secret launch")
+}
+
+func TestMemoryExportHoldsOnlyTheSelection(t *testing.T) {
+	f := newMemoryFixture(t)
+	f.seedEntry(t, "en", "ja", "Discount code", "割引コード")
+	f.seedEntry(t, "en", "de", "Discount code", "Rabattcode")
+	f.seedEntry(t, "en", "de", "Sign in", "Anmelden")
+	f.exec(t, `update memory_entries set review_status='rejected' where memory_id=$1 and target_text='Rabattcode'`, f.memoryID)
+	var id string
+	require.NoError(t, f.pool.QueryRow(t.Context(), `select id::text from memory_entries where memory_id=$1 and target_text='Rabattcode'`, f.memoryID).Scan(&id))
+
+	for name, test := range map[string]struct {
+		options string
+		want    []string
+	}{
+		"chosen entries":            {`{"reviewStatus":"all","entryIds":["` + id + `"]}`, []string{"Rabattcode"}},
+		"matching entries":          {`{"reviewStatus":"all","filters":{"search":"discount"}}`, []string{"割引コード", "Rabattcode"}},
+		"matching, one status":      {`{"reviewStatus":"all","filters":{"reviewStatus":"approved","targetLocale":"de"}}`, []string{"Anmelden"}},
+		"matching, languages shown": {`{"reviewStatus":"all","filters":{"search":"discount"},"readLocales":["ja"]}`, []string{"割引コード"}},
+		"no filters":                {`{"reviewStatus":"all","filters":{}}`, []string{"割引コード", "Rabattcode", "Anmelden"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			attemptID := f.attempt(t, "export", "export", "csv", "", test.options)
+			require.NoError(t, f.run(t, attemptID, "export"))
+			body := f.readResult(t, *f.state(t, attemptID).ResultKey)
+			for _, text := range []string{"割引コード", "Rabattcode", "Anmelden"} {
+				require.Equal(t, slices.Contains(test.want, text), strings.Contains(body, text), text)
+			}
+		})
+	}
+	for _, options := range []string{`{"entryIds":[]}`, `{"entryIds":"x"}`, `{"filters":{"reviewStatus":"x"}}`, `{"filters":[]}`} {
+		attemptID := f.attempt(t, "export", "export", "csv", "", options)
+		require.Error(t, f.run(t, attemptID, "export"), options)
+	}
 }
 
 func TestMemoryExportHoldsOnlyTheExportersLanguages(t *testing.T) {

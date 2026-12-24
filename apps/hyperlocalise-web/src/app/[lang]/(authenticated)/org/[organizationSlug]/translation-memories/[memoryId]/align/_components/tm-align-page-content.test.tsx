@@ -145,6 +145,8 @@ describe("TmAlignPageContent", () => {
       mode: "preview",
       reviewStatus: "pending",
       conflictMode: "add",
+      // Both locales are known, so the report page goes straight to the review.
+      localeMapping: {},
     });
   });
 

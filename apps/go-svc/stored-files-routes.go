@@ -478,7 +478,12 @@ func (api *projectAPI) storedFileDownloadURLHandler(r *http.Request, actor proje
 	if err := api.requireStoredFileAccess(r, actor, record); err != nil {
 		return nil, 0, err
 	}
-	link, err := api.storedFiles.DownloadURL(r.Context(), record, ttl)
+	return api.storedFileLink(r.Context(), record, ttl)
+}
+
+// storedFileLink answers with a short-lived link to a file the caller has checked.
+func (api *projectAPI) storedFileLink(ctx context.Context, record storedFileRecord, ttl time.Duration) (any, int, error) {
+	link, err := api.storedFiles.DownloadURL(ctx, record, ttl)
 	if errors.Is(err, errStoredFileStorageUnavailable) {
 		return nil, 0, projectFailure(http.StatusServiceUnavailable, "object_storage_unavailable", "Object storage is unavailable")
 	}

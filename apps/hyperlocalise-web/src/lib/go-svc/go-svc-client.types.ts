@@ -836,6 +836,10 @@ export type MemoryImportQueueRequest = {
   reviewStatus?: MemoryImportReviewStatus;
   /** Applying a preview keeps the preview's value unless this is set. */
   conflictMode?: MemoryImportConflictMode;
+  /** Where each language of the file is saved, or null to skip it. Only with a preview. */
+  localeMapping?: Record<string, string | null>;
+  /** The preview's `completedAt`. Refused with 409 when the preview has run again since. */
+  previewedAt?: string;
 };
 
 export type MemoryExportQuery = {
@@ -861,6 +865,8 @@ export type MemoryImportCancelResponse = {
   operation: "import";
   mode: "cancel";
   status: "failed";
+  /** The memory was made for this import and was still empty, so it is gone too. */
+  memoryDeleted?: boolean;
 };
 
 export type MemoryInterchangeDownloadUrl = {
