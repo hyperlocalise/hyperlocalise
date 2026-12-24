@@ -75,7 +75,12 @@ export const ROUTES = {
   // One for each of Iterable's data centers.
   "api.iterable.com": "http://iterable-mock:4321",
   "api.eu.iterable.com": "http://iterable-mock:4321",
-  "zernio.com": null,
+  "zernio.com": "http://zernio-mock:4411",
+  // The MCP servers of Ahrefs and Semrush, where automations look up keywords.
+  "api.ahrefs.com": "http://seo-tools-mock:4401",
+  "mcp.semrush.com": "http://seo-tools-mock:4401",
+  // Not a real service. It shows what a call to a service without a mock gets.
+  "no-mock.test": null,
   // Vercel BotID, which decides whether a visitor is a bot. Nothing else of Vercel's API has a mock.
   "api.vercel.com": "http://botid-mock:4280",
   // DataForSEO, the search data behind Domains.
