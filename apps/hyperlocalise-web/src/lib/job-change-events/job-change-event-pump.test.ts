@@ -117,6 +117,40 @@ function recordingSender(status: number) {
 }
 
 describe("dispatchJobChangeEvents", () => {
+  it("keeps a change for later while Slack does not take its message", async () => {
+    const organizationId = await insertOrganization();
+    const endpoint = await createEndpoint(organizationId, ["job.status_changed"]);
+    const jobId = await insertJob(organizationId);
+    await updateJobs(db, { set: { status: "failed" }, where: eq(schema.jobs.id, jobId) });
+
+    const busy = await dispatchJobChangeEvents({
+      organizationId,
+      postToSlack: async (event) => {
+        if (event.type === "job.status_changed") throw new Error("ratelimited");
+        return "skipped";
+      },
+    });
+    expect(busy).toMatchObject({ claimed: 2, dispatched: 1, failed: 1 });
+
+    const posted: string[] = [];
+    const later = await dispatchJobChangeEvents({
+      organizationId,
+      now: new Date(Date.now() + 10 * 60_000),
+      postToSlack: async (event) => {
+        posted.push(event.type);
+        return "posted";
+      },
+    });
+    expect(later).toMatchObject({ claimed: 1, dispatched: 1, failed: 0 });
+    expect(posted).toEqual(["job.status_changed"]);
+    // The webhook of the change went out once.
+    const deliveries = await db
+      .select()
+      .from(schema.webhookDeliveries)
+      .where(eq(schema.webhookDeliveries.endpointId, endpoint.endpoint.id));
+    expect(deliveries).toHaveLength(1);
+  });
+
   it("queues one delivery per matching endpoint and marks events dispatched", async () => {
     const organizationId = await insertOrganization();
     const all = await createEndpoint(organizationId);
