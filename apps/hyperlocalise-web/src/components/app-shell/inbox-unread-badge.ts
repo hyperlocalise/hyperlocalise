@@ -23,7 +23,3 @@ export function formatInboxUnreadBadgeLabel(count: number): string | null {
 
   return String(count);
 }
-
-/** Neutral count badge — high contrast without alarm-red. */
-export const inboxUnreadBadgeClassName =
-  "bg-foreground text-2xs leading-none font-semibold text-background peer-hover/menu-button:text-background peer-data-active/menu-button:text-background";
