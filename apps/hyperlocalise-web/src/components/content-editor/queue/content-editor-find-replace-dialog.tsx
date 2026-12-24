@@ -72,6 +72,7 @@ const SKIP_LABELS: Record<CatReplaceSkipReason, MessageDescriptor> = {
   hidden: messages.skipReasonHidden,
   approved: messages.skipReasonApproved,
   qa: messages.skipReasonQa,
+  sourceReview: messages.skipReasonSourceReview,
 };
 
 const FIND_IN_OPTIONS: readonly CatReplaceFindIn[] = ["target", "source"];

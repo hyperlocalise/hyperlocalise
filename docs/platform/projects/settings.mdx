@@ -53,7 +53,7 @@ A mistake in the source text ends up in every language. Under **Translation & Co
 While it is on:
 
 - A new string waits until an admin, a localization manager or a developer approves its source text in the [Content Editor](/platform/cat#review-source-text). Correcting the source text approves it too.
-- Nobody can translate a waiting string, and its translations can't be saved through the API or MCP (`409 source_review_pending`). It can still be part of a job for people.
+- Nobody can translate a waiting string, and its translations can't be saved through the API or MCP (`409 source_review_pending`). Restoring an earlier version is refused too, and **Find and replace** and undo leave the string as it is. It can still be part of a job for people.
 - An AI job leaves waiting strings out. If all its strings wait, the job is refused.
 - An uploaded file with waiting strings does not start automations. They start by themselves, within a few minutes, once all of the file's strings are approved.
 - When the source text of an approved string changes, for example in a new upload, the string waits again. Its translations stay as they are.

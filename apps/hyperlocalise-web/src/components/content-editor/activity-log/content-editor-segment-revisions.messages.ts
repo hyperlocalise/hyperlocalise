@@ -121,6 +121,12 @@ export const contentEditorSegmentRevisionsMessages = defineMessages({
     id: "IiGIsIulPY",
     description: "Toast when a restore is refused because the string is locked",
   },
+  restoreSourceReview: {
+    defaultMessage:
+      "The source text waits for review. You can restore a version once it's approved.",
+    id: "ZcuqNyX91R",
+    description: "Toast when a restore is refused because the source text is not approved yet",
+  },
   restoreFailed: {
     defaultMessage: "Couldn't restore the version.",
     id: "5EcTuIhv68",
@@ -159,8 +165,8 @@ export const contentEditorSegmentRevisionsMessages = defineMessages({
   },
   undoSkipped: {
     defaultMessage:
-      "{count, plural, one {# string was left as it is because it changed or is locked.} other {# strings were left as they are because they changed or are locked.}}",
-    id: "GKZwvqmB92",
+      "{count, plural, one {# string was left as it is because it changed, is locked or waits for source review.} other {# strings were left as they are because they changed, are locked or wait for source review.}}",
+    id: "hQCRN1Wnk2",
     description: "Second line of the undo toast, with how many strings were not reverted",
   },
   undoTooLarge: {
