@@ -1,0 +1,88 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MAM2KMWZET8CWX7F1YKACENF",
+  "strategy": "manual-commit",
+  "branch": "hl-1639-memory-bulk-export-draft-delete",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".lens/journeys/translation-memories.json",
+    "apps/go-svc/BUILD.bazel",
+    "apps/go-svc/editor-cat-concordance-search.go",
+    "apps/go-svc/editor-cat-tm-segment.go",
+    "apps/go-svc/glossary-concept-page-filters.go",
+    "apps/go-svc/glossary-concept-page.go",
+    "apps/go-svc/memory-entries.go",
+    "apps/go-svc/memory-entry-list-filters_test.go",
+    "apps/go-svc/memory-entry-list.go",
+    "apps/go-svc/memory-entry-list_benchmark_test.go",
+    "apps/go-svc/memory-entry-review.go",
+    "apps/go-svc/memory-entry-review_test.go",
+    "apps/go-svc/memory-interchange-async.go",
+    "apps/go-svc/memory.go",
+    "apps/go-svc/memory_interchange_async_test.go",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.messages.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.test.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-review.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-export-fields.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-export-selection-dialog.messages.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-export-selection-dialog.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-export-selection.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-export-panel.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.stories.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.tsx",
+    "apps/hyperlocalise-web/src/e2e/flows/translation-memory-review.e2e.ts",
+    "apps/hyperlocalise-web/src/e2e/helpers/translation-memory-fixture.ts",
+    "apps/hyperlocalise-web/src/lib/go-svc/go-svc-memory-api.ts",
+    "apps/hyperlocalise-web/src/lib/go-svc/save-go-svc-download.ts",
+    "apps/memory-interchange-lambda/BUILD.bazel",
+    "apps/memory-interchange-lambda/contract_test.go",
+    "apps/memory-interchange-lambda/integration_test.go",
+    "apps/memory-interchange-lambda/main.go",
+    "apps/memory-interchange-lambda/worker.go",
+    "docs/platform/translation-memory-import-export.mdx",
+    "internal/i18n/memoryinterchange/BUILD.bazel",
+    "internal/i18n/memoryinterchange/export.go",
+    "internal/i18n/memoryinterchange/options.go",
+    "internal/memoryentries/BUILD.bazel",
+    "internal/memoryentries/filters.go"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 0,
+    "api_call_count": 0,
+    "subagent_tokens": {
+      "input_tokens": 142,
+      "cache_creation_tokens": 975756,
+      "cache_read_tokens": 17124014,
+      "output_tokens": 169539,
+      "api_call_count": 71
+    },
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 182,
+    "layers": {
+      "betterleaks": 76,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 8,
+      "entropy": 113,
+      "key_context": 1,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
