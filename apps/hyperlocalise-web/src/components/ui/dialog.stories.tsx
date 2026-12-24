@@ -385,3 +385,36 @@ export const Compact: Story = {
     ).toBeInTheDocument();
   },
 };
+
+function OpenedFromCode() {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <>
+      <Button variant="outline">Another button</Button>
+      <Button variant="outline" onClick={() => setIsOpen(true)}>
+        Rename file
+      </Button>
+      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Rename file</DialogTitle>
+          </DialogHeader>
+          <Input aria-label="File name" autoFocus />
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+/** Without a `DialogTrigger`, the focus still goes back to the button that opened the dialog. */
+export const FocusReturnsWithoutTrigger: Story = {
+  render: () => <OpenedFromCode />,
+  play: async () => {
+    const button = await screen.findByRole("button", { name: "Rename file" });
+    button.focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "File name" })).toHaveFocus());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(button).toHaveFocus());
+  },
+};

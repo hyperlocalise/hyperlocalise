@@ -48,7 +48,7 @@ function isTmsProviderOutage(error: unknown): error is Error {
   return error instanceof TypeError && error.message === "fetch failed";
 }
 
-export type TmsProviderLiveErrorStatus = 400 | 401 | 404 | 500 | 501 | 503;
+export type TmsProviderLiveErrorStatus = 400 | 401 | 404 | 409 | 500 | 501 | 503;
 export type TmsProviderLiveErrorBody = {
   error: string;
   message: string;
@@ -72,6 +72,9 @@ export function getTmsProviderLiveErrorStatus(code: string): TmsProviderLiveErro
     case "smartling_auth_invalid":
     case "tms_not_connected":
       return 401;
+    // The translation changed in the TMS since the person loaded it.
+    case "stale_base":
+      return 409;
     case "invalid_encoded_job_id":
     case "invalid_crowdin_project_or_file_id":
     case "invalid_crowdin_project_or_string_id":

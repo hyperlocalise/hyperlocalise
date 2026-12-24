@@ -20,6 +20,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { createInboxApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-api";
 import type { InboxCurrentUser } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types";
+import { FooterLabel } from "@/components/app-shell/footer-label";
 import { AiFeatureAction } from "@/components/billing/ai-feature-action";
 import { Button } from "@/components/ui/button";
 import { useAppShellStore } from "@/components/app-shell/store/app-shell-store-context";
@@ -213,7 +214,9 @@ export const ChatDockFooterControls = observer(function ChatDockFooterControls({
           onClick={() => chatDock.openNewTab()}
         >
           <ChatCircleIcon data-icon="inline-start" />
-          <FormattedMessage {...chatDockMessages.newChat} />
+          <FooterLabel hideBelow="small">
+            <FormattedMessage {...chatDockMessages.newChat} />
+          </FooterLabel>
         </Button>
       </AiFeatureAction>
     );

@@ -204,7 +204,7 @@ function SideBySideFileToolbar({
           onClick={onPrevious}
           aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.previousString)}
         >
-          <ArrowLeftIcon className="size-3.5" />
+          <ArrowLeftIcon className="size-3.5 rtl:rotate-180" />
         </Button>
         <Column width="3.5rem" alignY="center">
           <Text font="mono" size="xsmall" numeric="tabular" alignment="center" tone="subtle">
@@ -223,7 +223,7 @@ function SideBySideFileToolbar({
           onClick={onNext}
           aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.nextString)}
         >
-          <ArrowRightIcon className="size-3.5" />
+          <ArrowRightIcon className="size-3.5 rtl:rotate-180" />
         </Button>
       </Box>
     </Box>

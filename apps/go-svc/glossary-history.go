@@ -386,7 +386,7 @@ func glossaryHistoryWhere(query url.Values, g glossaryRecord) (string, []any, er
 	if search := trimGlossaryInput(query.Get("search")); search != "" {
 		add(`(e.event_type ilike ? or e.actor_kind ilike ? or coalesce(e.reason,'') ilike ?
  or coalesce(u.first_name,'') ilike ? or coalesce(u.last_name,'') ilike ?
- or e.changed_fields::text ilike ? or e.changes::text ilike ? or e.attributes::text ilike ?)`, "%"+search+"%")
+ or e.changed_fields::text ilike ? or e.changes::text ilike ? or e.attributes::text ilike ?)`, containsPattern(search))
 	}
 	return where, args, nil
 }

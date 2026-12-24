@@ -68,18 +68,42 @@ type DialogSurfaceProps = WithoutStyling<
   Omit<React.ComponentProps<typeof SDK.DialogContent>, "children" | "container">
 > & { children?: React.ReactNode };
 
+/** The focused element, also inside the shadow root of a web component such as the file tree. */
+function focusedElement(root: DocumentOrShadowRoot): HTMLElement | null {
+  const active = root.activeElement;
+  if (active?.shadowRoot?.activeElement) return focusedElement(active.shadowRoot);
+  return active instanceof HTMLElement && active !== document.body ? active : null;
+}
+
+/**
+ * Notes what had the focus before the dialog. It must come before the dialog's children: a field
+ * with `autoFocus` takes the focus while the page is still being drawn, before the dialog looks
+ * where the focus was, so a dialog without a trigger could not give it back.
+ */
+function RememberOpener({ openerRef }: { openerRef: React.RefObject<HTMLElement | null> }) {
+  const ownerDocument = useTopLayerContainer()?.ownerDocument;
+  React.useLayoutEffect(() => {
+    openerRef.current = focusedElement(ownerDocument ?? document);
+    // Only when the dialog opens: later the focus is inside it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return null;
+}
+
 /** The backdrop and an unstyled panel, for `DialogContent` and full-screen viewers. */
 function DialogSurface({
   overlayTone = "standard",
   panelClassName,
   children,
   ref,
+  finalFocus,
   ...props
 }: DialogSurfaceProps & {
   overlayTone?: keyof typeof dialogOverlayToneClassNames;
   panelClassName: string;
 }) {
   const [panel, panelRef] = useModalPanel(ref);
+  const openerRef = React.useRef<HTMLElement | null>(null);
   // The server has no page to render it into.
   if (!useHydrated()) return null;
   return (
@@ -89,9 +113,12 @@ function DialogSurface({
       />
       <SDK.DialogContent
         {...withoutLayoutOverrides(props)}
+        // Nothing noted, or it is gone: the focus goes to the trigger or to what is near it.
+        finalFocus={finalFocus ?? (() => openerRef.current)}
         ref={panelRef}
         className={panelClassName}
       >
+        <RememberOpener openerRef={openerRef} />
         <ModalPortalContext value>
           <ModalPanelContext value={panel}>{children}</ModalPanelContext>
         </ModalPortalContext>

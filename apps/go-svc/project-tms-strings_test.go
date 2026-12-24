@@ -10,6 +10,61 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestTMSStringSaveOverAChangedTranslation(t *testing.T) {
+	t.Setenv("WORKOS_COOKIE_PASSWORD", "test-password-that-is-long-enough-for-this")
+	writes := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method != http.MethodGet:
+			writes++
+			_, _ = w.Write([]byte(`{"data":[{"data":{"id":10,"text":"Salut"}}]}`))
+		case r.URL.Path == "/projects/1/languages/fr/translations":
+			_, _ = w.Write([]byte(`{"data":[{"data":{"translationId":10,"text":"Bonjour","createdAt":"2026-12-01T10:00:00+00:00"}}]}`))
+		default:
+			_, _ = w.Write([]byte(`{"data":[]}`))
+		}
+	}))
+	t.Cleanup(server.Close)
+	api := &projectAPI{tms: &tmsImports{
+		tokens: stubTMSMinter{token: &tmsauth.AccessToken{BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer x"}},
+		http:   server.Client(),
+	}}
+	mux := http.NewServeMux()
+	api.registerInternal(mux)
+
+	for _, test := range []struct {
+		name, locale, fields string
+		refused              bool
+	}{
+		{"the person saw another text", "fr", `"text":"Salut","baseText":"Coucou"`, true},
+		{"the person saw no translation", "fr", `"text":"Salut","baseText":""`, true},
+		{"the person cleared a changed text", "fr", `"text":"","baseText":"Coucou"`, true},
+		{"nothing changed", "fr", `"text":"Salut","baseText":"Bonjour"`, false},
+		{"both wrote the same text", "fr", `"text":"Bonjour","baseText":"Coucou"`, false},
+		{"still no translation", "de", `"text":"Salut","baseText":""`, false},
+		{"the translation was removed", "de", `"text":"Salut","baseText":"Coucou"`, true},
+		{"an older client", "fr", `"text":"Salut"`, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			writes = 0
+			body := `{"organizationId":"org","providerKind":"crowdin","credentialId":"cred","externalProjectId":"1","externalStringId":"5","targetLocale":"` + test.locale + `",` + test.fields + `}`
+			req := httptest.NewRequest(http.MethodPost, "/internal/tms/strings/save-translation", strings.NewReader(body))
+			req.Header.Set(serverCallTokenHeader, serverCallToken())
+			rec := httptest.NewRecorder()
+			mux.ServeHTTP(rec, req)
+			if test.refused {
+				require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+				require.Contains(t, rec.Body.String(), `"stale_base"`)
+				require.Contains(t, rec.Body.String(), "changed in Crowdin")
+				require.Zero(t, writes)
+				return
+			}
+			require.NotContains(t, rec.Body.String(), "stale_base")
+			require.NotZero(t, writes)
+		})
+	}
+}
+
 func TestTMSStringRoutes(t *testing.T) {
 	t.Setenv("WORKOS_COOKIE_PASSWORD", "test-password-that-is-long-enough-for-this")
 	refusal := 0

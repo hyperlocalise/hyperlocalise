@@ -1701,6 +1701,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             externalStringId: body.externalStringId,
             externalResourceId: body.externalResourceId,
             text: body.text,
+            baseText: body.baseText,
           },
           { actorUserId: c.var.auth.user.localUserId },
         );
