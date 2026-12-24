@@ -29,6 +29,9 @@ type syncBuildOptions struct {
 	sourcePaths  []string
 	branch       string
 	export       hyperlocaliseExportFlags
+	pseudo       bool
+	pseudoLocale string
+	pseudoText   pseudoTextFlags
 	pathTemplate string
 	zipPath      string
 	timeout      time.Duration
@@ -36,13 +39,22 @@ type syncBuildOptions struct {
 }
 
 type hyperlocaliseBuildRequest struct {
-	Locales                 []string `json:"locales,omitempty"`
-	SourcePaths             []string `json:"sourcePaths,omitempty"`
-	Branch                  string   `json:"branch,omitempty"`
-	ApprovedOnly            bool     `json:"approvedOnly"`
-	SkipUntranslatedStrings bool     `json:"skipUntranslatedStrings"`
-	SkipUntranslatedFiles   bool     `json:"skipUntranslatedFiles"`
-	PathTemplate            string   `json:"pathTemplate,omitempty"`
+	Locales                 []string                  `json:"locales,omitempty"`
+	SourcePaths             []string                  `json:"sourcePaths,omitempty"`
+	Branch                  string                    `json:"branch,omitempty"`
+	ApprovedOnly            bool                      `json:"approvedOnly"`
+	SkipUntranslatedStrings bool                      `json:"skipUntranslatedStrings"`
+	SkipUntranslatedFiles   bool                      `json:"skipUntranslatedFiles"`
+	Pseudo                  *hyperlocaliseBuildPseudo `json:"pseudo,omitempty"`
+	PathTemplate            string                    `json:"pathTemplate,omitempty"`
+}
+
+// hyperlocaliseBuildPseudo asks for a pseudo-translation instead of the translations.
+type hyperlocaliseBuildPseudo struct {
+	Locale           string `json:"locale,omitempty"`
+	ExpansionPercent int    `json:"expansionPercent"`
+	Accents          bool   `json:"accents"`
+	Brackets         bool   `json:"brackets"`
 }
 
 type hyperlocaliseBuildSkip struct {
@@ -66,6 +78,7 @@ type hyperlocaliseBuild struct {
 		Total int `json:"total"`
 		Done  int `json:"done"`
 	} `json:"progress"`
+	Pseudo   *hyperlocaliseBuildPseudo   `json:"pseudo"`
 	Skipped  []hyperlocaliseBuildSkip    `json:"skipped"`
 	Failures []hyperlocaliseBuildFailure `json:"failures"`
 	Error    *string                     `json:"error"`
@@ -100,6 +113,9 @@ func newSyncBuildCmd() *cobra.Command {
 			if strings.TrimSpace(o.zipPath) == "" {
 				return fmt.Errorf("--zip must not be empty")
 			}
+			if err := o.validatePseudo(cmd); err != nil {
+				return err
+			}
 			rt, err := newHyperlocaliseSyncRuntime(o.configPath, false)
 			if err != nil {
 				return fmt.Errorf("initialize sync runtime: %w", err)
@@ -117,11 +133,28 @@ func newSyncBuildCmd() *cobra.Command {
 	cmd.Flags().StringSliceVar(&o.sourcePaths, "source-path", nil, "Hyperlocalise source path(s) to build; default all files on the branch")
 	addHyperlocaliseBranchFlag(cmd, &o.branch)
 	addHyperlocaliseExportFlags(cmd, &o.export)
+	cmd.Flags().BoolVar(&o.pseudo, "pseudo", false, "build a pseudo-translation of the source text, to test layouts before translation")
+	cmd.Flags().StringVar(&o.pseudoLocale, "pseudo-locale", "", "locale of the pseudo-translated files; default the source language with region XA, such as en-XA")
+	addPseudoTextFlags(cmd, &o.pseudoText, "pseudo-")
+	cmd.MarkFlagsMutuallyExclusive("pseudo", "locale")
 	cmd.Flags().StringVar(&o.pathTemplate, "path-template", "", "path of each file in the zip, e.g. {{target}}/{{sourcePath}} (the default); tokens: {{sourcePath}}, {{sourceDir}}, {{sourceName}}, {{sourceExt}}, {{target}}, {{androidCode}}, {{iosCode}}, {{twoLetterCode}}, {{underscoreLocale}}")
 	cmd.Flags().StringVar(&o.zipPath, "zip", o.zipPath, "file to write the zip to")
 	cmd.Flags().DurationVar(&o.timeout, "timeout", o.timeout, "how long to wait for the build to finish")
 	cmd.Flags().StringVar(&o.output, "output", o.output, "output format: text or json")
 	return cmd
+}
+
+// validatePseudo refuses pseudo options that would have no effect or that the server refuses.
+func (o syncBuildOptions) validatePseudo(cmd *cobra.Command) error {
+	if o.pseudo {
+		return o.pseudoText.options().Validate()
+	}
+	for _, name := range []string{"pseudo-locale", "pseudo-length", "pseudo-no-accents", "pseudo-no-brackets"} {
+		if cmd.Flags().Changed(name) {
+			return fmt.Errorf("--%s needs --pseudo", name)
+		}
+	}
+	return nil
 }
 
 func runHyperlocaliseBuild(ctx context.Context, rt *hyperlocaliseSyncRuntime, o syncBuildOptions) (hyperlocaliseBuildReport, error) {
@@ -145,11 +178,25 @@ func runHyperlocaliseBuild(ctx context.Context, rt *hyperlocaliseSyncRuntime, o 
 		SkipUntranslatedFiles:   o.export.skipUntranslatedFiles,
 		PathTemplate:            strings.TrimSpace(o.pathTemplate),
 	}
+	if o.pseudo {
+		text := o.pseudoText.options()
+		request.Pseudo = &hyperlocaliseBuildPseudo{
+			Locale:           strings.TrimSpace(o.pseudoLocale),
+			ExpansionPercent: text.ExpansionPercent,
+			Accents:          text.Accents,
+			Brackets:         text.Brackets,
+		}
+	}
 	build, err := rt.client.createBuild(ctx, rt.projectID, request)
 	if err != nil {
 		return report, fmt.Errorf("start translation build: %s", describeHyperlocaliseAPIError(err))
 	}
 	report.BuildID = build.ID
+	if o.pseudo && build.Pseudo == nil {
+		// An older server ignores the option and would send real translations.
+		report.Status = build.Status
+		return report, fmt.Errorf("this Hyperlocalise server does not support pseudo-translation builds")
+	}
 
 	for isHyperlocaliseAsyncPending(build.Status) {
 		if err := sleepContext(ctx, hyperlocalisePollInterval); err != nil {

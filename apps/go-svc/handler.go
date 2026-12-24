@@ -332,6 +332,15 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 		}
 		h.applyPlaintext(w, r)
 	})
+	mux.HandleFunc("POST /internal/pseudo-translate", func(w http.ResponseWriter, r *http.Request) {
+		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" || !requireServerCallToken(w, r) {
+			if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
+				writeUnauthorized(w, "service authentication unavailable")
+			}
+			return
+		}
+		h.pseudoTranslate(w, r)
+	})
 	// The web server checks access and loads the file before it calls this stateless writer.
 	mux.HandleFunc("POST /internal/translation-files/render", func(w http.ResponseWriter, r *http.Request) {
 		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" || !requireServerCallToken(w, r) {
