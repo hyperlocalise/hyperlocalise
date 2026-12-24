@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { useId, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -117,22 +118,24 @@ function CompareVersions({ organizationSlug, glossaryId, conceptId, events }: Co
   return (
     <ScrollArea overscroll="contain" height="fill">
       <Box display="grid" spacing="2u">
-        <div className="grid gap-3 px-0.5 sm:grid-cols-2">
-          <VersionSelect
-            id={`${id}-before`}
-            label={intl.formatMessage(messages.olderVersion)}
-            value={beforeId}
-            versions={versions}
-            onChange={setBeforeId}
-          />
-          <VersionSelect
-            id={`${id}-after`}
-            label={intl.formatMessage(messages.newerVersion)}
-            value={afterId}
-            versions={versions}
-            onChange={setAfterId}
-          />
-        </div>
+        <Box paddingX="0.25u">
+          <Grid columns={{ base: 1, small: 2 }} spacing="1.5u">
+            <VersionSelect
+              id={`${id}-before`}
+              label={intl.formatMessage(messages.olderVersion)}
+              value={beforeId}
+              versions={versions}
+              onChange={setBeforeId}
+            />
+            <VersionSelect
+              id={`${id}-after`}
+              label={intl.formatMessage(messages.newerVersion)}
+              value={afterId}
+              versions={versions}
+              onChange={setAfterId}
+            />
+          </Grid>
+        </Box>
         {failed ? (
           <LoadError
             size="compact"

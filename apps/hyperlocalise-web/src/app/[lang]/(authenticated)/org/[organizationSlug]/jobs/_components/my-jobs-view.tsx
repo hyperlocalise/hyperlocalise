@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { Row } from "@/components/ui/layout/row";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { createElement, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import {
@@ -182,12 +183,9 @@ function LocaleChips({ localeIds }: { localeIds: string[] }) {
         }
       >
         {visible.map((localeId) => (
-          <span
-            key={localeId}
-            className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 font-mono text-2xs leading-none text-muted-foreground"
-          >
+          <Badge key={localeId} variant="secondary" size="xs" font="mono">
             {localeId}
-          </span>
+          </Badge>
         ))}
         {hiddenCount > 0 ? (
           <Text tagName="span" flexSize="fixed" size="xxsmall" lineHeight="none" tone="subtle">
@@ -331,9 +329,11 @@ function MyJobRow({ context, job }: { context: RowContext; job: JobRow }) {
       ) : null}
       <LocaleChips localeIds={getJobTargetLocaleIds(job)} />
       <JobTime job={job} now={context.now} />
-      <div className="flex w-[7.5rem] shrink-0 justify-end">
-        <MyJobActionButton job={job} context={context} />
-      </div>
+      <Column width="7.5rem" alignY="center">
+        <Row spacing="0" alignX="end">
+          <MyJobActionButton job={job} context={context} />
+        </Row>
+      </Column>
     </div>
   );
 }
@@ -356,9 +356,11 @@ function RelatedJobChildRow({ context, job }: { context: RowContext; job: JobRow
         </TitleLink>
       </Column>
       <JobTime job={job} now={context.now} />
-      <div className="flex w-[7.5rem] shrink-0 justify-end">
-        <MyJobActionButton job={job} context={context} />
-      </div>
+      <Column width="7.5rem" alignY="center">
+        <Row spacing="0" alignX="end">
+          <MyJobActionButton job={job} context={context} />
+        </Row>
+      </Column>
     </div>
   );
 }
@@ -420,7 +422,7 @@ function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsIt
         </button>
         <LocaleChips localeIds={localeIds} />
         <JobTime job={first} now={context.now} />
-        <div className="w-[7.5rem] shrink-0" />
+        <Column width="7.5rem" />
       </div>
       {expanded ? (
         <Box border="top" borderTone="faint" background="faint">

@@ -238,9 +238,9 @@ export function RewritePopover({
               </Box>
             ) : result ? (
               <Rows spacing="1.5u">
-                <p className="whitespace-pre-wrap text-sm leading-6" dir="auto">
+                <Text size="small" lineHeight="loose" preserveWhitespace dir="auto">
                   {result.suggestion}
-                </p>
+                </Text>
                 {result.reasoning ? (
                   <Text lineHeight="loose" size="xsmall" tone="subtle" dir="auto">
                     {result.reasoning}

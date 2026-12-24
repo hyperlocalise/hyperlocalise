@@ -95,7 +95,7 @@ native attributes and refs. Use `span` inside a button, label or paragraph, wher
 not valid HTML, and give it a flex or grid layout. Use `li` for a list item that lays out its
 own content, and `p` for a line of text with an icon beside it. Preserve `aria-label`, `aria-labelledby`, and heading IDs
 when migrating a semantic wrapper. `className` and `style` remain unavailable.
-Box's `maxWidth="page"` / `"article"`, `centered`, `minHeight="screen"`, and
+Box's `maxWidth="page"` / `"detail"` / `"article"`, `centered`, `minHeight="screen"`, and
 `textColor="foreground"` cover the blog containers without extra DOM wrappers.
 
 The stories under UI/Layout show each component and what its props are for. Run focused markup and API checks with:

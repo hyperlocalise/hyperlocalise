@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { DownloadSimpleIcon, FileIcon, StopCircleIcon } from "@phosphor-icons/react";
 import type {
   DynamicToolUIPart,
@@ -387,9 +388,9 @@ function MessageAttachments({
   const iconClassName = inverted ? "text-primary-foreground" : "text-muted-foreground";
 
   return (
-    <div className="flex max-w-full flex-col gap-2">
+    <Rows spacing="1u">
       {imageAttachments.length > 0 ? (
-        <div className="grid max-w-full grid-cols-1 gap-2 sm:grid-cols-2">
+        <Grid columns={{ base: 1, small: 2 }} spacing="1u">
           {imageAttachments.map((attachment) => (
             <a
               key={attachment.id}
@@ -410,7 +411,7 @@ function MessageAttachments({
               </span>
             </a>
           ))}
-        </div>
+        </Grid>
       ) : null}
       {fileAttachments.map((attachment) => (
         <a
@@ -430,7 +431,7 @@ function MessageAttachments({
           <DownloadSimpleIcon className={cn("size-4 shrink-0", iconClassName)} />
         </a>
       ))}
-    </div>
+    </Rows>
   );
 }
 

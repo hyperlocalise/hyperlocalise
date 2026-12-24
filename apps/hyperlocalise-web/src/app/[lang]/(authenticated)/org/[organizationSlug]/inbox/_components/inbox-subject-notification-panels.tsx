@@ -21,7 +21,6 @@ import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
-import { cn } from "@/lib/primitives/cn";
 import { buildProjectFileContentEditorAllFilesHref } from "@/lib/projects/project-file-content-editor-routing";
 import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
@@ -263,14 +262,14 @@ export function InboxJobNotificationPanel({
                       className:
                         INBOX_TONE_CLASS_NAMES[entryVisual.tone].text || "text-muted-foreground",
                     })}
-                    <span
-                      className={cn(
-                        "truncate",
-                        isCurrent ? "text-foreground" : "text-muted-foreground",
-                      )}
+                    <Text
+                      tagName="span"
+                      size="inherit"
+                      lineClamp={1}
+                      tone={isCurrent ? "content" : "subtle"}
                     >
                       {entryVisual.typeIconLabel}
-                    </span>
+                    </Text>
                     <Text tagName="span" tone="subtle" size="inherit">
                       <RelativeTime value={entry.createdAt} format="compact" />
                     </Text>
@@ -326,9 +325,11 @@ export function InboxStringCommentNotificationPanel({
         <div className="flex flex-col gap-2 text-sm leading-6 text-pretty text-foreground">
           <Text size="inherit">{summary}</Text>
           {commentExcerpt ? (
-            <blockquote className="rounded-md bg-muted px-3 py-2 text-foreground">
-              {commentExcerpt}
-            </blockquote>
+            <Box borderRadius="standard" background="muted" paddingX="1.5u" paddingY="1u">
+              <Text tagName="blockquote" size="inherit" tone="content">
+                {commentExcerpt}
+              </Text>
+            </Box>
           ) : null}
           {targetLocale ? (
             <Text size="xsmall" tone="subtle">
